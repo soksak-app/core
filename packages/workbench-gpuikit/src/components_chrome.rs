@@ -19,14 +19,20 @@ use crate::{
     declarations::declarations,
 };
 
-/// act_color returns the color of the icon or the text of a switch of the title bar: fg2 at rest and fg while the pointer stands on
-/// it. The on state keeps fg2, as the cascade of the design draws it.
-pub fn act_color(look: &FrameLook, hover: bool) -> Rgba {
-    if hover {
+/// act_color returns the color of the icon or the text of a switch of the title bar: fg3 at rest, and fg while it is on or the pointer
+/// stands on it, the intent of the design .tb-tg (docs/design/settings-projects-plugins.html line 87).
+pub fn act_color(look: &FrameLook, on: bool, hover: bool) -> Rgba {
+    if on || hover {
         look.palette.fg
     } else {
-        look.palette.fg2
+        look.palette.fg3
     }
+}
+
+/// act_fill returns the fill of a switch of the title bar: bg4 while the pointer stands on it (.c-btn.ghost:hover, line 181), else
+/// none.
+pub fn act_fill(look: &FrameLook, hover: bool) -> Option<Rgba> {
+    hover.then_some(look.palette.bg4)
 }
 
 /// bell_count_colors returns the fill and the text color of the count of the bell: the accent rail, or no while an unread warning
@@ -75,10 +81,10 @@ fn bound(
     }
 }
 
-/// Act is an icon switch of the title bar: the declared icon on the box 24 with the stroke act-stroke in a button of act-w by act-h,
-/// which fg mixed at inset-mix fills while the pointer stands on it. A badge, such as the count of the bell, stands over its corner.
+/// Act is an icon switch of the title bar: the declared icon on the box 24 with the stroke act-stroke in a button of act-w by act-h
+/// with the radius set-r, in [`act_color`] on [`act_fill`]. A badge, such as the count of the bell, stands over its corner.
 /// Its title is its label, and a switch reports its on state as toggled, as the `.act` of the page workbench carries its title and
-/// its `data-on`; the on state keeps the color of [`act_color`].
+/// its `data-on`.
 #[derive(IntoElement)]
 pub struct Act {
     binder: Rc<Binder>,
@@ -154,19 +160,17 @@ impl RenderOnce for Act {
             .flex_none()
             .w(look.length("act-w"))
             .h(look.length("act-h"))
-            .rounded(look.radius_small())
-            .when(hover, |act| {
-                act.bg(mix(
-                    look.palette.fg,
-                    declarations().share("inset-mix"),
-                    transparent(),
-                ))
-            })
+            .rounded(look.length("set-r"))
+            .when_some(act_fill(&look, hover), |act, fill| act.bg(fill))
             .on_hover(on_hover)
             .on_click(pressed(self.press.clone()))
             .child(
-                Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover))
-                    .drawn("24", "act-stroke"),
+                Icon::new(
+                    self.icon,
+                    look.length("act-icon"),
+                    act_color(&look, self.on.unwrap_or(false), hover),
+                )
+                .drawn("24", "act-stroke"),
             );
         let (act, text) = match self.badge {
             Some((badge, text)) => (act.child(badge), text),
@@ -223,17 +227,11 @@ impl RenderOnce for TextAct {
             .flex_none()
             .h(look.length("act-h"))
             .px(look.length("space-2"))
-            .rounded(look.radius_small())
+            .rounded(look.length("set-r"))
             .whitespace_nowrap()
             .text_size(look.text("text-control-at-base"))
-            .text_color(act_color(&look, hover))
-            .when(hover, |act| {
-                act.bg(mix(
-                    look.palette.fg,
-                    declarations().share("inset-mix"),
-                    transparent(),
-                ))
-            })
+            .text_color(act_color(&look, false, hover))
+            .when_some(act_fill(&look, hover), |act, fill| act.bg(fill))
             .on_hover(on_hover)
             .on_click(pressed(self.press.clone()))
             .child(self.title.clone());
