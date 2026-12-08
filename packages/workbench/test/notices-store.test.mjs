@@ -220,14 +220,74 @@ test("a show of another origin with the same kind and title merges into the show
   assert.equal(store.notice(id).count, 2, "a new origin is a new occurrence");
 });
 
-test("an occurrence of an origin whose notice was closed is a new notice with its count of one", () => {
+test("an occurrence of an origin whose notice was closed merges into its entry, counts and shows it again", () => {
   const { store } = fixture();
   const first = store.show({ kind: "error", title: "backup failed", text: "a", origin: "backup-1" });
   store.close(first);
   // A changed text is a new occurrence; an identical redraw of a closed occurrence stays closed (docs/spec/notifications.md#notices).
   const second = store.show({ kind: "error", title: "backup failed", text: "b", origin: "backup-1" });
-  assert.notEqual(second, first);
-  assert.equal(store.notice(second).count, 1);
+  assert.equal(second, first, "the occurrence merges into the entry of its key");
+  assert.equal(store.notice(first).count, 2);
+  assert.equal(store.toasts().length, 1, "the merged entry shows again as a toast");
+  assert.equal(store.status().entries.length, 1);
+});
+
+test("titles that differ only in their numbers are one key, and the repeats of one error are one counted entry", () => {
+  const { store } = fixture();
+  const title = (length) => `document title · the title has ${length} characters, more than the 256 that a tab title takes`;
+  const first = store.show({ kind: "error", title: title(312), text: "", origin: "tab error t1" });
+  // The origin recovers, so its notice no longer shows; the next occurrence carries another number.
+  store.withdrawOrigin("tab error t1");
+  for (const length of [300, 4096, 257]) {
+    store.show({ kind: "error", title: title(length), text: "", origin: "tab error t1" });
+    store.withdrawOrigin("tab error t1");
+  }
+  const entries = store.status().entries;
+  assert.equal(entries.length, 1, `one error made ${entries.length} entries`);
+  assert.equal(entries[0].id, first);
+  assert.equal(entries[0].count, 4);
+  assert.equal(entries[0].title, `${title(257)} ×4`, "the entry takes the newest title");
+  assert.equal(entries[0].read, true, "a withdrawn entry is read");
+});
+
+test("a merge into an entry that no longer shows makes it unread and the newest", () => {
+  const { store } = fixture();
+  const old = store.show({ kind: "warning", title: "port 4000 busy" });
+  store.close(old);
+  store.readAll();
+  store.show({ kind: "warning", title: "other" });
+  const merged = store.show({ kind: "warning", title: "port 4100 busy" });
+  assert.equal(merged, old);
+  const [newest] = store.status().entries;
+  assert.equal(newest.id, old, "the merged entry moves to the newest");
+  assert.equal(newest.read, false);
+  assert.equal(newest.count, 2);
+});
+
+test("a number does not merge a card notice with another card, nor a progress notice", () => {
+  const { store } = fixture();
+  const onA = store.showTab({ kind: "warning", title: "row 1 failed", text: "" }, { card: "card-a", tab: "tab-a", plugin: "plugin" });
+  const onB = store.showTab({ kind: "warning", title: "row 2 failed", text: "" }, { card: "card-b", tab: "tab-b", plugin: "plugin" });
+  assert.notEqual(onB, onA);
+  const one = store.show({ kind: "progress", title: "step 1", progress: 0 });
+  const two = store.show({ kind: "progress", title: "step 2", progress: 0 });
+  assert.notEqual(two, one);
+});
+
+test("restored entries of one key merge into one entry with the sum of their counts", () => {
+  const { store } = fixture();
+  const entry = (id, length, at, read, count = 1) => ({ id, kind: "error", title: `document title · the title has ${length} characters`, text: "",
+    source: { kind: "core" }, actions: [], at, count, read });
+  store.restore([
+    entry("notice-1", 300, "2026-12-08T10:00:00+09:00", true, 2),
+    entry("notice-2", 512, "2026-12-08T11:00:00+09:00", false),
+    entry("notice-3", 257, "2026-12-08T09:00:00+09:00", true),
+  ]);
+  const kept = store.persistable();
+  assert.equal(kept.length, 1, `restored entries of one key stayed ${kept.length}`);
+  assert.equal(kept[0].count, 4);
+  assert.equal(kept[0].title, "document title · the title has 512 characters", "the newest entry gives the title");
+  assert.equal(kept[0].read, false, "an unread entry keeps the merged entry unread");
 });
 
 test("card notices merge only within one card: the same kind and title on two cards are two notices", () => {
