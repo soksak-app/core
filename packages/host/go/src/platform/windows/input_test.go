@@ -121,9 +121,12 @@ func virtualScreen() struct{ left, top, width, height int32 } {
 // contract: endpoint.input.interruption
 func TestAPersonsInputEndsTheSyntheticGesture(t *testing.T) {
 	holdDesktop(t)
-	if input := inputDesktop(); input.err != nil || input.name != "Default" {
-		t.Fatalf("the input of the system reaches the windows of this session only while the desktop Default takes the input, and the input desktop is %q (%v): unlock the session and end its screen saver",
-			input.name, input.err)
+	switch input := inputDesktop(); {
+	case input.err != nil:
+		t.Fatalf("the input of the system reaches the windows of this session only while the desktop Default takes the input, and the input desktop is one that this user cannot open (%v): unlock the session and end its screen saver",
+			input.err)
+	case input.name != "Default":
+		t.Fatalf("the input of the system reaches the windows of this session only while the desktop Default takes the input, and the input desktop is %q: unlock the session and end its screen saver", input.name)
 	}
 	captureNativeRecords()
 	if err := startTestUIThread(); err != nil {

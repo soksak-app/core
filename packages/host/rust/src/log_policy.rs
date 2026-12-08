@@ -237,11 +237,9 @@ pub fn start_log_policy(
             let (load, running) = (Arc::clone(&load), Arc::clone(&running));
             *running.0.lock().unwrap_or_else(PoisonError::into_inner) += 1;
             crate::routine::spawn_named("log-policy-load", move || {
+                // The guard ends the load on every exit, a panic too, so the stop never waits for a load that has ended.
+                let _ended = LoadEnd(running);
                 load();
-                // default: a lock that a panicking thread poisoned still holds a whole count, which each holder changes in one step.
-                let mut count = running.0.lock().unwrap_or_else(PoisonError::into_inner);
-                *count -= 1;
-                running.1.notify_all();
             });
         })
     };
@@ -257,6 +255,18 @@ pub fn start_log_policy(
         drop(waited.unwrap_or_else(PoisonError::into_inner));
     });
     Ok(LogPolicyWatch { stop: Some(stop) })
+}
+
+/// The count of the running loads and its notice, which the drop of a load end lowers by one and announces.
+struct LoadEnd(Arc<(Mutex<usize>, Condvar)>);
+
+impl Drop for LoadEnd {
+    fn drop(&mut self) {
+        // default: a count that a panicking thread poisoned is a whole number, which the end lowers.
+        let mut count = self.0.0.lock().unwrap_or_else(PoisonError::into_inner);
+        *count -= 1;
+        self.0.1.notify_all();
+    }
 }
 
 /// The size of the first read of the policy file. A policy file is smaller, so one read takes the whole file; a vector without

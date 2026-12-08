@@ -8,9 +8,6 @@ use ::windows::Win32::System::Threading::{
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, MSG};
 
-/// The longest wait for an answer of the UI thread.
-const WAIT: Duration = Duration::from_secs(5);
-
 /// Runs the UI thread of the tasks on a thread of its own with a message loop, as the framework runs it.
 fn start_test_ui_thread() {
     static STARTED: OnceLock<Result<(), String>> = OnceLock::new();
@@ -38,17 +35,18 @@ fn start_test_ui_thread() {
     started.as_ref().expect("the UI thread starts");
 }
 
-/// Sends heartbeats until the UI thread answered one after `after`, and returns the last answer.
+/// Sends heartbeats until the UI thread answered one after `after`, and returns the last answer. The wait has no bound of its own:
+/// the runner of the tests ends a test that waits beyond its limit.
 fn await_answer(after: u64) -> u64 {
-    let deadline = Instant::now() + WAIT;
-    while Instant::now() < deadline {
+    loop {
         let (_, answered) = stall_heartbeat().expect("the heartbeat is sent");
         if answered > after {
             return answered;
         }
+        // timer after heartbeat: the answer of a heartbeat is a time that the UI thread stores, which announces no change, so
+        // the test reads it again after this pause
         std::thread::sleep(Duration::from_millis(10));
     }
-    panic!("the UI thread answered no heartbeat within {WAIT:?}");
 }
 
 // contract: platform.windows.stall.heartbeat-is-a-message-of-the-ui-thread
@@ -77,8 +75,9 @@ fn a_busy_ui_thread_leaves_the_heartbeat_late() {
         released.recv().expect("the test releases the task");
     }))
     .unwrap();
-    run.recv_timeout(WAIT).expect("the UI task runs");
+    run.recv().expect("the UI task runs");
     stall_heartbeat().unwrap();
+    // timer clock late heartbeat: the 1.2 s that the UI thread runs one task is the input that makes the heartbeat late
     std::thread::sleep(Duration::from_millis(1200));
     let (now, answered) = stall_heartbeat().unwrap();
     release.send(()).expect("the task waits for its release");

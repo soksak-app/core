@@ -1,6 +1,5 @@
 use std::sync::Arc;
 use std::sync::mpsc;
-use std::time::Duration;
 
 use ::windows::UI::Notifications::NotificationSetting;
 use ::windows::Win32::System::Registry::{HKEY_CURRENT_USER, RegDeleteKeyW};
@@ -43,11 +42,10 @@ fn only_the_enabled_setting_authorizes_the_toasts() {
     );
 }
 
-/// The next event of the receiver, which the system delivers within a few seconds.
+/// The next event of the receiver, which the system delivers. The wait has no bound of its own: the runner of the tests ends a
+/// test that waits beyond its limit.
 fn next(events: &mpsc::Receiver<String>) -> String {
-    events
-        .recv_timeout(Duration::from_secs(10))
-        .expect("an event of the notifications")
+    events.recv().expect("an event of the notifications")
 }
 
 // contract: platform.windows.notifications.toasts-of-the-application

@@ -142,6 +142,11 @@ pub mod crash_child;
 #[path = "windows/crash_child.rs"]
 pub mod crash_child;
 
+/// The message wait of the Windows tests, which the host tests of src and the framework tests share.
+#[cfg(windows)]
+#[path = "windows/messages.rs"]
+pub mod messages;
+
 /// The main-thread target of the binary store of a view on Windows, which holds no test.
 #[cfg(windows)]
 #[path = "windows/main_thread_targets.rs"]

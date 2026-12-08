@@ -7,18 +7,14 @@ use std::sync::mpsc;
 
 use ::windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-use ::windows::Win32::System::Threading::{
-    INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
-};
-use ::windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
-    TranslateMessage,
-};
+use ::windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
 use ::windows::core::{HSTRING, PCWSTR};
 use webview2_com::Microsoft::Web::WebView2::Win32::CreateCoreWebView2EnvironmentWithOptions;
 use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
 };
+
+use soksak_host_test_support::platform::messages::run_messages_until_signaled;
 
 use crate::platform::windows::window::tests::{TestWindow, dark_caption, hold_desktop};
 
@@ -161,17 +157,7 @@ impl Drop for TestWebview {
                     "the line of the wait for the browser process {browser} was not written: {error}"
                 ));
             }
-            while unsafe {
-                MsgWaitForMultipleObjects(Some(&[process]), false, INFINITE, QS_ALLINPUT)
-            } != WAIT_OBJECT_0
-            {
-                let mut message = MSG::default();
-                while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-                    // default: the answer of TranslateMessage tells only whether the message was a key that gave a character.
-                    let _translated = unsafe { TranslateMessage(&message) };
-                    unsafe { DispatchMessageW(&message) };
-                }
-            }
+            run_messages_until_signaled(process);
             if let Err(error) = unsafe { CloseHandle(process) } {
                 failures.push(format!(
                     "the handle of the browser process {browser}: {error}"

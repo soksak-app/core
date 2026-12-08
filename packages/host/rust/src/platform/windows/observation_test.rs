@@ -1,35 +1,14 @@
 use super::*;
 
-use std::cell::Cell;
-use std::time::{Duration, Instant};
-
 use ::windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW,
-    QS_ALLINPUT, TranslateMessage, WINDOW_EX_STYLE, WS_CHILD, WS_VISIBLE,
+    CreateWindowExW, WINDOW_EX_STYLE, WS_CHILD, WS_VISIBLE,
 };
 use ::windows::core::w;
+use std::cell::Cell;
 
 use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
-
-/// The longest time that a test waits for a change; a change that arrives later is a failure of the test.
-const WAIT: Duration = Duration::from_secs(5);
-
-/// Runs the messages of the test thread until ended holds or the test waited WAIT, and tells whether ended holds.
-fn run_until(ended: impl Fn() -> bool) -> bool {
-    let start = Instant::now();
-    while !ended() && start.elapsed() < WAIT {
-        // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
-        let rest = WAIT.saturating_sub(start.elapsed()).as_millis() as u32;
-        unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
-        let mut message = MSG::default();
-        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-            let _translated = unsafe { TranslateMessage(&message) };
-            unsafe { DispatchMessageW(&message) };
-        }
-    }
-    ended()
-}
+use soksak_host_test_support::platform::messages::run_messages_until;
 
 /// A child edit control of window, which takes the keyboard focus.
 fn edit_child(window: &TestWindow) -> HWND {
@@ -101,10 +80,7 @@ fn the_focus_of_a_control_of_the_window_is_delivered() {
     let observation = observe(Kind::Responder, window.handle(), changed).expect("no observation");
     // The focus of a window of the thread changes while the thread holds no foreground, and the system reports the change.
     let _previous = unsafe { SetFocus(Some(child)) };
-    assert!(
-        run_until(|| count.get() > 0),
-        "the change of the focus was not delivered"
-    );
+    run_messages_until(|| count.get() > 0);
     end(observation);
 }
 

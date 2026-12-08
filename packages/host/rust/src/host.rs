@@ -52,6 +52,10 @@ mod test_image_frame;
 #[path = "../tests/support/sidecar_recorder.rs"]
 mod test_sidecar_recorder;
 
+// The program child roles of the unit tests, which run this test binary as the program of a run (program_child_test.rs).
+#[cfg(test)]
+mod program_child_test;
+
 pub mod app_events;
 pub mod app_update;
 pub mod application_log;

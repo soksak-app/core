@@ -7,8 +7,8 @@ use serde_json::Value;
 
 use super::super::capture::frame_bounds;
 use super::super::capture::tests::{
-    TEST_RED, client_point, colour_window, destroy, in_test_time, on_ui, show_colour_windows,
-    start_test_ui_thread, within_deadline,
+    TEST_RED, client_point, colour_window, destroy, on_ui, show_colour_windows,
+    start_test_ui_thread,
 };
 use super::super::capture::union;
 use super::super::capture_frame::tests::read_frame;
@@ -49,64 +49,56 @@ fn visible(window: Handle) -> bool {
 #[test]
 fn a_recording_writes_a_frame_of_the_window_for_each_planned_still() {
     let _serial = serial();
-    within_deadline(move || {
-        let shown = show_colour_windows();
-        let folder = tempfile::tempdir().expect("a test folder");
-        open(shown.window as isize, false).expect("the open");
-        let begun = clock().expect("the clock");
-        in_test_time(token(), |token| {
-            start(&folder.path().to_string_lossy(), 20.0, 0.0, 5, token)
-        })
-        .expect("the start");
-        // The stop waits for a still requested at or after the plan of still 4, 80 ms after the start.
-        assert_eq!(
-            in_test_time(token(), |token| stop(begun + 80.0, token)),
-            Ok(5)
+    let shown = show_colour_windows();
+    let folder = tempfile::tempdir().expect("a test folder");
+    open(shown.window as isize, false).expect("the open");
+    let begun = clock().expect("the clock");
+    start(&folder.path().to_string_lossy(), 20.0, 0.0, 5, token()).expect("the start");
+    // The stop waits for a still requested at or after the plan of still 4, 80 ms after the start.
+    assert_eq!(stop(begun + 80.0, token()), Ok(5));
+    assert_eq!(missed(), 0);
+    let (window, owned) = (shown.window, shown.owned);
+    let (area, red) = on_ui(move || {
+        let area = union(
+            &frame_bounds(window).expect("the window bounds"),
+            &frame_bounds(owned).expect("the owned bounds"),
         );
-        assert_eq!(missed(), 0);
-        let (window, owned) = (shown.window, shown.owned);
-        let (area, red) = on_ui(move || {
-            let area = union(
-                &frame_bounds(window).expect("the window bounds"),
-                &frame_bounds(owned).expect("the owned bounds"),
-            );
-            (area, client_point(window, 60, 200))
-        });
-        let rows = still_rows(folder.path());
-        assert_eq!(rows.len(), 5);
-        let mut previous = 0.0;
-        for (index, row) in rows.iter().enumerate() {
-            let name = format!("frame-{index:04}.bgra");
-            assert_eq!(row["outcome"], "written", "row {index}");
-            assert_eq!(row["frame"], name.as_str(), "row {index}");
-            let data = std::fs::read(folder.path().join(&name)).expect("the frame file");
-            let frame = read_frame(&data).expect("the frame is read");
-            let requested = frame.values[6];
-            assert!(
-                requested > previous && frame.values[7] >= requested,
-                "{name} is requested at {requested} ms and completed at {} ms after a still requested at {previous} ms",
-                frame.values[7]
-            );
-            previous = requested;
-            let ticks: u64 = row["requested"]
-                .as_str()
-                .expect("a request time")
-                .parse()
-                .expect("nanoseconds");
-            assert_eq!(ticks as f64 / 1e6, requested, "row {index}");
-            let at = (red.y - area.top) as usize * frame.stride + (red.x - area.left) as usize * 4;
-            assert_eq!(
-                frame.pixels[at..at + 4],
-                [0, 0, 255, 255],
-                "{name} at the client area"
-            );
-        }
-        let profile = rows[0]["colorProfile"].as_str().expect("a profile");
-        assert!(
-            folder.path().join(profile).exists(),
-            "the colour profile of the frames"
-        );
+        (area, client_point(window, 60, 200))
     });
+    let rows = still_rows(folder.path());
+    assert_eq!(rows.len(), 5);
+    let mut previous = 0.0;
+    for (index, row) in rows.iter().enumerate() {
+        let name = format!("frame-{index:04}.bgra");
+        assert_eq!(row["outcome"], "written", "row {index}");
+        assert_eq!(row["frame"], name.as_str(), "row {index}");
+        let data = std::fs::read(folder.path().join(&name)).expect("the frame file");
+        let frame = read_frame(&data).expect("the frame is read");
+        let requested = frame.values[6];
+        assert!(
+            requested > previous && frame.values[7] >= requested,
+            "{name} is requested at {requested} ms and completed at {} ms after a still requested at {previous} ms",
+            frame.values[7]
+        );
+        previous = requested;
+        let ticks: u64 = row["requested"]
+            .as_str()
+            .expect("a request time")
+            .parse()
+            .expect("nanoseconds");
+        assert_eq!(ticks as f64 / 1e6, requested, "row {index}");
+        let at = (red.y - area.top) as usize * frame.stride + (red.x - area.left) as usize * 4;
+        assert_eq!(
+            frame.pixels[at..at + 4],
+            [0, 0, 255, 255],
+            "{name} at the client area"
+        );
+    }
+    let profile = rows[0]["colorProfile"].as_str().expect("a profile");
+    assert!(
+        folder.path().join(profile).exists(),
+        "the colour profile of the frames"
+    );
 }
 
 // A stop that comes before the planned time of the later stills requests none of them: they are missed and none is late.
@@ -114,21 +106,16 @@ fn a_recording_writes_a_frame_of_the_window_for_each_planned_still() {
 #[test]
 fn a_stop_before_the_plan_counts_the_stills_that_were_not_requested() {
     let _serial = serial();
-    within_deadline(move || {
-        let shown = show_colour_windows();
-        let folder = tempfile::tempdir().expect("a test folder");
-        open(shown.window as isize, false).expect("the open");
-        in_test_time(token(), |token| {
-            start(&folder.path().to_string_lossy(), 1000.0, 10.0, 0, token)
-        })
-        .expect("the start");
-        assert_eq!(in_test_time(token(), |token| stop(0.0, token)), Ok(1));
-        assert_eq!((missed(), late()), (9, 0));
-        let rows = still_rows(folder.path());
-        assert_eq!(rows.len(), 10);
-        assert_eq!(rows[1]["outcome"], "not-requested");
-        assert_eq!(rows[1]["requested"], Value::Null);
-    });
+    let shown = show_colour_windows();
+    let folder = tempfile::tempdir().expect("a test folder");
+    open(shown.window as isize, false).expect("the open");
+    start(&folder.path().to_string_lossy(), 1000.0, 10.0, 0, token()).expect("the start");
+    assert_eq!(stop(0.0, token()), Ok(1));
+    assert_eq!((missed(), late()), (9, 0));
+    let rows = still_rows(folder.path());
+    assert_eq!(rows.len(), 10);
+    assert_eq!(rows[1]["outcome"], "not-requested");
+    assert_eq!(rows[1]["requested"], Value::Null);
 }
 
 // The clock of the recordings is the monotonic clock of the records in milliseconds.
@@ -151,38 +138,30 @@ fn the_capture_clock_is_the_clock_of_the_records() {
 #[test]
 fn the_recording_of_a_new_window_shows_the_held_window() {
     let _serial = serial();
-    within_deadline(move || {
-        start_test_ui_thread();
-        hold_new_window().expect("the hold");
-        let window = on_ui(|| {
-            let window = colour_window(TEST_RED, WS_OVERLAPPEDWINDOW, None, (140, 140, 320, 240));
-            show_window(window).expect("the show");
-            window
-        });
-        assert!(
-            !visible(window),
-            "the held show put the window on the screen"
-        );
-        assert_eq!(in_test_time(token(), wait_new_window), Ok(window as isize));
-        let folder = tempfile::tempdir().expect("a test folder");
-        open(window as isize, false).expect("the open");
-        let begun = clock().expect("the clock");
-        in_test_time(token(), |token| {
-            start(&folder.path().to_string_lossy(), 20.0, 0.0, 2, token)
-        })
-        .expect("the start");
-        assert!(
-            visible(window),
-            "the start of the recording showed the held window"
-        );
-        assert_eq!(
-            in_test_time(token(), |token| stop(begun + 20.0, token)),
-            Ok(2)
-        );
-        let rows = still_rows(folder.path());
-        on_ui(move || destroy(window));
-        assert_eq!(rows[0]["windows"], serde_json::json!([window]));
+    start_test_ui_thread();
+    hold_new_window().expect("the hold");
+    let window = on_ui(|| {
+        let window = colour_window(TEST_RED, WS_OVERLAPPEDWINDOW, None, (140, 140, 320, 240));
+        show_window(window).expect("the show");
+        window
     });
+    assert!(
+        !visible(window),
+        "the held show put the window on the screen"
+    );
+    assert_eq!(wait_new_window(token()), Ok(window as isize));
+    let folder = tempfile::tempdir().expect("a test folder");
+    open(window as isize, false).expect("the open");
+    let begun = clock().expect("the clock");
+    start(&folder.path().to_string_lossy(), 20.0, 0.0, 2, token()).expect("the start");
+    assert!(
+        visible(window),
+        "the start of the recording showed the held window"
+    );
+    assert_eq!(stop(begun + 20.0, token()), Ok(2));
+    let rows = still_rows(folder.path());
+    on_ui(move || destroy(window));
+    assert_eq!(rows[0]["windows"], serde_json::json!([window]));
 }
 
 // The end of the wait for a held window ends the hold: the wait fails with that end, and a later show is not held.
@@ -190,24 +169,22 @@ fn the_recording_of_a_new_window_shows_the_held_window() {
 #[test]
 fn the_end_of_the_wait_for_a_new_window_ends_the_hold() {
     let _serial = serial();
-    within_deadline(move || {
-        start_test_ui_thread();
-        hold_new_window().expect("the hold");
-        let ended = token();
-        end_wait(ended, "the end of the test");
-        assert_eq!(
-            wait_new_window(ended),
-            Err("no new window was shown before the end of the test".to_string())
-        );
-        // The release runs as a step of the UI thread, so a later step finds the hold ended.
-        on_ui(|| ());
-        let window = on_ui(|| {
-            let window = colour_window(TEST_RED, WS_OVERLAPPEDWINDOW, None, (140, 140, 320, 240));
-            show_window(window).expect("the show");
-            window
-        });
-        let shown = visible(window);
-        on_ui(move || destroy(window));
-        assert!(shown, "a show after the end of the hold was held");
+    start_test_ui_thread();
+    hold_new_window().expect("the hold");
+    let ended = token();
+    end_wait(ended, "the end of the test");
+    assert_eq!(
+        wait_new_window(ended),
+        Err("no new window was shown before the end of the test".to_string())
+    );
+    // The release runs as a step of the UI thread, so a later step finds the hold ended.
+    on_ui(|| ());
+    let window = on_ui(|| {
+        let window = colour_window(TEST_RED, WS_OVERLAPPEDWINDOW, None, (140, 140, 320, 240));
+        show_window(window).expect("the show");
+        window
     });
+    let shown = visible(window);
+    on_ui(move || destroy(window));
+    assert!(shown, "a show after the end of the hold was held");
 }
