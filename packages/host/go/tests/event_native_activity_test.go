@@ -41,6 +41,10 @@ func TestTheActivityObserversRegisterUnderThePolicyOfTheHostStart(t *testing.T) 
 		t.Fatal(err)
 	}
 	t.Cleanup(log.Close)
+	// The start of a host attaches its event log before the policy, as Prepare does, so the records of a system without a native
+	// library, which the platform code stores through the writer of the host, reach the log.
+	host.UseHostEventLog(log)
+	t.Cleanup(func() { host.UseHostEventLog(nil) })
 	stop, err := host.StartHostLogPolicy(log, nil)
 	if err != nil {
 		t.Fatal(err)

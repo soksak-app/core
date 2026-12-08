@@ -232,20 +232,25 @@ func TestATerminationSignalAfterTheStartQuitsTheFramework(t *testing.T) {
 }
 
 // quitAfterTheStart runs the start of the host with quitFramework, delivers the termination signal and reports whether the
-// framework received the quit. The start of the host runs on the main thread, so TestMain calls it.
+// framework received the quit. TestMain calls it while the main thread runs the main loop of the system, and the start of the host
+// runs on the thread that starts a host on the platform.
 func quitAfterTheStart(directory string) {
 	quit := make(chan struct{})
-	session, err := host.Prepare(quitFramework{quit: quit}, startAssets(), host.Options{ConfigDir: directory})
-	if err != nil {
-		fmt.Println(err)
-		os.Exit(2)
-	}
-	defer session.End()
-	if err := session.Open(); err != nil {
-		fmt.Println(err)
-		os.Exit(2)
-	}
-	session.Started()[0]()
+	var session *host.Session
+	testplatform.OnHostStartThread(func() {
+		var err error
+		session, err = host.Prepare(quitFramework{quit: quit}, startAssets(), host.Options{ConfigDir: directory})
+		if err != nil {
+			fmt.Println(err)
+			os.Exit(2)
+		}
+		if err := session.Open(); err != nil {
+			fmt.Println(err)
+			os.Exit(2)
+		}
+		session.Started()[0]()
+	})
+	defer testplatform.OnHostStartThread(session.End)
 	self, err := os.FindProcess(os.Getpid())
 	if err == nil {
 		err = testplatform.RequestQuit(self)
