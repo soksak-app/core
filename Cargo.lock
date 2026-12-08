@@ -8478,6 +8478,7 @@ dependencies = [
  "serde",
  "serde_json",
  "soksak-host",
+ "soksak-host-test-support",
  "soksak-sok",
  "tempfile",
  "tokio",

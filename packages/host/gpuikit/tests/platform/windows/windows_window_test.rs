@@ -57,5 +57,9 @@ fn main() {
             "a_step_of_the_main_thread_opens_a_window_at_once",
             window_test::a_step_of_the_main_thread_opens_a_window_at_once,
         ),
+        (
+            "each_change_of_the_gpui_window_is_an_event_of_the_frontend",
+            window_test::each_change_of_the_gpui_window_is_an_event_of_the_frontend,
+        ),
     ]);
 }
