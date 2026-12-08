@@ -405,3 +405,195 @@ impl RenderOnce for StatusSpacer {
     }
 }`));
 });
+
+// F2011: the text fields of a look and the text pieces of the notice center.
+
+/** A text of the notice family whose look is look and whose page target is page. */
+const noticeLike = (look, page = { class: "sample-chip" }) => ({
+  name: "sampleChip",
+  family: "notice",
+  summary: "a sample chip",
+  element: "name",
+  role: null,
+  params: [{ name: "name", kind: "element", optional: true }, { name: "text", kind: "text" }],
+  parts: { kind: "text", text: "text" },
+  look,
+  states: [],
+  behaviors: [],
+  targets: { page },
+});
+const CHIP_LOOK = { mono: true, size: "notice-src-size", weight: 650, wrap: "none", color: "fg2", fill: "bg4", pad: "notice-chip-pad", radius: "notice-radius-xs" };
+
+test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, and refuses their wrong values", () => {
+  const read = (look, page) => readSpec({ components: [noticeLike(look, page)] }, DECLARATION);
+  assert.equal(read(CHIP_LOOK, { class: "sample-chip", tag: "time" }).length, 1);
+  assert.equal(read({ scale: "small", weight: 600, wrap: "wrap", color: "fg" }, { class: "sample-chip", tag: "div" }).length, 1);
+  for (const [look, page, refusal] of [
+    [{ ...CHIP_LOOK, scale: "title", size: undefined }, undefined, /the look scale title is not caption or small/],
+    [{ ...CHIP_LOOK, scale: "caption" }, undefined, /the look has both size and scale/],
+    [{ ...CHIP_LOOK, font: "ui-mono-font" }, undefined, /the look has both font and mono/],
+    [{ ...CHIP_LOOK, mono: false }, undefined, /the look mono is not true/],
+    [{ ...CHIP_LOOK, weight: "bold" }, undefined, /the look weight bold is no font weight/],
+    [{ ...CHIP_LOOK, wrap: "clip" }, undefined, /the look wrap clip is not none or wrap/],
+    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, pad and radius/],
+    [{ ...CHIP_LOOK, pad: "chip-pad" }, undefined, /look pad names chip-pad, which is no chrome metric/],
+    [{ ...CHIP_LOOK, fill: "bg9" }, undefined, /the look fill bg9 is no theme token/],
+    [{ ...CHIP_LOOK, size: undefined, scale: "caption", line: "line-height" }, undefined, /the look line needs a size/],
+    [CHIP_LOOK, { class: "sample-chip", tag: "p" }, /the target page has the tag p/],
+  ]) {
+    assert.throws(() => read(JSON.parse(JSON.stringify(look)), page), refusal);
+  }
+});
+
+/** The nine text pieces of the notice center: the spec name, the page tag and class, and the declarations of the page rule. */
+const NOTICE_PIECES = [
+  ["noticeHeading", "strong", "notice-center__heading", { "font-size": "var(--notice-title-size)", "font-weight": "650", color: "var(--fg)" }],
+  ["noticeGroupName", "span", "notice-center__group-name", { "font-size": "var(--text-caption)", "font-weight": "650", color: "var(--fg3)" }],
+  ["noticeEntryTitle", "div", "notice-center__title", { "font-size": "var(--text-small)", "font-weight": "600", color: "var(--fg)" }],
+  ["noticeEntryText", "div", "notice-center__text", { "font-size": "var(--text-small)", color: "var(--fg2)" }],
+  ["noticeTime", "time", "notice-center__time", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg3)", "white-space": "nowrap" }],
+  ["noticeSource", "span", "notice-center__source", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg2)",
+    padding: "var(--notice-chip-pad)", "border-radius": "var(--notice-radius-xs)", background: "var(--bg4)" }],
+  ["noticeFootText", "span", "notice-center__foot-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
+  ["noticeEmptyText", "span", "notice-center__empty-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
+  ["noticeQuietLabel", "span", "notice-center__quiet-label", { "font-size": "var(--text-caption)", color: "var(--fg2)" }],
+];
+
+test("the spec declares the nine text pieces of the notice center in the family notice", () => {
+  const notice = repositorySpec().filter((component) => component.family === "notice");
+  assert.deepEqual(notice.map((component) => component.name), NOTICE_PIECES.map(([name]) => name));
+});
+
+test("the page factories of the notice pieces draw the tags of the hand-written factories with the class of each piece", async () => {
+  const factories = await import("../../packages/workbench/components-notice.js");
+  const doc = fakeDocument();
+  for (const [name, tag, className] of NOTICE_PIECES) {
+    const factory = factories[`${name}Element`];
+    assert.equal(typeof factory, "function", `components-notice.js has no factory ${name}Element`);
+    assert.equal(String(factory(doc, "text")), `<${tag} class="${className}">text</${tag}>`);
+    assert.equal(String(factory(doc, "text", "core.sample")), `<${tag} class="${className}" data-expose="core.sample">text</${tag}>`);
+  }
+});
+
+test("the page rules of the notice pieces draw the values of the .notice-center rules", () => {
+  const css = read("packages/workbench/app.css");
+  for (const [name, , className, want] of NOTICE_PIECES) {
+    const rule = declarationsOf(css, `.${className}`);
+    for (const [property, value] of Object.entries(want)) {
+      assert.equal(rule.get(property), value, `${name} draws ${property} ${rule.get(property)} on the page`);
+    }
+  }
+});
+
+/** The text of the generated block name of the file path, or "" when the file holds no such block. */
+function blockOf(path, name) {
+  const text = read(path);
+  const block = blocksOf(text, path).get(name);
+  return block === undefined ? "" : text.split("\n").slice(block.start, block.end + 1).join("\n");
+}
+
+test("the mygo writer draws the notice pieces with the builder chains of the hand-written helpers", () => {
+  // The chains of the hand-written helpers of components_notice.go after F2008, on the element of an optional name; the label of the
+  // entry title, the same text as the title, is left to the text itself, and noticeMono() is written as the stack of mono-system.
+  const named = (method, statements) => `func (s *Shell) ${method}(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+${statements}
+}`;
+  const mono = '.Font(s.fontStack("mono-system"))';
+  const hand = {
+    noticeHeading: "\tui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(650).TextColor(s.palette.Fg)",
+    noticeGroupName: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(650).TextColor(s.palette.Fg3)",
+    noticeEntryTitle: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg)",
+    noticeEntryText: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)",
+    noticeTime: `\tui.Text(at, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)`,
+    noticeSource: `\tpad := s.metrics.noticeChipPad
+	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
+		ui.Text(c, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg2)
+	})`,
+    noticeFootText: "\tui.Text(at, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)",
+    noticeEmptyText: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)",
+    noticeQuietLabel: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Fg2)",
+  };
+  for (const [name, statements] of Object.entries(hand)) {
+    const block = blockOf("packages/workbench-mygo/src/components_notice.go", name);
+    assert.deepEqual(goStatements(block), goStatements(named(name, statements)), `${name} draws another chain`);
+  }
+});
+
+test("the gpuikit writer draws the notice pieces with the style chains of notice_text_look", () => {
+  // The look of each piece in notice_text_look of components_notice.rs after F2008, on the frame look, whose caption and small sizes
+  // are the sizes of the content look of the center; a piece that stays on one line neither grows nor shrinks.
+  const named = (type, render, calls) => `#[derive(IntoElement)]
+pub struct ${type} {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ${type} {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for ${type} {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        ${render}let text = div()
+            ${calls.join("\n            ")}
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}`;
+  const line = [".flex_none()", ".whitespace_nowrap()"];
+  const caption = '.text_size(self.look.text("text-caption-at-base"))';
+  const small = '.text_size(self.look.text("text-small-at-base"))';
+  const src = '.text_size(declarations().length("notice-src-size"))';
+  const mono = '.stack_font(&FontStack::declared(declarations().font_stack("mono-system")))';
+  const color = (token) => `.text_color(self.look.palette.${token})`;
+  const hand = {
+    noticeHeading: ["NoticeHeading", "", [...line, '.text_size(declarations().length("notice-title-size"))', ".font_weight(FontWeight(650.))", color("fg")]],
+    noticeGroupName: ["NoticeGroupName", "", [...line, caption, ".font_weight(FontWeight(650.))", color("fg3")]],
+    noticeEntryTitle: ["NoticeEntryTitle", "", [small, ".font_weight(FontWeight(600.))", color("fg")]],
+    noticeEntryText: ["NoticeEntryText", "", [small, color("fg2")]],
+    noticeTime: ["NoticeTime", "", [...line, src, mono, color("fg3")]],
+    noticeSource: ["NoticeSource", 'let [top, right, bottom, left] = declarations().lengths("notice-chip-pad");\n        ',
+      [...line, src, mono, color("fg2"), ".pt(top)", ".pr(right)", ".pb(bottom)", ".pl(left)", '.rounded(declarations().length("notice-radius-xs"))',
+        ".bg(self.look.palette.bg4)"]],
+    noticeFootText: ["NoticeFootText", "", [caption, color("muted")]],
+    noticeEmptyText: ["NoticeEmptyText", "", [...line, caption, color("muted")]],
+    noticeQuietLabel: ["NoticeQuietLabel", "", [...line, caption, color("fg2")]],
+  };
+  for (const [name, [type, render, calls]] of Object.entries(hand)) {
+    const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name);
+    assert.equal(rustTokens(block), rustTokens(named(type, render, calls)), `${type} draws another chain`);
+  }
+});
+
+test("the notice pieces have no hand-written helper beside their generated blocks", () => {
+  const go = read("packages/workbench-mygo/src/components_notice.go");
+  const rust = read("packages/workbench-gpuikit/src/components_notice.rs");
+  const left = [
+    ...["noticeHeading", "noticeMutedLine", "noticeGroupText", "noticeBodyText", "noticeFootLine", "noticeTime", "noticeSourceChip", "noticeTitleText"]
+      .filter((name) => go.includes(`func ${name}(c *ui.Context, s *Shell`)),
+    ...["pub enum NoticeText", "pub struct NoticeTextLook", "pub fn notice_text_look(", "pub fn notice_text(", "pub fn notice_heading(",
+      "pub fn notice_title_text(", "pub fn notice_chip("].filter((symbol) => rust.includes(symbol)),
+  ];
+  assert.deepEqual(left, []);
+});
