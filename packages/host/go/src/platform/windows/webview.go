@@ -33,6 +33,8 @@ type nativeWebview struct {
 	loadsToken    int64
 	loaded        bool
 	revealPending bool
+	// revealWaits are the settled waits that wait for the reveal; they run on the UI thread when it ended or the web view ended.
+	revealWaits []func(error)
 	// messages is the handler of WebMessageReceived, and messagesToken its subscription. drawn holds the tickets whose drawing notice
 	// arrived before their wait, and drawnWaits the waits of the tickets whose notice has not arrived; webviewsMu guards both.
 	messages      uintptr
@@ -117,6 +119,13 @@ func (implementation) EndWebview(window platform.Window) {
 
 func (v *nativeWebview) release() {
 	v.endDrawnWaits()
+	webviewsMu.Lock()
+	reveals := v.revealWaits
+	v.revealWaits = nil
+	webviewsMu.Unlock()
+	for _, wait := range reveals {
+		wait(errors.New("window reveal: the web view ended before its window was revealed"))
+	}
 	if v.processes != 0 {
 		comCall(v.environment, environment8RemoveProcessInfosChanged, uintptr(v.processesToken))
 		comCall(v.processes, slotRelease)
@@ -189,13 +198,36 @@ func (v *nativeWebview) loadEnded() {
 	v.loaded = true
 	pending := v.revealPending
 	v.revealPending = false
+	waits := v.revealWaits
+	v.revealWaits = nil
 	webviewsMu.Unlock()
 	if !pending {
 		return
 	}
-	if err := setCloaked(v.window, false); err != nil {
+	err := setCloaked(v.window, false)
+	if err != nil {
 		logError("window reveal", fmt.Sprintf("window %#x: %v", v.window, err))
+		err = fmt.Errorf("window reveal: %w", err)
 	}
+	for _, wait := range waits {
+		wait(err)
+	}
+}
+
+// afterReveal calls revealed on the UI thread when the reveal of window that waits for the first load of its main page ended, and
+// answers false when no reveal waits. A web view that ends first ends the wait with its failure. Call it on the UI thread.
+func afterReveal(window uintptr, revealed func(error)) bool {
+	view, err := mainWebviewOf(platform.Window(window))
+	if err != nil {
+		return false
+	}
+	webviewsMu.Lock()
+	defer webviewsMu.Unlock()
+	if !view.revealPending {
+		return false
+	}
+	view.revealWaits = append(view.revealWaits, revealed)
+	return true
 }
 
 // The interfaces that the page process of a web view asks for (WebView2.h).

@@ -277,14 +277,6 @@ func (implementation) AfterRefresh(platform.Window, func(float64, error)) error 
 	return unsupported("display refresh wait")
 }
 
-func (implementation) FunctionPresentation(func(func(error)) error) (unsafe.Pointer, error) {
-	return nil, unsupported("native presentation")
-}
-
-func (implementation) InjectSettledFailure(platform.Window) error {
-	return unsupported("native presentation")
-}
-
 func (implementation) CreateShape(platform.Window, float64, float64, float64, float64) (unsafe.Pointer, error) {
 	return nil, unsupported("native shapes")
 }

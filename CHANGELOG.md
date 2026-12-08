@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-8-2-2: On Windows the Go host waits for the settled screen of a window: the wait waits for the transactions of the window, asks the presentation of its main page or the function of the host, waits for the reveal of a cloaked window and answers the time of its end, and the settle state lists each wait with its stage; before, `AfterSettled`, `FunctionPresentation` and `InjectSettledFailure` answered `native presentation is not implemented on windows`.
 - F1798-90-8-5-7: The test of the manifest of the Go test executable of Windows declares the case `platform.windows.test-executable.may-make-layered-child-windows`; before, the static check of the host tests reported it without a case.
 - F1798-90-8-21: The Go host tests on Windows give a native test window its WebView2 main page, which the platform holds as the main web view of the window, and end the browser process of WebView2 and remove its user data folder after the tests; before, every test that needed a main page failed with `the native test interface creates no WebView2`.
 - F1798-90-10: On Windows the Rust `sok` starts the application `sok-<host>.exe` of the folder for `sok app update` and `sok app relaunch`, with the arguments in a new process group without a console, `NUL` as its standard input and output, only its standard streams inherited, and a first show without activation when the start does not activate; before, it answered `application bundles are not implemented on windows`.
