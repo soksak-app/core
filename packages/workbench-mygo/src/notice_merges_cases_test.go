@@ -24,9 +24,18 @@ type noticeMergeCase struct {
 		Advance *int64 `json:"advance"`
 		Toggle  bool   `json:"toggle"`
 		Quiet   bool   `json:"quiet"`
+		Hold    *int   `json:"hold"`
+		Release *int   `json:"release"`
+		Focus   string `json:"focus"`
 	} `json:"steps"`
 	Entries []noticeMergeEntry `json:"entries"`
 	Toasts  []noticeMergeToast `json:"toasts"`
+	Lines   []noticeMergeLine  `json:"lines"`
+}
+
+type noticeMergeLine struct {
+	Card  string `json:"card"`
+	Title string `json:"title"`
 }
 
 type noticeMergeEntry struct {
@@ -70,7 +79,8 @@ func TestEachNoticeMergeCaseGivesItsEntries(t *testing.T) {
 	for _, each := range file.Cases {
 		t.Run(each.Name, func(t *testing.T) {
 			store := NewShownErrors(func(string) {})
-			store.SetFocusSource(func() string { return "c" })
+			focused := "c"
+			store.SetFocusSource(func() string { return focused })
 			// The clock of the window and its timers belong to the test: advance runs each timer whose time came, in the order of its time.
 			clock := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
 			timers := []*caseTimer{}
@@ -99,6 +109,17 @@ func TestEachNoticeMergeCaseGivesItsEntries(t *testing.T) {
 					ids = append(ids, "")
 				case step.Toggle:
 					store.ToggleNotices()
+					ids = append(ids, "")
+				case step.Hold != nil:
+					store.Hold(ids[*step.Hold], true)
+					ids = append(ids, "")
+				case step.Release != nil:
+					store.Hold(ids[*step.Release], false)
+					ids = append(ids, "")
+				case step.Focus != "":
+					// The shell records the focus and tells the store, which reads the notices of the card.
+					focused = step.Focus
+					store.CardFocused(step.Focus)
 					ids = append(ids, "")
 				case step.Quiet:
 					store.ConfigureQuietToasts(true)
@@ -130,6 +151,15 @@ func TestEachNoticeMergeCaseGivesItsEntries(t *testing.T) {
 			}
 			if !reflect.DeepEqual(toasts, each.Toasts) {
 				t.Errorf("the toasts are %+v, want %+v", toasts, each.Toasts)
+			}
+			lines := []noticeMergeLine{}
+			for _, card := range []string{"a", "b", "c"} {
+				if toast := store.cardNotice(card); toast != nil {
+					lines = append(lines, noticeMergeLine{Card: card, Title: displayTitle(toast)})
+				}
+			}
+			if !reflect.DeepEqual(lines, each.Lines) {
+				t.Errorf("the lines are %+v, want %+v", lines, each.Lines)
 			}
 		})
 	}

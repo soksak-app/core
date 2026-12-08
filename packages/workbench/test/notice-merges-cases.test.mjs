@@ -40,6 +40,12 @@ for (const each of file.cases) {
       } else if (step.toggle) {
         store.toggle();
         ids.push(null);
+      } else if (step.hold !== undefined || step.release !== undefined) {
+        store.hold(ids[step.hold ?? step.release], step.hold !== undefined);
+        ids.push(null);
+      } else if (step.focus) {
+        store.focusCard(step.focus);
+        ids.push(null);
       } else if (step.quiet) {
         settings.quietToasts = true;
         ids.push(null);
@@ -57,6 +63,9 @@ for (const each of file.cases) {
       }
     }
     assert.deepEqual(store.status().entries.map(({ title, count, read }) => ({ title, count, read })), each.entries);
+    // The status line of a card shows the title of its notice with its count, as the center does.
+    const lines = ["a", "b", "c"].map((card) => [card, store.lineOf(card)]).filter(([, notice]) => notice !== null);
+    assert.deepEqual(lines.map(([card, notice]) => ({ card, title: notice.count > 1 ? `${notice.base} ×${notice.count}` : notice.base })), each.lines);
     assert.deepEqual(store.toastStatus().toasts.map(({ kind, title, count, remaining }) => ({ kind, title, count, remaining })), each.toasts);
   });
 }

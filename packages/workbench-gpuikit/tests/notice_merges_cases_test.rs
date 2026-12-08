@@ -4,11 +4,13 @@
 
 use std::sync::atomic::{AtomicI64, Ordering};
 
+use gpui_kit::{px, size};
 use jiff::{SignedDuration, ZonedDateTime};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
+    binder::Binder,
     commands::ModelCommand,
-    notices::Clock,
+    notices::{Clock, counted_title},
     shell::{Model, Project},
 };
 
@@ -89,12 +91,12 @@ fn each_notice_merge_case_gives_its_entries() {
             if let Some(passed) = step["advance"].as_i64() {
                 // The timer of the window ends at the time of the first toast that closes, and closes the toasts whose time passed.
                 let end = PASSED.load(Ordering::SeqCst) + passed;
-                while let Some(next) = model.next_toast_end() {
+                while let Some(next) = model.next_timer_end() {
                     if PASSED.load(Ordering::SeqCst) + next > end {
                         break;
                     }
                     PASSED.fetch_add(next, Ordering::SeqCst);
-                    model.expire_toasts();
+                    model.end_timers();
                 }
                 PASSED.store(end, Ordering::SeqCst);
                 ids.push(Value::Null);
@@ -102,6 +104,25 @@ fn each_notice_merge_case_gives_its_entries() {
                 model
                     .run(ModelCommand::NoticesToggle, &json!({}))
                     .expect("core.notices.toggle");
+                ids.push(Value::Null);
+            } else if let Some(at) = step["hold"].as_u64() {
+                // default: a hold names a step that showed a notice, whose id is a text.
+                model.hold_notice(ids[at as usize].as_str().unwrap_or_default(), true);
+                ids.push(Value::Null);
+            } else if let Some(at) = step["release"].as_u64() {
+                // default: a release names a step that showed a notice, whose id is a text.
+                model.hold_notice(ids[at as usize].as_str().unwrap_or_default(), false);
+                ids.push(Value::Null);
+            } else if let Some(card) = step["focus"].as_str() {
+                model.appearance = Some("dark".into());
+                model
+                    .card_command(
+                        "core.card.focus",
+                        &json!({"card": card}),
+                        &Binder::default(),
+                        Some(size(px(1000.), px(700.))),
+                    )
+                    .expect("core.card.focus");
                 ids.push(Value::Null);
             } else if step["quiet"] == json!(true) {
                 model.common.insert("quietToasts".into(), json!(true));
@@ -145,5 +166,14 @@ fn each_notice_merge_case_gives_its_entries() {
             .map(|toast| json!({"kind": toast["kind"], "title": toast["title"], "count": toast["count"], "remaining": toast["remaining"]}))
             .collect();
         assert_eq!(Value::Array(toasts), each["toasts"], "{}", each["name"]);
+        // The status line of a card shows the title of its notice with its count, as the center does.
+        let lines: Vec<Value> = ["a", "b", "c"]
+            .into_iter()
+            .filter_map(|card| {
+                let (_, entry) = model.card_line(card)?;
+                Some(json!({"card": card, "title": counted_title(&entry.title, entry.count)}))
+            })
+            .collect();
+        assert_eq!(Value::Array(lines), each["lines"], "{}", each["name"]);
     }
 }
