@@ -15,7 +15,7 @@ use crate::{
     declarations::declarations,
 };
 
-// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
 
 /// StatusBar is the status bar of a window: a row of its size in bg2 whose top line has the width top_line, recorded as the element of its
 /// name with the role group. Its children are its items.
@@ -84,7 +84,7 @@ impl RenderOnce for StatusBar {
 
 // generated:end statusBar
 
-// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
 
 /// StatusText is one text item of a status bar in one line of the size statusbar-text, showing text in the color color. A named item is the
 /// element of its name, whose text the commands read; an item without a name is no element.
@@ -133,7 +133,7 @@ impl RenderOnce for StatusText {
 
 // generated:end statusText
 
-// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
 
 /// StatusButton is a button item of a status bar: its label in one line of the size statusbar-text, showing label in the color color, which
 /// the hover draws in fg and underlines. It is the element of its name with the role button.
@@ -201,7 +201,7 @@ impl RenderOnce for StatusButton {
 
 // generated:end statusButton
 
-// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
 
 /// StatusSpacer is the flexible space that moves the items after it to the end of a status bar.
 #[derive(IntoElement)]

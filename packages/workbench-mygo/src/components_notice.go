@@ -91,7 +91,7 @@ func noticeIconRoom(c *ui.Context, s *Shell) {
 	ui.Box(c).Size(s.metrics.noticeGlyph, 0).Shrink(0)
 }
 
-// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeHeading draws the title of the head of the notice center in one line, showing text in the color fg. A nonempty name exposes the
 // item as the element of that name, whose text the commands read.
@@ -105,7 +105,7 @@ func (s *Shell) noticeHeading(c *ui.Context, name, text string) {
 
 // generated:end noticeHeading
 
-// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeGroupName draws the name of a group of the notice center in one line, showing text in the color fg3. A nonempty name exposes the
 // item as the element of that name, whose text the commands read.
@@ -119,7 +119,7 @@ func (s *Shell) noticeGroupName(c *ui.Context, name, text string) {
 
 // generated:end noticeGroupName
 
-// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeEntryTitle draws the title of an entry of the notice center, which wraps, showing text in the color fg. A nonempty name exposes the
 // item as the element of that name, whose text the commands read.
@@ -133,7 +133,7 @@ func (s *Shell) noticeEntryTitle(c *ui.Context, name, text string) {
 
 // generated:end noticeEntryTitle
 
-// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeEntryText draws the text of an entry of the notice center, which wraps, showing text in the color fg2. A nonempty name exposes the
 // item as the element of that name, whose text the commands read.
@@ -147,7 +147,7 @@ func (s *Shell) noticeEntryText(c *ui.Context, name, text string) {
 
 // generated:end noticeEntryText
 
-// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeTime draws the time of an entry of the notice center in one line of the mono font, showing text in the color fg3. A nonempty name
 // exposes the item as the element of that name, whose text the commands read.
@@ -161,7 +161,7 @@ func (s *Shell) noticeTime(c *ui.Context, name, text string) {
 
 // generated:end noticeTime
 
-// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeSource draws the source chip of an entry of the notice center: its text in one line of the mono font on its fill, showing text in
 // the color fg2. A nonempty name exposes the item as the element of that name, whose text the commands read.
@@ -178,7 +178,7 @@ func (s *Shell) noticeSource(c *ui.Context, name, text string) {
 
 // generated:end noticeSource
 
-// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeFootText draws the rule of the lifetime of the entries in the foot of the notice center, which wraps, showing text in the color
 // muted. A nonempty name exposes the item as the element of that name, whose text the commands read.
@@ -192,7 +192,7 @@ func (s *Shell) noticeFootText(c *ui.Context, name, text string) {
 
 // generated:end noticeFootText
 
-// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeEmptyText draws the text of the empty state of the notice center in one line, showing text in the color muted. A nonempty name
 // exposes the item as the element of that name, whose text the commands read.
@@ -206,7 +206,7 @@ func (s *Shell) noticeEmptyText(c *ui.Context, name, text string) {
 
 // generated:end noticeEmptyText
 
-// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeQuietLabel draws the label of the quiet switch of the notice center in one line, showing text in the color fg2. A nonempty name
 // exposes the item as the element of that name, whose text the commands read.

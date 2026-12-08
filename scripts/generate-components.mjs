@@ -1,4 +1,4 @@
-// Writes the components of docs/spec/components.json into each workbench, so a component is declared once and every workbench draws
+// Writes the components of docs/spec/components/<family>.json into each workbench, so a component is declared once and every workbench draws
 // it from that declaration (docs/spec/host-parity.md#components-from-one-spec).
 //
 // A component of the spec names its parts, its element name, its role, its look in chrome metrics and theme tokens of
@@ -15,14 +15,21 @@
 // fails on a difference, a missing block and a block that no component of the spec names.
 //
 //   node scripts/generate-components.mjs     writes every block
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
-/** The spec of the components and the declaration whose chrome metrics and theme tokens it reads, from the repository root. */
-export const SPEC = "docs/spec/components.json";
+/**
+ * The folder of the spec of the components, one file <family>.json for each family, and the declaration whose chrome metrics and theme
+ * tokens it reads, from the repository root. A family file is {family, components}, and each of its components names that family, so the
+ * workers of two families write two files.
+ */
+export const SPEC_DIR = "docs/spec/components";
+const SPEC = SPEC_DIR;
+/** The spec file of a family. */
+export const specFile = (family) => `${SPEC_DIR}/${family}.json`;
 export const DECLARATION = "packages/workbench/workbench.json";
 
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children"]);
@@ -701,7 +708,8 @@ export const TARGETS = Object.freeze([
 
 const BEGIN = "generated:begin";
 const END = "generated:end";
-const beginLine = (style, name) => commentLine(style, `${BEGIN} ${name} by scripts/generate-components.mjs from ${SPEC}; edit the spec, not this block`);
+const beginLine = (style, component) =>
+  commentLine(style, `${BEGIN} ${component.name} by scripts/generate-components.mjs from ${specFile(component.family)}; edit the spec, not this block`);
 const endLine = (style, name) => commentLine(style, `${END} ${name}`);
 
 /** The generated blocks of a text: name → {start, end}, the line indexes of its two marker lines. Refuses an unpaired marker. */
@@ -727,10 +735,28 @@ export function blocksOf(text, path) {
   return blocks;
 }
 
+/**
+ * The spec of the family files: path → {family, components}. Refuses a file whose family is not its name and a component of another
+ * family, and returns {components} in the order of the paths, which readSpec reads.
+ */
+export function readFamilies(files) {
+  const components = [];
+  for (const [path, spec] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
+    const family = /([^/]+)\.json$/.exec(path)?.[1];
+    if (spec.family !== family) throw new Error(`${path}: the file names the family ${spec.family}; the file of a family is ${specFile("<family>")}`);
+    for (const component of spec.components) {
+      if (component.family !== family) throw new Error(`${path}: the component ${component.name} has the family ${component.family}`);
+      components.push(component);
+    }
+  }
+  return { components };
+}
+
 /** The spec as the repository holds it under root. */
 export function repositorySpec(root = ROOT) {
   const read = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
-  return readSpec(read(SPEC), read(DECLARATION));
+  const names = readdirSync(join(root, SPEC_DIR)).filter((name) => name.endsWith(".json"));
+  return readSpec(readFamilies(Object.fromEntries(names.map((name) => [`${SPEC_DIR}/${name}`, read(`${SPEC_DIR}/${name}`)]))), read(DECLARATION));
 }
 
 /**
@@ -772,10 +798,10 @@ export function componentOutputs(components, root = ROOT) {
     for (const { component, text: body, block } of order.filter((entry) => entry.block !== undefined).sort((a, b) => b.block.start - a.block.start)) {
       // A block of Go or Rust keeps a blank line inside each marker, so the formatter keeps it and no marker joins a documentation comment.
       const inner = pad ? ["", ...body.split("\n"), ""] : body.split("\n");
-      const written = [beginLine(comment, component.name), ...inner, endLine(comment, component.name)];
+      const written = [beginLine(comment, component), ...inner, endLine(comment, component.name)];
       const tracked = replaced.slice(block.start, block.end + 1);
       if (tracked.join("\n") !== written.join("\n")) {
-        findings.push(`${path}: the generated block ${component.name} differs from ${SPEC}; node scripts/generate-components.mjs writes it`);
+        findings.push(`${path}: the generated block ${component.name} differs from ${specFile(component.family)}; node scripts/generate-components.mjs writes it`);
       }
       replaced.splice(block.start, block.end - block.start + 1, ...written);
     }

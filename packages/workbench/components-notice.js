@@ -143,7 +143,7 @@ export function noticeCenterHead(document) {
   return node;
 }
 
-// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the title of the head of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeHeadingElement(doc, text, name = null) {
   const el = doc.createElement("strong");
@@ -168,7 +168,7 @@ export function noticeCenterSpacer(document) {
   return node;
 }
 
-// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the label of the quiet switch of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeQuietLabelElement(doc, text, name = null) {
   const el = doc.createElement("span");
@@ -200,7 +200,7 @@ export function noticeCenterLabel(document) {
   return node;
 }
 
-// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the name of a group of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeGroupNameElement(doc, text, name = null) {
   const el = doc.createElement("span");
@@ -218,7 +218,7 @@ export function noticeCenterFoot(document) {
   return node;
 }
 
-// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the rule of the lifetime of the entries in the foot of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
 export function noticeFootTextElement(doc, text, name = null) {
   const el = doc.createElement("span");
@@ -241,7 +241,7 @@ export function noticeCenterEmptyMark(document) {
   return document.createElement("span");
 }
 
-// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the text of the empty state of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeEmptyTextElement(doc, text, name = null) {
   const el = doc.createElement("span");
@@ -273,7 +273,7 @@ export function noticeCenterBody(document) {
   return node;
 }
 
-// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the title of an entry of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
 export function noticeEntryTitleElement(doc, text, name = null) {
   const el = doc.createElement("div");
@@ -284,7 +284,7 @@ export function noticeEntryTitleElement(doc, text, name = null) {
 }
 // generated:end noticeEntryTitle
 
-// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the text of an entry of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
 export function noticeEntryTextElement(doc, text, name = null) {
   const el = doc.createElement("div");
@@ -309,7 +309,7 @@ export function noticeCenterMeta(document) {
   return node;
 }
 
-// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the source chip of an entry of the notice center: its text in one line of the mono font on its fill in the document doc, showing text, exposed when name is a string. */
 export function noticeSourceElement(doc, text, name = null) {
   const el = doc.createElement("span");
@@ -334,7 +334,7 @@ export function noticeCenterSide(document) {
   return node;
 }
 
-// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the time of an entry of the notice center in one line of the mono font in the document doc, showing text, exposed when name is a string. */
 export function noticeTimeElement(doc, text, name = null) {
   const el = doc.createElement("time");

@@ -2,7 +2,7 @@
 // The Go sok module embeds copies of three declarations (Makefile target copy-sok-json), packages/soksak/dist is the
 // output of tsc over packages/soksak/src, and the view component kit of plugin-api holds the shapes, the stylesheet and the icons of the
 // form components of the workbench (scripts/generate-view-ui.mjs), and the generated blocks of the component files of each workbench are what
-// docs/spec/components.json gives (scripts/generate-components.mjs). A copy that differs from its source is a defect of the tracked state,
+// docs/spec/components/<family>.json gives (scripts/generate-components.mjs). A copy that differs from its source is a defect of the tracked state,
 // so the check fails and names each file. The check writes the dist output into a temporary folder and removes it before it exits.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';

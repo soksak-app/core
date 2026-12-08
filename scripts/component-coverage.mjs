@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The coverage of the components spec (docs/spec/host-parity.md#components-from-one-spec): docs/spec/component-inventory.json lists every
 // design part that the workbenches draw and where each workbench draws it. A part is written from the spec when it names a component of
-// docs/spec/components.json and each of the three workbenches draws it only inside the generated block of that component; every other
+// docs/spec/components/<family>.json and each of the three workbenches draws it only inside the generated block of that component; every other
 // part is drawn by hand. The count of the parts drawn by hand is what remains of F1987.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

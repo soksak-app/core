@@ -258,7 +258,7 @@ pub fn notice_spacer() -> impl IntoElement {
     div().flex_1()
 }
 
-// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeHeading is the title of the head of the notice center in one line, showing text in the color fg. A named item is the element of
 /// its name, whose text the commands read; an item without a name is no element.
@@ -305,7 +305,7 @@ impl RenderOnce for NoticeHeading {
 
 // generated:end noticeHeading
 
-// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeGroupName is the name of a group of the notice center in one line, showing text in the color fg3. A named item is the element of
 /// its name, whose text the commands read; an item without a name is no element.
@@ -352,7 +352,7 @@ impl RenderOnce for NoticeGroupName {
 
 // generated:end noticeGroupName
 
-// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeEntryTitle is the title of an entry of the notice center, which wraps, showing text in the color fg. A named item is the element
 /// of its name, whose text the commands read; an item without a name is no element.
@@ -397,7 +397,7 @@ impl RenderOnce for NoticeEntryTitle {
 
 // generated:end noticeEntryTitle
 
-// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeEntryText is the text of an entry of the notice center, which wraps, showing text in the color fg2. A named item is the element of
 /// its name, whose text the commands read; an item without a name is no element.
@@ -441,7 +441,7 @@ impl RenderOnce for NoticeEntryText {
 
 // generated:end noticeEntryText
 
-// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeTime is the time of an entry of the notice center in one line of the mono font, showing text in the color fg3. A named item is the
 /// element of its name, whose text the commands read; an item without a name is no element.
@@ -490,7 +490,7 @@ impl RenderOnce for NoticeTime {
 
 // generated:end noticeTime
 
-// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeSource is the source chip of an entry of the notice center: its text in one line of the mono font on its fill, showing text in the
 /// color fg2. A named item is the element of its name, whose text the commands read; an item without a name is no element.
@@ -546,7 +546,7 @@ impl RenderOnce for NoticeSource {
 
 // generated:end noticeSource
 
-// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeFootText is the rule of the lifetime of the entries in the foot of the notice center, which wraps, showing text in the color
 /// muted. A named item is the element of its name, whose text the commands read; an item without a name is no element.
@@ -590,7 +590,7 @@ impl RenderOnce for NoticeFootText {
 
 // generated:end noticeFootText
 
-// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeEmptyText is the text of the empty state of the notice center in one line, showing text in the color muted. A named item is the
 /// element of its name, whose text the commands read; an item without a name is no element.
@@ -636,7 +636,7 @@ impl RenderOnce for NoticeEmptyText {
 
 // generated:end noticeEmptyText
 
-// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeQuietLabel is the label of the quiet switch of the notice center in one line, showing text in the color fg2. A named item is the
 /// element of its name, whose text the commands read; an item without a name is no element.

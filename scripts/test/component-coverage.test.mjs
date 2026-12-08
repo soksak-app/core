@@ -1,5 +1,5 @@
 // The coverage of the components spec (F1987, docs/spec/host-parity.md#components-from-one-spec): every design part that a workbench
-// draws is written from docs/spec/components.json in the three workbenches. scripts/component-coverage.mjs reads the inventory of the parts
+// draws is written from docs/spec/components/<family>.json in the three workbenches. scripts/component-coverage.mjs reads the inventory of the parts
 // and the places where each workbench draws them.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -8,7 +8,7 @@ import { coverage, families, repositoryCoverage, symbolLength, symbolLine } from
 const GO = [
   "package x",
   "",
-  "// generated:begin chip by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block",
+  "// generated:begin chip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block",
   "func (s *Shell) chip(c *ui.Context) {",
   "\tui.Text(c, \"\")",
   "}",

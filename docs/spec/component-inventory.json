@@ -1,5 +1,5 @@
 {
-  "source": "F1987: every design part that the workbenches draw, with the places where each draws it; scripts/component-coverage.mjs counts the parts not yet written from docs/spec/components.json",
+  "source": "F1987: every design part that the workbenches draw, with the places where each draws it; scripts/component-coverage.mjs counts the parts not yet written from docs/spec/components/<family>.json",
   "parts": [
     {
       "name": "statusBar",

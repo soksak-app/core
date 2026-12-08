@@ -1,4 +1,4 @@
-// The components of docs/spec/components.json are written into each workbench by scripts/generate-components.mjs
+// The components of docs/spec/components/<family>.json are written into each workbench by scripts/generate-components.mjs
 // (docs/spec/host-parity.md#components-from-one-spec). These tests hold the tracked blocks to the spec, hold the written components to
 // what the hand-written components drew, and hold the reader and the comparison to their refusals and findings.
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ import { cssBlocks } from "../generate-view-ui.mjs";
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
 
-test("the generated blocks of every workbench are what docs/spec/components.json gives", () => {
+test("the generated blocks of every workbench are what the components spec gives", () => {
   assert.deepEqual(componentFindings(), []);
 });
 
@@ -103,7 +103,7 @@ test("the page rules of statusText and statusButton draw what the bar, the body 
 
 /** A spec of one component, changed by change. */
 function specWith(change = (component) => component) {
-  const spec = JSON.parse(read("docs/spec/components.json"));
+  const spec = JSON.parse(read("docs/spec/components/bars.json"));
   spec.components = [change(structuredClone(spec.components.find((component) => component.name === "statusText")))];
   return spec;
 }
@@ -142,7 +142,7 @@ test("a block that differs from the spec, a missing block and a block of no comp
   const changed = { ...files, [page]: files[page].replace('el.className = "statusbar__item"', 'el.className = "statusbar__other"') };
   withTree(changed, (root) => {
     const { findings, files: written } = componentOutputs(components, root);
-    assert.ok(findings.some((finding) => /generated block statusText differs from docs\/spec\/components.json/.test(finding)), findings.join("\n"));
+    assert.ok(findings.some((finding) => /generated block statusText differs from docs\/spec\/components\/bars.json/.test(finding)), findings.join("\n"));
     assert.deepEqual(written, files, "a write does not restore the blocks");
   });
   const [path, text] = Object.entries(files)[0];
@@ -152,7 +152,7 @@ test("a block that differs from the spec, a missing block and a block of no comp
   withTree({ ...files, [path]: `${without}\n// generated:begin oldText\n// generated:end oldText\n` }, (root) => {
     const { findings } = componentOutputs(components, root);
     assert.ok(findings.includes(`${path}: the generated block statusText is missing; mark its place with generated:begin and generated:end lines`), findings.join("\n"));
-    assert.ok(findings.includes(`${path}: the generated block oldText names no component of docs/spec/components.json`), findings.join("\n"));
+    assert.ok(findings.includes(`${path}: the generated block oldText names no component of docs/spec/components`), findings.join("\n"));
   });
   assert.throws(() => blocksOf("// generated:begin a\n", "x.js"), /x\.js:1: the block a has no end/);
 });

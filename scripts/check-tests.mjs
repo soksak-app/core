@@ -517,7 +517,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-components.test.mjs", id: "the gpuikit writer draws the notice pieces with the style chains of notice_text_look" },
       { file: "scripts/test/generate-components.test.mjs", id: "the notice pieces have no hand-written helper beside their generated blocks" },
     ],
-    expected: "The nine text pieces of the notice center are written from docs/spec/components.json into the page, mygo and gpuikit with the values of the page, and the spec reader takes the text fields weight, scale, wrap, mono, a box and the page tag.",
+    expected: "The nine text pieces of the notice center are written from docs/spec/components/<family>.json into the page, mygo and gpuikit with the values of the page, and the spec reader takes the text fields weight, scale, wrap, mono, a box and the page tag.",
     levels: ["unit"],
   },
   {
@@ -551,7 +551,7 @@ const FEATURE_LINKS = [
       { file: "scripts/generate-components.mjs", symbol: "function pageRowFactory(component) {" },
     ],
     tests: [
-      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what docs/spec/components.json gives" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what the components spec gives" },
       { file: "scripts/test/generate-components.test.mjs", id: "the page writes statusBar and statusSpacer with the rules that app.css held" },
       { file: "scripts/test/generate-components.test.mjs", id: "the page factories of statusBar and statusSpacer draw the elements that the hand-written factories drew" },
       { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws statusBar and statusSpacer with the builder chains of the hand-written components" },
@@ -567,7 +567,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-gpuikit/src/components_bars.rs", symbol: "impl RenderOnce for StatusButton {" },
     ],
     tests: [
-      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what docs/spec/components.json gives" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what the components spec gives" },
       { file: "scripts/test/generate-components.test.mjs", id: "the gpuikit writer draws StatusText and StatusButton with the style chains of the hand-written components" },
     ],
     expected: "StatusText and StatusButton of the gpuikit workbench are generated blocks of components_bars.rs with the style chains of the hand-written components.",
@@ -580,7 +580,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/components_bars.go", symbol: "func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {" },
     ],
     tests: [
-      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what docs/spec/components.json gives" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what the components spec gives" },
       { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws statusText and statusButton with the builder chains of the hand-written components" },
     ],
     expected: "statusText and statusButton of the mygo workbench are generated blocks of components_bars.go with the builder chains of the hand-written components.",
@@ -597,7 +597,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/component-coverage.test.mjs", id: "a part is from the spec only when every workbench draws it inside its generated block" },
       { file: "scripts/test/component-coverage.test.mjs", id: "every part of the inventory is written from the components spec in the three workbenches" },
     ],
-    expected: "Every design part of docs/spec/component-inventory.json is drawn by the page, mygo and gpuikit only inside the generated block of its component of docs/spec/components.json.",
+    expected: "Every design part of docs/spec/component-inventory.json is drawn by the page, mygo and gpuikit only inside the generated block of its component of docs/spec/components/<family>.json.",
     levels: ["unit"],
   },
   {
@@ -609,12 +609,12 @@ const FEATURE_LINKS = [
       { file: "scripts/check-generated-copies.mjs", symbol: "export async function generatedCopyFindings(root = ROOT) {" },
     ],
     tests: [
-      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what docs/spec/components.json gives" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what the components spec gives" },
       { file: "scripts/test/generate-components.test.mjs", id: "the page factories of statusText and statusButton draw the elements that the hand-written factories drew" },
       { file: "scripts/test/generate-components.test.mjs", id: "the page rules of statusText and statusButton draw what the bar, the body and the button rules drew" },
       { file: "scripts/test/generate-components.test.mjs", id: "a block that differs from the spec, a missing block and a block of no component are findings, and a write fills each block" },
     ],
-    expected: "A component of docs/spec/components.json is written into a generated block of each page component file and of app.css, and check-generated-copies fails on a block that differs from the spec, a missing block and a block of no component.",
+    expected: "A component of docs/spec/components/<family>.json is written into a generated block of each page component file and of app.css, and check-generated-copies fails on a block that differs from the spec, a missing block and a block of no component.",
     levels: ["unit"],
   },
   {
