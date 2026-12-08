@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -342,4 +343,173 @@ func TestADocumentRegionIsAWebView2InItsSurfaceHostThatLoadsAndMovesInItsHistory
 	if (implementation{}).LoadDocument(document, fixtureAddress(t, "region-first.html")) {
 		t.Error("a closed region loaded an address")
 	}
+}
+
+// contract: platform.windows.view-page.import-map-insertion
+func TestTheViewImportMapGoesIntoAViewPageAsTheSharedCasesState(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "plugin-api", "contract", "view-page.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases struct {
+		Map   string `json:"map"`
+		Cases []struct {
+			Name   string  `json:"name"`
+			Input  *string `json:"input"`
+			Map    *string `json:"map"`
+			Output *string `json:"output"`
+			Error  *string `json:"error"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(text, &cases); err != nil {
+		t.Fatal(err)
+	}
+	if len(cases.Cases) == 0 {
+		t.Fatal("the shared cases of the view page hold no case")
+	}
+	for _, c := range cases.Cases {
+		importMap := &cases.Map
+		if c.Map != nil {
+			importMap = c.Map
+		}
+		page, err := insertViewImportMap(c.Input, importMap)
+		switch {
+		case c.Output != nil && (err != nil || page != *c.Output):
+			t.Errorf("%s: the page is %q with %v, want %q", c.Name, page, err, *c.Output)
+		case c.Error != nil && (err == nil || err.Error() != *c.Error):
+			t.Errorf("%s: the insertion failed with %v, want %q", c.Name, err, *c.Error)
+		}
+	}
+}
+
+// requestAnswer is the answer of a request that a page of the plugin fixture reports in its title.
+type requestAnswer struct {
+	Status int     `json:"status"`
+	Type   *string `json:"type"`
+	Length *string `json:"length"`
+	Body   string  `json:"body"`
+	Failed string  `json:"failed"`
+}
+
+// notFoundRecords returns the texts of the records of plugin files not found since the record from.
+func notFoundRecords(from int) []string {
+	nativeRecords.Lock()
+	defer nativeRecords.Unlock()
+	var texts []string
+	for _, record := range nativeRecords.all[from:] {
+		if record.event == "native.record.error" && record.fields["where"] == "document view" {
+			texts = append(texts, fmt.Sprint(record.fields["text"]))
+		}
+	}
+	return texts
+}
+
+// contract: platform.windows.document-region.answers-its-local-host
+func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
+	captureNativeRecords()
+	folder, err := filepath.Abs(filepath.Join("testdata", "plugin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	coreRoot.Lock()
+	savedResolve, savedMap := coreRoot.resolve, coreRoot.importMap
+	var resolved []string
+	coreRoot.resolve = func(plugin, path string) ([]byte, string, bool) {
+		resolved = append(resolved, plugin+" "+path)
+		if path == "/module.js" {
+			return []byte("export default 1;"), "text/javascript", true
+		}
+		return nil, "", false
+	}
+	importMap := `{"imports":{"soksak":"http://soksak.core.localhost/soksak.js"}}`
+	coreRoot.importMap = &importMap
+	coreRoot.Unlock()
+	t.Cleanup(func() {
+		coreRoot.Lock()
+		coreRoot.resolve, coreRoot.importMap = savedResolve, savedMap
+		coreRoot.Unlock()
+	})
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	open := func(channel, page string) (*regionStates, *documentRegion) {
+		states := &regionStates{}
+		document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Folder: folder,
+			Plugin: "probe", Label: "probe", Channel: channel}, func(text string) {
+			var state regionState
+			if err := json.Unmarshal([]byte(text), &state); err != nil {
+				panic(fmt.Sprintf("the state of the region is not JSON: %v: %s", err, text))
+			}
+			states.last = state
+			states.all = append(states.all, state)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !(implementation{}).LoadDocument(document, "soksak://probe/"+page) {
+			t.Fatalf("the region refused soksak://probe/%s", page)
+		}
+		return states, documentRegionOf(document)
+	}
+	nativeRecords.Lock()
+	from := len(nativeRecords.all)
+	nativeRecords.Unlock()
+	regionStates, region := open("", "region.html")
+	reported := regionStates.wait(t, "the answers of the region page", func(s regionState) bool { return strings.HasPrefix(s.Title, "[") })
+	browser.hold(t, region)
+	var answers []requestAnswer
+	if err := json.Unmarshal([]byte(reported.Title), &answers); err != nil || len(answers) != 5 {
+		t.Fatalf("the region page reported %q: %v", reported.Title, err)
+	}
+	if file := answers[0]; file.Status != 200 || file.Type == nil || *file.Type != "text/css" || file.Body != "body{}" ||
+		file.Length == nil || *file.Length != "6" {
+		t.Errorf("the plugin file answered %+v, want 200 text/css of 6 bytes", file)
+	}
+	for index, what := range []string{"the missing file", "the path with an empty segment"} {
+		if answer := answers[1+index]; answer.Status != 404 {
+			t.Errorf("%s answered %+v, want 404", what, answer)
+		}
+	}
+	for index, what := range []string{"the file of another owner", "the core root of a region"} {
+		if answer := answers[3+index]; answer.Failed != "TypeError" {
+			t.Errorf("%s answered %+v, want a failed request", what, answer)
+		}
+	}
+	local := "http://soksak.probe.localhost"
+	want := []string{"plugin file not found: " + local + "/missing.js", "plugin file not found: " + local + "/a//file.css",
+		"plugin file not found: http://soksak.other.localhost/file.css", "plugin file not found: http://soksak.core.localhost/module.js"}
+	if got := notFoundRecords(from); strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("the region recorded %q, want %q", got, want)
+	}
+	if len(resolved) != 0 {
+		t.Errorf("a region called the core root resolver with %q", resolved)
+	}
+	viewStates, _ := open("channel", "view.html")
+	reported = viewStates.wait(t, "the answers of the view page", func(s regionState) bool { return strings.HasPrefix(s.Title, "[") })
+	var view []json.RawMessage
+	if err := json.Unmarshal([]byte(reported.Title), &view); err != nil || len(view) != 3 {
+		t.Fatalf("the view page reported %q: %v", reported.Title, err)
+	}
+	if held := string(view[0]); held != strconvQuote(importMap) {
+		t.Errorf("the view page holds the import map %s, want %s", held, importMap)
+	}
+	var module, refused requestAnswer
+	if err := json.Unmarshal(view[1], &module); err != nil || module.Status != 200 || module.Body != "export default 1;" ||
+		module.Type == nil || *module.Type != "text/javascript" {
+		t.Errorf("the core root answered %s (%v), want 200 text/javascript", view[1], err)
+	}
+	if err := json.Unmarshal(view[2], &refused); err != nil || refused.Failed != "TypeError" {
+		t.Errorf("the refused core root path answered %s (%v), want a failed request", view[2], err)
+	}
+	if strings.Join(resolved, ",") != "probe /module.js,probe /refused.js" {
+		t.Errorf("the view called the core root resolver with %q", resolved)
+	}
+}
+
+// strconvQuote is the JSON text of a string.
+func strconvQuote(text string) string {
+	// silent: a string always has a JSON text, so Marshal returns no error for it.
+	quoted, _ := json.Marshal(text)
+	return string(quoted)
 }

@@ -141,6 +141,8 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("view channel script of the Go host tests", "js-ts", ["packages/host/go/src/testdata/view-channel.js"], ["packages/host/go/src/view_probe_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("view fixture pages of the Go host tests", "document", ["packages/host/go/src/testdata/view-plugin/ui/*.html"], ["packages/host/go/src/view_probe_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("document region pages of the Windows Go platform tests", "document", ["packages/host/go/src/platform/windows/testdata/*.html"], ["packages/host/go/src/platform/windows/document_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("plugin pages of the Windows Go platform request tests", "document", ["packages/host/go/src/platform/windows/testdata/plugin/*.html"], ["packages/host/go/src/platform/windows/document_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("plugin styles of the Windows Go platform request tests", "stylesheet", ["packages/host/go/src/platform/windows/testdata/plugin/*.css"], ["packages/host/go/src/platform/windows/document_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("sidecar fixture program", "shell", ["docs/spec/cases/sidecars/fixture.sh", "packages/plugin-api/contract/sidecars/fixture.sh"], ["packages/host/go/tests/flush_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("native sidecar fixture program", "go", [
     "docs/spec/cases/sidecars/fixture.go",

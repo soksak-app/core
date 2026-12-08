@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>region</title>
+<script>
+  // The page requests a file of its plugin, a missing file, a path with an empty segment, a file of another owner and the core root,
+  // and reports each answer in its title.
+  const answer = async (address) => {
+    try {
+      const response = await fetch(address);
+      return { status: response.status, type: response.headers.get("content-type"),
+        length: response.headers.get("content-length"), body: await response.text() };
+    } catch (error) {
+      return { failed: error.name };
+    }
+  };
+  (async () => {
+    const answers = [];
+    for (const address of ["/file.css", "/missing.js", "/a//file.css", "http://soksak.other.localhost/file.css",
+      "http://soksak.core.localhost/module.js"]) {
+      answers.push(await answer(address));
+    }
+    document.title = JSON.stringify(answers);
+  })();
+</script>
