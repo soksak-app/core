@@ -2268,6 +2268,10 @@ pub struct Shell {
     /// status_follows holds, by surface, the last forward of `status.watch` or `status.unwatch` that the window sent to the view of
     /// the surface for the status watches of the views, so the forwards to one view arrive in the order that the window sent them.
     status_follows: HashMap<String, Task<()>>,
+    /// tab_follows holds each status of the surface of a tab that declares activity or note and that the view of the surface
+    /// registered, which the window follows for the activity and the note of the tab ([activity of a
+    /// tab](../../../docs/spec/activity.md#activity-of-a-tab), [note](../../../docs/spec/activity.md#note)).
+    tab_follows: std::collections::BTreeSet<(String, String)>,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2356,6 +2360,7 @@ impl Shell {
             request_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
+            tab_follows: std::collections::BTreeSet::new(),
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -4447,6 +4452,15 @@ impl Shell {
                 let taken = self
                     .status_watches
                     .take(&call.surface, &name, &value, version);
+                // A newer value of a status that the window follows for the tab is the activity or the note of the tab.
+                if taken.views
+                    && self
+                        .tab_follows
+                        .contains(&(call.surface.clone(), name.clone()))
+                {
+                    self.model.take_followed(&call.surface, &name, &value);
+                    cx.notify();
+                }
                 if taken.views {
                     self.follow_statuses(cx);
                 }
@@ -5013,7 +5027,11 @@ impl Shell {
     /// differ, and each held value that a newer value replaces is recorded as `workbench.view.event.cancel`
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     fn follow_statuses(&mut self, cx: &mut Context<Self>) {
-        if self.status_watches.views.is_empty() && self.status_watches.followed.is_empty() {
+        let tab_follows = self.follow_tab_statuses(cx);
+        if self.status_watches.views.is_empty()
+            && self.status_watches.followed.is_empty()
+            && tab_follows.is_empty()
+        {
             return;
         }
         let run = self.model.dragging.is_some() || self.run != Run::Idle;
@@ -5066,6 +5084,7 @@ impl Shell {
                 }
             }
         }
+        wanted.extend(tab_follows);
         let started: Vec<(String, String)> = wanted
             .iter()
             .filter(|key| !self.status_watches.followed.contains_key(*key))
@@ -5113,6 +5132,36 @@ impl Shell {
                 self.forward_status(surface, "status.unwatch", name, cx);
             }
         }
+    }
+
+    /// follow_tab_statuses returns each status that the view of a tab registered and that the plugin of the tab declares with
+    /// `activity` or `note`, which the window follows as a status watch of its own, so `follow_statuses` forwards `status.watch` to
+    /// the view and the values that the view sends become the activity and the note of the tab. A status that the window followed
+    /// and that is no longer registered, because the view ended, gives the tab null, as a status that a surface has not registered
+    /// ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab), [note](../../../docs/spec/activity.md#note)).
+    fn follow_tab_statuses(&mut self, cx: &mut Context<Self>) -> Vec<(String, String)> {
+        let follows: std::collections::BTreeSet<(String, String)> = self
+            .model
+            .registrations
+            .iter()
+            .filter(|entry| {
+                entry.kind == "status"
+                    && self
+                        .model
+                        .followed_status(&entry.surface, &entry.name)
+                        .is_some()
+            })
+            .map(|entry| (entry.surface.clone(), entry.name.clone()))
+            .collect();
+        let left: Vec<(String, String)> = self.tab_follows.difference(&follows).cloned().collect();
+        for (tab, status) in &left {
+            self.model.take_followed(tab, status, &Value::Null);
+        }
+        if !left.is_empty() {
+            cx.notify();
+        }
+        self.tab_follows = follows.clone();
+        follows.into_iter().collect()
     }
 
     /// status_target returns the surface whose status the status watch of a plugin status watch reads: the surface that the watch

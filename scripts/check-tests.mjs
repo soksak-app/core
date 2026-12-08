@@ -403,6 +403,18 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2015",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "fn follow_tab_statuses(&mut self, cx: &mut Context<Self>) -> Vec<(String, String)> {" },
+      { file: "packages/workbench-gpuikit/src/activity.rs", symbol: "pub fn take_followed(&mut self, tab: &str, status: &str, value: &Value) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/shell_test.rs", id: "the_window_follows_the_activity_and_the_note_that_the_view_of_a_tab_registers" },
+    ],
+    expected: "The gpuikit window forwards status.watch for each registered status of a tab that declares activity or note, takes the values of the view as the activity and the note of the tab, and gives the tab none when the view ended.",
+    levels: ["unit"],
+  },
+  {
     id: "F1983-5",
     implementation: [
       { file: "packages/workbench/activity.js", symbol: "const { note, error: noteError } = tabNote(follow.plugin, tab, [...follow.noteWatches].map(([name, { value }]) => ({ name, value })));" },

@@ -8,6 +8,7 @@
 - F1995: `@soksak/plugin-api` draws the head of a layer in its view: the tab chip with grip, plugin icon and title, the badge of the declared activity, the move area, `카드로 돌려놓기`, `닫기` and `끄기`, and eight edges that resize the layer, each running its core command.
 - F1995: The view of a tab starts with the start value `icon`, the icon of its plugin, which the head of a layer draws; the hosts refuse a start value `icon` that is not a text.
 - F1979: A plugin may declare `layer` in `surface.presentations`: the readers of `@soksak/plugin-api`, the Go `sok` and the Rust `sok` take a list of 1 to 3 values among `tab`, `modal` and `layer` that holds `tab`, and refuse an unknown value with `<value> is not tab, modal or layer`. A plugin that declares `layer` declares `engines.soksak` `>=0.0.78`.
+- F2015: The gpuikit window follows the statuses that declare activity or note on the view of each tab, so the activities and the notes of its tabs reach `core.activity`, `core.layers` and the icons.
 - F1983-5: The three workbenches follow the note statuses of each tab, show a refused note at `note <tab>`, and `core.layers` lists the note of each layer.
 - F1983-2: A status entry declares the note of a tab with `note: true`, and the three workbenches give the note from one model.
 - F1983-3: The layer icons of the status bar have one model in the three workbenches, checked by shared cases.

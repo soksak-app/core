@@ -228,6 +228,13 @@ fn held_activity(
     }
 }
 
+/// FollowedStatus is the kind of a status of a tab that the window follows: one that declares activity or one that declares note.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FollowedStatus {
+    Activity,
+    Note,
+}
+
 /// ProjectRecord is the record of the project activities of the application that the host sends with the event `project-activity`,
 /// `{revision, projects}` ([activity of a project](../../../docs/spec/activity.md#activity-of-a-project)).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -291,6 +298,32 @@ impl Model {
             .insert(status.to_string(), value.clone());
         let (_, error) = self.surface_note(tab);
         self.show_failure_once(&format!("note {tab}"), error);
+    }
+
+    /// followed_status returns whether the plugin of the tab declares the status status with `activity` or with `note`, None for
+    /// another status and for a tab that no space of the projects of the window holds
+    /// ([declaration](../../../docs/spec/activity.md#declaration)).
+    pub fn followed_status(&self, tab: &str, status: &str) -> Option<FollowedStatus> {
+        let declares = |source: Option<(String, Vec<String>)>| {
+            source.is_some_and(|(_, names)| names.iter().any(|name| name == status))
+        };
+        if declares(self.activity_source(tab)) {
+            Some(FollowedStatus::Activity)
+        } else if declares(self.note_source(tab)) {
+            Some(FollowedStatus::Note)
+        } else {
+            None
+        }
+    }
+
+    /// take_followed takes value, the value of the status status of the surface of the tab, as the value of an activity status or
+    /// of a note status of the tab, as followed_status tells, and changes nothing for another status.
+    pub fn take_followed(&mut self, tab: &str, status: &str, value: &Value) {
+        match self.followed_status(tab, status) {
+            Some(FollowedStatus::Activity) => self.activity_status(tab, status, value),
+            Some(FollowedStatus::Note) => self.note_status(tab, status, value),
+            None => {}
+        }
     }
 
     /// tab_note_of returns the note of the tab from the values of the statuses of its surface that declare note, None when it has
