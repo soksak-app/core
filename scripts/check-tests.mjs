@@ -639,6 +639,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-1-5",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "export function scaleProperties(scale = SCALE) {" },
+      { file: "packages/workbench/chrome-metrics.js", symbol: "for (const [name, value] of Object.entries(scaleProperties())) root.style.setProperty(`--${name}`, value);" },
+      { file: "scripts/generate-components.mjs", symbol: "const STEP_KINDS = Object.freeze({ size: \"size\", line: \"line\", weight: \"weight\", pad: \"u\", padX: \"u\", gap: \"u\", radius: \"r\" });" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-components.test.mjs", id: "a look that names steps of the scale draws them at the page from the custom properties of the root" },
+      { file: "scripts/test/generate-components.test.mjs", id: "a look that names steps of the scale draws them in mygo and gpuikit from the steps of the shell and of the frame look" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the spec reader takes a step only of the kind of its field and refuses a step that the scale does not have" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "the page sets each step of the scale on the root as a CSS value computed from the text size and the radius" },
+    ],
+    expected: "A look names steps of the scale of their kind, the page reads them as custom properties that the root sets from the text size and the radius, and the mygo and gpuikit writers read them from the shell and the frame look.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1",
     implementation: [
       { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },

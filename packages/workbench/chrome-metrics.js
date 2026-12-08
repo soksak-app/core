@@ -2,6 +2,7 @@
 // page sets them as custom properties of the document root, so a stylesheet holds no literal of its own (docs/spec/settings.md#values).
 
 import declaration from "./workbench.json" with { type: "json" };
+import { scaleProperties } from "./scale.js";
 
 /** The chrome metrics of workbench.json: a custom property name without the leading dashes and its CSS value. */
 export const CHROME = declaration.chrome;
@@ -128,9 +129,11 @@ export function installRowWidthRules(doc) {
 /** The sizes of the grip of a divider, for the stylesheet of the plane. */
 export const gripMetrics = () => ({ gripThickness: parseFloat(CHROME["sp-grip-thickness"]), gripLength: parseFloat(CHROME["sp-grip-length"]) });
 
-/** Sets every chrome metric on root as the custom property --<name>. */
+/** Sets every chrome metric and every step of the scale on root as the custom property --<name>. */
 export function installChromeMetrics(root) {
   for (const [name, value] of Object.entries(CHROME)) root.style.setProperty(`--${name}`, value);
+  // The steps of the scale, which the generated rules of the components read (docs/spec/host-parity.md#the-scale).
+  for (const [name, value] of Object.entries(scaleProperties())) root.style.setProperty(`--${name}`, value);
 }
 
 /**

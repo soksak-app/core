@@ -31,6 +31,25 @@ export function scaleOf({ size, radius }, scale = SCALE) {
 }
 
 /**
+ * The CSS value of each step of the scale, as scaleOf names them, for the page to set as custom properties of the root: a length of the
+ * unit, a radius and a text size computed by the browser from the theme tokens --r and --size, and a line rounded up to the unit, so a
+ * change of a token gives the new steps without a script. The page and the view kit read them by var().
+ */
+export function scaleProperties(scale = SCALE) {
+  const { unit, space, inset, text, line, mix, alpha, weight, ratio } = scale;
+  const out = {};
+  for (const k of space) out[`u-${k}`] = `${k * unit}px`;
+  for (const k of inset) out[`r-${k}`] = `max(0px, calc(var(--r) - ${k * unit}px))`;
+  for (const [name, n] of Object.entries(text.steps)) out[`size-${name}`] = `round(nearest, calc(var(--size) * ${text.ratio ** n}), ${text.round}px)`;
+  for (const name of Object.keys(text.steps)) out[`line-${name}`] = `round(up, calc(var(--size-${name}) * ${line}), ${unit}px)`;
+  mix.forEach((value, at) => { out[`mix-${at + 1}`] = `${value}%`; });
+  alpha.forEach((value, at) => { out[`alpha-${at + 1}`] = `${value}`; });
+  for (const [name, value] of Object.entries(weight)) out[`weight-${name}`] = `${value}`;
+  for (const [name, value] of Object.entries(ratio)) out[`ratio-${name}`] = `${value}`;
+  return out;
+}
+
+/**
  * The height of a part: the line of the text step and the space step above and below it, where u-0 is no space. An unknown step is
  * refused by name.
  */
