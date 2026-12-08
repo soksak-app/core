@@ -94,10 +94,11 @@ func FixtureProgram(t *testing.T) string {
 	return fixtureProgram.path
 }
 
-// RemoveFixtureProgram removes the folders of the programs that FixtureProgram and SetupFixtureProgram built, when they built them.
+// RemoveFixtureProgram removes the folders of the programs that FixtureProgram, SetupFixtureProgram and SokProgram built, when they
+// built them.
 func RemoveFixtureProgram() error {
 	var failure error
-	for _, folder := range []string{fixtureProgram.folder, setupFixtureProgram.folder} {
+	for _, folder := range []string{fixtureProgram.folder, setupFixtureProgram.folder, sokProgram.folder} {
 		if folder != "" {
 			failure = errors.Join(failure, os.RemoveAll(folder))
 		}
