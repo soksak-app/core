@@ -34,12 +34,12 @@ export function signalName(signal) {
 
 /**
  * A text of the system without the home folder and the name of the person, without control characters and at most `length`
- * characters long, so a record that CI keeps names no person.
+ * characters long, so a record that CI keeps names no person. `account` is the name of the account that runs the process; a name of
+ * at most two characters stays, because it stands inside other words of a command.
  */
-export function sanitize(text, length = COMMAND_LENGTH) {
+export function sanitize(text, length = COMMAND_LENGTH, { account = userInfo().username } = {}) {
   let clean = String(text).replaceAll(homedir(), '~');
-  const user = userInfo().username;
-  if (user.length > 2) clean = clean.replaceAll(user, '<user>');
+  if (account.length > 2) clean = clean.replaceAll(account, '<user>');
   // eslint-disable-next-line no-control-regex
   clean = clean.replace(/[\u0000-\u001f\u007f]/g, ' ');
   return clean.length > length ? `${clean.slice(0, length - 1)}…` : clean;
@@ -114,7 +114,7 @@ export function redactArguments(command) {
  * executable, whose last part begins with the name of the process (the kernel keeps 16 characters of it), and the path itself, which
  * names folders of the machine, is left out.
  */
-export function commandOfTree(row) {
+export function commandOfTree(row, { account } = {}) {
   const name = row.name ?? '';
   const command = String(row.command ?? '');
   const words = command.split(' ');
@@ -123,23 +123,24 @@ export function commandOfTree(row) {
     const last = path.slice(path.lastIndexOf('/') + 1);
     if (name !== '' && last.startsWith(name)) {
       const rest = words.slice(end).join(' ');
-      return sanitize(redactArguments(rest === '' ? last : `${last} ${rest}`));
+      return sanitize(redactArguments(rest === '' ? last : `${last} ${rest}`), COMMAND_LENGTH, { account });
     }
   }
-  return `${sanitize(name === '' ? 'a process without a name' : name)} (its arguments are not attributed to its executable, so they are left out)`;
+  return `${sanitize(name === '' ? 'a process without a name' : name, COMMAND_LENGTH, { account })} (its arguments are not attributed to its executable, so they are left out)`;
 }
 
 /** A process of the tree of the runner: its ids, its size, its state, and its executable with its redacted arguments. */
-const describeTreeRow = (row) => `pid ${row.pid} ppid ${row.ppid} pgid ${row.pgid} ${row.residentKb === undefined ? '?' : mib(row.residentKb * 1024)} ${row.state} ${commandOfTree(row)}`;
+const describeTreeRow = (row, options) => `pid ${row.pid} ppid ${row.ppid} pgid ${row.pgid} ${row.residentKb === undefined ? '?' : mib(row.residentKb * 1024)} ${row.state} ${commandOfTree(row, options)}`;
 
 /** A process outside the tree of the runner: its pid, its size and the name of its executable only; its command is not written. */
-const describeOtherRow = (row) => `pid ${row.pid} ${row.residentKb === undefined ? '?' : mib(row.residentKb * 1024)} ${sanitize(row.name ?? 'a process without a name')}`;
+const describeOtherRow = (row, options) => `pid ${row.pid} ${row.residentKb === undefined ? '?' : mib(row.residentKb * 1024)} ${sanitize(row.name ?? 'a process without a name', COMMAND_LENGTH, options)}`;
 
 /**
  * The processes alive at the time of a reading: the tree of the runner `root` with the redacted arguments that the harness passed, then
  * the largest others by resident size with their executable names only, so a record holds no command line of another program.
+ * `account` is the name of the account that `sanitize` replaces.
  */
-export function processLines(rows, root) {
+export function processLines(rows, root, { account } = {}) {
   const tree = new Set([root]);
   for (let grew = true; grew;) {
     grew = false;
@@ -149,9 +150,9 @@ export function processLines(rows, root) {
   const largest = rows.filter((row) => !tree.has(row.pid)).sort((a, b) => (b.residentKb ?? 0) - (a.residentKb ?? 0)).slice(0, LARGEST);
   return [
     `processes: ${rows.length} alive; the tree of the runner (${inTree.length}):`,
-    ...inTree.map((row) => `  ${describeTreeRow(row)}`),
+    ...inTree.map((row) => `  ${describeTreeRow(row, { account })}`),
     `the ${largest.length} largest others by resident size:`,
-    ...largest.map((row) => `  ${describeOtherRow(row)}`),
+    ...largest.map((row) => `  ${describeOtherRow(row, { account })}`),
   ];
 }
 

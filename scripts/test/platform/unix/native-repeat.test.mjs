@@ -2,6 +2,8 @@
 // elapsed time, as `make test` does through scripts/native-tests.mjs. The test executables are fixture programs of
 // scripts/test/fixtures/native-repeat, compiled by the real clang into a temporary build folder: `make -o <file>` treats each one as
 // up to date, so the Makefile builds nothing and the fixture programs run as the tests would.
+// The native tests and their repeat targets exist on macOS and Linux, and the fixture programs are compiled by clang, so its folder
+// declares this test for those systems.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,8 +12,8 @@ import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const native = resolve(import.meta.dirname, '../../packages/native');
-const fixtures = fileURLToPath(new URL('./fixtures/native-repeat/', import.meta.url));
+const native = resolve(import.meta.dirname, '../../../../packages/native');
+const fixtures = fileURLToPath(new URL('../../fixtures/native-repeat/', import.meta.url));
 
 // Reads the variable of the Makefile for the build folder <build>: NATIVE_TEST_FOLDER is the folder of the test executables of
 // this system and NATIVE_SUITE the entries of its unit suite, which repeat-suite runs, as `<executable>[,<argument>...]`. The rule

@@ -69,11 +69,11 @@ test("minimum audit requires the declared minimum in Info.plist and the applicat
   const plist = (version) => `<plist><dict><key>LSMinimumSystemVersion</key>\n\t<string>${version}</string></dict></plist>`;
   assert.deepEqual(audit(plist("14.4"), [{ path: "app", application: true, minimum: "14.4" }, { path: "sok", application: false, minimum: "11.0" }]), []);
   assert.deepEqual(audit(plist("14.0"), [{ path: "app", application: true, minimum: "14.0" }, { path: "sok", application: false, minimum: "14.10" }]), [
-    "app.app/Contents/Info.plist: LSMinimumSystemVersion is 14.0, not the macOS minimum 14.4",
+    `${join("app.app", "Contents/Info.plist")}: LSMinimumSystemVersion is 14.0, not the macOS minimum 14.4`,
     "app: built for macOS 14.0, not the macOS minimum 14.4",
     "sok: built for macOS 14.10, newer than the macOS minimum 14.4",
   ]);
-  assert.deepEqual(audit("<plist><dict></dict></plist>", []), ["app.app/Contents/Info.plist: LSMinimumSystemVersion is missing, not the macOS minimum 14.4"]);
+  assert.deepEqual(audit("<plist><dict></dict></plist>", []), [`${join("app.app", "Contents/Info.plist")}: LSMinimumSystemVersion is missing, not the macOS minimum 14.4`]);
 });
 
 /**

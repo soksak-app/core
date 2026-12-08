@@ -1,43 +1,13 @@
-// Verifies that the temporary folder of a run is removed when a signal ends the run, and that the signal still ends the process, and
-// that a removal of a path that a process printed or an application replied with reaches only an entry inside the folder that it names.
+// Verifies that the temporary folder of a run is removed when the run returns, and that a removal of a path that a process printed or
+// an application replied with reaches only an entry inside the folder that it names.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathInside, temporaryFolder } from '../temporary-folder.mjs';
 
-const helper = new URL('../temporary-folder.mjs', import.meta.url).href;
-
-// Starts a run that holds a temporary folder, ends it by `signal`, and asserts that the folder is gone and the signal ended it.
-async function endBySignal(signal) {
-  const child = spawn(process.execPath, ['--input-type=module', '-e', `
-    import { temporaryFolder } from ${JSON.stringify(helper)};
-    import { writeFileSync } from 'node:fs';
-    const folder = temporaryFolder('soksak-temporary-folder-test-');
-    try {
-      writeFileSync(folder.path + '/binary', 'x');
-      process.stdout.write(folder.path + '\\n');
-      await new Promise(() => setInterval(() => {}, 1000));
-    } finally {
-      folder.remove();
-    }
-  `], { stdio: ['ignore', 'pipe', 'pipe'] });
-  const path = await new Promise((resolve, reject) => {
-    child.stdout.once('data', (data) => resolve(String(data).trim()));
-    child.once('exit', (code) => reject(new Error(`the run exited with ${code} before it named its folder`)));
-  });
-  assert.ok(existsSync(path), path);
-  const ended = new Promise((resolve) => child.once('exit', (code, received) => resolve({ code, received })));
-  child.kill(signal);
-  assert.deepEqual(await ended, { code: null, received: signal });
-  assert.equal(existsSync(path), false, `${path} remains after ${signal}`);
-}
-
-test('a run ended by SIGINT removes its temporary folder and ends by SIGINT', { timeout: 20000 }, () => endBySignal('SIGINT'));
-test('a run ended by SIGTERM removes its temporary folder and ends by SIGTERM', { timeout: 20000 }, () => endBySignal('SIGTERM'));
-test('a run ended by SIGHUP removes its temporary folder and ends by SIGHUP', { timeout: 20000 }, () => endBySignal('SIGHUP'));
+// The end of a run by a signal is a case of platform/unix/temporary-folder.test.mjs, which runs on macOS and Linux.
 
 test('a run that returns removes its temporary folder and leaves no signal handler', () => {
   const before = process.listenerCount('SIGTERM');

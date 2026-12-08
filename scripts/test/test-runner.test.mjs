@@ -270,23 +270,7 @@ test("a process outside the group that the process table lists as a child of the
   }
 });
 
-// Node on Windows puts each child that it starts without detached into a job of its own that ends the child when Node exits, so there no
-// child of a test process outlives it; the run reports the case as skipped with this reason.
-const ONLY_NODE_CHILD = groupKind() === "job object"
-  && "Node on Windows ends each child that it started without detached when it exits, so no child outlives its test process";
-
-test("a process that outlives its test process is ended at that exit, and the failure names it", { skip: ONLY_NODE_CHILD }, async () => {
-  // The child inherits the output pipes, so the output closes only when the child ends. The child is unreferenced, so the test process
-  // exits with 0 while the child runs.
-  const source = `const child = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "inherit" }); child.unref(); console.log("left");`;
-  const { results } = await run([
-    { name: "outlives", command: process.execPath, args: ["-e", source], timeoutMs: 20000 },
-  ], { concurrency: 1, defaultTimeoutMs: 20000 });
-  const result = results.get("outlives");
-  assert.equal(result.status, "fail", result.detail);
-  // A runner that waited for the end of the output instead of the exit would end the test at its limit, as a timeout.
-  assert.match(result.detail, /^left running after exit: pid \d+ /, result.detail);
-});
+// A process that outlives its test process is a case of platform/unix/test-runner.test.mjs, which runs on macOS and Linux.
 
 test("a test that writes its stacks at its own limit is a timeout whose output keeps the stacks, and it receives no signal", async () => {
   // The process ends itself at its limit with its stacks, as a Go test binary with -test.timeout does; its limit starts with the process,

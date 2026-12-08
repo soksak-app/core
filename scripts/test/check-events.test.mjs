@@ -37,9 +37,9 @@ test('the logs of a configuration folder are audited against the catalog and the
     `${join(root, 'logs', 'host-1-2.jsonl')}:3: fields do not match the schema of host.window.event: data must have required property 'kind'`,
     `${join(root, 'logs', 'host-1-2.jsonl')}:4: event host.surprise is not declared`,
   ]);
-  assert.throws(() => auditLogDirectories(catalog, [join(root, 'missing')]), /missing\/logs: ENOENT/);
+  assert.throws(() => auditLogDirectories(catalog, [join(root, 'missing')]), new RegExp(`${RegExp.escape(join('missing', 'logs'))}: ENOENT`));
   mkdirSync(join(root, 'empty', 'logs'), { recursive: true });
-  assert.throws(() => auditLogDirectories(catalog, [join(root, 'empty')]), /empty\/logs: no host event file/);
+  assert.throws(() => auditLogDirectories(catalog, [join(root, 'empty')]), new RegExp(`${RegExp.escape(join('empty', 'logs'))}: no host event file`));
 });
 test('the audit of a configuration folder reads the files of every layer, generation and the debug file, and reports an error event', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'events-'));
@@ -172,7 +172,7 @@ test('the catalogs of the installed sidecars are read from the folders that inst
 
 test('an installed sidecar whose record or catalog cannot be read is an error that names the file', (t) => {
   assert.throws(() => installedSidecarCatalogs(installed(t, { format: 1 })), /plugins\/installed\.json: format must be 3/);
-  assert.throws(() => installedSidecarCatalogs(installed(t, { catalog: null })), /platform\/events\.json: the event catalog of the sidecar alpha: ENOENT/);
+  assert.throws(() => installedSidecarCatalogs(installed(t, { catalog: null })), new RegExp(`${RegExp.escape(join('platform', 'events.json'))}: the event catalog of the sidecar alpha: ENOENT`));
   assert.throws(() => catalogOf(catalog, installed(t, { catalog: { ...alphaCatalog, sidecar: undefined } })), /the member sidecar must name the sidecar/);
 });
 

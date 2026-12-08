@@ -5,7 +5,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { startCasePlayer } from "@soksak/client/testing";
@@ -23,6 +23,9 @@ const step = (name, phase, code) => ({ name, phase, kind: "run", argv: node(code
 
 // A path under the root of the plan tests, as the plan builds it with the path functions of the system that runs the test.
 const W = (path) => join("/work", path);
+// A path of a macOS or Linux application under the build folder of the plan tests: the plan joins the build folder with the path
+// functions of the system that runs the test, and the platform module of macOS and Linux joins the application with POSIX paths.
+const D = (path) => posix.join(W("target/debug"), path);
 
 test("--defaults gives each started application the argument-domain pair and the window checks the same entries", async () => {
   const root = "/work";
@@ -31,7 +34,7 @@ test("--defaults gives each started application the argument-domain pair and the
     defaults: ["AppleShowScrollBars=Always", "_Key2=a=b"] });
   for (const app of ["wailsv3", "tauriv2", "mygo"]) {
     assert.deepEqual(plan.find((item) => item.name === `start ${app}`).argv, [
-      W(`target/debug/sok-${app}.app/Contents/MacOS/sok-${app}`),
+      D(`sok-${app}.app/Contents/MacOS/sok-${app}`),
       "--config-dir", W(`target/e2e/run/soksak-check-${app}`),
       "--registry-ca", W("target/e2e/run/soksak-check-registry-tls/ca.pem"), "--system-notifications", "off",
       "-AppleShowScrollBars", "Always", "-_Key2", "a=b",
@@ -132,30 +135,30 @@ test("the plan prepares, starts the four applications, checks and quits them in 
   for (const item of plan.filter((entry) => entry.kind === "run")) assert.equal(item.env.SOKSAK_CONFIG_ROOT, configRoot, item.name);
   const start = plan.find((item) => item.name === "start wailsv3");
   assert.deepEqual(start.argv, [
-    W("target/debug/sok-wailsv3.app/Contents/MacOS/sok-wailsv3"),
+    D("sok-wailsv3.app/Contents/MacOS/sok-wailsv3"),
     "--config-dir", W("target/e2e/run/soksak-check-wailsv3"),
     "--registry-ca", W("target/e2e/run/soksak-check-registry-tls/ca.pem"), "--system-notifications", "off",
   ]);
   assert.deepEqual(plan.find((item) => item.name === "verify artifact tauriv2"), { name: "verify artifact tauriv2", phase: "prepare", kind: "verify",
-    artifact: W("target/debug/sok-tauriv2.app"), platform: "darwin" });
+    artifact: D("sok-tauriv2.app"), platform: "darwin" });
   const checks = plan.find((item) => item.name === "window checks");
-  assert.equal(checks.env.SOKSAK_BINARY_TAURIV2, W("target/debug/sok-tauriv2.app/Contents/MacOS/sok-tauriv2"));
-  assert.equal(checks.env.SOKSAK_BINARY_MYGO, W("target/debug/sok-mygo.app/Contents/MacOS/sok-mygo"));
+  assert.equal(checks.env.SOKSAK_BINARY_TAURIV2, D("sok-tauriv2.app/Contents/MacOS/sok-tauriv2"));
+  assert.equal(checks.env.SOKSAK_BINARY_MYGO, D("sok-mygo.app/Contents/MacOS/sok-mygo"));
   assert.deepEqual(plan.find((item) => item.name === "start mygo").argv, [
-    W("target/debug/sok-mygo.app/Contents/MacOS/sok-mygo"),
+    D("sok-mygo.app/Contents/MacOS/sok-mygo"),
     "--config-dir", W("target/e2e/run/soksak-check-mygo"),
     "--registry-ca", W("target/e2e/run/soksak-check-registry-tls/ca.pem"), "--system-notifications", "off",
   ]);
-  assert.ok(plan.find((item) => item.name === "remaining processes").paths.includes(W("target/debug/sok-mygo.app")));
+  assert.ok(plan.find((item) => item.name === "remaining processes").paths.includes(D("sok-mygo.app")));
   // A person quits through the quit item of the application menu or the quit key: the last application ends by the key.
   assert.deepEqual(plan.filter((item) => item.kind === "quit").map((item) => [item.app, item.by]),
     [["wailsv3", "menu"], ["tauriv2", "menu"], ["mygo", "menu"], ["gpuikit", "key"]]);
   assert.equal(checks.env.SOKSAK_CANDIDATE_REGISTRY, pathToFileURL(W("target/fixture-registry/index.json")).href);
   // The debug bundles install the fixtures of the checkout through the sok of each bundle, and no step builds or installs the
   // workspace registry.
-  assert.deepEqual(plan.find((item) => item.name === "registry wailsv3").argv, [W("target/debug/sok-wailsv3.app/Contents/MacOS/sok"),
+  assert.deepEqual(plan.find((item) => item.name === "registry wailsv3").argv, [D("sok-wailsv3.app/Contents/MacOS/sok"),
     "registry", "use", W("target/fixture-registry/index.json"), "--config-dir", W("target/e2e/run/soksak-check-wailsv3")]);
-  assert.deepEqual(plan.find((item) => item.name === "install probe2 mygo").argv, [W("target/debug/sok-mygo.app/Contents/MacOS/sok"),
+  assert.deepEqual(plan.find((item) => item.name === "install probe2 mygo").argv, [D("sok-mygo.app/Contents/MacOS/sok"),
     "plugin", "install", "probe2", "--config-dir", W("target/e2e/run/soksak-check-mygo")]);
   assert.ok(!/install-plugins|target\/registry|build-registry|workspace-registry/.test(JSON.stringify(plan)), "the plan names the workspace registry");
   assert.deepEqual(checks.argv.slice(2, 4), ["--script", "verify"]);
@@ -180,10 +183,10 @@ test("test-app resolves the executables of each platform from its declared appli
   // On Linux the artifact is the application folder <build>/<app>/soksak that the build writes, which holds the executable sok-<app>
   // and sok (docs/spec/installation.md#application-forms).
   const linux = await e2ePlan({ root, configRoot, script: "test-app", platform: "linux", fixtures: ["probe"] });
-  assert.deepEqual(linux.find((item) => item.name === "start tauriv2").argv.slice(0, 3), [W("target/debug/tauriv2/soksak/sok-tauriv2"), "--config-dir",
+  assert.deepEqual(linux.find((item) => item.name === "start tauriv2").argv.slice(0, 3), [D("tauriv2/soksak/sok-tauriv2"), "--config-dir",
     W("target/e2e/run/soksak-check-tauriv2")]);
-  assert.deepEqual(linux.find((item) => item.name === "registry mygo").argv.slice(0, 1), [W("target/debug/mygo/soksak/sok")]);
-  assert.ok(linux.find((item) => item.name === "remaining processes").paths.includes(W("target/debug/wailsv3/soksak")));
+  assert.deepEqual(linux.find((item) => item.name === "registry mygo").argv.slice(0, 1), [D("mygo/soksak/sok")]);
+  assert.ok(linux.find((item) => item.name === "remaining processes").paths.includes(D("wailsv3/soksak")));
   // A platform without a declared application artifact fails before any step can start an application, with the named operation.
   await assert.rejects(() => e2ePlan({ root, configRoot, script: "test-app", platform: "freebsd" }),
     { name: "PlatformOperationNotImplemented", message: "applicationArtifact is not implemented on freebsd" });
@@ -200,7 +203,7 @@ test("--application runs one application, and the window checks cover that appli
   assert.deepEqual(Object.keys(checks.env).filter((name) => name.startsWith("SOKSAK_BINARY_")), ["SOKSAK_BINARY_TAURIV2"]);
   // The one application ends by the quit key, as the last application of a run does.
   assert.equal(plan.find((item) => item.name === "quit tauriv2").by, "key");
-  assert.deepEqual(plan.find((item) => item.name === "remaining processes").paths, ["/work/target/e2e/run", W("target/debug/tauriv2/soksak")]);
+  assert.deepEqual(plan.find((item) => item.name === "remaining processes").paths, ["/work/target/e2e/run", D("tauriv2/soksak")]);
   await assert.rejects(() => e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "linux", app: "browser" }),
     /^Error: --application browser is not one of wailsv3, tauriv2, mygo, gpuikit$/);
 });
@@ -211,7 +214,7 @@ test("--application gpuikit runs the gpuikit application alone, which a run with
   const checks = plan.find((item) => item.name === "window checks");
   assert.equal(checks.env.SOKSAK_APP, "gpuikit");
   assert.deepEqual(Object.keys(checks.env).filter((name) => name.startsWith("SOKSAK_BINARY_")), ["SOKSAK_BINARY_GPUIKIT"]);
-  assert.equal(plan.find((item) => item.name === "start gpuikit").argv[0], W("target/debug/sok-gpuikit.app/Contents/MacOS/sok-gpuikit"));
+  assert.equal(plan.find((item) => item.name === "start gpuikit").argv[0], D("sok-gpuikit.app/Contents/MacOS/sok-gpuikit"));
   const all = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "darwin", fixtures: ["probe"] });
   assert.equal(all.some((item) => item.name === "start gpuikit"), true);
 });
@@ -222,7 +225,7 @@ test("--without-plugins starts the applications without the registry certificate
   assert.deepEqual(plan.map((item) => item.name), ["display session", "verify artifact tauriv2", "start tauriv2",
     "window checks", "quit tauriv2", "collect logs", "persistent services end", "display session end", "remaining processes"]);
   // --registry-ca serves only a download from the registry, so the application starts without it, as a person starts it.
-  assert.deepEqual(plan.find((item) => item.name === "start tauriv2").argv, [W("target/debug/tauriv2/soksak/sok-tauriv2"),
+  assert.deepEqual(plan.find((item) => item.name === "start tauriv2").argv, [D("tauriv2/soksak/sok-tauriv2"),
     "--config-dir", W("target/e2e/run/soksak-check-tauriv2"), "--system-notifications", "off"]);
   // The logs of the run go to its output folder under target/e2e-logs, which outlives the configuration root.
   assert.deepEqual(plan.find((item) => item.name === "collect logs"), { name: "collect logs", phase: "cleanup", kind: "collect",
@@ -267,7 +270,7 @@ test("the test-app plan carries platform operations as neutral steps, with no qu
   assert.deepEqual(plan.filter((item) => item.kind === "quit").map(({ name, phase, kind, by, app, configDir, sok, platform }) =>
     ({ name, phase, kind, by, app, configDir, sok, platform })), plan.filter((item) => item.kind === "quit"));
   assert.deepEqual(plan.filter((item) => item.kind === "quit").map((item) => item.sok),
-    ["wailsv3", "tauriv2", "mygo", "gpuikit"].map((app) => `/work/target/debug/sok-${app}.app/Contents/MacOS/sok`));
+    ["wailsv3", "tauriv2", "mygo", "gpuikit"].map((app) => D(`sok-${app}.app/Contents/MacOS/sok`)));
   assert.deepEqual(plan.find((item) => item.kind === "native"), { name: "native end-to-end tests", phase: "check", kind: "native",
     target: "test-app", platform: "darwin", env: { SOKSAK_CONFIG_ROOT: "/work/target/e2e/run" } });
   assert.deepEqual(Object.keys(plan.find((item) => item.kind === "remaining")).sort(), ["kind", "name", "paths", "phase", "platform"]);

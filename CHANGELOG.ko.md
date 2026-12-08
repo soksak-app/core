@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-40: Go host의 setup check가 Windows에서 실행된다: 환경 읽기는 사용자 변수가 test의 key에 남는 일회용 home의 logon block으로 sok을 시작하고, claude, codex, sudo fixture는 native program `docs/spec/cases/setup/fixture.go`다. 전에는 모든 check가 `/bin/zsh`와 sh fixture를 실행했다.
 - F1798-90-2-123: Windows에서 실패하던 `scripts/` 밖의 Node test가 Windows에서 통과한다. 경로는 각 system의 구분자로 비교하고 보고하며, normal shutdown 검사의 fixture sok program은 Go program이고, 읽을 수 없는 test 파일은 Windows에서 access list를 쓰고, 끝난 workspace copy의 sweep은 각 copy를 rename으로 차지하며, macOS와 Linux의 process가 필요한 case는 `platform/<os>/system/`에 있다.
 - F1798-90-2-119: `@soksak/window-check`의 `test/cargo.test.mjs`는 cargo의 이름을 platform layer에서 얻고 모든 system에서 cargo tree를 build한다.
 - F1798-90-2-63: B3 run test의 fixture sok는 test가 그 system용으로 build하는 Go program이어서 run의 quit 단계가 Windows에서도 그것을 시작하며, Windows에서 test는 36개 중 36개 통과한다.

@@ -30,6 +30,7 @@ pub(super) fn clipboard_text(units: &[u16]) -> String {
     let end = units
         .iter()
         .position(|&unit| unit == 0)
+        // default: a text without a terminating NUL ends at the end of its units.
         .unwrap_or(units.len());
     String::from_utf16_lossy(&units[..end])
 }

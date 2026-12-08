@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { lstat, readdir, readlink } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 export const hashValue = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
@@ -25,7 +25,7 @@ export async function hashTree(directory) {
       if (info.isSymbolicLink()) {
         const target = await readlink(path);
         const inside = relative(root, resolve(folder, target));
-        if (isAbsolute(target) || inside === '..' || inside.startsWith('../')) throw new Error(`${path}: candidate symlink points outside its tree`);
+        if (isAbsolute(target) || inside === '..' || inside.startsWith(`..${sep}`)) throw new Error(`${path}: candidate symlink points outside its tree`);
         entries.push([member, 'link', target]);
       } else if (info.isDirectory()) {
         entries.push([member, 'directory']);

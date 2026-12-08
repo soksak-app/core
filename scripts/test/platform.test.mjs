@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -234,14 +234,7 @@ test('an unimplemented platform operation rejects with its named error when it i
   }
 });
 
-// The folder of the temporary folders of macOS and Linux is the /tmp of the computer with its links resolved, which a Windows computer
-// does not have, so the case runs on a unix system only.
-const NO_TMP = currentSystem() === 'win32' && 'the folder of the temporary folders of macOS and Linux is /tmp of the computer, which Windows does not have';
-
-test('the temporary folders of a test run lie in /tmp on a unix system', { timeout: 10000, skip: NO_TMP }, async () => {
-  for (const platform of ['darwin', 'linux']) assert.equal(await processFolderRoot({ platform }), realpathSync('/tmp'), platform);
-});
-
+// The cases of /tmp and of the execute bit of a unix computer are in platform/unix/platform.test.mjs, which runs on macOS and Linux.
 test('the temporary folders of a test run lie in the temporary folder on Windows', { timeout: 10000 }, async () => {
   assert.equal(await processFolderRoot({ platform: 'win32' }), tmpdir());
   await assert.rejects(() => processFolderRoot({ platform: 'unknown' }), notImplemented('processFolderRoot', 'unknown'));
@@ -266,7 +259,7 @@ test('the program file of a path is the path on macOS and Linux and the path wit
   await assert.rejects(() => programFile('/work/bin/worker', { platform: 'unknown' }), notImplemented('programFile', 'unknown'));
 });
 
-test('an executable file is a regular file with an execute bit on unix and a regular file of a program extension on Windows', { timeout: 10000 }, async (t) => {
+test('an executable file is a regular file of a program extension on Windows', { timeout: 10000 }, async (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'platform-executable-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const program = join(folder, 'worker.exe');
@@ -280,13 +273,6 @@ test('an executable file is a regular file with an execute bit on unix and a reg
   assert.equal(await executableFile(folder, { platform: 'win32' }), false);
   assert.equal(await executableFile(join(folder, 'missing.exe'), { platform: 'win32' }), false);
   await assert.rejects(() => executableFile(plain, { platform: 'unknown' }), notImplemented('executableFile', 'unknown'));
-  // The execute bit is a file mode of unix, which a Windows computer does not keep.
-  if (currentSystem() === 'win32') return;
-  chmodSync(plain, 0o755);
-  chmodSync(program, 0o644);
-  for (const platform of ['darwin', 'linux']) {
-    assert.deepEqual(await Promise.all([plain, program, folder].map((path) => executableFile(path, { platform }))), [true, false, false], platform);
-  }
 });
 
 test('the common platform modules name no macOS mechanism', { timeout: 10000 }, () => {

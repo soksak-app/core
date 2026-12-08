@@ -2,23 +2,36 @@
 // share the screen, and each one is named when it starts and ends with its elapsed time and has a limit of its own.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import test from "node:test";
+import test, { after } from "node:test";
 
 import { nativeTests, runNativeTests } from "../native-tests.mjs";
-import { PlatformOperationNotImplemented, processServices } from "../platform/platform.js";
+import { PlatformOperationNotImplemented, processServices, programFile } from "../platform/platform.js";
 
 const fixture = (name) => fileURLToPath(new URL(`./fixtures/native-tests/${name}`, import.meta.url));
 
+// The fixture program of fixtures/native-tests/program, built once for each mode into a folder of this test file: a native test is an
+// executable, which every system starts (docs/spec/verification.md#node-programs).
+const programs = mkdtempSync(join(tmpdir(), "native-tests-programs-"));
+after(() => rmSync(programs, { recursive: true, force: true }));
+const programOf = async (mode) => {
+  const path = await programFile(join(programs, mode));
+  if (!existsSync(path)) {
+    execFileSync("go", ["build", "-o", path, "-ldflags", `-X main.mode=${mode}`, "."], { cwd: fixture("program"),
+      env: { ...process.env, GOWORK: "off" }, stdio: ["ignore", "ignore", "inherit"] });
+  }
+  return path;
+};
+
 const build = () => {
   const dir = mkdtempSync(join(tmpdir(), "native-tests-"));
-  const script = (name, program) => {
+  // A test executable named `name` of the build folder that runs the fixture program in `mode`.
+  const script = async (name, mode) => {
     mkdirSync(join(dir, name, ".."), { recursive: true });
-    copyFileSync(fixture(program), join(dir, name));
-    chmodSync(join(dir, name), 0o755);
+    copyFileSync(await programOf(mode), await programFile(join(dir, name)));
   };
   return { dir, script };
 };
@@ -33,9 +46,9 @@ test("a native test is an executable of the build folder with optional arguments
 });
 
 test("the default native suite runs the standalone host test API", () => {
-  const darwin = new URL("../../packages/native/", import.meta.url);
+  const darwin = fileURLToPath(new URL("../../packages/native/", import.meta.url));
   // SYSTEM=Darwin selects the macOS test target on any system that runs the check.
-  const output = execFileSync("make", ["-n", "-C", darwin.pathname, "SYSTEM=Darwin", "test"], { encoding: "utf8" });
+  const output = execFileSync("make", ["-n", "-C", darwin, "SYSTEM=Darwin", "test"], { encoding: "utf8" });
   const runs = output.split("\n").filter((line) => line.startsWith("node ") && line.includes("scripts/native-tests.mjs"));
   assert.equal(runs.length, 1, output);
   assert.match(runs[0], /(?:^|\s)host_test_api_test(?:\s|$)/, "the default native run omits the standalone test API");
@@ -48,7 +61,7 @@ test("the default native suite runs the standalone host test API", () => {
 });
 
 test("the activation target builds and runs its cases through the native test runner", (t) => {
-  const darwin = new URL("../../packages/native/", import.meta.url);
+  const darwin = fileURLToPath(new URL("../../packages/native/", import.meta.url));
   const temporary = mkdtempSync(join(tmpdir(), "native-activation-contract-"));
   t.after(() => rmSync(temporary, { recursive: true, force: true }));
   const buildDir = join(temporary, "build");
@@ -77,7 +90,7 @@ test("the activation target builds and runs its cases through the native test ru
     "-o",
     library,
     "-C",
-    darwin.pathname,
+    darwin,
     `BUILD=${buildDir}`,
     "test-app-activation",
   ], { encoding: "utf8" });
@@ -92,11 +105,12 @@ test("the activation target builds and runs its cases through the native test ru
     environment[name] = value.join("=").replace(/^"(.*)"$/, "$1");
   }
   // The input method check of the virtual key window starts the person's application that the target builds.
-  assert.deepEqual(environment, { SOKSAK_IME_PERSON_APP: join(buildDir, "ime_person_app") }, runnerLines[0]);
+  // The recipe joins the build folder and the name with /, and the runner takes the folder in the form of $(abspath), whose separator is /.
+  assert.deepEqual(environment, { SOKSAK_IME_PERSON_APP: `${buildDir}/ime_person_app` }, runnerLines[0]);
   assert.equal(words[0], "node", runnerLines[0]);
   assert.match(words[1], /\/scripts\/native-tests\.mjs$/, runnerLines[0]);
   const runnerArgs = words.slice(2);
-  assert.equal(runnerArgs[0], buildDir);
+  assert.equal(runnerArgs[0], buildDir.split(sep).join("/"));
   assert.deepEqual(runnerArgs.slice(1), [
     "window_fullscreen_test",
     "webview_input_test,--monitor",
@@ -111,8 +125,8 @@ test("the activation target builds and runs its cases through the native test ru
 test("the native tests run one at a time, each with its start and end, and a failure fails the run", async (t) => {
   const { dir, script } = build();
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  script("ok_test", "fine.sh");
-  script("bad_test", "broken.sh");
+  await script("ok_test", "fine");
+  await script("bad_test", "broken");
   const lines = [];
   const code = await runNativeTests({ dir, list: ["ok_test", "bad_test"], timeoutMs: 20000, write: (line) => lines.push(line) });
   assert.equal(code, 1);
@@ -125,7 +139,7 @@ test("a successful native child keeps its stdout in the requested run record", a
   const { dir, script } = build();
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const runFolder = join(dir, "run");
-  script("ok_test", "checkpoint.sh");
+  await script("ok_test", "checkpoint");
   const lines = [];
   const code = await runNativeTests({ dir, list: ["ok_test"], run: { id: "run", folder: runFolder },
     timeoutMs: 20000, write: (line) => lines.push(line) });
@@ -140,7 +154,7 @@ test("a native test of a run over its limit leaves the stacks of its processes i
   const { dir, script } = build();
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const runFolder = join(dir, "run");
-  script("slow_test", "slow.sh");
+  await script("slow_test", "slow");
   const lines = [];
   const code = await runNativeTests({ dir, list: ["slow_test"], run: { id: "run", folder: runFolder }, timeoutMs: 300,
     write: (line) => lines.push(line) });
@@ -163,7 +177,7 @@ test("a native test of a run over its limit leaves the stacks of its processes i
 test("a native test over its limit is killed and fails the run", async (t) => {
   const { dir, script } = build();
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  script("slow_test", "slow.sh");
+  await script("slow_test", "slow");
   const lines = [];
   const code = await runNativeTests({ dir, list: ["slow_test"], timeoutMs: 300, write: (line) => lines.push(line) });
   assert.equal(code, 1);
