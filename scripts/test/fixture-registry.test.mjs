@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { processRuns } from "@soksak/window-check/process-group.mjs";
+import { groupKind, processRuns } from "@soksak/window-check/process-group.mjs";
 import { nodeProgramCommand } from "@soksak/window-check/platform/platform.mjs";
 
 /** The file and arguments of `pnpm run build` in `dir` (docs/spec/verification.md#node-programs). */
@@ -17,7 +17,7 @@ function pnpmBuild(dir) {
   const pnpm = nodeProgramCommand("pnpm", ["--dir", dir, "run", "build"]);
   return [pnpm.file, pnpm.args];
 }
-import { currentSystem, releasePlatform } from "../platform/platform.js";
+import { currentSystem, programFile, releasePlatform, temporaryFolderVariables } from "../platform/platform.js";
 import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 import { startGithubStub } from "@soksak/kit/github-stub";
@@ -30,8 +30,11 @@ const SIDECAR_WORKER = fileURLToPath(new URL("./fixtures/fixture-registry/sideca
 const SIDECAR_NPM_MANIFEST = fileURLToPath(new URL("./fixtures/fixture-registry/sidecar/package-manifest.json", import.meta.url));
 const SIDECAR_DECLARATION = fileURLToPath(new URL("./fixtures/fixture-registry/sidecar/sidecar-manifest.json", import.meta.url));
 const HOLD_PACK = fileURLToPath(new URL("./fixtures/fixture-registry/hold.mjs", import.meta.url));
-/** The sok that `make build-sok` builds. The registry build runs it, so a missing build is an error that names the file and the command. */
-const SOK = fileURLToPath(new URL("../../target/debug/sok", import.meta.url));
+/**
+ * The sok that `make build-sok` builds, the program file of the system (docs/spec/sidecars.md#executable-file). The registry build runs
+ * it, so a missing build is an error that names the file and the command.
+ */
+const SOK = await programFile(fileURLToPath(new URL("../../target/debug/sok", import.meta.url)));
 function requireSok() {
   if (!existsSync(SOK)) throw new Error(`${SOK} is not built; run make build-sok`);
   return SOK;
@@ -46,7 +49,7 @@ function copiedFixtures(t, ids) {
   assert.equal(sources.length, ids.length, `e2e/fixtures lacks a plugin of ${ids.join(", ")}`);
   for (const dir of sources) {
     const copy = join(fixtures, basename(dir));
-    cpSync(dir, copy, { recursive: true, filter: (source) => !source.split("/").includes("node_modules") });
+    cpSync(dir, copy, { recursive: true, filter: (source) => !source.split(/[\\/]/).includes("node_modules") });
     // A case manifest is copied as the plugin.json of its folder, so the copy is discovered as the listed plugin.
     if (pluginManifest(FIXTURES, dir) !== join(dir, "plugin.json")) writeFileSync(join(copy, "plugin.json"), readFileSync(pluginManifest(FIXTURES, dir)));
   }
@@ -82,10 +85,14 @@ test("registry entries carry the declarations of package.json and the file URL a
     engines: { soksak: "^0.0.1" },
   };
   const manifest = { id: "probe", name: "검사", dependencies: { "@scope/sidecar-worker": "^0.0.1" } };
-  assert.deepEqual(pluginEntry(manifest, pkg, { release: "/releases/a b/probe-0.0.1.tgz", sha256: SHA }, new Set(["@scope/sidecar-worker"])), {
+  // A release is an absolute path of the system that runs the build, and its address is the file address of that path.
+  const releases = resolve("/releases", "a b");
+  const probe = join(releases, "probe-0.0.1.tgz");
+  assert.match(pathToFileURL(probe).href, /^file:\/\/\/(.+\/)?releases\/a%20b\/probe-0\.0\.1\.tgz$/);
+  assert.deepEqual(pluginEntry(manifest, pkg, { release: probe, sha256: SHA }, new Set(["@scope/sidecar-worker"])), {
     id: "probe", package: "@scope/plugin-probe", name: "검사", description: "Probe plugin.", license: "MIT",
     repository: "git+https://example.invalid/probe.git",
-    versions: [{ version: "0.0.1", release: { url: "file:///releases/a%20b/probe-0.0.1.tgz", sha256: SHA },
+    versions: [{ version: "0.0.1", release: { url: pathToFileURL(probe).href, sha256: SHA },
       engines: { soksak: "^0.0.1" }, sidecars: { "@scope/sidecar-worker": "^0.0.1" } }],
   });
   assert.deepEqual(pluginEntry({ id: "plain", name: "P" }, pkg, { release: "/r/p.tgz", sha256: SHA }, new Set()).versions[0].sidecars, {});
@@ -94,9 +101,9 @@ test("registry entries carry the declarations of package.json and the file URL a
   assert.deepEqual(pluginEntry(contributor, pkg, { release: "/r/c.tgz", sha256: SHA }, new Set(["@scope/sidecar-worker"])).versions[0].sidecars,
     { "@scope/sidecar-worker": "^0.0.1" });
   assert.deepEqual(sidecarEntry({ name: "@scope/sidecar-worker", version: "0.0.1", repository: "https://example.invalid/w" },
-    { executable: "build/worker", protocol: 1 }, { platform: "darwin-arm64", release: "/r/w.tar.gz", sha256: SHA }), {
+    { executable: "build/worker", protocol: 1 }, { platform: "darwin-arm64", release: join(releases, "w.tar.gz"), sha256: SHA }), {
     name: "@scope/sidecar-worker", repository: "https://example.invalid/w",
-    versions: [{ version: "0.0.1", protocol: 1, releases: { "darwin-arm64": { url: "file:///r/w.tar.gz", sha256: SHA } } }],
+    versions: [{ version: "0.0.1", protocol: 1, releases: { "darwin-arm64": { url: pathToFileURL(join(releases, "w.tar.gz")).href, sha256: SHA } } }],
   });
   assert.throws(() => repositoryText({ type: "git" }), /package.json repository has no url/);
   assert.equal(sidecarFileName("@scope/sidecar-worker"), "scope-sidecar-worker");
@@ -111,11 +118,19 @@ test("the sources of the fixture registry are exactly the plugin folders and sid
   assert.deepEqual(fixtureSources(), { plugins, sidecars: folders("sidecars/**/sidecar.json") });
 });
 
+/**
+ * The fixture sidecars whose package.json names the system that runs the tests in `os`, the value of process.platform that currentSystem
+ * returns: their build scripts and programs serve those systems (docs/spec/plugin-processes.md#verification-boundaries).
+ */
+const systemSidecars = () => fixtureSources().sidecars.filter((dir) => JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).os.includes(currentSystem()));
+// No fixture sidecar names Windows, so the tests of the build scripts have no fixture sidecar to build there.
+const NO_SYSTEM_SIDECAR = systemSidecars().length === 0 && `no fixture sidecar of e2e/fixtures/sidecars names ${currentSystem()} in the os of its package.json`;
+
 // A fixture sidecar that is a Go module outside go.work is built by its own build script, which make build-fixture-registry runs in the
 // folder of the sidecar; inside this repository the go command then reads go.work and refuses a module that the workspace does not list.
-test("the build script of each Go fixture sidecar outside go.work builds the executable that its sidecar.json declares", { timeout: 300000 }, () => {
+test("the build script of each Go fixture sidecar of this system outside go.work builds the executable that its sidecar.json declares", { timeout: 300000, skip: NO_SYSTEM_SIDECAR }, () => {
   const goWork = readFileSync(join(FIXTURES, "..", "..", "go.work"), "utf8");
-  const goSidecars = fixtureSources().sidecars.filter((dir) => existsSync(join(dir, "go.mod")) && !goWork.includes(`./${relative(join(FIXTURES, "..", ".."), dir)}`));
+  const goSidecars = systemSidecars().filter((dir) => existsSync(join(dir, "go.mod")) && !goWork.includes(`./${relative(join(FIXTURES, "..", ".."), dir)}`));
   assert.ok(goSidecars.length > 0, "e2e/fixtures/sidecars holds no Go module");
   for (const dir of goSidecars) {
     const run = spawnSync(...pnpmBuild(dir), { encoding: "utf8" });
@@ -127,11 +142,9 @@ test("the build script of each Go fixture sidecar outside go.work builds the exe
 
 // cargo writes the executable into the target folder that CARGO_TARGET_DIR or the cargo configuration names, and only without them
 // into target/ of the workspace, so the build script of a Rust fixture sidecar copies it from the folder that cargo metadata reports.
-test("the build script of each Rust fixture sidecar of this system copies the executable from the target folder that cargo reports", { timeout: 600000 }, (t) => {
-  // The os field of package.json takes the values of process.platform, which currentSystem returns.
+test("the build script of each Rust fixture sidecar of this system copies the executable from the target folder that cargo reports", { timeout: 600000, skip: NO_SYSTEM_SIDECAR }, (t) => {
   const system = currentSystem();
-  const rustSidecars = fixtureSources().sidecars.filter((dir) => existsSync(join(dir, "Cargo.toml"))
-    && JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).os.includes(system));
+  const rustSidecars = systemSidecars().filter((dir) => existsSync(join(dir, "Cargo.toml")));
   assert.ok(rustSidecars.length > 0, `e2e/fixtures/sidecars holds no Rust sidecar for ${system}`);
   // A run that declares its target folder builds there; any other run builds in a disposable folder outside every fixture folder.
   let targetDir = process.env.CARGO_TARGET_DIR;
@@ -208,8 +221,10 @@ test("a sidecar fixture of the fixtures is released with npm pack under its plat
   mkdirSync(join(sidecar, "bin"), { recursive: true });
   copyFileSync(SIDECAR_NPM_MANIFEST, join(sidecar, "package.json"));
   copyFileSync(SIDECAR_DECLARATION, join(sidecar, "sidecar.json"));
-  copyFileSync(SIDECAR_WORKER, join(sidecar, "bin", "worker"));
-  chmodSync(join(sidecar, "bin", "worker"), 0o755);
+  // The release holds the program file of the declared executable bin/worker: bin/worker.exe on Windows.
+  const worker = await programFile(join(sidecar, "bin", "worker"));
+  copyFileSync(SIDECAR_WORKER, worker);
+  chmodSync(worker, 0o755);
   const plugin = join(root, "probe", "user");
   mkdirSync(plugin, { recursive: true });
   writeFileSync(join(plugin, "package.json"), JSON.stringify({ name: "@sok-check/user", version: "0.0.1", description: "User.", license: "MIT",
@@ -238,8 +253,11 @@ test("a sidecar fixture whose declared executable is not built is not released",
   copyFileSync(SIDECAR_NPM_MANIFEST, join(sidecar, "package.json"));
   copyFileSync(SIDECAR_DECLARATION, join(sidecar, "sidecar.json"));
   const out = join(root, "releases");
+  const escaped = sidecar.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   await assert.rejects(npmSidecarRelease(sidecar, out, { platform: "linux-x64" }),
-    new RegExp(`pack sidecar ${sidecar}: sidecar.json executable bin/worker is not an executable file; build the sidecar first`));
+    new RegExp(`pack sidecar ${escaped}: sidecar.json executable bin/worker is not an executable file; build the sidecar first`));
+  // A program file without an execute bit is not executable; Windows keeps no execute bit and runs no file whose extension PATHEXT
+  // does not name, so there the file bin/worker, without the .exe of the program file, is not the executable either.
   mkdirSync(join(sidecar, "bin"));
   copyFileSync(SIDECAR_WORKER, join(sidecar, "bin", "worker"));
   chmodSync(join(sidecar, "bin", "worker"), 0o644);
@@ -326,7 +344,9 @@ test("the command line ends its build when the process receives SIGTERM and remo
   const pid = await held;
   child.kill("SIGTERM");
   assert.equal(await ended, 1);
-  assert.match(stderr, new RegExp(`pack ${fixture.plugin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: cancelled: `));
+  // Windows has no signals: process.kill ends the command line through TerminateProcess with the exit code 1, which runs no handler, and
+  // the job of the running step ends the pack when the command line ends (docs/spec/plugin-processes.md#verification-boundaries).
+  if (groupKind() !== "job object") assert.match(stderr, new RegExp(`pack ${fixture.plugin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: cancelled: `));
   assert.equal(processRuns(pid), false, "the held pack outlived the command line");
   const missing = spawnSync(process.execPath, [MODULE, "--sok", SOK], { encoding: "utf8" });
   assert.notEqual(missing.status, 0);
@@ -346,12 +366,15 @@ test("the index variants of a registry check break a hash, revoke a version and 
   assert.equal(nextPatch("0.0.40"), "0.0.41");
   assert.equal(nextPatch("1.9.9"), "1.9.10");
   assert.throws(() => nextPatch("0.1"), /"0.1" is not a version major.minor.patch/);
+  // The registry folder is an absolute path of the system that runs the check, and each release address is a file address in it.
+  const folder = resolve("/registry", "a b");
+  const address = (name) => pathToFileURL(join(folder, "releases", name)).href;
   const index = {
     plugins: [{ id: "probe", versions: [
-      { version: "0.0.40", release: { url: "file:///registry/a%20b/releases/probe-0.0.40.tgz", sha256: SHA } },
-      { version: "0.0.41", release: { url: "file:///registry/a%20b/releases/probe-0.0.41.tgz", sha256: SHA } }] }],
+      { version: "0.0.40", release: { url: address("probe-0.0.40.tgz"), sha256: SHA } },
+      { version: "0.0.41", release: { url: address("probe-0.0.41.tgz"), sha256: SHA } }] }],
     sidecars: [{ name: "@sok-check/worker", versions: [{ version: "0.0.1",
-      releases: { "darwin-arm64": { url: "file:///registry/a%20b/releases/w.tgz", sha256: SHA } } }] }],
+      releases: { "darwin-arm64": { url: address("w.tgz"), sha256: SHA } } }] }],
     packs: [], revoked: { plugins: [], sidecars: [] },
   };
   const original = structuredClone(index);
@@ -361,7 +384,7 @@ test("the index variants of a registry check break a hash, revoke a version and 
     { plugins: [{ id: "probe", version: "0.0.40", reason: "check" }], sidecars: [] });
   assert.throws(() => withWrongHash(index, "other", "0.0.40"), /the registry index lists no plugin other/);
   assert.throws(() => withRevoked(index, "probe", "9.9.9", "check"), /the registry index lists no version 9.9.9 of probe/);
-  const served = servedIndex(index, "/registry/a b", "base:");
+  const served = servedIndex(index, folder, "base:");
   assert.deepEqual([served.plugins[0].versions[1].release, served.sidecars[0].versions[0].releases["darwin-arm64"]],
     [{ url: "base:/releases/probe-0.0.41.tgz", sha256: SHA }, { url: "base:/releases/w.tgz", sha256: SHA }]);
   assert.deepEqual(index, original, "a variant changed the index it was derived from");
@@ -491,15 +514,20 @@ test("a failed fixture registry build whose folder cannot be removed rejects wit
   const fixture = slowPackFixture(t);
   const held = packHeld(t, fixture.plugin);
   const controller = new AbortController();
-  const previous = process.env.TMPDIR;
-  process.env.TMPDIR = parent;
+  // The variables that name the temporary folder on the system: TMPDIR on macOS and Linux, and TEMP and TMP on Windows, where
+  // os.tmpdir() reads no TMPDIR (docs/operations/examples.md#temporary-folders).
+  const variables = (await temporaryFolderVariables())(parent);
+  const previous = Object.fromEntries(Object.keys(variables).map((name) => [name, process.env[name]]));
+  Object.assign(process.env, variables);
   let registry;
   try {
     registry = fixtureRegistry({ sok, root: fixture.root, signal: controller.signal });
   } finally {
-    // An unset TMPDIR is restored as unset: assigning undefined would set the variable to the text "undefined".
-    if (previous === undefined) delete process.env.TMPDIR;
-    else process.env.TMPDIR = previous;
+    // An unset variable is restored as unset: assigning undefined would set the variable to the text "undefined".
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   }
   await held;
   try {
