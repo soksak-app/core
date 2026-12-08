@@ -40,7 +40,9 @@
   import { modalOrder } from "./modal-order.js";
   import { restoreScroll, scrollPositions } from "./scroll-keep.js";
   import { exposedElements, updateContent } from "./overlay-content.js";
-  import { installChromeMetrics } from "./chrome-metrics.js";
+  import { CHROME, installChromeMetrics } from "./chrome-metrics.js";
+  import { attachSelects } from "./components-form.js";
+  import { designIcon } from "./icons.js";
 
   // The copied stylesheet reads the chrome metrics from the root, as the main document does.
   installChromeMetrics(document.documentElement);
@@ -110,7 +112,10 @@
     root.setAttribute("aria-label", title);
     // When the same content is drawn again, its scroll position is kept. Other content has a different data-scroll-key and starts at the top.
     const positions = scrollPositions(root);
+    // A Select of the page arrives as markup, its box with its choices and value: the copy gives each new box the list of the Select,
+    // whose choice fires change and is answered as the value of the box (docs/spec/native-modals.md).
     updateContent(root, html);
+    attachSelects(root, { check: designIcon("settings-check"), gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]) });
     root.style.borderColor = border;
     // When there is no new position, the position already applied is kept.
     const at = card ?? pendingCard;
