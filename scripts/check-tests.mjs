@@ -43,7 +43,7 @@ const lane = (capability, language, implementation, tests, options = {}) => ({
 
 // The connections of existing components are also kept as a file list. They are not interpreted as behavior evidence.
 const MATRIX = [
-  lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/platform/unix/macos-minimum-commands.test.mjs", "scripts/test/support/macos-minimum-commands.mjs", "scripts/test/makefile-recipes.test.mjs", "scripts/test/platform/unix/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/platform/unix/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/platform/unix/macos-minimum-commands.test.mjs", "scripts/test/support/macos-minimum-commands.mjs", "scripts/test/makefile-recipes.test.mjs", "scripts/test/platform/unix/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("macOS application bundle preparation", "js-ts", ["scripts/platform/darwin/prepare-app-bundle.mjs"], ["scripts/test/platform/darwin/bundle-preparation.test.mjs", "scripts/test/platform/darwin/system/bundle-installation.test.mjs", "scripts/test/platform/darwin/system/app-icon.test.mjs"], { sharedTests: true }),
   lane("Linux application folder preparation", "js-ts", ["scripts/platform/linux/prepare-app-folder.mjs"], ["scripts/test/platform/linux/folder-preparation.test.mjs"]),
   lane("Windows application folder preparation", "js-ts", ["scripts/platform/windows/prepare-app-folder.mjs"], ["scripts/test/platform/windows/folder-preparation.test.mjs"]),
@@ -9832,7 +9832,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/workflows.test.mjs", id: "release builds audited candidate packages and publication consumes their immutable identities" },
       { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the four applications, checks and quits them in this order" },
       { file: "scripts/test/native-pkgconfig.test.mjs", id: "release host checks audit only their own optimized bundle" },
-      { file: "scripts/test/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
+      { file: "scripts/test/platform/unix/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
       { file: "packages/window-check/test/required-apps.test.mjs", id: "requiresAll holds only for a set that covers the mygo application" },
     ],
     expected: "A release builds, audits and packages the three applications, and make test-app builds and starts them, so a window session without SOKSAK_APP covers the three.",
@@ -10388,8 +10388,8 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "check-host-files: check-windows-build check-host-debug" },
     ],
     tests: [
-      { file: "scripts/test/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
-      { file: "scripts/test/host-debug-check.test.mjs", id: "check-host-files runs the debug check" },
+      { file: "scripts/test/platform/unix/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
+      { file: "scripts/test/platform/unix/host-debug-check.test.mjs", id: "check-host-files runs the debug check" },
     ],
     expected: "make check-host-files compiles the sources and the tests of the two hosts and the two apps with the features and the tags of the debug apps, and the update step of the Rust diagnostics ends the application through quit.",
     levels: ["unit"],
