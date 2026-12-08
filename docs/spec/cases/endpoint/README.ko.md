@@ -69,7 +69,7 @@ MCP server `sok mcp`([MCP server](../../cli.ko.md#mcp-server))의 case는 멤버
 - `line`: 문자열을 message 한 줄로 그대로 쓴다. lone surrogate escape나 숫자의 글처럼 case의 JSON 값으로 밝힐 수 없는 message에 쓴다. `server`가 있으면 `server`가 밝힌 `id`(server가 읽을 수 없는 줄이면 `id` null)를 가진 새 답을 기다려 `client`처럼 검사한다.
 - `hex`: hex 글의 byte를 message 한 줄로 쓴다. 유효한 UTF-8이 아닌 byte처럼 case의 문자열이 담을 수 없는 줄에 쓴다. `server`는 `line`처럼 검사한다.
 
-Step의 문자열 `$config`, `$version`, `$instructions`, `$tools`는 case의 설정 디렉터리, core version, `mcp.json`의 instructions와 tools를 뜻한다. 문자열 안의 `$config`도 그 디렉터리를 뜻하고, case variable의 `$<name>`은 그 example이나 test가 준 값을 뜻한다.
+Step의 문자열 `$config`, `$version`, `$instructions`, `$tools`는 case의 설정 디렉터리, core version, `mcp.json`의 instructions와 tools를 뜻한다. 문자열 안의 `$config`도 그 디렉터리를 뜻한다. `$config/`는 그 디렉터리와 system의 경로 구분자이고, tool 결과의 text처럼 JSON text인 문자열에서는 디렉터리를 JSON 문자열의 본문으로 쓴다. Case variable의 `$<name>`은 그 example이나 test가 준 값을 뜻한다.
 
 ## Producers
 

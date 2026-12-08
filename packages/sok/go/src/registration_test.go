@@ -5,10 +5,16 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	supportplatform "github.com/soksak-app/core/packages/sok/go/tests/support/platform"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/darwin"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/linux"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/windows"
 )
 
-// The search of a command reads the folders of the PATH text in order, skips an empty folder and a file without an execute bit,
-// and gives the canonical path of the first executable regular file.
+// The search of a command reads the folders of the PATH text in order, skips an empty folder and a file that is no program of the
+// system, and gives the canonical path of the first executable regular file. The program files are those of the system: a file
+// with an execute bit on Unix, and a file with an extension of PATHEXT on Windows.
 // contract: cli.registration.command-search-follows-the-path
 func TestTheSearchOfACommandGivesTheFirstExecutableFileOfThePath(t *testing.T) {
 	root, err := filepath.EvalSymlinks(t.TempDir())
@@ -21,18 +27,23 @@ func TestTheSearchOfACommandGivesTheFirstExecutableFileOfThePath(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(plain, "claude"), []byte("#!/bin/sh\n"), 0o600); err != nil {
+	system, err := supportplatform.Current()
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(actual, "claude"), []byte("#!/bin/sh\n"), 0o700); err != nil {
+	if _, err := system.ProgramFile(plain, "claude", false); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(filepath.Join(actual, "claude"), filepath.Join(linked, "claude")); err != nil {
+	program, err := system.ProgramFile(actual, "claude", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(program, filepath.Join(linked, filepath.Base(program))); err != nil {
 		t.Fatal(err)
 	}
 	found, err := findOnPath(string(filepath.ListSeparator)+plain+string(filepath.ListSeparator)+linked, "claude")
-	if err != nil || found != filepath.Join(actual, "claude") {
-		t.Fatalf("findOnPath = %q, %v; want %q", found, err, filepath.Join(actual, "claude"))
+	if err != nil || found != program {
+		t.Fatalf("findOnPath = %q, %v; want %q", found, err, program)
 	}
 	if found, err := findOnPath(plain, "claude"); err != nil || found != "" {
 		t.Fatalf("findOnPath without an executable = %q, %v; want none", found, err)
@@ -48,9 +59,9 @@ func TestTheClaudeConfigurationFileFollowsClaudeConfigDir(t *testing.T) {
 		environment AgentEnvironment
 		want        string
 	}{
-		{AgentEnvironment{Home: &home, ClaudeConfigDir: &folder}, "/etc/claude/.claude.json"},
-		{AgentEnvironment{Home: &home, ClaudeConfigDir: &empty}, "/home/probe/.claude.json"},
-		{AgentEnvironment{Home: &home}, "/home/probe/.claude.json"},
+		{AgentEnvironment{Home: &home, ClaudeConfigDir: &folder}, filepath.Join(folder, ".claude.json")},
+		{AgentEnvironment{Home: &home, ClaudeConfigDir: &empty}, filepath.Join(home, ".claude.json")},
+		{AgentEnvironment{Home: &home}, filepath.Join(home, ".claude.json")},
 	}
 	for _, c := range cases {
 		if file, err := (Setup{Environment: c.environment}).claudeConfigFile(); err != nil || file != c.want {

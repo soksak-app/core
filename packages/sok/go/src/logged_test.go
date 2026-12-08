@@ -71,7 +71,7 @@ func TestTheApplicationSokIsTheSokBesideTheExecutableOfTheEndpoint(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(file, []byte(`{"executable":"`+filepath.Join(bin, "soksak")+`"}`), 0o600); err != nil {
+	if err := os.WriteFile(file, []byte(`{"executable":`+jsonString(t, filepath.Join(bin, "soksak"))+`}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if running, target, err := handoffTarget(config); err != nil || target != "" {
@@ -264,4 +264,14 @@ func TestAPanicOfARoutineAndTheEndOfTheCommandCloseTheRecordOnce(t *testing.T) {
 func panicEvents(t *testing.T, config string) []map[string]any {
 	t.Helper()
 	return eventsNamed(t, config, "sok.panic")
+}
+
+// jsonString is text as a JSON string.
+func jsonString(t *testing.T, text string) string {
+	t.Helper()
+	data, err := json.Marshal(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
 }

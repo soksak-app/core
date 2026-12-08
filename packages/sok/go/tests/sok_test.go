@@ -24,6 +24,7 @@ import (
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
+	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
@@ -366,6 +367,9 @@ const watchChild = "SOK_TEST_WATCH_CHILD"
 // signal closes the connection and ends the process with status 0 (docs/spec/cli.md).
 // contract: cli.status.signal-ends-a-watch-that-waits-in-a-write
 func TestAnInterruptEndsAWatchThatWaitsInAWrite(t *testing.T) {
+	if reason := testplatform.Signals(); reason != nil {
+		t.Skip(reason)
+	}
 	if config := os.Getenv(watchChild); config != "" {
 		os.Exit(sok.Main([]string{"status", "fixture.value", "--window", "main", "--watch", "--config-dir", config}, os.Stdout, os.Stderr,
 			sok.Options{Identifier: "com.soksak.test", CoreVersion: "0.0.2"}))

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 )
 
 // lockFilePlatform supplies only the open of the lock file, which the platforms of Linux and macOS make with these flags.
@@ -18,8 +19,8 @@ func (lockFilePlatform) OpenProcessLockFile(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 }
 
-// refusedLockPlatform gives the lock call of the platform a closed copy of the lock file, which the system refuses with "bad file
-// descriptor", while the command keeps and closes the file that it opened.
+// refusedLockPlatform gives the lock call of the platform a closed copy of the lock file, which the system refuses with the error of
+// a closed file (testplatform.ClosedFileError), while the command keeps and closes the file that it opened.
 type refusedLockPlatform struct {
 	platform.Platform
 }
@@ -47,7 +48,7 @@ func TestAFailedLockCallNamesTheFileAndTheReason(t *testing.T) {
 	platform.Register(refusedLockPlatform{Platform: previous})
 	t.Cleanup(func() { platform.Register(previous) })
 	_, err = ownConfiguration(folder)
-	if want := filepath.Join(folder, "process.lock") + ": bad file descriptor"; err == nil || err.Error() != want {
+	if want := filepath.Join(folder, "process.lock") + ": " + platform.Reason(testplatform.ClosedFileError()); err == nil || err.Error() != want {
 		t.Fatalf("the refused lock call answered %v; want %q", err, want)
 	}
 }

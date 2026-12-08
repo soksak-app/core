@@ -493,7 +493,7 @@ func (r *mcpRun) resolve(value any) any {
 				return decoded(r.t, buffer.Bytes())
 			}
 		}
-		return strings.ReplaceAll(v, "$config", r.values["$config"].(string))
+		return configText(v, r.values["$config"].(string))
 	case []any:
 		out := make([]any, len(v))
 		for n, item := range v {
@@ -698,4 +698,21 @@ func TestTheMCPServerBringsTheSkillCurrentAtStart(t *testing.T) {
 	if len(events) != 2 || events[0]["file"] != files[0] || events[1]["file"] != files[1] || events[0]["reason"] != denied || events[1]["reason"] != denied {
 		t.Fatalf("sok.skill events %v", events)
 	}
+}
+
+// configText is text with $config replaced by the configuration directory (docs/spec/cases/endpoint/README.md): "$config/" is the
+// directory and the path separator of the system, and in a text that is JSON, such as the text of a tool result, the directory is
+// written as the body of a JSON string.
+func configText(text, configDir string) string {
+	directory, withSeparator := configDir, configDir+string(filepath.Separator)
+	if json.Valid([]byte(strings.ReplaceAll(text, "$config", "directory"))) {
+		directory, withSeparator = jsonStringBody(directory), jsonStringBody(withSeparator)
+	}
+	return strings.ReplaceAll(strings.ReplaceAll(text, "$config/", withSeparator), "$config", directory)
+}
+
+// jsonStringBody is text as a JSON string without its quotes.
+func jsonStringBody(text string) string {
+	data, _ := json.Marshal(text)
+	return string(data[1 : len(data)-1])
 }

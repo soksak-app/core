@@ -25,3 +25,29 @@ func HoldLock(file *os.File) error {
 func SignalSelf(syscall.Signal) error {
 	return errors.New("a signal to a process is not supported on windows")
 }
+
+// Signals is the reason that a test sends no signal: Windows sends no signal to a process.
+func Signals() error { return errors.New("windows sends no signal to a process") }
+
+// ByteEnvironment is the reason that a test sets no value of the environment that is not UTF-8: Windows keeps the environment as
+// UTF-16 text, which holds no such value.
+func ByteEnvironment() error {
+	return errors.New("windows keeps the environment as utf-16 text, which holds no value that is not utf-8")
+}
+
+// ScriptFixtures is the reason that a test runs no fixture program that is a script of sh: a plain Windows has no /bin/sh.
+func ScriptFixtures() error {
+	return errors.New("the fixture program is a script of sh, and a plain windows has no /bin/sh")
+}
+
+// ProcessReplacement is the reason that a test hands no command to another sok: the replacement of a process is not implemented on
+// windows (docs/spec/cli.md#operating-systems).
+func ProcessReplacement() error {
+	return errors.New("process replacement is not implemented on windows")
+}
+
+// FileSizeLimit is the reason that a test sets no file size limit: Windows has no file size limit of a process.
+func FileSizeLimit() error { return errors.New("windows has no file size limit of a process") }
+
+// ClosedFileError is ERROR_INVALID_HANDLE, the error of a call on a closed file.
+func ClosedFileError() error { return sys.ERROR_INVALID_HANDLE }
