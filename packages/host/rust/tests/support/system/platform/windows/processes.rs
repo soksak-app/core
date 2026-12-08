@@ -6,7 +6,7 @@
 //! session has no console (DETACHED_PROCESS), so it is not among the processes of the console of the test.
 
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_INVALID_PARAMETER, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT,
+    CloseHandle, ERROR_INVALID_HANDLE, ERROR_INVALID_PARAMETER, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
 use windows::Win32::System::Console::GetConsoleProcessList;
 use windows::Win32::System::Diagnostics::ToolHelp::{
@@ -140,14 +140,20 @@ pub fn process_probe(pid: i32) -> std::io::Result<bool> {
     }
 }
 
-/// Whether the process pid runs in a session of its own: it is not one of the processes of the console of the test.
+/// Whether the process pid runs in a session of its own: it is not one of the processes of the console of the test. A test
+/// without a console shares it with no process: the call fails with ERROR_INVALID_HANDLE, and every process runs in a session of
+/// its own, as the Go test platform judges it.
 pub fn leads_own_session(pid: i32) -> std::io::Result<bool> {
     let mut processes = vec![0u32; 64];
     loop {
         // SAFETY: processes has room for its length of identifiers.
         let count = unsafe { GetConsoleProcessList(&mut processes) } as usize;
         if count == 0 {
-            return Err(std::io::Error::last_os_error());
+            let error = std::io::Error::last_os_error();
+            if error.raw_os_error() == Some(ERROR_INVALID_HANDLE.0 as i32) {
+                return Ok(true);
+            }
+            return Err(error);
         }
         if count <= processes.len() {
             processes.truncate(count);
