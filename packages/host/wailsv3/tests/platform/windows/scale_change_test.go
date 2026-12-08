@@ -21,7 +21,7 @@ func TestTheWindowsLayerDeliversTheChangeOfTheDPI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app := application.New(application.Options{Name: "soksak-scale-change-test"})
+	app := application.Get()
 	window := app.Window.New()
 	changed := make(chan struct{})
 	layer.WatchScaleChange(window, func() { close(changed) })
