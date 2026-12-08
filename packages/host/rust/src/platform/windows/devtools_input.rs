@@ -13,8 +13,8 @@ use crate::platform::{Delivery, Key, Pointer, PointerHeld, TextInput, TextPhase}
 
 const PHASE_MOVE: i32 = 0;
 pub(crate) const PHASE_PRESS: i32 = 1;
-const PHASE_DRAG: i32 = 2;
-const PHASE_RELEASE: i32 = 3;
+pub(crate) const PHASE_DRAG: i32 = 2;
+pub(crate) const PHASE_RELEASE: i32 = 3;
 const PHASE_SCROLL: i32 = 4;
 
 /// The largest click count of a press and a release, as on the other platforms.
@@ -614,4 +614,4 @@ impl InputQueue {
 
 #[cfg(test)]
 #[path = "devtools_input_test.rs"]
-mod tests;
+pub(super) mod tests;

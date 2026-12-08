@@ -565,7 +565,7 @@ pub fn close_surface(surface: Handle) -> Result<(), String> {
 }
 
 /// The scale of the window that holds the hosts, its DPI over 96.
-fn scale_of(parent: HWND) -> Result<f64, String> {
+pub(super) fn scale_of(parent: HWND) -> Result<f64, String> {
     let dpi = unsafe { GetDpiForWindow(parent) };
     if dpi == 0 {
         return Err(format!("the window {:#x} has no DPI", parent.0 as Handle));

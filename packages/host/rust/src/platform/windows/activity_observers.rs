@@ -430,4 +430,4 @@ fn observe_input_source() {
 
 #[cfg(test)]
 #[path = "activity_observers_test.rs"]
-mod tests;
+pub(super) mod tests;

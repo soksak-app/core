@@ -314,16 +314,16 @@ fn a_step_of_a_composition_outside_its_text_is_not_sent() {
 
 /// Holds the calls of a queue, which end when the test completes them, and the waits of a queue.
 #[derive(Default)]
-struct Mock {
-    methods: RefCell<Vec<&'static str>>,
-    params: RefCell<Vec<String>>,
-    completes: RefCell<Vec<Option<Complete>>>,
+pub(in crate::platform) struct Mock {
+    pub(in crate::platform) methods: RefCell<Vec<&'static str>>,
+    pub(in crate::platform) params: RefCell<Vec<String>>,
+    pub(in crate::platform) completes: RefCell<Vec<Option<Complete>>>,
     refuse: RefCell<Option<String>>,
     waits: RefCell<Vec<Option<Task>>>,
 }
 
 impl Mock {
-    fn complete(&self, index: usize, result: Result<(), String>) {
+    pub(in crate::platform) fn complete(&self, index: usize, result: Result<(), String>) {
         let complete = self.completes.borrow_mut()[index].take().unwrap();
         complete(result);
     }
@@ -368,7 +368,7 @@ fn call(method: &'static str) -> Call {
     }
 }
 
-fn queue() -> (InputQueue, Rc<Mock>) {
+pub(in crate::platform) fn queue() -> (InputQueue, Rc<Mock>) {
     let mock = Rc::new(Mock::default());
     let after = mock.after();
     (
