@@ -28,8 +28,22 @@ func userPathRecord(t *testing.T, environment sok.AgentEnvironment) string {
 	return filepath.Join(folder, "app.soksak", "agent-setup.json")
 }
 
+// requireUserPath skips a test of the user PATH registration on an operating system that has none, with the reason of its
+// platform (docs/spec/cli.md#user-path-registration).
+func requireUserPath(t *testing.T) {
+	t.Helper()
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reason := system.UserPath(); reason != nil {
+		t.Skip(reason)
+	}
+}
+
 // contract: cli.setup.user-path-registration
 func TestUserPathRegistrationInstallsOnceAndStaysDisabled(t *testing.T) {
+	requireUserPath(t)
 	home := newAgentHome(t).home
 	profile := filepath.Join(home, ".zshrc")
 	preexisting := "export EDITOR=vi\n"
@@ -106,6 +120,7 @@ func TestUserPathRegistrationInstallsOnceAndStaysDisabled(t *testing.T) {
 
 // contract: cli.setup.user-path-registration
 func TestUserPathRegistrationPreservesAnotherBundleAndReportsAConflict(t *testing.T) {
+	requireUserPath(t)
 	home := newAgentHome(t).home
 	fixture := repositoryFile(t, "docs/spec/cases/setup/fixture.sh")
 	executable := copyExecutable(t, fixture, filepath.Join(home, "Applications", "first.app", "Contents", "MacOS", "sok"))
@@ -131,6 +146,7 @@ func TestUserPathRegistrationPreservesAnotherBundleAndReportsAConflict(t *testin
 
 // contract: cli.setup.user-path-registration
 func TestUserPathEditsTheStartupFilesOfTheLoginShell(t *testing.T) {
+	requireUserPath(t)
 	const original = "# settings owned by the person\n"
 	for _, test := range []struct {
 		shell    string
@@ -204,6 +220,7 @@ func TestUserPathEditsTheStartupFilesOfTheLoginShell(t *testing.T) {
 
 // contract: cli.setup.user-path-registration
 func TestUserPathRegistrationRefusesAHomeOfAnotherUser(t *testing.T) {
+	requireUserPath(t)
 	parent := newAgentHome(t).home
 	executable := copyExecutable(t, repositoryFile(t, "docs/spec/cases/setup/fixture.sh"),
 		filepath.Join(parent, "Applications", "Test.app", "Contents", "MacOS", "sok"))
