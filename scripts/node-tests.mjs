@@ -14,6 +14,7 @@ import { auditRunWithCatalog } from './audit-run.mjs';
 import { MAX_TEST_TIMEOUT_MS, runTests } from './test-runner.mjs';
 import { NODE_TEST_REPORTERS } from './node-test-evidence.mjs';
 import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
+import { currentSystem } from './platform/platform.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -229,7 +230,7 @@ function ownsSystem(name, system) {
  * the system of the run as Node names it, is that system (`darwin`, `linux`, `windows` for `win32`), so a run on another system leaves it
  * out instead of reporting it skipped, which the runner counts as a test that did not run.
  */
-export function discoverNodeTests({ root, packages, script: scriptName = 'test', changed, testTimeoutMs = TEST_TIMEOUT_MS, system = process.platform }) {
+export function discoverNodeTests({ root, packages, script: scriptName = 'test', changed, testTimeoutMs = TEST_TIMEOUT_MS, system = currentSystem() }) {
   const tests = [];
   const before = [];
   const manifests = new Map(packages.map((folder) => [folder, JSON.parse(readFileSync(join(root, folder, 'package.json'), 'utf8'))]));
