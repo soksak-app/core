@@ -1046,14 +1046,10 @@ mod wait_boundary {
     }
 }
 
-/// The message body of an image envelope with the transfer image that the token of the platform names, when it names one, as the
-/// reader of a persistent connection gives it.
-fn frame_body(body: &str) -> crate::message_body::MessageBody<'_> {
-    let message = crate::message_body::MessageBody::read(body);
-    if let Some(image) = crate::test_image_frame::transfer_image() {
-        message.give_transfer_image(image);
-    }
-    message
+/// An image envelope with what the token of the platform needs, as the readers of the transports give it: the transfer image that
+/// comes with its line, or the process of the supplier that holds the image (test_image_frame::supply).
+fn frame_body(body: &str) -> crate::test_image_frame::SuppliedFrame {
+    crate::test_image_frame::supply(body)
 }
 
 // contract: exposure.window.region-reports-presented-frame
@@ -1087,7 +1083,7 @@ fn presenting_a_frame_notifies_after_its_identity_is_current() {
     let current_images = images.clone();
     let current_key = key.clone();
     assert!(super::handle_envelope_with_recovery(
-        &frame_body(&body),
+        &frame_body(&body).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -1133,7 +1129,7 @@ fn failed_or_retired_frame_does_not_notify_the_window() {
     })
     .to_string();
     assert!(super::handle_envelope_with_recovery(
-        &frame_body(&body),
+        &frame_body(&body).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -1150,7 +1146,7 @@ fn failed_or_retired_frame_does_not_notify_the_window() {
     let retired_images = images.clone();
     let retired_key = key.clone();
     assert!(super::handle_envelope_with_recovery(
-        &frame_body(&retired_body.to_string()),
+        &frame_body(&retired_body.to_string()).message(),
         "sidecar-a",
         &key.0,
         &images,
