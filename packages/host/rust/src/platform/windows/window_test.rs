@@ -619,6 +619,41 @@ fn a_window_off_the_screen_has_no_order() {
     );
 }
 
+// A screen saver, the lock screen or a secure desktop takes the input from the desktop of the logon, and while it does GetCursorPos
+// refuses the position with E_ACCESSDENIED on every thread of that desktop. No test switches the input desktop, so the test gives the
+// reader of the facts the refusal and the desktops that it reads: the pointer is unknown with the input desktop that took the input,
+// and a refusal on the desktop of the window stays an error.
+// contract: platform.windows.window.pointer-unknown-while-another-desktop-takes-the-input
+#[test]
+fn the_pointer_is_unknown_while_another_desktop_takes_the_input() {
+    let denied = "Access is denied. (0x80070005)";
+    let own = Ok("Default".to_string());
+    assert_eq!(
+        refused_pointer(denied, &own, &Ok("Screen-saver".to_string())),
+        Ok(
+            json!({"unknown": "the input desktop is \"Screen-saver\", not \"Default\", the desktop of the window"})
+        )
+    );
+    assert_eq!(
+        refused_pointer(
+            denied,
+            &own,
+            &Err("OpenInputDesktop: Access is denied. (0x80070005)".to_string())
+        ),
+        Ok(
+            json!({"unknown": "the input desktop is one that this user cannot open (OpenInputDesktop: Access is denied. (0x80070005)), not \"Default\", the desktop of the window"})
+        )
+    );
+    assert_eq!(
+        refused_pointer(denied, &own, &Ok("Default".to_string())),
+        Err("pointer: Access is denied. (0x80070005)".to_string())
+    );
+    assert_eq!(
+        refused_pointer(denied, &Err("GetThreadDesktop: The handle is invalid.".to_string()), &Ok("Screen-saver".to_string())),
+        Err("pointer: Access is denied. (0x80070005); the desktop of the window: GetThreadDesktop: The handle is invalid.".to_string())
+    );
+}
+
 /// Runs the messages of the test thread until ended holds or the test waited five seconds, and tells whether ended holds.
 fn run_messages_until(ended: impl Fn() -> bool) -> bool {
     use ::windows::Win32::UI::WindowsAndMessaging::{

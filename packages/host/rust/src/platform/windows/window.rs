@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
 
-use ::windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+use ::windows::Win32::Foundation::{HANDLE, HWND, LPARAM, POINT, RECT};
 use ::windows::Win32::Graphics::Dwm::{
     DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DWMWINDOWATTRIBUTE, DwmGetWindowAttribute, DwmSetWindowAttribute,
@@ -14,6 +14,10 @@ use ::windows::Win32::Graphics::Gdi::{
     DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplayMonitors, EnumDisplaySettingsW, GetMonitorInfoW,
     HDC, HMONITOR, IntersectRect, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL,
     MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MONITORINFOEXW, MonitorFromPoint, MonitorFromWindow,
+};
+use ::windows::Win32::System::StationsAndDesktops::{
+    CloseDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS, GetThreadDesktop,
+    GetUserObjectInformationW, HDESK, OpenInputDesktop, UOI_NAME,
 };
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
 use ::windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
@@ -541,6 +545,71 @@ pub fn window_facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
     })
 }
 
+/// The name of desktop, a desktop of the window station of the process (GetUserObjectInformationW with UOI_NAME).
+fn desktop_name(desktop: HDESK) -> Result<String, String> {
+    let mut name = [0u16; 256];
+    unsafe {
+        GetUserObjectInformationW(
+            HANDLE(desktop.0),
+            UOI_NAME,
+            Some(name.as_mut_ptr().cast()),
+            std::mem::size_of_val(&name) as u32,
+            None,
+        )
+    }
+    .map_err(|e| format!("GetUserObjectInformationW: {e}"))?;
+    // default: a name that fills the buffer has no NUL, and the whole buffer is the name.
+    let end = name
+        .iter()
+        .position(|&unit| unit == 0)
+        .unwrap_or(name.len());
+    Ok(String::from_utf16_lossy(&name[..end]))
+}
+
+/// The name of the desktop that holds window: the desktop of its thread, which the system gives the thread with its first window.
+fn window_desktop(window: HWND) -> Result<String, String> {
+    let thread = unsafe { GetWindowThreadProcessId(window, None) };
+    // The handle of GetThreadDesktop belongs to the thread, so no caller closes it.
+    let desktop =
+        unsafe { GetThreadDesktop(thread) }.map_err(|e| format!("GetThreadDesktop: {e}"))?;
+    desktop_name(desktop)
+}
+
+/// The name of the desktop that takes the input of the session: Default while the person works, the desktop of a screen saver while
+/// it runs. OpenInputDesktop refuses the user the desktop Winlogon, which holds the lock screen and the secure desktop of a UAC prompt.
+pub(super) fn input_desktop() -> Result<String, String> {
+    let desktop = unsafe { OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS) }
+        .map_err(|e| format!("OpenInputDesktop: {e}"))?;
+    let name = desktop_name(desktop);
+    let closed = unsafe { CloseDesktop(desktop) }.map_err(|e| format!("CloseDesktop: {e}"));
+    let name = name?;
+    closed?;
+    Ok(name)
+}
+
+/// The pointer of the facts of window: its position on the screen, or what refused it.
+fn pointer_facts(window: HWND) -> Result<Value, String> {
+    let mut pointer = POINT::default();
+    match unsafe { GetCursorPos(&mut pointer) } {
+        Ok(()) => Ok(json!({"x": pointer.x, "y": pointer.y})),
+        Err(failure) => refused_pointer(
+            &failure.to_string(),
+            &window_desktop(window),
+            &input_desktop(),
+        ),
+    }
+}
+
+/// The pointer of the facts after GetCursorPos refused the position with failure, from own, the name of the desktop of the window or
+/// the failure of its read, and input, the name of the input desktop or the failure of its read.
+pub(super) fn refused_pointer(
+    failure: &str,
+    _own: &Result<String, String>,
+    _input: &Result<String, String>,
+) -> Result<Value, String> {
+    Err(format!("pointer: {failure}"))
+}
+
 fn facts_begin(window: HWND) -> Result<Value, String> {
     if !exists(window) {
         return Err(format!("the window {:#x} is gone", window.0 as Handle));
@@ -552,8 +621,7 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
     let display = display_index(window)?;
     let rate = refresh_rate(window)?;
     let children = owned_windows(window)?;
-    let mut pointer = POINT::default();
-    unsafe { GetCursorPos(&mut pointer) }.map_err(|e| format!("pointer: {e}"))?;
+    let pointer = pointer_facts(window)?;
     let foreground = unsafe { GetForegroundWindow() };
     let focus = focus_in(window);
     // A Windows window holds no native surface host, so no surface holds its focus.
@@ -585,7 +653,7 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
         "responder": responder,
         "main": main,
         "frame": {"x": frame.left, "y": frame.top, "width": frame.right - frame.left, "height": frame.bottom - frame.top},
-        "pointer": {"x": pointer.x, "y": pointer.y},
+        "pointer": pointer,
         "content": {"width": width, "height": height},
         "scale": scale,
         "refreshRate": rate,

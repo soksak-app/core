@@ -4,6 +4,7 @@ package windows
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"reflect"
@@ -438,6 +439,38 @@ func TestAWindowOffTheScreenHasNoOrder(t *testing.T) {
 	}
 	if _, err := (implementation{}).WindowFactsFinish(platform.WindowFactsRead{}); err == nil {
 		t.Fatal("a read without facts finished")
+	}
+}
+
+// A screen saver, the lock screen or a secure desktop takes the input from the desktop of the logon, and while it does GetCursorPos
+// refuses the position with E_ACCESSDENIED on every thread of that desktop. No test switches the input desktop, so the test gives the
+// reader of the facts the refusal and the desktops that it reads: the pointer is unknown with the input desktop that took the input,
+// and a refusal on the desktop of the window stays an error.
+// contract: platform.windows.window.pointer-unknown-while-another-desktop-takes-the-input
+func TestThePointerIsUnknownWhileAnotherDesktopTakesTheInput(t *testing.T) {
+	denied := sys.ERROR_ACCESS_DENIED
+	own := desktopName{name: "Default"}
+	for _, c := range []struct {
+		own, input desktopName
+		want       map[string]any
+		failure    string
+	}{
+		{own, desktopName{name: "Screen-saver"},
+			map[string]any{"unknown": `the input desktop is "Screen-saver", not "Default", the desktop of the window`}, ""},
+		{own, desktopName{err: errors.New("OpenInputDesktop: Access is denied.")},
+			map[string]any{"unknown": `the input desktop is one that this user cannot open (OpenInputDesktop: Access is denied.), not "Default", the desktop of the window`}, ""},
+		{own, desktopName{name: "Default"}, nil, "pointer: Access is denied."},
+		{desktopName{err: errors.New("GetThreadDesktop: The handle is invalid.")}, desktopName{name: "Screen-saver"}, nil,
+			"pointer: Access is denied.; the desktop of the window: GetThreadDesktop: The handle is invalid."},
+	} {
+		got, err := refusedPointer(denied, c.own, c.input)
+		failure := ""
+		if err != nil {
+			failure = err.Error()
+		}
+		if !reflect.DeepEqual(got, c.want) || failure != c.failure {
+			t.Errorf("own %+v, input %+v: %v, %q; want %v, %q", c.own, c.input, got, failure, c.want, c.failure)
+		}
 	}
 }
 

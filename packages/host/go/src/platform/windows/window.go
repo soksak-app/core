@@ -23,6 +23,16 @@ var (
 	procGetMonitorInfoW       = user32.NewProc("GetMonitorInfoW")
 	procGetWindowRect         = user32.NewProc("GetWindowRect")
 	procSetWindowPos          = user32.NewProc("SetWindowPos")
+	procGetThreadDesktop      = user32.NewProc("GetThreadDesktop")
+	procOpenInputDesktop      = user32.NewProc("OpenInputDesktop")
+	procCloseDesktop          = user32.NewProc("CloseDesktop")
+	procGetUserObjectInfoW    = user32.NewProc("GetUserObjectInformationW")
+)
+
+// The index UOI_NAME of GetUserObjectInformationW and the access DESKTOP_READOBJECTS of OpenInputDesktop (winuser.h).
+const (
+	uoiName            = 2
+	desktopReadObjects = 0x0001
 )
 
 // The attributes of the desktop window manager that this package sets or reads (dwmapi.h), and the value of DWMWA_CLOAKED for a window
@@ -600,6 +610,62 @@ func (implementation) WindowFactsBegin(window platform.Window) (platform.WindowF
 	return platform.WindowFactsRead{Read: unsafe.Pointer(&windowFactsRead{window: uintptr(window), facts: facts}), Order: int64(window)}, nil
 }
 
+// nameOfDesktop is the name of desktop, a desktop of the window station of the process (GetUserObjectInformationW with UOI_NAME).
+func nameOfDesktop(desktop uintptr) desktopName {
+	var name [256]uint16
+	if read, _, err := procGetUserObjectInfoW.Call(desktop, uoiName, uintptr(unsafe.Pointer(&name[0])), unsafe.Sizeof(name), 0); read == 0 {
+		return desktopName{err: fmt.Errorf("GetUserObjectInformationW: %w", err)}
+	}
+	return desktopName{name: sys.UTF16ToString(name[:])}
+}
+
+// windowDesktop is the desktop that holds window: the desktop of its thread, which the system gives the thread with its first window.
+// The handle of GetThreadDesktop belongs to the thread, so no caller closes it.
+func windowDesktop(window uintptr) desktopName {
+	// silent: GetWindowThreadProcessId answers the thread of a window and 0 for a window that is gone, which GetThreadDesktop refuses.
+	thread, _ := sys.GetWindowThreadProcessId(sys.HWND(window), nil)
+	desktop, _, err := procGetThreadDesktop.Call(uintptr(thread))
+	if desktop == 0 {
+		return desktopName{err: fmt.Errorf("GetThreadDesktop: %w", err)}
+	}
+	return nameOfDesktop(desktop)
+}
+
+// inputDesktop is the desktop that takes the input of the session: Default while the person works, the desktop of a screen saver while
+// it runs. OpenInputDesktop refuses the user the desktop Winlogon, which holds the lock screen and the secure desktop of a UAC prompt.
+func inputDesktop() desktopName {
+	desktop, _, err := procOpenInputDesktop.Call(0, 0, desktopReadObjects)
+	if desktop == 0 {
+		return desktopName{err: fmt.Errorf("OpenInputDesktop: %w", err)}
+	}
+	read := nameOfDesktop(desktop)
+	if closed, _, err := procCloseDesktop.Call(desktop); closed == 0 && read.err == nil {
+		return desktopName{err: fmt.Errorf("CloseDesktop: %w", err)}
+	}
+	return read
+}
+
+// pointerFacts is the pointer of the facts of window: its position on the screen, or what refused it.
+func pointerFacts(window uintptr) (map[string]any, error) {
+	var pointer [2]int32
+	if read, _, err := procGetCursorPos.Call(uintptr(unsafe.Pointer(&pointer))); read == 0 {
+		return refusedPointer(err, windowDesktop(window), inputDesktop())
+	}
+	return map[string]any{"x": pointer[0], "y": pointer[1]}, nil
+}
+
+// desktopName is the name of a desktop or the failure of its read.
+type desktopName struct {
+	name string
+	err  error
+}
+
+// refusedPointer is the pointer of the facts after GetCursorPos refused the position with failure, from own, the desktop of the
+// window, and input, the input desktop.
+func refusedPointer(failure error, own, input desktopName) (map[string]any, error) {
+	return nil, fmt.Errorf("pointer: %w", failure)
+}
+
 func windowFactsBegin(window uintptr) (map[string]any, error) {
 	if !windowExists(window) {
 		return nil, fmt.Errorf("the window %#x is gone", window)
@@ -632,9 +698,9 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var pointer [2]int32
-	if read, _, err := procGetCursorPos.Call(uintptr(unsafe.Pointer(&pointer))); read == 0 {
-		return nil, fmt.Errorf("pointer: %w", err)
+	pointer, err := pointerFacts(window)
+	if err != nil {
+		return nil, err
 	}
 	// default: IsZoomed sets no error that GetLastError reads, so its value is the whole answer.
 	zoomed, _, _ := procIsZoomed.Call(window)
@@ -677,7 +743,7 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 		"responder":             responder,
 		"main":                  main,
 		"frame":                 map[string]any{"x": frame.left, "y": frame.top, "width": frame.right - frame.left, "height": frame.bottom - frame.top},
-		"pointer":               map[string]any{"x": pointer[0], "y": pointer[1]},
+		"pointer":               pointer,
 		"content":               map[string]any{"width": width, "height": height},
 		"scale":                 scale,
 		"refreshRate":           rate,
