@@ -35,3 +35,16 @@ test("closing a tab removes its folders only after the layout write is confirmed
   await files.removeAfter(Promise.resolve(), ["tab-a"]);
   assert.deepEqual(removed, ["overlay/tab-a/guiprobe.gui", "tab-a"]);
 });
+
+test("the end of a modal removes its folder, and a placed modal moves its folder to its new tab", async () => {
+  const calls = [];
+  const store = {
+    tabFiles: async () => [],
+    tabFilesRemove: async (surface) => { calls.push(["remove", surface]); return null; },
+    tabFilesMove: async (surface, to) => { calls.push(["move", surface, to]); return null; },
+  };
+  const files = createTabFiles({ store });
+  await files.ended("dialog/main/notes/@modal-1");
+  await files.move("dialog/main/notes/@modal-2", "tab-new");
+  assert.deepEqual(calls, [["remove", "dialog/main/notes/@modal-1"], ["move", "dialog/main/notes/@modal-2", "tab-new"]]);
+});

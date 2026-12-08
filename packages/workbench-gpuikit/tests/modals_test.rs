@@ -340,3 +340,75 @@ fn a_modal_close_ends_a_shown_or_waiting_modal_and_answers_again(app: &mut TestA
         Ok(Value::Null)
     );
 }
+
+/// The tab files of a modal live as long as its tab state ([data files](../../../docs/spec/native-surfaces.md#data-files)):
+/// `core.modal.place` moves them to the new tab, which starts with the tab state of the modal, and the end of a modal removes them.
+#[gpui_kit::test]
+fn a_modal_keeps_its_tab_files_as_long_as_its_tab_state(app: &mut TestAppContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let workspace: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+    let recorded = workspace.clone();
+    let calls: Calls = Arc::new(move |name, argument| match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        "workspace" => {
+            let kind = argument["kind"].as_str().unwrap_or("");
+            if kind == "tabFilesMove" || kind == "tabFilesRemove" {
+                recorded
+                    .lock()
+                    .expect("the workspace calls")
+                    .push(argument.clone());
+            }
+            Ok(if kind == "tabFiles" {
+                json!([])
+            } else {
+                Value::Null
+            })
+        }
+        _ => Ok(Value::Null),
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model(), calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    let first = answer(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "b", "plugin": "sign", "params": {"url": "https://a"}, "presentation": "modal"}),
+    )
+    .expect("the modal open")["tab"]
+        .clone();
+    let placed = answer(&shell, cx, "core.modal.place", json!({"tab": first})).expect("the place");
+    let calls = |workspace: &Arc<std::sync::Mutex<Vec<Value>>>| {
+        workspace.lock().expect("the workspace calls").clone()
+    };
+    assert_eq!(
+        calls(&workspace).first(),
+        Some(&json!({"kind": "tabFilesMove", "tab": first, "to": placed["tab"]})),
+        "the place moves the files of the modal to its new tab"
+    );
+    assert!(
+        !calls(&workspace)
+            .iter()
+            .any(|call| call["kind"] == "tabFilesRemove" && call["tab"] == placed["tab"]),
+        "the place removed the files of the new tab: {:?}",
+        calls(&workspace)
+    );
+    let second = answer(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "a", "plugin": "sign", "presentation": "modal"}),
+    )
+    .expect("the modal open")["tab"]
+        .clone();
+    answer(&shell, cx, "core.modal.close", json!({"tab": second})).expect("the close");
+    assert!(
+        calls(&workspace)
+            .iter()
+            .any(|call| call["kind"] == "tabFilesRemove" && call["tab"] == second),
+        "the end of the modal {second} removed {:?}",
+        calls(&workspace)
+    );
+}

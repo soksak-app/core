@@ -24,7 +24,7 @@ export function tabFilesCore() {
   };
 }
 
-/** Creates the tab files over store, which has tabFiles() and tabFilesRemove(surface). */
+/** Creates the tab files over store, which has tabFiles(), tabFilesRemove(surface) and tabFilesMove(surface, to). */
 export function createTabFiles({ store }) {
   void store;
   return {
@@ -36,6 +36,15 @@ export function createTabFiles({ store }) {
     /** Removes the folder of each listed surface that kept(id) does not keep (storedSurfaceKept of section-surfaces.js). */
     async reconcile(kept) {
       void kept;
+    },
+    /** Removes the folder of a modal that ended, whose tab state ends with it. */
+    async ended(surface) {
+      void surface;
+    },
+    /** Moves the folder of a modal to the tab that core.modal.place makes of it, before the modal ends. */
+    async move(surface, to) {
+      void surface;
+      void to;
     },
   };
 }

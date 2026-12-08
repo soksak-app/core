@@ -1131,13 +1131,13 @@ func TestTabFilesListAndRemoveTheFoldersOfSurfaces(t *testing.T) {
 	if listed := apply(host.WorkspaceRequest{Kind: "tabFiles"}); !reflect.DeepEqual(listed, []string{}) {
 		t.Fatalf("an absent folder listed %v, want []", listed)
 	}
-	surfaces := []string{"tab-b", "tab-a", "spc-abcdef/left/notes.tree", "overlay/tab-a/guiprobe.gui"}
+	surfaces := []string{"tab-b", "tab-a", "spc-abcdef/left/notes.tree", "overlay/tab-a/guiprobe.gui", "dialog/main/notes/@modal-1"}
 	for _, surface := range surfaces {
 		if _, err := host.TabFileAppend(config, surface, "room.jsonl", "x\n"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	want := []string{"overlay/tab-a/guiprobe.gui", "spc-abcdef/left/notes.tree", "tab-a", "tab-b"}
+	want := []string{"dialog/main/notes/@modal-1", "overlay/tab-a/guiprobe.gui", "spc-abcdef/left/notes.tree", "tab-a", "tab-b"}
 	if listed := apply(host.WorkspaceRequest{Kind: "tabFiles"}); !reflect.DeepEqual(listed, want) {
 		t.Fatalf("the listing is %v, want %v", listed, want)
 	}
@@ -1147,7 +1147,7 @@ func TestTabFilesListAndRemoveTheFoldersOfSurfaces(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(config, "tab-files", "tab-a")); !os.IsNotExist(err) {
 		t.Fatalf("the removed folder stays: %v", err)
 	}
-	want = []string{"overlay/tab-a/guiprobe.gui", "spc-abcdef/left/notes.tree", "tab-b"}
+	want = []string{"dialog/main/notes/@modal-1", "overlay/tab-a/guiprobe.gui", "spc-abcdef/left/notes.tree", "tab-b"}
 	if listed := apply(host.WorkspaceRequest{Kind: "tabFiles"}); !reflect.DeepEqual(listed, want) {
 		t.Fatalf("after the remove the listing is %v, want %v", listed, want)
 	}
@@ -1167,7 +1167,39 @@ func TestTabFilesListRefusesAFolderOfAnotherName(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := store.Apply(host.WorkspaceRequest{Kind: "tabFiles"})
-	if err == nil || err.Error() != "tab-files/left%2Fprobe.tree does not name a tab id, a section surface id or a tab overlay id" {
+	if err == nil || err.Error() != "tab-files/left%2Fprobe.tree does not name a surface with a tab state" {
 		t.Fatalf("the listing returned %v, want the refusal of the folder", err)
+	}
+}
+
+// A placed modal turns into a tab that starts with the tab state of the modal, so its tab files move to the new tab (F2043).
+// contract: workspace.tab-files.move
+func TestTabFilesMoveTheFolderOfAModalToItsTab(t *testing.T) {
+	config := t.TempDir()
+	store := host.NewWorkspace(config)
+	modal := "dialog/main/notes/@modal-1"
+	if _, err := host.TabFileAppend(config, modal, "room.jsonl", "x\n"); err != nil {
+		t.Fatal(err)
+	}
+	if moved, err := store.Apply(host.WorkspaceRequest{Kind: "tabFilesMove", Tab: modal, To: "tab-new"}); err != nil || moved != nil {
+		t.Fatalf("the move answered %v, %v", moved, err)
+	}
+	if read, err := host.TabFileRead(config, "tab-new", "room.jsonl", 0, 2); err != nil || read.Text != "x\n" {
+		t.Fatalf("the moved file reads %+v, %v", read, err)
+	}
+	if listed, err := store.Apply(host.WorkspaceRequest{Kind: "tabFiles"}); err != nil || !reflect.DeepEqual(listed, []string{"tab-new"}) {
+		t.Fatalf("after the move the listing is %v, %v", listed, err)
+	}
+	if moved, err := store.Apply(host.WorkspaceRequest{Kind: "tabFilesMove", Tab: modal, To: "tab-other"}); err != nil || moved != nil {
+		t.Fatalf("the move of a surface without a folder answered %v, %v", moved, err)
+	}
+	if _, err := host.TabFileAppend(config, "tab-b", "room.jsonl", "y\n"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "tabFilesMove", Tab: "tab-b", To: "tab-new"}); err == nil || err.Error() != "tab files of tab-new exist" {
+		t.Fatalf("a move onto a folder answered %v", err)
+	}
+	if read, err := host.TabFileRead(config, "tab-new", "room.jsonl", 0, 2); err != nil || read.Text != "x\n" {
+		t.Fatalf("a refused move changed the folder: %+v, %v", read, err)
 	}
 }

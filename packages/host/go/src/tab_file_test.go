@@ -14,6 +14,7 @@ func TestATabFileIsAFileOfItsSurface(t *testing.T) {
 		{"tab-a1b2c3", "tab-a1b2c3"},
 		{"spc-abcdef/left/notes.tree", "spc-abcdef%2Fleft%2Fnotes.tree"},
 		{"overlay/tab-a1b2c3/guiprobe.gui", "overlay%2Ftab-a1b2c3%2Fguiprobe.gui"},
+		{"dialog/main/notes/@modal-1", "dialog%2Fmain%2Fnotes%2F%40modal-1"},
 	} {
 		config := t.TempDir()
 		text := "{\"text\":\"안녕\"}\n"
@@ -52,7 +53,7 @@ func TestATabFileIsAFileOfItsSurface(t *testing.T) {
 // contract: data-file.tab.refuses-a-surface-without-tab-state
 func TestATabFileRefusesASurfaceWithoutTabState(t *testing.T) {
 	config := t.TempDir()
-	for _, surface := range []string{"service/main/notes", "overlay/tab-a1b2c3", "spc-abcdef/left", "Tab-A", ""} {
+	for _, surface := range []string{"service/main/notes", "dialog/main/notes/settings", "dialog/main/notes/@modal-0", "overlay/tab-a1b2c3", "spc-abcdef/left", "Tab-A", ""} {
 		want := "data file room.jsonl: surface " + surface + " keeps no tab state"
 		if _, err := TabFileAppend(config, surface, "room.jsonl", "x\n"); err == nil || err.Error() != want {
 			t.Fatalf("the append of %q: %v, want %s", surface, err, want)

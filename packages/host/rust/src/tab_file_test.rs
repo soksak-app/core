@@ -23,6 +23,10 @@ fn a_tab_file_is_a_file_of_its_surface() {
             "overlay/tab-a1b2c3/guiprobe.gui",
             "overlay%2Ftab-a1b2c3%2Fguiprobe.gui",
         ),
+        (
+            "dialog/main/notes/@modal-1",
+            "dialog%2Fmain%2Fnotes%2F%40modal-1",
+        ),
     ] {
         let config = folder::Folder::new();
         let path = config.path();
@@ -58,6 +62,8 @@ fn a_tab_file_refuses_a_surface_without_tab_state() {
     let path = config.path();
     for surface in [
         "service/main/notes",
+        "dialog/main/notes/settings",
+        "dialog/main/notes/@modal-0",
         "overlay/tab-a1b2c3",
         "spc-abcdef/left",
         "Tab-A",

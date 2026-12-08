@@ -167,6 +167,8 @@ type WorkspaceRequest struct {
 	Key     string          `json:"key,omitempty"`
 	Base    json.RawMessage `json:"base,omitempty"`
 	Default json.RawMessage `json:"default,omitempty"`
+	// To is the surface to which the operation tabFilesMove moves the tab files of Tab (docs/spec/projects.md#persistence).
+	To string `json:"to,omitempty"`
 }
 
 // readProjects reads the projects of projects.json, which holds them under the `projects` member beside the format
