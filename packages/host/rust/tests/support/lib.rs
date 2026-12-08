@@ -28,6 +28,7 @@ pub mod file_url;
 pub mod folder;
 pub mod main_thread;
 pub mod records;
+pub mod setup;
 pub mod sidecar_recorder;
 pub mod surface_fixture;
 pub mod tier_service;

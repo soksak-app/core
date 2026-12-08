@@ -49,17 +49,17 @@ impl Folder {
     }
 }
 
-/// The source folder of the sidecar fixture program, found from the manifest folder of the crate that compiles this file,
-/// walking up to the repository root.
-fn fixture_source() -> PathBuf {
+/// The source folder of the fixture program of the case folder `case` (docs/spec/cases/<case>/fixture.go), found from the
+/// manifest folder of the crate that compiles this file, walking up to the repository root.
+fn fixture_source(case: &str) -> PathBuf {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     manifest
         .ancestors()
-        .map(|dir| dir.join("docs/spec/cases/sidecars"))
+        .map(|dir| dir.join("docs/spec/cases").join(case))
         .find(|candidate| candidate.join("fixture.go").is_file())
         .unwrap_or_else(|| {
             panic!(
-                "no docs/spec/cases/sidecars/fixture.go above {}",
+                "no docs/spec/cases/{case}/fixture.go above {}",
                 manifest.display()
             )
         })
@@ -77,13 +77,24 @@ fn fixture_source() -> PathBuf {
 pub fn fixture_program() -> PathBuf {
     static PROGRAM: OnceLock<Result<PathBuf, String>> = OnceLock::new();
     PROGRAM
-        .get_or_init(build_fixture_program)
+        .get_or_init(|| build_fixture_program("sidecars", "sidecar"))
         .clone()
         .unwrap_or_else(|error| panic!("{error}"))
 }
 
-fn build_fixture_program() -> Result<PathBuf, String> {
-    let source = fixture_source();
+/// The fixture program of the external commands of the setup operations (docs/spec/cases/setup/fixture.go), built as
+/// `fixture_program` builds the sidecar fixture program.
+pub fn setup_fixture_program() -> PathBuf {
+    static PROGRAM: OnceLock<Result<PathBuf, String>> = OnceLock::new();
+    PROGRAM
+        .get_or_init(|| build_fixture_program("setup", "setup"))
+        .clone()
+        .unwrap_or_else(|error| panic!("{error}"))
+}
+
+/// Builds the fixture program of the case folder `case` into `fixtures/<kind>-<digest>` of the cache root of cargo.
+fn build_fixture_program(case: &str, kind: &str) -> Result<PathBuf, String> {
+    let source = fixture_source(case);
     let mut names = Vec::new();
     for entry in
         std::fs::read_dir(&source).map_err(|error| format!("{}: {error}", source.display()))?
@@ -109,7 +120,7 @@ fn build_fixture_program() -> Result<PathBuf, String> {
     let platform = soksak_sok::platform::current()?;
     let folder = cache_root()?
         .join("fixtures")
-        .join(format!("sidecar-{:016x}", digest.finish()));
+        .join(format!("{kind}-{:016x}", digest.finish()));
     let program = platform.program_file(&folder.join("fixture"));
     if program.is_file() {
         return Ok(program);
@@ -123,12 +134,10 @@ fn build_fixture_program() -> Result<PathBuf, String> {
         .current_dir(&source)
         .env("GOWORK", "off")
         .output()
-        .map_err(|error| {
-            format!("cannot start go to build the sidecar fixture program: {error}")
-        })?;
+        .map_err(|error| format!("cannot start go to build the {kind} fixture program: {error}"))?;
     if !output.status.success() {
         return Err(format!(
-            "build the sidecar fixture program: {}: {}",
+            "build the {kind} fixture program: {}: {}",
             output.status,
             String::from_utf8_lossy(&output.stderr)
         ));
@@ -154,7 +163,7 @@ fn build_fixture_program() -> Result<PathBuf, String> {
 /// in one layout of cargo and at `<root>/<profile>/build/<crate>/<hash>/out/` in another, and CARGO_TARGET_DIR can put the root
 /// anywhere, so no fixed number of folders above the executable is the root. An executable with no such folder above it is an
 /// error that names it.
-fn cache_root() -> Result<PathBuf, String> {
+pub(crate) fn cache_root() -> Result<PathBuf, String> {
     let executable =
         std::env::current_exe().map_err(|error| format!("the test executable: {error}"))?;
     executable

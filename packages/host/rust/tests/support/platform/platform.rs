@@ -58,6 +58,17 @@ pub mod application;
 #[path = "windows/application.rs"]
 pub mod application;
 
+/// The user variables and the folder access of the setup tests (tests/setup_test.rs).
+#[cfg(target_os = "macos")]
+#[path = "darwin/system.rs"]
+pub mod system;
+#[cfg(target_os = "linux")]
+#[path = "linux/system.rs"]
+pub mod system;
+#[cfg(windows)]
+#[path = "windows/system.rs"]
+pub mod system;
+
 /// The wait for the exit of a process that is not a child of the test.
 #[cfg(target_os = "macos")]
 #[path = "darwin/process_exit.rs"]
