@@ -210,8 +210,16 @@ fn skill_install_fails_without_an_agent_folder() {
     let config = machine.root.path().join("config").display().to_string();
     let run_unset = run_sok(&sok, &["skill", "install", "--config-dir", &config], &[]);
     assert_eq!(
-        (run_unset.code, run_unset.stderr.as_str()),
-        (1, "sok: HOME is not set\n")
+        (run_unset.code, run_unset.stderr),
+        (
+            1,
+            format!(
+                "sok: {} is not set\n",
+                soksak_sok::platform::current()
+                    .expect("platform")
+                    .home_variable()
+            )
+        )
     );
 }
 
