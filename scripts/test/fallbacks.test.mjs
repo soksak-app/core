@@ -20,7 +20,7 @@ test("defaults and discarded errors without a stated reason are found in product
     "packages/a/module.mts": "const value = input ?? 0;",
     "packages/a/module.cts": "const value = input ?? 0;",
     "packages/host/b/src/b.rs": "let _ = send();\nlet v = x.unwrap_or(0);\nx.ok();\n",
-    "packages/host/c/src/c.go": "_ = file.Close()\nv, _ := strconv.Atoi(s)\nfunc closeIt() { _ = err }\n_, done := look(p)\nfor _, v := range xs {\n_, b, c = three()\n",
+    "packages/host/c/src/c.go": "_ = file.Close()\nv, _ := strconv.Atoi(s)\nfunc closeIt() { _ = err }\n_, done := look(p)\nfor _, v := range xs {\n_, b, c = three()\n_, ok := m[k]\n_, ok := v.(T)\nif _, ok = <-ch; ok {\n_, err := f()\n",
     "packages/native/src/platform/darwin/d.m": "@try { f(); } @catch (NSException *e) {}\n",
   });
   assert.deepEqual(found.map((item) => `${item.file}:${item.line} ${item.pattern}`), [
