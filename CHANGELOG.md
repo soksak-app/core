@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1987-7-1: The note of a project row whose folder or stored layout fails, `homeRowMissing`, is written from the component spec `docs/spec/components/home.json` into the page, mygo and gpuikit workbenches; the item was numbered F1987-31 before.
 - F2011-4: The mygo and gpuikit notice centers draw the panel border and the lines under the filters and above each entry and the foot, and their clear, clear-all and action buttons as the text buttons of the page.
 - F2011-5: The switch 조용히 of the notice center of the page and mygo is the shared Toggle of the component set after its label, so it shows whether it is on.
 - F2011-3: The filters of the gpuikit notice center draw as the page: no box around them, no fill, muted labels and the chosen one in fg at weight 600.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1987-7-1: 폴더나 저장된 레이아웃을 읽지 못한 프로젝트 행의 안내 `homeRowMissing`을 component spec `docs/spec/components/home.json`에서 page, mygo, gpuikit workbench로 생성한다. 이 항목의 이전 번호는 F1987-31이다.
 - F2011-4: mygo와 gpuikit notice center는 panel 테두리와 filter 아래, 각 entry와 foot 위의 선을 그리고, 지우기, 모두 지우기, action button을 page의 글 button으로 그린다.
 - F2011-5: page와 mygo notice center의 스위치 조용히는 label 뒤의 component set 공용 Toggle이 되어, 켜졌는지 보인다.
 - F2011-3: gpuikit notice center의 filter는 page처럼 감싸는 box와 바탕 없이 muted 글로, 선택된 것은 fg와 굵기 600으로 그린다.
