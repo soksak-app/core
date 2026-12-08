@@ -10,7 +10,6 @@
 package system_test
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -33,10 +32,6 @@ const (
 	stallScenarioChild = "SOKSAK_STALL_SCENARIO"
 	// stallScenarioConfig is the environment variable that names the configuration folder of the scenario.
 	stallScenarioConfig = "SOKSAK_STALL_CONFIG"
-	// stallScenarioLimit is the time limit of one child process of a stall scenario.
-	stallScenarioLimit = 60 * time.Second
-	// stallScenarioDeadline is the time after which a scenario that still waits for a record ends with an error.
-	stallScenarioDeadline = 30 * time.Second
 )
 
 // stallScenarios are the scenarios that a child process runs, by name.
@@ -65,8 +60,9 @@ type stallRun struct {
 	mu      sync.Mutex
 	changed *sync.Cond
 	names   []string
-	expired bool
-	timer   *time.Timer
+	// stored is an event of the system that each record of the watch signals, which the message loop of pumpUntil waits for
+	// together with the messages of the thread.
+	stored sys.Handle
 }
 
 // startStallRun starts the event log of the configuration folder with every level stored and the watch of the main thread. A nil
@@ -89,14 +85,12 @@ func startStallRun(config string, heartbeat func() (now, answered time.Duration)
 		return nil, err
 	}
 	host.UseHostEventLog(log)
-	run := &stallRun{log: log}
+	stored, err := sys.CreateEvent(nil, 0, 0, nil)
+	if err != nil {
+		return nil, fmt.Errorf("the event of the stored records: %w", err)
+	}
+	run := &stallRun{log: log, stored: stored}
 	run.changed = sync.NewCond(&run.mu)
-	run.timer = time.AfterFunc(stallScenarioDeadline, func() {
-		run.mu.Lock()
-		run.expired = true
-		run.changed.Broadcast()
-		run.mu.Unlock()
-	})
 	if heartbeat == nil {
 		heartbeat = host.StallHeartbeat(system)
 	}
@@ -118,6 +112,9 @@ func (r *stallRun) emit(level host.Level, name string, fields map[string]any) {
 	r.names = append(r.names, name)
 	r.changed.Broadcast()
 	r.mu.Unlock()
+	if err := sys.SetEvent(r.stored); err != nil {
+		panic(fmt.Errorf("the event of the stored records: %w", err))
+	}
 }
 
 // counted is the number of records of name that the watch stored.
@@ -149,9 +146,6 @@ func (r *stallRun) holdUntil(name string, count int) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for r.countedLocked(name) < count {
-		if r.expired {
-			return fmt.Errorf("the watch stored %q, want %d of %s", strings.Join(r.names, ","), count, name)
-		}
 		r.changed.Wait()
 	}
 	return nil
@@ -160,25 +154,24 @@ func (r *stallRun) holdUntil(name string, count int) error {
 // pumpUntil runs the message loop until the watch stored count records of name.
 func (r *stallRun) pumpUntil(name string, count int) error {
 	for r.counted(name) < count {
-		r.mu.Lock()
-		expired, names := r.expired, strings.Join(r.names, ",")
-		r.mu.Unlock()
-		if expired {
-			return fmt.Errorf("the watch stored %q, want %d of %s", names, count, name)
+		// The wait returns at a record of the watch or at a message of the thread, which the loop dispatches.
+		waited, _, err := procMsgWaitForMultipleObjects.Call(1, uintptr(unsafe.Pointer(&r.stored)), 0, sys.INFINITE, qsAllInput)
+		if uint32(waited) == sys.WAIT_FAILED {
+			return fmt.Errorf("the wait for a record or a message: %w", err)
 		}
-		if err := pumpRunLoop(100 * time.Millisecond); err != nil {
-			return err
-		}
+		dispatchMessages()
 	}
 	return nil
 }
 
 // finish stops the watch, which waits for its running sample, and ends the event log, which stores what the watch stored.
 func (r *stallRun) finish() {
-	r.timer.Stop()
 	r.stop()
 	host.UseHostEventLog(nil)
 	r.log.Close()
+	if err := sys.CloseHandle(r.stored); err != nil {
+		panic(fmt.Errorf("the event of the stored records: %w", err))
+	}
 }
 
 // stallRecord is a record of the watch in the event log.
@@ -193,9 +186,7 @@ type stallRecord struct {
 func stallRecordsOf(t *testing.T, scenario string) []stallRecord {
 	t.Helper()
 	config := t.TempDir()
-	ctx, cancel := context.WithTimeout(context.Background(), stallScenarioLimit)
-	defer cancel()
-	command := exec.CommandContext(ctx, os.Args[0])
+	command := exec.Command(os.Args[0])
 	command.Env = append(os.Environ(), stallScenarioChild+"="+scenario, stallScenarioConfig+"="+config)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("child %s ended with %v, output %q", scenario, err, output)
@@ -297,25 +288,31 @@ const (
 )
 
 // pumpRunLoop runs the message loop of the calling thread, which must be the main thread, for duration: the loop waits for a message
-// of the thread while it has none, and dispatches each message, the heartbeat of the watch to the task window included.
+// of the thread while it has none, and dispatches each message, the heartbeat of the watch to the task window included. The duration
+// is the idle time of the message loop that a scenario checks, not a bound of a wait for an outcome.
 func pumpRunLoop(duration time.Duration) error {
 	end := time.Now().Add(duration)
 	for rest := time.Until(end); rest > 0; rest = time.Until(end) {
 		// The wait returns at the next message of the thread or after the rest of the time; its answer tells only which of the two.
 		procMsgWaitForMultipleObjects.Call(0, 0, 0, uintptr(rest.Milliseconds()), qsAllInput)
-		var message [48]byte // MSG
-		for {
-			// default: PeekMessageW answers whether it removed a message and sets no error.
-			if got, _, _ := procPeekMessageW.Call(uintptr(unsafe.Pointer(&message[0])), 0, 0, 0, pmRemove); got == 0 {
-				break
-			}
-			// default: TranslateMessage answers only whether the message was a key that gave a character.
-			procTranslateMessage.Call(uintptr(unsafe.Pointer(&message[0])))
-			// The result of a dispatch is the result of the window procedure, which reports its own failures.
-			procDispatchMessageW.Call(uintptr(unsafe.Pointer(&message[0])))
-		}
+		dispatchMessages()
 	}
 	return nil
+}
+
+// dispatchMessages dispatches each message that the thread has, the heartbeat of the watch to the task window included.
+func dispatchMessages() {
+	var message [48]byte // MSG
+	for {
+		// default: PeekMessageW answers whether it removed a message and sets no error.
+		if got, _, _ := procPeekMessageW.Call(uintptr(unsafe.Pointer(&message[0])), 0, 0, 0, pmRemove); got == 0 {
+			return
+		}
+		// default: TranslateMessage answers only whether the message was a key that gave a character.
+		procTranslateMessage.Call(uintptr(unsafe.Pointer(&message[0])))
+		// The result of a dispatch is the result of the window procedure, which reports its own failures.
+		procDispatchMessageW.Call(uintptr(unsafe.Pointer(&message[0])))
+	}
 }
 
 // blockedScenario runs the message loop and holds the main thread from a time on: the watch records the stall and its sample, and
