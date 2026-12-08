@@ -1839,44 +1839,6 @@ func (s *Shell) settingsGearIcon() *ui.SVG {
 	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["settings"])
 }
 
-// drawSelect draws a select as wide as its longest option, and reports that the value changed.
-func (p PlainControls) drawSelect(c *ui.Context, binder *Binder, name, label string, value *string, options []string) bool {
-	var longest float32
-	for _, option := range options {
-		longest = max(longest, p.textWidth(c, option))
-	}
-	selector := ui.SelectBase(c, value)
-	binder.Bound(selector.Trigger, name)
-	ringed, ring := selector.Trigger.FocusVisible(), p.ringColor(c)
-	selector.Trigger.FocusRing(false).Width(longest+p.SelectRoom).Height(p.SelectH).Row().AlignItems(ui.Center).Padding(0, 0, 0, p.SelectPad).
-		Radius(p.SelectRadius).Border(p.Halo, p.Background).Background(p.SelectFill).Label(label).DrawOver(func(painter *ui.Painter, box ui.Rect) {
-		if ringed {
-			p.ring(painter, box, p.SelectRadius, ring)
-		}
-	}).Children(func() {
-		ui.Text(c, *value).FontSize(p.Size).TextColor(p.SelectFg).Font(p.Font).NoWrap().Grow(1)
-		if p.Arrows != nil {
-			ui.Icon(c, p.Arrows).Size(p.ArrowsW, p.ArrowsH).TextColor(p.SelectFg).MarginEnd(p.ArrowsEnd)
-		}
-	})
-	selector.Popup(func(panel ui.Element) {
-		panel.Padding(p.PanelGap).Background(p.PanelFill).Border(p.PanelEdgeW, p.PanelEdge).Radius(p.PanelRadius).Column()
-		// Options past the room of the window scroll, as those of a select of the page do.
-		trigger := selector.Trigger.Bounds()
-		_, height := c.Size()
-		ui.Scroll(c).FillWidth().MaxHeight(max(0, height-trigger.Y-trigger.H-2*p.PanelGap)).Children(func() {
-			for _, option := range options {
-				item := selector.Item(option).Padding(p.PanelGap, p.SelectPad).AlignItems(ui.Center)
-				if item.Highlighted() {
-					item.Background(p.PanelEdge)
-				}
-				item.Children(func() { ui.Text(c, option).FontSize(p.Size).TextColor(p.SelectFg) })
-			}
-		})
-	})
-	return selector.Trigger.Changed()
-}
-
 // drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and
 // set-status-r corner whose rows (.set-status__row) stand on the background with a rule line between two rows. A row is the badge in the
 // column set-status-badge-w wide, its label at set-text and weight 550 over its path, which ends with … when it does not fit, and the

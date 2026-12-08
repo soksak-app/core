@@ -52,7 +52,6 @@ type Declarations struct {
 	params  map[string]json.RawMessage
 	many    map[string]bool
 	chrome  map[string]string
-	plain   map[string]string
 	themes  []CatalogTheme
 	// ThemeTokens are the names of the theme tokens that core sends to every page and view, themeTokens of workbench.json
 	// (docs/spec/settings.md#theme-tokens).
@@ -156,9 +155,6 @@ func (d *Declarations) Box(name string) ([4]float64, bool) {
 	return box, true
 }
 
-// PlainControl returns the value name of the look of a control that the page takes from its browser, which no stylesheet declares.
-func (d *Declarations) PlainControl(name string) string { return d.plain[name] }
-
 // ChromeValue returns the chrome value name as it is declared. A draw reads a value that the build declares, so a name that it does
 // not hold is refused, as an element name that is not declared is refused.
 func (d *Declarations) ChromeValue(name string) string {
@@ -181,15 +177,6 @@ func (d *Declarations) WithChrome(name, value string) *Declarations {
 // ChromeNumber returns the number of the chrome value name, which holds the unit or no unit.
 func (d *Declarations) ChromeNumber(name, unit string) float64 {
 	return declaredNumber("chrome", name, d.ChromeValue(name), unit)
-}
-
-// PlainNumber returns the number of the plain control value name, which holds the unit or no unit.
-func (d *Declarations) PlainNumber(name, unit string) float64 {
-	value, ok := d.plain[name]
-	if !ok {
-		panic(fmt.Sprintf("the plain control value %s is not declared", name))
-	}
-	return declaredNumber("plain control", name, value, unit)
 }
 
 // declaredNumber is the number of a declared value, which the build states, so a value of another form is refused.
@@ -320,7 +307,6 @@ func ReadDeclarations() (*Declarations, error) {
 		CardTools   map[string]string `json:"cardTools"`
 		Activities  map[string]string `json:"activities"`
 		Chrome      map[string]string `json:"chrome"`
-		Plain       map[string]string `json:"plainControls"`
 		Themes      []CatalogTheme    `json:"themes"`
 		ThemeTokens []string          `json:"themeTokens"`
 	}
@@ -371,7 +357,7 @@ func ReadDeclarations() (*Declarations, error) {
 	}
 	return &Declarations{
 		Statuses: names(exposes["status"]), Commands: names(exposes["commands"]), Elements: names(exposes["element"]),
-		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens,
+		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, themes: values.Themes, ThemeTokens: values.ThemeTokens,
 	}, nil
 }
 

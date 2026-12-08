@@ -2866,12 +2866,12 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-15",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (p PlainControls) field(" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (f FormControls) Field(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
     ],
-    expected: "The plain controls set no look outside their component file: the text field is drawn by PlainControls.field in components_controls.go, which also holds the look of the plain controls.",
+    expected: "The controls set no look outside their component file: the text field is drawn by FormControls.Field in components_controls.go, which also holds the look of the Text and Select parts.",
     levels: ["unit"],
   },
   {

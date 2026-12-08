@@ -5849,12 +5849,8 @@
           "symbol": "drawTextControl"
         },
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsInput"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
+          "symbol": "Field"
         }
       ],
       "gpuikit": [
@@ -5997,6 +5993,10 @@
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "drawSelect"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "Select"
         }
       ],
       "gpuikit": [
@@ -6726,48 +6726,6 @@
           "symbol": "Folder"
         }
       ]
-    },
-    {
-      "name": "controlsPlainField",
-      "family": "controls",
-      "summary": "Plain text input without a class of its own, drawn as WebKit draws an input in the page color scheme (debug view filter)",
-      "spec": null,
-      "design": [],
-      "page": [],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "plainControls"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "ring"
-        }
-      ],
-      "gpuikit": []
-    },
-    {
-      "name": "controlsPlainSelect",
-      "family": "controls",
-      "summary": "Plain select drawn as the WebKit select of the page color scheme (debug view compare and filter selects)",
-      "spec": null,
-      "design": [],
-      "page": [],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSelect"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "plainControls"
-        }
-      ],
-      "gpuikit": []
     },
     {
       "name": "settingsTab",
