@@ -21,6 +21,10 @@ pub mod child;
 pub use platform::crash_child;
 pub mod drawing;
 pub mod endpoint_case;
+/// The file URL of a local path, which the sok tests write in a registry (packages/sok/rust/tests/support/file_url.rs), as the
+/// Go host tests take FileURL of the sok test support.
+#[path = "../../../../sok/rust/tests/support/file_url.rs"]
+pub mod file_url;
 pub mod folder;
 pub mod main_thread;
 pub mod records;

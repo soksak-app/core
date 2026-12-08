@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117: The Rust host plugin operation tests pass on Windows: the check of a concurrent operation holds the first install at the apply of its change, as the Go check does, where it held the read of a FIFO in the place of the release, and the registry fixture writes the release and the index as file URLs, where it wrote `file://` before a path with backslashes.
 - F1798-90-2-117: On Windows the Rust host surface tests wait for the WebView2 browser process and the main page without a time bound, and the wait for a drawing state wakes at a message of the main thread or at a change notification of the folder of the echo sidecar requests, where it waited in turns of 10 ms before; each new observation that does not end the wait is logged once.
 - F1798-90-2-117: The checks use kit 0.0.25, whose term list allows the reader type `zip::ZipArchive` of the Rust zip crate, so the Windows bundle extraction of the Rust `sok` passes the term check.
 - F1798-90-2-117: The Rust host surface tests build on Windows with test windows and a WebView2 main page of the test support, and on Windows the failed registration of a main web view is `the main web view was not registered: <cause>`, as the contract states.

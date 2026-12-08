@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117: Rust host plugin operation test가 Windows에서 통과한다. 동시 operation check는 release 자리의 FIFO 읽기 대신 Go check처럼 첫 install을 그 변경의 apply에서 붙잡고, registry fixture는 backslash가 든 경로 앞에 `file://`를 쓰던 것 대신 release와 index를 file URL로 쓴다.
 - F1798-90-2-117: Windows에서 Rust host surface test는 WebView2 browser process와 main page를 시간 한도 없이 기다리고, drawing state 대기는 전에 10 ms turn으로 기다리던 것을 main thread의 message나 echo sidecar requests 폴더의 change notification에서 깨어난다. 대기를 끝내지 않는 새 관찰은 각각 한 번 log에 남는다.
 - F1798-90-2-117: check는 kit 0.0.25를 쓰며, 그 term 목록은 Rust zip crate의 reader type `zip::ZipArchive`를 허용하므로 Rust `sok`의 Windows bundle 추출이 term check를 통과한다.
 - F1798-90-2-117: Rust host surface test는 test support의 test window와 WebView2 main page로 Windows에서 build되고, Windows에서 main web view 등록 실패는 계약대로 `the main web view was not registered: <cause>`이다.
