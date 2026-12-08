@@ -19,6 +19,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
 };
 
+use super::input::PERSON_MARK;
 use crate::platform::Handle;
 
 /// WHEEL_DELTA, one notch of the wheel of a mouse.
@@ -147,7 +148,7 @@ pub fn dispatch(window: Handle, action: &str, x: f64, y: f64) -> Result<(), Stri
                     mouseData: event.data as u32,
                     dwFlags: MOUSE_EVENT_FLAGS(event.flags),
                     time: 0,
-                    dwExtraInfo: 0,
+                    dwExtraInfo: PERSON_MARK,
                 },
             },
         })

@@ -428,6 +428,17 @@ pub(super) fn main_view(main: Handle) -> Result<Rc<View>, String> {
         .ok_or_else(|| format!("the web view {main:#x} is no registered main web view"))
 }
 
+/// The web views of the windows that exist whose page holds an open press.
+pub(super) fn views_with_presses() -> Vec<Rc<View>> {
+    VIEWS.with(|views| {
+        live_views(&mut views.borrow_mut())
+            .values()
+            .filter(|view| view.presses.borrow().holder.is_some())
+            .cloned()
+            .collect()
+    })
+}
+
 pub(super) fn view_of(window: Handle) -> Result<Rc<View>, String> {
     VIEWS
         .with(|views| views.borrow().get(&window).cloned())

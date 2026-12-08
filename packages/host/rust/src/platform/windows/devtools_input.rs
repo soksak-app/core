@@ -43,12 +43,79 @@ pub(crate) struct PressState {
     pub(crate) open: [bool; 2],
     /// The pointer of the open presses; it is None while no press is open.
     pub(crate) holder: Option<String>,
+    /// The point of the last delivered down or drag of each open press, in CSS pixels of the web view.
+    pub(crate) at: [[f64; 2]; 2],
+    /// The message of each press, by pointer and button, that the input of a person ended, which the next drag or up of its pointer
+    /// and button answers once, and which a delivered down of them forgets.
+    pub(crate) interrupted: HashMap<(String, usize), String>,
+}
+
+/// A press that the input of a person ended: the release that its web view receives and the message of the interruption.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct EndedPress {
+    pub(crate) pointer: String,
+    pub(crate) button: usize,
+    pub(crate) release: Call,
+    pub(crate) message: String,
 }
 
 /// The reason of a Delivery::PointerHeld rejection: the page has one mouse pointer, which the presses of the holder take.
 pub(crate) const POINTER_HELD_REASON: &str = "the page has one mouse pointer";
 
 impl PressState {
+    /// Answers a drag or a release of a press that the input of a person ended with the message of the interruption, once.
+    pub(crate) fn interruption(
+        &mut self,
+        pointer: &str,
+        phase: i32,
+        button: i32,
+    ) -> Option<String> {
+        if phase != PHASE_DRAG && phase != PHASE_RELEASE {
+            return None;
+        }
+        let button = match button {
+            0 => 0,
+            1 => 1,
+            _ => return None,
+        };
+        self.interrupted.remove(&(pointer.to_string(), button))
+    }
+
+    /// Ends every open press. describe gives the message of the interruption of the press of a pointer whose last down or drag was
+    /// at a point. Each press is released with no button at that point, as a release of a person after the end of the gesture, and
+    /// the next drag or up of its pointer and button answers the message.
+    pub(crate) fn interrupt(
+        &mut self,
+        describe: impl Fn(&str, [f64; 2]) -> String,
+    ) -> Vec<EndedPress> {
+        let Some(pointer) = self.holder.clone() else {
+            return Vec::new();
+        };
+        let mut ended = Vec::new();
+        for button in 0..self.open.len() {
+            if !self.open[button] {
+                continue;
+            }
+            self.open[button] = false;
+            let at = self.at[button];
+            let message = describe(&pointer, at);
+            self.interrupted
+                .insert((pointer.clone(), button), message.clone());
+            let release = Call::new(
+                "Input.dispatchMouseEvent",
+                json!({"type": "mouseReleased", "x": at[0], "y": at[1], "button": "none", "buttons": self.buttons(None), "clickCount": 0}),
+            );
+            ended.push(EndedPress {
+                pointer: pointer.clone(),
+                button,
+                release,
+                message,
+            });
+        }
+        self.holder = None;
+        ended
+    }
+
     /// The protocol's mask of the open presses, with the button changed to pressed.
     fn buttons(&self, changed: Option<(usize, bool)>) -> u8 {
         let mut open = self.open;
@@ -125,14 +192,17 @@ impl PressState {
         Ok(Call::new("Input.dispatchMouseEvent", event))
     }
 
-    /// Records a pointer input of pointer that reached the page. An input that failed leaves the press as it was.
-    pub(crate) fn delivered(&mut self, pointer: &str, phase: i32, button: i32) {
+    /// Records a pointer input of pointer at x, y that reached the page. An input that failed leaves the press as it was.
+    pub(crate) fn delivered(&mut self, pointer: &str, phase: i32, button: i32, x: f64, y: f64) {
         let button = usize::from(button == 1);
         match phase {
             PHASE_PRESS => {
                 self.open[button] = true;
                 self.holder = Some(pointer.to_string());
+                self.at[button] = [x, y];
+                self.interrupted.remove(&(pointer.to_string(), button));
             }
+            PHASE_DRAG => self.at[button] = [x, y],
             PHASE_RELEASE => {
                 self.open[button] = false;
                 if self.open == [false, false] {
