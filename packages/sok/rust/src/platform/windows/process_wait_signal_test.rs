@@ -10,7 +10,9 @@ use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::os::windows::process::CommandExt;
 
-use windows::Win32::Foundation::{HANDLE, HANDLE_FLAG_INHERIT, LPARAM, SetHandleInformation, WPARAM};
+use windows::Win32::Foundation::{
+    HANDLE, HANDLE_FLAG_INHERIT, LPARAM, SetHandleInformation, WPARAM,
+};
 use windows::Win32::System::Console::{
     AttachConsole, CTRL_BREAK_EVENT, FreeConsole, GenerateConsoleCtrlEvent, GetConsoleWindow,
 };
@@ -284,7 +286,8 @@ impl Drop for WaitingChild {
         if !self.ended {
             // A test that failed before the end of the child leaves no waiting process; the failure is that of the test.
             // SAFETY: the handle is the open handle of the child.
-            if let Err(error) = unsafe { TerminateProcess(HANDLE(self.process.as_raw_handle()), 1) } {
+            if let Err(error) = unsafe { TerminateProcess(HANDLE(self.process.as_raw_handle()), 1) }
+            {
                 eprintln!("cannot terminate the waiting child {}: {error}", self.pid);
             }
         }
