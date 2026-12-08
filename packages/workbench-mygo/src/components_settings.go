@@ -1317,7 +1317,13 @@ func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settin
 			if control.param != "" {
 				params[control.param] = value
 			}
-			s.segmentChoice(c, s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params), control.labels[value], value == *control.Value, pane)
+			button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params)
+			// A disabled Segmented takes no press and dims each segment, not its box, at the disabled opacity of an input
+			// (.set-segmented__b:disabled).
+			if control.Disabled {
+				button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
+			}
+			s.segmentChoice(c, button, control.labels[value], value == *control.Value, pane)
 		}
 	})
 }

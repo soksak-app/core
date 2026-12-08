@@ -404,6 +404,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2009-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settingsPane) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_disabled_row_test.go", id: "TestADisabledSegmentedDrawsItsSegmentsAtTheDisabledInputOpacity" },
+    ],
+    expected: "Each segment of a disabled mygo Segmented draws its enabled look at set-input-disabled-opacity over its box.",
+    levels: ["unit"],
+  },
+  {
     id: "F2008-2",
     implementation: [
       { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_text_look(look: &Look, part: NoticeText) -> NoticeTextLook {" },
