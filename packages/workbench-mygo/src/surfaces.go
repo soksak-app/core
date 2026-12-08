@@ -687,6 +687,23 @@ func (s *Shell) surfaceLines() []surfaceLine {
 	return lines
 }
 
+// seatLayer is the layer of the seat of a held surface, which orders its surface host among the hosts of the window
+// (docs/spec/native-surfaces.md#surface-host-container): 30 for a dialog, 20 for the tab of a layer of any space, and 10 for the
+// surface of a card, a sidebar, an overlay or a service.
+func (s *Shell) seatLayer(held *heldSurface) int {
+	if held.dialog != nil {
+		return 30
+	}
+	for _, entries := range s.layers {
+		for _, entry := range entries {
+			if entry.tab.ID == held.tab.ID {
+				return 20
+			}
+		}
+	}
+	return 10
+}
+
 // surfaceRequest returns the request of syncSurfaces for the surfaces that the host holds: a seated surface stands in its box
 // and the others stay hidden.
 func (s *Shell) surfaceRequest() (map[string]any, error) {
@@ -707,7 +724,7 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 			tables[unit.ID] = index
 			table = append(table, marks)
 		}
-		entry := map[string]any{"id": id, "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
+		entry := map[string]any{"id": id, "layer": s.seatLayer(held), "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
 			"composition": held.composition, "x": held.box.X, "y": held.box.Y, "w": held.box.W, "h": held.box.H,
 			"start": map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
 				"project": held.project, "declarations": index, "diagnostics": rawOrNull(unit.Diagnostics), "section": held.section,

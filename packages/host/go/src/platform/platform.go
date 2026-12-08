@@ -611,9 +611,11 @@ type Platform interface {
 	// CreateSurface creates a logical SurfaceHost in the view that holds the surface hosts of window: below the main DOM web view, or
 	// in the native view of a window without one.
 	CreateSurface(window Window) (unsafe.Pointer, error)
-	// MarkDialogSurface marks the surface host of a dialog surface, so the surface hosts created after it stand below it
-	// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after CreateSurface.
-	MarkDialogSurface(surface unsafe.Pointer) error
+	// SetSurfaceLayer gives the surface host the layer of the seat of its surface, 10, 20 or 30: the hosts of a window stand in the
+	// order of their layers and the hosts of one layer in the order in which they took it, so a new layer puts the host at the top of
+	// that layer (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after CreateSurface and at each
+	// change of the layer of the surface.
+	SetSurfaceLayer(surface unsafe.Pointer, layer int) error
 	// RetainView keeps a view alive through its close until ReleaseView, and ReleaseView ends that. Call them on the main thread.
 	RetainView(view unsafe.Pointer)
 	ReleaseView(view unsafe.Pointer)

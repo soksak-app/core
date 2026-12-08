@@ -64,7 +64,7 @@ func TestSurfaceStartScriptCarriesAbsentValuesAsNull(t *testing.T) {
 // contract: view.start-values.first-script
 func TestSyncRequestValidatesTheStartValuesOfAView(t *testing.T) {
 	entries := []Surface{{
-		ID: "probe", Plugin: "probe", Composition: SurfaceComposition{Kind: "view", Page: "ui/page.html"},
+		ID: "probe", Layer: 10, Plugin: "probe", Composition: SurfaceComposition{Kind: "view", Page: "ui/page.html"},
 		Start: &ViewStart{Project: &SurfaceProject{ID: "prj-one", Root: ""}},
 	}}
 	if _, err := CheckSyncRequest(SyncRequest{Titlebar: 40, Surfaces: entries}, map[string]SurfaceComposition{}, map[string]string{}); err == nil || err.Error() != `surface "probe": view start project root is empty` {
@@ -102,7 +102,7 @@ func TestSyncRequestValidatesTheStartValuesOfAView(t *testing.T) {
 
 // contract: view.start-values.declaration-table
 func TestSyncRequestRequiresAndResolvesItsDeclarationTable(t *testing.T) {
-	const surface = `"id":"probe","visible":true,"dim":false,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"},"x":0,"y":0,"w":10,"h":10,"start":{"params":{"path":"/work/one"},"origin":{"directory":"/work/one"},"project":{"id":"prj-one","root":"/work/one"},"diagnostics":null,"section":null,"dialog":null`
+	const surface = `"id":"probe","layer":10,"visible":true,"dim":false,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"},"x":0,"y":0,"w":10,"h":10,"start":{"params":{"path":"/work/one"},"origin":{"directory":"/work/one"},"project":{"id":"prj-one","root":"/work/one"},"diagnostics":null,"section":null,"dialog":null`
 	request := func(table, index string) json.RawMessage {
 		return json.RawMessage(`{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":` + table + `,"surfaces":[{` + surface + `,"declarations":` + index + `}}]}`)
 	}
@@ -199,7 +199,7 @@ func TestSyncRequestRequiresAndResolvesItsDeclarationTable(t *testing.T) {
 // contract: view.start-values.refuses-a-missing-origin
 // contract: view.start-values.refuses-a-process-of-another-form
 func TestSyncRequestRefusesAViewWithoutAnOriginDirectory(t *testing.T) {
-	const view = `"id":"probe","plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
+	const view = `"id":"probe","layer":10,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
 	const missing = `surface "probe": view start origin is missing`
 	const malformed = `surface "probe": view start origin is not {directory} with a path or null`
 	cases := []struct{ name, surface, want string }{
@@ -270,7 +270,7 @@ func TestSyncRequestDecoderKeepsTheNullStartValues(t *testing.T) {
 // the diagnostic declaration.
 // contract: view.start-values.refuses-a-missing-section
 func TestSyncRequestRefusesAViewWithoutASection(t *testing.T) {
-	const view = `"id":"probe","plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
+	const view = `"id":"probe","layer":10,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
 	const missing = `surface "probe": view start section is missing`
 	if err := checkViewSurface(t, `{`+view+`,"start":{"origin":{"directory":null},"diagnostics":null}}`); err == nil || err.Error() != missing {
 		t.Fatalf("no section: %v, want %q", err, missing)
@@ -281,7 +281,7 @@ func TestSyncRequestRefusesAViewWithoutASection(t *testing.T) {
 // null; any other value is refused with its reason, and the forms of the contract are accepted.
 // contract: view.start-values.refuses-a-section-of-another-form
 func TestSyncRequestRefusesASectionOfAnotherForm(t *testing.T) {
-	const view = `"id":"probe","plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
+	const view = `"id":"probe","layer":10,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
 	const malformed = `surface "probe": view start section is not {id, sidebar, card}`
 	const start = `"origin":{"directory":null},"diagnostics":null,"process":"plugin","dialog":null,"section":`
 	cases := []struct{ name, section, want string }{
@@ -330,7 +330,7 @@ func TestSurfaceStartScriptInjectsTheSection(t *testing.T) {
 // A view surface whose start values carry no dialog is refused with its reason. The dialog is checked after the section.
 // contract: view.start-values.refuses-a-missing-dialog
 func TestSyncRequestRefusesAViewWithoutADialog(t *testing.T) {
-	const view = `"id":"probe","plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
+	const view = `"id":"probe","layer":10,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
 	const missing = `surface "probe": view start dialog is missing`
 	if err := checkViewSurface(t, `{`+view+`,"start":{"origin":{"directory":null},"diagnostics":null,"section":null,"process":"plugin"}}`); err == nil || err.Error() != missing {
 		t.Fatalf("no dialog: %v, want %q", err, missing)
@@ -341,7 +341,7 @@ func TestSyncRequestRefusesAViewWithoutADialog(t *testing.T) {
 // any other value is refused with its reason, and the forms of the contract are accepted (docs/spec/plugins.md#dialogs).
 // contract: view.start-values.refuses-a-dialog-of-another-form
 func TestSyncRequestRefusesADialogOfAnotherForm(t *testing.T) {
-	const view = `"id":"probe","plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
+	const view = `"id":"probe","layer":10,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
 	const malformed = `surface "probe": view start dialog is not {name, opener}`
 	const start = `"origin":{"directory":null},"diagnostics":null,"process":"plugin","section":null,"dialog":`
 	cases := []struct{ name, dialog, want string }{
@@ -453,7 +453,7 @@ func TestAViewWithoutStartKeepsTheValuesThatTheHostHolds(t *testing.T) {
 	if want := `surface "other": view start is missing`; err == nil || err.Error() != want {
 		t.Fatalf("a view without held start values: %v, want %q", err, want)
 	}
-	decoded, err := decodeSyncRequest(json.RawMessage(`{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[],"surfaces":[{"id":"probe","visible":true,"dim":false,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"},"x":0,"y":0,"w":10,"h":10}]}`))
+	decoded, err := decodeSyncRequest(json.RawMessage(`{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[],"surfaces":[{"id":"probe","layer":10,"visible":true,"dim":false,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"},"x":0,"y":0,"w":10,"h":10}]}`))
 	if err != nil {
 		t.Fatalf("a request without start values: %v", err)
 	}
@@ -470,7 +470,7 @@ func TestAViewWithoutStartKeepsTheValuesThatTheHostHolds(t *testing.T) {
 // (docs/spec/plugin-processes.md#view-processes). The Rust host decodes the request of its case before the check.
 // contract: view.start-values.refuses-a-process-of-another-form
 func TestASyncRequestKeepsTheProcessOfAViewStart(t *testing.T) {
-	request, err := decodeSyncRequest(json.RawMessage(`{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[{}],"surfaces":[{"id":"probe","visible":true,"dim":false,"x":0,"y":0,"w":10,"h":10,"plugin":"probe",` +
+	request, err := decodeSyncRequest(json.RawMessage(`{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[{}],"surfaces":[{"id":"probe","layer":10,"visible":true,"dim":false,"x":0,"y":0,"w":10,"h":10,"plugin":"probe",` +
 		`"composition":{"kind":"view","page":"ui/page.html"},"start":{"origin":{"directory":null},"declarations":0,` +
 		`"diagnostics":null,"section":null,"dialog":null,"process":"view"}}]}`))
 	if err != nil {
@@ -515,7 +515,7 @@ func TestSurfaceStartScriptCarriesTheDataFolderOfThePlugin(t *testing.T) {
 
 // contract: surfaces-geometry.sync.plugin
 func TestSyncRequestRefusesASurfaceWithoutItsPlugin(t *testing.T) {
-	entries := []Surface{{ID: "probe", Composition: SurfaceComposition{Kind: "view", Page: "ui/page.html"}}}
+	entries := []Surface{{ID: "probe", Layer: 10, Composition: SurfaceComposition{Kind: "view", Page: "ui/page.html"}}}
 	if _, err := CheckSyncRequest(SyncRequest{Titlebar: 40, Surfaces: entries}, map[string]SurfaceComposition{}, map[string]string{}); err == nil || err.Error() != `surface "probe" requires its plugin` {
 		t.Fatalf("surface without a plugin: %v", err)
 	}
@@ -525,7 +525,7 @@ func TestSyncRequestRefusesASurfaceWithoutItsPlugin(t *testing.T) {
 // view, and any other value is refused with its reason (docs/spec/native-surfaces.md#view-surfaces).
 // contract: view.start-values.icon
 func TestSyncRequestRefusesAnIconOfAnotherForm(t *testing.T) {
-	const view = `"id":"probe","plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
+	const view = `"id":"probe","layer":10,"plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
 	const start = `"origin":{"directory":null},"diagnostics":null,"process":"plugin","section":null,"dialog":null`
 	const malformed = `surface "probe": view start icon is not a text`
 	cases := []struct{ name, icon, want string }{

@@ -38,7 +38,9 @@ typedef struct {
 // The record of a surface host.
 typedef struct {
     GtkWidget *plane;
-    bool dialog;
+    // The layer of the seat of the surface, 0 before the host gives one, and the turn in which the host took it.
+    int layer;
+    unsigned long long layerTurn;
     bool clipped;
     cairo_rectangle_int_t clip;
     double alpha;
@@ -374,18 +376,28 @@ GtkWidget *sp_window_composition(GtkWindow *window) {
 // The container of the surface hosts that holds host.
 static GtkWidget *containerOf(GtkWidget *host) { return gtk_widget_get_parent(host); }
 
-// The GdkWindows of the hosts of container stand in the order of the container, the dialog hosts above the others: GDK puts a
-// window on top of its siblings when it makes the window, at the realize of its host, and when it shows the window
-// (gdk_window_show), at each map of its host, so the order is set again after each of them.
+// The order of two host widgets, the lower first: by layer, and in one layer by the turn in which the host took it.
+static gint compareLayers(gconstpointer first, gconstpointer second) {
+    const surfaceHost *a = g_object_get_data(G_OBJECT(*(GtkWidget *const *)first), hostKey);
+    const surfaceHost *b = g_object_get_data(G_OBJECT(*(GtkWidget *const *)second), hostKey);
+    if (a->layer != b->layer) return a->layer < b->layer ? -1 : 1;
+    if (a->layerTurn != b->layerTurn) return a->layerTurn < b->layerTurn ? -1 : 1;
+    return 0;
+}
+
+// The GdkWindows of the hosts of container stand in the order of their layers (docs/spec/native-surfaces.md#surface-host-container):
+// GDK puts a window on top of its siblings when it makes the window, at the realize of its host, and when it shows the window
+// (gdk_window_show), at each map of its host, so the order is set again after each of them and after each new layer.
 static void restackHosts(GtkWidget *container) {
     GList *children = gtk_container_get_children(GTK_CONTAINER(container));
-    for (int pass = 0; pass < 2; pass++) {
-        for (GList *child = children; child; child = child->next) {
-            surfaceHost *host = g_object_get_data(G_OBJECT(child->data), hostKey);
-            if (host && host->dialog == (pass == 1) && gtk_widget_get_realized(child->data))
-                gdk_window_raise(gtk_widget_get_window(child->data));
-        }
+    GPtrArray *hosts = g_ptr_array_new();
+    for (GList *child = children; child; child = child->next) {
+        if (g_object_get_data(G_OBJECT(child->data), hostKey) && gtk_widget_get_realized(child->data))
+            g_ptr_array_add(hosts, child->data);
     }
+    g_ptr_array_sort(hosts, compareLayers);
+    for (guint index = 0; index < hosts->len; index++) gdk_window_raise(gtk_widget_get_window(g_ptr_array_index(hosts, index)));
+    g_ptr_array_unref(hosts);
     g_list_free(children);
 }
 
@@ -507,10 +519,12 @@ GtkWidget *sp_composition_shapes(GtkWidget *view) {
     return record ? record->shapes : NULL;
 }
 
-void sp_surface_mark_dialog(void *surface) {
-    surfaceHost *host = hostOf(surface, "the dialog mark");
-    if (!host) return;
-    host->dialog = true;
+void sp_surface_set_layer(void *surface, int layer) {
+    static unsigned long long turns;
+    surfaceHost *host = hostOf(surface, "the layer");
+    if (!host || host->layer == layer) return;
+    host->layer = layer;
+    host->layerTurn = ++turns;
     restackHosts(containerOf(surface));
 }
 

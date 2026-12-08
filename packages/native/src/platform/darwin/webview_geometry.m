@@ -102,8 +102,11 @@ static void recordKeys(const char *name, uint8_t level, NSUInteger count, const 
 @property(nonatomic, retain) NSMutableArray<NSEvent *> *keptKeys;
 // The keys over the limit since the last delivery.
 @property(nonatomic) NSUInteger droppedKeys;
-// The host holds the surface of a dialog: the surface hosts made after it stand below it (sp_surface_mark_dialog).
-@property(nonatomic) BOOL dialogHost;
+// The layer of the seat of the surface, 10, 20 or 30, and 0 before the host gives one (sp_surface_set_layer). The layer 30 is the
+// layer of a dialog.
+@property(nonatomic) int seatLayer;
+// The number of the turn in which the host took its layer: of two hosts of one layer, the later one stands above.
+@property(nonatomic) unsigned long long layerTurn;
 @end
 
 // A surface places native regions below its view WebView. CSS transparency does not turn off the native opaque
@@ -619,21 +622,35 @@ void *sp_surface_create(void *handle) {
     surfaceLayoutObserveWorkbench(^bool(void *window, double x, double y) { return pressOnWorkbench(window, x, y); });
     SPSurfaceHost *surface = [[SPSurfaceHost alloc] initWithFrame:NSZeroRect];
     surface.hidden = YES;
-    NSView *container = surfaceContainer(view);
-    // addSubview: puts each new host on top, so a host made while a dialog host is in the container goes below the dialog host
+    // A new host stands on top, hidden, until the host gives it its layer with sp_surface_set_layer right after the creation
     // (docs/spec/native-surfaces.md#surface-host-container).
-    NSView *dialog = nil;
-    for (NSView *host in container.subviews) {
-        if ([host isKindOfClass:SPSurfaceHost.class] && ((SPSurfaceHost *)host).dialogHost) dialog = host;
-    }
-    if (dialog) [container addSubview:surface positioned:NSWindowBelow relativeTo:dialog];
-    else [container addSubview:surface];
+    [surfaceContainer(view) addSubview:surface];
     return surface;
 }
 
-void sp_surface_mark_dialog(void *handle) {
+// The order of two views of the container of the surface hosts, the lower first: by layer, and in one layer by the turn in which the
+// host took it. The container holds only surface hosts.
+static NSComparisonResult compareLayers(__kindof NSView *first, __kindof NSView *second, void *context) {
+    (void)context;
+    SPSurfaceHost *a = (SPSurfaceHost *)first, *b = (SPSurfaceHost *)second;
+    if (a.seatLayer != b.seatLayer) return a.seatLayer < b.seatLayer ? NSOrderedAscending : NSOrderedDescending;
+    if (a.layerTurn != b.layerTurn) return a.layerTurn < b.layerTurn ? NSOrderedAscending : NSOrderedDescending;
+    return NSOrderedSame;
+}
+
+void sp_surface_set_layer(void *handle, int layer) {
     NSCAssert(NSThread.isMainThread, @"surface hosts belong to the main thread");
-    ((SPSurfaceHost *)handle).dialogHost = YES;
+    static unsigned long long turns;
+    SPSurfaceHost *host = (SPSurfaceHost *)handle;
+    if (![host isKindOfClass:SPSurfaceHost.class]) {
+        sp_log_error("surface", "the layer names no surface host");
+        return;
+    }
+    if (host.seatLayer == layer) return;
+    host.seatLayer = layer;
+    host.layerTurn = ++turns;
+    // The sort reorders the subviews in place and removes none, so no web view of a host loses the keyboard.
+    [host.superview sortSubviewsUsingFunction:compareLayers context:NULL];
 }
 
 static NSView *frameworkKeyView(NSView *view);
@@ -649,7 +666,7 @@ bool sp_surface_pass_unused_wheel(void *webviewHandle, void *eventHandle) {
     NSView *source = (NSView *)webviewHandle;
     NSEvent *event = (NSEvent *)eventHandle;
     SPSurfaceHost *host = surfaceHost(source);
-    if (!host || host.dialogHost) return false;
+    if (!host || host.seatLayer == 30) return false;
     NSView *target = source != host.webview && host.webview ? host.webview : behindSurface(host);
     if (!target) {
         sp_log_error("surface wheel", "the surface host has no view behind it that takes an unused wheel");

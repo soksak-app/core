@@ -377,8 +377,8 @@ impl Platform for Windows {
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
         surface::create_surface(window)
     }
-    fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
-        surface::mark_dialog_surface(surface)
+    fn set_surface_layer(&self, surface: Handle, layer: u8) -> Result<(), String> {
+        surface::set_surface_layer(surface, layer)
     }
     fn retain_view(&self, view: Handle) -> Result<(), String> {
         unsupported::retain_view(view)

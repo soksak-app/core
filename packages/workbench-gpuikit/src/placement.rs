@@ -19,6 +19,11 @@ use crate::{
 /// KINDS are the kinds of the declaration entries of the start values of a view, in the order of their members.
 const KINDS: [&str; 3] = ["status", "commands", "element"];
 
+/// The layer of the seat of a card, a sidebar, a hidden mount and a service, and the layer of the seat of a layer, which order the
+/// surface hosts of the window ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+const CARD_LAYER: u8 = 10;
+const LAYER_LAYER: u8 = 20;
+
 /// Held is what the host of the window holds from the preparations that it took: the surfaces whose composition it holds, the start
 /// values of each view as they were sent, the entries of the surfaces of the last preparation and that preparation without its
 /// start values, which a request with the same layout and the same start values repeats, and the refusal of each tab whose view
@@ -517,8 +522,11 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             .active_space()
             .and_then(|space| space["layout"]["focusedId"].as_str());
         let applied = slot.applied();
+        // The seat layer orders the surface host among the hosts of the window: 10 for a card, 20 for a layer
+        // (docs/spec/native-surfaces.md#surface-host-container).
         let mut entry = json!({
             "id": id,
+            "layer": CARD_LAYER,
             "x": f64::from(f32::from(applied.origin.x)),
             "y": f64::from(f32::from(applied.origin.y)),
             "w": f64::from(f32::from(applied.size.width)),
@@ -582,7 +590,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         };
         let seat = layer_seat(model, layer);
         let mut entry = json!({
-            "id": id, "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
+            "id": id, "layer": LAYER_LAYER, "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
             "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
         });
         next.surfaces.push(entry.clone());
@@ -654,7 +662,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             }
         };
         let mut entry = json!({
-            "id": id, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "id": id, "layer": CARD_LAYER, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
             "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
         });
         next.surfaces.push(entry.clone());
@@ -685,7 +693,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
     for service in services(model, &process)? {
         let id = service.id;
         let mut entry = json!({
-            "id": id, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "id": id, "layer": CARD_LAYER, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
             "plugin": service.plugin, "composition": service.composition, "programs": service.programs,
         });
         next.surfaces.push(entry.clone());

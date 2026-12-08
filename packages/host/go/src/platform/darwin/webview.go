@@ -142,8 +142,8 @@ func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, err
 	return handle, nil
 }
 
-func (implementation) MarkDialogSurface(surface unsafe.Pointer) error {
-	native.MainSpSurfaceMarkDialog(surface)
+func (implementation) SetSurfaceLayer(surface unsafe.Pointer, layer int) error {
+	native.MainSpSurfaceSetLayer(surface, int32(layer))
 	return nil
 }
 

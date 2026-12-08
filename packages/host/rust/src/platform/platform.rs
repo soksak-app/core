@@ -869,9 +869,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn render_occluded(&self, view: &PlatformWebview, render: bool) -> Result<(), String>;
     /// Creates a logical SurfaceHost in the window composition of the window. This call does not create a DOM webview.
     fn create_surface(&self, window: Handle) -> Result<Handle, String>;
-    /// Marks the surface host of a dialog surface, so the surface hosts created after it stand below it
-    /// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after create_surface.
-    fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String>;
+    /// Gives the surface host the layer of the seat of its surface, 10, 20 or 30: the hosts of a window stand in the order of their
+    /// layers and the hosts of one layer in the order in which they took it, so a new layer puts the host at the top of that layer
+    /// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after create_surface and at each
+    /// change of the layer of the surface.
+    fn set_surface_layer(&self, surface: Handle, layer: u8) -> Result<(), String>;
     /// Keeps view, a surface host or a web view of the library, alive until release_view, so a native view element of a window
     /// without a main page can name it after its surface closed (docs/spec/hosts.md#native-views).
     fn retain_view(&self, view: Handle) -> Result<(), String>;

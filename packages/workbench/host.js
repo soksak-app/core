@@ -863,6 +863,9 @@ export const surfaces = native ? {
         const origin = planeOrigin();
         const surfaces = record.surfaces.map((s) => ({
           id: s.id,
+          // The layer of the seat, which orders the surface host among the hosts of the window
+          // (docs/spec/native-surfaces.md#surface-host-container).
+          layer: s.layer,
           dim: s.dim,
           plugin: s.surface.pluginId,
           composition: s.surface.composition,

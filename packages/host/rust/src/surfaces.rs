@@ -30,6 +30,10 @@ pub(crate) struct Background;
 #[derive(Clone, Debug, Deserialize)]
 struct SurfaceRequest {
     id: String,
+    /// The layer of the seat of the surface, which the check requires to be 10, 20 or 30
+    /// (docs/spec/native-surfaces.md#surface-host-container).
+    #[serde(default)]
+    layer: Option<i64>,
     x: f64,
     y: f64,
     w: f64,
@@ -58,6 +62,7 @@ fn no_programs() -> serde_json::Value {
 #[derive(Clone, Debug)]
 pub(crate) struct Surface {
     id: String,
+    layer: Option<i64>,
     x: f64,
     y: f64,
     w: f64,
@@ -68,6 +73,36 @@ pub(crate) struct Surface {
     composition: SurfaceComposition,
     start: Option<ViewStart>,
     programs: crate::program_run::Declarations,
+}
+
+impl Surface {
+    /// The layer of the seat of the surface, 10, 20 or 30, or the refusal of a surface without it
+    /// (docs/spec/native-surfaces.md#surface-host-container).
+    fn seat_layer(&self) -> Result<u8, String> {
+        match self.layer {
+            Some(10) => Ok(10),
+            Some(20) => Ok(20),
+            Some(30) => Ok(30),
+            _ => Err(format!("surface {} needs the layer 10, 20 or 30", self.id)),
+        }
+    }
+}
+
+/// Gives the surface host of the surface `id` its `layer` through `set` when `taken` holds another layer or none for it, and keeps the
+/// layer only when `set` succeeds, so a refused layer is given again by the next request
+/// (docs/spec/native-surfaces.md#surface-host-container).
+pub(crate) fn take_layer(
+    taken: &mut HashMap<String, u8>,
+    id: &str,
+    layer: u8,
+    set: impl FnOnce(u8) -> Result<(), String>,
+) -> Result<(), String> {
+    if taken.get(id) == Some(&layer) {
+        return Ok(());
+    }
+    set(layer)?;
+    taken.insert(id.to_string(), layer);
+    Ok(())
 }
 
 /// Returns the start values that the view of surface uses: those of the request or, when the request
@@ -794,6 +829,7 @@ impl SyncRequest {
                 .map_err(|error| format!("surface {:?}: {error}", surface.id))?;
             surfaces.push(Surface {
                 id: surface.id,
+                layer: surface.layer,
                 x: surface.x,
                 y: surface.y,
                 w: surface.w,
@@ -1620,6 +1656,7 @@ fn check_resolved_sync_request(
         if surface.id.is_empty() || !ids.insert(surface.id.clone()) {
             return Err(format!("invalid or duplicate surface {:?}", surface.id));
         }
+        surface.seat_layer()?;
         validate_rect(
             &format!("surface {:?}", surface.id),
             surface.x,
@@ -1782,21 +1819,29 @@ fn apply_surfaces(
             opened.push((s.plugin.clone(), s.id.clone()));
             let handle = create_in_open_window(&window_data(window), || {
                 create_registered_surface(&context.views.0, surface_hosts, &s.id, || {
-                    let handle = platform.create_surface(native_owner(window)?)?;
-                    // The surface host of a dialog surface stays above every surface host made after it
-                    // (docs/spec/plugins.md#dialogs).
-                    if crate::modals::is_dialog_surface(&s.id)
-                        && let Err(error) = platform.mark_dialog_surface(handle)
-                    {
-                        log_failure("dialog surface host", platform.close_surface(handle));
-                        return Err(error);
-                    }
-                    Ok(handle)
+                    platform.create_surface(native_owner(window)?)
                 })
             })?;
             crate::performance::surface("created", &s.id, None);
             handle
         };
+        // A new host takes the layer of its seat, and a host whose seat changed its layer takes the new one
+        // (docs/spec/native-surfaces.md#surface-host-container).
+        let layer = s.seat_layer()?;
+        with_registered_surface(surface_hosts, &s.id, handle, |handle| {
+            let mut layers = context
+                .surface_layers
+                .lock()
+                // default: a lock that a panicking thread poisoned still holds the layers, which only this step reads and
+                // writes; the panic hook records the panic.
+                .unwrap_or_else(PoisonError::into_inner);
+            if created {
+                layers.remove(&s.id);
+            }
+            take_layer(&mut layers, &s.id, layer, |layer| {
+                platform.set_surface_layer(handle, layer)
+            })
+        })?;
         with_registered_surface(surface_hosts, &s.id, handle, |handle| {
             // Visible surfaces keep their current visibility until present applies the transaction; invisible surfaces hide now.
             prepare_surface_visibility(visible, |hidden| {
@@ -1831,6 +1876,13 @@ fn apply_surfaces(
 
     // Only the page writes the surface list, so a surface that is not in the list is a removed surface.
     let alive: HashSet<String> = request.surfaces.iter().map(|s| s.id.clone()).collect();
+    context
+        .surface_layers
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the layers, which only this step reads and writes; the
+        // panic hook records the panic.
+        .unwrap_or_else(PoisonError::into_inner)
+        .retain(|id, _| alive.contains(id));
     close_removed_surfaces(
         window,
         context,

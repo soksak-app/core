@@ -902,16 +902,6 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.MainSpSurfaceFocusForRegion, address)
 	}
 	{
-		address, err := purego.Dlsym(library, "main_sp_surface_mark_dialog")
-		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_mark_dialog: %w", err)
-		}
-		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_mark_dialog: symbol has a null address")
-		}
-		purego.RegisterFunc(&functions.MainSpSurfaceMarkDialog, address)
-	}
-	{
 		address, err := purego.Dlsym(library, "main_sp_surface_set_clip")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_clip: %w", err)
@@ -920,6 +910,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_clip: symbol has a null address")
 		}
 		purego.RegisterFunc(&functions.MainSpSurfaceSetClip, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_surface_set_layer")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_layer: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_layer: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceSetLayer, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "main_sp_surface_set_window_overlays")

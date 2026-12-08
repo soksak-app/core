@@ -40,12 +40,14 @@ GtkWidget *sp_window_native_view(GtkWindow *window);
 // composition and takes no pointer, or NULL for a widget that is no composition.
 GtkWidget *sp_composition_shapes(GtkWidget *composition);
 
-// Creates a surface host, hidden, on top of the hosts of the container of composition, or below the first dialog host of the
-// container. Returns NULL and writes the reason to the application log when composition is no composition in a window.
+// Creates a surface host, hidden, without a layer, below every host of the container of composition that has one. Returns NULL and
+// writes the reason to the application log when composition is no composition in a window.
 GtkWidget *sp_surface_create(GtkWidget *composition);
 
-// Marks the surface host as a dialog host: it stays above every surface host of its container that is not a dialog host.
-void sp_surface_mark_dialog(void *surface);
+// Gives the surface host the layer of the seat of its surface, 10, 20 or 30 (docs/spec/native-surfaces.md#surface-host-container): the
+// hosts of a container stand in the order of their layers and the hosts of one layer in the order in which they took it, so a new
+// layer puts the host at the top of that layer and the layer that the host holds moves nothing.
+void sp_surface_set_layer(void *surface, int layer);
 
 // Clips the surface host to the rectangle in its own coordinates when clipped is true, and removes the clip when it is false. The
 // host draws and takes the pointer only inside the rectangle.
