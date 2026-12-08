@@ -595,9 +595,9 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/components-home.test.mjs", id: "the note of a row whose folder or layout fails is the component homeRowMissing of the family home" },
-      { file: "scripts/test/components-home.test.mjs", id: "the page draws homeRowMissing as a div of the class home-row__missing in the caption size and muted, which wraps" },
-      { file: "scripts/test/components-home.test.mjs", id: "mygo draws homeRowMissing in the caption size and muted, wrapping, where it drew set-text-xs on one line" },
-      { file: "scripts/test/components-home.test.mjs", id: "gpuikit draws HomeRowMissing in the caption size of the frame look and muted, and home_missing is gone" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws homeRowMissing as a div of the class home-row__missing at the caption steps of size and line, muted, wrapping" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo draws homeRowMissing at the caption steps of size and line, muted, wrapping, where it drew set-text-xs on one line" },
+      { file: "scripts/test/components-home.test.mjs", id: "gpuikit draws HomeRowMissing at the caption steps of size and line of the frame look, muted, and home_missing is gone" },
       { file: "scripts/test/components-home.test.mjs", id: "the page calls the generated homeRowMissingElement and keeps no hand-written homeRowMissing" },
     ],
     expected: "The note under the path of a project row whose folder or stored layout fails is homeRowMissing of docs/spec/components/home.json, written into the page, mygo and gpuikit: muted, in the caption size, wrapping.",

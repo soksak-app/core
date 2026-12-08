@@ -66,24 +66,25 @@ test("the note of a row whose folder or layout fails is the component homeRowMis
   assert.ok(home.includes("homeRowMissing"), `the family home declares ${home.join(", ") || "nothing"}`);
 });
 
-test("the page draws homeRowMissing as a div of the class home-row__missing in the caption size and muted, which wraps", () => {
+test("the page draws homeRowMissing as a div of the class home-row__missing at the caption steps of size and line, muted, wrapping", () => {
   const factory = pageFactory("homeRowMissing");
   const doc = fakeDocument();
   assert.equal(String(factory(doc, "폴더를 열 수 없음")), '<div class="home-row__missing">폴더를 열 수 없음</div>');
   assert.equal(String(factory(doc, "폴더를 열 수 없음", "core.sample")), '<div class="home-row__missing" data-expose="core.sample">폴더를 열 수 없음</div>');
   const rule = declarationsOf(read(CSS), ".home-row__missing");
-  assert.equal(rule.get("font-size"), "var(--text-caption)");
+  assert.equal(rule.get("font-size"), "var(--size-caption)");
+  assert.equal(rule.get("line-height"), "var(--line-caption)");
   assert.equal(rule.get("color"), "var(--muted)");
   assert.equal(rule.get("white-space"), undefined, "the note wraps");
 });
 
-test("mygo draws homeRowMissing in the caption size and muted, wrapping, where it drew set-text-xs on one line", () => {
+test("mygo draws homeRowMissing at the caption steps of size and line, muted, wrapping, where it drew set-text-xs on one line", () => {
   const want = `func (s *Shell) homeRowMissing(c *ui.Context, name, text string) {
 	at := c
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	ui.Text(at, text).Wrap().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).TextColor(s.palette.Muted)
 }`;
   assert.deepEqual(goStatements(blockOf(MYGO, "homeRowMissing")), goStatements(want));
   const go = read(MYGO);
@@ -93,7 +94,7 @@ test("mygo draws homeRowMissing in the caption size and muted, wrapping, where i
   assert.match(go, /s\.homeRowMissing\(c, "", "레이아웃을 열 수 없음"\)/);
 });
 
-test("gpuikit draws HomeRowMissing in the caption size of the frame look and muted, and home_missing is gone", () => {
+test("gpuikit draws HomeRowMissing at the caption steps of size and line of the frame look, muted, and home_missing is gone", () => {
   const want = `#[derive(IntoElement)]
 pub struct HomeRowMissing {
     named: Option<(Rc<Binder>, SharedString)>,
@@ -119,7 +120,8 @@ impl HomeRowMissing {
 impl RenderOnce for HomeRowMissing {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
-            .text_size(self.look.text("text-caption-at-base"))
+            .text_size(self.look.step("size-caption"))
+            .line_height(self.look.step("line-caption"))
             .text_color(self.look.palette.muted)
             .child(self.text.clone());
         match self.named {
