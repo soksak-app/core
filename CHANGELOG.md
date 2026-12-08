@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-134-10-2: The Rust host tests of a closing sidecar and of the replacement of a persistent service endpoint wait for the exit of the fixture process before they remove their folders, which Windows refused while the process ran.
 - F1798-90-2-134-10-1: The Rust host foreign process test starts the sidecar fixture program as the foreign process and takes the ended process of the test support, where it started `/bin/sleep` and `/usr/bin/true`, which Windows does not have.
 - F1798-90-2-117-6: The Rust host foreign process test takes the local time of the system from jiff on every system, so it no longer fails on Windows at the local time of the test support, which is removed.
 - F1798-90-2-133-6: On Windows the Go and the Rust hosts give the index of a file in the seen state of the crash reports: the file index that `GetFileInformationByHandle` reads on a handle that shares the file with every other open. Before, the platform returned `file index is not implemented on windows`, and every lookup of a crash report failed.

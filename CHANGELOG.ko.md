@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-134-10-2: closing sidecar와 persistent service endpoint replacement의 Rust host test는 폴더를 지우기 전에 fixture process의 exit를 기다린다. Windows는 process가 실행 중일 때 그 삭제를 거부했다.
 - F1798-90-2-134-10-1: Rust host의 foreign process test는 Windows에 없는 `/bin/sleep`과 `/usr/bin/true`를 시작하는 대신, sidecar fixture program을 foreign process로 시작하고 test support의 끝난 process를 쓴다.
 - F1798-90-2-117-6: Rust host의 foreign process test는 모든 system에서 system의 local time을 jiff에서 가져오므로, 더 이상 Windows에서 test support의 local time에서 실패하지 않는다. 그 local time은 제거되었다.
 - F1798-90-2-133-6: Windows에서 Go와 Rust host는 crash report의 seen state에 파일의 index를 적는다. 이 index는 다른 모든 open과 파일을 공유하는 handle에서 `GetFileInformationByHandle`이 읽는 file index다. 전에는 platform이 `file index is not implemented on windows`를 돌려주어 crash report의 lookup이 모두 실패했다.
