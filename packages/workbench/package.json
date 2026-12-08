@@ -173,7 +173,7 @@
     "pointer-state.js",
     "plugin-processes.js",
     "copy-frontend.mjs",
-    "platform/platform.js",
+    "platform/platform.mjs",
     "staged.js",
     "replace-file.mjs",
     "notices.js",
