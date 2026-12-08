@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117-7: Rust host는 device pixel 하나보다 좁은 surface를 device pixel 하나가 아니라 크기 없음으로 맞추므로, Go host처럼 각 변이 안쪽으로만 움직인다.
 - F1798-90-2-117-7: Rust host의 stall watch 시험이 Windows에서 돈다. 잡힌 main thread는 priority, stack, 끝과 함께 기록되고, 쉬는 message loop는 stall을 기록하지 않는다.
 - F1798-90-2-117-7: main run loop가 기다리는 동안 감시 thread가 heartbeat를 보내지 않는 케이스는 macOS와 Linux에서 성립한다. Windows에서는 감시 thread가 message loop의 대기 중에도 박자를 보내고, 그 dispatch가 박자에 바로 답한다.
 - F1798-90-2-117-7: Rust `sok`은 Windows에서 읽기 전용 volume의 `sok`을 거부하는지, `FILE_READ_ONLY_VOLUME`을 답하는 volume flag query를 가진 Windows platform으로 확인한다. 관리자만 읽기 전용 volume을 mount하기 때문이다. 제품의 platform은 여전히 `GetVolumeInformationW`로 flag를 읽는다.

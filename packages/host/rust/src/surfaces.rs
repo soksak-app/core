@@ -1421,9 +1421,9 @@ pub(crate) fn label_for(window: &Window, id: &str) -> String {
 /// A view placed at fractional logical coordinates is rounded when it is drawn. Rounding outward covers more than the
 /// area that the page declared, and the card border is one line inside that area, so the view would hide the border.
 /// Fitting inward leaves at most 1 device pixel of the card background at each edge, and the card background was at
-/// that position originally. The Wails host also fits in the same direction with backingAlignedRect.
+/// that position originally. The Wails host also fits in the same direction with backingAlignedRect. A rectangle narrower than
+/// one device pixel holds no device pixel, so it has no size, as the native fits of the other hosts answer.
 pub(crate) fn aligned(x: f64, y: f64, w: f64, h: f64, scale: f64) -> (f64, f64, f64, f64) {
-    let step = 1.0 / scale;
     let left = (x * scale).ceil() / scale;
     let top = (y * scale).ceil() / scale;
     let right = ((x + w) * scale).floor() / scale;
@@ -1431,8 +1431,8 @@ pub(crate) fn aligned(x: f64, y: f64, w: f64, h: f64, scale: f64) -> (f64, f64, 
     (
         left,
         top,
-        (right - left).max(step),
-        (bottom - top).max(step),
+        (right - left).max(0.0),
+        (bottom - top).max(0.0),
     )
 }
 
