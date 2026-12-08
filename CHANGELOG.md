@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-128: On Windows the Go `sok` recognizes the application folder `soksak/` by its file `version`, reads its version, extracts the zip release with the refusals of the specification and copies the folder, and the Go host copies and starts `sok.exe` beside the running executable for an update and a relaunch, with the folder itself as its original location; before, each answered `application bundles are not implemented on windows` or `bundle original path is not implemented on windows`.
 - F1798-90-2-128: The Go host tests create their native test windows on Windows through the Windows API and read the image regions and the key wait of a window from the platform, where every window of the native test interface failed with `the native test interface is not implemented on windows`; `make build-native-tests` builds nothing on Windows, and the cause of a failed registration of the main web view on Windows is the same text for each window.
 - F1798-90-2-126: The job `build-native` of CI runs the Node tests of `packages/process-identity` through the test runner, so the native tests of macOS run on its macOS runner and those of Linux do not.
 - F1798-90-2-125: The step tests of the mygo framework adapter are in the folders of the systems that hold their contract: the recording, naming and drag cases on macOS, where mygo records the steps of its main thread, and a case on Linux and Windows that requires no recording; none of them skips.

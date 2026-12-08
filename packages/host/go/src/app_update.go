@@ -138,12 +138,12 @@ func PrepareAppUpdateStart(configDir, executable, bundle string, pid int, argume
 		return nil, fmt.Errorf("application update: %s: cannot read the original location of the bundle: %w", running, err)
 	}
 	// sok is beside the executable of the application on every platform: in Contents/MacOS of a bundle and in the application
-	// folder of Linux.
-	data, err := os.ReadFile(filepath.Join(filepath.Dir(executable), "sok"))
+	// folder of Linux and Windows, with the name of a program of the platform (sok.exe on Windows).
+	data, err := os.ReadFile(applications.ProgramFile(filepath.Join(filepath.Dir(executable), "sok")))
 	if err != nil {
 		return nil, fmt.Errorf("application update: %w", err)
 	}
-	copied := filepath.Join(updates, "sok")
+	copied := applications.ProgramFile(filepath.Join(updates, "sok"))
 	if err := os.WriteFile(copied, data, 0o755); err != nil {
 		return nil, fmt.Errorf("application update: %w", err)
 	}
@@ -228,8 +228,8 @@ func PrepareAppRelaunch(executable string, pid int, arguments []string) (*exec.C
 		args = append(args, "--")
 		args = append(args, arguments...)
 	}
-	// sok is beside the executable of the application on every platform.
-	command := exec.Command(filepath.Join(filepath.Dir(executable), "sok"), args...)
+	// sok is beside the executable of the application on every platform, with the name of a program of the platform.
+	command := exec.Command(applications.ProgramFile(filepath.Join(filepath.Dir(executable), "sok")), args...)
 	// The command outlives this process, so its failure message has no other reader than the standard error file of this run
 	// (docs/spec/logging.md#files).
 	command.Stderr = os.Stderr
