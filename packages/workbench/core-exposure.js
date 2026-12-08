@@ -32,7 +32,7 @@ import {
   openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession,
-  placeLayer, showLayer, offLayer, dragLayer, layersState,
+  placeLayer, showLayer, offLayer, dragLayer, layersState, shownFullscreen,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -431,10 +431,12 @@ function gridState() {
       pane: drawn ? pane++ : null,
       // The members of a tab are those of the layout tabs (docs/spec/groups.md#status-and-queries), beside its presentation members.
       // The tab of a layer stays among the tabs of its home card with layer true; visible tells whether the person sees the tab now, the
-      // tab of a shown layer or the active tab of a drawn card (docs/spec/plugins.md#layers).
+      // tab of a shown layer or the active tab of a card that the arrangement shows, by the state of the window and not by what a frame
+      // drew (docs/spec/plugins.md#layers).
       tabs: tabs.map(({ id, plugin: kind, layer }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
         footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), overlays: tabOverlaysOn(id, kind),
-        layer: layer !== undefined, visible: layer !== undefined ? shown && layer.shown : drawn && card.data.activeId === id })),
+        layer: layer !== undefined,
+        visible: shown && (layer !== undefined ? layer.shown : shownFullscreen(card.id) && card.data.activeId === id) })),
       // The newest shown notice of the card, and the text of its content footer, which is null while a notice shows (docs/spec/notifications.md#card-status-line).
       notice: cardNotice(card.id),
       // A fixed window sidebar has no status line, so its status is null (docs/spec/plugins.md#sections).

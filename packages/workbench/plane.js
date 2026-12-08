@@ -2406,7 +2406,8 @@ const cardElement = (id) => plane.querySelector(`.card[data-card-id="${CSS.escap
 export const fullscreenCard = () => view?.fullscreenCard ?? null;
 
 /** Whether the card id is drawn while a card is fullscreen: the fullscreen card and the cards inside it, or every card without one. */
-function shownFullscreen(id) {
+/** Whether the arrangement shows the card id: no card is fullscreen, or id is the fullscreen card or a card inside the fullscreen group. */
+export function shownFullscreen(id) {
   const shown = fullscreenCard();
   return shown === null || id === shown || tree.path(id).some((group) => group.card === shown);
 }

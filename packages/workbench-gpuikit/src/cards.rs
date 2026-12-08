@@ -561,16 +561,21 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         let data = cell.data.clone().unwrap_or(Value::Null);
         let acts = binder.reported("core.card.header", &id);
         let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
+        // The window shows the work screen and the arrangement shows the card, by the state of the window and not by what a frame drew.
+        let work = model.screen() == Screen::Work;
+        let arranged = shown.iter().any(|(card, _)| *card == id);
         let tabs = card_data::tabs_of(&data)
             .iter()
             .filter_map(|tab| {
                 let tab_id = tab["id"].as_str()?;
                 // The tab of a layer stays among the tabs of its home card with layer true; visible tells whether the person sees the
-                // tab now, the tab of a shown layer or the active tab of a drawn card ([layers](../../../docs/spec/plugins.md#layers)).
-                let visible = match tab.get("layer") {
-                    Some(mark) => mark["shown"] == json!(true) && model.screen() == Screen::Work,
-                    None => acts.is_some() && active.as_ref() == Some(&tab["id"]),
-                };
+                // tab now, the tab of a shown layer or the active tab of a card that the arrangement shows
+                // ([layers](../../../docs/spec/plugins.md#layers)).
+                let visible = work
+                    && match tab.get("layer") {
+                        Some(mark) => mark["shown"] == json!(true),
+                        None => arranged && active.as_ref() == Some(&tab["id"]),
+                    };
                 let label = model.labels.get(tab_id).map(String::as_str);
                 let mut entry = card_data::tab_description(&data, tab_id, label)?;
                 let program = model

@@ -308,12 +308,15 @@ func (s *Shell) gridState() (any, error) {
 		}
 		if data != nil {
 			active := data.ActiveTab()
+			// The window shows the work screen and the arrangement shows the card, by the state of the window and not by what a frame
+			// drew (docs/spec/plugins.md#layers).
+			work := s.plane != nil && !s.browsing && s.opened() != nil && !s.settingsTabInFront()
 			for _, tab := range data.TabList() {
 				described := s.gridTab(data, tab)
 				if mark := tab.Layer(); mark != nil {
-					described.Layer, described.Visible = true, mark.Shown && s.drawnPlaneShown()
+					described.Layer, described.Visible = true, work && mark.Shown
 				} else {
-					described.Visible = entry.Acts != nil && active != nil && active.ID == tab.ID
+					described.Visible = work && s.shownFullscreen(card.ID) && active != nil && active.ID == tab.ID
 				}
 				entry.Tabs = append(entry.Tabs, described)
 			}
