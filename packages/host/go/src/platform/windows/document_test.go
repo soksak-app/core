@@ -514,3 +514,178 @@ func strconvQuote(text string) string {
 	quoted, _ := json.Marshal(text)
 	return string(quoted)
 }
+
+// regionReport is the query reply of a region.
+type regionReport struct {
+	Media   bool    `json:"media"`
+	Capture bool    `json:"capture"`
+	Form    bool    `json:"form"`
+	Error   *string `json:"error"`
+}
+
+// queryRegion asks the region of document for its report and runs the messages of the thread until it answers.
+func queryRegion(t *testing.T, document unsafe.Pointer) (regionReport, string) {
+	t.Helper()
+	var reply *string
+	implementation{}.QueryDocument(document, func(value string) { reply = &value })
+	runRegionMessages(func() bool { return reply != nil })
+	var report regionReport
+	if err := json.Unmarshal([]byte(*reply), &report); err != nil {
+		t.Fatalf("the query reply %q is not JSON: %v", *reply, err)
+	}
+	return report, *reply
+}
+
+// boxRegion measures the elements of the region of document that match selector and runs the messages of the thread until it answers.
+func boxRegion(t *testing.T, document unsafe.Pointer, selector, properties string) string {
+	t.Helper()
+	var reply *string
+	implementation{}.BoxDocument(document, selector, properties, func(value string) { reply = &value })
+	t.Logf("waiting for the boxes of %q", selector)
+	runRegionMessages(func() bool { return reply != nil })
+	return *reply
+}
+
+// callRegion calls method of the DevTools Protocol of region and runs the messages of the thread until it answers.
+func callRegion(t *testing.T, region *documentRegion, method, params string) string {
+	t.Helper()
+	var answer *string
+	if err := region.devTools(method, params, func(text string) { answer = &text }); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("waiting for the answer of %s", method)
+	runRegionMessages(func() bool { return answer != nil })
+	return *answer
+}
+
+// typeInRegion presses the left button at x and y of the region in CSS pixels, which focuses the field there, and types a letter
+// into it, so the field receives a trusted input event.
+func typeInRegion(t *testing.T, region *documentRegion, x, y float64) {
+	t.Helper()
+	for _, kind := range []string{"mousePressed", "mouseReleased"} {
+		callRegion(t, region, "Input.dispatchMouseEvent",
+			fmt.Sprintf(`{"type":%q,"x":%v,"y":%v,"button":"left","buttons":1,"clickCount":1}`, kind, x, y))
+	}
+	callRegion(t, region, "Input.insertText", `{"text":"a"}`)
+}
+
+// contract: platform.windows.document-region.answers-its-query-and-boxes
+func TestARegionAnswersItsQueryItsBoxesAndItsInteractionState(t *testing.T) {
+	folder, err := filepath.Abs(filepath.Join("testdata", "plugin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	states := &regionStates{}
+	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Folder: folder,
+		Plugin: "probe", Label: "probe"}, func(text string) {
+		var state regionState
+		if err := json.Unmarshal([]byte(text), &state); err != nil {
+			panic(fmt.Sprintf("the state of the region is not JSON: %v: %s", err, text))
+		}
+		states.last = state
+		states.all = append(states.all, state)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	region := documentRegionOf(document)
+	implementation{}.PlaceDocument(document, 0, 0, 0, 0, true)
+	if reply := boxRegion(t, document, "#field", "[]"); reply != `{"error":"the document region shows no page"}` {
+		t.Errorf("the boxes of a region that shows no page are %s", reply)
+	}
+	if report, reply := queryRegion(t, document); report.Error != nil || report.Media || report.Capture || report.Form {
+		t.Errorf("the query of a region that shows no page is %s", reply)
+	}
+	if state, ok := (implementation{}).DocumentInteractionState(document); state != "" || !ok {
+		t.Errorf("the interaction state of a region that shows no page is %q, %v, want empty", state, ok)
+	}
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-form.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the form page and its frame", func(s regionState) bool { return s.Title == "form ready" && !s.Loading })
+	browser.hold(t, region)
+	callRegion(t, region, "Emulation.setFocusEmulationEnabled", `{"enabled":true}`)
+
+	var boxes struct {
+		Total     int  `json:"total"`
+		Truncated bool `json:"truncated"`
+		Boxes     []struct {
+			X, Y, Width, Height float64
+			Style               map[string]string
+		} `json:"boxes"`
+	}
+	reply := boxRegion(t, document, "#field", `["width","display"]`)
+	if err := json.Unmarshal([]byte(reply), &boxes); err != nil || boxes.Total != 1 || boxes.Truncated || len(boxes.Boxes) != 1 {
+		t.Fatalf("the boxes of #field are %s", reply)
+	}
+	if box := boxes.Boxes[0]; box.X != 10 || box.Y != 20 || box.Width != 100 || box.Height != 30 ||
+		box.Style["width"] != "100px" || box.Style["display"] != "block" || len(box.Style) != 2 {
+		t.Errorf("the box of #field is %+v", box)
+	}
+	reply = boxRegion(t, document, ".item", "[]")
+	if err := json.Unmarshal([]byte(reply), &boxes); err != nil || boxes.Total != 501 || !boxes.Truncated || len(boxes.Boxes) != 500 {
+		t.Errorf("the boxes of .item hold %d of %d, truncated %v: %v", len(boxes.Boxes), boxes.Total, boxes.Truncated, err)
+	}
+	for _, refused := range []struct{ selector, properties, error string }{
+		{"", "[]", "selector must not be empty"},
+		{"#field", `["no-such-property"]`, "unknown style property no-such-property"},
+		{"#field", `[1]`, "property must be a string"},
+	} {
+		if reply := boxRegion(t, document, refused.selector, refused.properties); reply != `{"error":`+strconvQuote(refused.error)+`}` {
+			t.Errorf("the boxes of %q with %s are %s, want the refusal %q", refused.selector, refused.properties, reply, refused.error)
+		}
+	}
+	var refusal struct{ Error string }
+	if reply := boxRegion(t, document, "[", "[]"); json.Unmarshal([]byte(reply), &refusal) != nil ||
+		!strings.HasPrefix(refusal.Error, "invalid selector [: ") {
+		t.Errorf("the boxes of an invalid selector are %s", reply)
+	}
+
+	if report, reply := queryRegion(t, document); report.Error != nil || report.Media || report.Capture || report.Form {
+		t.Errorf("the query of the loaded form page is %s", reply)
+	}
+	// The field of the frame of another site, which Chromium runs in a process of its own.
+	typeInRegion(t, region, 60, 115)
+	t.Log("waiting for the form flag of the frame of another site")
+	runRegionMessages(func() bool { report, _ := queryRegion(t, document); return report.Form })
+	if !(implementation{}).GoDocument(document, goReload, 0) {
+		t.Fatal("the region did not reload")
+	}
+	states.wait(t, "the reloaded form page", func(s regionState) bool { return s.Title == "form ready" && !s.Loading })
+	if report, reply := queryRegion(t, document); report.Form {
+		t.Errorf("the reload kept the form flag: %s", reply)
+	}
+	typeInRegion(t, region, 60, 35)
+	t.Log("waiting for the form flag of the main frame")
+	runRegionMessages(func() bool { report, _ := queryRegion(t, document); return report.Form })
+
+	// An oscillator that a user gesture starts plays audible audio until its context closes.
+	callRegion(t, region, "Runtime.evaluate", `{"expression":"window.tone = new AudioContext(); const o = tone.createOscillator(); `+
+		`o.connect(tone.destination); o.start(); tone.resume()","userGesture":true,"awaitPromise":true}`)
+	t.Log("waiting for the audible audio of the page")
+	runRegionMessages(func() bool { report, _ := queryRegion(t, document); return report.Media })
+	callRegion(t, region, "Runtime.evaluate", `{"expression":"tone.close()","awaitPromise":true}`)
+	t.Log("waiting for the end of the audio of the page")
+	runRegionMessages(func() bool { report, _ := queryRegion(t, document); return !report.Media })
+	if report, reply := queryRegion(t, document); report.Capture || report.Error != nil {
+		t.Errorf("the query of the page is %s", reply)
+	}
+	if state, ok := (implementation{}).DocumentInteractionState(document); state != "" || !ok {
+		t.Errorf("the interaction state of the loaded region is %q, %v, want empty", state, ok)
+	}
+
+	implementation{}.CloseDocument(document)
+	if _, reply := queryRegion(t, document); reply != `{"error":"the document region is closed"}` {
+		t.Errorf("the query of a closed region is %s", reply)
+	}
+	if reply := boxRegion(t, document, "#field", "[]"); reply != `{"error":"the document region is closed"}` {
+		t.Errorf("the boxes of a closed region are %s", reply)
+	}
+	if _, ok := (implementation{}).DocumentInteractionState(document); ok {
+		t.Error("a closed region answered an interaction state")
+	}
+}
