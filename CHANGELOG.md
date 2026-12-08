@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-121-g: On Windows the Go input reference refuses a NUL in its action or its document with "input reference action and document cannot contain NUL", as on macOS and Linux and as the Rust host does; before, it refused the action with the list of the actions and took a document with a NUL as a text to wait for.
 - F1798-90-2-117-7: The static check of the host tests counts the declaration of a Go test only on the platforms of its file, its folder `platform/<os>/` or else its build constraint; before, a Go test of `src/platform/darwin/` counted as declared on Windows, which hid the Windows gaps of the Go hosts.
 - F1798-90-2-117: On Windows the Rust host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux and as the Go host does; before, no event recorded the hold on Windows.
 - F1798-90-2-121: The Go `sok` checks of an interrupt that ends the process wait and the status watch run on Windows, where they send the Ctrl+Break event of the console to the process group of `sok`, as the specification now states for Windows; before, they skipped Windows.
