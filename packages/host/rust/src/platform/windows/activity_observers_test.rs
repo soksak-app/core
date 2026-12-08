@@ -41,7 +41,7 @@ fn serial() -> DesktopHold {
 }
 
 /// Runs the UI thread of the tasks on a thread of its own with a message loop, as the framework runs it.
-fn start_test_ui_thread() {
+pub(in crate::platform) fn start_test_ui_thread() {
     static STARTED: OnceLock<Result<(), String>> = OnceLock::new();
     let started = STARTED.get_or_init(|| {
         let (sender, receiver) = mpsc::channel();
@@ -68,7 +68,9 @@ fn start_test_ui_thread() {
 }
 
 /// Runs task on the UI thread and returns its result.
-fn on_ui<T: Send + 'static>(task: impl FnOnce() -> T + Send + 'static) -> T {
+pub(in crate::platform) fn on_ui<T: Send + 'static>(
+    task: impl FnOnce() -> T + Send + 'static,
+) -> T {
     let (sender, receiver) = mpsc::channel();
     post(Box::new(move || {
         sender.send(task()).expect("the test waits for the task");
