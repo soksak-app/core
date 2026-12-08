@@ -1589,6 +1589,18 @@ func (implementation) DocumentInteractionState(document unsafe.Pointer) (string,
 	return "", documentRegionOf(document) != nil
 }
 
+// RestoreDocument restores the empty interaction state, the state that a region on Windows answers, without a change, and refuses
+// another value, because WebView2 restores no session history (docs/spec/native-surfaces.md#document-regions-on-windows).
+func (implementation) RestoreDocument(document unsafe.Pointer, state string) error {
+	switch {
+	case documentRegionOf(document) == nil:
+		return errors.New("the document region is closed")
+	case state != "":
+		return errors.New("a document region on Windows restores no interactionState, because WebView2 restores no session history")
+	}
+	return nil
+}
+
 // CloseDocument removes the document region: it ends its subscriptions and closes its controller.
 func (implementation) CloseDocument(document unsafe.Pointer) {
 	documentRegions.Lock()

@@ -121,10 +121,6 @@ func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(strin
 	return unsupported("document capture")
 }
 
-func (implementation) RestoreDocument(unsafe.Pointer, string) error {
-	return unsupported("document restore")
-}
-
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }

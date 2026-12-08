@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-4-5: Windows에서 Go region은 자기가 답하는 빈 interaction state를 변화 없이 restore하고, 다른 값은 `a document region on Windows restores no interactionState, because WebView2 restores no session history`로 거절하며, 닫힌 region은 restore를 거절한다. 전에는 모든 restore가 Windows에서 구현되지 않았다고 답했다.
 - F1798-90-8-4-4: Windows에서 Go region은 plugin의 binary store를 갖는다. put은 upload 한도 안에서 id를 만들고 take는 그것을 놓으며, `WebResourceRequested`는 plugin의 local host에서 `/.binary`의 upload와 download에 다른 system의 text와 status로 답하고, 다른 plugin의 요청, 다른 origin page의 요청, 경로에서 main document의 load를 거절한다. put은 download의 header가 될 line break나 NUL을 담은 content type을 거절한다. 전에는 put과 take가 document region이 Windows에서 구현되지 않았다고 답했고, binary 경로에 답하는 handler가 없었다.
 - F1798-90-8-4-3: Windows에서 Go region은 element stream과 request stream을 보낸다. region의 script는 main frame에서 다른 system 문서 script의 snapshot과 request entry를 갖고 binding으로 알리며, region은 main frame의 isolated world에서 stream 전환과 snapshot을 부르고, 확인마다 snapshot 하나를 보내고, 보내지 않은 snapshot의 확인을 거절해 기록하며, 새 문서에서 켜진 각 stream을 reset한다. 전에는 stream receiver가 Windows에서 구현되지 않았다고 답했고, 전환과 확인은 unreachable로 멈췄다.
 - F1798-90-8-4-2: Windows에서 Go region의 main frame document나 다른 site의 frame에서 왼쪽 button press는 event receiver에 `{"type": "click"}`을 준다. WebView2는 web view input의 event를 application에 주지 않으므로, region의 script가 주 button의 trusted `pointerdown`을 binding으로 알린다. 전에는 event receiver가 Windows에서 구현되지 않았다고 답했다.
