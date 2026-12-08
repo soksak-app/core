@@ -72,9 +72,19 @@ export const FAMILIES = Object.freeze({
 });
 export const DECLARATION = "packages/workbench/workbench.json";
 
+// The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
+// sides, each a space step or u-0 for no space, as the CSS shorthand reads them.
+const STRUCTURE_KEYS = Object.freeze(["padding"]);
+
+/** The four sides of a padding of one to four steps, top, right, bottom and left, as the CSS shorthand reads them. */
+export const paddingSides = (padding) => {
+  const [top, right = top, bottom = top, left = right] = padding;
+  return [top, right, bottom, left];
+};
+
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children"]);
 const PART_KINDS = Object.freeze(["text", "button", "row", "space"]);
-const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono"]);
+const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
 // shorthand) and its radius (a chrome metric), the three together.
 const BOX_KEYS = Object.freeze(["fill", "pad", "radius"]);
@@ -85,7 +95,7 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 // The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "background", "borderTop", "text"]);
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "background", "borderTop", "text", ...STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 const STATES = Object.freeze(["hover"]);
 const BEHAVIORS = Object.freeze(["press"]);
@@ -159,8 +169,20 @@ export function readSpec(spec, declaration) {
       if (params.get(value)?.kind === "color") return;
       if (!tokens.has(value)) refuse(name, `${where} color ${value} is no color parameter and no theme token`);
     };
+    // The structure fields of a look: each is checked once, for a row and for a text alike.
+    const structure = (where, value) => {
+      if (value.padding !== undefined) {
+        if (!Array.isArray(value.padding) || value.padding.length < 1 || value.padding.length > 4) refuse(name, `${where} padding holds one to four sides`);
+        for (const side of value.padding) {
+          if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-"))) refuse(name, `${where} padding ${side} is no step u- of the scale`);
+        }
+        if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
+        if (value.pad !== undefined) refuse(name, `${where} has both padding and the pad of a box`);
+      }
+    };
     const look = (where, value, box = false) => {
       onlyKeys(name, where, value, box ? [...LOOK_KEYS, ...BOX_KEYS] : LOOK_KEYS);
+      structure(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
       if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
@@ -188,6 +210,7 @@ export function readSpec(spec, declaration) {
     if (kind === "row") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
+      structure("the look", value);
       for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
@@ -311,6 +334,15 @@ function pageDeclarations(component, look) {
   if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
+  out.push(...pageStructure(look));
+  return out;
+}
+
+/** The CSS declarations of the structure fields of a look on the page: each step is its custom property, and u-0 is 0. */
+function pageStructure(look) {
+  const out = [];
+  const length = (step) => (step === "u-0" ? "0" : `var(--${step})`);
+  if (look.padding !== undefined) out.push(`padding:${look.padding.map(length).join(" ")}`);
   return out;
 }
 
@@ -343,6 +375,7 @@ function pageRules(component) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + 2 * var(--${look.height.space}))`);
     }
     if (look.padX !== undefined) out.push(`padding:0 var(--${look.padX})`);
+    out.push(...pageStructure(look));
     if (look.borderTop !== undefined) {
       const width = component.params.find((param) => param.name === look.borderTop.width);
       out.push(`border-top:var(--${width.default}) solid var(--${look.borderTop.color})`);
@@ -425,6 +458,14 @@ function goText(component, look) {
   return chain;
 }
 
+/** The builder chain of the structure fields of a look in mygo: each step of the shell, and 0 for u-0. */
+function goStructure(look) {
+  let chain = "";
+  const length = (step) => (step === "u-0" ? "0" : goLength(step));
+  if (look.padding !== undefined) chain += `.Padding(${paddingSides(look.padding).map(length).join(", ")})`;
+  return chain;
+}
+
 /** The parameters of a Go function as Go writes them: consecutive parameters of one type share it. */
 function goParams(params) {
   const groups = [];
@@ -458,6 +499,7 @@ function goRow(component) {
   let chain = `ui.Row(s.binder.Name(c, ${component.element}, ""))`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   if (look.padX !== undefined) chain += `.Padding(0, ${goLength(look.padX)}, 0, ${goLength(look.padX)})`;
+  chain += goStructure(look);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${goLength(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
@@ -496,7 +538,7 @@ function goTextMethod(component) {
     ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${look.color}. ${exposed}`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : [])].join(", ")}) {`,
   ];
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goText(component, look)}.TextColor(${goColor(component, look.color)})`;
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look)}.TextColor(${goColor(component, look.color)})`;
   if (press) {
     const role = component.role === "button" ? `.Role(ui.RoleButton).Label(${text.name})` : "";
     lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}`);
@@ -569,12 +611,25 @@ function rustLook(component, look, indent) {
   // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
+  calls.push(...rustStructure(look));
   // The box of the text: the padding of its four edges, the radius and the fill on the div of the text.
   if (look.fill !== undefined) {
     calls.push(".pt(top)", ".pr(right)", ".pb(bottom)", ".pl(left)", (isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(declarations().length(${JSON.stringify(look.radius)}))`),
       `.bg(${rustColor(component, look.fill)})`);
   }
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
+}
+
+/** The style calls of the structure fields of a look in gpuikit: each step of the frame look; a side of u-0 draws no call. */
+function rustStructure(look) {
+  const calls = [];
+  const step = (value) => `self.look.step(${JSON.stringify(value)})`;
+  if (look.padding !== undefined) {
+    paddingSides(look.padding).forEach((side, at) => {
+      if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
+    });
+  }
+  return calls;
 }
 
 /** Lines of a Rust documentation comment of at most 140 columns at indent. */
@@ -609,6 +664,7 @@ function rustRow(component) {
   const rowLength = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : `d.length(${JSON.stringify(value)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
+  calls.push(...rustStructure(look));
   if (look.background !== undefined) calls.push(`.bg(p.${rustField(look.background)})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(p.${rustField(look.borderTop.color)})`);
   calls.push(".children(self.children);");

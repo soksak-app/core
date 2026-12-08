@@ -137,6 +137,10 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
       if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
     }
     if (typeof look.height === "string") findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
+    // A padding of four sides holds space steps, and u-0 for no space.
+    for (const side of look.padding ?? []) {
+      if (side !== "u-0" && !onScale("padX", side)) findings.push(`${component.family} ${component.name}: ${place} padding ${side}`);
+    }
     // scale names the text size of a caption or a small text by a chrome ratio; size-caption and size-small replace it.
     if (look.scale !== undefined) findings.push(`${component.family} ${component.name}: ${place} scale ${look.scale}`);
   };
