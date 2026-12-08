@@ -53,5 +53,9 @@ fn main() {
             "a_child_web_view_lies_over_the_gpui_drawing_and_follows_the_window_size",
             window_test::a_child_web_view_lies_over_the_gpui_drawing_and_follows_the_window_size,
         ),
+        (
+            "a_step_of_the_main_thread_opens_a_window_at_once",
+            window_test::a_step_of_the_main_thread_opens_a_window_at_once,
+        ),
     ]);
 }

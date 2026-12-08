@@ -13,6 +13,9 @@ type Platform interface {
 	// Folders answers the names of the folders directly in path, without symbolic links, through a read that keeps no process from
 	// removing path or its entries meanwhile.
 	Folders(path string) ([]string, error)
+	// EndedWatch answers whether err, the error of the removal of the system watch of a path, says that the system had already
+	// ended that watch by itself, as it does when the watched path is removed.
+	EndedWatch(err error) bool
 }
 
 var current Platform

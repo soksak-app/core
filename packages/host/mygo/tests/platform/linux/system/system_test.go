@@ -512,14 +512,29 @@ func drop(t *testing.T, window *adapter.Frontend, x, y int32, paths ...string) {
 	}
 	t.Cleanup(func() { mygo.RunOnMain(func() { gtkWidgetDestroy(source.window) }) })
 	// The window answers the motion of a drag of files with the action copy, and a drop before that answer is no drop.
-	<-source.answered
+	support.Wait(t, "the answer copy of the window to the drag", closed(source.answered), support.OnClosed(source.answered))
 	mygo.RunOnMain(func() { pointerEvent(source.box, gdkButtonRelease, rootX, rootY) })
-	<-source.ended
+	support.Wait(t, "the end of the drag", closed(source.ended), support.OnClosed(source.ended))
+}
+
+// closed answers whether ended is closed, without waiting.
+func closed(ended <-chan struct{}) func() bool {
+	return func() bool {
+		select {
+		case <-ended:
+			return true
+		default:
+			return false
+		}
+	}
 }
 
 // contract: mygo.system.file-drop-reaches-the-workbench
 func TestAFileDroppedOnAWindowReachesItsWorkbenchAsTheTextOfTheFileDropView(t *testing.T) {
 	_, workbench, window := support.Open(t, "drop")
+	// XDND sends the drag only to a window that is on the screen, and the framework puts a window there only when the host shows it.
+	window.Show()
+	support.Wait(t, "the show", window.Window().IsVisible, window.Window().OnShow)
 	// The drag finds the window once it shows its first screen.
 	support.Wait(t, "the first screen", func() bool { return slices.Contains(workbench.Received(), "draw drop") }, workbench.OnRecord)
 	folder, err := filepath.EvalSymlinks(t.TempDir())
@@ -624,13 +639,10 @@ func TestAnUpdateQuitsTheApplicationAndStartsTheCommandThatReplacesItsFolder(t *
 		t.Fatal(err)
 	}
 	staged := stagedUpdate(t, config)
-	// The sok of the folder answers the setup of the start (applicationFolder). The update runs a copy of that sok in the updates
-	// folder of the configuration directory, so the copy of the fixture program reads its control file there, and that copy writes
-	// the arguments of the command that replaces the folder.
-	arguments := filepath.Join(t.TempDir(), "arguments")
-	if err := os.WriteFile(filepath.Join(config, "updates", "control"), []byte("record-argv "+arguments+"\nexit 0\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	// The sok of the folder answers the setup of the start (applicationFolder). The update runs a copy of that sok in the updates folder
+	// of the configuration directory, and that copy records the arguments of the command that replaces the folder beside it
+	// (support.UpdateArguments).
+	arguments := filepath.Join(config, "updates", support.UpdateArguments)
 	run := startStep(t, "update", config, executable, home, updateFolder+"="+staged)
 	run.expect(t, "candidate 99.0.0")
 	log := run.finished(t)
@@ -646,7 +658,7 @@ func TestAnUpdateQuitsTheApplicationAndStartsTheCommandThatReplacesItsFolder(t *
 		t.Fatal(err)
 	}
 	want := []string{"app", "update", "--wait", fmt.Sprint(run.child.Process.Pid), "--bundle", staged, "--target", filepath.Dir(executable)}
-	if got := strings.Fields(string(data)); !slices.Equal(got, want) {
+	if got := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n"); !slices.Equal(got, want) {
 		t.Fatalf("the command got %v, expected %v", got, want)
 	}
 }

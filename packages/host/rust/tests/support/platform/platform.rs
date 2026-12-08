@@ -104,6 +104,10 @@ pub mod window_close_layout;
 #[path = "linux/window_close_layout.rs"]
 pub mod window_close_layout;
 
+#[cfg(windows)]
+#[path = "windows/window_close_layout.rs"]
+pub mod window_close_layout;
+
 /// The child whose crash the test handles, so the system records no crash of it (tests/fatal_exception_test.rs,
 /// tests/fatal_signal_test.rs): on macOS the host test library services its crash exception port, and on Linux it starts with no
 /// core dump. Windows takes it from its unsupported module.
@@ -126,5 +130,3 @@ pub use main_thread_targets as stall_watch;
 #[cfg(windows)]
 pub use main_thread_targets as view_binary;
 
-#[cfg(windows)]
-pub use main_thread_targets as window_close_layout;

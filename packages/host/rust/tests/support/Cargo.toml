@@ -22,7 +22,7 @@ hex = "0.4"
 dunce = "1.0.5"
 # The program file of a sidecar fixture and the file: URL of a path, as the platform of sok names them (folder.rs), and on
 # Windows the named pipe of the local socket of the tests (system/platform/windows/local_socket.rs).
-soksak-sok = { path = "../../../../sok/rust" }
+soksak-sok = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
@@ -38,7 +38,8 @@ tar = "0.4"
 flate2 = "1"
 
 # The Windows system calls of the tests (system/platform/windows/system.rs) send console control events, make the named pipe of
-# a FIFO and read the user of the token of the test; the local socket of the tests is the named pipe of soksak-sok, the pipe of
+# a FIFO and read the user of the token of the test, and the close test of a window (platform/windows/window_close_layout.rs)
+# creates its window and runs the messages of its thread; the local socket of the tests is the named pipe of soksak-sok, the pipe of
 # the endpoint and the services (system/platform/windows/local_socket.rs).
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
@@ -50,6 +51,7 @@ windows = { version = "0.62", features = [
   "Win32_System_IO",
   "Win32_System_Pipes",
   "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
 ] }
 # The zip release of the Windows application form (docs/spec/installation.md#application-forms).
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }

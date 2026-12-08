@@ -12,6 +12,7 @@ package windows
 // would end. Call every function on the UI thread, which owns the windows.
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -202,6 +203,7 @@ func finishLayout(window uintptr, path string) {
 		watch(platform.Window(window))
 	}
 	startWaiting(window, layout.waiting)
+	settleWindow(window)
 }
 
 // startWaiting queues requests to start in the next turn of the message queue of window, behind the preparations that already wait
@@ -246,6 +248,7 @@ func startQueuedLayouts(window uintptr) {
 	for _, request := range next {
 		beginRequest(window, request)
 	}
+	settleWindow(window)
 }
 
 // refuseLayouts refuses the preparations of window that wait for the next turn and those that wait for the end of its transaction;
@@ -457,9 +460,13 @@ func (implementation) AfterDrawn(window platform.Window, ticket uint64, done fun
 	return nil
 }
 
-// presentation is the presentation of the main page of a window that MainPresentation made: its wait is the presentation wait of the
-// main web view of the window at the time that the wait runs.
-type presentation struct{ window platform.Window }
+// presentation is a presentation that MainPresentation or FunctionPresentation made: the presentation wait of the main web view of
+// window at the time that the wait runs, or with present the function that brings the content of a window without a main web view to
+// the screen.
+type presentation struct {
+	window  platform.Window
+	present func(presented func(error)) error
+}
 
 // presentations holds each presentation until the settled wait that takes it releases it, because its owner holds only its address.
 var presentations = struct {
@@ -467,29 +474,227 @@ var presentations = struct {
 	of map[unsafe.Pointer]*presentation
 }{of: map[unsafe.Pointer]*presentation{}}
 
+// keepPresentation holds made until a settled wait takes it and returns its address.
+func keepPresentation(made *presentation) unsafe.Pointer {
+	address := unsafe.Pointer(made)
+	presentations.Lock()
+	presentations.of[address] = made
+	presentations.Unlock()
+	return address
+}
+
 // MainPresentation makes the presentation of the main page of the window, which the caller owns until it passes it to AfterSettled.
 // Call it on the UI thread.
 func (implementation) MainPresentation(window platform.Window) (unsafe.Pointer, error) {
 	if _, err := mainWebviewOf(window); err != nil {
 		return nil, fmt.Errorf("native presentation: %w", err)
 	}
-	made := &presentation{window: window}
-	address := unsafe.Pointer(made)
-	presentations.Lock()
-	presentations.of[address] = made
-	presentations.Unlock()
-	return address, nil
+	return keepPresentation(&presentation{window: window}), nil
 }
 
-// AfterSettled takes the presentation present, which MainPresentation made, and releases it: the platform has no settled wait yet.
-func (implementation) AfterSettled(_ platform.Window, present unsafe.Pointer, _ func(float64, error)) error {
-	releasePresentation(present)
-	return unsupported("native presentation")
+// FunctionPresentation makes the presentation of a window without a main web view: the settled wait calls present on the UI thread
+// each time that it asks for the presentation, and present answers once through its argument or returns its failure. The caller owns
+// the presentation until it passes it to AfterSettled.
+func (implementation) FunctionPresentation(present func(presented func(error)) error) (unsafe.Pointer, error) {
+	if present == nil {
+		return nil, errors.New("native presentation: a function presentation needs its function")
+	}
+	return keepPresentation(&presentation{present: present}), nil
 }
 
-// releasePresentation releases the presentation at address.
-func releasePresentation(address unsafe.Pointer) {
+// takePresentation removes the presentation at address and returns it, nil for an address that no presentation has.
+func takePresentation(address unsafe.Pointer) *presentation {
 	presentations.Lock()
+	defer presentations.Unlock()
+	made := presentations.of[address]
 	delete(presentations.of, address)
-	presentations.Unlock()
+	return made
+}
+
+// The stages of a settled wait, which the settle state names: the wait for the end of the transaction of the window, for the
+// presentation, and for the reveal of a window that waits for the first load of its main page.
+const (
+	settleTransaction  = "transaction"
+	settlePresentation = "presentation"
+	settleReveal       = "reveal"
+)
+
+// settledWait is a settled wait from its request to its answer.
+type settledWait struct {
+	window  uintptr
+	present *presentation
+	done    func(float64, error)
+	stage   string
+	started float64
+}
+
+// settling holds every settled wait that has not answered, in the order of the requests, with the stage of each, and injected tells
+// that the next settled wait fails with the injected failure. The UI thread changes them, and the settle state reads them from any
+// thread.
+var settling struct {
+	sync.Mutex
+	waits    []*settledWait
+	injected bool
+}
+
+// setStage records the stage of w.
+func (w *settledWait) setStage(stage string) {
+	settling.Lock()
+	w.stage = stage
+	settling.Unlock()
+}
+
+// InjectSettledFailure makes the next settled wait fail with the injected failure of the presentation, for the checks of that failure.
+// Call it on the UI thread.
+func (implementation) InjectSettledFailure(platform.Window) error {
+	settling.Lock()
+	settling.injected = true
+	settling.Unlock()
+	return nil
+}
+
+// AfterSettled takes the presentation present and calls done on the UI thread after the window settled and the presentation showed it:
+// the wait waits while the window has an open transaction or preparations that wait for the next turn, asks the presentation, starts
+// again when a transaction opened meanwhile, and waits for the reveal of a window whose reveal waits for the first load of its main
+// page, because a cloaked window shows nothing. displayed is the time of the clock of the capture (ms) at the end of the presentation:
+// the second animation frame of the page starts at the display refresh after the compositor took the update that the presentation
+// asked for (framesCall), so its answer is the judgement that the screen shows the content. Windows creates no modal web view yet
+// (F1798-90-8-8), so the wait waits for none. Call it on the UI thread.
+func (implementation) AfterSettled(window platform.Window, present unsafe.Pointer, done func(displayed float64, err error)) error {
+	made := takePresentation(present)
+	if done == nil {
+		return errors.New("native presentation: the settled wait has no answer function")
+	}
+	settling.Lock()
+	injected := settling.injected
+	settling.injected = false
+	settling.Unlock()
+	var failure error
+	switch {
+	case injected:
+		failure = errors.New("injected native presentation failure")
+	case made == nil:
+		failure = errors.New("the settled wait has no presentation")
+	case !isWindow(uintptr(window)):
+		failure = errors.New("the settled wait has no window")
+	}
+	if failure != nil {
+		done(0, failure)
+		return nil
+	}
+	wait := &settledWait{window: uintptr(window), present: made, done: done, started: layoutClock()}
+	settling.Lock()
+	settling.waits = append(settling.waits, wait)
+	settling.Unlock()
+	wait.settle()
+	return nil
+}
+
+// isWindow tells whether the handle names a window.
+func isWindow(window uintptr) bool {
+	// default: IsWindow answers whether the handle names a window and sets no error.
+	exists, _, _ := procIsWindow.Call(window)
+	return exists != 0
+}
+
+// layoutIdle tells whether window has no open transaction and no preparation that waits for the next turn.
+func layoutIdle(window uintptr) bool {
+	layouts.Lock()
+	defer layouts.Unlock()
+	_, starting := layouts.starting[window]
+	return layouts.open[window] == nil && !starting
+}
+
+// settle runs the wait from its first stage: it waits for the end of the transactions of the window, which settleWindow resumes, or
+// asks the presentation.
+func (w *settledWait) settle() {
+	if !layoutIdle(w.window) {
+		w.setStage(settleTransaction)
+		return
+	}
+	w.setStage(settlePresentation)
+	answered := false
+	presented := func(err error) {
+		if answered {
+			return
+		}
+		answered = true
+		w.presented(err)
+	}
+	if w.present.present != nil {
+		// An answer within the call runs on the UI thread, which calls the function; a later answer may come on another thread, so the
+		// wait goes on in a later step of the UI thread.
+		calling := true
+		defer func() { calling = false }()
+		if err := w.present.present(func(err error) {
+			if calling {
+				presented(err)
+				return
+			}
+			if postErr := post(func() { presented(err) }); postErr != nil {
+				logError("native presentation", fmt.Sprintf("window %#x: %v", w.window, postErr))
+			}
+		}); err != nil {
+			presented(err)
+		}
+		return
+	}
+	view, err := mainWebviewOf(w.present.window)
+	if err == nil {
+		err = view.afterPresentation(presented)
+	}
+	if err != nil {
+		presented(fmt.Errorf("native presentation: %w", err))
+	}
+}
+
+// presented goes on after the presentation: a failure ends the wait, a transaction that opened meanwhile is settled first and the
+// presentation asked again, and a reveal that waits is waited for.
+func (w *settledWait) presented(err error) {
+	if err != nil {
+		w.answer(0, err)
+		return
+	}
+	if !layoutIdle(w.window) {
+		w.setStage(settleTransaction)
+		return
+	}
+	w.setStage(settleReveal)
+	if afterReveal(w.window, func(err error) {
+		if err != nil {
+			w.answer(0, err)
+			return
+		}
+		w.answer(layoutClock(), nil)
+	}) {
+		return
+	}
+	w.answer(layoutClock(), nil)
+}
+
+// answer ends the wait with its answer.
+func (w *settledWait) answer(displayed float64, err error) {
+	settling.Lock()
+	settling.waits = slices.DeleteFunc(settling.waits, func(wait *settledWait) bool { return wait == w })
+	settling.Unlock()
+	w.done(displayed, err)
+}
+
+// settleWindow resumes the settled waits of window that wait for the end of its transactions once it has none. It runs on the UI
+// thread after a transaction of the window ended and after its waiting preparations started.
+func settleWindow(window uintptr) {
+	if !layoutIdle(window) {
+		return
+	}
+	settling.Lock()
+	var resumed []*settledWait
+	for _, wait := range settling.waits {
+		if wait.window == window && wait.stage == settleTransaction {
+			resumed = append(resumed, wait)
+		}
+	}
+	settling.Unlock()
+	for _, wait := range resumed {
+		wait.settle()
+	}
 }

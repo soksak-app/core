@@ -14,11 +14,13 @@ import (
 	"runtime"
 	"sync"
 	"testing"
+	"time"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/platform/windows"
+	sys "golang.org/x/sys/windows"
 )
 
 // An init function runs on the main thread, and the lock keeps the main goroutine there.
@@ -141,5 +143,36 @@ func TestTheMainPagesOfTwoTestWindowsAreTwoWebViews(t *testing.T) {
 	}
 	if one == two {
 		t.Fatal("two windows share one main web view")
+	}
+}
+
+// browserEndBound bounds the wait for the end of the browser process after the last page closed. Without a holder, WebView2 on
+// Windows 10 ended the browser process 6 to 8 seconds after its last controller closed, so a browser that runs after the bound
+// was kept.
+const browserEndBound = 12 * time.Second
+
+// contract: verification.native-test-facade.windows-main-pages-keep-one-browser
+func TestTheMainPagesOfATestProcessKeepOneBrowserProcess(t *testing.T) {
+	var first uint32
+	t.Run("first page", func(t *testing.T) {
+		window := windows.WindowWithMainPage(t, onMainThread, 200, 100, "main-page.html")
+		onMainThread(func() { first = windows.MainPageBrowser(window) })
+	})
+	if first == 0 {
+		t.Fatal("the first page names no browser process")
+	}
+	browser, err := sys.OpenProcess(sys.SYNCHRONIZE, false, first)
+	if err != nil {
+		t.Fatalf("the browser process %d ended after the last page closed: %v", first, err)
+	}
+	defer sys.CloseHandle(browser)
+	if event, err := sys.WaitForSingleObject(browser, uint32(browserEndBound/time.Millisecond)); err != nil || event != uint32(sys.WAIT_TIMEOUT) {
+		t.Fatalf("the browser process %d ended after the last page closed (wait %d, %v), want it kept for the test process", first, event, err)
+	}
+	window := windows.WindowWithMainPage(t, onMainThread, 200, 100, "main-page.html")
+	var second uint32
+	onMainThread(func() { second = windows.MainPageBrowser(window) })
+	if second != first {
+		t.Fatalf("the next page runs in the browser process %d, the first page in %d; want one browser process", second, first)
 	}
 }
