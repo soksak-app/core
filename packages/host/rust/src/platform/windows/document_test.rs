@@ -604,3 +604,275 @@ fn a_region_and_a_view_answer_the_requests_of_their_local_hosts() {
         "the records of the refused requests"
     );
 }
+
+/// The query reply of a region.
+#[derive(Debug, serde::Deserialize)]
+struct RegionReport {
+    #[serde(default)]
+    media: bool,
+    #[serde(default)]
+    capture: bool,
+    #[serde(default)]
+    form: bool,
+    error: Option<String>,
+}
+
+/// A reply that a region gives on the UI thread, which the test reads after the messages that deliver it.
+type Reply = std::sync::Arc<std::sync::Mutex<Option<String>>>;
+
+/// The receiver of a reply, which keeps it in reply.
+fn reply_receiver(reply: &Reply) -> Box<dyn FnOnce(String) + Send> {
+    let reply = reply.clone();
+    Box::new(move |value| *reply.lock().unwrap_or_else(PoisonError::into_inner) = Some(value))
+}
+
+/// Runs the messages of the thread until reply came, and answers it.
+fn wait_reply(reply: &Reply) -> String {
+    let taken = || reply.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    run_messages_until(|| taken().is_some());
+    taken().expect("the reply came")
+}
+
+/// Asks the region of document for its report and runs the messages of the thread until it answers.
+fn query_region(document: Handle) -> (RegionReport, String) {
+    let reply = Reply::default();
+    query_document(document, reply_receiver(&reply)).expect("the query");
+    let text = wait_reply(&reply);
+    let report = serde_json::from_str(&text)
+        .unwrap_or_else(|e| panic!("the query reply {text} is not JSON: {e}"));
+    (report, text)
+}
+
+/// Measures the elements of the region of document that match selector and runs the messages of the thread until it answers.
+fn box_region(document: Handle, selector: &str, properties: &str) -> String {
+    let reply = Reply::default();
+    box_document(document, selector, properties, reply_receiver(&reply)).expect("the box query");
+    eprintln!("waiting for the boxes of {selector:?}");
+    wait_reply(&reply)
+}
+
+/// Calls method of the DevTools Protocol of the region of document and runs the messages of the thread until it answers.
+fn call_region(document: Handle, method: &str, params: &str) -> String {
+    let answer: Rc<RefCell<Option<String>>> = Rc::default();
+    let given = answer.clone();
+    region_of(document)
+        .expect("the region is open")
+        .devtools_in(
+            "",
+            method,
+            params,
+            Some(Box::new(move |text| *given.borrow_mut() = Some(text))),
+        )
+        .unwrap_or_else(|e| panic!("{method}: {e}"));
+    eprintln!("waiting for the answer of {method}");
+    run_messages_until(|| answer.borrow().is_some());
+    answer.take().expect("the answer came")
+}
+
+/// Presses the left button at x and y of the region of document in CSS pixels, which focuses the field there, and types a letter
+/// into it, so the field receives a trusted input event.
+fn type_in_region(document: Handle, x: f64, y: f64) {
+    for kind in ["mousePressed", "mouseReleased"] {
+        call_region(
+            document,
+            "Input.dispatchMouseEvent",
+            &format!(
+                r#"{{"type":"{kind}","x":{x},"y":{y},"button":"left","buttons":1,"clickCount":1}}"#
+            ),
+        );
+    }
+    call_region(document, "Input.insertText", r#"{"text":"a"}"#);
+}
+
+/// The JSON reply of a refusal.
+fn refusal_text(text: &str) -> String {
+    serde_json::json!({ "error": text }).to_string()
+}
+
+// contract: platform.windows.document-region.answers-its-query-and-boxes
+#[test]
+fn a_region_answers_its_query_its_boxes_and_its_interaction_state() {
+    #[derive(Debug, serde::Deserialize)]
+    struct Measured {
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        style: BTreeMap<String, String>,
+    }
+    #[derive(Debug, serde::Deserialize)]
+    struct Boxes {
+        total: usize,
+        truncated: bool,
+        boxes: Vec<Measured>,
+    }
+    let _desktop = hold_desktop();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/platform/windows/testdata/plugin");
+    let folder = folder.to_str().expect("the plugin folder is UTF-8");
+    let (_window, _main, surface) = test_region_host();
+    let regions = TestRegions::new();
+    let states = States::default();
+    let document = create_document(
+        surface.0,
+        probe_options(regions.directory(), folder, None),
+        state_receiver(&states),
+    )
+    .expect("the region was created");
+    let none = Insets {
+        left: 0.0,
+        top: 0.0,
+        right: 0.0,
+        bottom: 0.0,
+    };
+    place_document(document, none, true).expect("the placement");
+    assert_eq!(
+        box_region(document, "#field", "[]"),
+        refusal_text("the document region shows no page"),
+        "the boxes of a region that shows no page"
+    );
+    let (report, reply) = query_region(document);
+    assert!(
+        report.error.is_none() && !report.media && !report.capture && !report.form,
+        "the query of a region that shows no page is {reply}"
+    );
+    assert_eq!(
+        document_interaction_state(document),
+        Ok(Some(String::new())),
+        "the interaction state of a region that shows no page"
+    );
+    assert_eq!(
+        load_document(document, &fixture_address("region-form.html")),
+        Ok(true)
+    );
+    wait_state(&states, "the form page and its frame", |s| {
+        s.title == "form ready" && !s.loading
+    });
+    regions.hold(document);
+    call_region(
+        document,
+        "Emulation.setFocusEmulationEnabled",
+        r#"{"enabled":true}"#,
+    );
+
+    let reply = box_region(document, "#field", r#"["width","display"]"#);
+    let boxes: Boxes = serde_json::from_str(&reply)
+        .unwrap_or_else(|e| panic!("the boxes of #field are {reply}: {e}"));
+    assert!(
+        boxes.total == 1 && !boxes.truncated && boxes.boxes.len() == 1,
+        "the boxes of #field are {reply}"
+    );
+    let field = &boxes.boxes[0];
+    assert!(
+        field.x == 10.0
+            && field.y == 20.0
+            && field.width == 100.0
+            && field.height == 30.0
+            && field.style.len() == 2
+            && field.style["width"] == "100px"
+            && field.style["display"] == "block",
+        "the box of #field is {field:?}"
+    );
+    let reply = box_region(document, ".item", "[]");
+    let boxes: Boxes = serde_json::from_str(&reply)
+        .unwrap_or_else(|e| panic!("the boxes of .item are {reply}: {e}"));
+    assert!(
+        boxes.total == 501 && boxes.truncated && boxes.boxes.len() == 500,
+        "the boxes of .item hold {} of {}, truncated {}",
+        boxes.boxes.len(),
+        boxes.total,
+        boxes.truncated
+    );
+    for (selector, properties, error) in [
+        ("", "[]", "selector must not be empty"),
+        (
+            "#field",
+            r#"["no-such-property"]"#,
+            "unknown style property no-such-property",
+        ),
+        ("#field", "[1]", "property must be a string"),
+    ] {
+        assert_eq!(
+            box_region(document, selector, properties),
+            refusal_text(error),
+            "the boxes of {selector:?} with {properties}"
+        );
+    }
+    #[derive(serde::Deserialize)]
+    struct Refusal {
+        error: String,
+    }
+    let reply = box_region(document, "[", "[]");
+    assert!(
+        serde_json::from_str::<Refusal>(&reply)
+            .is_ok_and(|refusal| refusal.error.starts_with("invalid selector [: ")),
+        "the boxes of an invalid selector are {reply}"
+    );
+
+    let (report, reply) = query_region(document);
+    assert!(
+        report.error.is_none() && !report.media && !report.capture && !report.form,
+        "the query of the loaded form page is {reply}"
+    );
+    // The field of the frame of another site, which Chromium runs in a process of its own.
+    type_in_region(document, 60.0, 115.0);
+    eprintln!("waiting for the form flag of the frame of another site");
+    run_messages_until(|| query_region(document).0.form);
+    let navigations = states.borrow().last().expect("a state came").navigations;
+    assert_eq!(
+        go_document(document, GO_RELOAD, 0),
+        Ok(true),
+        "the region reloaded"
+    );
+    wait_state(&states, "the reloaded form page", |s| {
+        s.navigations > navigations && s.title == "form ready" && !s.loading
+    });
+    let (report, reply) = query_region(document);
+    assert!(!report.form, "the reload kept the form flag: {reply}");
+    type_in_region(document, 60.0, 35.0);
+    eprintln!("waiting for the form flag of the main frame");
+    run_messages_until(|| query_region(document).0.form);
+
+    // An oscillator that a user gesture starts plays audible audio until its context closes.
+    call_region(
+        document,
+        "Runtime.evaluate",
+        r#"{"expression":"window.tone = new AudioContext(); const o = tone.createOscillator(); o.connect(tone.destination); o.start(); tone.resume()","userGesture":true,"awaitPromise":true}"#,
+    );
+    eprintln!("waiting for the audible audio of the page");
+    run_messages_until(|| query_region(document).0.media);
+    call_region(
+        document,
+        "Runtime.evaluate",
+        r#"{"expression":"tone.close()","awaitPromise":true}"#,
+    );
+    eprintln!("waiting for the end of the audio of the page");
+    run_messages_until(|| !query_region(document).0.media);
+    let (report, reply) = query_region(document);
+    assert!(
+        !report.capture && report.error.is_none(),
+        "the query of the page is {reply}"
+    );
+    assert_eq!(
+        document_interaction_state(document),
+        Ok(Some(String::new())),
+        "the interaction state of the loaded region"
+    );
+
+    close_document(document).expect("the close");
+    let closed = r#"{"error":"the document region is closed"}"#;
+    assert_eq!(
+        query_region(document).1,
+        closed,
+        "the query of a closed region"
+    );
+    assert_eq!(
+        box_region(document, "#field", "[]"),
+        closed,
+        "the boxes of a closed region"
+    );
+    assert_eq!(
+        document_interaction_state(document),
+        Ok(None),
+        "a closed region answered an interaction state"
+    );
+}
