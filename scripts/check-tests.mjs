@@ -152,6 +152,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/plugin-api/contract/sidecars/platform/windows/system.go",
   ], ["packages/host/go/tests/flush_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("native setup fixture program", "go", ["docs/spec/cases/setup/fixture.go"], ["packages/host/go/tests/setup_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("setup fixture program", "shell", ["docs/spec/cases/setup/fixture.sh"], ["packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/platform/darwin/setup_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("build environment audit", "shell", ["scripts/check-tools.sh"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-tools.sh"], {
     testLanguage: "js-ts", testExtensions: new Set([".mjs", ".sh"]), sharedTests: true,
