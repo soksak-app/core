@@ -165,6 +165,15 @@ fn close_stores_the_records_of_the_ring_without_a_wake() {
 #[test]
 fn a_writer_with_nothing_to_write_does_not_pull() {
     let _serial = SERIAL.lock().unwrap_or_else(|poison| poison.into_inner());
+    // The ring holds what the library stored before this test, such as the count of the default policy that the first drain
+    // stores (docs/spec/logging.md#policy); the test takes it, so the start of the writer finds an empty ring.
+    let mut buffer = [0u8; 4096];
+    while platform::current()
+        .unwrap()
+        .pull_native_events(&mut buffer)
+        .unwrap()
+        > 0
+    {}
     let pulls = Arc::new(AtomicU64::new(0));
     let directory = folder::Folder::new();
     let counted = Arc::clone(&pulls);
