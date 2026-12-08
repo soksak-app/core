@@ -11,6 +11,7 @@
 - F1798-90-8-3-1: Windows에서 Go와 Rust host의 platform은 각 주소 `soksak://<owner>/<path>`에 대해 web view에 `http://soksak.<owner>.localhost/<path>`를 주고, view import map을 그 주소로 보관하며, 요청의 owner를 그 host에서 읽는다. 그 origin의 `@soksak/plugin-api` view page는 거기서 plugin을 읽고 binary path와 기여 module을 같은 형태로 요청한다. 전에는 view 쪽이 `soksak:` origin에서만 plugin을 읽고 WebView2가 cross-origin으로 거절하는 soksak 주소를 가져왔다.
 - F1798-90-2-134-1: Dialog 답, file watch 거절, folder save, 설치된 module과 grant, grant folder, workspace, role definition, process lock의 Rust host test가 Go test처럼 system의 path, identity, reason을 쓰며 Windows에서 통과한다.
 - F1798-90-2-134-2: Rust clone test의 repository는 Go test처럼 자기 file을 text가 아닌 것으로 표시하므로 Git for Windows의 checkout이 줄 끝을 그대로 둔다.
+- F1798-90-2-134-3: Rust host의 program run test는 Go test처럼 모든 system에서 program child role의 test binary를 실행하고 run의 event를 기다린다.
 - F1798-90-2-134-4: log policy 명세는 Windows의 writer가 `sok`처럼 POSIX semantics로 policy 파일을 rename한다고 정하므로, policy를 읽는 host는 교체를 거부하지 않는다. Go와 Rust의 rename test는 그렇게 쓴다.
 - F1798-90-2-134-5: Go host는 끝난 program run의 신호를 Rust host처럼 `SIGKILL` 같은 `SIG` 이름으로 부른다. 전에는 설명 `killed`를 썼다.
 - F1798-90-2-121-g: Windows에서 mygo framework adapter는 놓인 경로를 Windows file URL로 workbench에 준다. `D:a`는 `file:///D:/a/b`이고 share의 server는 그 host다. 전에는 file URL의 어떤 reader도 받지 않는 `file://D:%5Ca%5Cb`를 썼다. adapter의 Windows system test는 창의 OLE drop target을 통한 drop, notification event, application folder의 update를 확인한다.
