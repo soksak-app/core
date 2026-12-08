@@ -696,8 +696,9 @@ func TestARegionAnswersItsQueryItsBoxesAndItsInteractionState(t *testing.T) {
 // procPrintRegionWindow is PrintWindow, through which a region test reads the pixels of its window as the system composes them.
 var procPrintRegionWindow = user32.NewProc("PrintWindow")
 
-// printWindowFullContent is PW_RENDERFULLCONTENT, which prints the content that the desktop window manager composes, the WebView2
-// and the layered child windows included.
+// printWindowFullContent is PW_RENDERFULLCONTENT, which prints the windows of the process that the desktop window manager composes,
+// the layered child windows included. On Windows 10 the drawing of a WebView2, which its browser process composes, printed as the
+// white of its window, so a print reads the windows of the region and not its page.
 const printWindowFullContent = 2
 
 // showRegionHost shows the test window of the surface host of surface and the host, so the regions of the host draw.
@@ -839,10 +840,6 @@ func TestARegionShowsABlurredStillOfItselfWhileADialogIsOpen(t *testing.T) {
 	implementation{}.SetDocumentBackground(document, false)
 	if exists, _, _ := procIsWindow.Call(first); exists != 0 || len(layeredWindowsOf(host)) != 0 {
 		t.Fatalf("the clear of the background left the blurred still %#x", first)
-	}
-	row := printedRow(t, host, middle, int32(math.Round(400*scale)))
-	if !gray(row[edge-2], 0, 15) || !gray(row[edge+1], 240, 255) {
-		t.Errorf("the edge of the unblurred page shows %v and %v, want black and white", row[edge-2], row[edge+1])
 	}
 
 	// A loaded region captures itself at the set of the background.

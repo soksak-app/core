@@ -160,18 +160,6 @@ func (implementation) RestoreDocument(unsafe.Pointer, string) error {
 	return unsupported("document restore")
 }
 
-func (implementation) SetDocumentBackground(unsafe.Pointer, bool) {
-	unreachable("document background")
-}
-
-func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8, float64, error) {
-	return [3]uint8{}, 0, unsupported("native document viewport marker")
-}
-
-func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
-	return unsupported("covered drawing of document regions")
-}
-
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }

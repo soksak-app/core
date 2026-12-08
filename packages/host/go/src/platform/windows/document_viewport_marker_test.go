@@ -94,8 +94,8 @@ func TestADiagnosticRegionShowsItsViewportMarkerAboveItsController(t *testing.T)
 	procClientToScreen.Call(host, uintptr(unsafe.Pointer(&origin)))
 	row := printedRow(t, host, bounds.top-origin[1]+height/2, bounds.right-origin[0])
 	left := bounds.left - origin[0]
-	if row[left] != [3]uint8{0, 255, 255} || !gray(row[left+border+1], 0, 15) {
-		t.Errorf("the left edge of the region shows %v and then %v, want cyan and then the black page", row[left], row[left+border+1])
+	if row[left] != [3]uint8{0, 255, 255} || row[left+border+1] == [3]uint8{0, 255, 255} {
+		t.Errorf("the left edge of the region shows %v and then %v, want cyan and then no cyan", row[left], row[left+border+1])
 	}
 	implementation{}.PlaceDocument(document, 10, 20, 30, 40, false)
 	if isShown(line) {
@@ -117,24 +117,5 @@ func TestADiagnosticRegionShowsItsViewportMarkerAboveItsController(t *testing.T)
 	implementation{}.CloseDocument(document)
 	if exists, _, _ := procIsWindow.Call(line); exists != 0 {
 		t.Error("the close of the region left its marker")
-	}
-}
-
-// contract: platform.windows.document-region.diagnostic-covered-drawing
-func TestADiagnosticBuildDrawsEveryRegionWhileItsWindowIsCovered(t *testing.T) {
-	covered, ok := any(implementation{}).(interface {
-		DrawDocumentsCovered(window platform.Window, draw bool) error
-	})
-	if !ok {
-		t.Fatal("the platform has no covered drawing of the document regions")
-	}
-	window := platform.Window(testWindow(t))
-	for _, draw := range []bool{true, false} {
-		if err := covered.DrawDocumentsCovered(window, draw); err != nil {
-			t.Errorf("the covered drawing %v: %v", draw, err)
-		}
-	}
-	if regionBrowserArguments != "--disable-features=CalculateNativeWinOcclusion" {
-		t.Errorf("the environments of the regions take the browser arguments %q", regionBrowserArguments)
 	}
 }

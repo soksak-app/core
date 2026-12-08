@@ -302,6 +302,13 @@ type documentRegion struct {
 	events    map[int]int64
 	handlers  []uintptr
 	receivers []regionReceiver
+	// background tells that a dialog is open, loaded that the region finished a load, blur is the blurred still that the region shows
+	// for the background, and captures numbers the captures of the still, of which capturing tells that the last one runs. covers
+	// are the windows that lie above the controller at the bounds of the region.
+	background, loaded, capturing bool
+	captures                      int
+	blur                          *regionBlur
+	covers                        []*regionCover
 }
 
 // regionReceiver is a DevTools event receiver of a region and the token of its subscription.
@@ -338,6 +345,10 @@ type regionEnvironment struct {
 }
 
 var regionEnvironments = map[string]*regionEnvironment{}
+
+// regionBrowserArguments are the browser arguments of the environments of the regions: none, and in a diagnostic build the argument
+// that switches the native occlusion detection off (document_draw_covered.go).
+var regionBrowserArguments string
 
 // environmentCompletion receives the environment of one data store directory.
 type environmentCompletion struct{ directory string }
@@ -378,7 +389,7 @@ func withEnvironment(directory string, ready func(environment uintptr, err error
 	entry := &regionEnvironment{waiting: []func(uintptr, error){ready}}
 	regionEnvironments[directory] = entry
 	if err := webviewloader.CreateCoreWebView2EnvironmentWithOptions(environmentCompletion{directory: directory},
-		webviewloader.WithUserDataFolder(directory)); err != nil {
+		webviewloader.WithUserDataFolder(directory), webviewloader.WithAdditionalBrowserArguments(regionBrowserArguments)); err != nil {
 		delete(regionEnvironments, directory)
 		return fmt.Errorf("the WebView2 environment of %s: %w", directory, err)
 	}
@@ -810,6 +821,7 @@ func (r *documentRegion) navigationCompleted(args uintptr) {
 		}
 	}
 	r.send()
+	r.loadEnded()
 }
 
 // bindingCalled takes a report of the script of the region, {scroll: {x, y}} or {link}.
@@ -1056,6 +1068,7 @@ func (r *documentRegion) place() {
 	if result := comCall(r.controller, controllerPutIsVisible, visible); failedResult(result) {
 		reportRegion(resultError("put_IsVisible", result))
 	}
+	r.placeCovers()
 }
 
 // regionBounds returns the rectangle of frame in the client area of host, in pixels: each inset converted with the DPI of the window
@@ -1319,6 +1332,10 @@ func (implementation) CloseDocument(document unsafe.Pointer) {
 // close ends the subscriptions of the region and closes its controller; a controller that comes later is closed at once.
 func (r *documentRegion) close() {
 	r.closed = true
+	r.clearBlur()
+	for len(r.covers) > 0 {
+		r.uncover(r.covers[0])
+	}
 	for _, receiver := range r.receivers {
 		comCall(receiver.receiver, devToolsReceiverRemove, uintptr(receiver.token))
 		comCall(receiver.receiver, slotRelease)
