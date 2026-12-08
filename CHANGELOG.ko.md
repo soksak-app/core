@@ -22,6 +22,10 @@
 - F1798-90-2-117-7: Rust host는 Windows에서 창이 가라앉고 presentation이 그것을 보일 때까지 기다리며, wait의 단계는 settle state에, 검사의 주입한 실패도 Go host처럼 가진다.
 - F1798-90-2-117-7: Rust host는 device pixel 하나보다 좁은 surface를 device pixel 하나가 아니라 크기 없음으로 맞추므로, Go host처럼 각 변이 안쪽으로만 움직인다.
 - F1798-90-2-117-7: Rust host의 stall watch 시험이 Windows에서 돈다. 잡힌 main thread는 priority, stack, 끝과 함께 기록되고, 쉬는 message loop는 stall을 기록하지 않는다.
+- F1798-90-2-134-1: Dialog 답, file watch 거절, folder save, 설치된 module과 grant, grant folder, workspace, role definition, process lock의 Rust host test가 Go test처럼 system의 path, identity, reason을 쓰며 Windows에서 통과한다.
+- F1798-90-2-134-2: Rust clone test의 repository는 Go test처럼 자기 file을 text가 아닌 것으로 표시하므로 Git for Windows의 checkout이 줄 끝을 그대로 둔다.
+- F1798-90-2-134-4: log policy 명세는 Windows의 writer가 `sok`처럼 POSIX semantics로 policy 파일을 rename한다고 정하므로, policy를 읽는 host는 교체를 거부하지 않는다. Go와 Rust의 rename test는 그렇게 쓴다.
+- F1798-90-2-134-5: Go host는 끝난 program run의 신호를 Rust host처럼 `SIGKILL` 같은 `SIG` 이름으로 부른다. 전에는 설명 `killed`를 썼다.
 - F1798-90-2-121-g: Windows에서 mygo framework adapter는 놓인 경로를 Windows file URL로 workbench에 준다. `D:a`는 `file:///D:/a/b`이고 share의 server는 그 host다. 전에는 file URL의 어떤 reader도 받지 않는 `file://D:%5Ca%5Cb`를 썼다. adapter의 Windows system test는 창의 OLE drop target을 통한 drop, notification event, application folder의 update를 확인한다.
 - F1798-90-2-121-g: Windows에서 사람의 누름, 이동, scroll은 macOS와 Linux에서처럼 Go host의 열린 synthetic press를 모두 끝낸다. 첫 synthetic press에서 자기 thread에 설치되는 low-level mouse hook이 사람의 입력을 UI thread에 post하고, web view는 각 press의 button 없는 release를 받으며, interruption은 info로 기록되고, 다음 drag나 up은 macOS의 메시지와 함께 1013을 한 번 반환한다. injected 입력은 `diagnostics.input.person`의 표시가 있을 때만 사람의 입력이다. 전에는 Windows에서 사람의 입력이 synthetic gesture를 끝내지 않았다.
 - F1798-90-2-121-g: Go Windows system test는 멈춘 main thread를 기록한다. message loop의 2초 wait는 아무것도 저장하지 않고, 멈춘 main thread는 priority와 함께 stall, 그 표본, CPU 시간과 함께 그 끝을 저장한다. Rust Windows test와 같다. worker protocol의 main-thread case 두 개와 mygo step 이름 case는 그 장치가 있는 system에서만 성립한다.

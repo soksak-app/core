@@ -29,7 +29,10 @@ fn bare_repository(dir: &Path) -> PathBuf {
     };
     git(&["init", "-q"]);
     fs::write(source.join("README.md"), "widget\n").unwrap();
-    git(&["add", "README.md"]);
+    // The repository marks its file as no text, so a checkout writes its bytes as they are, whatever line end conversion the
+    // configuration of git asks for (core.autocrlf, which Git for Windows sets).
+    fs::write(source.join(".gitattributes"), "README.md -text\n").unwrap();
+    git(&["add", "README.md", ".gitattributes"]);
     git(&["commit", "-q", "-m", "init"]);
     let bare = dir.join("widget.git");
     let out = Command::new("git")

@@ -244,7 +244,13 @@ fn an_answer_passes_the_checks_of_the_panel() {
         ),
         (
             request(SAVE),
-            answer(&[&folder.join("a:b")]),
+            // The name joins as text, as filepath.Join of Go joins it: Path::join takes "a:b" on Windows as a path on the drive
+            // a: and answers it in place of the folder.
+            answer(&[&format!(
+                "{}{}a:b",
+                folder.display(),
+                std::path::MAIN_SEPARATOR
+            )]),
             Err("holds ':'"),
         ),
         (
