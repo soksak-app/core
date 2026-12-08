@@ -610,6 +610,15 @@ function rustLength(value, metricOf) {
   return isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metricOf(value);
 }
 
+/**
+ * The lines of the signature of new with args, in the form of rustfmt: on one line when it fits in the 100 columns of a line, else one
+ * argument a line with a trailing comma.
+ */
+function rustSignature(args) {
+  const line = `    pub fn new(${args.join(", ")}) -> Self {`;
+  return line.length <= 100 ? [line] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"];
+}
+
 /** The style chain of a look in gpuikit, one call per line at indent. */
 function rustLook(component, look, indent) {
   if (look.font !== undefined) throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws no font yet`);
@@ -681,9 +690,7 @@ function rustRow(component) {
     "",
     `impl ${type} {`,
     `    /// new returns ${component.summary} of the element name ${element}.`,
-    "    pub fn new(",
-    ...args.map((arg) => `        ${arg},`),
-    "    ) -> Self {",
+    ...rustSignature(args),
     "        Self {",
     ...values.map((value) => `            ${value},`),
     "        }",
@@ -767,7 +774,6 @@ function rustTextComponent(component) {
     "look",
     ...(press ? ["press: None"] : []),
   ];
-  const signature = `    pub fn new(${args.join(", ")}) -> Self {`;
   const exposed = named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`
     : `It is the element of its ${element.name}${component.role === null ? "" : ` with the role ${component.role}`}.`;
   const hoverWords = hover === undefined ? "" : `, which the hover draws ${hoverText(hover).replace("the label in the token ", "in ").replace(" underlines it", " underlines")}`;
@@ -779,7 +785,7 @@ function rustTextComponent(component) {
     "}",
     "",
     `impl ${type} {`,
-    ...(signature.length <= 100 ? [signature] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"]),
+    ...rustSignature(args),
     "        Self {",
     ...values.map((value) => `            ${value},`),
     "        }",
