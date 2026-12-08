@@ -77,7 +77,7 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | `maker` | 예 | 게시자의 표시 이름. 1자에서 100자다. [registry index](installation.ko.md#registry-index)가 복사하며, 설정 탭은 `maker`가 `soksak`인 plugin에 공식을 표시한다 |
 | `description` | 예 | 플러그인이 하는 일을 말하는 1자에서 200자 사이의 한두 문장. [설정 탭](settings.ko.md#플러그인)이 보여 주고, 설정 탭이 검색한다 |
 | `surface` | 아니오 | `{ "composition": ... }`: 필수 [표면 합성](surface-composition.ko.md). `view` 합성은 페이지를 합성 안에 선언한다([view 표면](#view-표면)). 표면에는 `module`이 없다 |
-| `surface.unload` | 아니오. `background`와 함께 쓰면 거부 | 코어가 탭을 unload하고 탭이 쓴 상태로 restore할 수 있는 plugin의 `{ "format": <양의 정수>, "maxBytes": <양의 정수> }`([메모리 절약](#메모리-절약)). `background`와 함께 쓰면 거부한다. 선언이 없는 표면은 unload하지 않는다(`undeclared`) |
+| `surface.unload` | 아니오 | 코어가 탭을 unload하고 탭이 쓴 상태로 restore할 수 있는 plugin의 `{ "format": <양의 정수>, "maxBytes": <양의 정수> }`([메모리 절약](#메모리-절약)). `background`와 함께 쓰면 unload된 탭의 세션은 background 세션이 유지한다. 선언이 없는 표면은 unload하지 않는다(`undeclared`) |
 | `mark` | `surface`가 있으면 | 추가 메뉴와 새 탭 제목에 표시하는 짧은 텍스트 |
 | `icon` | `surface`가 있으면 | 16×16 뷰박스용 SVG 요소 |
 | `sections` | 아니오 | 사이드바 섹션 `{ "id": "<플러그인 id>.<이름>", "name", "composition", "height", "unload"?, "caption"? }`. 각 섹션은 [section surface](#섹션), 즉 사이드바에 그려지는 plugin의 view다. `composition`은 `view` 합성이고, `height`는 `"fill"` 또는 포인트 단위 양의 정수이며, `caption`은 `list` 세트에서 이름 머리 줄을 요청하는 불리언으로 없으면 `false`다 |
@@ -488,7 +488,7 @@ background session은 page 없이 숨은 tab의 program을 실행하므로, 그 
 
 코어는 숨겨진 탭을 **unload**하고(layout에 남는 탭의 표면을 놓는다), 탭이 다시 보이면 **restore**한다(unload된 탭을 그 상태로 다시 마운트한다). 이 두 동작은 다른 말로 부르지 않는다. [dialog surface](#dialogs)는 dialog와 함께 끝나고 unload되지 않으며 [service](#services)는 아무것도 표시하지 않으므로, memory saver는 둘 다 넣지 않는다. 전역 설정 `memorySaver`가 이것을 켜고 끄며 `memorySaverDelay`가 지연을 정한다([설정](settings.ko.md#값)). 탭을 언제 unload하고 restore할지는 코어만 정한다. plugin에는 타이머도 unload 결정도 없다. plugin은 자기 탭을 unload할 수 있는지 선언하고 자기 상태를 최신으로 둔다. [section surface](#섹션)는 탭과 같은 규칙으로 unload되고 restore된다. 섹션은 `unload`를 선언하고, 그 view는 탭 view와 같이 상태를 쓰며, 저장소는 상태, session, 표시를 section surface id로 묶는다. `core.tab.memory`는 그것을 `kind` `section`으로 나열하고, `core.tab.unload`, `core.tab.keep`, `core.tab.menu`는 탭을 받으며 section surface id는 `<id> is a section surface, not a tab`으로 거부한다. 따라서 섹션은 메모리 절약만 unload한다.
 
-**선언.** `background`가 없는 plugin의 표면은 `surface.unload`를 선언할 수 있고, 선언이 없는 표면은 unload하지 않으므로(`undeclared`) 선언은 요구가 아니라 plugin의 선택이다. `background`가 있는 plugin의 표면은 그것을 선언하지 않는다. background 세션은 background 경로로 세션을 유지하기 때문이다. `validateManifest`는 `background` 옆의 선언과 다른 형태의 선언을 거부한다. 선언이 없는 표면은 유효하고 영구적인 형태다. 그 탭은 unload되지 않고, 상태에 이유 `undeclared`로 나타나며, `core.tab.menu-keep` 항목을 받지 않고, `tab-state.json`에 label cache를 받지 않는다. `validateManifest`는 `false`를 포함한 다른 모든 형태를 plugin을 이름하는 오류로 거부한다. `background`가 있는 plugin의 탭은 이유 `background`로 나타난다. `{format, maxBytes}`는 plugin이 쓰는 상태의 형식 번호와 byte 단위 크기 한도를 선언한다.
+**선언.** 표면은 `surface.unload`를 선언할 수 있고, 선언이 없는 표면은 unload하지 않으므로(`undeclared`) 선언은 요구가 아니라 plugin의 선택이다. 규칙은 상태가 view 밖에 있으면 view를 내려도 된다는 것이다. view 밖은 view가 쓰는 탭 상태, [서비스](#services), sidecar 세션이다. 상태가 view 안에만 있는 plugin은 선언하지 않고, 일하는 중인 view는 `keep:busy`를 알린다. `background`는 숨겨진 탭의 세션이 sidecar에 있다는 선언이므로([background 세션](#background-sessions)) 탭을 보호하지 않는다. `background`와 `surface.unload`를 가진 plugin의 탭은 다른 선언한 탭처럼 unload되고, unload된 표면은 없으므로 workbench가 그 background 세션을 연다. 그 세션은 sidecar가 유지한 세션에 다시 붙는다. `surface.unload` 없이 `background`를 가진 plugin의 탭은 `undeclared`다. `validateManifest`는 다른 형태의 선언을 거부한다. 선언이 없는 표면은 유효하고 영구적인 형태다. 그 탭은 unload되지 않고, 상태에 이유 `undeclared`로 나타나며, `core.tab.menu-keep` 항목을 받지 않고, `tab-state.json`에 label cache를 받지 않는다. `validateManifest`는 `false`를 포함한 다른 모든 형태를 plugin을 이름하는 오류로 거부한다. `{format, maxBytes}`는 plugin이 쓰는 상태의 형식 번호와 byte 단위 크기 한도를 선언한다.
 
 **저장소 준비.** 페이지는 시작 중에 탭 상태 저장소를 연다. 호스트는 그보다 먼저 view를 만들 수 있다. `surface.unload`를 선언한 view의 call은 저장소를 시도할 때까지 기다리므로, 탭 상태 call은 저장소가 열리지 않았다는 오류 없이 저장소가 답한다.
 
@@ -508,7 +508,7 @@ background session은 page 없이 숨은 tab의 program을 실행하므로, 그 
 - `kept`: 사람이 `core.tab.keep`으로 탭을 load된 채로 두도록 표시했다. 표시는 `tab-state.json`에 저장한다.
 - `off`: 설정 `memorySaver`가 꺼져 있다.
 
-영역은 download하지 않으므로 download 보호는 없다. 이유는 상태 `core.tab.memory`와 이벤트가 `undeclared`, `background`와 함께 쓰는 하나의 열거다([exposure](exposure.ko.md#tab-memory)). `media`, `media-unknown`, `capture`는 마지막 결정의 결과이고, 다른 이유는 그 출처가 알릴 때 바뀐다.
+영역은 download하지 않으므로 download 보호는 없다. 이유는 상태 `core.tab.memory`와 이벤트가 `undeclared`와 함께 쓰는 하나의 열거다([exposure](exposure.ko.md#tab-memory)). `media`, `media-unknown`, `capture`는 마지막 결정의 결과이고, 다른 이유는 그 출처가 알릴 때 바뀐다.
 
 **계기.** 보호 없이 지연 동안 숨겨진 탭은 unload된다. 코어 scheduler 하나가 각 탭이 숨겨진 monotonic 시각으로 계산한 가장 이른 기한을 들고, 그것을 바꾸는 이벤트(탭이 보이거나 숨겨짐, 보호 변화, 설정 변화)에 다시 맞춘다. 지난 시간에는 이벤트 출처가 없으므로 타이머를 쓴다. 기한에 `media`나 `media-unknown`이 보호한 탭은 다음 기한을 지연 하나 뒤로 받는다. 호스트의 [memory pressure](hosts.ko.md#memory-pressure) 수준이 warn이나 critical인 동안 코어는 보호 없는 숨겨진 탭 하나를 unload하고, 그 unload가 끝나기를 기다리며, normal 보고가 오거나 후보가 남지 않을 때까지 되풀이한다. 후보는 가장 오래전에 보인 것부터이고, pressure 아래에서는 `recent`가 보호하지 않는다. 후보를 찾지 못한 보고는 이벤트 `workbench.tab.unload.skipped`가 된다.
 
@@ -518,7 +518,7 @@ background session은 page 없이 숨은 tab의 program을 실행하므로, 그 
 
 **재시작.** `memorySaver`가 켜져 있는 동안 plugin이 `surface.unload`를 `{format, maxBytes}`로 선언한 숨겨진 탭과 section이 `unload`를 선언한 숨겨진 section surface는 unload된 채 시작하고 처음 보일 때 restore된다. 꺼져 있으면 숨겨진 탭은 시작할 때 마운트된다. 이 규칙은 처음 보는 surface의 규칙이다. library로 열린 창, 나중에 연결한 set, 나중에 연 project 모두 그 surface를 가진 첫 drawn layout에서 unload된 채 시작하게 하므로, 이런 surface가 마운트된 뒤 곧 내려가는 일은 없다. `memorySaver`가 꺼져 있을 때 처음 본 surface는 마운트된 채로 있고, 설정이 켜진 뒤 delay가 내린다. memory saver와 숨겨진 surface는 창이 연 project의 layout을 대상으로 하며, 창이 열지 않은 project는 surface를 갖지 않는다. 선언도 `background`도 없는 숨겨진 탭은 두 경우 모두 시작할 때 마운트된다. 탭이 unload되었는지는 저장하지 않는다.
 
-**plugin이 포기하는 것.** 선언한 plugin은 unload된 탭에서 `context.tab.state`로 쓰지 않은 모든 상태를 포기한다. DOM, 메모리의 객체, sidecar 세션, session history를 뺀 문서 영역의 보이는 page를 포기한다. plugin은 main page의 web storage(`localStorage`, `sessionStorage`, IndexedDB)에 아무것도 저장하지 않는다. 그 저장소는 origin으로 공유되고 코어가 살피거나 지울 수 없기 때문이다. 탭 값은 `context.tab.state`로, 프로젝트 값은 프로젝트 데이터로 저장한다. 문서 영역은 자기 origin이며 자기 web storage를 가진다. unload된 탭에서 더한 탭은 `origin.directory: null`을 받는다. 마운트되지 않은 탭의 디렉터리 알림은 저장하지 않기 때문이다. 각 plugin은 자기 명세에 무엇을 저장하고 무엇을 포기하는지 적는다. plugin은 이를 위한 설정을 더하지 않는다. plugin에 site 예외 목록이 필요하면 그것은 그 plugin의 설정이며 keep 이유로 코어에 전달된다.
+**plugin이 포기하는 것.** 선언한 plugin은 unload된 탭에서 `context.tab.state`로 쓰지 않은 모든 상태를 포기한다. DOM, 메모리의 객체, `background`가 유지하는 세션을 뺀 sidecar 세션, session history를 뺀 문서 영역의 보이는 page를 포기한다. plugin은 main page의 web storage(`localStorage`, `sessionStorage`, IndexedDB)에 아무것도 저장하지 않는다. 그 저장소는 origin으로 공유되고 코어가 살피거나 지울 수 없기 때문이다. 탭 값은 `context.tab.state`로, 프로젝트 값은 프로젝트 데이터로 저장한다. 문서 영역은 자기 origin이며 자기 web storage를 가진다. unload된 탭에서 더한 탭은 `origin.directory: null`을 받는다. 마운트되지 않은 탭의 디렉터리 알림은 저장하지 않기 때문이다. 각 plugin은 자기 명세에 무엇을 저장하고 무엇을 포기하는지 적는다. plugin은 이를 위한 설정을 더하지 않는다. plugin에 site 예외 목록이 필요하면 그것은 그 plugin의 설정이며 keep 이유로 코어에 전달된다.
 
 ## 링크 열기
 

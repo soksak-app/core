@@ -605,7 +605,7 @@ test("the replay of a sidecar manifest names the event of each kind of replay in
   assert.equal(theme, "sidecar.worker.theme");
 });
 
-test("a surface may declare unload, which is validated when present and forbidden beside background", () => {
+test("a surface may declare unload, which is validated when present, also beside background", () => {
   const bare = card.surface;
   // A surface without unload is a valid form; its tabs are never unloaded (undeclared) (docs/spec/plugins.md#memory-saver).
   assert.equal(validateManifest({ ...card, surface: bare }).surface.unload, undefined);
@@ -615,8 +615,11 @@ test("a surface may declare unload, which is validated when present and forbidde
     { format: 1, maxBytes: 4096 });
   const background = { sidecar: "@scope/sidecar-worker", operation: "open" };
   assert.equal(validateManifest({ ...card, surface: bare, background }).surface.unload, undefined);
-  assert.throws(() => validateManifest({ ...card, surface: { ...bare, unload: { format: 1, maxBytes: 1 } }, background }),
-    /plugin probe: surface unload is forbidden beside background/);
+  // The background session keeps the session of an unloaded tab, so a plugin with background may declare unload (F2042-5-2).
+  assert.deepEqual(validateManifest({ ...card, surface: { ...bare, unload: { format: 1, maxBytes: 1 } }, background }).surface.unload,
+    { format: 1, maxBytes: 1 });
+  assert.throws(() => validateManifest({ ...card, surface: { ...bare, unload: { format: 0, maxBytes: 1 } }, background }),
+    /plugin probe: surface unload must be \{format, maxBytes\} with positive integers/);
   for (const value of [true, null, 1, {}, { format: 1 }, { maxBytes: 1 }, { format: 0, maxBytes: 1 }, { format: 1.5, maxBytes: 1 },
     { format: 1, maxBytes: 0 }, { format: 1, maxBytes: "1" }]) {
     assert.throws(() => validateManifest({ ...card, surface: { ...bare, unload: value } }),

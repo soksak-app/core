@@ -15,5 +15,4 @@ test("the keep item toggles the mark kept and shows the current mark", () => {
 
 test("a tab that can never be unloaded has no keep item", () => {
   assert.deepEqual(tabMenuItems("t1", ["shown", "undeclared"]), []);
-  assert.deepEqual(tabMenuItems("t1", ["background"]), []);
 });

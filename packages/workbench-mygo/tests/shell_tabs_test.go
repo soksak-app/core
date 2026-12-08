@@ -331,7 +331,8 @@ func TestTheMemorySaverReadsTheTabsOfThePlaneAndAShowRestoresAnUnloadedTab(t *te
 	tabs := memoryTabs(t, f)
 	equal(t, tabs["tab-aaaaaa"]["reasons"], []any{"shown"})
 	equal(t, tabs["tab-bbbbbb"]["reasons"], []any{})
-	equal(t, tabs["tab-cccccc"]["reasons"], []any{"background"})
+	// background does not protect a tab: the session plugin declares no surface.unload, so its tab is undeclared.
+	equal(t, tabs["tab-cccccc"]["reasons"], []any{"undeclared"})
 	equal(t, tabs["tab-dddddd"]["reasons"], []any{"undeclared"})
 	// A hidden tab of a declaring plugin that was never shown starts unloaded.
 	equal(t, tabs["tab-bbbbbb"]["state"], "unloaded")

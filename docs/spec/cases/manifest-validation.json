@@ -4408,7 +4408,7 @@
       ]
     },
     {
-      "id": "surface.unload-with-background",
+      "id": "surface.unload-beside-background-accepts",
       "manifest": {
         "maker": "soksak",
         "id": "probe",
@@ -4434,8 +4434,7 @@
           "operation": "run"
         }
       },
-      "accepted": false,
-      "error": "plugin probe: surface unload is forbidden beside background",
+      "accepted": true,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"

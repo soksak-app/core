@@ -5,9 +5,9 @@ import { memoryPlacement } from "../memory-placement.js";
 
 const MINUTE = 60_000;
 const START = 1_000_000;
-const pluginOf = (id) => (id.startsWith("u-") ? "undeclared" : id.startsWith("g-") ? "background" : "fixture");
+const pluginOf = (id) => (id.startsWith("u-") ? "undeclared" : "fixture");
 const tabs = (...ids) => ids.map((id) => ({ id, plugin: pluginOf(id), kind: "tab" }));
-const declarationOf = ({ plugin }) => ({ undeclared: "undeclared", background: "background" })[plugin] ?? "unload";
+const declarationOf = ({ plugin }) => (plugin === "undeclared" ? "undeclared" : "unload");
 
 /**
  * A harness over memorySaverCore. The time, the settings and the marks are data that the harness owns: s.at is the monotonic
@@ -210,10 +210,6 @@ test("undeclared protects a tab of a plugin without surface.unload", () => {
   assert.deepEqual(protectedBy(null, { tab: "u-a" }), ["undeclared"]);
 });
 
-test("background protects a tab of a plugin with a background session", () => {
-  assert.deepEqual(protectedBy(null, { tab: "g-a" }), ["background"]);
-});
-
 test("a media reply protects a tab and moves its deadline one delay later", () => {
   let asked = 0;
   assert.deepEqual(protectedBy(null, { regions: () => { asked++; return { regions: ["media"] }; } }), ["media"]);
@@ -381,13 +377,12 @@ test("core.tab.unload unloads a hidden tab that recent and the regions protect",
 
 test("core.tab.unload refuses a tab that a standing reason protects", () => {
   const h = harness();
-  h.observe(new Set(["x"]), tabs("x", "k", "u-a", "g-a"));
+  h.observe(new Set(["x"]), tabs("x", "k", "u-a"));
   h.s.kept.add("k");
   h.s.keeps.set("k", ["keep:modified"]);
   assert.throws(() => h.unload("x"), { message: "tab x is protected: shown" });
   assert.throws(() => h.unload("k"), { message: "tab k is protected: keep:modified, kept" });
   assert.throws(() => h.unload("u-a"), { message: "tab u-a is protected: undeclared" });
-  assert.throws(() => h.unload("g-a"), { message: "tab g-a is protected: background" });
   assert.throws(() => h.unload("missing"), { message: "unknown tab missing" });
   assert.deepEqual(h.commits, []);
 });
@@ -405,7 +400,7 @@ test("core.tab.unload fails with the reasons that ended the attempt", () => {
 
 test("core.tab.keep sets and clears the mark once per change", () => {
   const h = harness();
-  h.observe(new Set(["x"]), tabs("x", "a", "u-a", "g-a"));
+  h.observe(new Set(["x"]), tabs("x", "a", "u-a"));
   h.keep("a", true);
   h.keep("a", true);
   assert.deepEqual(h.reasons("a"), ["kept"]);
@@ -413,7 +408,6 @@ test("core.tab.keep sets and clears the mark once per change", () => {
   assert.equal(h.s.kept.has("a"), false);
   assert.deepEqual(h.named("workbench.tab.keep.changed"), [{ tab: "a", keep: true }, { tab: "a", keep: false }]);
   assert.throws(() => h.keep("u-a", true), { message: "tab u-a can never be unloaded: undeclared" });
-  assert.throws(() => h.keep("g-a", false), { message: "tab g-a can never be unloaded: background" });
   assert.throws(() => h.keep("missing", true), { message: "unknown tab missing" });
 });
 

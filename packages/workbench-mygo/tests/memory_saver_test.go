@@ -57,9 +57,8 @@ func newSaver() *saverHarness {
 		Enabled: func() bool { return h.enabled },
 		Delay:   func() int { return h.delay },
 		Declaration: func(surface workbench.MemorySurface) string {
-			switch surface.Plugin {
-			case "undeclared", "background":
-				return surface.Plugin
+			if surface.Plugin == "undeclared" {
+				return "undeclared"
 			}
 			return "unload"
 		},
@@ -141,8 +140,6 @@ func pluginOf(id string) string {
 	switch {
 	case strings.HasPrefix(id, "u-"):
 		return "undeclared"
-	case strings.HasPrefix(id, "g-"):
-		return "background"
 	}
 	return "fixture"
 }
@@ -240,7 +237,6 @@ func TestTheProtectionsKeepATabLoaded(t *testing.T) {
 		{"kept", "a", func(h *saverHarness) { h.kept["a"] = true }, []string{"kept"}},
 		{"off", "a", func(h *saverHarness) { h.enabled = false }, []string{"off"}},
 		{"undeclared", "u-a", nil, []string{"undeclared"}},
-		{"background", "g-a", nil, []string{"background"}},
 		{"media", "a", regions("media"), []string{"media"}},
 		{"capture and form", "a", regions("capture", "form"), []string{"capture", "form"}},
 	} {
@@ -490,12 +486,12 @@ func TestCoreTabUnloadUnloadsAHiddenTabThatRecentAndTheRegionsProtect(t *testing
 func TestCoreTabUnloadRefusesATabThatAStandingReasonProtects(t *testing.T) {
 	h := newSaver()
 	h.saver.Classify()
-	h.observe(t, []string{"x"}, "x", "k", "u-a", "g-a")
+	h.observe(t, []string{"x"}, "x", "k", "u-a")
 	h.kept["k"] = true
 	h.keeps["k"] = []string{"keep:modified"}
 	for tab, want := range map[string]string{
 		"x": "tab x is protected: shown", "k": "tab k is protected: keep:modified, kept", "u-a": "tab u-a is protected: undeclared",
-		"g-a": "tab g-a is protected: background", "missing": "unknown tab missing",
+		"missing": "unknown tab missing",
 	} {
 		equal(t, message(unload(t, h, tab)), want)
 	}
@@ -517,7 +513,7 @@ func TestCoreTabUnloadFailsWithTheReasonsThatEndedTheAttempt(t *testing.T) {
 func TestCoreTabKeepSetsAndClearsTheMarkOncePerChange(t *testing.T) {
 	h := newSaver()
 	h.saver.Classify()
-	h.observe(t, []string{"x"}, "x", "a", "u-a", "g-a")
+	h.observe(t, []string{"x"}, "x", "a", "u-a")
 	for _, on := range []bool{true, true} {
 		if err := h.saver.Keep("a", on); err != nil {
 			t.Fatal(err)
@@ -530,7 +526,6 @@ func TestCoreTabKeepSetsAndClearsTheMarkOncePerChange(t *testing.T) {
 	equal(t, h.kept["a"], false)
 	equal(t, h.named("workbench.tab.keep.changed"), []map[string]any{{"tab": "a", "keep": true}, {"tab": "a", "keep": false}})
 	equal(t, message(h.saver.Keep("u-a", true)), "tab u-a can never be unloaded: undeclared")
-	equal(t, message(h.saver.Keep("g-a", false)), "tab g-a can never be unloaded: background")
 	equal(t, message(h.saver.Keep("missing", true)), "unknown tab missing")
 }
 
@@ -627,10 +622,11 @@ func TestAFailedCommitOfTheStartIsShown(t *testing.T) {
 }
 
 func TestTheDeclarationOfASurface(t *testing.T) {
-	equal(t, workbench.UnloadDeclaration(workbench.MemorySurface{Kind: "tab", Unload: true}, true), "background")
-	equal(t, workbench.UnloadDeclaration(workbench.MemorySurface{Kind: "section", Unload: true}, true), "unload")
-	equal(t, workbench.UnloadDeclaration(workbench.MemorySurface{Kind: "tab", Unload: true}, false), "unload")
-	equal(t, workbench.UnloadDeclaration(workbench.MemorySurface{Kind: "tab"}, false), "undeclared")
+	// The declaration is the unload of the surface alone: background keeps the session of a hidden tab in its sidecar and does not
+	// protect the tab (docs/spec/plugins.md#memory-saver).
+	equal(t, workbench.UnloadDeclaration(workbench.MemorySurface{Kind: "tab", Unload: true}), "unload")
+	equal(t, workbench.UnloadDeclaration(workbench.MemorySurface{Kind: "section", Unload: true}), "unload")
+	equal(t, workbench.UnloadDeclaration(workbench.MemorySurface{Kind: "tab"}), "undeclared")
 }
 
 func TestASessionHistoryRefusedBeforeAnyCommitIsReported(t *testing.T) {

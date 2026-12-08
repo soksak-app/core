@@ -6,9 +6,9 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::shell::{Model, Project};
 
 /// model returns the model of a window that loaded keeper, whose surface declares `surface.unload`, plain, whose surface does not,
-/// and back, which declares `background`, and shows the project p: its active space s1 holds the card a with the keeper tabs k1,
-/// shown, and k2, the card b with the plain tab p1 and the card c with the back tab g1, and its space s2 the card d with the keeper
-/// tab k3. The tab state store holds the mark kept of k3.
+/// back, which declares `background`, and backkeeper, which declares `background` and `surface.unload`, and shows the project p: its
+/// active space s1 holds the card a with the keeper tabs k1, shown, and k2, the card b with the plain tab p1 and the card c with the
+/// back tab g1, shown, and the backkeeper tab g2, and its space s2 the card d with the keeper tab k3. The tab state store holds the mark kept of k3.
 fn model() -> Model {
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "keeper", "title": "Keeper"}]},
@@ -25,6 +25,8 @@ fn model() -> Model {
         json!({"id": "plain", "name": "Plain", "mark": "P", "icon": "<path d=\"M2 2h12\"/>", "surface": surface(false)}),
         json!({"id": "back", "name": "Back", "mark": "B", "icon": "<path d=\"M2 2h12\"/>", "surface": surface(false),
                "background": {"sidecar": "vt", "operation": "session.open"}}),
+        json!({"id": "backkeeper", "name": "Backkeeper", "mark": "B", "icon": "<path d=\"M2 2h12\"/>", "surface": surface(true),
+               "background": {"sidecar": "vt", "operation": "session.open"}}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     let tab = |id: &str, plugin: &str| json!({"id": id, "plugin": plugin, "title": id, "origin": {"directory": null}});
@@ -32,7 +34,7 @@ fn model() -> Model {
     let s1 = json!({"root": {"cut": "x", "kids": [
         {"share": 0.4, "node": card("a", json!([tab("k1", "keeper"), tab("k2", "keeper")]))},
         {"share": 0.3, "node": card("b", json!([tab("p1", "plain")]))},
-        {"share": 0.3, "node": card("c", json!([tab("g1", "back")]))},
+        {"share": 0.3, "node": card("c", json!([tab("g1", "back"), tab("g2", "backkeeper")]))},
     ]}});
     let s2 = json!({"root": card("d", json!([tab("k3", "keeper")]))});
     model.projects = vec![Project {
@@ -64,15 +66,17 @@ fn reasons(model: &Model, tab: &str) -> Vec<&'static str> {
     model.memory_reasons(tab).expect("the reasons of the tab")
 }
 
-/// The shown tab of each card of the shown space is shown, a tab of a plugin without `surface.unload` is undeclared, a tab of a
-/// plugin with `background` is background, and a tab marked kept is kept; a hidden tab without a source of a reason has none.
+/// The shown tab of each card of the shown space is shown, a tab of a plugin without `surface.unload` is undeclared, also beside
+/// `background`, which keeps the session of a hidden tab in its sidecar and protects no tab, and a tab marked kept is kept; a hidden
+/// tab without a source of a reason has none.
 #[test]
 fn each_tab_has_the_reasons_of_its_place_its_plugin_and_its_mark() {
     let model = model();
     assert_eq!(reasons(&model, "k1"), ["shown"]);
     assert_eq!(reasons(&model, "k2"), Vec::<&str>::new());
     assert_eq!(reasons(&model, "p1"), ["shown", "undeclared"]);
-    assert_eq!(reasons(&model, "g1"), ["shown", "background"]);
+    assert_eq!(reasons(&model, "g1"), ["shown", "undeclared"]);
+    assert_eq!(reasons(&model, "g2"), Vec::<&str>::new());
     assert_eq!(reasons(&model, "k3"), ["kept"]);
 }
 
