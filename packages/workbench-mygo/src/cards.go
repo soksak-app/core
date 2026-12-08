@@ -428,6 +428,8 @@ func (s *Shell) drawKeptTools(c *ui.Context, id string, kept []headTool) {
 // drawAbsentTabs draws the elements of tabs that the head does not show.
 func (s *Shell) drawAbsentTabs(c *ui.Context, tabs []layout.Tab) {
 	for _, tab := range tabs {
+		// A tab that the head does not show has no box, so the strip index does not read the box of an earlier drawing as drawn.
+		delete(s.tabBoxes, tab.ID)
 		s.binder.Absent(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
 		s.binder.Absent(c, "core.card.tab-close", "core.tab.close", tab.ID, tabParam{tab.ID})
 	}
