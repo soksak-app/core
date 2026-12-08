@@ -48,9 +48,6 @@ func (implementation) WindowRefreshRate(platform.Window) (*int, error) {
 func (implementation) WindowColorSpace(platform.Window) (string, error) {
 	return "", unsupported("window color space")
 }
-func (implementation) BundleOriginalPath(string) (string, error) {
-	return "", unsupported("bundle original path")
-}
 func (implementation) ProcessorTime() (time.Duration, error) {
 	return 0, unsupported("processor time")
 }

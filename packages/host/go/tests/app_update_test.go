@@ -24,7 +24,7 @@ func updateRegistry(t *testing.T, key string) string {
 	// The executable of the application is the sidecar fixture program, read through a link to it.
 	fixture := t.TempDir()
 	support.Fixture(t, fixture, "soksak", "exit 0\n")
-	program, err := os.ReadFile(filepath.Join(fixture, "soksak"))
+	program, err := os.ReadFile(sokSystem(t).ProgramFile(filepath.Join(fixture, "soksak")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,12 +143,16 @@ func TestTheUpdateStartsSokFromACopyBesideTheUpdatesAndChecksTheStagedBundle(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	copied := filepath.Join(config, "updates", "sok")
+	copied := filepath.Join(config, "updates", sokSystem(t).ProgramFile("sok"))
 	want := []string{copied, "app", "update", "--wait", "4321", "--bundle", staged, "--target", running, "--", "--config-dir", config}
 	if command.Path != copied || !slices.Equal(command.Args[1:], want[1:]) {
 		t.Fatalf("the command is %v, want %v", command.Args, want)
 	}
-	if info, err := os.Stat(copied); err != nil || info.Mode().Perm()&0o111 == 0 {
+	info, err := os.Stat(copied)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if executable, err := sokSystem(t).ExecutableFile(copied, info); err != nil || !executable {
 		t.Fatalf("the copy of sok is not executable: %v %v", info, err)
 	}
 	// An application outside the updates folder, a staged folder that is no application and an executable outside an application
@@ -224,7 +228,7 @@ func TestTheUpdateFailsWithoutTheOriginalBundleBeforeItCopiesSok(t *testing.T) {
 	if command != nil || err == nil || !strings.HasPrefix(err.Error(), want) {
 		t.Fatalf("apply = %v, %v, want an error that begins with %q", command, err, want)
 	}
-	if _, err := os.Stat(filepath.Join(config, "updates", "sok")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(config, "updates", sokSystem(t).ProgramFile("sok"))); !os.IsNotExist(err) {
 		t.Fatalf("the failed apply copied sok: %v", err)
 	}
 }
