@@ -75,8 +75,8 @@ const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/session-
 test("session.program applies the shared cases: it refuses an invalid state, an unknown session and another owner's session, and publishes each accepted change", async () => {
   await startOwnedSessions();
   assert.deepEqual(ownedSessionsState(), [
-    { session: "ses-keep", plugin: SESSION, owner: OWNER, shownBy: null, program: null, params: { program: "claude", role: "manager-lead" } },
-    { session: "ses-other", plugin: SESSION, owner: OTHER, shownBy: null, program: null, params: null },
+    { session: "ses-keep", plugin: SESSION, owner: OWNER, shownBy: null, program: null, params: { program: "claude", role: "manager-lead" }, input: { steer: "\r" } },
+    { session: "ses-other", plugin: SESSION, owner: OTHER, shownBy: null, program: null, params: null, input: { steer: "\r" } },
   ]);
   // Each refused report is reported and changes no state; the page-wire case holds the recorded failures and the published events.
   for (const { name, surface, body, program } of cases) {

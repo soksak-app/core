@@ -54,7 +54,7 @@ func TestALayoutApplyTabThatNamesASessionShowsIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	shown := *applied.Cards[1].Tabs[0].Tab
-	equal(t, f.status("core.sessions"), `[{"owner":"tab-owner","params":{},"plugin":"term","program":null,"session":"s-1","shownBy":"`+shown+`"}]`)
+	equal(t, f.status("core.sessions"), `[{"input":{"steer":"\r"},"owner":"tab-owner","params":{},"plugin":"term","program":null,"session":"s-1","shownBy":"`+shown+`"}]`)
 	// The showing tab gives the session the size of its card at once.
 	sent := owned.sent()[before:]
 	if len(sent) != 1 || sent[0].body["operation"] != "resize" || sent[0].body["session"] != "s-1" {
@@ -68,7 +68,7 @@ func TestALayoutApplyRefusesATabThatNamesASessionThatIsNotOpen(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "session s-9 is not open") {
 		t.Fatalf("the apply answered %v, want the refusal of s-9", err)
 	}
-	equal(t, f.status("core.sessions"), `[{"owner":"tab-owner","params":{},"plugin":"term","program":null,"session":"s-1","shownBy":null}]`)
+	equal(t, f.status("core.sessions"), `[{"input":{"steer":"\r"},"owner":"tab-owner","params":{},"plugin":"term","program":null,"session":"s-1","shownBy":null}]`)
 }
 
 // A card that has no measured frame, such as a card that a fullscreen card hides, gives the session that its tab shows no size and
@@ -274,7 +274,7 @@ func TestTheStartAdoptsTheSessionsOfTheServiceOfTheWindow(t *testing.T) {
 		projects: []map[string]any{gridProject(oneCard(tab("tab-owner", "term")))}})
 	f.open(t)
 	f.settle()
-	equal(t, f.status("core.sessions"), `[{"owner":"service/`+windowName+`/term","params":null,"plugin":"term","program":null,"session":"s-service","shownBy":null}]`)
+	equal(t, f.status("core.sessions"), `[{"input":{"steer":"\r"},"owner":"service/`+windowName+`/term","params":null,"plugin":"term","program":null,"session":"s-service","shownBy":null}]`)
 	sent := owned.sent()
 	if len(sent) != 1 || sent[0].surface != "tab-gone" || sent[0].body["session"] != "s-gone" {
 		t.Fatalf("the start sent %+v, want the end of s-gone alone", sent)

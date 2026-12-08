@@ -21,10 +21,11 @@ const ROOM_PLUGIN = "fixture-room";
 const wire = selectPageWire("owned-sessions-restart");
 // The sessions that the sidecar keeps after the restart: the owner of ses-gone is absent, ses-orphan belongs to a removed plugin, the
 // service of the plugin in this window owns ses-service and the service of another window owns ses-elsewhere.
-const session = (name, surface, creation, plugin, params = null, program = null) => ({ session: name, surface, root: "/work/project", creation,
-  size: { width: 640, height: 384, scale: 2 }, plugin, program, params });
+// The service lists the input of a session whose open declared it, as it lists its params; ses-room lists none and keeps the default input.
+const session = (name, surface, creation, plugin, params = null, program = null, input = undefined) => ({ session: name, surface, root: "/work/project", creation,
+  size: { width: 640, height: 384, scale: 2 }, plugin, program, params, ...(input === undefined ? {} : { input }) });
 wire.declareReply("sidecarSessions", { result: { sessions: [
-  session("ses-keep", "tab-aaaaa1", "c-keep", "fixture-session", { program: "claude", role: "manager-lead" }, "idle"),
+  session("ses-keep", "tab-aaaaa1", "c-keep", "fixture-session", { program: "claude", role: "manager-lead" }, "idle", { steer: "\r", sendNow: "\x18\x13" }),
   session("ses-room", "tab-aaaaa3", "c-room", "fixture-session"),
   session("ses-gone", "tab-zzzzzz", "c-gone", "fixture-session"),
   session("ses-orphan", "tab-aaaaa1", "c-orphan", "fixture-removed"),
@@ -76,7 +77,7 @@ begin({ common: { "diagnostics.log": { lifecycle: "info" } }, open: [], projects
     ], activeId: OWNER } } } } },
 ], activeSpaceId: "spc-aaaaaa", named: 2 }] });
 const { installCoreExposure } = await import("../core-exposure.js");
-const { ownedSessionsState, startOwnedSessions } = await import("../owned-sessions.js");
+const { ownedSessionsState, sendNowOwnedSession, startOwnedSessions } = await import("../owned-sessions.js");
 const { flushEvents } = await import("../page-log.js");
 // The stored policy of the settings, which the page applies at its start, stores the lifecycle events at info (the case records them).
 const { logGate, logPolicyOf } = await import("../log-gate.js");
@@ -93,9 +94,13 @@ test("the restart adopts the session whose owner is in the restored layout or is
   // restored tab <tab>: the session <id> of tab "<title>" ended before the restart (docs/spec/plugins.md#owned-sessions).
   // The session that the room owns belongs to the plugin that opened it, which its entry names (docs/spec/persistent-services.md#owned-sessions).
   // The adopted session keeps the program state that its entry lists, because a program reports its state only when it changes.
-  assert.deepEqual(ownedSessionsState(), [{ session: "ses-keep", plugin: SESSION, owner: OWNER, shownBy: OWNER, program: { state: "idle" }, params: { program: "claude", role: "manager-lead" } },
-    { session: "ses-room", plugin: SESSION, owner: ROOM, shownBy: null, program: null, params: null },
-    { session: "ses-service", plugin: SESSION, owner: "service/main/fixture-session", shownBy: null, program: null, params: null }]);
+  // The adopted session keeps the input that its entry lists, and an entry without input has the default input {steer: "\r"}.
+  assert.deepEqual(ownedSessionsState(), [{ session: "ses-keep", plugin: SESSION, owner: OWNER, shownBy: OWNER, program: { state: "idle" }, params: { program: "claude", role: "manager-lead" },
+    input: { steer: "\r", sendNow: "\x18\x13" } },
+    { session: "ses-room", plugin: SESSION, owner: ROOM, shownBy: null, program: null, params: null, input: { steer: "\r" } },
+    { session: "ses-service", plugin: SESSION, owner: "service/main/fixture-session", shownBy: null, program: null, params: null, input: { steer: "\r" } }]);
+  // A session without sendNow is refused before any sidecar request.
+  await assert.rejects(sendNowOwnedSession({ session: "ses-room", text: "stop" }, ROOM), { message: "session ses-room declares no sendNow input" });
   // The error of the restored tab shows as a toast of the error display, and the close of that tab withdraws it, because the state
   // that it describes ended with the tab (docs/spec/exposure.md#error-presentation).
   const { errorToasts } = await import("../shown-errors.js");

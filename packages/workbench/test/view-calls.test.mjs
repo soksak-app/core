@@ -68,7 +68,7 @@ const CASE_REPLIES = {
 // The plane tells the card and the target of each tab; the tabs of this file are held by the card card-test.
 const { setTargetOfTab } = await import("../tab-reports.js");
 setTargetOfTab((id) => ({ card: "card-test", tab: id, plugin: "probe", label: `label ${id}` }));
-const { registerPlugin } = await import("../registry.js");
+const { registerDependencies, registerPlugin } = await import("../registry.js");
 const { seedSourceOrigins } = await import("../source-origins.js");
 const { notifyTextSize, setSurfaceTextSize } = await import("../text-size.js");
 const { contributionsOf, contributionsState, installContributions } = await import("../contributions.js");
@@ -82,11 +82,13 @@ const { endNoticesWriter } = await import("../notices-file.js");
 
 setSurfaceTextSize(() => 1);
 // The plugin probe declares surface.menu, and the plugin probe-bare declares none (null, as the declaration of a plugin without it).
-registerPlugin({ id: "probe", surface: () => null, menu: [{ label: "Run", command: "probe.run" }], plugins: [] });
-registerPlugin({ id: "probe-bare", surface: () => null, menu: null, plugins: [] });
-// The plugin probe-reader lists the package of the plugin other in its dependencies, so its views read and follow the project data of other.
-registerPlugin({ id: "probe-reader", surface: () => null, menu: null, plugins: ["other"] });
-registerPlugin({ id: "fixture-unload", surface: () => null, plugins: [] });
+registerPlugin({ id: "probe", surface: () => null, menu: [{ label: "Run", command: "probe.run" }] });
+registerPlugin({ id: "probe-bare", surface: () => null, menu: null });
+registerPlugin({ id: "probe-reader", surface: () => null, menu: null });
+registerPlugin({ id: "fixture-unload", surface: () => null });
+// Every loaded plugin registers its dependencies (F1969). The plugin probe-reader lists the package of the plugin other in its
+// dependencies, so its views read and follow the project data of other.
+for (const [id, ids] of [["probe", []], ["probe-bare", []], ["probe-reader", ["other"]], ["fixture-unload", []], ["other", []]]) registerDependencies(id, ids);
 setPluginSettings([{ id: "probe", settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [{ component: "Text", label: "홈 주소", key: "home", kind: "address", default: "https://example.test" }] }] }] }, { id: "other", settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [{ component: "Text", label: "X", key: "x", kind: "text", maxLength: 40, default: "a" }] }] }] }]);
 globalThis.location = new URL("http://soksak.test/index.html");
 // The first flush of the events of the page reads the clock of the host, which belongs to the start of the page and not to a test.

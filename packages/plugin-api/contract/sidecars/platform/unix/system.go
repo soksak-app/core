@@ -1,6 +1,6 @@
-//go:build !windows
+//go:build unix
 
-package main
+package unix
 
 import (
 	"fmt"
@@ -9,10 +9,16 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"soksak.local/sidecar-fixture/platform"
 )
 
-// maxExitCode is the largest exit code: the system keeps the low 8 bits of a code.
-const maxExitCode = 255
+type system struct{}
+
+func init() { platform.Register(system{}) }
+
+// MaxExitCode is the largest exit code: the system keeps the low 8 bits of a code.
+func (system) MaxExitCode() int { return 255 }
 
 // signals are the signals that "signal NAME" sends, by name without the SIG prefix.
 var signals = map[string]syscall.Signal{
@@ -29,14 +35,14 @@ var continuing = map[syscall.Signal]bool{
 	syscall.SIGTSTP: true, syscall.SIGTTIN: true, syscall.SIGTTOU: true,
 }
 
-// ignoreTerm ignores the terminate signal.
-func ignoreTerm() {
+// IgnoreTerm ignores the terminate signal.
+func (system) IgnoreTerm() {
 	signal.Ignore(syscall.SIGTERM)
 }
 
-// signalSelf sends the signal name to the program. A signal that ends the program ends it before the next operation, as the
+// SignalSelf sends the signal name to the program. A signal that ends the program ends it before the next operation, as the
 // signal that a shell sends itself does.
-func signalSelf(name string) error {
+func (system) SignalSelf(name string, ignoringTerm bool) error {
 	number, known := signals[strings.TrimPrefix(name, "SIG")]
 	if !known {
 		return fmt.Errorf("unknown signal %s", name)
@@ -53,12 +59,12 @@ func signalSelf(name string) error {
 	}
 }
 
-// detachedAttributes start a process in a session of its own, outside the process group of the program.
-func detachedAttributes() *syscall.SysProcAttr {
+// DetachedAttributes start a process in a session of its own, outside the process group of the program.
+func (system) DetachedAttributes() *syscall.SysProcAttr {
 	return &syscall.SysProcAttr{Setsid: true}
 }
 
-// openPath opens the file path with flag; a FIFO opens as the system opens it, waiting for its other end.
-func openPath(path string, flag int) (*os.File, error) {
+// OpenPath opens the file path with flag; a FIFO opens as the system opens it, waiting for its other end.
+func (system) OpenPath(path string, flag int) (*os.File, error) {
 	return os.OpenFile(path, flag, 0o644)
 }

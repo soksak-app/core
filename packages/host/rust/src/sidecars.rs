@@ -2049,6 +2049,10 @@ pub struct OwnedSession {
     pub program: Option<String>,
     /// The parameters of the open request that the service stores with the session: an object, or null.
     pub params: Value,
+    /// The input `{steer, sendNow?}` that the open request declared, which the service lists with the session; None for an entry
+    /// without it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<Value>,
     /// Whether the open request deferred the session, so that it stays held until its start.
     pub deferred: bool,
     /// Whether the process of the session has started.
@@ -2065,8 +2069,8 @@ pub struct OwnedSize {
 
 impl OwnedSession {
     /// Reads one entry of a `sessions` answer, and names the first member that is not a non-empty string, an object of
-    /// positive numbers as `size`, a program state or null as `program`, an object or null as `params`, or a boolean as
-    /// `deferred` and `started`.
+    /// positive numbers as `size`, a program state or null as `program`, an object or null as `params`, an input
+    /// `{steer, sendNow?}` of non-empty texts as `input` when the entry has one, or a boolean as `deferred` and `started`.
     fn from_value(value: &Value) -> Result<OwnedSession, String> {
         let text = |name: &str| {
             value
@@ -2122,10 +2126,31 @@ impl OwnedSession {
                     return Err("sessions params is not an object or null".to_string());
                 }
             },
+            input: match value.get("input") {
+                None => None,
+                Some(input) if session_input(input) => Some(input.clone()),
+                Some(_) => {
+                    return Err(
+                        "sessions input is not {steer, sendNow?} with non-empty texts".to_string(),
+                    );
+                }
+            },
             deferred: flag("deferred")?,
             started: flag("started")?,
         })
     }
+}
+
+/// session_input tells whether value is the input of an owned session: an object of `steer` and an optional `sendNow`, each a
+/// non-empty string, and no other member (docs/spec/persistent-services.md#owned-sessions).
+fn session_input(value: &Value) -> bool {
+    value.as_object().is_some_and(|members| {
+        members.contains_key("steer")
+            && members.iter().all(|(name, text)| {
+                (name == "steer" || name == "sendNow")
+                    && text.as_str().is_some_and(|text| !text.is_empty())
+            })
+    })
 }
 
 /// The call sidecarSessions {sidecar} of the main page; the argument decoder checks its form.
