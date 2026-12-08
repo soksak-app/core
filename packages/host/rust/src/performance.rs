@@ -345,11 +345,15 @@ pub fn process_remove(pid: u32) {
         .remove(&pid);
 }
 
-/// The processes of one window that the sampler reads: the WebContent process of its page, and the WebContent process of each
-/// document web view with the surface and the document of that web view. A process is 0 before it starts.
+/// The processes of one window that the sampler reads: the WebContent process of its page, the GPU process that draws its web
+/// views, and the WebContent process of each document web view with the surface and the document of that web view. A process is
+/// 0 before it starts.
 pub struct WindowProcesses {
     /// The WebContent process of the main page, None for a window without a main page.
     pub page: Option<u32>,
+    /// The GPU process of WebKit, which every window of the application names alike; None while it does not exist or when the
+    /// platform does not report it.
+    pub graphics: Option<u32>,
     pub documents: Vec<DocumentProcess>,
 }
 
@@ -458,9 +462,12 @@ pub fn sample() {
         .iter()
         .map(|(window, read)| (window.clone(), read.clone()))
         .collect();
+    // Every window names the one GPU process of the application, so each distinct process is read once after the windows.
+    let mut graphics = std::collections::BTreeSet::new();
     for (window, read) in windows {
         match read() {
             Ok(processes) => {
+                graphics.extend(processes.graphics);
                 // A window without a main page has no page process to read.
                 if let Some(page) = processes.page {
                     observe("sampler", || {
@@ -481,6 +488,11 @@ pub fn sample() {
                 || json!({"event":"memory", "role":"page", "window":window, "error":error}),
             ),
         }
+    }
+    for pid in graphics {
+        observe("sampler", || {
+            process_memory(json!({"role": "graphics"}), pid)
+        });
     }
 }
 

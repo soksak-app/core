@@ -770,11 +770,13 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 		"sheet":                 nil,
 		"pageProcess":           pageProcess,
 		"pagelessProcesses":     nil,
-		"controls":              controls,
-		"webviews":              webviews,
-		"nativeSurfaces":        []any{},
-		"appDomWebviews":        len(webviews),
-		"documentWebviews":      0,
+		// WebView2 names no GPU process to the host, so the sampler reads none on Windows (docs/spec/exposure.md).
+		"graphicsProcess":  nil,
+		"controls":         controls,
+		"webviews":         webviews,
+		"nativeSurfaces":   []any{},
+		"appDomWebviews":   len(webviews),
+		"documentWebviews": 0,
 	}, nil
 }
 

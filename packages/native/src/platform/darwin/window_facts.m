@@ -350,6 +350,13 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     }
     NSMutableArray<WKWebView *> *views = [NSMutableArray array];
     collectWebViews(content, views);
+    // The GPU process of WebKit draws the layers of the web views, so the sampler reads its memory through this fact
+    // (docs/spec/performance-trace.md). _gpuProcessIdentifier is private (docs/operations/private-native-apis.md) and is 0 while the
+    // view has no GPU process; every view of the application names the one GPU process, so the first that names one gives it.
+    pid_t graphics = 0;
+    for (WKWebView *view in views) {
+        if (graphics == 0 && [view respondsToSelector:@selector(_gpuProcessIdentifier)]) graphics = view._gpuProcessIdentifier;
+    }
     NSMutableArray *surfaces = [NSMutableArray array];
     collectSurfaces(window, content, surfaces);
     NSMutableArray *webviews = [NSMutableArray array];
@@ -430,6 +437,7 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
         @"webviews": webviews,
         @"nativeSurfaces": surfaces,
         @"pagelessProcesses": pagelessProcesses(),
+        @"graphicsProcess": graphics > 0 ? @(graphics) : (id)NSNull.null,
         @"appDomWebviews": @(views.count - documents),
         @"documentWebviews": @(documents),
     }];

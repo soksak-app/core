@@ -45,7 +45,7 @@ var presentedSchema = map[string]any{"type": "object", "properties": map[string]
 
 var hostStatus = map[string]hostEntry{
 	"host.window": {
-		Description: "Window frame and system pointer location in screen coordinates, or why the system gives none, content size, backing scale, the maximum refresh rate of its screen (null when the window is on no screen), maximized, key and application active state, whether other windows cover the whole window, child window count, the sheet attached to the window with its kind and frame (null without one), the WebContent process of the app page (0 before it starts), the WebContent processes that held a page of the application and hold none while they live, with whether WebKit ends each (null on a platform that does not report them), whether the application is quitting, window buttons, webview frames, native surfaces, document regions, image regions with the number of frames that the host marked presented for each, the open native modal, and the frames and command buffers of the workbench and whether it settled after its last frame, null on a host whose workbench WebKit draws.",
+		Description: "Window frame and system pointer location in screen coordinates, or why the system gives none, content size, backing scale, the maximum refresh rate of its screen (null when the window is on no screen), maximized, key and application active state, whether other windows cover the whole window, child window count, the sheet attached to the window with its kind and frame (null without one), the WebContent process of the app page (0 before it starts), the WebContent processes that held a page of the application and hold none while they live, with whether WebKit ends each (null on a platform that does not report them), the GPU process of WebKit that draws the web views (null while it does not exist or on a platform that does not report it), whether the application is quitting, window buttons, webview frames, native surfaces, document regions, image regions with the number of frames that the host marked presented for each, the open native modal, and the frames and command buffers of the workbench and whether it settled after its last frame, null on a host whose workbench WebKit draws.",
 		Schema: map[string]any{"type": "object", "properties": map[string]any{
 			"frame":       rectSchema,
 			"pointer":     map[string]any{"type": "object", "properties": map[string]any{"x": map[string]any{"type": "number"}, "y": map[string]any{"type": "number"}, "unknown": map[string]any{"type": "string"}}},
@@ -78,7 +78,8 @@ var hostStatus = map[string]hostEntry{
 				"required": []string{"pid", "ending"}, "properties": map[string]any{
 					"pid": map[string]any{"type": "integer"}, "ending": map[string]any{"type": "boolean"},
 				}}},
-			"controls": map[string]any{"type": "array", "items": rectSchema},
+			"graphicsProcess": map[string]any{"type": []string{"integer", "null"}},
+			"controls":        map[string]any{"type": "array", "items": rectSchema},
 			"webviews": map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{
 				"frame": rectSchema, "main": map[string]any{"type": "boolean"}, "document": map[string]any{"type": "boolean"},
 				"visible": map[string]any{"type": "boolean"}, "focused": map[string]any{"type": "boolean"}, "order": map[string]any{"type": "integer"},
@@ -1776,10 +1777,13 @@ type windowFacts struct {
 	// PageProcess is the WebContent process of the main web view, 0 before it has one; facts without it are refused.
 	PageProcess *int `json:"pageProcess"`
 	// PagelessProcesses is null on a platform whose facts do not report the WebContent processes without a page.
-	PagelessProcesses []PagelessProcess    `json:"pagelessProcesses"`
-	Controls          []WindowControl      `json:"controls"`
-	Webviews          []windowWebviewFacts `json:"webviews"`
-	NativeSurfaces    []struct {
+	PagelessProcesses []PagelessProcess `json:"pagelessProcesses"`
+	// GraphicsProcess is the GPU process of WebKit that draws the web views, null while it does not exist or when the facts of the
+	// platform do not report it.
+	GraphicsProcess *int                 `json:"graphicsProcess"`
+	Controls        []WindowControl      `json:"controls"`
+	Webviews        []windowWebviewFacts `json:"webviews"`
+	NativeSurfaces  []struct {
 		frame
 		View   uint64 `json:"view"`
 		Hidden bool   `json:"hidden"`
@@ -2044,6 +2048,7 @@ type WindowStatus struct {
 	Sheet             *WindowSheet      `json:"sheet"`
 	PageProcess       *int              `json:"pageProcess"`
 	PagelessProcesses []PagelessProcess `json:"pagelessProcesses"`
+	GraphicsProcess   *int              `json:"graphicsProcess"`
 	Quitting          bool              `json:"quitting"`
 	AppDomWebviews    int               `json:"appDomWebviews"`
 	DocumentWebviews  int               `json:"documentWebviews"`
@@ -2077,7 +2082,7 @@ func (s *Surfaces) performanceProcesses() (PerformanceWindowProcesses, error) {
 // performanceProcessesOf is the processes of the window that its host.window value names.
 func performanceProcessesOf(state WindowStatus) PerformanceWindowProcesses {
 	processes := PerformanceWindowProcesses{
-		Page: state.PageProcess, Documents: make([]PerformanceDocumentProcess, 0, len(state.Documents)),
+		Page: state.PageProcess, Graphics: state.GraphicsProcess, Documents: make([]PerformanceDocumentProcess, 0, len(state.Documents)),
 	}
 	for _, document := range state.Documents {
 		processes.Documents = append(processes.Documents, PerformanceDocumentProcess{Surface: document.Surface, Document: document.Document, Process: document.Process})
@@ -2179,6 +2184,10 @@ func (s *Surfaces) windowStatusFromFacts(text string, mainPage bool, named map[u
 	if facts.PageProcess == nil {
 		return WindowStatus{}, fmt.Errorf("window facts missing pageProcess")
 	}
+	if facts.GraphicsProcess != nil && *facts.GraphicsProcess <= 0 {
+		return WindowStatus{}, fmt.Errorf("window facts have the graphics process %d, which is no process id", *facts.GraphicsProcess)
+	}
+	out.GraphicsProcess = facts.GraphicsProcess
 	if mainPage {
 		out.PageProcess = facts.PageProcess
 	}

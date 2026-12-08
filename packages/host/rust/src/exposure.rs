@@ -99,7 +99,7 @@ fn host_declarations() -> Value {
                     "installed": {"type": ["string", "null"]}, "sessions": {"type": "integer"}}}}}},
         }, {
             "name": "host.window",
-            "description": "Window frame and system pointer location in screen coordinates, or why the system gives none, content size, backing scale, the maximum refresh rate of its screen (null when the window is on no screen), maximized, key and application active state, whether other windows cover the whole window, child window count, the sheet attached to the window with its kind and frame (null without one), the WebContent process of the app page (0 before it starts), the WebContent processes that held a page of the application and hold none while they live, with whether WebKit ends each (null on a platform that does not report them), whether the application is quitting, window buttons, webview frames, native surfaces, document regions, image regions with the number of frames that the host marked presented for each, the open native modal, and the frames and command buffers of the workbench and whether it settled after its last frame, null on a host whose workbench WebKit draws.",
+            "description": "Window frame and system pointer location in screen coordinates, or why the system gives none, content size, backing scale, the maximum refresh rate of its screen (null when the window is on no screen), maximized, key and application active state, whether other windows cover the whole window, child window count, the sheet attached to the window with its kind and frame (null without one), the WebContent process of the app page (0 before it starts), the WebContent processes that held a page of the application and hold none while they live, with whether WebKit ends each (null on a platform that does not report them), the GPU process of WebKit that draws the web views (null while it does not exist or on a platform that does not report it), whether the application is quitting, window buttons, webview frames, native surfaces, document regions, image regions with the number of frames that the host marked presented for each, the open native modal, and the frames and command buffers of the workbench and whether it settled after its last frame, null on a host whose workbench WebKit draws.",
             "schema": {"type": "object", "properties": {
                 "frame": rect,
                 "pointer": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "unknown": {"type": "string"}}},
@@ -126,6 +126,7 @@ fn host_declarations() -> Value {
                 "pagelessProcesses": {"type": ["array", "null"], "items": {"type": "object",
                     "required": ["pid", "ending"],
                     "properties": {"pid": {"type": "integer"}, "ending": {"type": "boolean"}}}},
+                "graphicsProcess": {"type": ["integer", "null"]},
                 "controls": {"type": "array", "items": rect},
                 "webviews": {"type": "array", "items": {"type": "object", "properties": {
                     "frame": rect, "main": {"type": "boolean"}, "document": {"type": "boolean"},
@@ -2325,6 +2326,7 @@ pub(crate) fn window_processes(
         NativeFailure::Failed(error) => error,
     })?;
     let page = window_page_process(&facts, window.app_handle().framework().main_page())?;
+    let graphics = window_graphics_process(&facts)?;
     let webviews = facts["webviews"]
         .as_array()
         .ok_or("window facts have no webviews")?;
@@ -2344,6 +2346,7 @@ pub(crate) fn window_processes(
     }
     Ok(crate::performance::WindowProcesses {
         page,
+        graphics,
         documents: document_processes,
     })
 }
@@ -2571,6 +2574,23 @@ fn window_pageless_processes(facts: &Value) -> Result<Value, String> {
         }
     }
     Ok(rows.clone())
+}
+
+/// The GPU process of WebKit of the window facts, which draws the web views of the application, or None while it does not exist
+/// or when the facts of the platform do not report it; a value that is not a positive process id is refused.
+fn window_graphics_process(facts: &Value) -> Result<Option<u32>, String> {
+    let value = match facts.get("graphicsProcess") {
+        None | Some(Value::Null) => return Ok(None),
+        Some(value) => value,
+    };
+    value
+        .as_u64()
+        .filter(|pid| *pid > 0)
+        .and_then(|pid| u32::try_from(pid).ok())
+        .map(Some)
+        .ok_or_else(|| {
+            format!("window facts have the graphics process {value}, which is no process id")
+        })
 }
 
 /// The cursor that the application set for the virtual key window: its name, or null when the window is not the virtual key
@@ -3076,6 +3096,7 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
     );
     let activation_observation = window_activation_observation(&facts).map_err(internal)?;
     let pageless_processes = window_pageless_processes(&facts).map_err(internal)?;
+    let graphics_process = window_graphics_process(&facts).map_err(internal)?;
     let page_process = window_page_process(&facts, window.app_handle().framework().main_page())
         .map_err(internal)?;
     let cursor = window_cursor(&facts).map_err(internal)?;
@@ -3101,6 +3122,7 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
         "sheet": sheet,
         "pageProcess": page_process,
         "pagelessProcesses": pageless_processes,
+        "graphicsProcess": graphics_process,
         "quitting": window.state::<crate::windows::Windows>().quit.active(),
         "appDomWebviews": app_dom_webviews,
         "documentWebviews": document_webviews,

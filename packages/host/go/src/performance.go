@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -294,6 +295,8 @@ func PerformanceSample() {
 		windows[window] = read
 	}
 	performanceWindowsMu.Unlock()
+	// Every window names the one GPU process of the application, so each distinct process is read once after the windows.
+	graphics := map[int]bool{}
 	for window, read := range windows {
 		processes, err := read()
 		if err != nil {
@@ -307,11 +310,24 @@ func PerformanceSample() {
 				return processMemory(map[string]any{"role": "page", "window": window}, *processes.Page)
 			})
 		}
+		if processes.Graphics != nil {
+			graphics[*processes.Graphics] = true
+		}
 		for _, document := range processes.Documents {
 			PerformanceObserve("sampler", func() map[string]any {
 				return processMemory(map[string]any{"role": "document", "window": window, "surface": document.Surface, "document": document.Document}, document.Process)
 			})
 		}
+	}
+	pids := make([]int, 0, len(graphics))
+	for pid := range graphics {
+		pids = append(pids, pid)
+	}
+	sort.Ints(pids)
+	for _, pid := range pids {
+		PerformanceObserve("sampler", func() map[string]any {
+			return processMemory(map[string]any{"role": "graphics"}, pid)
+		})
 	}
 }
 
@@ -359,7 +375,10 @@ func addFootprint(record map[string]any, footprint platform.ProcessFootprint) {
 // PerformanceWindowProcesses are the processes of one window that the sampler reads: the WebContent process of its page,
 // each document web view with its surface. A process is 0 before it starts, and Page is nil for a window without a main page.
 type PerformanceWindowProcesses struct {
-	Page      *int
+	Page *int
+	// Graphics is the GPU process of WebKit, which every window of the application names alike; nil while it does not exist or
+	// when the platform does not report it.
+	Graphics  *int
 	Documents []PerformanceDocumentProcess
 }
 

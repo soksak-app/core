@@ -697,6 +697,8 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
         "sheet": null,
         "pageProcess": super::webview::page_process(window.0 as Handle),
         "pagelessProcesses": null,
+        // WebView2 names no GPU process to the host, so the sampler reads none on Windows (docs/spec/exposure.md).
+        "graphicsProcess": null,
         "controls": controls,
         "appDomWebviews": webviews.len(),
         "webviews": webviews,

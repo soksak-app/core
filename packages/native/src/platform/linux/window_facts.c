@@ -775,6 +775,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     json_builder_add_int_value(builder, sp_webview_web_process(sp_window_main_webview(window)));
     addMember(builder, "pagelessProcesses");
     json_builder_add_null_value(builder);
+    // WebKitGTK names no GPU process to the library, so the sampler reads none on Linux (docs/spec/exposure.md).
+    addMember(builder, "graphicsProcess");
+    json_builder_add_null_value(builder);
     // A GtkWindow on X11 has no window buttons of its own: the window manager draws them in its frame.
     addMember(builder, "controls");
     json_builder_begin_array(builder);
