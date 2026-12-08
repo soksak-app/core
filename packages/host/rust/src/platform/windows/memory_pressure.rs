@@ -162,7 +162,7 @@ impl Source {
     /// Keeps report for the source. A second source is refused.
     pub(super) fn start(&mut self, report: crate::memory_pressure::Report) -> Result<(), String> {
         if self.report.is_some() {
-            return Err("the memory pressure source is already started".into());
+            return Err("failed to start the memory pressure source".into());
         }
         self.report = Some(report);
         Ok(())
