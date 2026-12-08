@@ -55,6 +55,29 @@ fn run_send(
     )
 }
 
+/// Runs `sok message send` in this process with the configuration directory `config`, which is also `SOKSAK_CONFIG_DIR`, and returns
+/// the status and both outputs. The tests of the text limit run the command here: the command line of a Windows process holds at
+/// most 32,767 characters, so a text of 64 KiB reaches the command there only as an argument of a call (docs/spec/cli.md#commands).
+fn run_send_here(config: &str, args: &[&str]) -> (i32, String, String) {
+    let args: Vec<String> = ["message", "send", "--config-dir", config]
+        .iter()
+        .chain(args)
+        .map(|arg| arg.to_string())
+        .collect();
+    let (mut stdout, mut stderr) = (vec![], vec![]);
+    let options = soksak_sok::Options {
+        identifier: "com.soksak.test",
+        core_version: soksak_sok::version::CORE_VERSION,
+        config_dir_variable: Some(config),
+    };
+    let status = soksak_sok::run(&args, &mut stdout, &mut stderr, &options);
+    (
+        status,
+        String::from_utf8(stdout).expect("stdout"),
+        String::from_utf8(stderr).expect("stderr"),
+    )
+}
+
 /// The names of the entries of `folder`, sorted.
 fn entries(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(folder)
@@ -75,15 +98,9 @@ fn entries(folder: &Path) -> Vec<String> {
 #[test]
 fn send_refuses_a_text_one_byte_over_the_limit_with_no_file() {
     let player = play_case("sok-message-send-sender");
-    let home = Folder::new("message-home");
     let folder = Folder::new("message-over-limit");
     let text = "a".repeat(LIMIT + 1);
-    let (status, stdout, stderr) = run_send(
-        &home,
-        &player.dir(),
-        None,
-        &["--reply", folder.text(), &text],
-    );
+    let (status, stdout, stderr) = run_send_here(&player.dir(), &["--reply", folder.text(), &text]);
     assert_ne!(status, 0, "an oversized text must fail; stdout: {stdout}");
     assert!(
         stderr.contains("65536"),
@@ -100,15 +117,9 @@ fn send_refuses_a_text_one_byte_over_the_limit_with_no_file() {
 #[test]
 fn send_accepts_a_text_of_exactly_the_limit() {
     let player = play_case("sok-message-send-sender");
-    let home = Folder::new("message-home");
     let folder = Folder::new("message-at-limit");
     let text = "b".repeat(LIMIT);
-    let (status, stdout, stderr) = run_send(
-        &home,
-        &player.dir(),
-        None,
-        &["--reply", folder.text(), &text],
-    );
+    let (status, stdout, stderr) = run_send_here(&player.dir(), &["--reply", folder.text(), &text]);
     assert_eq!(status, 0, "stdout: {stdout} stderr: {stderr}");
     let name = message_name(&stdout);
     let written = std::fs::read_to_string(folder.path().join(&name)).expect("message file");
