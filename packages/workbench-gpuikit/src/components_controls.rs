@@ -1132,18 +1132,19 @@ impl RenderOnce for Chip {
 }
 
 /// field_frame returns the box of a one-line field of the settings design (`.set-input`): the field height, the edge, which takes the
-/// rail and the ring chip-on while the field has the focus and the no color while its value is refused, and the input opacity while
-/// it is disabled.
+/// focus of the settings ([field_focus]) while the field has the focus and the no color while its value is refused, and the input
+/// opacity while it is disabled.
 pub(crate) fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: bool) -> Div {
     let d = declarations();
     let p = look.palette;
+    let focus = field_focus(look);
     let (edge, ring) = match (invalid, focused) {
         (true, true) => (
             p.no,
             Some(mix(p.no, d.share("set-err-ring-mix"), transparent())),
         ),
         (true, false) => (p.no, None),
-        (false, true) => (p.rail, Some(p.chip_on())),
+        (false, true) => (focus.edge, Some(focus.ring)),
         (false, false) => (p.edge, None),
     };
     div()
@@ -1164,7 +1165,7 @@ pub(crate) fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: b
             })
         })
         .when_some(ring, |frame, ring| {
-            frame.shadow(vec![ring_shadow(ring, d.length("set-focus-ring"))])
+            frame.shadow(vec![ring_shadow(ring, focus.width)])
         })
         .when(disabled, |frame| {
             frame.opacity(d.number("set-input-disabled-opacity"))
@@ -1175,11 +1176,29 @@ pub(crate) fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: b
 /// around the track, the outer first: the acc-soft ring set-focus-ring wide outside the rail line bw wide, as
 /// `.set-range:focus-visible` of the page ([controls](../../../docs/spec/settings.md#controls)).
 pub fn slider_focus_ring(look: &Look) -> [(Rgba, Pixels); 2] {
+    let bw = look.palette.bw;
+    let focus = field_focus(look);
+    [(focus.ring, bw + focus.width), (focus.edge, bw)]
+}
+
+/// FieldFocus is the one focus of a field of the settings (`docs/spec/cases/settings-focus.json`): the edge of the focused field and
+/// the ring width wide outside it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FieldFocus {
+    pub edge: Rgba,
+    pub ring: Rgba,
+    pub width: Pixels,
+}
+
+/// field_focus returns the focus of a settings field in look: the edge rail and the ring acc-soft set-focus-ring wide, as
+/// `.set-input:focus` of the page ([controls](../../../docs/spec/settings.md#controls)).
+pub fn field_focus(look: &Look) -> FieldFocus {
     let p = &look.palette;
-    [
-        (p.acc_soft, p.bw + declarations().length("set-focus-ring")),
-        (p.rail, p.bw),
-    ]
+    FieldFocus {
+        edge: p.rail,
+        ring: p.acc_soft,
+        width: declarations().length("set-focus-ring"),
+    }
 }
 
 /// ring_shadow returns the ring of a focused field: a shadow of the color color that spreads width around the box.
@@ -1846,7 +1865,8 @@ impl RenderOnce for Number {
         };
         let focused = self.state.focus_handle(cx).is_focused(window);
         let value_field = self.value_name.is_some();
-        let edge = if focused { p.rail } else { p.edge };
+        let focus = field_focus(&look);
+        let edge = if focused { focus.edge } else { p.edge };
         let number = NumberInput::new(&self.state)
             .stepper(true)
             .disabled(disabled)
@@ -1913,7 +1933,7 @@ impl RenderOnce for Number {
             .bg(p.bg)
             .text_color(p.fg)
             .when(focused, |number| {
-                number.shadow(vec![ring_shadow(p.chip_on(), d.length("set-focus-ring"))])
+                number.shadow(vec![ring_shadow(focus.ring, focus.width)])
             })
             .when(disabled, |number| {
                 number.opacity(d.number("set-input-disabled-opacity"))
@@ -2381,7 +2401,8 @@ impl RenderOnce for Select {
             }
         };
         let (edge, ring) = if open {
-            (p.rail, Some(p.chip_on()))
+            let field = field_focus(&self.look);
+            (field.edge, Some(field.ring))
         } else {
             (p.edge, None)
         };
@@ -2443,7 +2464,7 @@ impl RenderOnce for Select {
             .text_color(p.fg)
             .text_size(d.length("set-text"))
             .when_some(ring, |face, ring| {
-                face.shadow(vec![ring_shadow(ring, d.length("set-focus-ring"))])
+                face.shadow(vec![ring_shadow(ring, field_focus(&self.look).width)])
             })
             .when(disabled, |face| {
                 face.opacity(d.number("set-input-disabled-opacity"))
