@@ -3,12 +3,13 @@
 package platform
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"os"
 	"os/exec"
 	"syscall"
+	"testing"
+	"unicode/utf16"
 
 	sys "golang.org/x/sys/windows"
 )
@@ -41,16 +42,25 @@ func Interrupt(process *os.Process) error {
 	return nil
 }
 
-// ByteEnvironment is the reason that a test sets no value of the environment that is not UTF-8: Windows keeps the environment as
-// UTF-16 text, which holds no such value.
-func ByteEnvironment() error {
-	return errors.New("windows keeps the environment as utf-16 text, which holds no value that is not utf-8")
-}
-
-// ProcessReplacement is the reason that a test hands no command to another sok: the replacement of a process is not implemented on
-// windows (docs/spec/cli.md#operating-systems).
-func ProcessReplacement() error {
-	return errors.New("process replacement is not implemented on windows")
+// SetNotUTF8Variable sets the variable name of the environment of the test until it ends to prefix, the units invalid and suffix:
+// Windows keeps the environment as UTF-16 units, so a value that is not UTF-8 text holds an unpaired surrogate, which
+// SetEnvironmentVariableW keeps (docs/spec/agent-conversation.md#refusals).
+func SetNotUTF8Variable(t *testing.T, name, prefix string, invalid []int, suffix string) {
+	t.Helper()
+	// t.Setenv restores the earlier value when the test ends.
+	t.Setenv(name, "")
+	value := utf16.Encode([]rune(prefix))
+	for _, unit := range invalid {
+		value = append(value, uint16(unit))
+	}
+	value = append(append(value, utf16.Encode([]rune(suffix))...), 0)
+	key, err := sys.UTF16PtrFromString(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sys.SetEnvironmentVariable(key, &value[0]); err != nil {
+		t.Fatalf("SetEnvironmentVariable %s: %v", name, err)
+	}
 }
 
 // ClosedFileError is ERROR_INVALID_HANDLE, the error of a call on a closed file.

@@ -2,7 +2,11 @@ package support
 
 // The working directory of an agent session on the operating system that runs the tests.
 
-import "github.com/soksak-app/core/packages/sok/go/tests/support/platform"
+import (
+	"os/exec"
+
+	"github.com/soksak-app/core/packages/sok/go/tests/support/platform"
+)
 
 // system is the registered test support of the operating system; a test binary without one cannot run its cases.
 func system() platform.System {
@@ -19,8 +23,13 @@ func SessionCwd(path string) string { return system().SessionCwd(path) }
 // SessionFolder is the encoded cwd of Claude Code for the working directory of SessionCwd whose Unix form encodes to folder.
 func SessionFolder(folder string) string { return system().SessionFolder(folder) }
 
-// HookShell is nil where the tests run the command of the hook through /bin/sh, and otherwise the reason that they do not.
-func HookShell() error { return system().HookShell() }
+// HookCaseForm is the member of the shared hook cases that holds the entries and the install bytes of this system, or "" for those of
+// the file itself (docs/spec/cases/setup/hook-files.json).
+func HookCaseForm() string { return system().HookCaseForm() }
+
+// HookCommand is the process with which its agent runs the hook entry, whose members are entry, on this system, with the
+// environment that its shell needs to find a program on PATH.
+func HookCommand(entry map[string]string) (*exec.Cmd, error) { return system().HookCommand(entry) }
 
 // ExecutablePath is the program file of a path that names a program without the extension of Windows: path, and on Windows
 // path with .exe.

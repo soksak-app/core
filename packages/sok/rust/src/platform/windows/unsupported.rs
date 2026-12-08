@@ -8,7 +8,3 @@ pub fn create_symlink(_target: &Path, _link: &Path) -> std::io::Result<()> {
         "symbolic links are not implemented on windows",
     ))
 }
-
-pub fn exec(_program: &Path, _arguments: &[String]) -> String {
-    "process replacement is not implemented on windows".into()
-}

@@ -15,7 +15,6 @@ import (
 	"testing"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
-	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
@@ -238,9 +237,6 @@ func TestAProcessOutsideEverySurfaceAsksNoSurface(t *testing.T) {
 
 // contract: cli.config-dir.hands-the-command-to-the-application-sok
 func TestTheCommandIsHandedToTheSokOfTheApplication(t *testing.T) {
-	if reason := testplatform.ProcessReplacement(); reason != nil {
-		t.Skip(reason)
-	}
 	program := builtSok(t)
 	running := copyExecutable(t, program, filepath.Join(t.TempDir(), "sok"))
 	application := copyExecutable(t, program, filepath.Join(t.TempDir(), "Other.app", "Contents", "MacOS", "sok"))

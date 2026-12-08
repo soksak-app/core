@@ -1,5 +1,6 @@
 // Checks that workflow setup actions resolve toolchains from the repository declarations without fetching packages.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -121,15 +122,39 @@ test('setup-native validates the runner toolchain without installing packages', 
     'setup-native must use tools provided by the pinned runner');
 });
 
-test('every CI job that runs the core package tests installs Rust before them', { timeout: 1000 }, () => {
+/** The texts that follow each `<flag> <text>` of a command line. */
+const flagValues = (run, flag) => [...run.matchAll(new RegExp(`${flag}\\s+(\\S+)`, 'g'))].map((match) => match[1]);
+
+/** Whether the node-tests.mjs run `run` selects the test file `file`: `--only` keeps a path that holds one of its texts, `--exclude` drops one. */
+function selects(run, file) {
+  const only = flagValues(run, '--only');
+  return (only.length === 0 || only.some((text) => file.includes(text))) && !flagValues(run, '--exclude').some((text) => file.includes(text));
+}
+
+/** The tracked Node test files that start cargo, such as the e2e setup tests that run cargo metadata. */
+const cargoTests = () => execFileSync('git', ['ls-files', '*.test.mjs'], { cwd: ROOT, encoding: 'utf8' }).split('\n')
+  .filter((file) => file !== '' && /\bcargo\b/.test(read(file)));
+
+test('the Node test selection of a CI job keeps the files of its --only texts and drops those of its --exclude texts', { timeout: 1000 }, () => {
+  assert.equal(selects('node core/scripts/node-tests.mjs --only packages/process-identity/', 'e2e/test/setup.test.mjs'), false);
+  assert.equal(selects('node core/scripts/node-tests.mjs --only packages/process-identity/', 'packages/process-identity/tests/package.test.mjs'), true);
+  assert.equal(selects('node core/scripts/node-tests.mjs --exclude scripts/ --exclude packages/process-identity/', 'e2e/test/setup.test.mjs'), true);
+  assert.equal(selects('node core/scripts/node-tests.mjs --exclude e2e/', 'e2e/test/setup.test.mjs'), false);
+});
+
+test('every CI job whose Node tests start cargo installs Rust before them', { timeout: 10000 }, () => {
   // The e2e setup tests run cargo metadata. A job without the toolchain lets the rustup proxy install it inside two tests at once,
-  // and the two installations fail on the same folders.
+  // and the two installations fail on the same folders. A job whose run selects no test that starts cargo, such as the run of the
+  // process identity tests, needs no Rust.
+  const cargo = cargoTests();
+  assert.ok(cargo.includes('e2e/test/setup.test.mjs'), 'the e2e setup test is found as a test that starts cargo');
   const jobs = Object.entries(YAML.parse(read('.github/workflows/ci.yml')).jobs);
   const running = jobs.filter(([, job]) => (job.steps ?? []).some((step) => /scripts\/node-tests\.mjs/.test(step.run ?? '')));
   assert.ok(running.length > 0, 'no CI job runs scripts/node-tests.mjs');
   for (const [name, job] of running) {
-    const tests = job.steps.findIndex((step) => /scripts\/node-tests\.mjs/.test(step.run ?? ''));
+    const tests = job.steps.findIndex((step) => /scripts\/node-tests\.mjs/.test(step.run ?? '') && cargo.some((file) => selects(step.run, file)));
+    if (tests < 0) continue;
     const rust = job.steps.findIndex((step) => step.uses === './core/.github/actions/setup-rust');
-    assert.ok(rust >= 0 && rust < tests, `the CI job ${name} runs the core package tests without installing Rust first`);
+    assert.ok(rust >= 0 && rust < tests, `the CI job ${name} runs Node tests that start cargo without installing Rust first`);
   }
 });

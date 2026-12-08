@@ -2514,10 +2514,12 @@ impl Drop for ReplaceService {
         {
             panic!("{error}");
         }
-        let mut process = self.process.lock().unwrap();
-        // The process may have ended after the shutdown answer already; then the kill fails and the wait returns its status.
-        let _ = process.kill();
-        let _ = process.wait();
+        // The process may have ended after the shutdown answer already; the end then only reaps it. The thread of the listener
+        // holds the reader until the test process ends, so the end also removes the folder of its program here.
+        self.process
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .end();
     }
 }
 

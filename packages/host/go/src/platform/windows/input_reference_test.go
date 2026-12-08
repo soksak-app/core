@@ -71,6 +71,28 @@ func TestARequestOfTheReferenceIsJudgedBeforeTheWindow(t *testing.T) {
 	}
 }
 
+// An action or a document with a NUL is refused before any other judgement and answers once: the edit control holds its text as a
+// NUL-terminated string, so a document with a NUL is a text that no control can hold.
+// contract: diagnostics.input-reference.rejects-nul
+func TestInputReferenceRejectsNUL(t *testing.T) {
+	nul := "a\x00b"
+	for _, request := range []struct {
+		action   string
+		document *string
+	}{{nul, nil}, {"wait", &nul}, {"read\x00", nil}} {
+		var failures []string
+		(implementation{}).InputReference(0, request.action, request.document, func(value json.RawMessage, err error) {
+			if value != nil || err == nil {
+				t.Fatalf("%q answered %s %v, want a failure", request.action, value, err)
+			}
+			failures = append(failures, err.Error())
+		})
+		if want := []string{"input reference action and document cannot contain NUL"}; !reflect.DeepEqual(failures, want) {
+			t.Fatalf("%q answered %q, want %q", request.action, failures, want)
+		}
+	}
+}
+
 // The input reference of a window with window buttons stands directly below the buttons, above the other child windows.
 // contract: platform.windows.titlebar.top-windows-stay-below-the-buttons
 func TestTheReferenceStandsBelowTheWindowButtons(t *testing.T) {

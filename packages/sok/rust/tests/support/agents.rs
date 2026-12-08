@@ -16,18 +16,6 @@ use serde_json::Value;
 use super::folder::Folder;
 use super::signal_end;
 
-/// Whether the tests that run the command of the hook through /bin/sh run on this system (system::hook_shell). A test that does
-/// not run ends at once with the reason on the standard error.
-pub fn hook_shell_runs() -> bool {
-    match crate::system::hook_shell() {
-        Ok(()) => true,
-        Err(reason) => {
-            eprintln!("skipped: {reason}");
-            false
-        }
-    }
-}
-
 /// Sets the Unix mode of the file at path, for a file that only a test that runs on Unix writes.
 pub fn set_mode(path: &Path, mode: u32) {
     crate::system::set_mode(path, mode).expect("mode");

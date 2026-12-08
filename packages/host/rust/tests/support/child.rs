@@ -104,7 +104,8 @@ pub fn ended_pid() -> u32 {
 /// The reader ends in drop before its folder, whose program file a running process keeps on Windows.
 pub struct InputReader {
     child: std::process::Child,
-    _folder: crate::folder::Folder,
+    /// The folder of the program of the reader, removed by `end`.
+    folder: Option<crate::folder::Folder>,
 }
 
 impl InputReader {
@@ -121,7 +122,7 @@ impl InputReader {
             .unwrap();
         InputReader {
             child,
-            _folder: folder,
+            folder: Some(folder),
         }
     }
 
@@ -136,12 +137,19 @@ impl InputReader {
     pub fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
         self.child.wait()
     }
+
+    /// Ends the reader and removes the folder of its program. An owner that shares the reader with a thread that outlives the
+    /// test calls it, because such a reader is never dropped and its folder would stay in the temporary folder of the test.
+    pub fn end(&mut self) {
+        // A reader that has ended already refuses the kill, and the wait returns its status.
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        self.folder.take();
+    }
 }
 
 impl Drop for InputReader {
     fn drop(&mut self) {
-        // A reader that has ended already refuses the kill, and the wait returns its status.
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        self.end();
     }
 }

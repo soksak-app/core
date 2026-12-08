@@ -9,6 +9,8 @@ use super::Connection;
 
 #[path = "application.rs"]
 mod application;
+#[path = "hook.rs"]
+mod hook;
 #[path = "process.rs"]
 mod process;
 

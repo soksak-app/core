@@ -19,6 +19,8 @@ mod application;
 #[cfg(test)]
 #[path = "application_test.rs"]
 mod application_test;
+#[path = "hook.rs"]
+mod hook;
 #[path = "pipe.rs"]
 pub mod pipe;
 #[path = "process.rs"]

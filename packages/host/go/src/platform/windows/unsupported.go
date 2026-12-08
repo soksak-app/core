@@ -101,31 +101,6 @@ func (implementation) MainWindow() (platform.Window, error) {
 	return 0, unsupported("main window")
 }
 
-func (implementation) CreateWebview(platform.Window, platform.WebviewOptions) (unsafe.Pointer, error) {
-	return nil, unsupported("native webview")
-}
-
-func (implementation) NavigateWebview(unsafe.Pointer, string) bool {
-	unreachable("native webview navigation")
-	return false
-}
-
-func (implementation) SetWebviewBounds(unsafe.Pointer, float64, float64, float64, float64) {
-	unreachable("native webview bounds")
-}
-
-func (implementation) SetWebviewHidden(unsafe.Pointer, bool) {
-	unreachable("native webview visibility")
-}
-
-func (implementation) SetWebviewBackground(unsafe.Pointer, bool) {
-	unreachable("native webview background")
-}
-
-func (implementation) EvaluateScript(unsafe.Pointer, string) {
-	unreachable("native webview script evaluation")
-}
-
 func (implementation) CreateDocument(unsafe.Pointer, platform.DocumentOptions, func(string)) (unsafe.Pointer, error) {
 	return nil, unsupported("document view")
 }
@@ -239,18 +214,6 @@ func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
 
 func (implementation) CloseDocument(unsafe.Pointer) {
 	unreachable("document removal")
-}
-
-func (implementation) CloseWebview(unsafe.Pointer) {
-	unreachable("native webview close")
-}
-
-func (implementation) RetainView(unsafe.Pointer) {
-	unreachable("view retention")
-}
-
-func (implementation) ReleaseView(unsafe.Pointer) {
-	unreachable("view retention")
 }
 
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {

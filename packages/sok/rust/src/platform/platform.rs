@@ -194,6 +194,19 @@ pub trait Platform {
     /// Replaces this process with the program and the arguments, with the same environment. It returns only on a failure, with its
     /// text.
     fn exec(&self, program: &std::path::Path, arguments: &[String]) -> String;
+    /// The members after the member type of the entry of the session restart hook that sok setup writes into the hook file of the
+    /// agent, where line is the shell line of the hook (docs/spec/agent-roles.md#session-restart-hook): the member command with the
+    /// line on macOS and Linux, and on Windows the members of the entry that names a shell of Windows.
+    fn hook_entry(&self, agent: HookAgent, line: &str) -> Vec<(&'static str, String)>;
+}
+
+/// The agent whose hook file holds an entry of the session restart hook.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HookAgent {
+    /// Claude Code, whose hook file is settings.json of a Claude folder.
+    Claude,
+    /// Codex, whose hook file is hooks.json of the Codex folder.
+    Codex,
 }
 
 #[cfg(target_os = "macos")]

@@ -21,15 +21,12 @@ import (
 // process id and waits, and `member` waits.
 const groupChildRole = "SOKSAK_TEST_GROUP_CHILD"
 
-// TestGroupChild is the body of a process of a test group; it does nothing in a test run.
-// contract: platform.windows.process-group.job-holds-the-processes-of-the-leader
-func TestGroupChild(t *testing.T) {
-	switch os.Getenv(groupChildRole) {
-	case "":
-		return
+// runGroupChild is the body of a process of a test group, which TestMain runs in place of the tests when the role is set.
+func runGroupChild(role string) {
+	switch role {
 	case "leader":
 		// The member prints a line once it runs, after the system attached it to the console of the leader.
-		member := exec.Command(os.Args[0], "-test.run=^TestGroupChild$")
+		member := exec.Command(os.Args[0])
 		member.Env = append(os.Environ(), groupChildRole+"=member")
 		output, err := member.StdoutPipe()
 		if err == nil {
@@ -45,7 +42,7 @@ func TestGroupChild(t *testing.T) {
 		fmt.Println(member.Process.Pid)
 	case "host":
 		// A host starts a member as the leader of a new group and ends at once, before it does anything else with the process.
-		member := exec.Command(os.Args[0], "-test.run=^TestGroupChild$")
+		member := exec.Command(os.Args[0])
 		member.Env = append(os.Environ(), groupChildRole+"=member")
 		if err := (implementation{}).StartProcessGroup(member); err != nil {
 			fmt.Println("start:", err)
@@ -63,7 +60,7 @@ func TestGroupChild(t *testing.T) {
 // startGroup starts a leader of a new group and returns it and the process id of the member that it started.
 func startGroup(t *testing.T) (*exec.Cmd, int) {
 	t.Helper()
-	leader := exec.Command(os.Args[0], "-test.run=^TestGroupChild$")
+	leader := exec.Command(os.Args[0])
 	leader.Env = append(os.Environ(), groupChildRole+"=leader")
 	output, write, err := os.Pipe()
 	if err != nil {
@@ -115,7 +112,7 @@ func endsWithin(t *testing.T, pid int, wait time.Duration) bool {
 // the process is in its job from its creation, and the end of the host closes the job.
 // contract: platform.windows.process-group.host-end-ends-the-group
 func TestAHostThatEndsRightAfterAGroupStartLeavesNoProcess(t *testing.T) {
-	host := exec.Command(os.Args[0], "-test.run=^TestGroupChild$")
+	host := exec.Command(os.Args[0])
 	host.Env = append(os.Environ(), groupChildRole+"=host")
 	output, err := host.Output()
 	if err != nil {
@@ -209,6 +206,26 @@ func TestAGroupWithoutARunningProcessHasEnded(t *testing.T) {
 	}
 }
 
+// A group of Windows is a job object, whose processes leave no zombie: the end and the termination of a group whose processes have
+// all ended, also after its leader was reaped, are no error.
+// contract: sidecars.end.a-group-of-ended-processes-has-ended
+func TestTheEndOfAGroupWhoseLeaderWasReapedIsNoError(t *testing.T) {
+	leader := exec.Command("cmd.exe", "/c", "exit 0")
+	if err := (implementation{}).StartProcessGroup(leader); err != nil {
+		t.Fatal(err)
+	}
+	pid := leader.Process.Pid
+	if err := leader.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	if err := (implementation{}).EndProcessGroup(pid); err != nil {
+		t.Errorf("end: %v", err)
+	}
+	if err := (implementation{}).TerminateProcessGroup(pid); err != nil {
+		t.Errorf("terminate: %v", err)
+	}
+}
+
 // contract: platform.windows.process-group.wait-leaves-the-exit-to-its-owner
 func TestWaitingForTheExitOfAChildLeavesItToItsOwner(t *testing.T) {
 	child := exec.Command("cmd.exe", "/c", "exit 7")
@@ -230,7 +247,7 @@ func TestWaitingForTheExitOfAChildLeavesItToItsOwner(t *testing.T) {
 // contract: platform.windows.process-group.termination-ends-the-group
 func TestTerminatingAGroupThatCannotBeAskedEndsIt(t *testing.T) {
 	// A process that leads a session has no console and no window, so nothing can ask it to end.
-	leader := exec.Command(os.Args[0], "-test.run=^TestGroupChild$")
+	leader := exec.Command(os.Args[0])
 	leader.Env = append(os.Environ(), groupChildRole+"=member")
 	if err := (implementation{}).NewSession(leader); err != nil {
 		t.Fatal(err)

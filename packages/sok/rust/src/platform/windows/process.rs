@@ -26,6 +26,7 @@ use windows::Win32::Storage::FileSystem::{
     LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx, OPEN_ALWAYS, OPEN_EXISTING,
     READ_CONTROL, SYNCHRONIZE, SetFileInformationByHandle,
 };
+use windows::Win32::System::Console::{CTRL_BREAK_EVENT, CTRL_C_EVENT, SetConsoleCtrlHandler};
 use windows::Win32::System::IO::OVERLAPPED;
 use windows::Win32::System::SystemServices::FILE_READ_ONLY_VOLUME;
 use windows::Win32::System::Threading::{
@@ -36,7 +37,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTimePrecise;
 use windows::core::{PCWSTR, PWSTR};
 
-use super::super::{Connection, Platform};
+use super::super::{Connection, HookAgent, Platform};
 use super::Windows;
 use super::application;
 use super::unsupported;
@@ -943,9 +944,46 @@ impl Platform for Windows {
         Ok(true)
     }
 
+    /// Starts the program as a child process with the arguments, the environment and the standard handles of sok, waits for it
+    /// and exits with its exit code, because Windows has no exec that replaces the program of a process
+    /// (docs/spec/cli.md#operating-systems). The console delivers a Ctrl+C or a Ctrl+Break to every process attached to it, so the
+    /// child receives it itself; sok takes both events while it waits and does not act on them, so it ends only after the child.
+    /// It returns only when the child does not start or its wait fails.
     fn exec(&self, program: &Path, arguments: &[String]) -> String {
-        unsupported::exec(program, arguments)
+        // SAFETY: take_interrupt is a function of the process for its whole life.
+        if let Err(error) = unsafe { SetConsoleCtrlHandler(Some(take_interrupt), true) } {
+            return format!("exec {}: SetConsoleCtrlHandler: {error}", program.display());
+        }
+        let mut child = match std::process::Command::new(program).args(arguments).spawn() {
+            Ok(child) => child,
+            Err(error) => {
+                return format!(
+                    "exec {}: {}",
+                    program.display(),
+                    crate::files::os_reason(&error)
+                );
+            }
+        };
+        match child.wait() {
+            // default: a process of Windows always ends with an exit code.
+            Ok(status) => std::process::exit(status.code().unwrap_or(1)),
+            Err(error) => format!(
+                "exec {}: wait: {}",
+                program.display(),
+                crate::files::os_reason(&error)
+            ),
+        }
     }
+
+    fn hook_entry(&self, agent: HookAgent, line: &str) -> Vec<(&'static str, String)> {
+        super::hook::entry(agent, line)
+    }
+}
+
+/// The console control handler of a sok that waits for the sok that it started in its place: it takes a Ctrl+C and a Ctrl+Break,
+/// which the child receives itself, and leaves every other event to the next handler.
+unsafe extern "system" fn take_interrupt(event: u32) -> windows::core::BOOL {
+    (event == CTRL_C_EVENT || event == CTRL_BREAK_EVENT).into()
 }
 
 /// Whether path begins with a drive letter, `:` and a separator.

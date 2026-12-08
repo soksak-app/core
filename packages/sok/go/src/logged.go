@@ -302,7 +302,12 @@ func handoffTarget(config string) (string, string, error) {
 	if endpoint.Executable == "" {
 		return "", "", fmt.Errorf("%s has no executable", file)
 	}
-	candidate := filepath.Join(filepath.Dir(endpoint.Executable), "sok")
+	system, err := platform.Current()
+	if err != nil {
+		return "", "", err
+	}
+	// The program file of sok beside the executable: sok on macOS and Linux, sok.exe on Windows (docs/spec/cli.md#the-window-of-an-agent).
+	candidate := system.ProgramFile(filepath.Join(filepath.Dir(endpoint.Executable), "sok"))
 	target, err := filepath.EvalSymlinks(candidate)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", "", nil

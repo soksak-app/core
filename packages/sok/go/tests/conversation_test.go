@@ -546,15 +546,37 @@ func TestClaudeImageOnlyMessageIsEmittedWithItsKind(t *testing.T) {
 
 // contract: conversation.refuses-a-home-that-is-not-utf-8
 func TestHomeThatIsNotUTF8IsRefusedWithItsBytesEscaped(t *testing.T) {
-	if reason := testplatform.ByteEnvironment(); reason != nil {
-		t.Skip(reason)
+	text, err := os.ReadFile(repositoryFile(t, "docs/spec/cases/conversation-home-not-utf8.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// home is a value that is not UTF-8 text and its refusal: bytes on macOS and Linux, UTF-16 units on Windows.
+	type home struct {
+		Prefix  string `json:"prefix"`
+		Invalid []int  `json:"invalid"`
+		Suffix  string `json:"suffix"`
+		Refusal string `json:"refusal"`
+	}
+	var forms map[string]json.RawMessage
+	if err := json.Unmarshal(text, &forms); err != nil {
+		t.Fatal(err)
+	}
+	// The value of this system: the case itself, or its member of the form of this system.
+	var c home
+	if form := support.FolderCaseForm(); form != "" {
+		err = json.Unmarshal(forms[form], &c)
+	} else {
+		err = json.Unmarshal(text, &c)
+	}
+	if err != nil {
+		t.Fatal(err)
 	}
 	newAgentHome(t)
-	t.Setenv(homeVariable(), "/nonexistent/h\xffme")
+	testplatform.SetNotUTF8Variable(t, homeVariable(), c.Prefix, c.Invalid, c.Suffix)
 
 	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", support.SessionCwd("/work/project"))
 
-	if code != 1 || stdout != "" || stderr != "sok: "+homeVariable()+" is not UTF-8: /nonexistent/h\\xffme\n" {
+	if code != 1 || stdout != "" || stderr != "sok: "+c.Refusal+"\n" {
 		t.Fatalf("status %d stdout %q stderr %q", code, stdout, stderr)
 	}
 }

@@ -133,7 +133,9 @@ fn application_sok(
     let Some(folder) = Path::new(executable).parent() else {
         return Ok(None);
     };
-    let candidate = folder.join("sok");
+    // The program file of sok beside the executable: sok on macOS and Linux, sok.exe on Windows
+    // (docs/spec/cli.md#the-window-of-an-agent).
+    let candidate = crate::platform::current()?.program_file(&folder.join("sok"));
     let to = match dunce::canonicalize(&candidate) {
         Ok(to) => to,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
