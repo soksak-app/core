@@ -5,6 +5,7 @@ package windows
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -77,5 +78,24 @@ func TestTheCrashFolderIsTheLocalDumpsFolderOfTheApplication(t *testing.T) {
 	setFolder(t, dumps+`\host.exe`, `Dumps`, false)
 	if _, err := dumpFolder(registry.CURRENT_USER, dumps, "host.exe"); err == nil || !strings.Contains(err.Error(), "not an absolute path") {
 		t.Fatalf("a relative folder: %v", err)
+	}
+}
+
+// The platform names the folder of the crash reports: Windows Error Reporting writes the dumps of a crashed process only when its
+// key LocalDumps exists, so without the key the answer is the error that names it, and with the key it is an absolute folder. The
+// registry is read with reg of the system, independently of the host; the value that the key names is judged by
+// TestTheCrashFolderIsTheLocalDumpsFolderOfTheApplication.
+// contract: diagnostics.crash.folder-is-named-by-the-platform
+func TestThePlatformNamesTheFolderOfCrashReports(t *testing.T) {
+	query := exec.Command("reg", "query", `HKLM\`+localDumps)
+	folder, err := implementation{}.DiagnosticReportsDirectory()
+	if query.Run() == nil {
+		if err != nil || !filepath.IsAbs(folder) {
+			t.Fatalf("the key LocalDumps exists, and the folder is %q, %v", folder, err)
+		}
+		return
+	}
+	if err == nil || !strings.HasPrefix(err.Error(), "Windows Error Reporting writes no local dumps") {
+		t.Fatalf("the key LocalDumps does not exist, and the folder is %q, %v", folder, err)
 	}
 }

@@ -60,12 +60,6 @@ pub fn executable_path(path: &str) -> String {
     format!("{path}.exe")
 }
 
-/// The reason that a test hands no command to another sok: the replacement of a process is not implemented on windows
-/// (docs/spec/cli.md#operating-systems).
-pub fn process_replacement() -> Result<(), String> {
-    Err("process replacement is not implemented on windows".to_string())
-}
-
 /// The reason that a test sends no signal: Windows sends no signal to a process.
 pub fn signals() -> Result<(), String> {
     Err("windows sends no signal to a process".to_string())
@@ -331,6 +325,18 @@ pub fn program_file(
     };
     std::fs::write(&path, "#!/bin/sh\n")?;
     Ok(path)
+}
+
+/// An operating system text of prefix, the UTF-16 units invalid and suffix, which is not UTF-8: Windows keeps the environment as
+/// UTF-16 units, so the text holds an unpaired surrogate.
+pub fn not_utf8_text(prefix: &str, invalid: &[u16], suffix: &str) -> std::ffi::OsString {
+    use std::os::windows::ffi::OsStringExt;
+    let units: Vec<u16> = prefix
+        .encode_utf16()
+        .chain(invalid.iter().copied())
+        .chain(suffix.encode_utf16())
+        .collect();
+    std::ffi::OsString::from_wide(&units)
 }
 
 /// An operating system text of the bytes, which need not be UTF-8.

@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"math"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"unicode/utf16"
@@ -274,6 +275,12 @@ func openReference(window uintptr) (*referenceState, error) {
 // InputReference opens, reads, focuses, waits for or closes the input reference of window and answers done once. Call it on the UI
 // thread.
 func (implementation) InputReference(window platform.Window, action string, document *string, done func(json.RawMessage, error)) {
+	// The edit control holds its text as a NUL-terminated string, so a document with a NUL is a text that no control holds, and the
+	// wait for it would never end.
+	if strings.ContainsRune(action, 0) || document != nil && strings.ContainsRune(*document, 0) {
+		done(nil, errors.New("input reference action and document cannot contain NUL"))
+		return
+	}
 	known := map[string]bool{"open": true, "read": true, "focus": true, "wait-document": true, "wait": true, "close": true}
 	if !known[action] {
 		done(nil, errors.New("input reference action must be open, read, focus, wait-document, wait or close"))

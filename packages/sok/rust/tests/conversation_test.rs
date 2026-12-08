@@ -891,10 +891,36 @@ fn claude_image_only_message_is_emitted_with_its_kind() {
 // folder before the command.
 #[test]
 fn home_that_is_not_utf8_is_refused_with_its_bytes_escaped() {
-    let (name, escaped_name) = crate::system::not_utf8_name();
-    let mut home = std::ffi::OsString::from("/nonexistent/");
-    home.push(name);
-    let escaped_home = format!("/nonexistent/{escaped_name}");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../docs/spec/cases/conversation-home-not-utf8.json"
+    );
+    let text = std::fs::read_to_string(path).expect("home case");
+    let case: Value = serde_json::from_str(&text).expect("home case JSON");
+    // The value of this system: the case itself, or its member of the form of this system; bytes on macOS and Linux, UTF-16 units
+    // on Windows.
+    let case = match crate::system::FOLDER_CASE_FORM {
+        Some(form) => &case[form],
+        None => &case,
+    };
+    let invalid: Vec<u16> = case["invalid"]
+        .as_array()
+        .expect("invalid")
+        .iter()
+        .map(|unit| u16::try_from(unit.as_u64().expect("a unit")).expect("a unit"))
+        .collect();
+    let home = crate::system::not_utf8_text(
+        case["prefix"].as_str().expect("prefix"),
+        &invalid,
+        case["suffix"].as_str().expect("suffix"),
+    );
+    let refusal = case["refusal"].as_str().expect("refusal");
+    let variable = soksak_sok::platform::current()
+        .expect("platform")
+        .home_variable();
+    let escaped_home = refusal
+        .strip_prefix(format!("{variable} is not UTF-8: ").as_str())
+        .expect("the refusal of the variable of the home");
 
     let (code, stdout, stderr) = run_conversation(
         Path::new(&home),
@@ -912,11 +938,8 @@ fn home_that_is_not_utf8_is_refused_with_its_bytes_escaped() {
             1,
             "",
             format!(
-                "sok: event log: the default configuration directory is unknown: {}\nsok: {} is not UTF-8: {escaped_home}\n",
-                crate::system::config_folder_refusal(&escaped_home),
-                soksak_sok::platform::current()
-                    .expect("platform")
-                    .home_variable()
+                "sok: event log: the default configuration directory is unknown: {}\nsok: {refusal}\n",
+                crate::system::config_folder_refusal(escaped_home),
             )
             .as_str()
         )

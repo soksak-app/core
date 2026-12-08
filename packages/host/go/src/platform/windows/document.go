@@ -132,21 +132,13 @@ func ownerOfRequest(address string) (owner, path string) {
 // The document regions and the views of Windows (docs/spec/native-surfaces.md#document-regions-on-windows): each is a WebView2 with
 // windowed hosting whose parent window is its surface host, in the WebView2 environment of its data store directory.
 
-// The vtable slots of the WebView2 interfaces that the regions call (WebView2.h).
+// The vtable slots of the WebView2 interfaces that only the regions call (WebView2.h); com.go declares those that the native web views
+// call too.
 const (
-	// ICoreWebView2Environment.
-	environmentCreateController = 3
-
 	// ICoreWebView2Controller.
-	controllerPutIsVisible  = 4
-	controllerPutBounds     = 6
 	controllerPutZoomFactor = 8
-	controllerClose         = 24
-	controllerGetCore       = 25
 
 	// ICoreWebView2.
-	webviewGetSource                        = 4
-	webviewNavigate                         = 5
 	webviewAddNavigationStarting            = 7
 	webviewAddSourceChanged                 = 11
 	webviewAddHistoryChanged                = 13
@@ -433,7 +425,7 @@ func (r *documentRegion) controllerReady(result, controller uintptr) {
 	}
 	comCall(controller, slotAddRef)
 	r.controller = controller
-	if result := comCall(controller, controllerGetCore, uintptr(unsafe.Pointer(&r.core))); failedResult(result) || r.core == 0 {
+	if result := comCall(controller, controllerGetCoreWebView2, uintptr(unsafe.Pointer(&r.core))); failedResult(result) || r.core == 0 {
 		r.core = 0
 		r.failed(resultError("get_CoreWebView2", result))
 		return

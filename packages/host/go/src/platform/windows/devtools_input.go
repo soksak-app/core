@@ -44,6 +44,63 @@ type pressState struct {
 	open [2]bool
 	// holder is the pointer of the open presses; it is empty while no press is open.
 	holder string
+	// at is the point of the last delivered down or drag of each open press, in CSS pixels of the web view.
+	at [2][2]float64
+	// interrupted holds the message of each press that the input of a person ended, which the next drag or up of its pointer and
+	// button answers once, and which a delivered down of them forgets.
+	interrupted map[pressKey]string
+}
+
+// pressKey is the pointer and the button of a press.
+type pressKey struct {
+	pointer string
+	button  int
+}
+
+// interruption answers a drag or a release of a press that the input of a person ended with the message of the interruption, once.
+func (s *pressState) interruption(pointer string, phase, button int) (string, bool) {
+	if phase != phaseDrag && phase != phaseRelease {
+		return "", false
+	}
+	key := pressKey{pointer, button}
+	message, ok := s.interrupted[key]
+	delete(s.interrupted, key)
+	return message, ok
+}
+
+// endedPress is a press that the input of a person ended: the release that its web view receives and the message of the interruption.
+type endedPress struct {
+	pointer string
+	button  int
+	release devToolsCall
+	message string
+}
+
+// interrupt ends every open press. describe gives the message of the interruption of the press of pointer whose last down or drag
+// was at the point at. Each press is released with no button at that point, as a release of a person after the end of the
+// gesture, and the next drag or up of its pointer and button answers the message.
+func (s *pressState) interrupt(describe func(pointer string, at [2]float64) string) []endedPress {
+	var ended []endedPress
+	pointer := s.holder
+	for button := range s.open {
+		if !s.open[button] {
+			continue
+		}
+		s.open[button] = false
+		at := s.at[button]
+		message := describe(pointer, at)
+		if s.interrupted == nil {
+			s.interrupted = map[pressKey]string{}
+		}
+		s.interrupted[pressKey{pointer, button}] = message
+		release := newCall("Input.dispatchMouseEvent", map[string]any{"type": "mouseReleased", "x": at[0], "y": at[1], "button": "none",
+			"buttons": s.buttons(-1, false), "clickCount": 0})
+		ended = append(ended, endedPress{pointer, button, release, message})
+	}
+	if s.open == [2]bool{} {
+		s.holder = ""
+	}
+	return ended
 }
 
 // pointerHeldReason is the reason of a PointerHeld rejection: the page has one mouse pointer, which the presses of holder take.
@@ -114,12 +171,16 @@ func (s *pressState) call(pointer string, x, y float64, phase, button int, delta
 	return newCall("Input.dispatchMouseEvent", event), platform.PointerDelivered
 }
 
-// delivered records a pointer input of pointer that reached the page. An input that failed leaves the press as it was.
-func (s *pressState) delivered(pointer string, phase, button int) {
+// delivered records a pointer input of pointer at x, y that reached the page. An input that failed leaves the press as it was.
+func (s *pressState) delivered(pointer string, phase, button int, x, y float64) {
 	switch phase {
 	case phasePress:
 		s.open[button] = true
 		s.holder = pointer
+		s.at[button] = [2]float64{x, y}
+		delete(s.interrupted, pressKey{pointer, button})
+	case phaseDrag:
+		s.at[button] = [2]float64{x, y}
 	case phaseRelease:
 		s.open[button] = false
 		if s.open == [2]bool{} {

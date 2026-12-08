@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/url"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -226,10 +227,18 @@ func FileDropText(event *mygo.FileDropEvent) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("the drop was refused: %w", err)
 		}
-		if info.IsDir() {
-			path = strings.TrimSuffix(path, "/") + "/"
+		// The URL path takes the slashes of the path, and a Windows path its drive after an empty authority (file:///C:/a) or the
+		// server of its share as the host (file://server/share/a), the form of a Windows file URL (docs/spec/installation.md#file-urls).
+		slashed := filepath.ToSlash(path)
+		address := url.URL{Scheme: "file", Path: slashed}
+		if server, rest, share := strings.Cut(strings.TrimPrefix(slashed, "//"), "/"); share && strings.HasPrefix(slashed, "//") {
+			address.Host, address.Path = server, "/"+rest
+		} else if !strings.HasPrefix(slashed, "/") {
+			address.Path = "/" + slashed
 		}
-		address := url.URL{Scheme: "file", Path: path}
+		if info.IsDir() && !strings.HasSuffix(address.Path, "/") {
+			address.Path += "/"
+		}
 		urls = append(urls, address.String())
 	}
 	text, err := json.Marshal(struct {

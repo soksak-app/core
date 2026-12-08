@@ -101,31 +101,6 @@ func (implementation) MainWindow() (platform.Window, error) {
 	return 0, unsupported("main window")
 }
 
-func (implementation) CreateWebview(platform.Window, platform.WebviewOptions) (unsafe.Pointer, error) {
-	return nil, unsupported("native webview")
-}
-
-func (implementation) NavigateWebview(unsafe.Pointer, string) bool {
-	unreachable("native webview navigation")
-	return false
-}
-
-func (implementation) SetWebviewBounds(unsafe.Pointer, float64, float64, float64, float64) {
-	unreachable("native webview bounds")
-}
-
-func (implementation) SetWebviewHidden(unsafe.Pointer, bool) {
-	unreachable("native webview visibility")
-}
-
-func (implementation) SetWebviewBackground(unsafe.Pointer, bool) {
-	unreachable("native webview background")
-}
-
-func (implementation) EvaluateScript(unsafe.Pointer, string) {
-	unreachable("native webview script evaluation")
-}
-
 func (implementation) SetViewMessage(unsafe.Pointer, func(string)) error {
 	return unsupported("view channel")
 }
@@ -208,10 +183,6 @@ func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8,
 
 func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
 	return unsupported("covered drawing of document regions")
-}
-
-func (implementation) CloseWebview(unsafe.Pointer) {
-	unreachable("native webview close")
 }
 
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {

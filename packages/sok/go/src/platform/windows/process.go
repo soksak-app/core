@@ -9,6 +9,8 @@ import (
 	"math/rand/v2"
 	"net"
 	"os"
+	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -23,9 +25,14 @@ import (
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
-type windows struct{}
+// windows is the Windows implementation. volumeFlags answers the flags of the file system of the volume that holds a path, which the
+// implementation of the system reads with GetVolumeInformationW; a test of the judgement of a read-only volume gives a query of its
+// own, because a user without administrator rights cannot mount a read-only volume on Windows.
+type windows struct {
+	volumeFlags func(path string) (uint32, error)
+}
 
-func init() { platform.Register(windows{}) }
+func init() { platform.Register(windows{volumeFlags: systemVolumeFlags}) }
 
 // processAccess is the access that the process checks ask for: the creation time and the exit code, and the wait for the end.
 const processAccess = sys.PROCESS_QUERY_LIMITED_INFORMATION | sys.SYNCHRONIZE
@@ -462,20 +469,29 @@ func (windows) OpenAgentSetupLockFile(path string) (*os.File, error) {
 
 // ReadOnlyVolume reads the flags of the volume that holds the path; FILE_READ_ONLY_VOLUME is the flag of a volume that is mounted
 // read-only.
-func (windows) ReadOnlyVolume(path string) (bool, error) {
+func (w windows) ReadOnlyVolume(path string) (bool, error) {
+	flags, err := w.volumeFlags(path)
+	if err != nil {
+		return false, err
+	}
+	return flags&sys.FILE_READ_ONLY_VOLUME != 0, nil
+}
+
+// systemVolumeFlags reads the flags of the file system of the volume that holds the path with GetVolumeInformationW.
+func systemVolumeFlags(path string) (uint32, error) {
 	name, err := sys.UTF16PtrFromString(path)
 	if err != nil {
-		return false, &os.PathError{Op: "GetVolumePathName", Path: path, Err: err}
+		return 0, &os.PathError{Op: "GetVolumePathName", Path: path, Err: err}
 	}
 	volume := make([]uint16, sys.MAX_LONG_PATH)
 	if err := sys.GetVolumePathName(name, &volume[0], uint32(len(volume))); err != nil {
-		return false, &os.PathError{Op: "GetVolumePathName", Path: path, Err: err}
+		return 0, &os.PathError{Op: "GetVolumePathName", Path: path, Err: err}
 	}
 	var flags uint32
 	if err := sys.GetVolumeInformation(&volume[0], nil, 0, nil, nil, &flags, nil, 0); err != nil {
-		return false, &os.PathError{Op: "GetVolumeInformation", Path: path, Err: err}
+		return 0, &os.PathError{Op: "GetVolumeInformation", Path: path, Err: err}
 	}
-	return flags&sys.FILE_READ_ONLY_VOLUME != 0, nil
+	return flags, nil
 }
 
 // defaultProgramExtensions are the program extensions when PATHEXT is not set: the extensions that the command processor runs by
@@ -617,4 +633,31 @@ func (windows) ProgramFileNames(name string) ([]string, error) {
 		}
 	}
 	return names, nil
+}
+
+// ReplaceProcess starts the executable at path as a child process with the arguments, the environment and the standard handles of
+// sok, waits for it and exits with its exit code, because Windows has no exec that replaces the program of a process
+// (docs/spec/cli.md#operating-systems). The console delivers a Ctrl+C or a Ctrl+Break to every process attached to it, so the child
+// receives it itself; sok takes both events while it waits and does not act on them, so it ends only after the child. It returns
+// only when the child does not start.
+func (windows) ReplaceProcess(path string, args, env []string) error {
+	interrupts := make(chan os.Signal, 1)
+	signal.Notify(interrupts, os.Interrupt)
+	defer signal.Stop(interrupts)
+	child := &exec.Cmd{Path: path, Args: args, Env: env, Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr}
+	if err := child.Start(); err != nil {
+		var start *os.PathError
+		if errors.As(err, &start) {
+			return start.Err
+		}
+		return err
+	}
+	if err := child.Wait(); err != nil {
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) {
+			return fmt.Errorf("wait: %w", err)
+		}
+	}
+	os.Exit(child.ProcessState.ExitCode())
+	return nil
 }

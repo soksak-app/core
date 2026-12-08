@@ -275,10 +275,6 @@ fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> (i32, Strin
 // contract: cli.config-dir.hands-the-command-to-the-application-sok
 #[test]
 fn hands_the_command_to_the_application_sok() {
-    if let Err(reason) = system::process_replacement() {
-        eprintln!("skipped: {reason}");
-        return;
-    }
     let root = Folder::new("handoff");
     let home = root.path().join("home");
     let config = root.path().join("config");
