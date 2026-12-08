@@ -741,3 +741,43 @@ test("the mygo writer draws a row of no element name as a ui.Row of the context,
 	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
 }`));
 });
+
+test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap" })] }, DECLARATION);
+  assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
+pub struct SampleTools {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SampleTools {
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SampleTools {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SampleTools {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("title-bar-tools-gap"))
+            .children(self.children)
+    }
+}`));
+});
