@@ -106,12 +106,3 @@ func (s *Shell) formControls() FormControls {
 		PopRadius: metric("set-pop-r"), OptPadStart: metric("set-opt-pad-start"), OptRadius: metric("set-r-chip"),
 		Chevron: s.designIcon("settings-down"), Check: s.designIcon("settings-check")}
 }
-
-// systemRing is the focus color of the system in the appearance of the page, which follows the accent color: the browser rings a range
-// input, which has no ring of its own, in it. The focus token takes its place on a desktop without one.
-func (s *Shell) systemRing(c *ui.Context) ui.Color {
-	if ring := c.Preferences().DarkFocusRing; ring.A != 0 {
-		return ring
-	}
-	return s.palette.Focus
-}

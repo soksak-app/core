@@ -1267,11 +1267,15 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 			circle(pane.thumb, bg1)
 			circle(pane.thumb-2*pane.thumbRing, rail)
 		})
-		// The browser rings the range around its track and the thumb that stands out of it.
-		ringed, ring, w := slider.FocusVisible(), s.systemRing(c), pane.focusRing
+		// A focused slider takes the focus of the settings (.set-range:focus-visible): the rail line around its track and the acc-soft
+		// ring set-focus-ring wide outside it.
+		ringed, w := slider.FocusVisible(), pane.focusRing
 		slider.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if ringed {
-				p.Stroke(ui.Rect{X: r.X - w, Y: r.Y - reach - w, W: r.W + 2*w, H: pane.thumb + 2*w}, ring, pane.thumb/2+w, w)
+				// A stroke lies inside its rectangle, as a border does: the line takes bw outside the track, the ring w outside the line.
+				out := func(d float32) ui.Rect { return ui.Rect{X: r.X - d, Y: r.Y - d, W: r.W + 2*d, H: r.H + 2*d} }
+				p.Stroke(out(bw), rail, pane.rangeR+bw, bw)
+				p.Stroke(out(bw+w), s.palette.AccSoft, pane.rangeR+bw+w, w)
 			}
 		})
 		s.drawSliderBox(c, control, shown, pane)
