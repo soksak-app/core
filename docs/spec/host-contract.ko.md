@@ -2272,7 +2272,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `program.run.argument-vector-without-shell` | `$HOME`, `;`, 공백이 든 인자는 바뀌지 않고 인자 하나씩 프로그램에 도달하며, 셸이 그것을 펼치지 않는다. | all |
 | `program.run.working-directory-is-project` | 실행의 작업 디렉터리는 그 surface의 프로젝트 폴더다. | all |
 | `program.run.first-argument-is-the-declared-name` | 선언된 program은 선언된 이름을 첫 argument로 받고, Windows에서는 C runtime이 각 argument의 quoting대로 읽는 command line의 첫 argument로 받는다. | tauriv2, gpuikit only on windows: Rust platform interface가 program을 시작하고 이름을 Windows의 command line에 쓰며, Go host는 os/exec로 이름을 쓰고, 다른 system은 argument를 목록으로 넘긴다 |
-| `program.run.path-lookup-as-terminal` | Bare 프로그램 이름은 실행 환경의 PATH에서 찾으며, 찾지 못한 이름은 `program not found: <program>`으로 실행을 실패시킨다. | all |
+| `program.run.path-lookup-as-terminal` | Bare 프로그램 이름은 platform이 나누는 목록인 실행 환경의 PATH에서 platform의 프로그램 파일 이름(Windows에서는 PATHEXT의 각 확장자를 붙인 이름)으로 찾으며, 찾지 못한 이름은 `program not found: <program>`으로 실행을 실패시킨다. | all |
 | `program.run.path-lookup-passes-as-exec` | ENOENT나 ENOTDIR로 실패한 PATH의 후보, 사용자가 검색할 수 없는 폴더에서 EACCES로 실패한 후보, 실행 권한 bit가 있는 일반 파일이 아닌 후보는 다음 후보로 넘어간다. 어떤 후보도 프로그램이 아니면, EACCES가 거부한 첫 후보가 있을 때 `program <program>: permission denied: <candidate>`로, 없을 때 `program not found: <program>`으로 실행을 실패시킨다. | all |
 | `program.run.path-lookup-reports-other-error` | 파일 상태 읽기가 ENOENT, ENOTDIR, EACCES가 아닌 error(ELOOP 등)로 실패한 PATH의 후보는, 뒤의 폴더에 프로그램이 있어도 `program <program>: <candidate>: <os error>`로 실행을 실패시킨다. | all |
 | `program.run.path-lookup-reports-platform-error` | PATH의 후보를 확인하는 동안 난 platform의 error는 `program <program>: <error>`로 실행을 실패시킨다. | tauriv2, gpuikit only: Rust platform interface는 파일의 permission bit를 그 bit가 없는 system이 거부하는 연산으로 읽고, Go host는 그런 error가 없는 `os.FileMode`에서 bit를 읽는다 |
