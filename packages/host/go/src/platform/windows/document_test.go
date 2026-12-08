@@ -476,12 +476,6 @@ func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
 			t.Errorf("%s answered %+v, want a failed request", what, answer)
 		}
 	}
-	local := "http://soksak.probe.localhost"
-	want := []string{"plugin file not found: " + local + "/missing.js", "plugin file not found: " + local + "/a//file.css",
-		"plugin file not found: http://soksak.other.localhost/file.css", "plugin file not found: http://soksak.core.localhost/module.js"}
-	if got := notFoundRecords(from); strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Errorf("the region recorded %q, want %q", got, want)
-	}
 	if len(resolved) != 0 {
 		t.Errorf("a region called the core root resolver with %q", resolved)
 	}
@@ -504,6 +498,13 @@ func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
 	}
 	if strings.Join(resolved, ",") != "probe /module.js,probe /refused.js" {
 		t.Errorf("the view called the core root resolver with %q", resolved)
+	}
+	// WebView2 requests /favicon.ico of each page, which declares no icon, on its own; the regions record no refusal of it.
+	local := "http://soksak.probe.localhost"
+	want := []string{"plugin file not found: " + local + "/missing.js", "plugin file not found: " + local + "/a//file.css",
+		"plugin file not found: http://soksak.other.localhost/file.css", "plugin file not found: http://soksak.core.localhost/module.js"}
+	if got := notFoundRecords(from); strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("the region recorded %q, want %q", got, want)
 	}
 }
 
