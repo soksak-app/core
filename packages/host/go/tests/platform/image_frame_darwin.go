@@ -27,7 +27,9 @@ func ImageFrameNonce() [16]byte {
 
 // SupplyImageFrame gives the body of an envelope as it is: an IOSurface token names its surface, so neither a transfer image nor a
 // supplier process comes with its line.
-func SupplyImageFrame(_ testing.TB, body []byte) ([]byte, *os.File, hostplatform.ImageSupplier) { return body, nil, nil }
+func SupplyImageFrame(_ testing.TB, body []byte) ([]byte, *os.File, hostplatform.ImageSupplier) {
+	return body, nil, nil
+}
 
 // CheckPresentedImage checks the image that the decision presents for a frame: the global identifier of the token, without a
 // transfer image.

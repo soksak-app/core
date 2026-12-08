@@ -115,7 +115,7 @@ func TestInstalledPluginsDocumentRefusesAPackageField(t *testing.T) {
 	config := installedFixture(t)
 	// A file of the current format that holds the removed member is refused (docs/spec/installation.md#stored-data-formats).
 	support.WriteInstalled(t, config, map[string]string{"plugins/installed.json": `{"format": 3, "plugins": {"alpha": {"package": "plugin-alpha", "version": "1.0.0", "path": "plugins/alpha/1.0.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}`})
-	want := errorDocument(filepath.Join(config, "plugins/installed.json")+`: plugins/installed.json alpha: unknown field package`)
+	want := errorDocument(filepath.Join(config, "plugins/installed.json") + `: plugins/installed.json alpha: unknown field package`)
 	if got := string(host.InstalledPluginsDocument(config, false)); got != want {
 		t.Fatalf("package field %s", got)
 	}
