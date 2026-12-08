@@ -489,9 +489,9 @@ impl RenderOnce for BarAdd {
             .items_center()
             .flex_none()
             .h(high)
-            .px(look.length("bar-tab-add-pad"))
+            .px(look.step("u-4"))
             .rounded(look.radius_small())
-            .text_size(look.length("bar-tab-add-text"))
+            .text_size(look.step("size-title"))
             .text_color(p.muted)
             .hover(move |style| {
                 style.bg(mix(
@@ -546,7 +546,7 @@ impl RenderOnce for Brand {
         let brand = div()
             .id(ElementId::Name(self.name.clone()))
             .flex_none()
-            .mr(look.length("brand-gap"))
+            .mr(look.step("u-1"))
             .on_click(pressed(self.press.clone()))
             .child(Logo::new(self.mode, look.text("brand-logo-at-base")));
         bound(self.binder, self.name, brand, "", self.press)
