@@ -361,6 +361,19 @@ test("window-source audit reports a timer whose callback is a name", { timeout: 
     ["e2e/timeout-case.mjs:1: uses setTimeout as a wait; a timeout must reject"]);
 });
 
+// A wait for which no event exists is a timer of the rule of docs/spec/logging.md#timers: the sleep of such a wait states the bound
+// of the wait in the marker that scripts/check-timers.mjs reads, and a sleep without it or with another marker is a fixed sleep.
+test("window-source audit accepts a sleep of a bounded wait that states its bound and rejects any other sleep", { timeout: 1000 }, () => {
+  const file = "packages/window-check/platform/windows/wait.mjs";
+  const bound = "// timer bound clipboard close: Windows sends no event when another process closes the clipboard.\nsleep(10);";
+  assert.deepEqual(auditE2ESource(bound, file), []);
+  assert.deepEqual(auditE2ESource("sleep(10); // timer bound clipboard close: no event tells that the clipboard closed.", file), []);
+  const after = "// timer after clipboard close: Windows sends no event when another process closes the clipboard.\nsleep(10);";
+  assert.deepEqual(auditE2ESource(after, file), [`${file}:2: uses a fixed sleep`]);
+  assert.deepEqual(auditE2ESource("// timer bound clipboard close: short\nsleep(10);", file), [`${file}:2: uses a fixed sleep`]);
+  assert.deepEqual(auditE2ESource("sleep(10);", file), [`${file}:1: uses a fixed sleep`]);
+});
+
 // The harness reports a check of an application whose host process exited as not run, since the check that found the exit failed
 // with it; a window check that skips itself still hides a failed precondition.
 test("window-source audit accepts the not-run report of the harness and rejects a check that skips itself", { timeout: 1000 }, () => {

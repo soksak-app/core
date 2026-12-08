@@ -105,6 +105,8 @@ function open(owner) {
     if (OpenClipboard(owner) !== 0) return;
     const error = GetLastError();
     if (error !== ERROR_ACCESS_DENIED || Date.now() >= end) throw new Error(`OpenClipboard failed (error ${error})`);
+    // timer bound clipboard close: Windows sends no event when another process closes the clipboard, so the open is tried again
+    // until OPEN_WAIT_MS ends.
     sleep(10);
   }
 }
