@@ -323,6 +323,17 @@ pub fn drawn_items(tree: &[Element], name: &str) -> Vec<Value> {
                 if let Some(params) = &facts.params {
                     item.insert("params".into(), params.clone());
                 }
+                // The states that the component states: the level of a heading, the checked state of a radio and the expanded
+                // state of a button that opens a list.
+                if let Some(level) = facts.level {
+                    item.insert("level".into(), json!(level));
+                }
+                if let Some(checked) = facts.checked {
+                    item.insert("checked".into(), json!(checked));
+                }
+                if let Some(expanded) = facts.expanded {
+                    item.insert("expanded".into(), json!(expanded));
+                }
                 Value::Object(item)
             })
         })

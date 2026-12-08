@@ -50,7 +50,7 @@ pub struct Element {
 /// facts that the binder cannot read from that element, so the component states them. A fact that is not known is None, and an
 /// item leaves it out. level is the rank of a heading, one to six, which mygo records with the role heading and the page draws as
 /// the tag h<level>, checked is the state of a radio, which mygo marks Checked and the page sets as aria-checked, and expanded is
-/// the state of a button that opens a list, which mygo marks Expanded and the page sets as aria-expanded; an item carries none.
+/// the state of a button that opens a list, which mygo marks Expanded and the page sets as aria-expanded; an item carries each.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
     pub text: Option<String>,
