@@ -941,3 +941,10 @@ test("a text may have no element name, and the page factory then creates the tex
   assert.equal(String(sampleNoteElement(fakeDocument(), "최근")), '<span class="sample-note">최근</span>');
   assert.throws(() => readSpec({ components: [{ ...bareText(), role: "button" }] }, DECLARATION), /a text without an element has no role/);
 });
+
+test("the mygo writer draws a text of no element name as a ui.Text of the context", () => {
+  const [text] = readSpec({ components: [bareText()] }, DECLARATION);
+  assert.deepEqual(goStatements(writerOf("mygo")(text)), goStatements(`func (s *Shell) sampleNote(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}`));
+});
