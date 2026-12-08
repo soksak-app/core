@@ -3,12 +3,16 @@
 //! font stacks read as the families that GPUI resolves and the declared icon. A component takes each measure from the declaration
 //! that the page workbench reads as a CSS token, so no component keeps a constant that repeats a declaration.
 
-use std::{borrow::Cow, cell::RefCell, collections::HashSet};
+use std::{
+    borrow::Cow,
+    cell::RefCell,
+    collections::{HashMap, HashSet},
+};
 
 use gpui_kit::{
-    App, AppContext, AssetSource, BoxShadow, Context, ElementId, FontFallbacks, Hsla, IntoElement,
-    ParentElement, Pixels, Render, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
-    Styled, Window,
+    App, AppContext, AssetSource, BoxShadow, Context, ElementId, FontFallbacks, FontWeight, Hsla,
+    IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Window,
     base::{TestTextExt, Tooltip as TooltipBase, TypographyTokens},
     img, point, px, svg,
 };
@@ -219,7 +223,40 @@ pub struct FrameLook {
     pub frame: f32,
 }
 
+thread_local! {
+    /// SCALE_STEPS keeps the steps of the scale for the last text size and radius, so a frame reads a step without computing the scale
+    /// again until a token changes.
+    static SCALE_STEPS: RefCell<Option<((u32, u32), HashMap<String, f32>)>> = const { RefCell::new(None) };
+}
+
+/// scale_step returns the step name of the scale at the text size size and the radius radius. A generated component names only a step
+/// that the build declares, so an unknown name is a defect of the build.
+fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
+    SCALE_STEPS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let key = (size.to_bits(), radius.to_bits());
+        if cache.as_ref().map(|(at, _)| *at) != Some(key) {
+            *cache = Some((key, declarations().scale_steps(size, radius)));
+        }
+        let (_, steps) = cache.as_ref().expect("the steps were computed above");
+        *steps
+            .get(name)
+            .unwrap_or_else(|| panic!("the scale has no step {name}"))
+    })
+}
+
 impl FrameLook {
+    /// step returns the length name of the scale ([the scale](../../../docs/spec/host-parity.md#the-scale)) at the text size and the
+    /// radius of the theme, times the frame factor, by which every length of the frame chrome grows (length).
+    pub fn step(&self, name: &str) -> Pixels {
+        px(scale_step(self.size, f32::from(self.palette.r), name) * self.frame)
+    }
+
+    /// weight returns the weight name of the scale, such as `weight-strong`.
+    pub fn weight(&self, name: &str) -> FontWeight {
+        FontWeight(scale_step(self.size, f32::from(self.palette.r), name))
+    }
+
     /// length returns the chrome length name at the frame factor.
     pub fn length(&self, name: &str) -> Pixels {
         declarations().length(name) * self.frame
