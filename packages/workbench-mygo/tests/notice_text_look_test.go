@@ -1,6 +1,7 @@
 package workbench_test
 
 import (
+	"image/color"
 	"regexp"
 	"testing"
 
@@ -35,7 +36,7 @@ func inside(r ui.Rect, node ui.ElementNode) bool {
 // from their nodes. An entry is one press target, whose texts the element tree folds into its own text, so its texts are read from the
 // boxes that the frame shows them in: the time (.notice-center__side time) is one line in the mono font at notice-src-size, as wide as
 // the page measures it, in fg3; the source chip (.notice-center__source) is its text in the mono font at notice-src-size in fg2, on the
-// bg4 fill of its padding; and the text of the entry (.notice-center__text) draws in fg2. The size and the weight of the title of an
+// bg4 fill of its padding; and the text of the entry (.notice-center__text) draws in fg2 above the chip. The size and the weight of the title of an
 // entry and the size of its text wrap in the width of the entry, so their boxes do not tell them, and the capture checks them.
 func TestTheNoticeCenterTextsDrawTheLookOfThePage(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
@@ -145,7 +146,53 @@ func TestTheNoticeCenterTextsDrawTheLookOfThePage(t *testing.T) {
 	if fill := f.pixelOf(chip.X-1.5, chip.Y+chip.H/2); !sameAs(fill, palette.Bg4) {
 		t.Errorf("the padding of the source chip draws %v, the page fills it with bg4 %v", fill, palette.Bg4)
 	}
-	if body := box("Body of the notice"); countNear(f.shellFixture, body, palette.Fg2) == 0 {
-		t.Errorf("the text of the entry draws no pixel of fg2 %v", palette.Fg2)
+	// The text of the entry is shown by the status line of its card too, which the frame lists before the center, so its box is not
+	// found by its text. It is read in the part of the entry between its top and the source chip, from the start of the chip to the
+	// time, without the rows of the title: a row with a pixel of fg, and the two rows on each side of it, where the edges of the title
+	// blend fg into the fill and may pass for fg2.
+	entry, ok := findExposed(panel.Children, "core.notices.entry", "")
+	if !ok {
+		t.Fatal("the notice center has no entry")
+	}
+	end := box(at).Bounds.X
+	// The frame is read once: pixelOf reads the image and the element tree at each call.
+	frame := f.tester.Image()
+	scale := float32(frame.Bounds().Dx()) / f.tester.ElementTree()[0].Bounds.W
+	pixel := func(x, y float32) color.RGBA { return frame.RGBAAt(int(x*scale), int(y*scale)) }
+	titleRow := func(y float32) bool {
+		for x := chip.X; x < end; x++ {
+			if sameAs(pixel(x, y), palette.Fg) {
+				return true
+			}
+		}
+		return false
+	}
+	var title []float32
+	for y := entry.Bounds.Y; y < chip.Y; y++ {
+		if titleRow(y) {
+			title = append(title, y)
+		}
+	}
+	nearTitle := func(y float32) bool {
+		for _, row := range title {
+			if y >= row-2 && y <= row+2 {
+				return true
+			}
+		}
+		return false
+	}
+	fg2 := 0
+	for y := entry.Bounds.Y; y < chip.Y; y++ {
+		if nearTitle(y) {
+			continue
+		}
+		for x := chip.X; x < end; x++ {
+			if sameAs(pixel(x, y), palette.Fg2) {
+				fg2++
+			}
+		}
+	}
+	if fg2 == 0 {
+		t.Errorf("the text of the entry draws no pixel of fg2 %v between its title and its source chip", palette.Fg2)
 	}
 }
