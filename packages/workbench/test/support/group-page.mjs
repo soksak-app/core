@@ -51,6 +51,13 @@ registry.declare("core", JSON.parse(readFileSync(new URL("../../exposure.json", 
 const { begin } = await import("../../projects.js");
 export const reports = await import("../../tab-reports.js");
 export const plane = await import("../../plane.js");
+// A card head is as wide as the card that the plane draws, as in the application, so its tabs fold by the width of the card and not into
+// the chip of a head of no width; every other element keeps the width 0 of JSDOM.
+Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { configurable: true, get() {
+  if (!this.matches(".card[data-card-id] > .chrome")) return 0;
+  const rect = plane.drawnCardRects().get(this.parentElement.dataset.cardId);
+  return rect === undefined ? 0 : rect.w;
+} });
 const { installCoreExposure } = await import("../../core-exposure.js");
 await installCoreExposure({ home: { state: () => null }, renames: { state: () => null }, chrome: () => null, drawn: async () => {},
   memorySaver: await pageMemorySaver() });
