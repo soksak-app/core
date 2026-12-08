@@ -72,9 +72,12 @@ export const FAMILIES = Object.freeze({
 });
 export const DECLARATION = "packages/workbench/workbench.json";
 
+// The widths of a look: each names a width step w-<role> of the scale, and the CSS property of each is its kebab name.
+const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
+
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them.
-const STRUCTURE_KEYS = Object.freeze(["padding"]);
+const STRUCTURE_KEYS = Object.freeze(["padding", ...WIDTH_KEYS]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
 // (the rest of the room, down to no width), auto (the width of its content) or w-<role> (a width of the scale).
@@ -188,6 +191,12 @@ export function readSpec(spec, declaration) {
         if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
         if (value.pad !== undefined) refuse(name, `${where} has both padding and the pad of a box`);
       }
+      for (const key of WIDTH_KEYS) {
+        if (value[key] !== undefined && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
+          refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale`);
+        }
+      }
+      if (value.width !== undefined && paramsOf(component, "size").length > 0) refuse(name, `${where} has both width and a size parameter`);
     };
     const look = (where, value, box = false) => {
       onlyKeys(name, where, value, box ? [...LOOK_KEYS, ...BOX_KEYS] : LOOK_KEYS);
@@ -373,6 +382,7 @@ function pageStructure(look) {
   const out = [];
   const length = (step) => (step === "u-0" ? "0" : `var(--${step})`);
   if (look.padding !== undefined) out.push(`padding:${look.padding.map(length).join(" ")}`);
+  for (const key of WIDTH_KEYS) if (look[key] !== undefined) out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:var(--${look[key]})`);
   return out;
 }
 
@@ -501,6 +511,7 @@ function goStructure(look) {
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step));
   if (look.padding !== undefined) chain += `.Padding(${paddingSides(look.padding).map(length).join(", ")})`;
+  for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key])})`;
   return chain;
 }
 
@@ -675,6 +686,7 @@ function rustStructure(look) {
       if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
+  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
   return calls;
 }
 

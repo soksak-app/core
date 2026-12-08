@@ -183,7 +183,7 @@ test("the writers draw each width from its step", () => {
   assert.match(css(menu), /width:var\(--w-menu\);min-width:var\(--w-search-min\);max-width:var\(--w-control\)/);
   assert.match(go(menu), /\.Width\(s\.step\("w-menu"\)\)\.MinWidth\(s\.step\("w-search-min"\)\)\.MaxWidth\(s\.step\("w-control"\)\)/);
   assert.match(rust(menu), /\.w\(self\.look\.step\("w-menu"\)\)\s*\.min_w\(self\.look\.step\("w-search-min"\)\)\s*\.max_w\(self\.look\.step\("w-control"\)\)/);
-  const reading = text({ maxWidth: "w-reading", wrap: "wrap" });
+  const reading = text({ maxWidth: "w-reading", wrap: "wrap", color: "muted" });
   assert.match(css(reading), /max-width:var\(--w-reading\)/);
   assert.match(go(reading), /\.MaxWidth\(s\.step\("w-reading"\)\)/);
   assert.match(rust(reading), /\.max_w\(self\.look\.step\("w-reading"\)\)/);

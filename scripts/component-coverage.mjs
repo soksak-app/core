@@ -147,6 +147,12 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
     for (const side of look.padding ?? []) {
       if (side !== "u-0" && !onScale("padX", side)) findings.push(`${component.family} ${component.name}: ${place} padding ${side}`);
     }
+    // A width names a width step w-<role> of the scale.
+    for (const field of ["width", "minWidth", "maxWidth"]) {
+      if (look[field] !== undefined && !(steps.has(look[field]) && String(look[field]).startsWith("w-"))) {
+        findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
+      }
+    }
     // scale names the text size of a caption or a small text by a chrome ratio; size-caption and size-small replace it.
     if (look.scale !== undefined) findings.push(`${component.family} ${component.name}: ${place} scale ${look.scale}`);
   };
