@@ -6,6 +6,8 @@ import (
 	"math"
 	"sort"
 	"strconv"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // ScaleRules are the rules of the scale of workbench.json, from which every step of space, radius, text, line, mix, alpha, weight and
@@ -109,11 +111,15 @@ func (c *scaleSteps) of(rules ScaleRules, size, radius float64) map[string]float
 	return c.steps
 }
 
+// steps returns the steps of the scale at the text size and the radius settings, computed once for each of them.
+func (s *Shell) steps() map[string]float64 {
+	return s.scaleSteps.of(s.options.Declared.Scale, s.settings.Value("size").(float64), s.settings.Value("radius").(float64))
+}
+
 // step returns the step name of the scale at the text size and the radius settings. A generated component names only a step that the
 // build declares, so an unknown name is a defect of the build.
 func (s *Shell) step(name string) float32 {
-	steps := s.scaleSteps.of(s.options.Declared.Scale, s.settings.Value("size").(float64), s.settings.Value("radius").(float64))
-	value, ok := steps[name]
+	value, ok := s.steps()[name]
 	if !ok {
 		panic(fmt.Sprintf("the scale has no step %s", name))
 	}
@@ -129,4 +135,32 @@ func (s *Shell) stepBox(name string) [4]float32 {
 // weight returns the step name of the scale as a font weight.
 func (s *Shell) weight(name string) int {
 	return int(s.step(name))
+}
+
+// stepMix is color-mix in srgb of color at the percent of the mix step name of steps with base, as the page draws a color of a mix step.
+func stepMix(steps map[string]float64, color ui.Color, name string, base ui.Color) ui.Color {
+	share, ok := steps[name]
+	if !ok {
+		panic(fmt.Sprintf("the scale has no step %s", name))
+	}
+	return mixed(color, base, float32(share/100))
+}
+
+// stepAlpha is color at the opacity of the alpha step name of steps, as the page draws a color of an alpha step.
+func stepAlpha(steps map[string]float64, color ui.Color, name string) ui.Color {
+	share, ok := steps[name]
+	if !ok {
+		panic(fmt.Sprintf("the scale has no step %s", name))
+	}
+	return faded(color, float32(share))
+}
+
+// mix returns color mixed with base at the mix step name of the scale.
+func (s *Shell) mix(color ui.Color, name string, base ui.Color) ui.Color {
+	return stepMix(s.steps(), color, name, base)
+}
+
+// alpha returns color at the alpha step name of the scale.
+func (s *Shell) alpha(color ui.Color, name string) ui.Color {
+	return stepAlpha(s.steps(), color, name)
 }

@@ -2,6 +2,7 @@
 // (docs/spec/host-parity.md#components-from-one-spec). These tests hold the tracked blocks to the spec, hold the written components to
 // what the hand-written components drew, and hold the reader and the comparison to their refusals and findings.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -718,6 +719,120 @@ test("a gpuikit row binds the declarations and the palette only when a call read
   assert.ok(!writerOf("gpuikit")(bare).includes("let p = self.look.palette;"), "a row without a color reads no palette");
   const [metricBar] = readSpec({ components: [{ ...scaleBar(), look: { ...scaleBar().look, gap: "statusbar-gap" } }] }, DECLARATION);
   assert.ok(writerOf("gpuikit")(metricBar).includes("let d = declarations();"), "a chrome metric of the row reads the declarations");
+});
+
+// A color of a look is a theme color, a mix of two theme colors at a mix step, or a theme color at an alpha step
+// (docs/spec/host-parity.md#the-scale): {"mix": "mix-k", "of": <token>, "with": <token>} and {"alpha": "alpha-k", "of": <token>}.
+const MIX_COLOR = { mix: "mix-2", of: "fg", with: "bg" };
+const ALPHA_COLOR = { alpha: "alpha-1", of: "focus" };
+const mixedBar = () => ({ ...scaleBar(), look: { ...scaleBar().look, background: { mix: "mix-1", of: "fg", with: "bg2" } } });
+
+test("a color of a mix step or an alpha step draws a color-mix of the theme colors at the page", () => {
+  const [chip] = readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, color: MIX_COLOR, fill: ALPHA_COLOR })] }, DECLARATION);
+  const rules = writerOf("page", 1)(chip);
+  for (const declaration of ["color:color-mix(in srgb, var(--fg) var(--mix-2), var(--bg))",
+    "background:color-mix(in srgb, var(--focus) calc(var(--alpha-1) * 100%), transparent)"]) {
+    assert.ok(rules.includes(declaration), `${declaration} in ${rules}`);
+  }
+  const [bar] = readSpec({ components: [mixedBar()] }, DECLARATION);
+  assert.ok(writerOf("page", 1)(bar).includes("background:color-mix(in srgb, var(--fg) var(--mix-1), var(--bg2))"));
+});
+
+test("a color of a mix step or an alpha step draws the same mix in mygo and gpuikit from the steps of the scale", () => {
+  const [chip] = readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, color: MIX_COLOR, fill: ALPHA_COLOR })] }, DECLARATION);
+  const [bar] = readSpec({ components: [mixedBar()] }, DECLARATION);
+  const go = `${writerOf("mygo")(chip)}\n${writerOf("mygo")(bar)}`;
+  for (const call of ['.TextColor(s.mix(s.palette.Fg, "mix-2", s.palette.Bg))', '.Background(s.alpha(s.palette.Focus, "alpha-1"))',
+    '.Background(s.mix(s.palette.Fg, "mix-1", s.palette.Bg2))']) {
+    assert.ok(go.includes(call), `${call} in mygo`);
+  }
+  const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
+  for (const call of ['.text_color(self.look.mix(self.look.palette.fg, "mix-2", self.look.palette.bg))',
+    '.bg(self.look.alpha(self.look.palette.focus, "alpha-1"))', '.bg(self.look.mix(p.fg, "mix-1", p.bg2))']) {
+    assert.ok(rust.includes(call), `${call} in gpuikit`);
+  }
+});
+
+test("the spec reader refuses a mix or an alpha of another step, of no theme color or with an unknown field", () => {
+  const read = (color) => readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, color })] }, DECLARATION);
+  assert.equal(read(MIX_COLOR).length, 1);
+  assert.equal(read(ALPHA_COLOR).length, 1);
+  for (const [color, refusal] of [
+    [{ ...MIX_COLOR, mix: "alpha-1" }, /the look color mix alpha-1 is no step mix- of the scale/],
+    [{ ...ALPHA_COLOR, alpha: "mix-5" }, /the look color alpha mix-5 is no step alpha- of the scale/],
+    [{ ...MIX_COLOR, with: "black" }, /the look color with black is no theme token/],
+    [{ ...ALPHA_COLOR, of: "ink" }, /the look color of ink is no theme token/],
+    [{ ...ALPHA_COLOR, with: "bg" }, /the look color has the unknown field with/],
+    [{ of: "fg" }, /the look color names no mix and no alpha/],
+  ]) {
+    assert.throws(() => read(color), refusal);
+  }
+});
+
+// A length of a look may be a named ratio of a step, {"ratio": "ratio-<name>", "of": <step>}, so a part that the design sizes by a ratio
+// of a text (an activity icon at 1.2 of the text) follows the step and the ratio that the scale declares (docs/spec/host-parity.md#the-scale).
+const ICON_SIZE = { ratio: "ratio-activity-icon", of: "size-base" };
+const RATIO_GAP = { ratio: "ratio-activity-gap", of: "u-8" };
+
+test("a length of a named ratio of a step draws the step times the ratio at the page, in mygo and in gpuikit", () => {
+  const [chip] = readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, size: ICON_SIZE, line: undefined })] }, DECLARATION);
+  const [bar] = readSpec({ components: [{ ...scaleBar(), look: { ...scaleBar().look, gap: RATIO_GAP } }] }, DECLARATION);
+  const page = `${writerOf("page", 1)(chip)}\n${writerOf("page", 1)(bar)}`;
+  for (const declaration of ["font-size:calc(var(--size-base) * var(--ratio-activity-icon))", "gap:calc(var(--u-8) * var(--ratio-activity-gap))"]) {
+    assert.ok(page.includes(declaration), `${declaration} in ${page}`);
+  }
+  const go = `${writerOf("mygo")(chip)}\n${writerOf("mygo")(bar)}`;
+  for (const call of ['.FontSize(s.step("size-base") * s.step("ratio-activity-icon"))', '.Gap(s.step("u-8") * s.step("ratio-activity-gap"))']) {
+    assert.ok(go.includes(call), `${call} in mygo`);
+  }
+  const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
+  for (const call of ['.text_size(self.look.step("size-base") * self.look.ratio("ratio-activity-icon"))',
+    '.gap(self.look.step("u-8") * self.look.ratio("ratio-activity-gap"))']) {
+    assert.ok(rust.includes(call), `${call} in gpuikit`);
+  }
+});
+
+test("the spec reader refuses a ratio that the scale does not declare and a ratio of a step of another kind", () => {
+  const read = (size) => readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, size, line: undefined })] }, DECLARATION);
+  assert.equal(read(ICON_SIZE).length, 1);
+  for (const [size, refusal] of [
+    [{ ...ICON_SIZE, ratio: "ratio-huge" }, /the look size ratio ratio-huge is no ratio of the scale/],
+    [{ ...ICON_SIZE, ratio: "u-2" }, /the look size ratio u-2 is no ratio of the scale/],
+    [{ ...ICON_SIZE, of: "u-2" }, /the look size u-2 is no step size- of the scale/],
+    [{ ...ICON_SIZE, times: 2 }, /the look size has the unknown field times/],
+  ]) {
+    assert.throws(() => read(size), refusal);
+  }
+});
+
+// The gpuikit writer writes Rust in the form of rustfmt, so make check-rust-format passes on every generated block: a signature that
+// fits in the line stays on one line, as rustfmt joins it (F1987). The test formats each written component with the rustfmt of the
+// toolchain of rust-toolchain.toml and wants no change.
+function rustfmtCommand() {
+  const channel = /channel = "([^"]+)"/.exec(read("rust-toolchain.toml"))[1];
+  for (const [command, prefix] of [["rustfmt", []], [join(process.env.HOME ?? "", ".cargo", "bin", "rustup"), ["run", channel, "rustfmt"]]]) {
+    const probe = spawnSync(command, [...prefix, "--version"], { cwd: REPOSITORY, encoding: "utf8" });
+    if (probe.status === 0) return [command, prefix];
+  }
+  throw new Error(`no rustfmt of the toolchain ${channel}: install it with rustup component add rustfmt`);
+}
+
+test("every gpuikit component that the writer writes is in the form of rustfmt, a row without a size among them", (t) => {
+  const [command, prefix] = rustfmtCommand();
+  const holder = mkdtempSync(join(tmpdir(), "soksak-rustfmt-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const bar = scaleBar();
+  const { borderTop, ...plainLook } = bar.look;
+  const unsized = { ...bar, name: "plainBar", params: bar.params.filter((param) => !["size", "length"].includes(param.kind)), look: plainLook };
+  const components = [...repositorySpec(), ...readSpec({ components: [bar, unsized, noticeLike(SCALE_CHIP_LOOK)] }, DECLARATION)];
+  const changed = [];
+  for (const component of components) {
+    const file = join(holder, `${component.name}.rs`);
+    writeFileSync(file, `${writerOf("gpuikit")(component)}\n`);
+    const done = spawnSync(command, [...prefix, "--edition", "2024", "--check", file], { cwd: REPOSITORY, encoding: "utf8" });
+    if (done.status !== 0) changed.push(`${component.name}:\n${done.stdout}${done.stderr}`);
+  }
+  assert.deepEqual(changed, []);
 });
 
 /** A row of no element name and no role, as the tools group of the title bar: its look is the center, the gap and no growth. */
