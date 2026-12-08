@@ -18047,8 +18047,8 @@ const FEATURE_LINKS = [
       { file: "packages/sok/go/src/plugins.go", symbol: "file.Chmod(mode)" },
     ],
     tests: [
-      { file: "packages/sok/go/tests/plugins_test.go", id: "TestPluginInstallSetsTheModesWhateverTheUmask" },
-      { file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_sets_the_modes_whatever_the_umask" },
+      { file: "packages/sok/go/tests/platform/unix/plugin_modes_test.go", id: "TestPluginInstallSetsTheModesWhateverTheUmask" },
+      { file: "packages/sok/rust/tests/platform/unix/plugin_modes_test.rs", id: "plugin_install_sets_the_modes_whatever_the_umask" },
     ],
     expected: "Both sok implementations write extracted files at mode 0755 or 0644 under any umask.",
     levels: ["unit"],
