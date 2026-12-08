@@ -44,7 +44,7 @@ test("a height is the line of a text step and twice a space step", async () => {
 
 test("workbench.json declares the scale once, and its line ratio is the line height of the chrome metrics", () => {
   const { scale, chrome } = declared();
-  assert.deepEqual(Object.keys(scale), ["unit", "space", "inset", "text", "line", "mix", "alpha", "weight", "ratio"]);
+  assert.deepEqual(Object.keys(scale), ["unit", "space", "inset", "text", "line", "mix", "alpha", "weight", "ratio", "roleStep", "width", "breakpoint"]);
   assert.equal(Number(chrome["line-height"]), scale.line);
 });
 
@@ -110,4 +110,17 @@ test("the chrome metrics name no space step of the scale again, and no styleshee
   const sheets = readdirSync(new URL("..", import.meta.url)).filter((name) => /\.(css|js|html)$/.test(name))
     .filter((name) => /var\(--space-\d|CHROME\["space-\d/.test(readFileSync(new URL(`../${name}`, import.meta.url), "utf8")));
   assert.deepEqual(sheets, []);
+});
+
+test("a width and a breakpoint are lengths named by their role, each a multiple of the role step, and others are refused", async () => {
+  const { SCALE, scaleOf, scaleProperties } = await scaleModule();
+  assert.equal(SCALE.roleStep, 4, "a role length is a multiple of u-4");
+  const scale = { ...SCALE, width: { menu: 208, measure: 600 }, breakpoint: { narrow: 320 } };
+  const steps = scaleOf({ size: 13, radius: 10 }, scale);
+  assert.deepEqual([steps["w-menu"], steps["w-measure"], steps["bp-narrow"]], [208, 600, 320]);
+  assert.equal(scaleOf({ size: 16, radius: 4 }, scale)["w-menu"], 208, "a role length does not follow the text size");
+  const properties = scaleProperties(scale);
+  assert.deepEqual([properties["w-menu"], properties["bp-narrow"]], ["208px", "320px"]);
+  assert.throws(() => scaleOf({ size: 13, radius: 10 }, { ...scale, width: { menu: 204 } }), /width menu 204 is no multiple of 8/);
+  assert.throws(() => scaleOf({ size: 13, radius: 10 }, { ...scale, breakpoint: { wide: 482 } }), /breakpoint wide 482 is no multiple of 8/);
 });

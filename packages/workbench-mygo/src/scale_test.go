@@ -71,3 +71,34 @@ func TestTheDeclarationsReadASpaceStepAsAChromeLength(t *testing.T) {
 		t.Fatal("the chrome metrics still name u-2")
 	}
 }
+
+// A width and a breakpoint are lengths named by their role, w-<role> and bp-<role>, each a multiple of the role step of units, and the
+// rules refuse another (docs/spec/host-parity.md#the-scale).
+func TestScaleRoleLengthsAreMultiplesOfTheRoleStep(t *testing.T) {
+	declared, err := ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := declared.Scale
+	if rules.RoleStep != 4 {
+		t.Fatalf("RoleStep = %d; want 4", rules.RoleStep)
+	}
+	rules.Width = map[string]float64{"menu": 208}
+	rules.Breakpoint = map[string]float64{"narrow": 320}
+	if err := rules.Check(); err != nil {
+		t.Fatal(err)
+	}
+	steps := rules.Steps(16, 4)
+	if steps["w-menu"] != 208 || steps["bp-narrow"] != 320 {
+		t.Fatalf("w-menu = %v, bp-narrow = %v; want 208 and 320", steps["w-menu"], steps["bp-narrow"])
+	}
+	rules.Width = map[string]float64{"menu": 204}
+	if err := rules.Check(); err == nil || err.Error() != "workbench.json: scale width menu 204 is no multiple of 8" {
+		t.Fatalf("Check() = %v; want the width menu refused", err)
+	}
+	rules.Width = nil
+	rules.Breakpoint = map[string]float64{"wide": 482}
+	if err := rules.Check(); err == nil || err.Error() != "workbench.json: scale breakpoint wide 482 is no multiple of 8" {
+		t.Fatalf("Check() = %v; want the breakpoint wide refused", err)
+	}
+}
