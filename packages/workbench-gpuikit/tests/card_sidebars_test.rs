@@ -54,8 +54,15 @@ fn model() -> Model {
 
 /// open opens a window of 1200 by 800 that shows model and draws its frames.
 fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+    let (shell, cx, _) = open_bound(app);
+    (shell, cx)
+}
+
+/// open_bound opens the window of [open] and returns the binder of its elements as well.
+fn open_bound(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext, Rc<Binder>) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
+    let kept = binder.clone();
     let calls: Calls = Arc::new(|name, _| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
@@ -66,7 +73,7 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
         app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     redraw(cx);
-    (shell, cx)
+    (shell, cx, kept)
 }
 
 fn redraw(cx: &mut VisualTestContext) {
@@ -290,4 +297,90 @@ fn show_sets_the_requested_fold_of_a_side_and_changes_nothing_when_it_holds() {
         json!({"card": "main", "side": "left", "shown": "yes"}),
         "shown must be true or false",
     );
+}
+
+/// drawn returns the elements of the name name that the last frame drew, in workbench order.
+fn drawn(binder: &Binder, name: &str) -> Vec<soksak_workbench_gpuikit::binder::Element> {
+    binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == name && element.bounds.is_some())
+        .collect()
+}
+
+/// A card draws each side that it shows: a sidebar control in its head for each side, in the order top, bottom, left, right,
+/// pressed while the side is open; a grip on the inner edge of each side; the status line `<side> 사이드바 · <set>` of each open
+/// side; and a folded side keeps only the divider width (docs/spec/example-model.md#example-model).
+#[test]
+fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, binder) = open_bound(&mut app);
+    for side in ["left", "top"] {
+        run(
+            &shell,
+            cx,
+            "core.card.sidebar.set",
+            json!({"card": "main", "side": side, "set": SET}),
+        )
+        .expect("the set of the side");
+    }
+    run(
+        &shell,
+        cx,
+        "core.card.sidebar.toggle",
+        json!({"card": "main", "side": "top"}),
+    )
+    .expect("the fold of the top side");
+    let folds = drawn(&binder, "core.card.sidebar.fold");
+    let params: Vec<Value> = folds
+        .iter()
+        .map(|element| element.facts.params.clone().unwrap_or(Value::Null))
+        .collect();
+    assert_eq!(
+        params,
+        [
+            json!({"card": "main", "side": "top"}),
+            json!({"card": "main", "side": "left"})
+        ],
+        "one control for each side, top before left"
+    );
+    assert!(
+        folds
+            .iter()
+            .all(|element| element.command.as_deref() == Some("core.card.sidebar.toggle")),
+        "each control runs core.card.sidebar.toggle"
+    );
+    let grips = drawn(&binder, "core.card.sidebar.grip");
+    assert_eq!(grips.len(), 2, "one grip for each side");
+    let statuses: Vec<Option<String>> = drawn(&binder, "core.card.sidebar.status")
+        .into_iter()
+        .map(|element| element.facts.text)
+        .collect();
+    assert_eq!(
+        statuses,
+        [Some("왼쪽 사이드바 · Fixture".to_string())],
+        "only the open side ends in a status line"
+    );
+    let divider = 6.;
+    let top = grips
+        .iter()
+        .find(|element| element.facts.params == Some(json!({"card": "main", "side": "top"})))
+        .and_then(|element| element.bounds)
+        .expect("the grip of the top side");
+    assert_eq!(
+        f32::from(top.size.height),
+        divider,
+        "a folded side keeps the divider width"
+    );
+    let left = grips
+        .iter()
+        .find(|element| element.facts.params == Some(json!({"card": "main", "side": "left"})))
+        .and_then(|element| element.bounds)
+        .expect("the grip of the left side");
+    assert_eq!(
+        f32::from(left.size.width),
+        divider,
+        "the grip of an open side is the divider wide"
+    );
+    assert_eq!(side(&shell, cx, "left")["shownSize"], json!(190));
 }
