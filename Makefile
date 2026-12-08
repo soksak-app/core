@@ -33,6 +33,7 @@ check-commands:
 check-commits:
 	@test -n "$(RANGE)" || { echo "make check-commits RANGE=<revision range>" >&2; exit 2; }
 	@pnpm exec sok-check commits $(RANGE)
+	@node scripts/check-message-words.mjs --range $(RANGE)
 
 # Checks that each commit of RANGE, which holds one or more revision ranges separated by spaces, keeps every closed checklist item closed and
 # removes an open item only through a retirement record of the changelog pair. Example: make check-checklist-history RANGE=origin/main..HEAD

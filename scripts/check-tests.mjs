@@ -53,7 +53,7 @@ const MATRIX = [
   lane("preflight check", "js-ts", ["scripts/check-preflight.mjs"], ["scripts/test/check-preflight.test.mjs"]),
   lane("Windows test manifest of the Go host", "js-ts", ["scripts/windows-test-manifest.mjs"], ["scripts/test/windows-test-manifest.test.mjs"]),
   lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("word check of a commit message", "js-ts", ["scripts/check-message-words.mjs"], ["scripts/test/githooks.test.mjs"], { sharedTests: true }),
+  lane("word check of a commit message", "js-ts", ["scripts/check-message-words.mjs"], ["scripts/test/githooks.test.mjs", "scripts/test/check-message-words.test.mjs"], { sharedTests: true }),
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI toolchain setup actions", "workflow", [".github/actions/setup-*/action.yml"], ["scripts/test/workflow-setup.test.mjs"], { testLanguage: "js-ts" }),
   lane("Rust workspace release profile", "build", ["Cargo.toml"], ["scripts/test/rust-release-profile.test.mjs"], { testLanguage: "js-ts" }),
