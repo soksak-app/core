@@ -12202,6 +12202,59 @@
       ]
     },
     {
+      "id": "presentations.accepts-tab-and-layer",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "presentations": [
+            "tab",
+            "layer"
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "presentations.accepts-tab-modal-and-layer",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "presentations": [
+            "tab",
+            "modal",
+            "layer"
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "presentations.not-list",
       "manifest": {
         "maker": "soksak",
@@ -12270,7 +12323,7 @@
         "icon": "<svg></svg>"
       },
       "accepted": false,
-      "error": "plugin probe: surface.presentations window is not tab or modal",
+      "error": "plugin probe: surface.presentations window is not tab, modal or layer",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -12318,6 +12371,61 @@
           },
           "presentations": [
             "modal"
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: surface.presentations must hold tab",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "presentations.layer-repeated",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "presentations": [
+            "tab",
+            "layer",
+            "layer"
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: surface.presentations layer is repeated",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "presentations.layer-without-tab",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "presentations": [
+            "modal",
+            "layer"
           ]
         },
         "mark": "P",
