@@ -13,7 +13,7 @@ import { parseShell, stringifyCommand } from '@yarnpkg/parsers';
 import { auditRunWithCatalog } from './audit-run.mjs';
 import { MAX_TEST_TIMEOUT_MS, runTests } from './test-runner.mjs';
 import { NODE_TEST_REPORTERS } from './node-test-evidence.mjs';
-import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
+import { nodeProgramCommand, runPlatform } from '@soksak/window-check/platform/platform.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -199,7 +199,7 @@ export function selectNodeTests(tests, { only = '', exclude = [], excludeFolder 
     && !folders.some((folder) => item.name.startsWith(`${folder}/`) || item.name.includes(`/${folder}/`)));
 }
 
-/** The systems (`process.platform` values) of each folder `platform/<os>/system/` of a system owner: `unix` names darwin and linux. */
+/** The systems (`runPlatform()` values) of each folder `platform/<os>/system/` of a system owner: `unix` names darwin and linux. */
 const SYSTEM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['win32'], unix: ['darwin', 'linux'] };
 
 /**
@@ -222,7 +222,7 @@ function systemsOfTest(name) {
  * A selected file of a folder `platform/<os>/system/` runs only on the systems of that folder: `otherSystem` lists each selected
  * file of another system than `system` with its `systems`, and a selection of such files only runs nothing and names them.
  */
-export function planNodeRun(all, { range, only = '', exclude = [], excludeFolder = [], system = process.platform } = {}) {
+export function planNodeRun(all, { range, only = '', exclude = [], excludeFolder = [], system = runPlatform() } = {}) {
   const selected = selectNodeTests(all, { only, exclude, excludeFolder });
   const tests = [];
   const otherSystem = [];
