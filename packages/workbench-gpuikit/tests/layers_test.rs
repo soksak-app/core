@@ -342,6 +342,32 @@ fn a_place_with_shown_false_makes_a_closed_layer(app: &mut TestAppContext) {
             "core.layer.place",
             json!({"tab": "a1", "shown": "yes"})
         ),
-        Err("shown must be a boolean".to_string())
+        Err("invalid params for core.layer.place".to_string()),
+        "the declared params refuse a shown that is no boolean, as in every workbench"
+    );
+}
+
+/// The title of a layer is the title that its view reported with the view call `tab.title`, and null before one or after
+/// `tab.title(null)` ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[gpui_kit::test]
+fn the_title_of_a_layer_is_the_title_that_its_view_reported(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    let report = |shell: &Entity<Shell>, cx: &mut VisualTestContext, id: u64, title: Value| {
+        let call = json!({"surface": "a1", "plugin": "board", "generation": 2, "id": id, "command": "tab.title", "params": title});
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+        redraw(cx);
+    };
+    report(&shell, cx, 1, json!("계약 검토"));
+    assert_eq!(
+        layers(&shell, cx)[0]["title"],
+        "계약 검토",
+        "the reported title"
+    );
+    report(&shell, cx, 2, Value::Null);
+    assert_eq!(
+        layers(&shell, cx)[0]["title"],
+        Value::Null,
+        "a title removed by null"
     );
 }

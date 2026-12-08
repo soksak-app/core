@@ -216,3 +216,13 @@ func TestAPlaceChecksItsFrameBeforeItsTab(t *testing.T) {
 		t.Fatalf("the place of plain with a small frame failed with %q", failure)
 	}
 }
+
+func TestAPlaceRefusesAShownThatIsNoBooleanByItsDeclaredParams(t *testing.T) {
+	f := layerApp(t)
+	if _, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa", "shown": "yes"}); failure != "invalid params for core.layer.place" {
+		t.Fatalf("the place with shown yes failed with %q", failure)
+	}
+	if len(f.layers()) != 0 {
+		t.Fatalf("a refused place made a layer: %v", f.layers())
+	}
+}
