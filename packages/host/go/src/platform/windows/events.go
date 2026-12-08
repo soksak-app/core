@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sync"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
@@ -33,7 +34,8 @@ func (implementation) MonotonicNanos() (uint64, error) {
 }
 
 // Windows has no native library: the platform code of the host records its observations in the host event log, so the native ring
-// holds nothing, refuses nothing and has nothing to wake the writer for (docs/spec/logging.md#writers). The boot identifier and the
+// holds nothing yet and refuses nothing, and its wake is an event that the layer sets when its ring holds something
+// (docs/spec/logging.md#writers). The boot identifier and the
 // policy are checked as the native layer of macOS and Linux checks them.
 
 // PullNativeEvents pulls the native ring, which holds nothing on Windows.
@@ -44,18 +46,40 @@ func (implementation) PullNativeEvents(buffer []byte) (int, error) {
 	return 0, nil
 }
 
-// nativeWakeWriter is the write end of the pipe of NativeEventWake, which the process holds open and never writes, so the read end
-// never turns readable and never ends.
-var nativeWakeWriter sys.Handle
+// nativeWake is the wake of the native ring of Windows: an auto-reset event object that the platform creates at the first call of
+// NativeEventWake and keeps for the life of the process, and that the native layer of the platform sets when its ring holds a
+// record or a loss (docs/spec/logging.md#writers).
+var nativeWake struct {
+	sync.Mutex
+	event sys.Handle
+}
 
-// NativeEventWake returns the read end of a pipe that no native layer writes on Windows; the writer reads it in a goroutine that
-// ends with the process, as on Linux the goroutine that reads an empty pipe.
+// NativeEventWake returns the handle of the event of the wake of the native ring, which every writer of the process shares.
 func (implementation) NativeEventWake() (int, error) {
-	var reader sys.Handle
-	if err := sys.CreatePipe(&reader, &nativeWakeWriter, nil, 0); err != nil {
-		return 0, fmt.Errorf("native event wake: CreatePipe: %w", err)
+	nativeWake.Lock()
+	defer nativeWake.Unlock()
+	if nativeWake.event == 0 {
+		event, err := sys.CreateEvent(nil, 0, 0, nil)
+		if err != nil {
+			return 0, fmt.Errorf("native event wake: CreateEvent: %w", err)
+		}
+		nativeWake.event = event
 	}
-	return int(reader), nil
+	return int(nativeWake.event), nil
+}
+
+// NativeEventWaiter waits for the event of the wake without a timer; the wait of an auto-reset event takes its set.
+func (implementation) NativeEventWaiter(wake int) func() error {
+	return func() error {
+		result, err := sys.WaitForSingleObject(sys.Handle(wake), sys.INFINITE)
+		switch {
+		case err != nil:
+			return fmt.Errorf("native event wake: %w", err)
+		case result != sys.WAIT_OBJECT_0:
+			return fmt.Errorf("native event wake: the wait answered %#x", result)
+		}
+		return nil
+	}
 }
 
 // TakeNativeEventLoss returns the events and bytes that the native ring refused, which are none on Windows.

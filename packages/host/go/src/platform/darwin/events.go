@@ -4,6 +4,7 @@ package darwin
 
 import (
 	"fmt"
+	"os"
 	"unsafe"
 )
 
@@ -20,6 +21,17 @@ func (implementation) NativeEventWake() (int, error) {
 		return 0, fmt.Errorf("native event wake: the pipe cannot be made")
 	}
 	return descriptor, nil
+}
+
+// NativeEventWaiter reads the pipe of the wake through one file, whose read sleeps in the runtime poller until a native thread
+// writes the pipe. The file stays reachable in the waiter, so the collector never closes the descriptor of the library.
+func (implementation) NativeEventWaiter(wake int) func() error {
+	pipe := os.NewFile(uintptr(wake), "native event wake")
+	buffer := make([]byte, 64)
+	return func() error {
+		_, err := pipe.Read(buffer)
+		return err
+	}
 }
 
 func (implementation) TakeNativeEventLoss(channel uint8) (uint64, uint64, error) {

@@ -975,9 +975,13 @@ type Platform interface {
 	// 0 means the ring is empty (docs/spec/logging.md#writers).
 	PullNativeEvents(buffer []byte) (int, error)
 
-	// NativeEventWake returns the read end of the non-blocking pipe that turns readable when the native event ring holds
-	// something for PullNativeEvents. The process owns the descriptor for its whole life.
+	// NativeEventWake returns the wake of the native event ring, which turns set when the ring holds something for
+	// PullNativeEvents: the read end of the non-blocking pipe of the native library on macOS and Linux, and the handle of the
+	// auto-reset event object of the platform on Windows (docs/spec/logging.md#writers). The process owns it for its whole life.
 	NativeEventWake() (int, error)
+	// NativeEventWaiter answers the wait of the wake of NativeEventWake: each call of wait blocks without a timer until the wake
+	// is set and takes the set, or answers the error of the wait. Each wake has one waiter for the life of the process.
+	NativeEventWaiter(wake int) (wait func() error)
 	// TakeNativeEventLoss returns the events and bytes that the native ring refused in a channel (0 for the main file, 1 for the
 	// debug file) since the last call.
 	TakeNativeEventLoss(channel uint8) (events, bytes uint64, err error)

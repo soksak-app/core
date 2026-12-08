@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-121: On Windows the event writer of the Go host waits for the wake of the native ring on an auto-reset event object of the platform, without a timer, where it blocked a thread on a pipe that no layer writes; the platform gives the waiter of the wake of each system (`NativeEventWaiter`).
 - F1798-90-2-121: On Windows the Go host keeps a secret setting as a generic credential of the Credential Manager of the current user (target `app.soksak.plugin-secret/<plugin>/<key>`, persisted on the computer) and refuses a value beyond the 2560 bytes of a credential, where it answered that the secret store is not implemented.
 - F1798-90-2-121: On Windows the Go host finds the PATH of the login environment and of a program run in any letter case, as the logon environment names it `Path`, and a sidecar starts with one PATH entry, which keeps that name with the folder of `sok` first, where it held `Path` and a second `PATH` with the folder of `sok` alone.
 - F1798-90-2-121: On Windows the Go host finds a bare program name of a program run under the extensions of PATHEXT in each folder of the PATH, as the command processor does, and takes `/` as a separator of a program path, where it found only a file of the name itself and took `C:/x/bin/tool` for a bare name; the program run checks of the Go host start the test binary and pass on Windows.

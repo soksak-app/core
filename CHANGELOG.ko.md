@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-121: Windows에서 Go host의 event writer는 native ring의 wake를 platform의 auto-reset event object에서 timer 없이 기다린다. 전에는 아무 layer도 쓰지 않는 pipe에서 thread 하나를 막았다. platform은 각 system의 wake waiter(`NativeEventWaiter`)를 준다.
 - F1798-90-2-121: Windows에서 Go host는 secret 설정을 현재 사용자의 Credential Manager의 generic credential(target `app.soksak.plugin-secret/<plugin>/<key>`, 컴퓨터에 유지)로 보관하고 credential의 2560 byte를 넘는 값을 거부한다. 전에는 secret store가 구현되지 않았다고 답했다.
 - F1798-90-2-121: Windows에서 Go host는 logon 환경이 `Path`라고 부르는 login 환경과 program run의 PATH를 대소문자와 관계없이 찾고, sidecar는 그 이름을 지키며 `sok`의 folder를 앞에 둔 PATH 항목 하나로 시작한다. 전에는 `Path`와 `sok`의 folder만 가진 두 번째 `PATH`를 함께 가졌다.
 - F1798-90-2-121: Windows에서 Go host는 program run의 bare program 이름을 command processor처럼 PATH의 각 folder에서 PATHEXT의 확장자를 붙여 찾고, `/`도 program 경로의 구분자로 받는다. 전에는 이름 그대로의 파일만 찾았고 `C:/x/bin/tool`을 bare name으로 받았다. Go host의 program run check는 test binary를 실행하며 Windows에서 통과한다.
