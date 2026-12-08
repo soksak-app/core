@@ -410,8 +410,15 @@ func newDIBSection(width, height int32) (dibSection, error) {
 		procDeleteDC.Call(context)
 		return dibSection{}, fmt.Errorf("CreateDIBSection: %w", err)
 	}
-	// default: SelectObject of a new bitmap into a new memory context answers its default bitmap, which free selects again.
-	section.previous, _, _ = procSelectObject.Call(context, section.bitmap)
+	// SelectObject of the bitmap into the context answers the default bitmap of the context, which free selects again, or 0 when it
+	// fails.
+	section.previous, _, err = procSelectObject.Call(context, section.bitmap)
+	if section.previous == 0 {
+		// default: DeleteObject of the bitmap and DeleteDC of the context that this function made free them.
+		procDeleteObject.Call(section.bitmap)
+		procDeleteDC.Call(context)
+		return dibSection{}, fmt.Errorf("SelectObject: %w", err)
+	}
 	return section, nil
 }
 
