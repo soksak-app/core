@@ -1606,6 +1606,14 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn open_link(&self, url: &str) -> Result<(), String>;
     /// The folder in which the operating system writes the crash reports of the current user, as the system names it.
     fn diagnostic_reports_directory(&self) -> Result<std::path::PathBuf, String>;
+    /// The facts of this process that the run ledger of the crash reports stores after the process identifier and the moment of
+    /// a run, because the reports of the system name them (docs/spec/logging.md#entrances): on Linux the system boot, the
+    /// boot_id of the kernel as 32 lowercase hexadecimal digits, and the process start, the start time of the process in clock
+    /// ticks after the boot; none on macOS, whose reports name the launch and the capture of the process, and on Windows.
+    fn crash_run_marks(&self) -> Result<Vec<String>, String>;
+    /// The number of the file at `path` in its volume, which a new file at the same path does not keep: the inode number on
+    /// macOS and Linux. `metadata` is the stat record of `path`.
+    fn file_index(&self, path: &Path, metadata: &Metadata) -> Result<u64, String>;
     /// Installs the watch of the mask of the pressed mouse buttons that the operating system reports. At the
     /// installation it reports the current mask, and afterwards at every press or release of a mouse button delivered
     /// to any application it reports the mask of that attempt through changed on the main thread. The same mask is also

@@ -29,14 +29,22 @@ fn found(log: &EventLog) -> Vec<Value> {
         .collect()
 }
 
-/// Runs `body` with a writer attached and a folder of reports and a ledger file in disposable folders.
+/// The marks of a run of this process that the platform gives.
+fn marks() -> Vec<String> {
+    soksak_host::platform::current()
+        .unwrap()
+        .crash_run_marks()
+        .unwrap()
+}
+
+/// Runs `body` with a writer attached and a folder of reports and a seen state in disposable folders.
 fn with_log(body: impl FnOnce(&Arc<EventLog>, &Path, &Path)) {
     let _serial = SERIAL.lock().unwrap_or_else(|poison| poison.into_inner());
     let config = folder::Folder::new();
     let reports = folder::Folder::new();
     let ledger = folder::Folder::new();
     let log = records::start_writer(config.path());
-    body(&log, reports.path(), &ledger.path().join("crash-found.txt"));
+    body(&log, reports.path(), &ledger.path().join("crash-seen.txt"));
     use_host_event_log(None);
 }
 
@@ -88,7 +96,13 @@ fn a_crash_of_a_run_of_the_folder_is_announced_from_the_report_of_the_system() {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_micros() as i64;
-        record_crash_run(Path::new(&runs), i64::from(std::process::id()), now_us).unwrap();
+        record_crash_run(
+            Path::new(&runs),
+            i64::from(std::process::id()),
+            now_us,
+            &marks(),
+        )
+        .unwrap();
         std::process::abort();
     }
     with_log(|log, _, ledger| {
@@ -101,7 +115,7 @@ fn a_crash_of_a_run_of_the_folder_is_announced_from_the_report_of_the_system() {
             .to_str()
             .unwrap()
             .to_string();
-        let runs = ledger.with_file_name("crash-runs.txt");
+        let runs = ledger.with_file_name("crash-run-ledger.txt");
         // The watch of the folder is held before the child starts, so the report that the system writes for it is an event.
         let (changed, changes) = std::sync::mpsc::sync_channel::<()>(1);
         let watcher = soksak_watch::Watcher::new(
@@ -148,7 +162,7 @@ fn a_crash_of_a_run_of_the_folder_is_announced_from_the_report_of_the_system() {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_micros() as i64;
-        record_crash_run(&runs, i64::from(std::process::id()), now_us).unwrap();
+        record_crash_run(&runs, i64::from(std::process::id()), now_us, &marks()).unwrap();
         announce_crash_reports(&reports, ledger, &runs, &application).unwrap();
         let events = found(log);
         assert_eq!(events.len(), 1, "{events:?}");

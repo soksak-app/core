@@ -63,13 +63,26 @@ func foundEvents(t *testing.T, log *host.EventLog) []map[string]any {
 	return found
 }
 
+// runMarks returns the marks of a run of this process that the platform gives.
+func runMarks() ([]string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	return system.CrashRunMarks()
+}
+
 // crashRunVariable names the run ledger of a child run that records itself and aborts.
 const crashRunVariable = "SOKSAK_TEST_CRASH_RUNS"
 
 // runCrashingRun is the child: it records its run in the ledger and ends by SIGABRT, which the Go runtime raises again
 // under the traceback mode crash, so the system writes a crash report of the process.
 func runCrashingRun(runs string) int {
-	if err := host.RecordCrashRun(runs, os.Getpid(), time.Now()); err != nil {
+	marks, err := runMarks()
+	if err != nil {
+		return 3
+	}
+	if err := host.RecordCrashRun(runs, os.Getpid(), time.Now(), marks); err != nil {
 		return 3
 	}
 	debug.SetTraceback("crash")
@@ -124,7 +137,7 @@ func TestACrashOfARunOfTheFolderIsAnnouncedFromTheReportOfTheSystem(t *testing.T
 		t.Fatal(err)
 	}
 	application := filepath.Base(os.Args[0])
-	runs, ledger := filepath.Join(t.TempDir(), "crash-runs.txt"), filepath.Join(t.TempDir(), "crash-found.txt")
+	runs, seen := filepath.Join(t.TempDir(), "crash-run-ledger.txt"), filepath.Join(t.TempDir(), "crash-seen.txt")
 	// The watch of the folder is held before the child starts, so the report that the system writes for it is an event.
 	changes := make(chan struct{}, 1)
 	watcher, err := watch.New(func(_ string, fn func()) { go fn() }, func(watch.Watch) {
@@ -163,10 +176,14 @@ func TestACrashOfARunOfTheFolderIsAnnouncedFromTheReportOfTheSystem(t *testing.T
 	t.Cleanup(func() { _ = os.Remove(report) })
 	// A run that started later records itself, as the start of the host does, and announces the folder of the user, which
 	// holds the reports of other processes of the same name too.
-	if err := host.RecordCrashRun(runs, os.Getpid(), time.Now()); err != nil {
+	marks, err := runMarks()
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := host.AnnounceCrashReports(reports, ledger, runs, application); err != nil {
+	if err := host.RecordCrashRun(runs, os.Getpid(), time.Now(), marks); err != nil {
+		t.Fatal(err)
+	}
+	if err := host.AnnounceCrashReports(reports, seen, runs, application); err != nil {
 		t.Fatal(err)
 	}
 	found := foundEvents(t, log)

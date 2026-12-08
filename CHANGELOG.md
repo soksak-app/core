@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-1a: The hosts record the runs of a configuration folder in `logs/crash-run-ledger.txt` and no longer use `crash-runs.txt`; each run holds the marks that the platform gives after its process and moment, on Linux the system boot and the process start, and a line with another number of fields is an error that names the file and the line.
+- F1798-90-1a: The hosts list the crash reports that the lookup read in `logs/crash-seen.txt` and no longer use `crash-found.txt`; a report is listed with its file index, modification time and size, so a report that the system writes again at the same path is read again, where before a path that the lookup had listed was never read again. The run ledger and the seen state are written through a temporary file and a rename.
 - F1798-90-2-117: On Windows the Rust host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux and as the Go host does; before, no event recorded the hold on Windows.
 - F1798-90-2-121: The Go `sok` checks of an interrupt that ends the process wait and the status watch run on Windows, where they send the Ctrl+Break event of the console to the process group of `sok`, as the specification now states for Windows; before, they skipped Windows.
 - F1798-90-2-121: The Go and the Rust `sok` checks of the plugin install modes under the umask 077 run only on macOS and Linux from `tests/platform/unix/`, as its contract row now states, where they skipped Windows.

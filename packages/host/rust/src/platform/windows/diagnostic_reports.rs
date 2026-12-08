@@ -146,3 +146,8 @@ fn folder_value(root: HKEY, path: &str) -> Result<Option<PathBuf>, String> {
 #[cfg(test)]
 #[path = "diagnostic_reports_test.rs"]
 mod tests;
+
+/// None: the run ledger of Windows keeps the process identifier and the moment of a run.
+pub fn crash_run_marks() -> Result<Vec<String>, String> {
+    Ok(Vec::new())
+}
