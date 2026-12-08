@@ -18,7 +18,8 @@ fn now() -> ZonedDateTime {
 }
 
 /// model returns the model of a window at [NOW] that loaded the plugin acme, which declares the command acme.retry, and shows the
-/// project p, whose space holds the card a with the active tab t1 of acme titled build and the focused card b.
+/// project p, whose space holds the cards a, b and c with the active tabs t1, t2 and t3 of acme titled build, logs and shell, and
+/// the card c has the focus.
 fn model() -> Model {
     let environment =
         json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
@@ -35,8 +36,9 @@ fn model() -> Model {
         ]}})
     };
     let state = json!({"root": {"cut": "x", "kids": [
-        {"share": 0.5, "node": card("a", "t1", "build")},
-        {"share": 0.5, "node": card("b", "t2", "logs")},
+        {"share": 0.25, "node": card("a", "t1", "build")},
+        {"share": 0.25, "node": card("b", "t2", "logs")},
+        {"share": 0.5, "node": card("c", "t3", "shell")},
     ]}});
     model.projects = vec![Project {
         id: "p".into(),
@@ -45,7 +47,7 @@ fn model() -> Model {
         pinned: false,
         settings: Map::new(),
         record: json!({"activeSpaceId": "s1", "named": 2, "spaces": [
-            {"id": "s1", "title": "space 1", "layout": {"state": state, "leader": "a", "lastCard": 2, "focusedId": "b"}},
+            {"id": "s1", "title": "space 1", "layout": {"state": state, "leader": "a", "lastCard": 3, "focusedId": "c"}},
         ]}),
     }];
     model.open = vec!["p".into()];
@@ -85,6 +87,7 @@ fn each_notice_merge_case_gives_its_entries() {
                     Some("plugin") => params["plugin"] = json!("acme"),
                     Some("card a") => params["card"] = json!("a"),
                     Some("card b") => params["card"] = json!("b"),
+                    Some("card c") => params["card"] = json!("c"),
                     other => panic!("the source {other:?} is not a source of the cases"),
                 }
                 ids.push(run(&mut model, "core.notices.add", params));
@@ -102,5 +105,12 @@ fn each_notice_merge_case_gives_its_entries() {
             .map(|entry| json!({"title": entry["title"], "count": entry["count"], "read": entry["read"]}))
             .collect();
         assert_eq!(Value::Array(entries), each["entries"], "{}", each["name"]);
+        let toasts: Vec<Value> = model.toasts_status()["toasts"]
+            .as_array()
+            .expect("the toasts of core.toasts")
+            .iter()
+            .map(|toast| json!({"kind": toast["kind"], "title": toast["title"], "count": toast["count"]}))
+            .collect();
+        assert_eq!(Value::Array(toasts), each["toasts"], "{}", each["name"]);
     }
 }

@@ -6,11 +6,16 @@ import test from "node:test";
 import { createNotices } from "../notices.js";
 
 const file = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/notice-merges.json", import.meta.url), "utf8"));
-const tabs = { "card a": { card: "a", tab: "t1", plugin: "acme", label: "build" }, "card b": { card: "b", tab: "t2", plugin: "acme", label: "logs" } };
+const tabs = {
+  "card a": { card: "a", tab: "t1", plugin: "acme", label: "build" },
+  "card b": { card: "b", tab: "t2", plugin: "acme", label: "logs" },
+  "card c": { card: "c", tab: "t3", plugin: "acme", label: "shell" },
+};
 
 for (const each of file.cases) {
   test(each.name, () => {
     const store = createNotices({ settings: () => false, view: globalThis, log: () => {} });
+    store.focusCard("c");
     const ids = [];
     for (const step of each.steps) {
       if (step.restore) {
@@ -26,7 +31,7 @@ for (const each of file.cases) {
         ids.push(null);
       }
     }
-    const entries = store.status().entries.map(({ title, count, read }) => ({ title: count > 1 ? title.slice(0, -` ×${count}`.length) : title, count, read }));
-    assert.deepEqual(entries, each.entries);
+    assert.deepEqual(store.status().entries.map(({ title, count, read }) => ({ title, count, read })), each.entries);
+    assert.deepEqual(store.toastStatus().toasts.map(({ kind, title, count }) => ({ kind, title, count })), each.toasts);
   });
 }

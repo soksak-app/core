@@ -987,8 +987,8 @@ fn the_window_draws_the_center_with_its_filter_groups_and_entries(app: &mut Test
     );
     assert_eq!(
         named("core.notices.close").len(),
-        2,
-        "the close controls of the line and of the entry of the shown notice"
+        3,
+        "the close controls of the line, of the entry of the card notice and of the entry of Synced, which shows as a toast"
     );
     let press = |name: &str, index: usize| {
         named(name)[index]
