@@ -1004,16 +1004,9 @@ func (g *Grid) cutAt(card *Card, axis Axis, fresh bool) (int, bool) {
 			line = i
 		}
 	}
-	if line >= 0 {
-		return line, true
-	}
-	// A fresh cut at the coordinate of a line takes that line, so that no two lines stand at one coordinate.
-	for i := card.get(lo) + 1; i < card.get(hi); i++ {
-		if math.Abs(a[i]-mid) < eps {
-			return i, true
-		}
-	}
-	return -1, true
+	// A fresh cut takes no line, also one at the middle: it divides the card at its middle, as newLine of the layout library does
+	// (packages/soksak/docs/layout.md#api).
+	return line, true
 }
 
 // extents is the drawn size of every card on an axis, by id.

@@ -476,6 +476,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2023",
+    implementation: [
+      { file: "packages/workbench-mygo/src/layout/grid.go", symbol: "// A fresh cut takes no line, also one at the middle: it divides the card at its middle, as newLine of the layout library does" },
+    ],
+    tests: [
+      { file: "packages/soksak/test/layout-cases.test.mjs", id: "grid: ${kase.name}" },
+      { file: "packages/workbench-mygo/tests/layout/cases_test.go", id: "TestGridCases" },
+    ],
+    expected: "A split on a new line cuts at the middle of the card and draws two equal halves also where a line of the cards below meets the cut, and a split without a new line lands on that line within its snap distance, in the JavaScript, Go and Rust layout libraries alike.",
+    levels: ["unit"],
+  },
+  {
     id: "F2022",
     implementation: [
       { file: "packages/soksak/src/soksak.ts", symbol: "if (w >= nx - 1e-6 && h >= ny - 1e-6) return null;" },
