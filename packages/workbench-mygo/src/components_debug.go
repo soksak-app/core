@@ -224,7 +224,9 @@ func drawDebugFilterField(c *ui.Context, binder *Binder, st DebugStyle, timeline
 		text = value
 	}
 	run := binder.Control(c, "core.debug.timeline."+name, "core.debug.timeline.filter", "")
-	field := st.Form.Field(binder.Bound(ui.TextInputBase(c, &text), "core.debug.timeline."+name)).Placeholder(label).Label(label).Grow(1).MinWidth(0)
+	// A Text starts dbg-filter-w wide, a number of figures of its font, and grows into what its line leaves (.dbg-card__filters>.set-input).
+	field := st.Form.Field(binder.Bound(ui.TextInputBase(c, &text), "core.debug.timeline."+name)).Placeholder(label).Label(label).
+		Basis(st.FilterW * textWidth(c, "0", st.Form.Text, st.Form.Font)).Grow(1).MinWidth(0)
 	if field.Changed() {
 		timeline.Drafts[member] = text
 		drafted = true
@@ -251,6 +253,8 @@ type DebugStyle struct {
 	RowGap, RowH, ActW, BarGap, CaptionGap                       float32
 	ActionsGap, ActionsMargin, FieldPadY, Space1, Space2, Space3 float32
 	LineHeight, TextControl, TextSmall                           float32
-	Form                                                         FormControls
-	Close                                                        func(c *ui.Context, button ui.Element, title string)
+	// FilterW is the width that a Text filter starts at, in figures (dbg-filter-w).
+	FilterW float32
+	Form    FormControls
+	Close   func(c *ui.Context, button ui.Element, title string)
 }
