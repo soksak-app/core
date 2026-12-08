@@ -19257,7 +19257,7 @@ const FEATURE_LINKS = [
   {
     id: "F279-1",
     implementation: [{ file: "Makefile", symbol: "> tls.cnf" }],
-    tests: [{ file: "scripts/test/create-test-certificates.test.mjs", id: "the registry TLS target writes only its own extensions, whatever the openssl configuration of the machine adds" }],
+    tests: [{ file: "scripts/test/create-test-certificates.test.mjs", id: "the registry TLS target writes an authority and a server certificate of 127.0.0.1 that hold only the extensions that it declares" }],
     expected: "The registry TLS target passes its own openssl configuration, so the certificates hold only the extensions that it declares.",
     levels: ["unit"],
   },
