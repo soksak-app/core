@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sync"
 	"sync/atomic"
 
@@ -132,7 +131,12 @@ func WriteLogPolicy(path string, policy LogPolicy) error {
 	if err != nil {
 		return err
 	}
-	temporary, err := os.CreateTemp(filepath.Dir(path), ".log-policy-*")
+	// The new file has the private access of a replacement on every system (docs/spec/cli.md#operating-systems).
+	replacements, err := sokplatform.Current()
+	if err != nil {
+		return err
+	}
+	temporary, err := replacements.CreateReplacementFile(path)
 	if err != nil {
 		return err
 	}

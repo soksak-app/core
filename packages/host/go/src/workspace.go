@@ -492,7 +492,12 @@ func writeJSON(path string, value any) error {
 	if err = system.CreatePrivateDirectories(filepath.Dir(path)); err != nil {
 		return err
 	}
-	file, err := os.CreateTemp(filepath.Dir(path), ".settings-*")
+	// The new file has the private access of a replacement on every system (docs/spec/cli.md#operating-systems).
+	replacements, err := sokplatform.Current()
+	if err != nil {
+		return err
+	}
+	file, err := replacements.CreateReplacementFile(path)
 	if err != nil {
 		return err
 	}
