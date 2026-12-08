@@ -303,10 +303,6 @@ pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
     missing("window refresh rate")
 }
 
-pub fn bundle_original_path(_path: &std::path::Path) -> Result<std::path::PathBuf, String> {
-    missing("bundle original path")
-}
-
 pub fn processor_time() -> Result<std::time::Duration, String> {
     missing("processor time")
 }

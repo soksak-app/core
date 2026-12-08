@@ -30,7 +30,9 @@ fn the_relaunch_starts_sok_of_the_running_bundle_with_the_arguments_of_the_appli
     let executable = application::executable_folder(&running).join("soksak-fixture");
     let arguments = ["--config-dir".to_string(), "/config".to_string()];
     let command = prepare_relaunch(&executable, 4321, &arguments).unwrap();
-    let sok = application::executable_folder(&running).join("sok");
+    let sok = soksak_sok::platform::current()
+        .unwrap()
+        .program_file(&application::executable_folder(&running).join("sok"));
     assert_eq!(command.get_program(), sok.as_os_str());
     let args: Vec<String> = command
         .get_args()
@@ -131,7 +133,9 @@ fn the_detached_relaunch_command_is_recorded_when_it_starts() {
     assert_eq!(started.len(), 1, "host.relaunch.start events {started:?}");
     assert_eq!(started[0]["fields"]["pid"].as_u64(), Some(pid));
     let running = config.path().join("running").join(application::APPLICATION);
-    let sok = application::executable_folder(&running).join("sok");
+    let sok = soksak_sok::platform::current()
+        .unwrap()
+        .program_file(&application::executable_folder(&running).join("sok"));
     assert_eq!(
         started[0]["fields"]["command"].as_str().unwrap(),
         format!(

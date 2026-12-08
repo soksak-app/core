@@ -16,6 +16,12 @@ use soksak_sok::fetch::Fetcher;
 use soksak_sok::install::CORE_HOSTS;
 use soksak_sok::plugins::use_registry;
 
+/// The file that the system starts for the program path: the path itself on macOS and Linux, and the path with `.exe` on
+/// Windows.
+fn program_file(path: &Path) -> PathBuf {
+    soksak_sok::platform::current().unwrap().program_file(path)
+}
+
 /// Writes the release of an application of the platform of version 0.0.9, a registry index that lists it for the key and a
 /// configuration folder that uses the index; returns the configuration folder.
 fn update_registry(work: &Path, key: &str) -> PathBuf {
@@ -28,9 +34,11 @@ fn update_registry(work: &Path, key: &str) -> PathBuf {
     // The executable of the application is the sidecar fixture program, read through a link to it.
     let fixture = folder::Folder::new();
     folder::install_fixture(fixture.path(), "soksak", "exit 0\n");
-    let program = std::fs::read(fixture.path().join("soksak")).unwrap();
+    let program = std::fs::read(program_file(&fixture.path().join("soksak"))).unwrap();
     std::fs::write(
-        application::executable_folder(&bundle).join(format!("sok-{}", CORE_HOSTS[0])),
+        program_file(
+            &application::executable_folder(&bundle).join(format!("sok-{}", CORE_HOSTS[0])),
+        ),
         program,
     )
     .unwrap();
@@ -38,7 +46,11 @@ fn update_registry(work: &Path, key: &str) -> PathBuf {
     let sum = format!("{:x}", Sha256::digest(std::fs::read(&zip).unwrap()));
     let index = format!(
         r#"{{"format": 4, "plugins": [], "sidecars": [], "core": {{"versions": [{{"version": "0.0.9", "releases": {{"{key}": {{"url": "file://{}", "sha256": "{sum}"}}}}}}]}}, "packs": [], "revoked": {{"plugins": [], "sidecars": []}}}}"#,
-        zip.display()
+        // The path of the file: URL of the release, which on Windows starts with / before its drive letter.
+        soksak_sok::platform::current()
+            .unwrap()
+            .url_path(&zip)
+            .unwrap()
     );
     let index_path = work.join("index.json");
     std::fs::write(&index_path, index).unwrap();
@@ -107,7 +119,7 @@ fn the_update_starts_sok_from_a_copy_beside_the_updates_and_checks_the_staged_bu
         config.path().display().to_string(),
     ];
     let command = prepare_start(config.path(), &executable, &staged, 4321, &arguments).unwrap();
-    let copied = config.path().join("updates/sok");
+    let copied = program_file(&config.path().join("updates").join("sok"));
     assert_eq!(command.get_program(), copied.as_os_str());
     let got: Vec<String> = command
         .get_args()
@@ -130,13 +142,13 @@ fn the_update_starts_sok_from_a_copy_beside_the_updates_and_checks_the_staged_bu
     .map(|argument| argument.to_string())
     .collect();
     assert_eq!(got, want);
-    assert_ne!(
-        soksak_host::platform::current()
+    // The platform of sok judges whether the system runs the copy as a program: by its execute bits on macOS and Linux, and by
+    // its extension on Windows, which keeps no execute bits.
+    assert!(
+        soksak_sok::platform::current()
             .unwrap()
-            .file_mode(&copied)
-            .unwrap()
-            & 0o111,
-        0,
+            .executable(&copied, &std::fs::metadata(&copied).unwrap())
+            .unwrap(),
         "the copy of sok is not executable"
     );
     // An application outside the updates folder, a staged folder that is no application and an executable outside an
@@ -300,7 +312,7 @@ fn the_update_fails_without_the_original_bundle_before_it_copies_sok() {
         "{error:?} does not begin with {want:?}"
     );
     assert!(
-        !config.join("updates/sok").exists(),
+        !program_file(&config.join("updates").join("sok")).exists(),
         "the failed apply copied sok"
     );
 }
