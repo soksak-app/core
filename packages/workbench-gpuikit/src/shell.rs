@@ -2196,6 +2196,9 @@ enum SettleStep {
 /// Shell is the root view of a window of the workbench.
 pub struct Shell {
     binder: Rc<Binder>,
+    /// caller is the caller of the command that runs now, `{kind: "core"}` outside a request of a view or of the endpoint, which
+    /// `core.layout.apply` with owner records ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)).
+    caller: Value,
     /// surfaces holds the slots that the native view elements of the window record in each frame and the lines of its last placement
     /// ([native views](../../../docs/spec/hosts.md#native-views)).
     surfaces: Rc<SurfaceSlots>,
@@ -2320,6 +2323,7 @@ impl Shell {
         }
         let mut shell = Self {
             binder,
+            caller: json!({"kind": "core"}),
             surfaces: Rc::default(),
             held: Held::default(),
             placing: false,
@@ -3812,9 +3816,15 @@ impl Shell {
                     let caller = surface
                         .as_deref()
                         .and_then(|surface| self.surface_plugin(surface));
+                    let kind = request.params["caller"]["kind"]
+                        .as_str()
+                        // default: a request without a caller kind is a run of core.
+                        .unwrap_or("core")
+                        .to_string();
                     let caller = Caller {
                         plugin: caller,
                         surface,
+                        kind,
                     };
                     self.run_request(Asker::Request(request.id), caller, command, params, cx)
                 }
@@ -4074,7 +4084,12 @@ impl Shell {
                 self.apply_plugins(Some(asker), cx);
                 return;
             }
-            Some(_) => self.start(&command, &params, cx),
+            Some(_) => {
+                self.caller = caller.value();
+                let started = self.start(&command, &params, cx);
+                self.caller = json!({"kind": "core"});
+                started
+            }
         };
         let place = self
             .model
@@ -4204,6 +4219,7 @@ impl Shell {
                     let caller = Caller {
                         plugin: Some(call.plugin.clone()),
                         surface: Some(call.surface.clone()),
+                        kind: "surface".to_string(),
                     };
                     self.run_request(Asker::View(call), caller, command, params, cx);
                     return;
@@ -6356,6 +6372,21 @@ impl Shell {
             .map(Option::unwrap_or_default)
     }
 
+    /// answer_as is answer for a view call of the tab surface, whose caller is that surface
+    /// ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)).
+    pub fn answer_as(
+        &mut self,
+        surface: &str,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<Value, String> {
+        self.caller = json!({"kind": "surface", "surface": surface});
+        let answered = self.answer(command, params, cx);
+        self.caller = json!({"kind": "core"});
+        answered
+    }
+
     /// run_checked runs the declared command command of checked with params, which its declared schema takes, on the model of the window and
     /// returns its answer. A command of the card head reads the plane and the elements of the last frame
     /// ([card tools](../../../docs/spec/example-model.md#card-tools)). A command that changed the layout of the shown project stores
@@ -6377,10 +6408,12 @@ impl Shell {
                 .layout_command(command, params, &self.binder, self.plane),
             Checked::Move => self.model.move_command(command, params, self.plane),
             // A plan answers the frames of its cards in the window, so it reads the place of the plane that the last frame drew.
-            Checked::Plan => {
-                self.model
-                    .plan_command(command, params, cards::drawn_plane(&self.binder))
-            }
+            Checked::Plan => self.model.plan_command(
+                command,
+                params,
+                cards::drawn_plane(&self.binder),
+                &self.caller,
+            ),
             Checked::Modal => self.model.modal_command(command, params, self.plane),
             Checked::Rename => self.model.rename_command(command, params, self.plane),
             Checked::AccountField => self.model.account_field(command, params),
@@ -7300,6 +7333,18 @@ impl Shell {
 struct Caller {
     plugin: Option<String>,
     surface: Option<String>,
+    /// kind is the kind of the caller: surface, core or outside.
+    kind: String,
+}
+
+impl Caller {
+    /// value is the caller as a command handler reads it ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)).
+    fn value(&self) -> Value {
+        match &self.surface {
+            Some(surface) => json!({"kind": "surface", "surface": surface}),
+            None => json!({"kind": self.kind}),
+        }
+    }
 }
 
 /// Run is the end of the run of a window, the drag of a group header ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)):
@@ -7425,6 +7470,8 @@ impl Render for Shell {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
+        // A group whose owner went is released before the frame draws it ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        self.model.release_groups();
         self.give_back_focus(window, cx);
         // The text fields of the filter of the debug timeline show the filter, except the field that the person types in.
         if let Some(timeline) = self.model.debug.timeline.as_ref() {

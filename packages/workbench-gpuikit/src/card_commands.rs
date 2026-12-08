@@ -919,7 +919,12 @@ impl Model {
             return Err(format!("card {id} is not a group"));
         }
         // A fullscreen card refuses the menu, whose every item changes the layout.
-        let items = group_close_menu(id, self.shown_fullscreen(&tree).as_deref())?;
+        let owner = self.group_owner(id);
+        let items = group_close_menu(
+            id,
+            self.shown_fullscreen(&tree).as_deref(),
+            owner.as_deref(),
+        )?;
         let at = self
             .anchor(binder, &tree, NAME, id)
             .ok_or_else(|| format!("group {id} has no close button"))?;
@@ -1140,7 +1145,12 @@ impl Model {
                 // the tool menu.
                 "group-menu" => {
                     let tree = self.plane_tree(plane)?;
-                    let items = group_close_menu(card, self.shown_fullscreen(&tree).as_deref())?;
+                    let owner = self.group_owner(card);
+                    let items = group_close_menu(
+                        card,
+                        self.shown_fullscreen(&tree).as_deref(),
+                        owner.as_deref(),
+                    )?;
                     let at = self
                         .anchor(binder, &tree, picker.anchor, card)
                         // default: a menu whose anchor is not drawn stays at the place where it opened.
@@ -1183,10 +1193,15 @@ impl Model {
                 _ => Ok(Value::Null),
             },
             Pick::Group => match key {
-                "close" => {
-                    let tree = self.plane_tree(plane)?;
-                    self.close_card(tree, card, binder)
-                }
+                // Close group of an owned group closes its owner tab, which releases the group
+                // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+                "close" => match self.group_owner(card) {
+                    Some(owner) => self.close_tab(&owner, binder, plane),
+                    None => {
+                        let tree = self.plane_tree(plane)?;
+                        self.close_card(tree, card, binder)
+                    }
+                },
                 _ => self.dissolve_group(card, plane),
             },
             Pick::SpaceTab => {
@@ -1714,24 +1729,30 @@ pub struct GroupCloseItem {
 /// group_close_menu returns the items of the close menu of the group card id while the card fullscreen is fullscreen, None while none
 /// is (`docs/spec/cases/group-close-menu.json`): Close group and Ungroup, neither with an icon, because both are actions of the one close
 /// button of the header and no tool of a head stands for a dissolve; while a card is fullscreen, the refusal of the layout tools,
-/// because every item changes the layout, as `groupCloseMenu` of `packages/workbench/group-cards.js` does.
-pub fn group_close_menu(id: &str, fullscreen: Option<&str>) -> Result<Vec<GroupCloseItem>, String> {
+/// because every item changes the layout, as `groupCloseMenu` of `packages/workbench/group-cards.js` does. A group whose owner tab is
+/// owner lists only Close group, which closes the owner tab ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+pub fn group_close_menu(
+    id: &str,
+    fullscreen: Option<&str>,
+    owner: Option<&str>,
+) -> Result<Vec<GroupCloseItem>, String> {
     if let Some(shown) = fullscreen {
         return Err(layout_held(id, shown));
     }
     let d = declarations();
-    Ok(vec![
-        GroupCloseItem {
-            key: "close",
-            name: d.card_tool("group-close").to_string(),
-            icon: false,
-        },
-        GroupCloseItem {
+    let mut items = vec![GroupCloseItem {
+        key: "close",
+        name: d.card_tool("group-close").to_string(),
+        icon: false,
+    }];
+    if owner.is_none() {
+        items.push(GroupCloseItem {
             key: "dissolve",
             name: d.card_tool("group-dissolve").to_string(),
             icon: false,
-        },
-    ])
+        });
+    }
+    Ok(items)
 }
 
 pub(crate) fn same_json(a: &Value, b: &Value) -> bool {

@@ -2158,6 +2158,8 @@ function build(kept) {
     // The render of the plane consists of what the view draws and what this document draws. onChange fires right after the
     // view draws, so the rest is drawn here and the receiver is called afterward.
     onChange: (reason) => {
+      // A group whose owner went is released before the draw; its write draws the plane again (docs/spec/groups.md#owned-groups).
+      if (releaseGroups()) return;
       // The first size of a plane that was adopted while hidden places the window sidebars that waited for it; the settle runs after
       // this draw, which it draws again.
       if (reason === "resize" && unsized && grid.width > 0 && grid.height > 0) {
@@ -3429,9 +3431,70 @@ const scopeBuild = (scope) => (scope.card !== undefined ? { card: scope.card } :
  * core.layout.plan: whether the arrangement can be built in the plane of the active space, or with group in that group card, and what it
  * would be.
  */
-export function planInLayout(params) {
-  const { ids, groupIds, ...answer } = planArrangement(params, planSpace(planScope(params.group)));
+export function planInLayout(params, caller = CORE_CALLER) {
+  const { owner, ...request } = params;
+  const scope = planScope(request.group);
+  requestOwner(owner, request.group, scope, caller);
+  const { ids, groupIds, ...answer } = planArrangement(request, planSpace(scope));
   return answer;
+}
+
+/** The caller of a run that the workbench makes itself (docs/spec/exposure.md#the-caller-of-a-command). */
+const CORE_CALLER = Object.freeze({ kind: "core" });
+
+/**
+ * The owner that a request of core.layout.plan or core.layout.apply records for its group card, the calling tab, or null without owner
+ * (docs/spec/groups.md#owned-groups). owner is the member of the request, group its group and scope the group card of planScope. The
+ * refusals come before the plan, so a refused request changes nothing.
+ */
+function requestOwner(owner, group, scope, caller) {
+  if (owner === undefined) return null;
+  if (owner !== true) throw new Error("owner must be true");
+  if (group === undefined) throw new Error("owner needs group");
+  const surface = caller?.kind === "surface" ? caller.surface : null;
+  // default: a caller that is no surface is named by its kind.
+  if (surface === null || !layoutTabIds().has(surface)) throw new Error(`owner needs a caller tab; ${surface ?? caller?.kind} is not a tab`);
+  const held = scope?.box !== undefined ? groupOwner(scope.box) : null;
+  if (held !== null && held !== surface) throw new Error(`group ${scope.box} is owned by ${held}`);
+  return surface;
+}
+
+/** The identifiers of the tabs of the content cards of the shown space. */
+function layoutTabIds() {
+  return new Set(contentCards().flatMap((card) => tabsOf(card).map((t) => t.id)));
+}
+
+/** The owner tab of the group card id, as the data of its box records it, or null for a group of the person (docs/spec/groups.md#owned-groups). */
+export function groupOwner(id) {
+  if (!grid) return null;
+  // default: a box without an owner is a group of the person.
+  return boxDataIn(grid.toJSON().root, id)?.owner ?? null;
+}
+
+/**
+ * Releases each group of the shown space whose owner does not hold: its owner is no tab of the layout, or a tab whose plugin the window
+ * has not loaded. The box keeps name and leader and loses owner, tools, choices and choice (docs/spec/groups.md#owned-groups). It runs
+ * after each change of the layout and at the read of a stored layout, and changes nothing while every owner holds.
+ */
+function releaseGroups() {
+  if (!grid) return false;
+  const holders = new Map(contentCards().flatMap((card) => tabsOf(card).map((t) => [t.id, t.plugin])));
+  const boxes = [];
+  const walk = (node) => {
+    if (node.box !== undefined) {
+      boxes.push(node);
+      walk(node.inner);
+    } else if (node.cut) for (const kid of node.kids) walk(kid.node);
+  };
+  walk(grid.toJSON().root);
+  let released = false;
+  for (const { box, data } of boxes) {
+    const owner = data?.owner;
+    if (owner === undefined || (holders.has(owner) && hasPlugin(holders.get(owner)))) continue;
+    grid.setData(box, { name: data.name, leader: data.leader });
+    released = true;
+  }
+  return released;
 }
 
 /**
@@ -3440,8 +3503,11 @@ export function planInLayout(params) {
  * nothing and fails with its reason. check runs on each new tab entry before the layout changes and refuses by throwing, and opened runs
  * on the identifier and the entry of each new tab after the layout settled.
  */
-export function applyInLayout(params, check = () => {}, opened = () => {}) {
+export function applyInLayout(params, check = () => {}, opened = () => {}, caller = CORE_CALLER) {
+  const { owner: asked, ...request } = params;
+  params = request;
   const scope = planScope(params.group);
+  const owner = requestOwner(asked, params.group, scope, caller);
   const planned = planArrangement(params, planSpace(scope));
   if (!planned.feasible) throw new Error(planned.reason);
   const entries = (node) => (node.group ? entries(node.tree) : node.direction ? node.children.flatMap(entries) : node.tabs);
@@ -3487,6 +3553,8 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
     return { tabs: tabs.map((t) => ({ tab: t.id })), active: node.active, ...weight(node) };
   };
   const result = named(planned.tree);
+  // The group card of a request with owner records the calling tab as its owner (docs/spec/groups.md#owned-groups).
+  if (owner !== null) grid.setData(box, { ...boxDataIn(grid.toJSON().root, box), owner });
   recordClosedTabs(planned.closed);
   // The group cards are read again from the grid, which holds their names and leaders (docs/spec/groups.md#storage).
   tree = readGroupTree({ state: grid.toJSON(), leader, lastCard: tree.last }, treeOptions(), grid);
@@ -3827,7 +3895,8 @@ export function openGroupMenu(id, menuAnchor) {
   const card = treeCard(id);
   tree.requireGroup(card);
   // A fullscreen card refuses the menu, whose every item changes the layout (docs/spec/groups.md#headers).
-  const menu = groupCloseMenu(card, fullscreenCard());
+  const owner = groupOwner(card);
+  const menu = groupCloseMenu(card, fullscreenCard(), owner);
   if (menu.refused) throw new Error(menu.refused);
   // The close item of the tool menu of a folded header opens the menu under ⋯, menuAnchor, and its close button otherwise.
   // default: without menuAnchor, the menu opens under the close button of the group card.
@@ -3836,7 +3905,9 @@ export function openGroupMenu(id, menuAnchor) {
   if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
   // No item of the close menu draws an icon (docs/spec/groups.md#headers).
   openLayer(anchor, "그룹 메뉴", menu.items.map(({ key, name }) => ({ key, name, mark: "", svg: "" })),
-    (key) => run(key === "close" ? "core.card.close" : "core.group.dissolve", key === "close" ? { card } : { group: card }));
+    // 그룹 닫기 of an owned group closes its owner tab, which releases the group (docs/spec/groups.md#owned-groups).
+    (key) => (key === "close" && owner !== null ? run("core.tab.close", { tab: owner })
+      : run(key === "close" ? "core.card.close" : "core.group.dissolve", key === "close" ? { card } : { group: card })));
   return null;
 }
 

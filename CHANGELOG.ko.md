@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1973: `core.layout.apply`와 `core.layout.plan`은 `group`과 함께 `owner: true`를 받고, apply는 부른 tab을 group card의 box에 `owner`로 기록한다. 소유자 tab이 닫히거나, 그 plugin이 load되지 않았거나, 저장된 layout에 없으면 group은 풀려나 `name`과 `leader`를 유지하고 `owner`, `tools`, `choices`, `choice`를 잃으며, 소유된 group의 닫기 menu는 소유자 tab을 닫는 그룹 닫기만 둔다.
 - F2014: `environment.json`이 선언한 사이드바는 플러그인 기본값 곁에 선다. 환경 세트는 같은 id의 기본 세트만, 환경 연결은 같은 `{place, plugin}`의 기본 연결만 교체하므로, 빈 환경 목록은 모든 기본값을 유지한다. plugin-api, mygo, gpuikit에서 같다.
 - F1992: `projects.json`은 형식 5다. 형식 4 파일은 모든 프로젝트와 함께 형식 5로 읽히고 다음 쓰기가 형식 5를 저장하며, 이것이 저장 데이터 형식 규칙의 유일한 예외다. group card의 box data는 `owner`, `tools`, `choices`, `choice`를, tab은 `closable`과 `home`을, space는 `layers`를 가질 수 있다. Go와 Rust host, 세 workbench, e2e projects reader가 `groups.md#storage`와 `projects.md#owned-members`의 거부로 이를 읽고, 이름 바꾸기, leader 바꾸기, group 범위 apply가 이를 유지한다.
 - F1974: `core.layout.plan`과 `core.layout.apply`의 tree node는 `weight`를 받고, split의 자식은 layout library의 새 `weigh`로 weight 비율의 몫을 받는다. `core.layout.balance`는 split을 다시 고르게 한다.

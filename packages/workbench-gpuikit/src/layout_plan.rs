@@ -473,10 +473,13 @@ impl Model {
         command: &str,
         params: &Value,
         plane: Option<Bounds<Pixels>>,
+        caller: &Value,
     ) -> Result<Value, String> {
         // default: a plan without the member close runs as close false.
         let close = params["close"].as_bool().unwrap_or(false);
+        owner_value(params)?;
         let space = self.plan_space(plane, params.get("group"))?;
+        let owner = self.request_owner(params, &space, caller)?;
         match command {
             "core.layout.plan" => {
                 let shape = request_shape(self, &space, params);
@@ -506,7 +509,7 @@ impl Model {
                 {
                     return Err(format!("tab {tab} has changes that are not saved"));
                 }
-                self.apply(&space, resolved, plane)
+                self.apply(&space, resolved, plane, owner.as_deref())
             }
             _ => Err(format!("{command} is no plan command")),
         }
@@ -854,6 +857,7 @@ impl Model {
         space: &Space,
         resolved: Resolved,
         plane: Option<Bounds<Pixels>>,
+        owner: Option<&str>,
     ) -> Result<Value, String> {
         let mut named = match space.layout.get("named") {
             // default: a layout that stores no tab counter has named no tab.
@@ -933,6 +937,13 @@ impl Model {
         }
         layout["named"] = json!(named);
         layout["focusedId"] = json!(focused);
+        // The group card of a request with owner records the calling tab as its owner
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        if let (Some(owner), Some(group)) = (owner, built.groups.first())
+            && let Some(Value::Object(data)) = box_data_mut(&mut layout["state"]["root"], group)
+        {
+            data.insert("owner".to_string(), json!(owner));
+        }
         for tab in &resolved.closed {
             self.overlays_open.remove(tab);
             self.closed_tabs.insert(tab.clone());
@@ -954,6 +965,158 @@ impl Model {
             answer["group"] = group;
         }
         Ok(answer)
+    }
+}
+
+impl Model {
+    /// request_owner is the owner that a request with owner records for the group card of space: the calling tab of caller, which
+    /// must be a tab of the layout, and no other tab than the owner of a group card that one already owns; None without owner
+    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The refusals come before the plan, so a refused request changes
+    /// nothing.
+    fn request_owner(
+        &self,
+        params: &Value,
+        space: &Space,
+        caller: &Value,
+    ) -> Result<Option<String>, String> {
+        if params.get("owner").is_none() {
+            return Ok(None);
+        }
+        let surface = caller["surface"]
+            .as_str()
+            .filter(|_| caller["kind"] == "surface");
+        let Some(surface) = surface.filter(|surface| space.every.contains(*surface)) else {
+            // default: a caller without a kind is named by its surface or as core.
+            let name = surface.or(caller["kind"].as_str()).unwrap_or("core");
+            return Err(format!("owner needs a caller tab; {name} is not a tab"));
+        };
+        if let Some(group) = space
+            .scope
+            .as_ref()
+            .and_then(|scope| scope.group.as_deref())
+            && let Some(held) = self.group_owner(group).filter(|held| held != surface)
+        {
+            return Err(format!("group {group} is owned by {held}"));
+        }
+        Ok(Some(surface.to_string()))
+    }
+
+    /// group_owner returns the owner tab of the group card id of the shown space, as the data of its box records it, or None for a
+    /// group of the person ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    pub fn group_owner(&self, id: &str) -> Option<String> {
+        let space = self.opened()?.active_space()?;
+        box_data(&space["layout"]["state"]["root"], id)?["owner"]
+            .as_str()
+            .map(str::to_string)
+    }
+
+    /// release_groups releases each group of the shown space whose owner does not hold: its owner is no tab of a content card, or a
+    /// tab whose plugin the window has not loaded. The box keeps its name and its leader and loses owner, tools, choices and choice
+    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The window runs it before each frame, so it follows each change
+    /// of the layout, the read of a stored layout and each change of the loaded plugins; it reports whether it released a group.
+    pub fn release_groups(&mut self) -> bool {
+        let Some(root) = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .map(|space| space["layout"]["state"]["root"].clone())
+        else {
+            return false;
+        };
+        let mut tabs = Vec::new();
+        layout_tabs(&root, &mut tabs);
+        let holds = |owner: &str| {
+            tabs.iter().any(|(tab, plugin)| {
+                tab == owner && self.plugins.iter().any(|loaded| &loaded.id == plugin)
+            })
+        };
+        let mut gone = Vec::new();
+        owned_boxes(&root, &mut gone);
+        gone.retain(|(_, owner)| !holds(owner));
+        if gone.is_empty() {
+            return false;
+        }
+        let Ok(layout) = self.shown_layout_mut() else {
+            return false;
+        };
+        for (group, _) in gone {
+            if let Some(Value::Object(data)) = box_data_mut(&mut layout["state"]["root"], &group) {
+                data.retain(|key, _| !OWNED_MEMBERS.contains(&key.as_str()));
+            }
+        }
+        true
+    }
+}
+
+/// owner_value refuses a member owner of a request other than true, and owner without group
+/// ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+fn owner_value(params: &Value) -> Result<(), String> {
+    match params.get("owner") {
+        None => Ok(()),
+        Some(owner) if *owner != Value::Bool(true) => Err("owner must be true".to_string()),
+        Some(_) if params.get("group").is_none() => Err("owner needs group".to_string()),
+        Some(_) => Ok(()),
+    }
+}
+
+/// box_data returns the data of the box id in the stored tree node, or None when the tree holds no such box.
+fn box_data<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+    if node["box"] == id {
+        return node.get("data");
+    }
+    if let Some(inner) = node.get("inner") {
+        return box_data(inner, id);
+    }
+    node["kids"]
+        .as_array()?
+        .iter()
+        .find_map(|kid| box_data(&kid["node"], id))
+}
+
+/// box_data_mut returns the data of the box id in the stored tree node to change, or None when the tree holds no such box.
+fn box_data_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut Value> {
+    if node["box"] == id {
+        return node.get_mut("data");
+    }
+    if node.get("inner").is_some() {
+        return box_data_mut(&mut node["inner"], id);
+    }
+    node.get_mut("kids")?
+        .as_array_mut()?
+        .iter_mut()
+        .find_map(|kid| box_data_mut(&mut kid["node"], id))
+}
+
+/// layout_tabs adds to out the id and the plugin of each tab of each content card of the stored tree node.
+fn layout_tabs(node: &Value, out: &mut Vec<(String, String)>) {
+    if let Some(inner) = node.get("inner") {
+        return layout_tabs(inner, out);
+    }
+    if let Some(kids) = node["kids"].as_array() {
+        for kid in kids {
+            layout_tabs(&kid["node"], out);
+        }
+        return;
+    }
+    if node["card"].as_str().is_some_and(is_place) {
+        return;
+    }
+    for tab in node["data"]["tabs"].as_array().into_iter().flatten() {
+        if let (Some(id), Some(plugin)) = (tab["id"].as_str(), tab["plugin"].as_str()) {
+            out.push((id.to_string(), plugin.to_string()));
+        }
+    }
+}
+
+/// owned_boxes adds to out each box of the stored tree node whose data records an owner, with that owner.
+fn owned_boxes(node: &Value, out: &mut Vec<(String, String)>) {
+    if let Some(inner) = node.get("inner") {
+        if let (Some(id), Some(owner)) = (node["box"].as_str(), node["data"]["owner"].as_str()) {
+            out.push((id.to_string(), owner.to_string()));
+        }
+        return owned_boxes(inner, out);
+    }
+    for kid in node["kids"].as_array().into_iter().flatten() {
+        owned_boxes(&kid["node"], out);
     }
 }
 

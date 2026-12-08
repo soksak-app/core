@@ -952,6 +952,7 @@ type planRequest struct {
 	Plugin *string         `json:"plugin,omitempty"`
 	Params json.RawMessage `json:"params,omitempty"`
 	Close  bool            `json:"close,omitempty"`
+	Owner  json.RawMessage `json:"owner,omitempty"`
 }
 
 // refusedPlan is a plan that is not feasible for reason, without a tree.

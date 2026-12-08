@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -21,6 +22,7 @@ type layoutApplyParam struct {
 	Tree  json.RawMessage `json:"tree"`
 	Group json.RawMessage `json:"group,omitempty"`
 	Close bool            `json:"close,omitempty"`
+	Owner json.RawMessage `json:"owner,omitempty"`
 }
 
 // planScope is the group card of a request with group (docs/spec/cli.md#a-group-of-the-plane): Box, a group card of the shown space, or
@@ -85,11 +87,13 @@ func (s *Shell) readPlanScope(raw json.RawMessage) (*planScope, error) {
 }
 
 func (s *Shell) registerLayoutPlan() {
-	command(s, "core.layout.plan", func(value planRequest) (any, error) {
-		return s.planLayout(value)
+	// Both answer at once; they run as later commands so that they read their caller, whose tab owner true records
+	// (docs/spec/groups.md#owned-groups).
+	later(s, "core.layout.plan", func(value planRequest, answer func(any, error)) {
+		answer(s.planLayout(value, s.registry.Caller()))
 	})
-	command(s, "core.layout.apply", func(value layoutApplyParam) (any, error) {
-		return s.applyLayout(value)
+	later(s, "core.layout.apply", func(value layoutApplyParam, answer func(any, error)) {
+		answer(s.applyLayout(value, s.registry.Caller()))
 	})
 }
 
@@ -350,9 +354,15 @@ func cmpFloat(a, b float64) int {
 }
 
 // planLayout is core.layout.plan: whether the arrangement can be built in the plane of the active space and what it would be.
-func (s *Shell) planLayout(request planRequest) (planAnswer, error) {
+func (s *Shell) planLayout(request planRequest, caller json.RawMessage) (planAnswer, error) {
+	if err := requestOwnerValue(request.Owner, request.Group); err != nil {
+		return planAnswer{}, err
+	}
 	scope, err := s.readPlanScope(request.Group)
 	if err != nil {
+		return planAnswer{}, err
+	}
+	if _, err := s.requestOwner(request.Owner, scope, caller); err != nil {
 		return planAnswer{}, err
 	}
 	space, err := s.planSpace(scope)
@@ -365,8 +375,15 @@ func (s *Shell) planLayout(request planRequest) (planAnswer, error) {
 // applyLayout is core.layout.apply: it builds the plan of its tree with the operations of the size rule on the plane, moves the
 // existing tabs into their cards, opens the new tabs, closes the tabs of closed, builds the group cards of the tree and focuses the first
 // content card in workbench order. A plan that is not feasible changes nothing and fails with its reason.
-func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
+func (s *Shell) applyLayout(value layoutApplyParam, caller json.RawMessage) (map[string]any, error) {
+	if err := requestOwnerValue(value.Owner, value.Group); err != nil {
+		return nil, err
+	}
 	scope, err := s.readPlanScope(value.Group)
+	if err != nil {
+		return nil, err
+	}
+	owner, err := s.requestOwner(value.Owner, scope, caller)
 	if err != nil {
 		return nil, err
 	}
@@ -522,6 +539,19 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The group card of a request with owner records the calling tab as its owner (docs/spec/groups.md#owned-groups).
+	if owner != "" {
+		recorded := maps.Clone(owned[built.Group.Box])
+		if recorded == nil {
+			recorded = map[string]json.RawMessage{}
+		}
+		text, err := json.Marshal(owner)
+		if err != nil {
+			return nil, err
+		}
+		recorded["owner"] = text
+		owned[built.Group.Box] = recorded
+	}
 	// The boxes take their names and leaders, and the group tree is read from the grid as the stored layout is.
 	leaders, rootNext := groupLeaders(built, ids, oldLeaders, rootLeader)
 	if scope != nil {
@@ -634,4 +664,100 @@ func (s *Shell) checkPlannedSessions(node *planNode) error {
 		}
 	}
 	return nil
+}
+
+// requestOwnerValue refuses a member owner of core.layout.plan or core.layout.apply other than true, and owner without group
+// (docs/spec/groups.md#owned-groups). The refusals come before the plan, so a refused request changes nothing.
+func requestOwnerValue(owner, group json.RawMessage) error {
+	if len(owner) == 0 {
+		return nil
+	}
+	if string(bytes.TrimSpace(owner)) != "true" {
+		return errors.New("owner must be true")
+	}
+	if len(group) == 0 {
+		return errors.New("owner needs group")
+	}
+	return nil
+}
+
+// requestOwner is the owner that a request with owner records for the group card of scope: the calling tab, which must be a tab of the
+// layout, and no other tab than the owner of a group card that one already owns; "" without owner (docs/spec/groups.md#owned-groups).
+func (s *Shell) requestOwner(owner json.RawMessage, scope *planScope, caller json.RawMessage) (string, error) {
+	if len(owner) == 0 {
+		return "", nil
+	}
+	var from struct {
+		Kind    string `json:"kind"`
+		Surface string `json:"surface"`
+	}
+	_ = json.Unmarshal(caller, &from) // silent: a caller that does not decode names no surface and is refused below with its kind.
+	tabs := s.layoutTabPlugins()
+	if _, held := tabs[from.Surface]; from.Kind != "surface" || !held {
+		name := from.Kind
+		if from.Kind == "surface" {
+			name = from.Surface
+		}
+		return "", fmt.Errorf("owner needs a caller tab; %s is not a tab", name)
+	}
+	if scope != nil && scope.Box != "" {
+		if held := s.GroupOwner(scope.Box); held != "" && held != from.Surface {
+			return "", fmt.Errorf("group %s is owned by %s", scope.Box, held)
+		}
+	}
+	return from.Surface, nil
+}
+
+// layoutTabPlugins is the plugin of each tab of the content cards of the shown space, by tab.
+func (s *Shell) layoutTabPlugins() map[string]string {
+	out := map[string]string{}
+	if s.plane == nil {
+		return out
+	}
+	for _, id := range s.planContent() {
+		data, err := s.cardData(id)
+		if err != nil {
+			continue // silent: a card whose data does not decode holds no tab that owns a group.
+		}
+		for _, tab := range data.TabList() {
+			out[tab.ID] = tab.Plugin
+		}
+	}
+	return out
+}
+
+// GroupOwner is the owner tab of the group card id, as the data of its box records it, or "" for a group of the person
+// (docs/spec/groups.md#owned-groups).
+func (s *Shell) GroupOwner(id string) string {
+	if s.planes == nil {
+		return ""
+	}
+	var owner string
+	if raw, held := s.planes.Owned()[id]["owner"]; held {
+		_ = json.Unmarshal(raw, &owner) // silent: the reader of the stored layout accepted only a text owner.
+	}
+	return owner
+}
+
+// releaseGroups releases each group of the shown space whose owner does not hold: its owner is no tab of the layout, or a tab whose
+// plugin the window has not loaded. The box keeps its name and its leader and loses owner, tools, choices and choice
+// (docs/spec/groups.md#owned-groups). It runs after each change of the layout and at the read of a stored layout, and changes nothing
+// while every owner holds.
+func (s *Shell) releaseGroups() {
+	if s.planes == nil {
+		return
+	}
+	tabs := s.layoutTabPlugins()
+	for box, owned := range s.planes.Owned() {
+		raw, held := owned["owner"]
+		if !held {
+			continue
+		}
+		var owner string
+		_ = json.Unmarshal(raw, &owner) // silent: the reader of the stored layout accepted only a text owner.
+		if plugin, ok := tabs[owner]; ok && s.loadedPlugin(plugin) != nil {
+			continue
+		}
+		s.planes.SetOwned(box, nil)
+	}
 }

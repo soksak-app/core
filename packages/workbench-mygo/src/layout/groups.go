@@ -223,6 +223,17 @@ func (t *GroupTree) Owned() map[string]map[string]json.RawMessage {
 	return out
 }
 
+// SetOwned sets the members of the owner of the group card id, none for a group of the person, and writes them into the data of its
+// box with its name and its leader (docs/spec/groups.md#owned-groups). It reports whether id is a group card.
+func (t *GroupTree) SetOwned(id string, owned map[string]json.RawMessage) bool {
+	n := t.groupNode(id)
+	if n == nil {
+		return false
+	}
+	n.owned = owned
+	return t.grid.SetData(id, boxData(n.name, n.leader, n.owned))
+}
+
 // BoxData is the data of a group box with its name, its leader and the members of its owner (docs/spec/groups.md#storage).
 func BoxData(name, leader string, owned map[string]json.RawMessage) json.RawMessage {
 	return boxData(name, leader, owned)

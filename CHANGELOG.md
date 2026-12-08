@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1973: `core.layout.apply` and `core.layout.plan` take `owner: true` with `group`, and the apply records the calling tab as `owner` in the box of the group card; the group is released, keeping `name` and `leader` and losing `owner`, `tools`, `choices` and `choice`, when its owner tab closes, its plugin is not loaded or a stored layout lacks it, and the close menu of an owned group lists only 그룹 닫기, which closes the owner tab.
 - F2014: The sidebars that `environment.json` declares stand beside the plugin defaults: an environment set replaces only the default set of the same id and an environment link only the default link of the same `{place, plugin}`, so empty environment lists keep every default, in plugin-api, mygo and gpuikit.
 - F1992: `projects.json` is format 5. A file of format 4 reads as format 5 with every project and the next write stores format 5, the single exception of the stored data formats rule. The box data of a group card may hold `owner`, `tools`, `choices` and `choice`, a tab `closable` and `home`, and a space `layers`; the Go and Rust hosts, the three workbenches and the e2e projects reader read them with the refusals of `groups.md#storage` and `projects.md#owned-members`, and a rename, a leader change and a group-scoped apply keep them.
 - F1974: A node of the tree of `core.layout.plan` and `core.layout.apply` takes `weight`, and the children of a split take shares in the ratio of their weights, through the new `weigh` of the layout library; `core.layout.balance` makes the split even again.

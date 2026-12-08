@@ -1126,8 +1126,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.layout.move", (params) => moveInLayout(params));
   registry.command("core.layout.close", (params) => closeInLayout(params));
   // The plan and the apply of a whole arrangement (docs/spec/cli.md#planning-an-arrangement).
-  registry.command("core.layout.plan", (params) => planInLayout(params));
-  registry.command("core.layout.apply", (params) => applyInLayout(params, applySessionCheck, applySessionShow));
+  // owner true records the calling tab as the owner of the group card (docs/spec/groups.md#owned-groups).
+  registry.command("core.layout.plan", (params, { caller }) => planInLayout(params, caller));
+  registry.command("core.layout.apply", (params, { caller }) => applyInLayout(params, applySessionCheck, applySessionShow, caller));
   registry.command("core.tab.select", ({ tab }) => { trace("action", { kind: "tab.select", tab }); selectTab(tab); });
   // The role handshake of a tab (docs/spec/agent-roles.md#change-of-a-running-agent): the ordered change and the confirmation run
   // in the host store; the confirmation names no tab, because it runs on the surface of its caller.
