@@ -24,7 +24,10 @@ async function open({ layers = [layer()], commands = {}, startValues = start() }
   const ran = [];
   const record = (name) => (params) => { ran.push([name, params]); return null; };
   const view = await openView("probe", { start: startValues, host: {
-    declarations: { status: [], commands: [], element: [] },
+    // core.layers and the commands of a layer are not core entries of the exposure before the layer commands, so the fixture declares
+    // them as entries of the plugin of the view.
+    declarations: { status: [{ name: "core.layers" }],
+      commands: ["core.layer.hide", "core.layer.off", "core.layer.place", "core.layer.drag"].map((name) => ({ name })), element: [] },
     contributions: [],
     statuses: { "core.layers": layers, "core.grid": GRID },
     commands: {

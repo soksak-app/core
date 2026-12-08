@@ -292,6 +292,18 @@ core 0.0.77과 그 이전의 reader는 `"layer"`를 `<plugin>: surface.presentat
 
 이유. 모달은 host에게 dialog 표면이다. host가 이미 dialog 표면을 위에 두고, 나머지를 흐리게 하고, 그 키보드를 기다리고, 그 id로 알아보므로, 두 번째 종류의 맨 위 표면은 그 규칙을 모든 host에서 되풀이했을 것이다. 표면은 사는 동안 id를 지키고 host는 dialog 표면의 host를 만들 때 표시하므로, 모달은 카드로 옮겨지지 않는다. 자리는 같은 params로 같은 plugin의 탭을 열고 모달의 상태를 넘기며, `surface.unload`를 선언한 plugin은 이어가는 데 필요한 상태를 지킨다. 메인 페이지는 surface host 아래에 있어 그 위에 그릴 수 없고 모든 host가 같은 module을 제공하므로, 틀은 `@soksak/plugin-api`가 view 안에 그린다. 여러 열기는 서로를 바꾸지 않고 기다린다. 바뀐 페이지가 바로 프로그램이 기다리는 페이지일 수 있기 때문이다.
 
+### Layer head
+
+`@soksak/plugin-api`는 모달의 틀을 그리듯 모든 host에서 레이어의 머리줄을 view의 문서에 그린다. `layer-frame.js`의 `installLayerFrame`은 `core.layers`와 `core.grid`를 지켜보며, `core.layers`가 view의 표면을 나열하는 동안 머리줄을 그리고, 레이어가 다시 탭이 되면 같은 문서에서 머리줄을 지운다. 레이어와 탭은 같은 표면이기 때문이다. 머리줄은 view 위쪽에 높이 30 point로 있고, 페이지의 body는 그 아래에서 시작한다. 가장자리 색의 선이 view를 두른다. 머리줄은 왼쪽부터 다음을 가진다.
+
+- 탭 칩: grip, plugin의 아이콘, `core.layers`가 알리는 제목. 제목이 없으면 plugin id다. 아이콘은 view의 start 값 `icon`, 곧 그 plugin `plugin.json`의 `icon`이다. 그 start 값이 없는 view는 아이콘 없이 칩을 그린다. 칩을 끌면 탭 드래그다. 4 point를 움직인 뒤부터 pointer의 창 좌표로 `core.layer.drag {tab, x, y, phase: "move"}`를 보낸다. 창 좌표는 틀의 원점에 view 안의 점을 더한 것이며, 붙잡힌 pointer가 가는 view 밖에서도 그렇다. 놓으면 그 점으로 `phase: "drop"`을, Escape나 취소된 pointer는 마지막 점으로 `phase: "cancel"`을 보낸다. 덜 움직인 누름은 탭 드래그가 아니며 아무것도 보내지 않는다.
+- 탭의 선언된 activity 배지([activity](activity.ko.md)): `attention`이면 `확인 필요`, `running`이면 `작업 중`, `failed`이면 `실패`다. `idle` 레이어에는 배지가 없다.
+- 이동 자리, 곧 머리줄의 나머지: 끌면 pointer가 움직인 만큼 옮긴 틀로 `core.layer.place {tab, frame}`을 실행한다. view가 틀과 함께 움직이므로 움직임은 화면 point로 잰다.
+- `카드로 돌려놓기`: `home` 카드가 있는 레이어에만 있고, 툴팁은 그 카드의 활성 탭 제목이다. `core.layout.move {tab, card: home}`을 실행한다.
+- `닫기`는 `core.layer.hide {tab}`을, `끄기`는 `core.layer.off {tab}`을 실행한다.
+
+네 변과 네 모서리, 여덟 가장자리가 레이어의 크기를 바꾼다. 끌면 움직인 변은 pointer를 따르고 반대 변은 그대로인 틀로 `core.layer.place {tab, frame}`을 실행하며, 200×120 point보다 작아지지 않는다. 이동과 크기 바꾸기는 place를 한 번에 하나씩 보낸다. place가 답하면 그동안 온 가장 새 틀을 보내므로, 답보다 빠르게 움직이는 드래그도 마지막 틀을 보내고 지난 틀은 보내지 않는다. Escape나 취소된 pointer는 드래그를 시작한 틀에 레이어를 놓는다. 컨트롤은 core의 모든 조작 컨트롤처럼 창의 element다. `core.layer.chip`, `core.layer.move`, `core.layer.resize`(가장자리를 n, s, e, w, ne, nw, se, sw 순서로), `core.layer.home`, `core.layer.hide`, `core.layer.off`이며, view가 자기 문서의 core 항목으로 등록한다. 레이어가 아닌 view는 그 가운데 어느 것도 답하지 않는다. 버튼을 누르면 모달 틀의 누름처럼 페이지가 view의 모든 element 요청 답을 받은 뒤 명령을 실행한다. view에는 틀 밖의 pixel이 없으므로 머리줄은 그림자와 둥근 모서리를 그리지 않는다.
+
 ## Services
 
 plugin은 layout 안의 자리 없이 자신의 *service*로 command와 status를 제공한다. service는 아무것도 표시하지 않는 plugin의 view다. plugin을 불러오는 각 창은 그 service 하나를 창의 page가 시작할 때부터, 또는 plugin을 불러올 때부터, plugin이 꺼지거나 제거되거나 창이 닫히거나 그 page가 다시 불러와질 때까지 실행한다. layout, sidebar, `environment.json`의 sidebar set, 보이는 space는 service에 대해 아무것도 정하지 않는다. 그래서 요청, 다른 plugin의 view, agent가 모든 창에서 필요로 하는 command를 가진 plugin은 service를 선언하고, 그 tab, section, dialog는 표시를 맡는다.

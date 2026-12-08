@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1995: `@soksak/plugin-api` draws the head of a layer in its view: the tab chip with grip, plugin icon and title, the badge of the declared activity, the move area, `카드로 돌려놓기`, `닫기` and `끄기`, and eight edges that resize the layer, each running its core command.
 - F1979: A plugin may declare `layer` in `surface.presentations`: the readers of `@soksak/plugin-api`, the Go `sok` and the Rust `sok` take a list of 1 to 3 values among `tab`, `modal` and `layer` that holds `tab`, and refuse an unknown value with `<value> is not tab, modal or layer`. A plugin that declares `layer` declares `engines.soksak` `>=0.0.78`.
 
 ## 2026-12-08
