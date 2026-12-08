@@ -7433,7 +7433,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/node-tests.mjs", symbol: "function onlyList(only) {" },
       { file: "Makefile", symbol: "@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system" },
-      { file: "Makefile", symbol: "@$(CARGO_ENV) $(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET) --features diagnostics" },
+      { file: "Makefile", symbol: "@$(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET) --features diagnostics" },
       { file: ".github/workflows/ci.yml", symbol: "run: make -C core test-headless-owners" },
       { file: ".github/workflows/ci.yml", symbol: "run: pnpm -C core install --frozen-lockfile" },
       { file: "packages/process-identity/Makefile", symbol: "build-on-darwin:" },
@@ -12949,7 +12949,7 @@ const FEATURE_LINKS = [
   {
     id: "F239-168",
     implementation: [
-      { file: "Makefile", symbol: "@$(CARGO_ENV) node scripts/rust-tests.mjs" },
+      { file: "Makefile", symbol: "@node scripts/rust-tests.mjs" },
     ],
     tests: [
       { file: "scripts/test/repeat-rust.test.mjs", id: "make ${target} applies the declared deployment environment to every Cargo call" },
@@ -23735,7 +23735,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-264",
-    implementation: [{ file: "make/platform/darwin/darwin.mk", symbol: "sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked" }],
+    implementation: [{ file: "make/platform/darwin/darwin.mk", symbol: "sok-tauriv2 = $(CARGO) build --locked" }],
     tests: [{ file: "scripts/test/native-pkgconfig.test.mjs", id: "Tauri app and bundled CLI Cargo commands use the declared deployment target" }],
     expected: "Application and bundled CLI Cargo commands use the same declared macOS deployment target in debug and release builds.",
     levels: ["unit"],

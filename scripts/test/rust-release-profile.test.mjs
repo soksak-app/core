@@ -1,5 +1,5 @@
 // Checks that a release build of the Rust workspace loads the proc-macro libraries that it builds for the host. The build
-// uses the release profile of the workspace and the deployment target that the Makefile passes to cargo (CARGO_ENV). It
+// uses the release profile of the workspace and the deployment target that the Makefile exports to cargo (MACOSX_DEPLOYMENT_TARGET). It
 // builds serde with the features that the workspace enables: serde re-exports the derive macros of serde_derive, which
 // cargo builds as a dependency through the build override of the release profile, so compiling serde requires rustc to
 // load that library.

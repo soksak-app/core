@@ -150,7 +150,7 @@ function cargoProbe(t) {
 }
 
 // The programs that a line of shell runs: the first word of each command, after its variable assignments and the
-// references to make variables that hold assignments (`$(CARGO_ENV)`). Quoted text and make references are not programs.
+// references to make variables that hold assignments (`$(call go-env)`). Quoted text and make references are not programs.
 function programs(line) {
   const text = line
     .replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, "''")
