@@ -21,6 +21,9 @@ mod application;
 mod application_test;
 #[path = "pipe.rs"]
 pub mod pipe;
+#[cfg(test)]
+#[path = "process_wait_signal_test.rs"]
+mod process_wait_signal_test;
 #[path = "process.rs"]
 mod process;
 #[path = "unsupported.rs"]
@@ -120,8 +123,11 @@ impl Windows {
 }
 
 /// The handler of the console control events, which the system calls on a thread of its own. Each waiting function runs on a thread
-/// of its own, so the handler answers at once: the system ends a process whose handler of a close, logoff or shutdown does not
-/// return. An event that finds no waiting function is not handled, so the default handler of the console ends the process.
+/// of its own. The handler of a Ctrl+C or Ctrl+Break event answers at once, and the process goes on. The system ends the process
+/// when the handler of a close, logoff or shutdown event returns, and at the latest at the time limit of the event (HandlerRoutine),
+/// so that handler does not return: the command reports the SIGTERM and ends the process itself, as the Go runtime blocks its
+/// handler of these events. An event that finds no waiting function is not handled, so the default handler of the console ends
+/// the process.
 unsafe extern "system" fn console_event(event: u32) -> BOOL {
     let signal = match event {
         CTRL_C_EVENT | CTRL_BREAK_EVENT => "SIGINT",
@@ -139,6 +145,11 @@ unsafe extern "system" fn console_event(event: u32) -> BOOL {
     }
     for interrupted in waiting {
         crate::routine::spawn_named("interrupt", move || interrupted(signal));
+    }
+    if signal == "SIGTERM" {
+        loop {
+            std::thread::park();
+        }
     }
     true.into()
 }
