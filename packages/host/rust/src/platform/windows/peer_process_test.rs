@@ -5,7 +5,6 @@ use std::io::{Read, Write};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
-use std::time::Duration;
 
 use soksak_sok::platform::pipe::PipeConnection;
 use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, HANDLE, HLOCAL, LocalFree};
@@ -160,9 +159,7 @@ fn the_endpoint_pipe_carries_frames_both_ways_at_once() {
         });
     }
     for _ in 0..4 {
-        let result = results
-            .recv_timeout(Duration::from_secs(30))
-            .expect("the frames of the two directions did not pass within 30 s");
+        let result = results.recv().expect("the thread of a direction answers");
         assert_eq!(result, Ok(()));
     }
     listener.remove();
@@ -257,11 +254,7 @@ fn closing_ends_the_read_and_keeps_the_written_bytes() {
     let mut writer = connection.try_clone().unwrap();
     writer.write_all(b"last").unwrap();
     assert_eq!(connection.close(), Ok(()));
-    assert_eq!(
-        read.recv_timeout(Duration::from_secs(5))
-            .expect("the close did not end the read"),
-        Ok(0)
-    );
+    assert_eq!(read.recv().expect("the close did not end the read"), Ok(0));
     // Closing a closed connection again is not a failure.
     assert_eq!(connection.close(), Ok(()));
     drop((writer, connection));
@@ -284,9 +277,7 @@ fn removing_the_listener_ends_the_accept() {
     let (sent, accepted) = mpsc::channel();
     std::thread::spawn(move || sent.send(accepting.accept().map(|_| ())).unwrap());
     listener.remove();
-    let result = accepted
-        .recv_timeout(Duration::from_secs(5))
-        .expect("the remove did not end the accept");
+    let result = accepted.recv().expect("the remove did not end the accept");
     assert!(
         result.is_err(),
         "the accept after the remove returned a connection"

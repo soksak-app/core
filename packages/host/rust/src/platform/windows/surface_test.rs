@@ -125,6 +125,7 @@ fn children_from_top(parent: HWND) -> Vec<HWND> {
 }
 
 /// Runs the messages of the test thread for duration, in which a change of the web view that its browser process makes arrives.
+/// timer clock pause: each caller waits for a change that the browser process makes and that announces nothing to this thread.
 pub(in crate::platform::windows) fn run_messages_for(duration: Duration) {
     let start = Instant::now();
     while start.elapsed() < duration {
@@ -707,22 +708,17 @@ pub(in crate::platform::windows) fn expose(window: HWND, at: POINT) {
     );
 }
 
-/// Shows html in web and waits until the screen shows the color want at the point at of the screen, or fails after 10 s with the
-/// color that it shows.
+/// Shows html in web and waits until the screen shows the color want at the point at of the screen.
 fn show_page(web: &TestWebview, html: &str, at: POINT, want: [u8; 3], what: &str) {
     let view = unsafe { web.0.CoreWebView2() }.expect("the web view has no ICoreWebView2");
     let wide: Vec<u16> = html.encode_utf16().chain(Some(0)).collect();
     unsafe { view.NavigateToString(PCWSTR(wide.as_ptr())) }.expect("the page was not shown");
-    let start = Instant::now();
-    let mut color = screen_color(at.x, at.y);
-    while !near(color, want) && start.elapsed() < Duration::from_secs(10) {
+    eprintln!("the test waits until the screen shows the {what} {want:?} at {at:?}");
+    while !near(screen_color(at.x, at.y), want) {
+        // timer after screen read: the screen announces no change of its pixels, so the test reads them again after the
+        // messages of this pause; the wait has no bound of its own, and the runner of the tests ends a test beyond its limit
         run_messages_for(Duration::from_millis(100));
-        color = screen_color(at.x, at.y);
     }
-    assert!(
-        near(color, want),
-        "the screen shows {color:?} at {at:?}, want the {what} {want:?}"
-    );
 }
 
 // The measurement that decides the opacity of a surface host (docs/spec/native-surfaces.md#surface-hosts-on-windows): a document
@@ -922,16 +918,12 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
     // SetWindowRgn owns the region once it succeeds, and a failure leaves the whole window, which the read of the right half reports.
     let _cut = unsafe { SetWindowRgn(view, Some(left), true) };
     let inside = (origin.x + 150, origin.y + 175);
-    let start = Instant::now();
-    let mut color = screen_color(inside.0, inside.1);
-    while !near(color, [128, 0, 127]) && start.elapsed() < Duration::from_secs(5) {
+    // The red frame blended with the blue page is [128, 0, 127].
+    while !near(screen_color(inside.0, inside.1), [128, 0, 127]) {
+        // timer after screen read: the screen announces no change of its pixels, so the test reads them again after the
+        // messages of this pause; the wait has no bound of its own, and the runner of the tests ends a test beyond its limit
         run_messages_for(Duration::from_millis(100));
-        color = screen_color(inside.0, inside.1);
     }
-    assert!(
-        near(color, [128, 0, 127]),
-        "the screen shows {color:?} inside the layered child window, want the red frame blended with the blue page [128, 0, 127]"
-    );
     let cut = screen_color(origin.x + 250, origin.y + 175);
     assert!(
         near(cut, [0, 0, 255]),

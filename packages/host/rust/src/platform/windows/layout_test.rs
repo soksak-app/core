@@ -5,30 +5,13 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use ::windows::Win32::Foundation::RECT;
-use ::windows::Win32::System::Threading::INFINITE;
-use ::windows::Win32::UI::WindowsAndMessaging::{
-    DestroyWindow, DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW,
-    QS_ALLINPUT, SW_SHOWNOACTIVATE, ShowWindow, TranslateMessage,
-};
+use ::windows::Win32::UI::WindowsAndMessaging::{DestroyWindow, SW_SHOWNOACTIVATE, ShowWindow};
 
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
 use crate::platform::windows::window::set_cloaked;
 use crate::platform::windows::window::tests::{TestWindow, hold_desktop, load_page};
-
-/// Runs the messages of the test thread until ended answers true. Each step of a presentation, a preparation or a settled wait comes
-/// as a message of the thread, so the loop waits for the next message without a bound of its own; the runner limits the test.
-fn run_messages_until(ended: impl Fn() -> bool) {
-    while !ended() {
-        // The wait returns at the next message of the thread.
-        unsafe { MsgWaitForMultipleObjects(None, false, INFINITE, QS_ALLINPUT) };
-        let mut message = MSG::default();
-        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-            let _translated = unsafe { TranslateMessage(&message) };
-            unsafe { DispatchMessageW(&message) };
-        }
-    }
-}
+use soksak_host_test_support::platform::messages::run_messages_until;
 
 /// A window shown cloaked with a main web view that loaded a page: the web view draws its frames while the test puts nothing on the
 /// screen.

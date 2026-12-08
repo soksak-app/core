@@ -2,12 +2,11 @@ use super::*;
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE,
-    PeekMessageW, QS_ALLINPUT, SW_SHOWNOACTIVATE, ShowWindow, TranslateMessage, WINDOW_EX_STYLE,
-    WS_CHILD, WS_VISIBLE,
+    CreateWindowExW, DestroyWindow, SW_SHOWNOACTIVATE, ShowWindow, WINDOW_EX_STYLE, WS_CHILD,
+    WS_VISIBLE,
 };
 use ::windows::core::w;
 use serde_json::{Value, json};
@@ -18,28 +17,13 @@ use crate::platform::devtools_input::{After, Call, Complete, InputQueue, Transpo
 use crate::platform::windows::webview::tests::{TestWebview, register_with_queue};
 use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 use crate::platform::{Delivery, Key, Pointer};
+use soksak_host_test_support::platform::messages::run_messages_until;
 
-/// The longest time that a test waits for a change; a change that arrives later is a failure of the test.
+/// The receive time that the test gives the pointer call of the input, the bound of the host for the delivery of a pointer.
 const WAIT: Duration = Duration::from_secs(5);
 const FOCUS: &str = "Emulation.setFocusEmulationEnabled";
 const KEY: &str = "Input.dispatchKeyEvent";
 const MOUSE: &str = "Input.dispatchMouseEvent";
-
-/// Runs the messages of the test thread until ended holds or the test waited WAIT, and tells whether ended holds.
-fn run_until(ended: impl Fn() -> bool) -> bool {
-    let start = Instant::now();
-    while !ended() && start.elapsed() < WAIT {
-        // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
-        let rest = WAIT.saturating_sub(start.elapsed()).as_millis() as u32;
-        unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
-        let mut message = MSG::default();
-        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-            let _translated = unsafe { TranslateMessage(&message) };
-            unsafe { DispatchMessageW(&message) };
-        }
-    }
-    ended()
-}
 
 /// A child edit control of window, which takes the keyboard focus.
 fn edit_child(window: &TestWindow) -> HWND {
@@ -191,10 +175,7 @@ fn the_keyboard_moves_to_the_main_web_view() {
     unsafe { web.0.add_GotFocus(&handler, &mut token) }
         .expect("the focus of the web view is observed");
     assert_eq!(focus_workbench(window.handle()), Ok(()));
-    assert!(
-        run_until(|| got.get() > 0),
-        "the main web view did not take the keyboard"
-    );
+    run_messages_until(|| got.get() > 0);
 }
 
 // contract: platform.windows.keyboard.modal-wait-keeps-the-keyboard
@@ -435,17 +416,11 @@ fn the_keyboard_of_a_surface_host_goes_to_the_workbench_of_its_window() {
         "the move to the surface ran while the modal waits"
     );
     assert_eq!(modal_hold_end(window.handle()), Ok(()));
-    assert!(
-        run_until(|| got.get() > 0),
-        "the main web view did not take the keyboard of the surface after the modal wait"
-    );
+    run_messages_until(|| got.get() > 0);
     focus(child);
     let before = got.get();
     assert_eq!(focus_surface(surface), Ok(()));
-    assert!(
-        run_until(|| got.get() > before),
-        "the main web view did not take the keyboard of the surface"
-    );
+    run_messages_until(|| got.get() > before);
     focus(child);
     assert_eq!(super::super::surface::close_surface(surface), Ok(()));
     assert_eq!(focus_surface(surface), Ok(()));

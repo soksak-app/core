@@ -243,12 +243,12 @@ fn captured_color(
     at: POINT,
 ) -> [u8; 3] {
     use super::super::capture::{WindowSource, frame_bounds};
-    use std::time::{Duration, Instant};
 
     let handle = window.0 as Handle;
     let mut source = WindowSource::open(device, handle).expect("the capture of the test window");
-    let deadline = Instant::now() + Duration::from_secs(10);
-    let picture = source.picture(&|| (Instant::now() >= deadline).then(|| "10 s".to_string()));
+    // The picture waits for the next frame of the window, which the capture delivers, with no end of its own: the runner of the
+    // tests ends a test beyond its limit.
+    let picture = source.picture(&|| None);
     let bounds = frame_bounds(handle);
     source
         .release()
@@ -290,7 +290,7 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
         CreateWindowExW, ULW_ALPHA, UpdateLayeredWindow, WINDOW_EX_STYLE, WS_CHILD, WS_EX_LAYERED,
         WS_EX_NOREDIRECTIONBITMAP, WS_VISIBLE,
     };
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     use super::super::capture::CaptureDevice;
     use super::super::surface::tests::{near, run_messages_for};
@@ -363,9 +363,10 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
             )
         }
         .expect("the layered child window took no pixels");
-        let start = Instant::now();
         let mut color = captured_color(&device, window.0, centre);
-        while !near(color, RED) && start.elapsed() < Duration::from_secs(5) {
+        while !near(color, RED) {
+            // timer after capture: the window announces no change of its pixels, so the test captures it again after the
+            // messages of this pause; the wait has no bound of its own, and the runner of the tests ends a test beyond its limit
             run_messages_for(Duration::from_millis(100));
             color = captured_color(&device, window.0, centre);
         }

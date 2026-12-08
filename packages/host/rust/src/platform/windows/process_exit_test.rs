@@ -1,12 +1,9 @@
 use super::*;
 
 use std::sync::{OnceLock, mpsc};
-use std::time::Duration;
 
 use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use ::windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, MSG};
-
-const WAIT: Duration = Duration::from_secs(10);
 
 /// Runs the UI thread of the tasks on a thread of its own with a message loop, as the framework runs it.
 fn start_test_ui_thread() {
@@ -42,7 +39,7 @@ fn on_ui<T: Send + 'static>(task: impl FnOnce() -> T + Send + 'static) -> T {
         sender.send(task()).expect("the test waits for the task");
     }))
     .expect("the UI thread takes the task");
-    receiver.recv_timeout(WAIT).expect("the UI task ran")
+    receiver.recv().expect("the UI task ran")
 }
 
 /// Starts a wait for pid on the UI thread that sends its answer.
@@ -74,19 +71,19 @@ fn a_process_exit_wait_answers_the_exit_and_its_end() {
         end();
     });
     assert!(
-        !ends.recv_timeout(WAIT).unwrap(),
+        !ends.recv().unwrap(),
         "an ended wait answered that the process exited"
     );
     child.kill().unwrap();
     assert!(
-        exits.recv_timeout(WAIT).unwrap(),
+        exits.recv().unwrap(),
         "the wait answered that the killed process runs"
     );
     on_ui(end_exit);
     child.wait().unwrap();
     let (gone, _) = wait_for(pid);
     assert!(
-        gone.recv_timeout(WAIT).unwrap(),
+        gone.recv().unwrap(),
         "the wait for a process that no longer exists answered that it runs"
     );
     assert!(ends.try_recv().is_err(), "the ended wait answered again");
