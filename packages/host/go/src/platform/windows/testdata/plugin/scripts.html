@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>scripts</title>
+<script>
+  // The page reports in its title the values that the document scripts set before its first script, in its main frame document and
+  // in the document of its frame.
+  const page = window.sokProbe ? [...window.sokProbe] : null;
+  const report = (frame) => { document.title = JSON.stringify({ page, frame: frame.contentWindow.sokProbe ?? null }); };
+</script>
+<iframe src="frame.html" onload="report(this)"></iframe>

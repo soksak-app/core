@@ -74,20 +74,26 @@ func (implementation) InjectPointer(window platform.Window, pointer string, x, y
 		keysPressed(uintptr(window))
 	}
 	return pushInputOf(&view.queue, target.queue, call, receiveWait, func(err error) {
-		received := uintptr(0)
 		if err == nil {
 			view.presses.delivered(pointer, phase, button, x, y)
 			if phase == phasePress {
 				view.pressView = target.view
 			}
-			if phase == phasePress || phase == phaseRelease {
-				received = target.view
-			}
 		} else {
 			logError("input.pointer", fmt.Sprint(err))
 		}
-		done(pointerResult(err), platform.ButtonHeld{}, received)
+		done(pointerResult(err), platform.ButtonHeld{}, reachedView(phase, err, target.view))
 	})
+}
+
+// reachedView returns the native web view that a press or a release reached: the web view whose input queue delivered the call, chosen
+// when the input was injected, for a delivery without error, and 0, no web view, for another input and for a call that was not
+// delivered. The main web view is 0 as well.
+func reachedView(phase int, err error, view uintptr) uintptr {
+	if err != nil || (phase != phasePress && phase != phaseRelease) {
+		return 0
+	}
+	return view
 }
 
 // noControllerReason is the reason of the refusal of an input to a native web view whose controller has not come.

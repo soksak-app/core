@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>form</title>
+<style>
+body { margin: 0; }
+#field { position: absolute; left: 10px; top: 20px; width: 100px; height: 30px; margin: 0; padding: 0; border: 0; box-sizing: border-box; display: block; }
+#frame { position: absolute; left: 10px; top: 100px; width: 200px; height: 80px; border: 0; }
+</style>
+</head>
+<body>
+<input id="field">
+<iframe id="frame" src="http://soksak.probe.localhost/frame.html"></iframe>
+<script>
+// The page holds 501 elements of the class item, one more than a box reply lists, and names itself ready in its title when its frame
+// of another site has loaded.
+for (let index = 0; index < 501; index++) {
+  const item = document.createElement("span");
+  item.className = "item";
+  document.body.append(item);
+}
+document.getElementById("frame").addEventListener("load", () => { document.title = "form ready"; });
+</script>
+</body>
+</html>
