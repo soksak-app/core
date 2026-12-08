@@ -51,33 +51,27 @@ fn play(scenario: &str) -> Value {
         .stderr(Stdio::piped())
         .spawn()
         .expect("start the fixture");
-    let id = child.id();
     let (mut out, mut err) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
     let (tx, rx) = mpsc::channel();
+    // The thread reads the output until the child closes it, which it does when it ends; the test keeps the child, so it can end it.
     std::thread::spawn(move || {
         let (mut stdout, mut stderr) = (String::new(), String::new());
-        let _ = out.read_to_string(&mut stdout);
-        let _ = err.read_to_string(&mut stderr);
-        let status = child.wait();
-        let _ = tx.send((status, stdout, stderr));
+        let read = out
+            .read_to_string(&mut stdout)
+            .and_then(|_| err.read_to_string(&mut stderr));
+        // silent: a test that stopped waiting at the limit has dropped the receiver and no longer reads the output.
+        let _ = tx.send(read.map(|_| (stdout, stderr)));
     });
-    let (status, stdout, stderr) = match rx.recv_timeout(SCENARIO_LIMIT) {
-        Ok(ended) => ended,
+    let (stdout, stderr) = match rx.recv_timeout(SCENARIO_LIMIT) {
+        Ok(read) => read.expect("read the output of the fixture"),
         Err(_) => {
-            // The child outlived its limit: stop it, which ends the reading thread.
-            // A child that ended before the kill answers ESRCH, which is its end; any other error fails the check.
-            if unsafe { libc::kill(id as libc::pid_t, libc::SIGKILL) } != 0 {
-                let error = std::io::Error::last_os_error();
-                assert_eq!(
-                    error.raw_os_error(),
-                    Some(libc::ESRCH),
-                    "kill of the child {id}: {error}"
-                );
-            }
+            // The child outlived its limit: end it. Child::kill of a child that already ended succeeds, which is its end.
+            child.kill().expect("kill the fixture");
+            child.wait().expect("wait for the killed fixture");
             panic!("the scenario {scenario} did not end within {SCENARIO_LIMIT:?}");
         }
     };
-    let status = status.expect("wait for the fixture");
+    let status = child.wait().expect("wait for the fixture");
     assert!(
         status.success(),
         "the scenario {scenario} ended with {status:?}\noutput: {stdout}\nerror output: {stderr}"

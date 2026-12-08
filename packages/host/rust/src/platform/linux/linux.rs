@@ -1186,9 +1186,6 @@ impl Platform for Linux {
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String> {
         private_files::write_private_file(path, data)
     }
-    fn private_file_options(&self) -> std::fs::OpenOptions {
-        private_files::private_file_options()
-    }
     fn file_mode(&self, path: &Path) -> Result<u32, String> {
         let metadata =
             std::fs::metadata(path).map_err(|error| format!("{}: {error}", path.display()))?;

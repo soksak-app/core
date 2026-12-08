@@ -77,7 +77,13 @@ fn start(config: &Path, windows: &[&str]) -> Endpoint {
     let service = Arc::new(TierService {
         windows: windows.iter().map(|window| window.to_string()).collect(),
     });
-    Endpoint::start(&config.join("sockets"), config, "endpoint-tier", service).unwrap()
+    Endpoint::start(
+        &config.join("sockets"),
+        config,
+        &soksak_host_test_support::endpoint_case::test_application("endpoint-tier"),
+        service,
+    )
+    .unwrap()
 }
 
 /// The directory of the endpoint cases, found by walking up from the manifest directory of this package.

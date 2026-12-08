@@ -64,10 +64,26 @@ fn installed_fixture() -> folder::Folder {
     config
 }
 
-/// with_config puts the configuration directory of the test for CONFIG, because folder is the absolute path of the
-/// installed folder.
+/// with_config puts the installed folder for each `CONFIG/<path>` of the JSON text, because folder is the absolute path of the
+/// installed folder: the configuration directory of the test joined with each part of the path, as JSON text.
 fn with_config(config: &folder::Folder, text: &str) -> String {
-    text.replace("CONFIG", &config.path().display().to_string())
+    let mut parts = text.split("CONFIG/");
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let end = part.find('"').expect("a CONFIG path ends at its quote");
+        let folder = part[..end]
+            .split('/')
+            .fold(config.path().to_path_buf(), |path, name| path.join(name));
+        out.push_str(&json_text(&folder.display().to_string()));
+        out.push_str(&part[end..]);
+    }
+    out
+}
+
+/// The text as it stands between the quotes of a JSON string.
+fn json_text(text: &str) -> String {
+    let quoted = serde_json::to_string(text).unwrap();
+    quoted[1..quoted.len() - 1].to_string()
 }
 
 fn text(data: Vec<u8>) -> String {
@@ -137,13 +153,19 @@ fn installed_plugins_document_reads_the_name_from_the_package_json() {
         renamed.contains(r#"{"id":"alpha","package":"plugin-renamed","version":"1.0.0","folder":"#),
         "renamed document {renamed}"
     );
-    let file = config.path().join("plugins/alpha/1.0.0/package.json");
+    let file = config
+        .path()
+        .join("plugins")
+        .join("alpha")
+        .join("1.0.0")
+        .join("package.json");
     std::fs::remove_file(&file).unwrap();
     assert_eq!(
         text(installed::installed_plugins_document(config.path(), false)),
         format!(
-            r#"{{"error":"{}: no such file or directory"}}"#,
-            file.display()
+            r#"{{"error":"{}: {}"}}"#,
+            json_text(&file.display().to_string()),
+            soksak_host_test_support::test_system::MISSING_FILE_REASON
         )
     );
 }
@@ -159,12 +181,12 @@ fn installed_plugins_document_refuses_a_package_field() {
             r#"{"format": 3, "plugins": {"alpha": {"package": "plugin-alpha", "version": "1.0.0", "path": "plugins/alpha/1.0.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}"#,
         )],
     );
-    let state = config.path().join("plugins/installed.json");
+    let state = config.path().join("plugins").join("installed.json");
     assert_eq!(
         text(installed::installed_plugins_document(config.path(), false)),
         format!(
             r#"{{"error":"{}: plugins/installed.json alpha: unknown field package"}}"#,
-            state.display()
+            json_text(&state.display().to_string())
         )
     );
 }
@@ -177,10 +199,18 @@ fn installed_plugins_document_reports_an_invalid_state() {
         config.path(),
         &[("plugins/tty/0.1.0/diagnostics.json", "{")],
     );
-    let file = config.path().join("plugins/tty/0.1.0/diagnostics.json");
+    let file = config
+        .path()
+        .join("plugins")
+        .join("tty")
+        .join("0.1.0")
+        .join("diagnostics.json");
     assert_eq!(
         text(installed::installed_plugins_document(config.path(), true)),
-        format!(r#"{{"error":"{} is not valid JSON"}}"#, file.display())
+        format!(
+            r#"{{"error":"{} is not valid JSON"}}"#,
+            json_text(&file.display().to_string())
+        )
     );
     write_installed(
         config.path(),
@@ -189,17 +219,25 @@ fn installed_plugins_document_reports_an_invalid_state() {
             ("plugins/alpha/1.0.0/plugin.json", "{"),
         ],
     );
-    let manifest = config.path().join("plugins/alpha/1.0.0/plugin.json");
+    let manifest = config
+        .path()
+        .join("plugins")
+        .join("alpha")
+        .join("1.0.0")
+        .join("plugin.json");
     assert_eq!(
         text(installed::installed_plugins_document(config.path(), false)),
-        format!(r#"{{"error":"{} is not valid JSON"}}"#, manifest.display())
+        format!(
+            r#"{{"error":"{} is not valid JSON"}}"#,
+            json_text(&manifest.display().to_string())
+        )
     );
     std::fs::remove_file(&manifest).unwrap();
     assert_eq!(
         text(installed::installed_plugins_document(config.path(), false)),
         format!(
             r#"{{"error":"{}: the plugin manifest is missing"}}"#,
-            manifest.display()
+            json_text(&manifest.display().to_string())
         )
     );
     write_installed(
@@ -209,12 +247,12 @@ fn installed_plugins_document_reports_an_invalid_state() {
             r#"{"format": 9, "plugins": {}, "sidecars": {}}"#,
         )],
     );
-    let file = config.path().join("plugins/installed.json");
+    let file = config.path().join("plugins").join("installed.json");
     assert_eq!(
         text(installed::installed_plugins_document(config.path(), false)),
         format!(
             r#"{{"error":"{}: plugins/installed.json: format must be 3"}}"#,
-            file.display()
+            json_text(&file.display().to_string())
         )
     );
 }
@@ -223,7 +261,12 @@ fn installed_plugins_document_reports_an_invalid_state() {
 #[test]
 fn installed_plugin_json_invalid_text_names_only_the_file() {
     let config = installed_fixture();
-    let manifest = config.path().join("plugins/alpha/1.0.0/plugin.json");
+    let manifest = config
+        .path()
+        .join("plugins")
+        .join("alpha")
+        .join("1.0.0")
+        .join("plugin.json");
     for content in ["", "{"] {
         write_installed(
             config.path(),
@@ -231,7 +274,10 @@ fn installed_plugin_json_invalid_text_names_only_the_file() {
         );
         assert_eq!(
             text(installed::installed_plugins_document(config.path(), false)),
-            format!(r#"{{"error":"{} is not valid JSON"}}"#, manifest.display())
+            format!(
+                r#"{{"error":"{} is not valid JSON"}}"#,
+                json_text(&manifest.display().to_string())
+            )
         );
     }
 }
@@ -241,10 +287,13 @@ fn installed_plugin_json_invalid_text_names_only_the_file() {
 fn installed_json_invalid_text_names_only_the_file() {
     let config = installed_fixture();
     write_installed(config.path(), &[("plugins/installed.json", "{")]);
-    let file = config.path().join("plugins/installed.json");
+    let file = config.path().join("plugins").join("installed.json");
     assert_eq!(
         text(installed::installed_plugins_document(config.path(), false)),
-        format!(r#"{{"error":"{} is not valid JSON"}}"#, file.display())
+        format!(
+            r#"{{"error":"{} is not valid JSON"}}"#,
+            json_text(&file.display().to_string())
+        )
     );
 }
 
@@ -253,10 +302,18 @@ fn installed_json_invalid_text_names_only_the_file() {
 fn installed_package_json_invalid_text_names_only_the_file() {
     let config = installed_fixture();
     write_installed(config.path(), &[("plugins/alpha/1.0.0/package.json", "{")]);
-    let file = config.path().join("plugins/alpha/1.0.0/package.json");
+    let file = config
+        .path()
+        .join("plugins")
+        .join("alpha")
+        .join("1.0.0")
+        .join("package.json");
     assert_eq!(
         text(installed::installed_plugins_document(config.path(), false)),
-        format!(r#"{{"error":"{} is not valid JSON"}}"#, file.display())
+        format!(
+            r#"{{"error":"{} is not valid JSON"}}"#,
+            json_text(&file.display().to_string())
+        )
     );
 }
 
@@ -396,7 +453,12 @@ fn installed_assets_serve_the_shared_modules_of_extension_points() {
     let error =
         installed::installed_shared(config.path(), "/shared/alpha.language/@codemirror/state.js")
             .unwrap_err();
-    let manifest = config.path().join("plugins/alpha/1.0.0/plugin.json");
+    let manifest = config
+        .path()
+        .join("plugins")
+        .join("alpha")
+        .join("1.0.0")
+        .join("plugin.json");
     assert!(error.contains(&manifest.display().to_string()), "{error}");
 }
 
@@ -435,7 +497,10 @@ fn installed_sidecars_resolve_the_installed_version_folders() {
     let declarations = installed::installed_sidecars(config.path()).unwrap();
     let folder = config
         .path()
-        .join("sidecars/scope-sidecar-worker/0.1.2/darwin-arm64");
+        .join("sidecars")
+        .join("scope-sidecar-worker")
+        .join("0.1.2")
+        .join("darwin-arm64");
     assert_eq!(declarations.len(), 1);
     assert_eq!(declarations[0].name, "@scope/sidecar-worker");
     assert_eq!(declarations[0].folder, folder);
@@ -461,7 +526,12 @@ fn installed_sidecars_resolve_the_installed_version_folders() {
             r#"{"id": "tty", "dependencies": {"@scope/sidecar-other": "^0.1.0"}}"#,
         )],
     );
-    let manifest = config.path().join("plugins/tty/0.1.0/plugin.json");
+    let manifest = config
+        .path()
+        .join("plugins")
+        .join("tty")
+        .join("0.1.0")
+        .join("plugin.json");
     assert_eq!(
         send_error(config.path(), "@scope/sidecar-other"),
         format!(

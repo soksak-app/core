@@ -74,18 +74,15 @@ pub(crate) fn levels_from(
 /// Writes the policy file as a new file renamed over the path, so a watcher never reads half a policy.
 pub fn write_log_policy(path: &Path, policy: &LogPolicy) -> Result<(), String> {
     use std::io::Write;
-    let mut options = crate::platform::current()?.private_file_options();
-    let directory = path
-        .parent()
-        .ok_or_else(|| format!("{} has no folder", path.display()))?;
-    let temporary = directory.join(format!(".log-policy-{}", std::process::id()));
-    let result = (|| -> std::io::Result<()> {
-        options.create(true).truncate(true).write(true);
-        let mut file = options.open(&temporary)?;
+    // The new file has the private access of a replacement on every system (docs/spec/cli.md#operating-systems).
+    let replacements = soksak_sok::platform::current()?;
+    let (mut file, temporary) = replacements.create_replacement_file(path)?;
+    let written = (|| -> std::io::Result<()> {
         file.write_all(policy.to_json().as_bytes())?;
-        file.sync_all()?;
-        soksak_sok::platform::replace_file(&temporary, path)
+        file.sync_all()
     })();
+    drop(file);
+    let result = written.and_then(|()| replacements.replace_file(&temporary, path));
     result.map_err(|error| {
         let removed = std::fs::remove_file(&temporary);
         match removed {

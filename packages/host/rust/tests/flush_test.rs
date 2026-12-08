@@ -6,11 +6,11 @@
 use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
 
-use std::io::Write;
 use std::path::Path;
 
 use soksak_host_test_support::records;
 use soksak_host_test_support::sidecar_recorder;
+use soksak_host_test_support::test_system::{self, Fifo};
 
 use serde_json::Value;
 use serde_json::value::RawValue;
@@ -162,33 +162,20 @@ fn a_reply_held_for_the_queue_is_written_before_a_later_line() {
     assert!(!log.contains(&held), "the close found no room: {log}");
 }
 
-/// Makes each FIFO of `paths`.
-fn make_fifos(paths: &[&Path]) {
-    for path in paths {
-        let output = std::process::Command::new("mkfifo")
-            .arg(path)
-            .output()
-            .expect("mkfifo failed");
-        assert!(
-            output.status.success(),
-            "mkfifo failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-    }
+/// Makes the FIFO name of the check in directory.
+fn make_fifo(directory: &Path, name: &str) -> Fifo {
+    test_system::fifo(directory, name)
+        .unwrap_or_else(|error| panic!("make the FIFO {name}: {error}"))
 }
 
-/// Reads the FIFO at `path` until its writer closes it, so it ends by that event.
-fn read_fifo(path: &Path) {
-    std::fs::read(path).expect("read the FIFO");
+/// Reads the FIFO until its writer closes it, so it ends by that event.
+fn read_fifo(fifo: &Fifo) {
+    fifo.read_all().expect("read the FIFO");
 }
 
-/// Writes one line to the FIFO at `path`, which ends a `read _ < path` of the sidecar.
-fn write_fifo(path: &Path) {
-    std::fs::OpenOptions::new()
-        .write(true)
-        .open(path)
-        .and_then(|mut file| file.write_all(b"go\n"))
-        .expect("release the fixture");
+/// Writes one line to the FIFO, which ends a `wait` of the sidecar.
+fn write_fifo(fifo: &Fifo) {
+    fifo.write("go\n").expect("release the fixture");
 }
 
 // A reply held for the full queue reaches the sidecar before a close that the queue accepts after it. The sidecar reads one
@@ -197,16 +184,15 @@ fn write_fifo(path: &Path) {
 // so the close finds room while the queue still holds bodies.
 fn held_before_later_scenario() {
     let directory = folder::Folder::new();
-    let taken = directory.path().join("taken");
-    let room = directory.path().join("room");
-    let release = directory.path().join("go");
-    make_fifos(&[&taken, &room, &release]);
+    let taken = make_fifo(directory.path(), "taken");
+    let room = make_fifo(directory.path(), "room");
+    let release = make_fifo(directory.path(), "go");
     let received = directory.path().join("received");
     let (received_text, taken_text, room_text, release_text) = (
         received.display().to_string(),
-        taken.display().to_string(),
-        room.display().to_string(),
-        release.display().to_string(),
+        taken.path().display().to_string(),
+        room.path().display().to_string(),
+        release.path().display().to_string(),
     );
     // The sidecar writes on its way out, so it ignores the terminate signal of the stop and ends with its input.
     directory.fixture(
@@ -263,17 +249,12 @@ fn held_before_later_scenario() {
 fn close_with_room_scenario() {
     const RECEIPTS: usize = 10;
     let directory = folder::Folder::new();
-    let fifo_path = directory.path().join("go");
-    let output = std::process::Command::new("mkfifo")
-        .arg(&fifo_path)
-        .output()
-        .expect("mkfifo failed");
-    assert!(output.status.success(), "mkfifo failed");
+    let fifo = make_fifo(directory.path(), "go");
     directory.fixture(
         "echo",
         &format!(
             "wait {}\non any reply {{\"surface\":\"s1\",\"body\":\"received\"}}\n",
-            fifo_path.display()
+            fifo.path().display()
         ),
     );
     let sidecars = create(
@@ -295,12 +276,7 @@ fn close_with_room_scenario() {
         }
     }
     assert!(full, "the queue never filled");
-    let mut fifo_file = std::fs::OpenOptions::new()
-        .write(true)
-        .open(&fifo_path)
-        .unwrap();
-    fifo_file.write_all(b"go\n").expect("release the fixture");
-    drop(fifo_file);
+    write_fifo(&fifo);
     let mut receipts = 0;
     while receipts < RECEIPTS {
         // A fixture that does not acknowledge its lines stops the check at the limit of its runner.
@@ -391,17 +367,17 @@ fn send_until_full(
 /// the release the sidecar drops the rest of that line and records and acknowledges each line after it.
 fn every_pending_reply_scenario() {
     let directory = folder::Folder::new();
-    let fifo_path = directory.path().join("go");
-    let fifo_str = fifo_path.display().to_string();
-    let taken = directory.path().join("taken");
-    make_fifos(&[&fifo_path, &taken]);
+    let fifo = make_fifo(directory.path(), "go");
+    let fifo_str = fifo.path().display().to_string();
+    let taken = make_fifo(directory.path(), "taken");
 
     let received = directory.path().join("received");
     directory.fixture(
         "echo",
         &format!(
-            "read-byte /dev/null\nappend {}\nwait {}\nskip-line\non any keep-reply {} {{\"surface\":\"s1\",\"body\":\"received\"}}\n",
-            taken.display(),
+            "read-byte {}\nappend {}\nwait {}\nskip-line\non any keep-reply {} {{\"surface\":\"s1\",\"body\":\"received\"}}\n",
+            test_system::NULL_DEVICE,
+            taken.path().display(),
             fifo_str,
             received.display()
         ),
@@ -468,15 +444,7 @@ fn every_pending_reply_scenario() {
         .expect("retain");
 
     // Release the sidecar from the FIFO.
-    let fifo_file = std::fs::OpenOptions::new()
-        .write(true)
-        .open(&fifo_path)
-        .unwrap();
-    let mut fifo_file = fifo_file;
-    fifo_file
-        .write_all(b"go\n")
-        .expect("release the drain fixture");
-    drop(fifo_file);
+    fifo.write("go\n").expect("release the drain fixture");
 
     let data = finish_drain_scenario(
         || sidecars.stop(),
@@ -591,17 +559,8 @@ fn every_pending_reply_scenario() {
 #[test]
 fn order_is_correct_when_stop_flushes_buffered_messages() {
     let directory = folder::Folder::new();
-    let fifo_path = directory.path().join("go");
-    let fifo_str = fifo_path.display().to_string();
-
-    // Creates a FIFO by calling mkfifo.
-    let output = std::process::Command::new("mkfifo")
-        .arg(&fifo_str)
-        .output()
-        .expect("mkfifo failed");
-    if !output.status.success() {
-        panic!("mkfifo failed: {}", String::from_utf8_lossy(&output.stderr));
-    }
+    let fifo = make_fifo(directory.path(), "go");
+    let fifo_str = fifo.path().display().to_string();
 
     let received = directory.path().join("received");
     // The sidecar ignores the terminate signal of the stop and takes the end of its input as its stop
@@ -662,13 +621,7 @@ fn order_is_correct_when_stop_flushes_buffered_messages() {
     sidecars.retain(&owner, &|s| s != "s2").expect("retain");
 
     // Release the sidecar from the FIFO.
-    let fifo_file = std::fs::OpenOptions::new()
-        .write(true)
-        .open(&fifo_path)
-        .unwrap();
-    let mut fifo_file = fifo_file;
-    let _ = fifo_file.write_all(b"go\n");
-    drop(fifo_file);
+    fifo.write("go\n").expect("release the fixture");
 
     sidecars.stop();
 

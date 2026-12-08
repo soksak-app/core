@@ -102,17 +102,23 @@ fn close(handle: HANDLE) -> Result<(), String> {
     unsafe { CloseHandle(handle) }.map_err(|error| error.to_string())
 }
 
-/// Ends every process of the job of the group pid and closes the job, or ends the process pid when it leads no job. A process
-/// that does not exist has ended.
+/// Ends every process of the job of the group pid with the exit code 1 and closes the job, or ends the process pid when it leads
+/// no job. A process that does not exist has ended.
 pub fn end_process_group(pid: u32) -> Result<(), String> {
+    end_group_with(pid, 1)
+}
+
+/// Ends every process of the job of the group pid with code and closes the job, or ends the process pid with code when it leads
+/// no job.
+fn end_group_with(pid: u32, code: u32) -> Result<(), String> {
     let job = jobs().get_or_insert_with(HashMap::new).remove(&pid);
     let ended = match job {
-        None => end_process(pid),
+        None => end_process(pid, code),
         Some(job) => {
             let job = HANDLE(job as *mut _);
             // SAFETY: the map held the open job, which this call closes.
             let terminated =
-                unsafe { TerminateJobObject(job, 1) }.map_err(|error| error.to_string());
+                unsafe { TerminateJobObject(job, code) }.map_err(|error| error.to_string());
             match (terminated, close(job)) {
                 (Ok(()), Ok(())) => Ok(()),
                 (Err(error), Ok(())) => Err(error),
@@ -125,7 +131,7 @@ pub fn end_process_group(pid: u32) -> Result<(), String> {
 }
 
 /// Ends the process pid; `OpenProcess` answers `ERROR_INVALID_PARAMETER` for a process that does not exist, which has ended.
-fn end_process(pid: u32) -> Result<(), String> {
+fn end_process(pid: u32, code: u32) -> Result<(), String> {
     // SAFETY: the call opens the process by its id.
     let process = match unsafe { OpenProcess(PROCESS_TERMINATE | PROCESS_SYNCHRONIZE, false, pid) }
     {
@@ -134,7 +140,7 @@ fn end_process(pid: u32) -> Result<(), String> {
         Err(error) => return Err(error.to_string()),
     };
     // SAFETY: the process is open with the right to end it.
-    let ended = match unsafe { TerminateProcess(process, 1) } {
+    let ended = match unsafe { TerminateProcess(process, code) } {
         // An ended process answers ERROR_ACCESS_DENIED to TerminateProcess; its handle still waits for its object.
         Err(error)
             if error.code() == ERROR_ACCESS_DENIED.to_hresult()
@@ -241,7 +247,8 @@ fn close_windows_of(members: &[u32]) -> Result<bool, String> {
 /// Asks the processes of the group pid to end: it posts WM_CLOSE to each of their top-level windows, and sends
 /// CTRL_BREAK_EVENT to the console process group pid when the group shares the console of the host. A group to which neither
 /// is delivered cannot be asked, as a process without a handler of SIGTERM ends at it on Linux, so the termination ends
-/// it. A group without a process has ended.
+/// it with STATUS_CONTROL_C_EXIT, the exit of a console process at CTRL_BREAK_EVENT without a handler. A group without a
+/// process has ended.
 pub fn terminate_process_group(pid: u32) -> Result<(), String> {
     let asked = (|| {
         let members = group_processes(pid)?;
@@ -258,8 +265,19 @@ pub fn terminate_process_group(pid: u32) -> Result<(), String> {
     if asked {
         Ok(())
     } else {
-        end_process_group(pid)
+        end_group_with(pid, STATUS_CONTROL_C_EXIT)
     }
+}
+
+/// STATUS_CONTROL_C_EXIT, the exit code of a console process that ends at CTRL_BREAK_EVENT without a handler, which is the exit
+/// by the termination (docs/spec/sidecars.md#declaration-and-startup).
+pub const STATUS_CONTROL_C_EXIT: u32 = 0xC000_013A;
+
+/// Whether status is the exit by the termination: Windows has no terminate signal, so the exit with STATUS_CONTROL_C_EXIT, which
+/// a process without a handler of CTRL_BREAK_EVENT and a group that the termination ends take, is that exit, and a process that
+/// the termination asked by WM_CLOSE exits with the code that it chooses.
+pub fn exited_by_termination(status: std::process::ExitStatus) -> bool {
+    status.code().map(|code| code as u32) == Some(STATUS_CONTROL_C_EXIT)
 }
 
 /// Waits for the handle of the child process pid, which the system signals when the process ends, without closing the handle

@@ -9,7 +9,7 @@ mod implementation;
 mod implementation;
 
 #[cfg(windows)]
-#[path = "windows/unsupported.rs"]
+#[path = "windows/endpoint_client.rs"]
 mod implementation;
 
 pub use implementation::*;
@@ -61,6 +61,10 @@ pub mod process_exit;
 
 #[cfg(target_os = "linux")]
 #[path = "linux/process_exit.rs"]
+pub mod process_exit;
+
+#[cfg(windows)]
+#[path = "windows/process_exit.rs"]
 pub mod process_exit;
 
 /// The start of a host while the main thread runs the main loop of the system, and the activity sources that it registers

@@ -1,27 +1,6 @@
 //! The platform fixtures of the integration tests on Windows that are not implemented: each call fails its test with an error
 //! that names the operation.
 
-use std::net::TcpStream;
-
-/// The type of a connection, which no call produces on Windows. It has the socket API that the tests call (`set_read_timeout`,
-/// `try_clone`, `shutdown`), so the tests compile on Windows.
-pub type Connection = TcpStream;
-
-/// Fails the test: the endpoint is not implemented on Windows.
-pub fn connect(_address: &str) -> Connection {
-    panic!("connect is not implemented on windows")
-}
-
-/// Fails the test: the endpoint socket path is not implemented on Windows.
-pub fn socket_path_limit() -> usize {
-    panic!("socket_path_limit is not implemented on windows")
-}
-
-/// Fails the test: the directory of another user is not implemented on Windows.
-pub fn foreign_owner_directory(_parent: &std::path::Path) -> std::path::PathBuf {
-    panic!("foreign_owner_directory is not implemented on windows")
-}
-
 /// The child with a serviced crash exception port, which only the host test library of macOS starts.
 pub mod crash_child {
     use std::ffi::c_int;
@@ -45,14 +24,6 @@ pub mod crash_child {
     /// Fails the test: the handled crash child is not implemented on Windows.
     pub fn wait(_child: Child) -> Outcome {
         panic!("handled crash child is not implemented on windows")
-    }
-}
-
-/// The wait for the exit of a process that is not a child of the test.
-pub mod process_exit {
-    /// Fails the test: the wait for the exit of a process is not implemented on Windows.
-    pub fn wait_exited(_pid: i32) {
-        panic!("process exit wait is not implemented on windows")
     }
 }
 
