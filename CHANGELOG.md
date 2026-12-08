@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1974: A node of the tree of `core.layout.plan` and `core.layout.apply` takes `weight`, and the children of a split take shares in the ratio of their weights, through the new `weigh` of the layout library; `core.layout.balance` makes the split even again.
 - F1975: `core.layout.plan` and `core.layout.apply` take `group`, the identifier of a group card or `{name, card}` for a new group card in the place of a card, and then change only the members of that group card and keep every other share of the plane; the result names the group card as `group`.
 
 ## 2026-12-08

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1974: `core.layout.plan`과 `core.layout.apply`의 tree node는 `weight`를 받고, split의 자식은 layout library의 새 `weigh`로 weight 비율의 몫을 받는다. `core.layout.balance`는 split을 다시 고르게 한다.
 - F1975: `core.layout.plan`과 `core.layout.apply`는 group card 식별자이거나 카드 자리에 새 group card를 만드는 `{name, card}`인 `group`을 받으며, 그때 그 group card의 member만 바꾸고 평면의 다른 share는 모두 유지한다. 결과는 그 group card를 `group`으로 밝힌다.
 
 ## 2026-12-08
