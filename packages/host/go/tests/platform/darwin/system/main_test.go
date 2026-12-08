@@ -22,6 +22,10 @@ func init() { runtime.LockOSThread() }
 // TestMain installs the test main-thread function for both functions, because the tests of this package run the darwin layer
 // without a framework adapter and a call of a function that is not installed ends the process (main_thread.h).
 func TestMain(m *testing.M) {
+	// The test binary started with a run ledger is a run that records itself and crashes (crash_report_test.go).
+	if runs := os.Getenv(crashRunVariable); runs != "" {
+		os.Exit(runCrashingRun(runs))
+	}
 	testplatform.InstallMainThread()
 	if scenario := os.Getenv(stallScenarioChild); scenario != "" {
 		if err := runStallScenario(scenario); err != nil {
