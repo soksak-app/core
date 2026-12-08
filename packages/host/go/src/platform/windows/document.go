@@ -157,6 +157,9 @@ const (
 	webview8GetIsDocumentPlayingAudio             = 87
 	webview11CallDevToolsProtocolMethodForSession = 99
 
+	// ICoreWebView2NavigationStartingEventArgs.
+	navigationStartingArgsGetURI = 3
+
 	// ICoreWebView2NavigationCompletedEventArgs.
 	navigationArgsGetIsSuccess      = 3
 	navigationArgsGetWebErrorStatus = 4
@@ -414,6 +417,11 @@ type documentRegion struct {
 	// stream is the receiver of the stream messages, nil until the host sets it. streams holds the state of the streams.
 	stream  func(string)
 	streams regionStreams
+	// binaries is the binary store of the region by id, and binaryTotal the number of bytes that it holds.
+	binaries    map[string]binaryEntry
+	binaryTotal int
+	// navigating is the address of the main frame navigation that started and has not completed, whose request no document sends.
+	navigating string
 	// boxReplies holds the reply of each box query that has not answered, by its number, which the close answers as closed.
 	boxReplies map[int]func(string)
 	boxCount   int
@@ -648,7 +656,7 @@ func (r *documentRegion) watch() error {
 		add    int
 		invoke func(args uintptr)
 	}{
-		{"add_NavigationStarting", webviewAddNavigationStarting, func(uintptr) { r.navigationStarted() }},
+		{"add_NavigationStarting", webviewAddNavigationStarting, r.navigationStarted},
 		{"add_SourceChanged", webviewAddSourceChanged, func(uintptr) { r.sourceChanged() }},
 		{"add_DocumentTitleChanged", webviewAddDocumentTitleChanged, func(uintptr) { r.titleChanged() }},
 		{"add_HistoryChanged", webviewAddHistoryChanged, func(uintptr) { r.historyChanged() }},
@@ -852,8 +860,13 @@ func (r *documentRegion) readText(name string, slot int) (string, error) {
 	return value, nil
 }
 
-// navigationStarted counts a navigation that starts and marks the region loading.
-func (r *documentRegion) navigationStarted() {
+// navigationStarted counts a navigation that starts, keeps its address until it completes and marks the region loading.
+func (r *documentRegion) navigationStarted(args uintptr) {
+	address, err := readComText(args, navigationStartingArgsGetURI, "get_Uri")
+	if err != nil {
+		reportRegion(err)
+	}
+	r.navigating = address
 	r.state.Navigations++
 	r.state.Loading, r.state.Progress, r.state.Error = true, 0, nil
 	r.send()
@@ -924,6 +937,7 @@ func (r *documentRegion) historyRead(answer string) {
 
 // navigationCompleted ends the load and records the web error status of a navigation that failed.
 func (r *documentRegion) navigationCompleted(args uintptr) {
+	r.navigating = ""
 	r.state.Loading, r.state.Progress = false, 1
 	var success int32
 	if result := comCall(args, navigationArgsGetIsSuccess, uintptr(unsafe.Pointer(&success))); failedResult(result) {
@@ -1600,6 +1614,7 @@ func (r *documentRegion) close() {
 		comCall(receiver.receiver, slotRelease)
 	}
 	r.receivers = nil
+	r.binaries, r.binaryTotal = nil, 0
 	// A box query answers once: the close answers each one that waits, and an answer of WebView2 after the close finds no reply.
 	for number, reply := range r.boxReplies {
 		delete(r.boxReplies, number)
@@ -1767,17 +1782,21 @@ func (r *documentRegion) resourceRequested(args uintptr) {
 	if owner == "" {
 		return
 	}
-	answer := r.answer(address, owner, path)
+	answer := r.answer(request, address, owner, path)
 	if err := r.respond(args, answer); err != nil {
 		reportRegion(fmt.Errorf("the response to %s: %w", address, err))
 	}
 }
 
-// answer returns the answer to the request of address at the local host of owner with its path.
-func (r *documentRegion) answer(address, owner, path string) resourceAnswer {
+// answer returns the answer to the request of address at the local host of owner with its path: the core root of a view, the binary
+// path, or a file of the plugin.
+func (r *documentRegion) answer(request uintptr, address, owner, path string) resourceAnswer {
 	view := r.options.Channel != ""
 	if view && owner == coreHost {
 		return r.answerCore(path)
+	}
+	if path == binaryUploadPath || strings.HasPrefix(path, binaryDownloadPrefix) {
+		return r.answerBinary(request, address, owner, path)
 	}
 	file, found := r.pluginFile(owner, path)
 	if !found {
