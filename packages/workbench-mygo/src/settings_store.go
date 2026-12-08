@@ -406,6 +406,7 @@ func (s *SettingsStore) Loaded(plugin LoadedPlugin) {
 // (docs/spec/plugins.md).
 func (s *SettingsStore) kept(key string) bool {
 	_, known := s.defaults[key]
+	// silent: a stored key is kept for the plugin before its dot; the setting name after the dot does not decide.
 	plugin, _, dotted := strings.Cut(key, ".")
 	return !known && dotted && plugin != "" && !s.loaded[plugin]
 }
@@ -445,9 +446,10 @@ func (s *SettingsStore) Missing(key string) (string, bool) {
 // MissingKeys returns the plugin settings whose stored value names no loaded plugin, sorted by key.
 func (s *SettingsStore) MissingKeys() []string { return slices.Sorted(maps.Keys(s.missing)) }
 
-// MissingError is the load error of a plugin setting whose stored value names no loaded plugin of its category.
-func (s *SettingsStore) MissingError(key string) string {
-	return fmt.Sprintf("%s: plugin %s is not a %s plugin", key, s.missing[key], s.pluginSetting(key).Category)
+// MissingError is the load error of a plugin setting key whose stored value id, as Missing returns it, names no loaded plugin of its
+// category.
+func (s *SettingsStore) MissingError(key, id string) string {
+	return fmt.Sprintf("%s: plugin %s is not a %s plugin", key, id, s.pluginSetting(key).Category)
 }
 
 // Check refuses the stored values of the common settings and of the overrides of a project that Begin would refuse, and takes
@@ -1033,6 +1035,7 @@ func (s *SettingsStore) restoreOf(project string, patch map[string]any) func() {
 // settingType returns the type of the value of key: boolean, number, object or string.
 func (s *SettingsStore) settingType(key string) (string, error) {
 	catalog := s.Catalog
+	// silent: a key with bounds is a number; its bounds are checked when a value is set, not when its type is named.
 	_, ranged := catalog.bounds(key)
 	switch {
 	case slices.Contains(catalog.Settings.Switches, key):

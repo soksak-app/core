@@ -989,6 +989,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 // in the dependencies of the plugin or the plugin that a category setting of the plugin names declares, under that plugin. Any other name is refused as runCommandCall of
 // packages/plugin-api/command-route.js refuses it.
 func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
+	// silent: the owner before the dot routes the call; call.Command keeps the whole name for the route.
 	owner, _, dotted := strings.Cut(call.Command, ".")
 	switch {
 	case !dotted:
@@ -1240,6 +1241,7 @@ func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnsw
 	if held == nil || held.overlay == nil {
 		return fmt.Errorf("view call %s is served to a tab overlay only", call.Command)
 	}
+	// silent: the state of the overlay is read from its declaration; the plugin that declares it is not needed here.
 	_, overlay := s.declaredOverlay(held.overlay.Overlay)
 	if overlay == nil || overlay.State == nil || s.tabs == nil || s.tabs.states == nil {
 		return fmt.Errorf("view call %s: the overlay state is not declared", call.Command)

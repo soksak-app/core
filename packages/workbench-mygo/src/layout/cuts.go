@@ -890,8 +890,7 @@ func (g *Grid) keeps(n *Node, axis Axis) bool {
 	if n.isCard() && n.Fixed {
 		return true
 	}
-	_, held := g.heldOf(n, axis, g.unit)
-	return held
+	return g.keptOf(n, axis, g.unit).ok
 }
 
 // content is the px size of a node on an axis as the grid draws it now, its corridors and frames left out; a new node has its px size.
@@ -933,7 +932,7 @@ func (g *Grid) keepFixed(before map[string]Rect) {
 		axis := n.Cut
 		sharing := []int{}
 		for i, kid := range n.Kids {
-			if _, held := g.heldOf(kid.Node, axis, g.unit); !held {
+			if !g.keptOf(kid.Node, axis, g.unit).ok {
 				sharing = append(sharing, i)
 			}
 		}

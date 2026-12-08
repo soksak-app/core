@@ -218,6 +218,7 @@ func ParseLogQuery(params []byte) (LogQuery, error) {
 	}
 	if query.Around != nil {
 		for _, name := range queryMembers {
+			// silent: around refuses another member that is present whatever its value, so the value is not read.
 			if _, present := member(name); present && !contains([]string{"channel", "around", "earlier", "later"}, name) {
 				return LogQuery{}, queryError("around takes only channel, earlier and later, not %s", name)
 			}

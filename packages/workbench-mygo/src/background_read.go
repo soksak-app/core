@@ -136,6 +136,7 @@ func ScreenRead(reply json.RawMessage) (*BackgroundRead, error) {
 				}
 			case string:
 			case json.Number:
+				// silent: this pass takes the type of a color as the page does; the screen hash below checks that the number lies in 0 to 255.
 				if _, whole := screenInteger(color); !whole {
 					return nil, message(`%s.%s must be a resolved color (null, an integer from 0 to 255 or "#rrggbb"), found %s`, at, name, shownValue(color, true))
 				}
@@ -144,6 +145,7 @@ func ScreenRead(reply json.RawMessage) (*BackgroundRead, error) {
 			}
 		}
 		attributes, present := cell["attributes"]
+		// silent: this pass takes the attributes as a whole number; the screen hash below checks their range 0 to 255.
 		if _, whole := screenInteger(attributes); !whole {
 			return nil, message("%s.attributes must be an integer from 0 to 255, found %s", at, shownValue(attributes, present))
 		}

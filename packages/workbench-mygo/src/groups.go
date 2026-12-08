@@ -45,6 +45,9 @@ func (s *Shell) contentCards() []layout.Card {
 // isGroup tells whether id is a group card of the shown space.
 func (s *Shell) isGroup(id string) bool { return s.planes != nil && s.planes.IsGroup(id) }
 
+// isCard tells whether id is a card of any plane of the shown space.
+func (s *Shell) isCard(id string) bool { return s.planes != nil && s.planes.Has(id) }
+
 // findCard is the card id of any plane of the shown space.
 func (s *Shell) findCard(id string) (layout.Card, bool) {
 	if s.planes == nil {
@@ -58,7 +61,7 @@ func (s *Shell) groupCard(id string) error {
 	if err := s.requirePlane(); err != nil {
 		return err
 	}
-	if _, ok := s.findCard(id); !ok {
+	if !s.isCard(id) {
 		_, err := s.layoutCard(id)
 		return err
 	}
@@ -422,7 +425,7 @@ type groupState struct {
 // cardGet answers core.card.get: one walk of the tree finds the card, its group path and its subtree, and the summary statuses of its
 // tabs are read from the snapshot of the window (docs/spec/exposure.md#entry-fields).
 func (s *Shell) cardGet(id string, answer func(any, error)) {
-	if _, ok := s.findCard(id); ok && layout.IsWindowSide(id) {
+	if s.isCard(id) && layout.IsWindowSide(id) {
 		answer(nil, fmt.Errorf("card %s is a window sidebar", id))
 		return
 	}

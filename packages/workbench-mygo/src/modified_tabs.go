@@ -202,7 +202,7 @@ func (s *Shell) askedCloseCard(id string) (bool, error) {
 						s.fail(err)
 						return
 					}
-					if _, still := s.findCard(id); still {
+					if s.isCard(id) {
 						_, err := s.askedCloseCard(id)
 						s.showFailure(err)
 					}

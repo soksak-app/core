@@ -185,11 +185,13 @@ var layoutMembers = []string{"state", "leader", "lastCard", "focusedId", "named"
 
 // CheckStoredLayout is the reason the stored layout of a space cannot be opened with the loaded plugins units, or nil when it can.
 func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
+	// silent: the members of a layout are checked by name; the order of their keys in the file does not matter.
 	kept, _, ok := object(layout)
 	if !ok {
 		return errors.New("a stored layout is not an object")
 	}
 	sidebars, hasSidebars := kept["sidebars"]
+	// silent: a stored sidebar choice is refused by its id alone, in the stored order so the first one is named; this check reads no value of a choice.
 	_, sidebarIDs, sidebarsObject := object(sidebars)
 	if hasSidebars && !sidebarsObject {
 		return errors.New("invalid stored sidebar choices")
@@ -246,6 +248,7 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 			}
 			continue
 		}
+		// silent: the data of a card is read by member name; the order of its keys does not matter.
 		fields, _, dataObject := object(data)
 		for _, key := range []string{"panels", "sidebar"} {
 			if _, has := fields[key]; dataObject && has {
@@ -409,6 +412,7 @@ func checkTabRole(tab map[string]json.RawMessage) error {
 
 // validRoleRecord reports whether raw is a record with exactly the members of roleRecordMembers and the form that the spec gives each.
 func validRoleRecord(raw json.RawMessage) bool {
+	// silent: a role record is checked member by member against roleRecordMembers; the order of its keys does not matter.
 	members, _, ok := object(raw)
 	if !ok || len(members) != len(roleRecordMembers) {
 		return false

@@ -264,8 +264,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	mark := textWidth(c, tabCloseMark, size, family)
 	chrome := 2*m.tabPadX + m.tabGap + mark + 2*m.tabXPad
 	widths := make([]float64, len(tabs))
-	// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; the tab widths read only those of the tabs.
-	tabActivities, _, _, _ := s.shownActivities()
+	tabActivities := s.shownActivities().tabs
 	activeWidth, activeLeft, left := 0.0, 0.0, 0.0
 	for i, tab := range tabs {
 		measured := textWidth(c, s.tabName(tab), size, family)
@@ -600,8 +599,7 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 		s.anchored("core.card.tab/"+tab.ID, pill)
 		start := m.tabPadX
 		// The icon of the activity of the tab stands before the name (docs/spec/activity.md#drawing).
-		// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a tab reads only those of the tabs.
-		tabs, _, _, _ := s.shownActivities()
+		tabs := s.shownActivities().tabs
 		activity, iconAt := tabs[tab.ID], start
 		icon, iconGap := s.activityMark(size)
 		if activity != "" {
@@ -970,7 +968,7 @@ func (s *Shell) LayoutDescription() (*LayoutDescription, error) {
 		return nil, nil
 	}
 	description := &LayoutDescription{Space: project.ActiveSpaceID}
-	if _, ok := s.findCard(s.focused); ok && !isPlace(s.focused) {
+	if s.isCard(s.focused) && !isPlace(s.focused) {
 		focused := s.focused
 		description.Focused = &focused
 	}
@@ -1341,12 +1339,12 @@ func (s *Shell) showLayoutTab(card, tab string) error {
 // fails with the place where it is.
 func (s *Shell) layoutCard(id string) (string, error) {
 	if id == currentTarget {
-		if _, ok := s.findCard(s.focused); !ok || isPlace(s.focused) {
+		if !s.isCard(s.focused) || isPlace(s.focused) {
 			return "", fmt.Errorf("card current names no card: window %s has no focused card", s.options.Name)
 		}
 		return s.focused, nil
 	}
-	if _, ok := s.findCard(id); ok && !isPlace(id) {
+	if s.isCard(id) && !isPlace(id) {
 		return id, nil
 	}
 	return "", s.outOfLayout("card", id, func(cards []layout.Card) bool {

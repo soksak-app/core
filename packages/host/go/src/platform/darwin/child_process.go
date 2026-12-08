@@ -126,6 +126,7 @@ const (
 func (implementation) WaitProcessExit(pid int) error {
 	var info [siginfoSize]byte
 	for {
+		// silent: waitid answers 0 or an errno and writes the exit into info, so its two result registers carry nothing to read.
 		_, _, errno := unix.Syscall6(unix.SYS_WAITID, pID, uintptr(pid), uintptr(unsafe.Pointer(&info[0])),
 			unix.WEXITED|unix.WNOWAIT, 0, 0)
 		switch {

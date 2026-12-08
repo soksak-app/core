@@ -76,6 +76,7 @@ func (implementation) DirectoryIdentity(path string, _ os.FileInfo) (string, err
 	}
 	defer unix.Close(descriptor)
 	var fs fsUUID
+	// silent: FS_IOC_GETFSUUID writes the UUID into fs and answers 0 or an errno, so its result registers carry nothing to read.
 	if _, _, errno := unix.Syscall(unix.SYS_IOCTL, uintptr(descriptor), fsIocGetFsUUID, uintptr(unsafe.Pointer(&fs))); errno != 0 {
 		return "", failure("filesystem UUID", errno)
 	}

@@ -366,6 +366,13 @@ func (s *surfaceState) detachHeld(id string) bool {
 	return s.detaching[id] || failed
 }
 
+// isStopped tells whether something keeps the surface id down: its view stopped its restarts, or its image detach failed.
+func (s *surfaceState) isStopped(id string) bool {
+	_, failed := s.failed[id]
+	_, detach := s.detachFailed[id]
+	return failed || detach
+}
+
 // stopped returns the reason that keeps the surface id down: its view stopped its restarts, or its image detach failed.
 func (s *surfaceState) stopped(id string) (string, bool) {
 	if reason, failed := s.failed[id]; failed {
@@ -431,7 +438,7 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 		return
 	}
 	// A stopped surface keeps a state label; the status row of its card shows the reason in the error toast.
-	if _, stopped := s.surfaces.stopped(tab.ID); stopped {
+	if s.surfaces.isStopped(tab.ID) {
 		s.surfaceStateText(c, "열 수 없음")
 		return
 	}
@@ -455,6 +462,7 @@ func (s *Shell) drawSectionSeat(c *ui.Context, seat SidebarSeat) {
 		return
 	}
 	start := &sectionStart{ID: seat.Section, Sidebar: seat.Sidebar}
+	// silent: the card of a sidebar seat is the part before the colon; the section after it is seat.Section already.
 	if card, _, ok := strings.Cut(seat.Sidebar, ":"); ok {
 		start.Card = &card
 	}

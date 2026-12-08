@@ -509,7 +509,7 @@ func (e *ShownErrors) Text(where string) (string, bool) {
 // lies above its line. The card form shows toastCardLimit toasts and counts the rest, the line form shows the
 // newest toast and the count of the rest, and the deck form shows the stack, which spreads while the pointer or the focus is on it.
 // Each toast closes with core.notices.close and holds its deadline while the pointer or the focus is on it.
-func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
+func (s *Shell) drawErrorToasts(c *ui.Context, width, windowHeight float32) {
 	if len(s.errors.shownToasts()) == 0 {
 		return
 	}
@@ -540,6 +540,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 				bodyH = measure.block(toast.text, textWidth)
 			}
 			height := titleH + bodyH + m.toastPadTop + m.toastPadBottom
+			// silent: the actions row is one line of text high whatever its width.
 			_, actionsHeight := measure.line("가")
 			if rowStyle == "line" {
 				height = m.toastLineH
@@ -634,8 +635,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			stackHeight += m.toastGap + extra(i)
 		}
 	}
-	_, height := c.Size()
-	visibleHeight := min(stackHeight, height/2)
+	visibleHeight := min(stackHeight, windowHeight/2)
 	// The stack keeps toast-bottom, and the line toast-line-bottom, from the top of the status bar, whose height is fixed; the card and the
 	// deck forms keep toast-right from the right edge, and the line lies at the center (docs/spec/notifications.md#toasts).
 	bottom := s.statusBarHeight() + m.toastBottom
@@ -644,7 +644,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 		bottom = s.statusBarHeight() + m.toastLineBottom
 		left = (width - maxWidth) / 2
 	}
-	top := height - bottom - visibleHeight
+	top := windowHeight - bottom - visibleHeight
 	popup := drawToastPopup(c, top, left, maxWidth, visibleHeight)
 	if rest > 0 {
 		// The count runs core.toasts.list with the opposite of the list state, so a second press hides the list (docs/spec/notifications.md#toasts).
@@ -653,7 +653,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 		countWidth, countHeight := measure.line(text)
 		more := s.binder.Press(c, "core.toasts.more", "core.toasts.list", "", map[string]any{"open": !s.errors.toastListOpen}).Absolute()
 		if style == "line" {
-			more = more.Top(height - bottom - (m.toastLineH+countHeight)/2).Left(left + maxWidth + m.toastGap)
+			more = more.Top(windowHeight - bottom - (m.toastLineH+countHeight)/2).Left(left + maxWidth + m.toastGap)
 		} else {
 			more = more.Top(top - m.toastGap - countHeight).Left(width - m.toastRight - countWidth)
 		}

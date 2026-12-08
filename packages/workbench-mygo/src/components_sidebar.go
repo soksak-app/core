@@ -328,6 +328,7 @@ func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
 	// The edge buttons show while the pointer is in the content area of the stage (design: .area:hover .edge). The area is measured
 	// with PassThrough, so it takes no press from the content under it.
 	area := ui.Column(c).Absolute().Left(float32(stage.X)).Top(float32(stage.Y)).Size(float32(stage.W), float32(stage.H)).PassThrough()
+	// silent: the edge buttons show while the pointer is anywhere in the area, so its position is not read.
 	_, _, inArea := area.PointerPosition()
 	for _, side := range layout.WindowSides {
 		// silent: the settings store checks the type of the value of a side.

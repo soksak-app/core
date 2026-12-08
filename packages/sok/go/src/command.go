@@ -24,6 +24,7 @@ func commandWord(args []string) string {
 		if !strings.HasPrefix(arg, "--") {
 			return arg
 		}
+		// silent: an inline --name=value carries its own value; only the name and whether the value is inline decide the skip.
 		name, _, inline := strings.Cut(arg[2:], "=")
 		if !inline && commonValues[name] {
 			i++

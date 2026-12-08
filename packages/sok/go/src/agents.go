@@ -33,6 +33,7 @@ const (
 // 1024 Unicode scalar values, and the instructions have at most 4096 bytes of UTF-8.
 func CheckAgentSources(skill string, mcp []byte) error {
 	rest, found := strings.CutPrefix(skill, "---\n")
+	// silent: the checks read the front matter only; the skill text after it has no limit here.
 	matter, _, closed := strings.Cut(rest, "\n---\n")
 	if !found || !closed {
 		return errors.New("the skill has no front matter")

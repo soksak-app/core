@@ -706,16 +706,16 @@ func validateRegistryPlugin(value any, indexed bool) error {
 	if id, ok := text(entry["id"]); !ok || !isIdentifier(id) {
 		return fmt.Errorf("%s: id must be a lowercase identifier", where)
 	}
-	if _, ok := text(entry["license"]); !ok {
+	if !isText(entry["license"]) {
 		return fmt.Errorf("%s: license is required", where)
 	}
-	if _, ok := text(entry["name"]); !ok {
+	if !isText(entry["name"]) {
 		return fmt.Errorf("%s: name is required", where)
 	}
 	if err := checkPackageJSONName(where+" package", entry["package"]); err != nil {
 		return err
 	}
-	if _, ok := text(entry["repository"]); !ok {
+	if !isText(entry["repository"]) {
 		return fmt.Errorf("%s: repository is required", where)
 	}
 	if indexed {
@@ -789,7 +789,7 @@ func ValidateRegistrySidecar(value any) error {
 	if err := checkPackageJSONName(where+" name", entry["name"]); err != nil {
 		return err
 	}
-	if _, ok := text(entry["repository"]); !ok {
+	if !isText(entry["repository"]) {
 		return fmt.Errorf("%s: repository is required", where)
 	}
 	versions, err := array(where+" versions", entry["versions"])
@@ -971,7 +971,7 @@ func ValidateRevoked(value any) error {
 			if err := checkVersion("registry revoked core", item["version"]); err != nil {
 				return err
 			}
-			if _, ok := text(item["reason"]); !ok {
+			if !isText(item["reason"]) {
 				return fmt.Errorf("registry revoked core %v: reason is required", item["version"])
 			}
 		}
@@ -994,7 +994,7 @@ func ValidateRevoked(value any) error {
 			if !ok {
 				return fmt.Errorf("%s: %s is required", where, kind[1])
 			}
-			if _, ok := text(item["reason"]); !ok {
+			if !isText(item["reason"]) {
 				return fmt.Errorf("%s %s: reason is required", where, name)
 			}
 			if err := checkVersion(where+" "+name, item["version"]); err != nil {

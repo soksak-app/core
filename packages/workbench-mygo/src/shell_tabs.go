@@ -416,7 +416,7 @@ func (s *Shell) holdHiddenTabs() {
 			return
 		}
 		unit := s.units[tab.Plugin]
-		_, stopped := s.surfaces.stopped(tab.ID)
+		stopped := s.surfaces.isStopped(tab.ID)
 		// Each hidden tab that stays without a surface is written with its reason, so the log shows why no view exists for it.
 		reason := ""
 		switch {

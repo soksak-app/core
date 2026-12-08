@@ -476,6 +476,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2016",
+    implementation: [
+      { file: "scripts/check-fallbacks.mjs", symbol: "function dropsLeadingResult(line) {" },
+    ],
+    tests: [
+      { file: "scripts/test/fallbacks.test.mjs", id: "defaults and discarded errors without a stated reason are found in product code" },
+      { file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" },
+    ],
+    expected: "The fallbacks check finds a Go assignment that drops a leading result and keeps a later one, leaves out a range loop, a map lookup, a type check, a channel receive and a kept error, and the repository states a reason or uses the value at each place.",
+    levels: ["unit"],
+  },
+  {
     id: "F1985",
     implementation: [
       { file: "packages/workbench/components-form.js", symbol: "export function formProgress(doc, { value, max = 1, label, className = null }) {" },
@@ -1314,7 +1326,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-11-3",
     expected: "The mygo shell draws each toast once, in its overlay.",
-    implementation: [{ file: "packages/workbench-mygo/src/shell.go", symbol: "overlayLayer(c, func() { s.drawErrorToasts(c, width) })" }],
+    implementation: [{ file: "packages/workbench-mygo/src/shell.go", symbol: "overlayLayer(c, func() { s.drawErrorToasts(c, width, height) })" }],
     tests: [
       { file: "packages/workbench-mygo/tests/errors_screen_test.go", id: "TestApplicationToastMovesIntoTheActiveNativeModal" },
       { file: "packages/workbench-mygo/tests/notice_path_test.go", id: "TestTheCardFormShowsThreeToastsAndCountsTheRest" },

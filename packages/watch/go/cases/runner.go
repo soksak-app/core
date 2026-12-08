@@ -77,6 +77,7 @@ func caseFilePath(t *testing.T) string {
 	if path := os.Getenv("SOKSAK_WATCH_CASES"); path != "" {
 		return path
 	}
+	// silent: the runner finds the cases from the path of its own source file; the program counter and the line are not used.
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("the source file of the case runner is unknown")

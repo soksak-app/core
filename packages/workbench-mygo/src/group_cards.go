@@ -189,6 +189,7 @@ func clearOfFrames(axis layout.Axis, a0, a1 float64, part [2]float64, frames, in
 		}
 	}
 	if holder >= 0 {
+		// silent: the stretch is cut across the line by the inside of the holder; its extent along the line was matched above.
 		_, _, s0, s1 := span(inner[holder])
 		if from, to := max(part[0], s0), min(part[1], s1); to > from {
 			return []ruleCut{{from: from, to: to}}
@@ -250,8 +251,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	nameWidth := textWidth(c, name, size, family) + 2*m.tabPadX
 	// The icon of the activity of the group card stands before its name, so the name takes its width and the gap of the header with it
 	// (docs/spec/activity.md#drawing).
-	// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a group header reads only those of the group cards.
-	_, groupActivities, _, _ := s.shownActivities()
+	groupActivities := s.shownActivities().groups
 	activity := groupActivities[id]
 	icon, iconGap := s.activityMark(size)
 	if activity != "" {

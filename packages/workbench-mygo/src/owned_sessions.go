@@ -735,6 +735,7 @@ func (o *OwnedSessions) showRestored(live func(surface string) bool) {
 		}
 		current := o.sessions[session]
 		if current == nil {
+			// silent: a tab whose plugin declares a sidecar reports the ended session; the name of the sidecar is not part of the report.
 			if _, declares := o.ports.Sidecar(o.ports.Plugin(tab)); declares {
 				o.ports.Fail("restored tab "+tab, fmt.Sprintf("the session %s of tab %q ended before the restart", session, shown[tab].Title))
 			}
@@ -786,6 +787,7 @@ func checkRestoredFlags(listed []ownedEntry) error {
 		if _, ok := item.Started.(bool); !ok {
 			return errors.New("invalid message: sessions started is not a boolean")
 		}
+		// silent: this check takes the form of the input of each session; the session reads the input when the restore runs.
 		if _, ok := inputOf(item.Input); len(item.Input) > 0 && !ok {
 			return errors.New("invalid message: sessions input is not {steer, sendNow?} with non-empty texts")
 		}

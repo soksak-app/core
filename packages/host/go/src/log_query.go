@@ -77,6 +77,7 @@ func StartLogIndexer(after func(path string, update sok.IndexUpdate, err error))
 			for _, path := range paths {
 				update, err := sok.UpdateLogIndex(path)
 				if err != nil {
+					// silent: only whether the file is gone decides that the notice is stale; the size and the time of the file are not read.
 					if _, gone := os.Stat(path); errors.Is(gone, os.ErrNotExist) {
 						// silent: the writer moved the file to a generation (`log.rotated`) or retention removed it (`log.pruned`) after the notice, and the next write to the file of the same name notifies again.
 						continue

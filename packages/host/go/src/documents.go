@@ -1302,6 +1302,7 @@ func (s *Surfaces) attachImageOnMain(key ImageKey, req ImageRequest) error {
 	}
 	handle, err := s.createImage(key, req, lease)
 	if err != nil {
+		// silent: Reserve stored the name with no region and createImage failed in the same main thread step, so the reservation holds no handle to close.
 		if _, removed := s.images.Remove(key); removed != nil {
 			LogError(fmt.Sprintf("image %s", key.Name), fmt.Errorf("remove the reserved image: %w", removed))
 		}

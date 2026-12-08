@@ -361,6 +361,7 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 		}
 	}
 	for _, id := range before {
+		// silent: a card that left the plane loses its operated mark; the card itself is not read.
 		if _, ok := s.plane.Card(id); !ok {
 			delete(s.operated, id)
 		}

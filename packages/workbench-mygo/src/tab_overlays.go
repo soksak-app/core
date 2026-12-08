@@ -170,6 +170,7 @@ func (s *Shell) shownOverlay(tab layout.Tab) string {
 	if name == "" {
 		return ""
 	}
+	// silent: an overlay name stays shown while a plugin declares it; which plugin declares it does not matter here.
 	if _, overlay := s.declaredOverlay(name); overlay == nil {
 		return ""
 	}
@@ -258,7 +259,7 @@ func (s *Shell) standOverlay(c *ui.Context, tab layout.Tab, name string, unit *i
 		s.fail(err)
 		return
 	}
-	if _, stopped := s.surfaces.stopped(held.tab.ID); stopped {
+	if s.surfaces.isStopped(held.tab.ID) {
 		s.surfaceStateText(c, "열 수 없음")
 		return
 	}

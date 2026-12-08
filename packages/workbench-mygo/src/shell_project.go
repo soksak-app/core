@@ -635,7 +635,7 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 		s.focusCard("")
 	case *focused == "":
 		// A layout whose grid is not the grid of the environment has no focus card of it, and focuses its first card with a tab.
-		if _, known := plane.Card(s.focus); known && !plane.IsGroup(s.focus) {
+		if plane.Has(s.focus) && !plane.IsGroup(s.focus) {
 			s.focusCard(s.focus)
 		} else {
 			s.focusCard(s.firstCard())
@@ -643,7 +643,7 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 	case plane.IsGroup(*focused):
 		s.focusCard(s.firstCard())
 	default:
-		if _, known := plane.Card(*focused); known {
+		if plane.Has(*focused) {
 			s.focusCard(*focused)
 		} else {
 			s.focusCard("")
@@ -675,7 +675,7 @@ func (s *Shell) arrangeWindowSidebars() (bool, error) {
 	changed, err := layout.ArrangeWindowSidebars(s.plane, s.sidebarOrder(), s.sidebars.Sides(), s.windowSidebars, width, minimum, shown)
 	// A focused card that left the plane clears the ring: the workbench chooses no other card for it
 	// (docs/spec/exposure.md#the-keyboard-follows-the-focus-ring).
-	if _, ok := s.findCard(s.focused); !ok && s.focused != "" {
+	if !s.isCard(s.focused) && s.focused != "" {
 		s.focusCard("")
 	}
 	return changed, err
@@ -831,8 +831,7 @@ func (s *Shell) settleThen(stored func()) {
 	s.held = nil
 	if s.plane != nil {
 		s.text.KeepPressedCard(func(card string) bool {
-			_, ok := s.findCard(card)
-			return ok
+			return s.isCard(card)
 		})
 	}
 	s.keepThen(stored)
@@ -1185,7 +1184,7 @@ func (s *Shell) paneCard(id string) error {
 	if s.plane == nil {
 		return s.requirePlane()
 	}
-	if _, ok := s.findCard(id); !ok || isPlace(id) {
+	if !s.isCard(id) || isPlace(id) {
 		return fmt.Errorf("no card %s", id)
 	}
 	return nil

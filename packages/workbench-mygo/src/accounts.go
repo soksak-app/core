@@ -613,6 +613,7 @@ func (a *Accounts) Add(plugin, id, kind string, answer func(id string, err error
 					return
 				}
 				// The home of an identifier that no record holds belongs to no account; a home that a record of another window holds stays.
+				// silent: a record of the identifier keeps the home, and only whether the lookup failed decides; the record is not read.
 				if _, held := a.record(plugin, id); held == nil {
 					answer("", err)
 					return

@@ -100,6 +100,7 @@ type firstLine struct {
 
 func (f *firstLine) Write(data []byte) (int, error) {
 	if !f.ended {
+		// silent: firstLine keeps the first line of the output; the rest of data goes to the stream below unchanged.
 		line, _, found := strings.Cut(string(data), "\n")
 		f.text = append(f.text, line...)
 		f.ended = found
@@ -244,6 +245,7 @@ func Logged(args []string, stdout, stderr io.Writer, options Options, command Co
 			status = PanicStatus
 		}
 	}
+	// silent: a late call means a signal or a panic ended the run first and stored its own end, so this end has nothing left to store; only a failed flush report changes the status.
 	if _, failed := closeLog(func() {
 		if panicked != nil {
 			log.Emit(LevelError, "sok.panic", map[string]any{"name": panicked.Name, "text": panicked.Text, "stack": panicked.Stack})

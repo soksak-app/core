@@ -36,6 +36,7 @@ const PATTERNS = {
   go: [
     ["discarded error", /\b_\s*=\s*[^\n;]+/],
     ["ignored second result", /,\s*_\s*:?=/],
+    ["ignored leading result", null],
   ],
   m: [
     ["caught exception", /@catch/],
@@ -125,6 +126,23 @@ function hasOrDefault(line) {
   return false;
 }
 
+const LEADING = /(?:^|[^\w.])_\s*,\s*([A-Za-z][\w.]*(?:\s*,\s*[\w.]+)*)\s*:?=(?!=)\s*(.*)$/;
+
+/**
+ * A Go assignment that drops its leading result and keeps a later one. The forms that read presence or failure as they are drop no
+ * value that the code should have used, so they are left out: a range loop that leaves the index out, a map lookup `m[k]`, a type
+ * check `v.(T)`, a channel receive `<-ch`, and a call whose last kept result is an error (a name that ends in `err` or `Err`).
+ */
+function dropsLeadingResult(line) {
+  const match = line.match(LEADING);
+  if (!match) return false;
+  const kept = match[1].split(",").map((name) => name.trim());
+  const value = match[2].split(";")[0].replace(/\{\s*$/, "").trim();
+  if (/^range\b/.test(value)) return false;
+  if (/\]$/.test(value) || /\.\([\w.*\[\]]+\)$/.test(value) || /^<-/.test(value)) return false;
+  return !/(?:^|[a-z])(?:err|Err)$/.test(kept[kept.length - 1]);
+}
+
 /** Returns every default and discarded error found in product code, with its documented reason. */
 export function listFallbacks(files, read) {
   const found = [];
@@ -138,7 +156,8 @@ export function listFallbacks(files, read) {
       for (const [pattern, regex] of PATTERNS[kind]) {
         const continuation = pattern === "or default" && /^\s*\|\|/.test(line) && index > 0;
         const candidate = continuation ? `${lines[index - 1]} ${line}` : line;
-        const matches = pattern === "or default" ? hasOrDefault(candidate) : regex.test(line);
+        const matches = pattern === "or default" ? hasOrDefault(candidate)
+          : pattern === "ignored leading result" ? dropsLeadingResult(line) : regex.test(line);
         const reasonIndex = continuation ? index - 1 : index;
         if (matches) found.push({ file, line: index + 1, pattern, code: line.trim(), reason: reasonFor(lines, reasonIndex) });
       }

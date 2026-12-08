@@ -1395,12 +1395,12 @@ func (s *Shell) View(c *ui.Context) {
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {
-		overlayLayer(c, func() { s.drawErrorToasts(c, width) })
+		overlayLayer(c, func() { s.drawErrorToasts(c, width, height) })
 		overlayLayer(c, func() { s.drawNoticeCenter(c, width, height) })
 	}
 	s.drawPicker(c, width, height)
 	s.drawSettingsTabHost(c, width, height)
-	s.drawDebug(c, width)
+	s.drawDebug(c, width, height)
 	s.tellBackground()
 	s.forgetUnseated()
 	s.observeSections()

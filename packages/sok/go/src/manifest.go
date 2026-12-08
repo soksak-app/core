@@ -380,6 +380,7 @@ func schemaTypeMatches(name string, value any) bool {
 		f, err := n.Float64()
 		return err == nil && !math.IsInf(f, 0)
 	case "integer":
+		// silent: the schema type integer checks the form of the value; the number itself is not compared here.
 		_, ok := integerValue(value)
 		return ok
 	case "boolean":
@@ -2512,6 +2513,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			return at("integer default and bounds are invalid")
 		}
 		if component == "Slider" {
+			// silent: a Slider needs a whole step to exist; the bounds below do not depend on its size.
 			_, okStep := integerValue(item["step"])
 			unit, okUnit := item["unit"].(string)
 			if !okStep || !okUnit || unit == "" {
@@ -2775,7 +2777,7 @@ func checkExposes(owner string, raw any) error {
 			if err := only(at, entry, allowed...); err != nil {
 				return err
 			}
-			if _, ok := text(entry["description"]); !ok {
+			if !isText(entry["description"]) {
 				return fmt.Errorf("%s: description is required", at)
 			}
 			for _, field := range fields[kind] {

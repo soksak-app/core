@@ -359,7 +359,7 @@ func (s *Shell) register() {
 			s.focusCard("")
 			return nil
 		}
-		if _, ok := s.findCard(*value.Card); !ok {
+		if !s.isCard(*value.Card) {
 			return fmt.Errorf("no card %s", *value.Card)
 		}
 		// A group card takes no focus ring: its focus is the first content card inside it (docs/spec/groups.md#focus).

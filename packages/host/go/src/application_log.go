@@ -92,6 +92,7 @@ func LogWarn(where string, text any) {
 // the caller two frames up is the call of LogError, LogInfo or LogWarn.
 func logHost(level, where string, text any) {
 	site := ""
+	// silent: the record names its site by file and line; the program counter would only look up the same frame again.
 	if _, file, line, ok := runtime.Caller(2); ok {
 		site = fmt.Sprintf("%s:%d", filepath.Base(file), line)
 	} else {

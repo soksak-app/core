@@ -966,6 +966,7 @@ func (s *Surfaces) windowSidecarSend(ctx context.Context, name, surface string, 
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	// silent: a send that carries a view source is refused whatever its generation, so the source is not read.
 	if _, ok := viewSourceOf(ctx); ok {
 		return errors.New("view sidecar sends require their original source generation")
 	}
@@ -975,6 +976,7 @@ func (s *Surfaces) windowSidecarSend(ctx context.Context, name, surface string, 
 	}
 	defer ticket.release()
 	if s.documents != nil {
+		// silent: a mounted surface is refused here whatever its view channel, so the channel is not used.
 		if _, mounted := s.documents.view(surface); mounted {
 			return fmt.Errorf("mounted surface %s requires viewSidecarSend with its original source generation", surface)
 		}

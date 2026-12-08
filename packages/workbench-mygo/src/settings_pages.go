@@ -128,8 +128,7 @@ func (s *Shell) settingsPageDescription() string {
 		return ""
 	}
 	// <N> is the catalog count, which the declared description of Browse names (docs/spec/settings.md#page-head).
-	// silent: the description needs only the catalog count; the matched and the shown rows are not part of the head.
-	catalog, _, _ := s.browseMatches()
+	catalog := s.browseRows().catalog
 	return strings.ReplaceAll(head.Description, "<N>", strconv.Itoa(len(catalog)))
 }
 

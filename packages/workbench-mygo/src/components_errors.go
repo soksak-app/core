@@ -89,6 +89,7 @@ func (t toastMeasure) lineAt(text string, size float32) (float32, float32) {
 
 // block is the height of text that wraps at width, keeping the words of Korean text whole.
 func (t toastMeasure) block(text string, width float32) float32 {
+	// silent: the block wraps at the given width, so only the height of the shaped text is new.
 	_, height := ui.ShapeRichTextWith([]ui.Span{{Text: text}}, t.font, ui.TextShape{Direction: t.c.Direction(), KeepAll: true, Width: width}).Size()
 	return height
 }

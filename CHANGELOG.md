@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2016: The fallbacks check finds a Go assignment that drops a leading result and keeps a later one, and each place in product Go now uses the value or states why it is not needed.
 - F1983-2: A status entry declares the note of a tab with `note: true`, and the three workbenches give the note from one model.
 - F1983-3: The layer icons of the status bar have one model in the three workbenches, checked by shared cases.
 - F1983-1: The activity `attention` is named `확인 필요` in the three workbenches.

@@ -502,15 +502,20 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 	return s.declaredPage(b, page, "")
 }
 
-// browseMatches returns the catalog rows of Browse in the chosen order, the rows that the query, the maker and the switch keep, and the
-// rows that show (docs/spec/settings.md#browse).
-// browseBase returns the catalog rows in the chosen order and the rows that the search, the maker and the switch keep. The chip counts
-// read these rows, so a chosen category does not change them (docs/spec/settings.md#plugins).
-func (s *Shell) browseBase() (catalog, base []PluginRow) {
+// browseList holds the rows of Browse (docs/spec/settings.md#browse): the catalog rows in the chosen order, the rows that the search, the
+// maker and the switch keep, which the chip counts read so a chosen category does not change them (docs/spec/settings.md#plugins), the
+// rows of those that the chip keeps as well, and the rows of these that show.
+type browseList struct {
+	catalog, base, matched, shown []PluginRow
+}
+
+// browseRows returns the rows of Browse, each set read from one pass over the catalog.
+func (s *Shell) browseRows() browseList {
 	w := &s.settingsTab
 	query := strings.ToLower(strings.TrimSpace(w.browse.query))
-	catalog = slices.Clone(s.pluginRowsOf(s.pluginOperations.Status()))
+	catalog := slices.Clone(s.pluginRowsOf(s.pluginOperations.Status()))
 	sortBrowseCatalog(catalog, w.browse.sort)
+	var base, matched []PluginRow
 	for _, row := range catalog {
 		if w.browse.hideInstalled && row.Installed != nil {
 			continue
@@ -523,14 +528,6 @@ func (s *Shell) browseBase() (catalog, base []PluginRow) {
 		}
 		base = append(base, row)
 	}
-	return catalog, base
-}
-
-// browseMatches returns the catalog rows of Browse in the chosen order, the rows that the search, the maker, the switch and the chip
-// keep, and the rows that show (docs/spec/settings.md#browse).
-func (s *Shell) browseMatches() (catalog, matched, shown []PluginRow) {
-	w := &s.settingsTab
-	catalog, base := s.browseBase()
 	for _, row := range base {
 		if browseCategoryMatches(w.browse.category, row) {
 			matched = append(matched, row)
@@ -540,11 +537,11 @@ func (s *Shell) browseMatches() (catalog, matched, shown []PluginRow) {
 	if limit < browseSize {
 		limit = browseSize
 	}
-	shown = matched
+	shown := matched
 	if len(shown) > limit {
 		shown = shown[:limit]
 	}
-	return catalog, matched, shown
+	return browseList{catalog: catalog, base: base, matched: matched, shown: shown}
 }
 
 // browseCategoryMatches reports whether a catalog row is in the chosen chip of core.settings-tab.browse-category: all keeps every row, and
@@ -571,8 +568,8 @@ func browseCategoryCounts(rows []PluginRow, choices []string) map[string]int {
 func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settingsRow {
 	w := &s.settingsTab
 	browse := commands[0]
-	// silent: the count line counts the matched rows, so the rows of the first page that browseMatches also returns are not used here.
-	catalog, matched, _ := s.browseMatches()
+	browseRows := s.browseRows()
+	catalog, matched := browseRows.catalog, browseRows.matched
 	search := b.add(SettingsControl{Name: "core.settings-tab.browse-search", Key: text("browse-query"), Value: text(w.browse.query),
 		Command: settingCommand(browse, nil), kind: controlText, param: "query", searchable: true, Label: "이름, 기능, 만든 이로 찾기"})
 	// The makers are the segments of one Segmented, whose box reads their texts (docs/spec/settings.md#browse).
@@ -584,7 +581,7 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 		Label: "정렬", Command: settingCommand(browse, nil), kind: controlSelect, param: "sort", browseSort: true,
 		labels: map[string]string{"installs": "설치 많은 순", "updated": "최근 업데이트 순", "name": "이름 순"}})
 	hide := hideInstalledSwitch(b, w.browse.hideInstalled, browse)
-	_, base := s.browseBase()
+	base := browseRows.base
 	choices := s.settings.Catalog.BrowseCategories()
 	counts := browseCategoryCounts(base, choices)
 	labels := make(map[string]string, len(choices))
@@ -610,7 +607,8 @@ func (s *Shell) browseListRows(b *settingsBuilder, commands []string) []settings
 	install, open, more := commands[0], commands[1], commands[2]
 	status := s.pluginOperations.Status()
 	busy := status.Operation != nil && status.Operation.State == "running"
-	_, matched, shown := s.browseMatches()
+	browseRows := s.browseRows()
+	matched, shown := browseRows.matched, browseRows.shown
 	b.model.shown = len(shown)
 	rows := make([]settingsRow, 0, len(shown)+1)
 	for _, row := range shown {

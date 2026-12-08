@@ -39,6 +39,7 @@ func (implementation) DirectoryIdentity(path string, info os.FileInfo) (string, 
 	list := unix.Attrlist{Bitmapcount: unix.ATTR_BIT_MAP_COUNT, Volattr: unix.ATTR_VOL_INFO | unix.ATTR_VOL_UUID}
 	// The reply is the length of the reply as a uint32 followed by the 16 bytes of the UUID.
 	var reply [4 + 16]byte
+	// silent: getattrlist writes the volume UUID into reply and answers 0 or an errno, so its result registers carry nothing to read.
 	if _, _, errno := unix.Syscall6(unix.SYS_GETATTRLIST, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(&list)),
 		uintptr(unsafe.Pointer(&reply[0])), uintptr(len(reply)), 0, 0); errno != 0 {
 		return "", fmt.Errorf("project directory volume UUID cannot be read: %s (errno %d)", path, int(errno))

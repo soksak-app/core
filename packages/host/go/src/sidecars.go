@@ -758,6 +758,14 @@ func validSidecarDisplayName(value string) bool {
 	return true
 }
 
+// isDeclared tells whether a plugin declares the sidecar name. It can be called independently of c.mu.
+func (c *Sidecars) isDeclared(name string) bool {
+	c.declarations.RLock()
+	defer c.declarations.RUnlock()
+	_, ok := c.declared[name]
+	return ok
+}
+
 // declaration returns the executable and the persistence of the declared sidecar name. It can be called independently of c.mu.
 func (c *Sidecars) declaration(name string) (program string, persistent, ok bool) {
 	c.declarations.RLock()
@@ -892,7 +900,7 @@ func (c *Sidecars) sendRootGuarded(ctx context.Context, owner SidecarOwner, name
 	if existing, known := c.roots[surface]; !grant && known && existing != root {
 		return fmt.Errorf("sidecar %s: surface %s mounted project differs from its retained session", name, surface)
 	}
-	if _, _, ok := c.declaration(name); !ok {
+	if !c.isDeclared(name) {
 		return c.undeclared(name)
 	}
 	if grant && !c.grants[name] {
@@ -2074,6 +2082,7 @@ func (c *Sidecars) Retain(surfaces []RetainedSurface) (int, error) {
 			return total, errors.New("sidecars are stopped")
 		}
 		if _, running := c.running[name]; !running {
+			// silent: names holds only the persistent sidecars, so the persistence that declaration reads is already known to be true.
 			program, _, ok := c.declaration(name)
 			if !ok {
 				c.mu.Unlock()
@@ -3702,6 +3711,7 @@ func (c *Sidecars) revivePersistent(name, loss string) {
 	// and tries once more (V5-106). The contract of the send path is unchanged: the
 	// live-unreachable report of a cold send does not change the endpoint.
 	if failure != nil && refusedConnect(failure, name) {
+		// silent: a refused connect clears the endpoint file of the program whether or not the service persists; a missing file is no error below.
 		if program, _, ok := c.declaration(name); ok {
 			endpoint := filepath.Join(c.configDir, "services", filepath.Base(program), "endpoint.json")
 			if err := os.Remove(endpoint); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -3880,8 +3890,7 @@ func (c *Sidecars) dependsOn(plugin, name string) bool {
 func (c *Sidecars) Declared(name string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	_, _, ok := c.declaration(name)
-	return ok
+	return c.isDeclared(name)
 }
 
 // ErrSidecarEnded is the error of a message to a sidecar whose process is not running: the sidecar ended, or never
@@ -4198,11 +4207,13 @@ func (c *Sidecars) OwnedSessions(name string) (json.RawMessage, error) {
 	}
 	process, running := c.running[name]
 	if !running {
-		if !c.IsPersistent(name) {
+		// One read of the declaration gives the persistence and the program together, so a change of the declarations between two
+		// reads cannot pair the program of one declaration with the persistence of another.
+		program, persistent, ok := c.declaration(name)
+		if !persistent {
 			c.mu.Unlock()
 			return nil, fmt.Errorf("sidecar %s is not a persistent service", name)
 		}
-		program, _, ok := c.declaration(name)
 		if !ok {
 			c.mu.Unlock()
 			return nil, fmt.Errorf("sidecar %s is not declared", name)

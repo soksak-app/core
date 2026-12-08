@@ -829,8 +829,8 @@ func (s *Shell) syncMissingPlugins() {
 			continue
 		}
 		source := "settings " + definition.Key
-		if _, missing := s.settings.Missing(definition.Key); missing {
-			s.errors.ShowFrom(workbenchErrorPlace, source, s.settings.MissingError(definition.Key), "")
+		if id, missing := s.settings.Missing(definition.Key); missing {
+			s.errors.ShowFrom(workbenchErrorPlace, source, s.settings.MissingError(definition.Key, id), "")
 		} else {
 			s.errors.HideFrom(workbenchErrorPlace, source)
 		}
@@ -843,6 +843,7 @@ func (s *Shell) syncPluginChoices() {
 			continue
 		}
 		// A stored value that names no loaded plugin is shown by its own error, not by the choice (docs/spec/plugins.md#settings-declarations).
+		// silent: the error of the stored value names its plugin itself, so the id is not read for the choice.
 		if _, missing := s.settings.Missing(definition.Key); missing {
 			continue
 		}

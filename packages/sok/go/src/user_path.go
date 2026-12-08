@@ -79,6 +79,7 @@ func readUserPathRecord(file string) (record userPathRecord, present bool, err e
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	valid := decoder.Decode(&record) == nil
+	// silent: any token after the record makes the file invalid, so the token is not read; only the end of input passes.
 	_, trailing := decoder.Token()
 	valid = valid && errors.Is(trailing, io.EOF) && record.Format == 1 &&
 		record.Path.Enabled != nil && record.Path.Profiles != nil

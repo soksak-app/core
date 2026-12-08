@@ -174,6 +174,7 @@ func (s *Shell) forgetModalState(entry *modalEntry) {
 	if s.tabs == nil || s.tabs.states == nil {
 		return
 	}
+	// silent: the stored state of the modal tab is removed whatever it holds.
 	if _, found := s.tabs.states.Entry(entry.id); found {
 		s.tabs.states.Remove([]string{entry.id}, func() {})
 	}

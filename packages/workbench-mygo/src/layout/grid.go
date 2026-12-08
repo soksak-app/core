@@ -584,7 +584,7 @@ func (g *Grid) grow(n *Node, axis Axis, delta float64, end bool) {
 			}
 		}
 		for _, kid := range kids {
-			if _, held := g.heldOf(kid.Node, axis, g.unit); held {
+			if g.keptOf(kid.Node, axis, g.unit).ok {
 				g.grow(kid.Node, axis, delta, end)
 			}
 		}
@@ -673,7 +673,7 @@ func (g *Grid) BoundaryRange(axis Axis, line int) [2]float64 {
 			}
 			return math.Max(0, drawn(n)-g.minOn(axis)-heads)
 		}
-		if _, held := g.heldOf(n, axis, g.unit); held {
+		if g.keptOf(n, axis, g.unit).ok {
 			return math.Max(0, drawn(n)-need(n, axis))
 		}
 		if n.Cut != axis {
@@ -686,7 +686,7 @@ func (g *Grid) BoundaryRange(axis Axis, line int) [2]float64 {
 		total := 0.0
 		open := []*Node{}
 		for _, kid := range n.Kids {
-			if _, held := g.heldOf(kid.Node, axis, g.unit); !held {
+			if !g.keptOf(kid.Node, axis, g.unit).ok {
 				open = append(open, kid.Node)
 				total += g.content(kid.Node, axis)
 			}
@@ -732,6 +732,7 @@ func (g *Grid) seams(axis Axis, line int) []seam {
 		case n.isCut():
 			if n.Cut == axis {
 				for i := 0; i < len(n.Kids)-1; i++ {
+					// silent: a seam lies at the end line of the kid before it; the start line of that kid does not place it.
 					if _, end := g.at[n.Kids[i].Node].on(axis); end == line {
 						out = append(out, seam{n, i})
 					}
@@ -783,8 +784,7 @@ func (g *Grid) MoveBoundary(axis Axis, line int, px float64, allowSnap bool) flo
 	for k, sm := range seams {
 		for _, kid := range sm.cut.Kids {
 			contents[k] = append(contents[k], g.content(kid.Node, axis))
-			_, h := g.heldOf(kid.Node, axis, g.unit)
-			held[k] = append(held[k], h)
+			held[k] = append(held[k], g.keptOf(kid.Node, axis, g.unit).ok)
 		}
 	}
 	for k, sm := range seams {
@@ -822,6 +822,7 @@ func (g *Grid) MoveBoundary(axis Axis, line int, px float64, allowSnap bool) flo
 	}
 	// The seam keeps its cut, and the line it now stands on can have another index.
 	if len(seams) > 0 {
+		// silent: the moved seam stands at the end line of its kid, which is the boundary it reached.
 		_, end := g.at[seams[0].cut.Kids[seams[0].i].Node].on(axis)
 		return g.BoundaryPos(axis, end)
 	}
@@ -1088,6 +1089,7 @@ func (g *Grid) CanSplit(id string, axis Axis) bool {
 	card := g.find(id)
 	ok := false
 	if card != nil {
+		// silent: the probe asks whether the card can be cut at all; Split finds its line again.
 		if _, _, cuts := g.cutAt(card, axis, false); cuts {
 			before := g.ToJSON()
 			seq, rev := g.seq, g.rev
@@ -1149,6 +1151,7 @@ func (g *Grid) splitAt(id string, axis Axis, init SplitInit, first bool) (string
 	if card.Fixed {
 		return "", fmt.Errorf("card %s is fixed and does not split", id)
 	}
+	// silent: a cut on a line takes that line from cutLine, and a cut on a new line divides the card by fraction 0.5 below, as splitCard of packages/soksak/src/soksak.ts reads only cut.line.
 	cutLine, _, cuts := g.cutAt(card, axis, init.NewLine)
 	if !cuts {
 		// The card is drawn no wider than the corridor of the cut, so a half would have no extent on the axis.
@@ -1361,6 +1364,7 @@ func (g *Grid) CanInsertAt(axis Axis, line int) bool {
 	if line < 0 || line > len(g.arr(axis))-1 {
 		return false
 	}
+	// silent: a caller asks whether a spanning card goes in at line; the insert itself finds the index among the kids.
 	_, ok := g.standing(axis, line)
 	return ok
 }

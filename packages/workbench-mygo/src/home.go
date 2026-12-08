@@ -289,6 +289,7 @@ func (s *Shell) registerHome() {
 		if value.Project == "" {
 			return fmt.Errorf("no project row is selected")
 		}
+		// silent: the answer names the project by its id, which is all the confirm keeps; the record is only checked to exist.
 		if _, ok := s.projectByID(value.Project); !ok {
 			return fmt.Errorf("the project %s is not in the project home", value.Project)
 		}
@@ -491,6 +492,7 @@ func (s *Shell) removeHomeProject(id string, ended func()) {
 // performHome runs an action, withdraws its previous error, presents a failure as a toast, and then runs ended.
 // It requests a frame when the error changes.
 func (s *Shell) performHome(action func(done func(error)), ended func()) {
+	// silent: a shown error of the home is withdrawn whatever its text.
 	if _, shown := s.errors.Text(homeErrorPlace); shown {
 		s.errors.Hide(homeErrorPlace)
 		s.options.Invalidate()

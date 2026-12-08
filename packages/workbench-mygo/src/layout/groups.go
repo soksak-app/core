@@ -106,8 +106,7 @@ func (t *GroupTree) find(id string) ([]*node, *node, bool) {
 	if path, n := walk(t.roots, nil); n != nil {
 		return path, n, true
 	}
-	_, ok := t.grid.Card(id)
-	return nil, nil, ok
+	return nil, nil, t.grid.find(id) != nil
 }
 
 // groupNode is the node of the group card id, or nil.
@@ -118,6 +117,9 @@ func (t *GroupTree) groupNode(id string) *node {
 	}
 	return n
 }
+
+// Has tells whether id is a card of the tree: a content card of the grid or a group card, the cards that Card finds.
+func (t *GroupTree) Has(id string) bool { return t.grid.find(id) != nil || t.IsGroup(id) }
 
 // IsGroup tells whether id is a group card.
 func (t *GroupTree) IsGroup(id string) bool { return t.groupNode(id) != nil }
@@ -248,6 +250,7 @@ func (t *GroupTree) inside(n *node) []string {
 
 // ContentInside is the content cards that the card id is or holds, in workbench order.
 func (t *GroupTree) ContentInside(id string) []string {
+	// silent: the content cards inside id follow from its node; the group cards that hold it do not change them.
 	_, n, ok := t.find(id)
 	if !ok {
 		return nil
@@ -336,6 +339,7 @@ func (t *GroupTree) SetData(id string, data json.RawMessage) bool {
 // a group card its frame, the rectangle of its box, each moved down and shortened by the headers of the group cards that hold it and
 // start on its first row line.
 func (t *GroupTree) Rect(id string) (Rect, bool) {
+	// silent: Rect asks find only whether id is a card of the tree; the rectangle comes from the grid.
 	if _, _, ok := t.find(id); !ok {
 		return Rect{}, false
 	}
@@ -769,6 +773,7 @@ func (t *GroupTree) groupName() string {
 
 // requireCard refuses an id that is no card of the space.
 func (t *GroupTree) requireCard(id string) error {
+	// silent: a card that the walk or the grid finds is a card of the space; its path and node are not needed to accept it.
 	if _, _, ok := t.find(id); !ok {
 		return fmt.Errorf("no card %s", id)
 	}
@@ -1295,6 +1300,7 @@ func (t *GroupTree) Move(id string, target Target, side string) error {
 		moving := t.nodeOf(id)
 		// A card that moves inside its own level does not leave it, so it keeps the leader mark of the level that detach passes on
 		// (docs/spec/groups.md#leader).
+		// silent: the move keeps the leader of the level of id; the withdraw below takes the card out of the members itself.
 		_, level := t.container(id)
 		lead := t.leaderOf(level)
 		// A move is a withdraw and an insert: the card or the box of the group card leaves its cut, whose other kids take its space in

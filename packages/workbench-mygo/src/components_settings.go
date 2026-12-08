@@ -1476,6 +1476,7 @@ func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
 				}
 				run := controls[:end]
 				// The item of a choice is <group>:<value>, and the box takes the group as its item, as the web box takes its key.
+				// silent: the box of a choice is named by its group; each button below carries the whole item with its value.
 				group, _, found := strings.Cut(run[0].item(), ":")
 				if !found {
 					panic(fmt.Sprintf("the item %q of a choice has no group separator", run[0].item()))
@@ -1848,6 +1849,7 @@ func (p PlainControls) drawSelect(c *ui.Context, binder *Binder, name, label str
 		panel.Padding(p.PanelGap).Background(p.PanelFill).Border(p.PanelEdgeW, p.PanelEdge).Radius(p.PanelRadius).Column()
 		// Options past the room of the window scroll, as those of a select of the page do.
 		trigger := selector.Trigger.Bounds()
+		// silent: the options scroll by the height of the window; their width is the width of the panel.
 		_, height := c.Size()
 		ui.Scroll(c).FillWidth().MaxHeight(max(0, height-trigger.Y-trigger.H-2*p.PanelGap)).Children(func() {
 			for _, option := range options {

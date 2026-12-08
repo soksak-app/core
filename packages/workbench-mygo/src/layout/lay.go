@@ -539,7 +539,7 @@ func (g *Grid) commit() {
 			sizes := make([]opt, len(n.Kids))
 			drawn, shared := 0.0, 0.0
 			for i, kid := range n.Kids {
-				if _, held := g.heldOf(kid.Node, axis, g.unit); held {
+				if g.keptOf(kid.Node, axis, g.unit).ok {
 					continue
 				}
 				from, to := g.at[kid.Node].on(axis)

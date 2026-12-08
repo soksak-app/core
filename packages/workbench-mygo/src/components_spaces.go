@@ -22,7 +22,7 @@ func (s *Shell) drawSpaces(c *ui.Context, project *projectRecord, width float32)
 
 func (s *Shell) drawSpaceTab(c *ui.Context, project *projectRecord, space layout.Space) {
 	radius := s.metrics.barTabRadius
-	_, _, _, activities := s.shownActivities()
+	activities := s.shownActivities().spaces
 	tab := barTab{key: "space-" + space.ID, title: space.Title, on: space.ID == project.ActiveSpaceID, rename: renameTarget{"space", space.ID}, radius: [4]float32{radius, radius, radius, radius},
 		id: space.ID, activity: activities[space.ID], activityName: "core.activity.space",
 		pick: func() ui.Element {

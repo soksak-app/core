@@ -450,6 +450,7 @@ func (s *Shell) debugPage(request map[string]any, answer func(rows []debugRow, p
 
 // debugStatuses is the value of every status that the registry serves.
 func (s *Shell) debugStatuses() []map[string]any {
+	// silent: the debug view lists the statuses; the commands of the registry are not part of it.
 	_, names := s.registry.Names()
 	statuses := make([]map[string]any, 0, len(names))
 	for _, name := range names {
@@ -558,6 +559,7 @@ func (r debugRead) shown() (*DebugShown, error) {
 	if r.Kind != "image" {
 		return shown, nil
 	}
+	// silent: the head of the data URL before the comma names its form; only the base64 data after it is decoded.
 	_, encoded, found := strings.Cut(r.Image, ",")
 	if !found {
 		return nil, fmt.Errorf("%s: the host answered an image without a data URL", r.Path)
@@ -1269,7 +1271,7 @@ func (s *Shell) debugScreen() DebugView {
 }
 
 // drawDebug draws the view over the window.
-func (s *Shell) drawDebug(c *ui.Context, width float32) {
+func (s *Shell) drawDebug(c *ui.Context, width, height float32) {
 	d := &s.debugView
 	if !d.open {
 		return
@@ -1277,7 +1279,7 @@ func (s *Shell) drawDebug(c *ui.Context, width float32) {
 	overlayLayer(c, func() {
 		target := d.tail
 		DrawDebugView(c, s.binder, s.debugScreen(), s.errors).Children(func() {
-			s.drawErrorToasts(c, width)
+			s.drawErrorToasts(c, width, height)
 		})
 		if target != nil && d.viewing == target {
 			d.tail = nil

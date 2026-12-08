@@ -52,6 +52,7 @@ func (e errRedirect) Error() string { return e.text }
 // IsURL reports whether the location begins with a scheme of at least two characters and ":"; a location of one letter and ":"
 // is a path on a drive letter of Windows (docs/spec/installation.md#file-urls).
 func IsURL(location string) bool {
+	// silent: a URL is told by its scheme alone; the part after the colon is not checked here.
 	scheme, _, found := strings.Cut(location, ":")
 	if !found || len(scheme) < 2 {
 		return false

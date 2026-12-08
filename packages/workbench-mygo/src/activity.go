@@ -611,11 +611,16 @@ func (a *ActivityFollow) receive(tab string, follow *activityTab, name string, w
 	}
 }
 
-// shownActivities are the activities that the window draws: those of the tabs and of the group cards of the shown space, and those of
-// the projects and the spaces of the shown project (docs/spec/activity.md#drawing).
-func (s *Shell) shownActivities() (tabs, groups, projects, spaces map[string]string) {
+// shownActivity holds the activities that the window draws, each by its id: those of the tabs and of the group cards of the shown
+// space, and those of the projects and of the spaces of the shown project. Each drawing reads the field of its own kind.
+type shownActivity struct {
+	tabs, groups, projects, spaces map[string]string
+}
+
+// shownActivities are the activities that the window draws (docs/spec/activity.md#drawing).
+func (s *Shell) shownActivities() shownActivity {
 	state := s.activityState()
-	tabs, groups, projects, spaces = state.Tabs, map[string]string{}, map[string]string{}, map[string]string{}
+	tabs, groups, projects, spaces := state.Tabs, map[string]string{}, map[string]string{}, map[string]string{}
 	for id, project := range state.Projects {
 		projects[id] = project.Activity
 	}
@@ -627,7 +632,7 @@ func (s *Shell) shownActivities() (tabs, groups, projects, spaces map[string]str
 			groups = shown.Spaces[project.ActiveSpaceID].Groups
 		}
 	}
-	return tabs, groups, projects, spaces
+	return shownActivity{tabs: tabs, groups: groups, projects: projects, spaces: spaces}
 }
 
 // activityState is the value of core.activity: the record of the project activities that the host sent and the activities of the tabs

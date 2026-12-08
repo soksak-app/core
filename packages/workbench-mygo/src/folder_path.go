@@ -60,6 +60,7 @@ func splitFolder(path string) (folder, name string) {
 
 // lastElement is the last element of a folder path in its form: the name of the project whose root it is.
 func lastElement(path string) string {
+	// silent: the last element names the project; the folder above it is not part of the name.
 	if _, name := splitFolder(path); name != "" {
 		return name
 	}

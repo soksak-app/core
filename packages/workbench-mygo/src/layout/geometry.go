@@ -224,25 +224,17 @@ func holdsSizes(p *plane, axis Axis) bool {
 	return sharedSpan > 1e-9 && p.extent(axis)-asked-taken >= floor
 }
 
-// slotSizes is the width in px of every slot on an axis.
-func slotSizes(p *plane, axis Axis) []float64 {
-	// silent: a caller of this function reads the sizes and not the worth of a unit of shared span.
-	size, _ := divide(p, axis)
-	return size
-}
-
-// sharePerSpan is the px a sharing slot is drawn at per unit of its span.
+// sharePerSpan is the px a sharing slot is drawn at per unit of its span: the extent of the plane on the axis.
 func sharePerSpan(p *plane, axis Axis) float64 {
-	_, each := divide(p, axis)
-	return each
+	return math.Max(0, p.extent(axis))
 }
 
-// divide is the size of every slot on an axis, and what one unit of span is worth. The grid derives its lines from the tree laid in px,
-// each line at its px over the extent of the plane, so a slot is its span of the extent: the px sizes, the corridors, the frames and the
-// heads are costs that the tree lays before it gives the kids of a cut their fractions (packages/soksak/docs/layout.md#the-model).
-func divide(p *plane, axis Axis) ([]float64, float64) {
+// slotSizes is the width in px of every slot on an axis. The grid derives its lines from the tree laid in px, each line at its px over
+// the extent of the plane, so a slot is its span of the extent: the px sizes, the corridors, the frames and the heads are costs that the
+// tree lays before it gives the kids of a cut their fractions (packages/soksak/docs/layout.md#the-model).
+func slotSizes(p *plane, axis Axis) []float64 {
 	a := p.lines(axis)
-	each := math.Max(0, p.extent(axis))
+	each := sharePerSpan(p, axis)
 	at := p.linesAt[axis]
 	size := make([]float64, len(a)-1)
 	for i := range size {
@@ -252,7 +244,7 @@ func divide(p *plane, axis Axis) ([]float64, float64) {
 			size[i] = (a[i+1] - a[i]) * each
 		}
 	}
-	return size, each
+	return size
 }
 
 // linePositions is every line position in px, index for index with the line array.

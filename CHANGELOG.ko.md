@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2016: fallbacks 검사가 앞의 결과를 버리고 뒤의 결과를 남기는 Go 대입을 찾고, 제품 Go의 각 자리는 그 값을 쓰거나 필요 없는 이유를 적는다.
 - F1983-2: status 항목은 `note: true`로 tab의 note를 선언하고, 세 workbench는 하나의 model로 note를 준다.
 - F1983-3: 상태줄 레이어 아이콘은 세 workbench에서 공유 case로 확인하는 하나의 model을 가진다.
 - F1983-1: activity `attention`의 이름은 세 workbench에서 `확인 필요`다.

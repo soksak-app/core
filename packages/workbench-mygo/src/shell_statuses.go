@@ -357,8 +357,9 @@ func (s *Shell) railGroups() []railGroup {
 	var sidebars []string
 	// The four window sides in their order, as railSidebars of the page reads them (docs/spec/external-sidebars.md).
 	for _, side := range layout.WindowSides {
+		// silent: a side counts when its set names a plugin; the set itself is drawn by the sidebar.
 		if _, plugin := s.sidebars.windowSet(side, focused); plugin != "" {
-			if _, ok := s.findCard(side); ok {
+			if s.isCard(side) {
 				sidebars = append(sidebars, side)
 			}
 		}
@@ -541,7 +542,7 @@ func (s *Shell) sectionProgress(id string) SectionProgress {
 		return SectionProgress{}
 	}
 	phase, reason := s.surfaceProgress(id)
-	_, stopped := s.surfaces.stopped(id)
+	stopped := s.surfaces.isStopped(id)
 	return SectionProgress{Mounted: s.surfaces.views[id] != nil && !stopped, Phase: &phase, Error: nullable(reason)}
 }
 

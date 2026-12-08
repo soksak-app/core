@@ -42,6 +42,7 @@ func (handle Handle) Value() any {
 
 // Delete releases the value after its last native use. A second deletion is invalid.
 func (handle Handle) Delete() {
+	// silent: Delete ends the life of the value, so nothing reads it; only whether the handle was live decides.
 	if _, live := values.LoadAndDelete(uintptr(handle)); !live {
 		panic(fmt.Errorf("callback handle %d is not live", handle))
 	}
