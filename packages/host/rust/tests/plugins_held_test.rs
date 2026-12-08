@@ -2,6 +2,7 @@
 //! (docs/spec/persistent-services.md#updates). The registry holds real releases, the old service is a process that the
 //! endpoint names, and the installed service is the sidecar fixture program of the release.
 
+use soksak_host_test_support::file_url::file_url;
 use soksak_host_test_support::folder;
 use soksak_host_test_support::records;
 use soksak_host_test_support::sidecar_recorder;
@@ -39,7 +40,7 @@ fn sok_json(args: &[&str]) -> Value {
 }
 
 /// Writes the release of files, under package/, to path and returns its sha256. A name that ends with * is an executable.
-fn pack_release(path: &Path, files: &[(&str, String)]) -> String {
+fn pack_release(path: &Path, files: &[(&str, Vec<u8>)]) -> String {
     use sha2::Digest;
     let mut data = vec![];
     {
@@ -55,7 +56,7 @@ fn pack_release(path: &Path, files: &[(&str, String)]) -> String {
             header.set_size(content.len() as u64);
             header.set_mode(mode);
             stream
-                .append_data(&mut header, format!("package/{name}"), content.as_bytes())
+                .append_data(&mut header, format!("package/{name}"), content.as_slice())
                 .unwrap();
         }
         stream.into_inner().unwrap().finish().unwrap();
@@ -67,12 +68,9 @@ fn pack_release(path: &Path, files: &[(&str, String)]) -> String {
         .collect()
 }
 
-/// The text of the sidecar fixture program, which a release carries as the executable of the sidecar.
-fn fixture_program() -> String {
-    std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/spec/cases/sidecars/fixture.sh"),
-    )
-    .unwrap()
+/// The bytes of the sidecar fixture program (folder::fixture_program), which a release carries as the executable of the sidecar.
+fn fixture_program() -> Vec<u8> {
+    std::fs::read(folder::fixture_program()).unwrap()
 }
 
 /// Builds in dir the registry of the given probe versions: probe 0.2.0 requires the persistent sidecar worker ^0.1.0 and probe
@@ -99,40 +97,51 @@ fn write_held_registry(dir: &Path, socket: &Path, pid_path: &Path, versions: &[&
                     "package.json",
                     format!(
                         r#"{{"name": "@scope/plugin-probe", "version": "{version}", "engines": {{"soksak": "^{core}"}}, "files": ["plugin.json", "ui"]}}"#
-                    ),
+                    )
+                    .into_bytes(),
                 ),
                 (
                     "plugin.json",
                     format!(
                         r#"{{"id": "probe", "name": "Probe", "maker": "soksak fixtures", "description": "Sample.", "contributes": {{"lib.point": [{{"range": "^1.0.0", "module": "ui/b.js"}}]}}, "dependencies": {{"{WORKER}": "{}"}}}}"#,
                         range(version)
-                    ),
+                    )
+                    .into_bytes(),
                 ),
-                ("ui/b.js", format!("b {version}")),
+                ("ui/b.js", format!("b {version}").into_bytes()),
             ],
         );
         entries.push(json!({
             "version": version,
-            "release": {"url": format!("file://{}", path.display()), "sha256": sum},
+            "release": {"url": file_url(&path), "sha256": sum},
             "engines": {"soksak": format!("^{core}")},
             "sidecars": {WORKER: range(version)},
         }));
     }
     let mut sidecars = vec![];
+    // The executable of the release is the program file of build/worker on this system, as the hosts start it
+    // (docs/spec/sidecars.md#executable-file).
+    let worker = format!(
+        "{}*",
+        soksak_sok::platform::current()
+            .unwrap()
+            .program_file(Path::new("build/worker"))
+            .display()
+    );
     for version in ["0.1.0", "0.2.0"] {
         let path = dir.join("releases").join(format!("worker-{version}.tgz"));
         let sum = pack_release(
             &path,
             &[
-                ("package.json", format!(r#"{{"name": "{WORKER}", "version": "{version}", "files": ["sidecar.json", "build"]}}"#)),
-                ("sidecar.json", r#"{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}"#.to_string()),
-                ("build/worker*", fixture_program()),
-                ("build/control", format!("record-pid {}\nendpoint {} harness-token\nsleep 20\n", pid_path.display(), soksak_host_test_support::test_system::endpoint_address(socket))),
+                ("package.json", format!(r#"{{"name": "{WORKER}", "version": "{version}", "files": ["sidecar.json", "build"]}}"#).into_bytes()),
+                ("sidecar.json", r#"{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}"#.as_bytes().to_vec()),
+                (worker.as_str(), fixture_program()),
+                ("build/control", format!("record-pid {}\nendpoint {} harness-token\nsleep 20\n", pid_path.display(), soksak_host_test_support::test_system::endpoint_address(socket)).into_bytes()),
             ],
         );
         sidecars.push(json!({
             "version": version, "protocol": 1,
-            "releases": {platform.clone(): {"url": format!("file://{}", path.display()), "sha256": sum}},
+            "releases": {platform.clone(): {"url": file_url(&path), "sha256": sum}},
         }));
     }
     let owner = release_server::register(dir);
@@ -257,11 +266,14 @@ fn serve_held_service(config: &Path, socket: &Path, pid_path: &Path) -> OldServi
 /// A configuration folder with probe 0.2.0 and worker 0.1.0 installed and the registry of probe 0.2.0 and 0.3.0 in use, the
 /// service of worker 0.1.0, and the sidecars and the plugin operations of the host, whose apply step declares the installed
 /// sidecars.
+///
+/// The fields drop in their order: the services end before the folders that hold their programs are removed, since Windows removes
+/// no program file of a running process.
 struct Installation {
-    config: folder::Folder,
-    sidecars: Arc<Sidecars<SidecarRecorder>>,
-    plugins: Plugins,
     service: OldService,
+    plugins: Plugins,
+    sidecars: Arc<Sidecars<SidecarRecorder>>,
+    config: folder::Folder,
     _folders: Vec<folder::Folder>,
 }
 
@@ -311,10 +323,10 @@ fn held_installation() -> Installation {
     )
     .unwrap();
     Installation {
-        config,
-        sidecars,
-        plugins,
         service,
+        plugins,
+        sidecars,
+        config,
         _folders: vec![sockets, pids, first, both],
     }
 }
