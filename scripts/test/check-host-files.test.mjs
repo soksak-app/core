@@ -164,6 +164,11 @@ test("host structure audit lists each module of a pair without a test file of it
     "packages/host/rust/src/convert.rs": "pub fn convert<T>(value: T, bytes: [u8; 4]) -> u32\nwhere\n    T: Into<u32>,\n{\n    value.into() + u32::from_le_bytes(bytes)\n}\n",
     // A package of three pairs is listed once, and the command lines of the second language pair are read as well.
     "packages/host/wailsv3/src/host.go": "package adapter\n\nfunc Run() {}\n",
+    // A module whose behavior only one system shows has its test file in the test folder of that system.
+    "packages/host/wailsv3/src/buttons.go": "package adapter\n\nfunc buttons() {}\n",
+    "packages/host/wailsv3/tests/platform/windows/system/buttons_test.go": "package system\n",
+    "packages/host/rust/src/caption.rs": "pub fn caption() {}\n",
+    "packages/host/rust/tests/platform/linux/caption_test.rs": "",
     "packages/sok/rust/src/main.rs": "fn main() {}\n",
     "packages/sok/rust/tests/main_test.rs": "",
     "packages/sok/go/src/cmd/sok/main.go": "package main\n\nfunc main() {}\n",
