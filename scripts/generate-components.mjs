@@ -98,6 +98,10 @@ export const paddingSides = (padding) => {
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag"]);
 const PART_KINDS = Object.freeze(["text", "button", "row", "space"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
+/** The wraps of a text look: one line that does not shrink, lines that wrap, and one line cut at its end or at its start. */
+const WRAPS = Object.freeze(["none", "wrap", "ellipsis", "elide-start"]);
+/** The wraps that cut a text to one line that shrinks. */
+const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
 // shorthand) and its radius (a chrome metric), the three together.
 const BOX_KEYS = Object.freeze(["fill", "radius"]);
@@ -260,7 +264,10 @@ export function readSpec(spec, declaration) {
         refuse(name, `${where} line ${value.line} of a size of the scale is no step line- of the scale`);
       }
       if (steps.has(value.line) && !steps.has(value.size)) refuse(name, `${where} line ${value.line} of the scale needs a size of the scale`);
-      if (value.wrap !== undefined && !["none", "wrap"].includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not none or wrap`);
+      // ellipsis is one line that takes no width of its own and ends in … where its row cuts it (F1987-6.5); elide-start is that line
+      // cut at its start, so the end of the text stays after … (F1987-6.7).
+      if (value.wrap !== undefined && !WRAPS.includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not ${WRAPS.join(" or ")}`);
+      if (ELIDES.includes(value.wrap) && value.fill !== undefined) refuse(name, `${where}: a text that elides draws no box`);
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
       if (value.weight !== undefined && !(Number.isInteger(value.weight) && value.weight >= 1 && value.weight <= 1000)
@@ -451,6 +458,7 @@ function pageDeclarations(component, look) {
   if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
+  if (look.wrap === "ellipsis") out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
   out.push(...pageStructure(look));
   return out;
 }
@@ -596,7 +604,6 @@ function goColor(component, value) {
   return component.params.some((param) => param.name === value && param.kind === "color") ? value : `s.palette.${goName(value, true)}`;
 }
 
-/** The builder chain of a text of a look in mygo, after ui.Text. */
 /** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric, at the frame factor when frame. */
 const goLength = (value, frame = false) => {
   // A length of the frame is the length times the frame factor of the shell.
@@ -605,10 +612,12 @@ const goLength = (value, frame = false) => {
   return isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`;
 };
 
+/** The builder chain of a text of a look in mygo, after ui.Text. */
 function goText(component, look, weight = undefined) {
   let chain = "";
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
+  if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
   if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   if (look.size !== undefined) chain += `.FontSize(${goLength(look.size)})`;
@@ -843,6 +852,7 @@ function rustLook(component, look, indent) {
   if (look.font !== undefined) throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws no font yet`);
   const calls = [];
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
+  if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
   const size = rustLength(look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
