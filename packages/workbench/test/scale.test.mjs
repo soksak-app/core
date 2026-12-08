@@ -72,3 +72,22 @@ test("the scale gives two weights and the named ratios, and a weight goes to the
   assert.equal(steps["ratio-sidebar-edge"], 0.3);
   assert.deepEqual([400, 500, 600, 650].map((value) => nearestStep(steps, "weight", value)), ["weight-regular", "weight-strong", "weight-strong", "weight-strong"]);
 });
+
+test("the page sets each step of the scale on the root as a CSS value computed from the text size and the radius", async () => {
+  const { scaleOf, scaleProperties } = await scaleModule();
+  const properties = scaleProperties();
+  assert.deepEqual(Object.keys(properties), Object.keys(scaleOf({ size: 13, radius: 10 })));
+  assert.equal(properties["u-2"], "4px");
+  assert.equal(properties["r-1"], "max(0px, calc(var(--r) - 2px))");
+  assert.equal(properties["size-base"], "round(nearest, calc(var(--size) * 1), 0.5px)");
+  assert.equal(properties["line-small"], "round(up, calc(var(--size-small) * 1.45), 2px)");
+  assert.deepEqual([properties["mix-2"], properties["alpha-1"], properties["weight-strong"]], ["15%", "0.25", "600"]);
+  const { JSDOM } = await import("jsdom");
+  const dom = new JSDOM("<!doctype html><html><body></body></html>");
+  try {
+    const { installChromeMetrics } = await import("../chrome-metrics.js");
+    installChromeMetrics(dom.window.document.documentElement);
+    const style = dom.window.document.documentElement.style;
+    for (const [name, value] of Object.entries(properties)) assert.equal(style.getPropertyValue(`--${name}`), value, `--${name}`);
+  } finally { dom.window.close(); }
+});
