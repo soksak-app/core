@@ -34,3 +34,30 @@ fn the_boot_and_the_policy_are_checked_as_the_native_layer_checks_them() {
     assert!(set_policy([0, 0, 0, 0, 5]).is_err());
     assert!(set_policy([-2, 0, 0, 0, 0]).is_err());
 }
+
+// The wake of the native ring is one auto-reset event object of the process, which every writer of the process shares, and the
+// waiter of the platform returns once for each set of the event: its wait takes the set, so the event is not set after it.
+// contract: log.native.wake-stores-a-record-at-once
+#[test]
+fn the_wake_is_one_auto_reset_event_of_the_process() {
+    use ::windows::Win32::Foundation::WAIT_TIMEOUT;
+    use ::windows::Win32::System::Threading::{SetEvent, WaitForSingleObject};
+    let event = wake_event().unwrap();
+    assert_eq!(
+        wake_event().unwrap(),
+        event,
+        "a second writer has another wake"
+    );
+    let mut wait = wake().unwrap();
+    for round in 0..2 {
+        // SAFETY: the process holds the event for its whole life.
+        unsafe { SetEvent(event) }.unwrap();
+        assert_eq!(wait(), Ok(()), "round {round}");
+        // SAFETY: the process holds the event for its whole life, and the wait of 0 ms only reads its state.
+        let state = unsafe { WaitForSingleObject(event, 0) };
+        assert_eq!(
+            state, WAIT_TIMEOUT,
+            "round {round}: the event is set after the wait"
+        );
+    }
+}
