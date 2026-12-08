@@ -1428,16 +1428,19 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 }
 
 // buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail
-// with the text acc-fg, ghost no edge and the fg2 text on the page that the pointer turns to the text color, and danger the no color
-// mixed into the edge; a hover lays bg4 over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
-// side of its label at set-text-sm (.set-btn--sm).
+// with the text acc-fg, which the pointer lights by acc-fg mixed in, ghost no edge and the fg2 text on the page that the pointer turns
+// to the text color, and danger the no color mixed into the edge; a hover lays bg4 over the fill, and over danger the faded no color.
+// A small button is button-sm-h high with set-btn-sm-pad at each side of its label at set-text-sm (.set-btn--sm).
 func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
 	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: s.palette.Bg4,
 		Border: s.palette.BorderWidth, Radius: pane.inputR, PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.settingsText("set-text"),
 		Weight: float32(s.options.Declared.ChromeNumber("set-btn-weight", ""))}
 	switch {
 	case primary:
-		look.Edge, look.Fill, look.Ink, look.Hover = s.palette.Rail, s.palette.Rail, s.palette.AccFg, ui.Color{}
+		// The hover keeps the accent a step lighter, the brightness 1.08 of the design .c-btn.primary:hover: rail with acc-fg mixed
+		// in at set-primary-hover-mix, on the fill and the edge.
+		lit := mixed(s.palette.AccFg, s.palette.Rail, s.chromePercent("set-primary-hover-mix"))
+		look.Edge, look.Fill, look.Ink, look.Hover, look.HoverEdge = s.palette.Rail, s.palette.Rail, s.palette.AccFg, lit, lit
 	case variant == "ghost":
 		look.Edge, look.Fill, look.Ink, look.HoverInk = ui.Color{}, ui.Color{}, s.palette.Fg2, s.palette.Fg
 	case variant == "danger":

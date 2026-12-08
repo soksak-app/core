@@ -299,7 +299,7 @@ func styleFoldHover(fold ui.Element, theme *ui.Theme, metrics SidebarMetrics) ui
 
 // paintButton gives the element of a button the look and returns the color of its label, which the pointer over it changes.
 func paintButton(button ui.Element, look ButtonLook) ui.Color {
-	fill, ink := look.Fill, look.Ink
+	fill, ink, edge := look.Fill, look.Ink, look.Edge
 	if button.Hovered() {
 		if look.Hover.A > 0 {
 			fill = over(fill, look.Hover)
@@ -307,8 +307,11 @@ func paintButton(button ui.Element, look ButtonLook) ui.Color {
 		if look.HoverInk.A > 0 {
 			ink = look.HoverInk
 		}
+		if look.HoverEdge.A > 0 {
+			edge = look.HoverEdge
+		}
 	}
-	button.Padding(look.PadY, look.PadX).Border(look.Border, look.Edge).Radius(look.Radius).Background(fill).AlignItems(ui.Center)
+	button.Padding(look.PadY, look.PadX).Border(look.Border, edge).Radius(look.Radius).Background(fill).AlignItems(ui.Center)
 	if look.Height > 0 {
 		button.Height(look.Height)
 	}
@@ -515,7 +518,7 @@ func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section S
 // layer that the pointer over it lays on the fill and the label color under the pointer (a zero color changes nothing), and its lengths.
 // A zero Height leaves the height to the padding.
 type ButtonLook struct {
-	Edge, Fill, Ink, Hover, HoverInk              ui.Color
+	Edge, Fill, Ink, Hover, HoverInk, HoverEdge   ui.Color
 	Border, Radius, PadY, PadX, Height, Gap, Text float32
 	Weight                                        float32
 }
