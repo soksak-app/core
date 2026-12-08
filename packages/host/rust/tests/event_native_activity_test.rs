@@ -39,6 +39,7 @@ fn the_activity_observers_register_under_the_policy_of_the_host_start() -> Resul
     let text = std::fs::read_to_string(log.path())
         .map_err(|error| format!("read {}: {error}", log.path().display()))?;
     let mut registered = BTreeSet::new();
+    let mut failed = Vec::new();
     for line in text.lines() {
         let event: Value = serde_json::from_str(line)
             .map_err(|error| format!("{}: line {line}: {error}", log.path().display()))?;
@@ -46,6 +47,9 @@ fn the_activity_observers_register_under_the_policy_of_the_host_start() -> Resul
             && let Some(source) = event["fields"]["source"].as_str()
         {
             registered.insert(source.to_string());
+        }
+        if event["event"] == "native.observe.failed" {
+            failed.push(event["fields"].to_string());
         }
     }
     let missing: Vec<&str> = host_start::ACTIVITY_SOURCES
@@ -55,8 +59,13 @@ fn the_activity_observers_register_under_the_policy_of_the_host_start() -> Resul
         .collect();
     if !missing.is_empty() {
         return Err(format!(
-            "the log holds no native.observe.registered of {missing:?} under a policy that stores it; registered {registered:?}"
+            "the log holds no native.observe.registered of {missing:?} under a policy that stores it; registered {registered:?}; failed {failed:?}"
         ));
+    }
+    // A registration that the system refused stores native.observe.failed, so a start that the log shows without one installed
+    // every observer.
+    if !failed.is_empty() {
+        return Err(format!("the start stored native.observe.failed: {failed:?}"));
     }
     Ok(())
 }
