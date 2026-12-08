@@ -64,10 +64,11 @@ var sampler struct {
 	recorderEntryAt   func(index uint64, at *uint64, activity, defaultMode, hasTimer *int32, timerIn *int64, sentInWait, answered *uint64) int32
 	stallCounts       func(sent, sentInWait, answered *uint64)
 	setSendInNextWait func(send bool)
+	event             func(eventClass, level uint8, name, fields *byte) bool
 }
 
-// samplerFunctions loads the test library once and binds the functions of the sampler, the recorder and the stall watch; a failure
-// of the load is the answer of every later call.
+// samplerFunctions loads the test library once and binds the functions of the sampler, the recorder, the stall watch and the
+// producer of the native event ring; a failure of the load is the answer of every later call.
 func samplerFunctions() error {
 	sampler.once.Do(func() {
 		library, err := purego.Dlopen(samplerTestLibrary, purego.RTLD_NOW|purego.RTLD_LOCAL)
@@ -96,6 +97,7 @@ func samplerFunctions() error {
 			{"sp_host_test_recorder_entry_at", &sampler.recorderEntryAt},
 			{"sp_stall_counts", &sampler.stallCounts},
 			{"sp_stall_set_send_in_next_wait_for_test", &sampler.setSendInNextWait},
+			{"sp_event", &sampler.event},
 		} {
 			address, err := purego.Dlsym(library, each.symbol)
 			if err != nil {
