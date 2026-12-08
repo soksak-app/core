@@ -149,6 +149,13 @@ export function parseLanguageResult(language, stdout, stderr) {
 // A case that names cargo runs the cargo that cargoCommand resolves, as every script of the repository does.
 const executable = (command) => (command === 'cargo' ? cargoCommand() : command);
 
+/** The environment of this process without NODE_TEST_CONTEXT, which makes node --test skip the files of a started run. */
+function withoutTestContext() {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  return env;
+}
+
 /** The result of the build of a case. Its link output is judged as the output of the case is (macos-minimum.mjs). */
 function buildResult(commandResult) {
   const errors = [];
@@ -244,8 +251,10 @@ export async function runLanguageCases(cases, { onEvent, evidence = false, root,
       }
       return caseResult(caseSpec, build, await runCommand({
         id: caseSpec.id,
-        command: caseSpec.language === 'js-ts' ? '/usr/bin/env' : executable(caseSpec.command),
-        args: caseSpec.language === 'js-ts' ? ['-u', 'NODE_TEST_CONTEXT', caseSpec.command, ...withNodeTestReporters(caseSpec.args)] : caseSpec.args,
+        command: executable(caseSpec.command),
+        args: caseSpec.language === 'js-ts' ? withNodeTestReporters(caseSpec.args) : caseSpec.args,
+        // A Node test file started under NODE_TEST_CONTEXT is skipped by node --test, so its environment leaves the variable out.
+        env: caseSpec.language === 'js-ts' ? withoutTestContext() : undefined,
         cwd: caseSpec.cwd,
         timeoutMs: caseSpec.timeoutMs,
         onEvent: report('test'),

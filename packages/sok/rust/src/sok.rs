@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
+mod absolute_path;
 mod agent_window;
 pub mod agents;
 pub mod appupdate;
@@ -57,6 +58,7 @@ pub use agent_window::CONFIG_DIR_VARIABLE;
 pub use logged::{Command, logged, run_logged, start_tool_event_log};
 pub use manifest::{matches_schema, validate_manifest};
 pub use output::current_platform;
+pub use registry::check_declared_executable;
 pub use routine::PANIC_STATUS;
 
 use endpoint::{Client, Failure};
@@ -1215,6 +1217,15 @@ fn context(a: &Arguments, stdout: &mut dyn Write, options: &Options) -> Result<(
 #[cfg(test)]
 #[path = "process_wait_test.rs"]
 mod process_wait_tests;
+
+/// The crate under its name, so the platform files of the test support name it as the tests in `tests/` do.
+#[cfg(test)]
+extern crate self as soksak_sok;
+
+/// The operations of the operating system that the tests of the sok use, the ones that the tests in `tests/` use.
+#[cfg(test)]
+#[path = "../tests/support/platform/system.rs"]
+mod test_system;
 
 /// Sends the planned request and prints the result.
 fn send(client: &mut Client, request: Request, stdout: &mut dyn Write) -> Result<(), Error> {

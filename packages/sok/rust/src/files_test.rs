@@ -2,6 +2,18 @@ use super::*;
 
 use std::path::Path;
 
+/// The reason that the contract states for a system error: the text that the contract states for its code, with a lowercase first
+/// letter.
+fn system_reason(error: &std::io::Error) -> String {
+    let code = error
+        .raw_os_error()
+        .expect("the error of the system has a code");
+    let text = crate::test_system::system_text(code);
+    let mut letters = text.chars();
+    let first = letters.next().expect("the reason has a first letter");
+    first.to_lowercase().chain(letters).collect()
+}
+
 // A failed file operation is written as "<path>: <reason>" with the reason of the operating system, which starts with a
 // lowercase letter and has no "(os error N)".
 // contract: cli.files.error-names-the-path-and-the-reason
@@ -10,9 +22,10 @@ fn a_file_error_names_the_path_and_the_reason_of_the_system() {
     let folder = tempfile::tempdir().expect("temporary folder");
     let missing = folder.path().join("missing.json");
     let error = std::fs::read(&missing).expect_err("the file is missing");
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
     assert_eq!(
         file_error(missing.display(), &error),
-        format!("{}: no such file or directory", missing.display())
+        format!("{}: {}", missing.display(), system_reason(&error))
     );
 }
 
@@ -21,10 +34,10 @@ fn a_file_error_names_the_path_and_the_reason_of_the_system() {
 // contract: cli.files.reason-is-the-text-of-the-system
 #[test]
 fn the_reason_of_an_error_is_the_text_of_the_system() {
-    assert_eq!(
-        os_reason(&std::io::Error::from_raw_os_error(libc::EACCES)),
-        "permission denied"
-    );
+    let denied = crate::test_system::denied_read();
+    let reason = os_reason(&denied);
+    assert_eq!(reason, system_reason(&denied));
+    assert!(!reason.contains("os error"), "{reason}");
     let other = std::io::Error::other("The folder is full");
     assert_eq!(os_reason(&other), "the folder is full");
 }
@@ -75,10 +88,11 @@ fn escaped_bytes_keep_printable_ascii_and_write_other_bytes_as_hexadecimal() {
 fn a_path_that_is_not_utf8_is_refused_with_its_escaped_bytes() {
     let plain = std::path::PathBuf::from("/tmp/caf\u{e9}");
     assert_eq!(utf8_path(plain.clone()), Ok(plain));
-    use std::os::unix::ffi::OsStrExt;
-    let raw = std::ffi::OsStr::from_bytes(b"/tmp/a\xffb");
+    let (name, escaped_name) = crate::test_system::not_utf8_name();
+    let mut raw = std::ffi::OsString::from("/tmp/");
+    raw.push(name);
     assert_eq!(
         utf8_path(std::path::PathBuf::from(raw)),
-        Err("/tmp/a\\xffb".to_string())
+        Err(format!("/tmp/{escaped_name}"))
     );
 }

@@ -1,6 +1,7 @@
 // The declared macOS application artifact: an application bundle (docs/spec/hosts.md).
 import { execFile } from 'node:child_process';
-import { join } from 'node:path';
+// The paths of a macOS or Linux application are POSIX paths on every computer, as the Windows paths of windows/artifacts.mjs are.
+import { join } from 'node:path/posix';
 import { promisify } from 'node:util';
 
 /** The bundle of application `app` in the build output `folder`, `<folder>/sok-<app>.app`. */

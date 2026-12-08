@@ -1,0 +1,42 @@
+//go:build darwin
+
+package darwin
+
+import (
+	"net"
+	"os"
+	"syscall"
+
+	"github.com/soksak-app/core/packages/sok/go/tests/support/platform"
+)
+
+type darwin struct{}
+
+func init() { platform.Register(darwin{}) }
+
+// MakeUnreadable gives the file at path the mode 000.
+func (darwin) MakeUnreadable(path string) error { return os.Chmod(path, 0o000) }
+
+// MakeReadable gives the file at path the mode 0600.
+func (darwin) MakeReadable(path string) error { return os.Chmod(path, 0o600) }
+
+// DeniedRead is EACCES.
+func (darwin) DeniedRead() error { return syscall.EACCES }
+
+// SessionCwd is path itself.
+func (darwin) SessionCwd(path string) string { return path }
+
+// SessionFolder is folder itself.
+func (darwin) SessionFolder(folder string) string { return folder }
+
+// FolderCaseForm is the pair of the case itself.
+func (darwin) FolderCaseForm() string { return "" }
+
+// ListenEndpoint listens on the Unix socket at path.
+func (darwin) ListenEndpoint(path string) (net.Listener, string, error) {
+	listener, err := net.Listen("unix", path)
+	return listener, path, err
+}
+
+// SokEnvironment is HOME, under which the sok finds its configuration directory and the folders of the agents.
+func (darwin) SokEnvironment(home string) ([]string, error) { return []string{"HOME=" + home}, nil }

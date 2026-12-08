@@ -38,7 +38,7 @@ fn answer(wait: &Arc<ExitWait>, exited: bool) {
         }
     }));
     if let Err(error) = posted {
-        crate::application_log::log_error("process exit wait", error);
+        super::application_log::log_error("process exit wait", error);
     }
 }
 
@@ -96,7 +96,7 @@ fn end_of(wait: Arc<ExitWait>) -> super::super::WaitEnd {
         if let Some(stop) = &wait.stop {
             // SAFETY: the wait owns the event, which stays open while it lives.
             if let Err(error) = unsafe { SetEvent(HANDLE(stop.as_raw_handle())) } {
-                crate::application_log::log_error("process exit wait", error.to_string());
+                super::application_log::log_error("process exit wait", error.to_string());
             }
         }
     })

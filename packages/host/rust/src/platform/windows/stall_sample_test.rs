@@ -73,16 +73,15 @@ fn a_busy_ui_thread_leaves_the_heartbeat_late() {
     let (running, run) = mpsc::channel();
     super::super::ui_thread::post(Box::new(move || {
         running.send(()).expect("the test waits for the task");
-        released
-            .recv()
-            .expect_err("the test drops the sender to release the task");
+        // The task holds the UI thread until the test releases it.
+        released.recv().expect("the test releases the task");
     }))
     .unwrap();
     run.recv_timeout(WAIT).expect("the UI task runs");
     stall_heartbeat().unwrap();
     std::thread::sleep(Duration::from_millis(1200));
     let (now, answered) = stall_heartbeat().unwrap();
-    drop(release);
+    release.send(()).expect("the task waits for its release");
     let late = Duration::from_nanos(now - answered);
     assert!(
         late >= Duration::from_secs(1),

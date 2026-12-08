@@ -5,6 +5,7 @@ package windows
 import (
 	"fmt"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"testing"
@@ -17,10 +18,8 @@ import (
 )
 
 var (
-	procShowWindowAsync   = user32.NewProc("ShowWindowAsync")
-	procGetShellWindow    = user32.NewProc("GetShellWindow")
-	procAttachThreadInput = user32.NewProc("AttachThreadInput")
-	procBringWindowToTop  = user32.NewProc("BringWindowToTop")
+	procShowWindowAsync = user32.NewProc("ShowWindowAsync")
+	procGetShellWindow  = user32.NewProc("GetShellWindow")
 )
 
 const (
@@ -165,6 +164,8 @@ var shownTestWindowClass = sync.OnceValue(func() error {
 })
 
 // shownTestWindow creates a shown top-level window of the UI thread. Call it on the UI thread, which reports a failure with t.Errorf.
+// The show leaves the foreground where it was: a window that its creation activated would add the records of that activation, which
+// the observers record after the creation returned, among the records that a test waits for.
 func shownTestWindow(t *testing.T) uintptr {
 	if err := shownTestWindowClass(); err != nil {
 		t.Errorf("test window class: %v", err)
@@ -172,35 +173,137 @@ func shownTestWindow(t *testing.T) uintptr {
 	}
 	name, _ := sys.UTF16PtrFromString("soksak-activity-test")
 	instance, _, _ := procGetModuleHandleW.Call(0)
-	window, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(name)), wsOverlapped|wsVisible,
+	window, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(name)), wsOverlapped,
 		100, 100, 300, 200, 0, 0, instance, 0)
 	if window == 0 {
 		t.Errorf("test window: %v", err)
 		return 0
 	}
+	// ShowWindow answers whether the window was visible before, which a new window was not, and sets no error.
+	procShowWindow.Call(window, swShowNoActivate)
 	t.Cleanup(func() { onUI(t, func() { procDestroyWindow.Call(window) }) })
 	return window
 }
 
-// bringToFront makes window the foreground window. The system lets the process that holds the foreground input set the
-// foreground, so the UI thread shares the input state of the foreground thread for the call. Call it on the UI thread.
+// bringToFront makes window the foreground window as a person does, and returns once the observers recorded it as the key window
+// when it is a window of this process. The system gives the foreground to the window that a person presses, and lets the process
+// that is in front give it to another window (SetForegroundWindow); it refuses SetForegroundWindow to any other process, such as a
+// test process that a shell in the background started. So while another process is in front, a window of this process is pressed
+// through the input of the system, as diagnostics.input.person presses; while this process is in front, it sets the foreground.
+// Call it on the goroutine of the test, so the UI thread handles the press.
 func bringToFront(t *testing.T, window uintptr) {
-	foreground, _, _ := procGetForegroundWindow.Call()
-	var process uint32
-	thread, _ := sys.GetWindowThreadProcessId(sys.HWND(foreground), &process)
-	own := sys.GetCurrentThreadId()
-	if thread != 0 && thread != own {
-		procAttachThreadInput.Call(uintptr(own), uintptr(thread), 1)
-		defer procAttachThreadInput.Call(uintptr(own), uintptr(thread), 0)
+	t.Helper()
+	own := sys.GetCurrentProcessId()
+	// default: GetForegroundWindow answers 0 when no window is in front and sets no error, and 0 belongs to no process.
+	front, _, _ := procGetForegroundWindow.Call()
+	if windowProcess(front) == own {
+		// SetForegroundWindow answers whether it set the foreground and sets no error, so its answer is the whole condition.
+		if set, _, _ := procSetForegroundWindow.Call(window); set == 0 {
+			t.Fatalf("the system refused the foreground to the window %#x while the window %#x of this process is in front", window, front)
+		}
+		return
 	}
-	procBringWindowToTop.Call(window)
-	if set, _, err := procSetForegroundWindow.Call(window); set == 0 {
-		t.Errorf("the window %#x did not become the foreground window: %v", window, err)
+	if windowProcess(window) != own {
+		t.Fatalf("the window %#x of another process takes the foreground only while this process is in front, and the window %#x of process %d is in front",
+			window, front, windowProcess(front))
+	}
+	from := recordCount()
+	placeInBand(t, window, hwndTopmost)
+	point := windowCenter(t, window)
+	// default: WindowFromPoint answers 0 for a point without a window, which is no root of the window, and GetAncestor of 0 answers 0.
+	hit, _, _ := procWindowFromPoint.Call(uintptr(uint32(point[0])) | uintptr(uint32(point[1]))<<32)
+	under, _, _ := procGetAncestor.Call(hit, gaRoot)
+	if under != window {
+		placeInBand(t, window, hwndNoTopmost)
+		t.Fatalf("the window %#x covers the point %v of the window %#x, so a press does not reach it", under, point, window)
+	}
+	var cursor [2]int32
+	if got, _, err := procGetCursorPos.Call(uintptr(unsafe.Pointer(&cursor))); got == 0 {
+		t.Fatalf("the place of the cursor: %v", err)
+	}
+	sendPerson(t, true, point)
+	// The cursor goes back where it was, so the press leaves the desktop as it found it.
+	sendPerson(t, false, cursor)
+	waitRecord(t, from, "key of the pressed window", windowRecord("native.window.key", window))
+	placeInBand(t, window, hwndNoTopmost)
+}
+
+// The bands of SetWindowPos: HWND_TOPMOST above every window that is not topmost, and HWND_NOTOPMOST back among them.
+const (
+	hwndTopmost   = ^uintptr(0) // HWND_TOPMOST, (HWND)-1
+	hwndNoTopmost = ^uintptr(1) // HWND_NOTOPMOST, (HWND)-2
+)
+
+// placeInBand places window first among the windows of band, so a press reaches a window in the topmost band.
+func placeInBand(t *testing.T, window, band uintptr) {
+	t.Helper()
+	if placed, _, err := procSetWindowPos.Call(window, band, 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate); placed == 0 {
+		t.Fatalf("the window %#x was not placed in its band: %v", window, err)
+	}
+}
+
+// windowCenter is the centre of the client area of window on the screen.
+func windowCenter(t *testing.T, window uintptr) [2]int32 {
+	t.Helper()
+	var client rect
+	if got, _, err := procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client))); got == 0 {
+		t.Fatalf("the client area of the window %#x: %v", window, err)
+	}
+	point := [2]int32{client.right / 2, client.bottom / 2}
+	if got, _, err := procClientToScreen.Call(window, uintptr(unsafe.Pointer(&point))); got == 0 {
+		t.Fatalf("the client area of the window %#x has no place on the screen: %v", window, err)
+	}
+	return point
+}
+
+// personPressInput is INPUT with MOUSEINPUT in its union, which the alignment of its dwExtraInfo places at offset 8.
+type personPressInput struct {
+	kind      uint32
+	_         uint32
+	dx, dy    int32
+	mouseData uint32
+	flags     uint32
+	time      uint32
+	extra     uintptr
+}
+
+// sendPerson sends the press or the move of a person at point through the input of the system: a move of the pointer to the point in
+// absolute coordinates of the virtual desktop and, for a press, the down and the up of the left button there, as
+// diagnostics.input.person sends them. The person input is a file of the diagnostic builds, and this test runs in every build, so
+// it builds the inputs.
+func sendPerson(t *testing.T, press bool, point [2]int32) {
+	t.Helper()
+	metric := func(index uintptr) int32 {
+		// default: GetSystemMetrics answers 0 when it fails and sets no error; a size of 0 fails the test below.
+		value, _, _ := procGetSystemMetrics.Call(index)
+		return int32(value)
+	}
+	left, top, width, height := metric(76), metric(77), metric(78), metric(79) // SM_XVIRTUALSCREEN .. SM_CYVIRTUALSCREEN
+	if width <= 0 || height <= 0 {
+		t.Fatal("the virtual desktop has no size")
+	}
+	// The system maps the coordinate n to the pixel n * length / 65536, rounded down, so the pixel takes the quotient rounded up.
+	absolute := func(offset, length int32) int32 {
+		return int32(min(max((int64(offset)*65536+int64(length)-1)/int64(length), 0), 65535))
+	}
+	const place = 0x0001 | 0x4000 | 0x8000 // MOUSEEVENTF_MOVE | MOUSEEVENTF_VIRTUALDESK | MOUSEEVENTF_ABSOLUTE
+	flags := []uint32{place}
+	if press {
+		flags = append(flags, place|0x0002, place|0x0004) // MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
+	}
+	inputs := make([]personPressInput, len(flags))
+	for i, each := range flags {
+		inputs[i] = personPressInput{kind: 0, dx: absolute(point[0]-left, width), dy: absolute(point[1]-top, height), flags: each} // INPUT_MOUSE
+	}
+	sent, _, err := procSendInput.Call(uintptr(len(inputs)), uintptr(unsafe.Pointer(&inputs[0])), unsafe.Sizeof(inputs[0]))
+	if int(sent) != len(inputs) {
+		t.Fatalf("SendInput inserted %d of the %d inputs of the person: %v", sent, len(inputs), err)
 	}
 }
 
 // contract: platform.windows.activity.registrations-are-recorded
 func TestEveryObserverOfTheActivityRecordsItsRegistration(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	for _, want := range []struct{ source, kind, target string }{
 		{"activity.window_focus", "win_event_hook", "EVENT_SYSTEM_FOREGROUND"},
@@ -235,6 +338,7 @@ func TestEveryObserverOfTheActivityRecordsItsRegistration(t *testing.T) {
 
 // contract: platform.windows.activity.foreground-records-the-application-and-its-windows
 func TestTheForegroundRecordsTheApplicationAndItsWindows(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	var first, second, shell uintptr
 	onUI(t, func() {
@@ -253,10 +357,10 @@ func TestTheForegroundRecordsTheApplicationAndItsWindows(t *testing.T) {
 
 	// Another process takes the foreground, so the application resigns active with that process in front.
 	from := recordCount()
-	onUI(t, func() { bringToFront(t, first) })
+	bringToFront(t, first)
 	waitRecord(t, from, "key of the first window", windowRecord("native.window.key", first))
 	from = recordCount()
-	onUI(t, func() { bringToFront(t, shell) })
+	bringToFront(t, shell)
 	waitRecord(t, from, "resign key of the first window", windowRecord("native.window.resign_key", first))
 	waitRecord(t, from, "deactivation", func(record nativeRecord) bool {
 		return record.event == "native.app.deactivated" && record.fields["frontmost_pid"] == uint64(shellProcess) &&
@@ -265,7 +369,7 @@ func TestTheForegroundRecordsTheApplicationAndItsWindows(t *testing.T) {
 
 	// A window of the application takes the foreground back: the application activates with the process that was in front.
 	from = recordCount()
-	onUI(t, func() { bringToFront(t, second) })
+	bringToFront(t, second)
 	activated := waitRecord(t, from, "activation", func(record nativeRecord) bool {
 		return record.event == "native.app.activated" && record.fields["previous_pid"] == uint64(shellProcess) &&
 			record.fields["previous_bundle"] == ""
@@ -283,7 +387,7 @@ func TestTheForegroundRecordsTheApplicationAndItsWindows(t *testing.T) {
 
 	// A move between two windows of the application changes the key window and not the active state.
 	from = recordCount()
-	onUI(t, func() { bringToFront(t, first) })
+	bringToFront(t, first)
 	waitRecord(t, from, "resign key of the second window", windowRecord("native.window.resign_key", second))
 	waitRecord(t, from, "key of the first window again", windowRecord("native.window.key", first))
 	onUI(t, func() {})
@@ -299,6 +403,7 @@ func TestTheForegroundRecordsTheApplicationAndItsWindows(t *testing.T) {
 
 // contract: platform.windows.activity.minimize-and-restore-are-recorded
 func TestTheMinimizeAndTheRestoreOfAWindowAreRecorded(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	var window uintptr
 	onUI(t, func() { window = shownTestWindow(t) })
@@ -312,6 +417,7 @@ func TestTheMinimizeAndTheRestoreOfAWindowAreRecorded(t *testing.T) {
 
 // contract: platform.windows.activity.screen-window-receives-broadcasts-and-is-listed-nowhere
 func TestTheScreenWindowReceivesTheBroadcastsAndIsListedNowhere(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	var window uintptr
 	onUI(t, func() { window = activity.screenWindow })
@@ -365,13 +471,12 @@ func TestTheScreenWindowReceivesTheBroadcastsAndIsListedNowhere(t *testing.T) {
 
 // contract: platform.windows.activity.keyboard-layout-change-is-recorded
 func TestTheChangeOfTheKeyboardLayoutIsRecorded(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	// TSF reports the profiles of a thread whose window has the focus.
 	var window uintptr
-	onUI(t, func() {
-		window = shownTestWindow(t)
-		bringToFront(t, window)
-	})
+	onUI(t, func() { window = shownTestWindow(t) })
+	bringToFront(t, window)
 	waitRecord(t, 0, "key of the window", windowRecord("native.window.key", window))
 	onUI(t, func() {})
 	var manager uintptr
@@ -436,4 +541,36 @@ func profileManager(t *testing.T) uintptr {
 		t.Error(resultError("the TSF profile manager", result))
 	}
 	return manager
+}
+
+// A focus whose class cannot be read, as a window that is gone, gives the empty class and is recorded as a failure of the activity in
+// the records of the native layer.
+// contract: platform.windows.activity.unreadable-focus-is-recorded
+func TestAFocusWhoseClassCannotBeReadIsRecorded(t *testing.T) {
+	holdDesktop(t)
+	captureNativeRecords()
+	if err := startTestUIThread(); err != nil {
+		t.Fatal(err)
+	}
+	var gone uintptr
+	onUI(t, func() {
+		gone = shownTestWindow(t)
+		procDestroyWindow.Call(gone)
+	})
+	from := recordCount()
+	if class := classOfFocus(gone); class != "" {
+		t.Fatalf("the class of a window that is gone is %q", class)
+	}
+	prefix := fmt.Sprintf("the class of the focus %#x cannot be read: ", gone)
+	nativeRecords.Lock()
+	var records []string
+	for _, record := range nativeRecords.all[from:] {
+		if text, isText := record.fields["text"].(string); isText && record.fields["where"] == "activity" && strings.HasPrefix(text, prefix) {
+			records = append(records, record.event)
+		}
+	}
+	nativeRecords.Unlock()
+	if fmt.Sprint(records) != "[native.record.error]" {
+		t.Fatalf("records %v, want one native.record.error", records)
+	}
 }

@@ -28,6 +28,9 @@ pub trait Platform {
         pid: u32,
         published: std::time::SystemTime,
     ) -> Result<bool, String>;
+    /// The transport of endpoint.json that this system connects to, and the name of its connections in a refusal of another
+    /// transport: `unix` and unix sockets on Unix, `pipe` and named pipes on Windows (docs/spec/endpoint.md#transport).
+    fn endpoint_transport(&self) -> (&'static str, &'static str);
     /// Connects to the address of endpoint.json.
     fn connect(&self, address: &str) -> Result<Box<dyn Connection>, String>;
     /// Calls interrupted with the name of the first interrupt signal (`SIGINT`, `SIGTERM`) when it arrives.
@@ -35,8 +38,33 @@ pub trait Platform {
     -> Result<(), String>;
     /// The user configuration folder, at the same location as os.UserConfigDir of Go.
     fn config_dir(&self) -> Result<PathBuf, String>;
-    /// Whether the file has an execute bit. It sets the mode of a release entry.
-    fn executable(&self, metadata: &std::fs::Metadata) -> bool;
+    /// The file names under which a folder of PATH holds the program name, in the order of the search: the name on Unix; on
+    /// Windows the name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of
+    /// PATHEXT in order, as the command processor searches.
+    /// A PATHEXT that is no Unicode text is an error, because no list of extensions can be read from it.
+    fn program_file_names(&self, name: &str) -> Result<Vec<String>, String>;
+    /// The file that the system starts for a declared executable path of a sidecar: the path itself on macOS and Linux, and
+    /// the path with `.exe` appended on Windows (docs/spec/sidecars.md#executable-file). The hosts start a sidecar and
+    /// `sok debug replay` starts a replay executable through it.
+    fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf;
+    /// The path of the `file:` URL of the absolute path, before its escapes: the path itself on macOS and Linux, and on Windows `/`
+    /// and the path on a drive letter with `/` for each separator, as RFC 8089 writes it (docs/spec/installation.md#file-urls). A
+    /// path that is no UTF-8 text is an error, and on Windows a path that is not on a drive letter.
+    fn url_path(&self, path: &std::path::Path) -> Result<String, String>;
+    /// The path of the file that the path of a `file:` URL names, with its escapes read: the inverse of `url_path`. On Windows a
+    /// URL path that does not begin with `/`, a drive letter, `:` and `/` is an error.
+    fn local_path(&self, url_path: &str) -> Result<String, String>;
+    /// The name of the program file at path: its file name, on Windows without a program extension of PATHEXT, so sok.exe is
+    /// named sok there; None for a path without a file name of UTF-8. A PATHEXT that is no Unicode text is an error.
+    fn program_name(&self, path: &std::path::Path) -> Result<Option<String>, String>;
+    /// Whether the file at path, which metadata describes, is a regular file that the system runs as a program: one with an
+    /// execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows.
+    /// A PATHEXT that is no Unicode text is an error.
+    fn executable(
+        &self,
+        path: &std::path::Path,
+        metadata: &std::fs::Metadata,
+    ) -> Result<bool, String>;
     /// The release key (`<os>-<arch>`) of this platform; an architecture without a key is an error.
     fn key(&self) -> Result<String, String>;
     /// Ok when this operating system has the user PATH registration, and otherwise the reason that it has none
@@ -117,6 +145,12 @@ pub trait Platform {
         &self,
         path: &std::path::Path,
     ) -> Result<(std::fs::File, PathBuf), String>;
+    /// Moves the file at from over the file at to in one step, so a reader of to finds the earlier file or the new one and an open
+    /// of the earlier file keeps reading it (docs/spec/cli.md#operating-systems).
+    fn replace_file(&self, from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()>;
+    /// Opens the file at path for reading and leaves it free to be replaced or removed while it is open, as a reader of a file
+    /// that another process replaces needs (docs/spec/cli.md#operating-systems).
+    fn open_shared_file(&self, path: &std::path::Path) -> std::io::Result<std::fs::File>;
     /// Opens or creates the configuration ownership lock with private access (mode 0600 on Unix).
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
     /// Starts a new instance of the application bundle with the arguments. It activates the new instance only when
@@ -159,6 +193,21 @@ use linux::native;
 #[cfg(windows)]
 use windows::native;
 
+// `system_error_text` is the text of an error code of the current operating system (contract
+// cli.file.errors-name-the-path-and-the-reason).
+#[cfg(target_os = "macos")]
+pub(crate) use darwin::system_error_text;
+
+#[cfg(target_os = "linux")]
+pub(crate) use linux::system_error_text;
+
+#[cfg(windows)]
+pub(crate) use windows::system_error_text;
+
+/// The named pipe of the local endpoint, which the host listens on and the sok connects to on Windows.
+#[cfg(windows)]
+pub use windows::pipe;
+
 /// The implementation that `register` set in place of the one of the operating system; a test of an operation registers one
 /// that records the calls of the operation, as the Go library does with platform.Register.
 static REGISTERED: std::sync::Mutex<Option<std::sync::Arc<dyn Platform + Send + Sync>>> =
@@ -172,6 +221,40 @@ pub fn register(platform: Option<std::sync::Arc<dyn Platform + Send + Sync>>) {
 }
 
 /// The registered implementation, or the implementation for the current operating system.
+/// Reads the whole file at path through `open_shared_file` of the current platform, so a replacement of the file by another
+/// process does not fail while it is read (docs/spec/cli.md#operating-systems).
+pub fn read_shared_file(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+    let mut file = current()
+        .map_err(std::io::Error::other)?
+        .open_shared_file(path)?;
+    let mut data = Vec::new();
+    file.read_to_end(&mut data)?;
+    Ok(data)
+}
+
+/// Moves the file at from over the file at to through `replace_file` of the current platform (docs/spec/cli.md#operating-systems).
+pub fn replace_file(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    current()
+        .map_err(std::io::Error::other)?
+        .replace_file(from, to)
+}
+
+/// Moves a temporary file of `tempfile` over the file at to through `replace_file`, as its `persist` does without the fallback
+/// to `MoveFileExW` (docs/spec/cli.md#operating-systems). `keep` takes the temporary attribute of Windows off the file first, as
+/// `persist` does; a failed replace removes the file, and a removal that fails is added to the error.
+pub fn persist_file(file: tempfile::NamedTempFile, to: &std::path::Path) -> std::io::Result<()> {
+    let (handle, path) = file.into_parts();
+    drop(handle);
+    let path = path.keep().map_err(|error| error.error)?;
+    replace_file(&path, to).map_err(|error| match std::fs::remove_file(&path) {
+        Err(removed) if removed.kind() != std::io::ErrorKind::NotFound => std::io::Error::new(
+            error.kind(),
+            format!("{error}; cleanup {}: {removed}", path.display()),
+        ),
+        _ => error,
+    })
+}
+
 pub fn current() -> Result<std::sync::Arc<dyn Platform + Send + Sync>, String> {
     let registered = REGISTERED.lock();
     // default: a poisoned lock holds a valid registration.

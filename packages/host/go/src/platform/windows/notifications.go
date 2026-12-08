@@ -19,7 +19,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"sync"
 	"syscall"
@@ -391,7 +390,7 @@ func (implementation) StartNotifications(receive func(event string)) error {
 	}
 	return startNotificationsWith(application, func(event string) {
 		if err := post(func() { receive(event) }); err != nil {
-			fmt.Fprintf(os.Stderr, "notifications: the event %s is not delivered to the UI thread: %v\n", event, err)
+			logError("notifications", fmt.Sprintf("the event %s is not delivered to the UI thread: %v", event, err))
 		}
 	}, true)
 }

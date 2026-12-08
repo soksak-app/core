@@ -1,9 +1,7 @@
 //! The fault point of the sample of a stall in a diagnostic build. The point is read from the environment of the process, so each case
 //! runs its sample in a child of the test executable that starts with the point set (docs/operations/examples.md#test-kinds).
 
-use std::ffi::CString;
 use std::io::Write;
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
@@ -45,14 +43,10 @@ fn a_sample_holds_until_the_writer_of_the_fault_point_closes_it() {
         return;
     }
     let folder = tempfile::tempdir().unwrap();
-    let fifo = folder.path().join("sample");
-    let path = CString::new(fifo.as_os_str().as_bytes()).unwrap();
-    // SAFETY: path is a live NUL-terminated text.
-    let made = unsafe { libc::mkfifo(path.as_ptr(), 0o600) };
-    assert_eq!(made, 0, "mkfifo: {}", std::io::Error::last_os_error());
-    let mut child = sample_in_child(HELD, &fifo);
+    let fifo = crate::test_system::fifo(folder.path(), "sample").unwrap();
+    let mut child = sample_in_child(HELD, fifo.path());
     // The open returns once the sample of the child opened the FIFO for its read.
-    let mut writer = std::fs::OpenOptions::new().write(true).open(&fifo).unwrap();
+    let mut writer = fifo.open_writer().unwrap();
     writer.write_all(b"held").unwrap();
     assert!(
         child.try_wait().unwrap().is_none(),

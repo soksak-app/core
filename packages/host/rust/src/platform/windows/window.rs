@@ -1,25 +1,35 @@
 //! The windows of the Windows platform.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ffi::c_void;
+use std::rc::Rc;
 
-use ::windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+use ::windows::Win32::Foundation::{HANDLE, HWND, LPARAM, POINT, RECT};
 use ::windows::Win32::Graphics::Dwm::{
-    DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWINDOWATTRIBUTE,
-    DwmGetWindowAttribute, DwmSetWindowAttribute,
+    DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    DWMWINDOWATTRIBUTE, DwmGetWindowAttribute, DwmSetWindowAttribute,
 };
 use ::windows::Win32::Graphics::Gdi::{
     DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplayMonitors, EnumDisplaySettingsW, GetMonitorInfoW,
     HDC, HMONITOR, IntersectRect, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL,
     MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MONITORINFOEXW, MonitorFromPoint, MonitorFromWindow,
 };
+use ::windows::Win32::System::StationsAndDesktops::{
+    CloseDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_READOBJECTS, GetThreadDesktop,
+    GetUserObjectInformationW, HDESK, OpenInputDesktop, UOI_NAME,
+};
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
+use ::windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
 use ::windows::Win32::UI::Input::KeyboardAndMouse::GetFocus;
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GA_ROOT, GUITHREADINFO, GW_OWNER, GWL_EXSTYLE, GetAncestor, GetClassNameW,
-    GetClientRect, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindow,
-    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow,
-    IsWindowVisible, IsZoomed, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
+    CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
+    EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, EnumWindows,
+    GA_ROOT, GUITHREADINFO, GW_OWNER, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetClientRect,
+    GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindow, GetWindowLongPtrW,
+    GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, IsZoomed,
+    OBJID_WINDOW, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, WINEVENT_OUTOFCONTEXT,
     WS_EX_TOPMOST,
 };
 use ::windows::core::{BOOL, Interface, PCWSTR};
@@ -66,6 +76,16 @@ fn set_flag(
         )
     }
     .map_err(|e| format!("DwmSetWindowAttribute({name}): {e}"))
+}
+
+/// Draws the caption and the frame of window, the caption buttons included, in the dark or the light colors.
+pub(super) fn set_dark_caption(window: Handle, dark: bool) -> Result<(), String> {
+    set_flag(
+        window,
+        DWMWA_USE_IMMERSIVE_DARK_MODE,
+        dark,
+        "DWMWA_USE_IMMERSIVE_DARK_MODE",
+    )
 }
 
 /// Cloaks window or ends its cloak. The desktop window manager composes no picture of a cloaked window, while the window counts as shown
@@ -216,7 +236,7 @@ fn native_handle(native: *mut c_void) -> Result<Handle, String> {
 }
 
 /// Whether window names a window.
-fn exists(window: HWND) -> bool {
+pub(super) fn exists(window: HWND) -> bool {
     unsafe { IsWindow(Some(window)) }.as_bool()
 }
 
@@ -237,7 +257,7 @@ fn is_cloaked(window: HWND) -> Result<bool, String> {
 
 /// Whether some part of window can show on the screen: the window is shown, not minimized, not cloaked, and on a monitor. Windows reports
 /// no cover of a window by other windows, so a window that other windows cover counts as on the screen.
-fn on_screen(window: HWND) -> Result<bool, String> {
+pub(super) fn on_screen(window: HWND) -> Result<bool, String> {
     if !exists(window) {
         return Err(format!("the window {:#x} is gone", window.0 as Handle));
     }
@@ -256,7 +276,7 @@ pub fn window_on_screen(window: Handle) -> Result<bool, String> {
 }
 
 /// The scale of window: its DPI over the 96 DPI of a scale of 1.
-fn scale(window: HWND) -> Result<f64, String> {
+pub(super) fn scale(window: HWND) -> Result<f64, String> {
     match unsafe { GetDpiForWindow(window) } {
         0 => Err(format!("the window {:#x} has no DPI", window.0 as Handle)),
         dpi => Ok(f64::from(dpi) / 96.0),
@@ -264,7 +284,7 @@ fn scale(window: HWND) -> Result<f64, String> {
 }
 
 /// The size of the client area of window in points, its pixels divided by its scale.
-fn content_size(window: HWND) -> Result<(f64, f64), String> {
+pub(super) fn content_size(window: HWND) -> Result<(f64, f64), String> {
     let mut client = RECT::default();
     unsafe { GetClientRect(window, &mut client) }.map_err(|e| {
         format!(
@@ -392,7 +412,7 @@ fn process_of(window: HWND) -> u32 {
 }
 
 /// The facts of the main web view of a window: its frame in the client area of the window in points, whether it is hidden and holds the
-/// focus, and the alpha of its default background.
+/// focus, and the alpha of its default background. The web view is the main web view of its window, so main is true.
 fn webview_facts(
     view: &super::webview::View,
     scale: f64,
@@ -425,12 +445,13 @@ fn webview_facts(
         "focused": focused,
         "draws": color.A != 0,
         "alpha": f64::from(color.A) / 255.0,
+        "main": true,
         "document": false,
     }))
 }
 
 /// The top-level windows, from the front to the back.
-fn top_level_windows() -> Result<Vec<HWND>, String> {
+pub(super) fn top_level_windows() -> Result<Vec<HWND>, String> {
     unsafe extern "system" fn add(window: HWND, found: LPARAM) -> BOOL {
         // SAFETY: top_level_windows passes its vector, which lives until EnumWindows returns.
         unsafe { &mut *(found.0 as *mut Vec<HWND>) }.push(window);
@@ -512,14 +533,109 @@ fn window_order(window: HWND) -> Result<Value, String> {
 /// Reads the facts of the window but its order on the UI thread, in the form of sp_window_facts (packages/native/include/window_facts.h):
 /// the frame of the window and the pointer in the screen coordinates of Windows (pixels), the client area in points, the scale of the
 /// window, its refresh rate, its states, the window that holds the focus inside it and the main web view. Windows attaches no sheet to a
-/// window and sets no cursor for a virtual key window, keeps no counter of activation notifications, and names no render process of a
-/// web view, so sheet, cursor and pageProcess are null and the activation observation is not registered. Call it on the UI thread.
+/// window and sets no cursor for a virtual key window and keeps no counter of activation notifications, so sheet and cursor are null
+/// and the activation observation is not registered; pageProcess is the renderer process of the main frame of the main web view, 0
+/// before one runs it and in a window without a main web view. Call it on the UI thread.
 pub fn window_facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
     let facts =
         facts_begin(HWND(window as *mut c_void)).map_err(|e| format!("window state: {e}"))?;
     Ok(WindowFactsRead {
         read: Box::into_raw(Box::new(facts)) as usize,
         order: window as i64,
+    })
+}
+
+/// The name of desktop, a desktop of the window station of the process (GetUserObjectInformationW with UOI_NAME).
+fn desktop_name(desktop: HDESK) -> Result<String, String> {
+    let mut name = [0u16; 256];
+    unsafe {
+        GetUserObjectInformationW(
+            HANDLE(desktop.0),
+            UOI_NAME,
+            Some(name.as_mut_ptr().cast()),
+            std::mem::size_of_val(&name) as u32,
+            None,
+        )
+    }
+    .map_err(|e| format!("GetUserObjectInformationW: {e}"))?;
+    // default: a name that fills the buffer has no NUL, and the whole buffer is the name.
+    let end = name
+        .iter()
+        .position(|&unit| unit == 0)
+        .unwrap_or(name.len());
+    Ok(String::from_utf16_lossy(&name[..end]))
+}
+
+/// The name of the desktop that holds window: the desktop of its thread, which the system gives the thread with its first window.
+fn window_desktop(window: HWND) -> Result<String, String> {
+    thread_desktop(unsafe { GetWindowThreadProcessId(window, None) })
+}
+
+/// The name of the desktop of thread, which holds the windows of the thread.
+pub(super) fn thread_desktop(thread: u32) -> Result<String, String> {
+    // The handle of GetThreadDesktop belongs to the thread, so no caller closes it.
+    let desktop =
+        unsafe { GetThreadDesktop(thread) }.map_err(|e| format!("GetThreadDesktop: {e}"))?;
+    desktop_name(desktop)
+}
+
+/// The name of the desktop that takes the input of the session: Default while the person works, the desktop of a screen saver while
+/// it runs. OpenInputDesktop refuses the user the desktop Winlogon, which holds the lock screen and the secure desktop of a UAC prompt.
+pub(super) fn input_desktop() -> Result<String, String> {
+    let desktop = unsafe { OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS) }
+        .map_err(|e| format!("OpenInputDesktop: {e}"))?;
+    let name = desktop_name(desktop);
+    let closed = unsafe { CloseDesktop(desktop) }.map_err(|e| format!("CloseDesktop: {e}"));
+    let name = name?;
+    closed?;
+    Ok(name)
+}
+
+/// The pointer of the facts of window: its position on the screen, or what refused it.
+fn pointer_facts(window: HWND) -> Result<Value, String> {
+    let mut pointer = POINT::default();
+    match unsafe { GetCursorPos(&mut pointer) } {
+        Ok(()) => Ok(json!({"x": pointer.x, "y": pointer.y})),
+        Err(failure) => refused_pointer(
+            &failure.to_string(),
+            &window_desktop(window),
+            &input_desktop(),
+        ),
+    }
+}
+
+/// The pointer of the facts after GetCursorPos refused the position with failure, from own, the name of the desktop of the window or
+/// the failure of its read, and input, the name of the input desktop or the failure of its read.
+pub(super) fn refused_pointer(
+    failure: &str,
+    own: &Result<String, String>,
+    input: &Result<String, String>,
+) -> Result<Value, String> {
+    match other_input_desktop(own, input) {
+        Ok(Some(unknown)) => Ok(json!({"unknown": unknown})),
+        Ok(None) => Err(format!("pointer: {failure}")),
+        Err(desktop) => Err(format!("pointer: {failure}; {desktop}")),
+    }
+}
+
+/// The text that names input, the input desktop or the failure of its read, while it is not own, the desktop of a window, or None
+/// while own takes the input. A screen saver, the lock screen and a secure desktop take the input on desktops of their own, and while
+/// they do Windows gives the threads of own no pointer position and the screen shows no window of own.
+pub(super) fn other_input_desktop(
+    own: &Result<String, String>,
+    input: &Result<String, String>,
+) -> Result<Option<String>, String> {
+    let own = own
+        .as_ref()
+        .map_err(|e| format!("the desktop of the window: {e}"))?;
+    Ok(match input {
+        Ok(name) if name == own => None,
+        Ok(name) => Some(format!(
+            "the input desktop is \"{name}\", not \"{own}\", the desktop of the window"
+        )),
+        Err(failure) => Some(format!(
+            "the input desktop is one that this user cannot open ({failure}), not \"{own}\", the desktop of the window"
+        )),
     })
 }
 
@@ -534,13 +650,19 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
     let display = display_index(window)?;
     let rate = refresh_rate(window)?;
     let children = owned_windows(window)?;
-    let mut pointer = POINT::default();
-    unsafe { GetCursorPos(&mut pointer) }.map_err(|e| format!("pointer: {e}"))?;
+    let pointer = pointer_facts(window)?;
     let foreground = unsafe { GetForegroundWindow() };
     let focus = focus_in(window);
-    let mut responder = json!({"class": "", "webview": 0, "main": false, "reference": false});
+    // A Windows window holds no native surface host, so no surface holds its focus.
+    let mut responder =
+        json!({"class": "", "webview": 0, "surface": 0, "main": false, "reference": false});
     if let Some(focus) = focus {
         responder["class"] = Value::from(class_name(focus)?);
+    }
+    let mut controls = Vec::new();
+    if super::titlebar::has_buttons(window.0 as Handle) {
+        let (x, y, width, height) = super::titlebar::controls(window.0 as Handle)?;
+        controls.push(json!({"x": x, "y": y, "width": width, "height": height, "hidden": false}));
     }
     let mut webviews = Vec::new();
     let mut main = 0u64;
@@ -560,7 +682,7 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
         "responder": responder,
         "main": main,
         "frame": {"x": frame.left, "y": frame.top, "width": frame.right - frame.left, "height": frame.bottom - frame.top},
-        "pointer": {"x": pointer.x, "y": pointer.y},
+        "pointer": pointer,
         "content": {"width": width, "height": height},
         "scale": scale,
         "refreshRate": rate,
@@ -573,9 +695,9 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
         "display": display,
         "children": children,
         "sheet": null,
-        "pageProcess": null,
+        "pageProcess": super::webview::page_process(window.0 as Handle),
         "pagelessProcesses": null,
-        "controls": [],
+        "controls": controls,
         "appDomWebviews": webviews.len(),
         "webviews": webviews,
         "nativeSurfaces": [],
@@ -598,6 +720,127 @@ pub fn window_facts_finish(mut read: WindowFactsRead) -> Result<Value, String> {
     facts["order"] =
         window_order(HWND(read.order as *mut c_void)).map_err(|e| format!("window state: {e}"))?;
     Ok(facts)
+}
+
+/// The occlusion observation of one window: its change, the state that it reported last, and its WinEvent hooks.
+struct Occlusion {
+    changed: Rc<dyn Fn(bool)>,
+    on_screen: bool,
+    hooks: Vec<HWINEVENTHOOK>,
+}
+
+thread_local! {
+    /// The occlusion observations of the windows of the UI thread, by window.
+    static OCCLUSIONS: RefCell<HashMap<Handle, Occlusion>> = RefCell::default();
+}
+
+/// The events of this process that change whether a window is on the screen, as ranges of WinEvents: the destruction, the show and the
+/// hide of a window, the start and the end of its minimize, and its cloak and the end of its cloak.
+const OCCLUSION_EVENTS: [(u32, u32); 3] = [
+    (EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE),
+    (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND),
+    (EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED),
+];
+
+/// Calls changed on the UI thread with whether the window is on the screen (on_screen) each time that state changes. Out-of-context
+/// WinEvent hooks of this process, which the message loop of the UI thread delivers, judge the state again at each show, hide,
+/// minimize and cloak of the window; the observation ends with the destruction of the window, and a later observation of the window
+/// replaces it. Windows reports no cover of a window by other windows, so a cover changes nothing. Call it on the UI thread.
+pub fn observe_occlusion(window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
+    let native = HWND(window as *mut c_void);
+    let on_screen = on_screen(native).map_err(|e| format!("window occlusion: {e}"))?;
+    let mut hooks = Vec::new();
+    for (first, last) in OCCLUSION_EVENTS {
+        let hook = unsafe {
+            SetWinEventHook(
+                first,
+                last,
+                None,
+                Some(occlusion_event),
+                GetCurrentProcessId(),
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            )
+        };
+        if hook.is_invalid() {
+            let failure = ::windows::core::Error::from_thread();
+            unhook(&hooks);
+            return Err(format!(
+                "window occlusion: SetWinEventHook({first:#x}..{last:#x}): {failure}"
+            ));
+        }
+        hooks.push(hook);
+    }
+    let replaced = OCCLUSIONS.with(|occlusions| {
+        occlusions.borrow_mut().insert(
+            window,
+            Occlusion {
+                changed: Rc::from(changed),
+                on_screen,
+                hooks,
+            },
+        )
+    });
+    if let Some(replaced) = replaced {
+        unhook(&replaced.hooks);
+    }
+    Ok(())
+}
+
+/// Removes WinEvent hooks of an occlusion observation.
+fn unhook(hooks: &[HWINEVENTHOOK]) {
+    for hook in hooks {
+        // The unhook of a hook that the observation installed fails only for a hook that is gone, which calls nothing more.
+        let _unhooked = unsafe { UnhookWinEvent(*hook) };
+    }
+}
+
+/// Judges the window of an event of an occlusion observation again and calls its change when its state changed; the destruction of the
+/// window ends its observation. The hooks run out of context, so an event of a window can arrive after the window is gone: the end of
+/// a window ends its observation as its destruction does, and is no failure. An event of a window without an observation changes
+/// nothing.
+pub(super) fn occlusion_changed(event: u32, window: HWND) {
+    let key = window.0 as Handle;
+    if !OCCLUSIONS.with(|occlusions| occlusions.borrow().contains_key(&key)) {
+        return;
+    }
+    if event == EVENT_OBJECT_DESTROY || !exists(window) {
+        if let Some(ended) = OCCLUSIONS.with(|occlusions| occlusions.borrow_mut().remove(&key)) {
+            unhook(&ended.hooks);
+        }
+        return;
+    }
+    let shown = match on_screen(window) {
+        Ok(shown) => shown,
+        Err(failure) => return super::application_log::log_error("window occlusion", failure),
+    };
+    let changed = OCCLUSIONS.with(|occlusions| {
+        let mut occlusions = occlusions.borrow_mut();
+        let observed = occlusions.get_mut(&key)?;
+        (observed.on_screen != shown).then(|| {
+            observed.on_screen = shown;
+            observed.changed.clone()
+        })
+    });
+    // The change runs after the registry is released, because it may observe the window again.
+    if let Some(changed) = changed {
+        changed(shown);
+    }
+}
+
+unsafe extern "system" fn occlusion_event(
+    _hook: HWINEVENTHOOK,
+    event: u32,
+    window: HWND,
+    object: i32,
+    child: i32,
+    _thread: u32,
+    _time: u32,
+) {
+    // An event of a part of a window, such as its caret or its scroll bar, changes nothing of the window.
+    if object == OBJID_WINDOW.0 && child == CHILDID_SELF as i32 && !window.is_invalid() {
+        occlusion_changed(event, window);
+    }
 }
 
 #[cfg(test)]

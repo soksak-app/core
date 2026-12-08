@@ -232,6 +232,16 @@ pub(crate) fn end(label: &str) {
     }
 }
 
+/// Ends every window that still has a record, as `end` ends one: the quit of the adapter closes the web views of the windows before
+/// GPUI ends the application, as the Tauri adapter drops its web views with its windows, so no web view outlives the host with
+/// its native web view open. Call it on the main thread.
+pub(crate) fn end_all() {
+    let labels: Vec<String> = read_locked(windows(), "windows").keys().cloned().collect();
+    for label in labels {
+        end(&label);
+    }
+}
+
 /// The record of the window that holds the web view with label, and the window label.
 pub(crate) fn record_of_webview(label: &str) -> Option<(Arc<Record>, String)> {
     let all = read_locked(windows(), "windows");

@@ -49,14 +49,14 @@ func stallClock() uint64 {
 
 // StallHeartbeat posts a heartbeat to the task window of the UI thread unless one waits there, and returns the time of the call
 // and the time of the last answer. A heartbeat that cannot be posted, before the UI thread started or with a full message queue,
-// is written to the standard error, and the answer stays late as for a UI thread that does not run.
+// is recorded, and the answer stays late as for a UI thread that does not run.
 func (implementation) StallHeartbeat() (uint64, uint64) {
 	now := stallClock()
 	stallBeat.answered.CompareAndSwap(0, now)
 	if !stallBeat.pending.Swap(true) {
 		if err := postStallHeartbeat(); err != nil {
 			stallBeat.pending.Store(false)
-			fmt.Fprintf(os.Stderr, "stall heartbeat: %v\n", err)
+			logError("stall heartbeat", fmt.Sprint(err))
 		}
 	}
 	return now, stallBeat.answered.Load()

@@ -353,7 +353,9 @@ func (s *Surfaces) placeComposition(viewID uint64, request CompositionPlaceReque
 				}
 			}
 		}
-		system.SetSurfaceOverlays(view.handle, nativeSurfaceOverlays(declaration.Overlays, overlays))
+		if err = system.SetSurfaceOverlays(view.handle, nativeSurfaceOverlays(declaration.Overlays, overlays)); err != nil {
+			return
+		}
 		s.compositionRevisions[request.Surface] = request.Revision
 	}
 	// The frame trace states when the placement reached the host and when the UI thread applied it (docs/spec/events.json).

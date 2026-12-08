@@ -60,7 +60,7 @@
 // The session folder (described in scripts/b3-judge.mjs) holds session.json, baseline.json, runs.jsonl,
 // attribution.jsonl of phase 1, outputs/ with the output log and the B3_OUT file of each target, and configs/ with the configuration
 // folder of each failed run; a passed run removes its configuration folder.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -73,7 +73,8 @@ import { policyOfSetting } from '@soksak/window-check/log-policy.mjs';
 import { displayFailures, GOALS_FILE, readGoals, startConditionFailures, targetConditionFailures } from './b3-judge.mjs';
 import { readB3Out } from './b3-out.mjs';
 import { trusted } from '@soksak/window-check/accessibility.mjs';
-import { runPlan } from './test-app.mjs';
+import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
+import { runPlan, spawnProgram } from './test-app.mjs';
 import { FRAME_RECORDS, traceSettings } from './measure-trace.mjs';
 import { B3_MEASUREMENTS, B3_SETTINGS } from '../e2e/benchmark/measurements.mjs';
 
@@ -294,7 +295,7 @@ export function targetCommand(target, { application, configRoot, configDir, trac
   const check = /^e2e\/([\w./-]+\.test\.mjs)$/.exec(target);
   if (words.length === 1 && check) {
     return {
-      argv: ['pnpm', '-F', '@soksak/e2e', 'exec', 'node', './run.mjs', '--test', '--test-concurrency=1', '--test-global-setup=./setup.mjs', check[1]],
+      argv: e2eCheckArgv(check[1]),
       cwd: application.checkout, env: { ...env, SOKSAK_B3_OUT: out }, out,
     };
   }
@@ -522,6 +523,12 @@ export function createSession(folder, { phase, runs, applications, builds, toolc
   writeFileSync(join(folder, 'runs.jsonl'), '');
 }
 
+/** The argv of the e2e check `file`, which pnpm runs and which starts through nodeProgramCommand (docs/spec/verification.md#node-programs). */
+export function e2eCheckArgv(file) {
+  const pnpm = nodeProgramCommand('pnpm', ['-F', '@soksak/e2e', 'exec', 'node', './run.mjs', '--test', '--test-concurrency=1', '--test-global-setup=./setup.mjs', file]);
+  return [pnpm.file, ...pnpm.args];
+}
+
 /** Appends a run record to `file` of the session folder. */
 export function appendRecord(folder, record, file = 'runs.jsonl') {
   appendFileSync(join(folder, file), `${JSON.stringify(record)}\n`);
@@ -531,7 +538,7 @@ export function appendRecord(folder, record, file = 'runs.jsonl') {
 async function runTargetCommand(command, { log, interrupted }) {
   const output = openSync(log, 'a');
   try {
-    const child = spawn(command.argv[0], command.argv.slice(1), { cwd: command.cwd, env: { ...process.env, ...command.env }, stdio: ['ignore', output, output] });
+    const child = spawnProgram(command.argv, { cwd: command.cwd, env: { ...process.env, ...command.env }, stdio: ['ignore', output, output] });
     const stop = () => child.kill('SIGTERM');
     interrupted?.addEventListener('abort', stop, { once: true });
     try {

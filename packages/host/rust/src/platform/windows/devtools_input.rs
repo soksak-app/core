@@ -3,16 +3,16 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::LazyLock;
 use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::platform::{Delivery, Key, Pointer, PointerHeld};
+use crate::platform::{Delivery, Key, Pointer, PointerHeld, TextInput, TextPhase};
 
 const PHASE_MOVE: i32 = 0;
-const PHASE_PRESS: i32 = 1;
+pub(crate) const PHASE_PRESS: i32 = 1;
 const PHASE_DRAG: i32 = 2;
 const PHASE_RELEASE: i32 = 3;
 const PHASE_SCROLL: i32 = 4;
@@ -146,14 +146,14 @@ impl PressState {
 
 /// A key of `input.key`.
 #[derive(Clone)]
-struct FoundKey {
-    key: String,
-    code: Option<(String, u32)>,
-    text: String,
+pub(crate) struct FoundKey {
+    pub(crate) key: String,
+    pub(crate) code: Option<(String, u32)>,
+    pub(crate) text: String,
 }
 
 /// The key names of `input.key` (docs/spec/exposure.md).
-static NAMED_KEYS: LazyLock<HashMap<&'static str, FoundKey>> = LazyLock::new(|| {
+pub(crate) static NAMED_KEYS: LazyLock<HashMap<&'static str, FoundKey>> = LazyLock::new(|| {
     let named = |key: &str, code: &str, virtual_key: u32, text: &str| FoundKey {
         key: key.to_string(),
         code: Some((code.to_string(), virtual_key)),
@@ -178,7 +178,7 @@ static NAMED_KEYS: LazyLock<HashMap<&'static str, FoundKey>> = LazyLock::new(|| 
 });
 
 /// The key of one character. A letter and a digit have a physical key, and any other character has only its text.
-fn character_key(name: &str) -> Option<FoundKey> {
+pub(crate) fn character_key(name: &str) -> Option<FoundKey> {
     let mut characters = name.chars();
     let character = characters.next()?;
     if characters.next().is_some() {
@@ -199,10 +199,10 @@ fn character_key(name: &str) -> Option<FoundKey> {
     })
 }
 
-const SHIFT: u32 = 1;
-const CONTROL: u32 = 2;
-const OPTION: u32 = 4;
-const COMMAND: u32 = 8;
+pub(crate) const SHIFT: u32 = 1;
+pub(crate) const CONTROL: u32 = 2;
+pub(crate) const OPTION: u32 = 4;
+pub(crate) const COMMAND: u32 = 8;
 
 /// The protocol's bit sum of the modifiers of `input.key`: Alt 1, Ctrl 2, Meta 4, Shift 8.
 fn protocol_modifiers(modifiers: u32) -> u32 {
@@ -258,12 +258,144 @@ pub(crate) fn key_call(key: &Key) -> Result<Call, Delivery> {
     Ok(Call::new("Input.dispatchKeyEvent", event))
 }
 
+/// The calls that give one step of a composition to the focused element of the page, and the marked text after it. marked is the
+/// marked text before the step, which the page holds after an earlier mark. A mark sets the composition with
+/// `Input.imeSetComposition`; an insert commits text with `Input.insertText`, which replaces the composition, after a composition of
+/// text over its replacement range when it has one; an unmark commits the marked text as it is, and does nothing without one. A
+/// selection outside the text and a range with a negative length are refused. Ranges count UTF-16 code units.
+pub(crate) fn text_calls(input: &TextInput, marked: &str) -> Result<(Vec<Call>, String), Delivery> {
+    let refused = || Delivery::Rejected(String::new());
+    // default: unmark takes no text, and a mark or an insert without one gives the empty text
+    let text = input.text.as_deref().unwrap_or("");
+    let length = text.encode_utf16().count() as i64;
+    if input.replacement_start >= 0 && input.replacement_length < 0 {
+        return Err(refused());
+    }
+    let composition = |start: i64, end: i64| {
+        let mut params = json!({"text": text, "selectionStart": start, "selectionEnd": end});
+        if input.replacement_start >= 0 {
+            params["replacementStart"] = json!(input.replacement_start);
+            params["replacementEnd"] = json!(input.replacement_start + input.replacement_length);
+        }
+        Call::new("Input.imeSetComposition", params)
+    };
+    match input.phase {
+        TextPhase::Mark => {
+            let (start, selected) = (input.selection_start, input.selection_length);
+            if start < 0 || selected < 0 || start + selected > length {
+                return Err(refused());
+            }
+            Ok((vec![composition(start, start + selected)], text.to_string()))
+        }
+        TextPhase::Insert => {
+            let insert = Call::new("Input.insertText", json!({"text": text}));
+            if input.replacement_start < 0 {
+                Ok((vec![insert], String::new()))
+            } else {
+                Ok((vec![composition(length, length), insert], String::new()))
+            }
+        }
+        TextPhase::Unmark if marked.is_empty() => Ok((Vec::new(), String::new())),
+        TextPhase::Unmark => Ok((
+            vec![Call::new("Input.insertText", json!({"text": marked}))],
+            String::new(),
+        )),
+    }
+}
+
 /// Makes a page count as active. Its `:focus` needs that, and a window behind others is not active.
 pub(crate) fn focus_emulation() -> Call {
     Call::new(
         "Emulation.setFocusEmulationEnabled",
         json!({"enabled": true}),
     )
+}
+
+/// Makes a page count as active only while its window is.
+pub(crate) fn focus_end() -> Call {
+    Call::new(
+        "Emulation.setFocusEmulationEnabled",
+        json!({"enabled": false}),
+    )
+}
+
+// The virtual key window of Windows is the window whose web view the DevTools protocol makes count as active: the first protocol
+// input of a web view enables `Emulation.setFocusEmulationEnabled`, so its page answers as focused while the window is behind
+// others, as the virtual key window of macOS answers as the key window. A process has at most one: the protocol input of another web
+// view moves it there, the close of its web view ends it, and `virtual_key_end` ends it with the reason of its ender. Each change is
+// recorded as `native.input.virtual`, and an ended web view enables the emulation again at its next protocol input
+// (docs/spec/exposure.md).
+
+thread_local! {
+    /// The input queue of the web view whose page counts as focused through the protocol. Only the UI thread reads and changes it.
+    static VIRTUAL_KEY: RefCell<Option<WeakQueue>> = const { RefCell::new(None) };
+}
+
+/// Stores the change of the virtual key window.
+fn record_virtual(phase: &str, reason: &str) {
+    crate::event_record::emit_native(
+        crate::event_log::Level::Info,
+        "native.input.virtual",
+        json!({"phase": phase, "reason": reason}),
+    );
+}
+
+/// Queues a protocol call on queue; the call that enables the focus emulation of its page makes its web view the virtual key window.
+pub(crate) fn push_input(
+    queue: &InputQueue,
+    call: Call,
+    wait: Duration,
+    answer: Option<Answer>,
+) -> Result<(), String> {
+    let entering = !queue.emulates_focus();
+    queue.push(call, wait, answer)?;
+    if entering {
+        let current = VIRTUAL_KEY.with_borrow(Clone::clone);
+        if current.is_some_and(|key| key.upgrade().is_none_or(|key| !key.same(queue))) {
+            end_virtual_key("another window became the virtual key window", wait)?;
+        }
+        VIRTUAL_KEY.with_borrow_mut(|key| *key = Some(queue.downgrade()));
+        record_virtual(
+            "entered",
+            "the DevTools protocol emulates the focus of the page",
+        );
+    }
+    Ok(())
+}
+
+/// Ends the virtual key window that the web view of queue is, without a call, because that web view closed.
+pub(crate) fn forget_virtual_key(queue: &InputQueue) {
+    let closed = VIRTUAL_KEY.with_borrow_mut(|key| {
+        let held = key
+            .as_ref()
+            .and_then(WeakQueue::upgrade)
+            .is_some_and(|key| key.same(queue));
+        if held {
+            *key = None;
+        }
+        held
+    });
+    if closed {
+        record_virtual("ended", "the virtual key window closed");
+    }
+}
+
+/// Ends the virtual key window with reason: its web view stops the focus emulation, so its page answers as focused only while its
+/// window is the foreground window. Without a virtual key window it does nothing, and one whose web view closed is recorded as closed.
+pub(crate) fn end_virtual_key(reason: &str, wait: Duration) -> Result<(), String> {
+    let Some(key) = VIRTUAL_KEY.with_borrow_mut(Option::take) else {
+        return Ok(());
+    };
+    match key.upgrade() {
+        Some(queue) => {
+            record_virtual("ended", reason);
+            queue.end_focus(wait)
+        }
+        None => {
+            record_virtual("ended", "the virtual key window closed");
+            Ok(())
+        }
+    }
 }
 
 /// How a call of a queue ended without success.
@@ -322,6 +454,17 @@ struct QueueInner {
     state: RefCell<QueueState>,
 }
 
+/// An [`InputQueue`] that does not keep its web view alive; it ends with the web view.
+#[derive(Clone)]
+pub(crate) struct WeakQueue(Weak<QueueInner>);
+
+impl WeakQueue {
+    /// The queue while its web view lives.
+    pub(crate) fn upgrade(&self) -> Option<InputQueue> {
+        self.0.upgrade().map(InputQueue)
+    }
+}
+
 /// Sends the calls of one web view. The protocol may process calls out of order, so a call starts when the one before it completed. Use it
 /// on the UI thread: a completion and a wait end there.
 #[derive(Clone)]
@@ -334,6 +477,29 @@ impl InputQueue {
             after,
             state: RefCell::default(),
         }))
+    }
+
+    /// The queue without keeping it, and so its web view, alive.
+    pub(crate) fn downgrade(&self) -> WeakQueue {
+        WeakQueue(Rc::downgrade(&self.0))
+    }
+
+    /// Whether other is this queue.
+    pub(crate) fn same(&self, other: &InputQueue) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// Whether the queue asked for the focus emulation of its page.
+    pub(crate) fn emulates_focus(&self) -> bool {
+        self.0.state.borrow().focused
+    }
+
+    /// Queues the end of the focus emulation, so the page counts as active only while its window is, and the next input asks for the
+    /// emulation again. The call is queued while the queue counts the emulation as asked for, so no call that asks for it comes first.
+    pub(crate) fn end_focus(&self, wait: Duration) -> Result<(), String> {
+        let queued = self.push(focus_end(), wait, None);
+        self.0.state.borrow_mut().focused = false;
+        queued
     }
 
     /// Queues a call, and answer receives its end. The error is why the input was not queued: the failure of an earlier call with no answer,
@@ -443,58 +609,6 @@ impl InputQueue {
             }
         }
         Self::next(inner);
-    }
-}
-
-/// Why a capture does not start. CapturePreview is reported to accept the call and never complete while the web view is hidden or its parent
-/// window is not shown, and a minimized window hides its web view, so these states are the answer at once.
-#[cfg(any(test, feature = "diagnostics"))]
-pub(crate) fn capture_refusal(minimized: bool, shown: bool, visible: bool) -> Result<(), String> {
-    if minimized {
-        Err("capture: the window is minimized, and its web view does not draw".to_string())
-    } else if !shown {
-        Err("capture: the window is not shown, and its web view does not draw".to_string())
-    } else if !visible {
-        Err("capture: the web view is hidden, and it does not draw".to_string())
-    } else {
-        Ok(())
-    }
-}
-
-/// Limits the wait for CapturePreview, whose behavior in a covered window no document states. It returns the function that receives the
-/// completion. done runs once: with the completion, or with the failure of the wait, and a later completion answers nothing.
-#[cfg(any(test, feature = "diagnostics"))]
-pub(crate) fn capture_wait(after: &After, wait: Duration, done: Complete) -> Complete {
-    let done = Rc::new(RefCell::new(Some(done)));
-    let timed = done.clone();
-    let cancel = after(
-        wait,
-        Box::new(move || {
-            if let Some(done) = timed.borrow_mut().take() {
-                done(Err(format!(
-                    "capture: CapturePreview did not complete within {wait:?}, and the web view reports that it draws; the window may be covered"
-                )));
-            }
-        }),
-    );
-    Box::new(move |result| {
-        cancel();
-        if let Some(done) = done.borrow_mut().take() {
-            done(result);
-        }
-    })
-}
-
-/// Checks that CapturePreview wrote an image.
-#[cfg(any(test, feature = "diagnostics"))]
-pub(crate) fn check_still(data: &[u8]) -> Result<(), String> {
-    if data.starts_with(b"\x89PNG\r\n\x1a\n") {
-        Ok(())
-    } else {
-        Err(format!(
-            "capture: CapturePreview wrote {} bytes that are not a PNG image",
-            data.len()
-        ))
     }
 }
 

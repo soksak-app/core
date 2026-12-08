@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { appendFileSync, closeSync, existsSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { loadavg, tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectThroughSok, EndpointError } from "@soksak/client";
 import { STALL_AFTER, announceStall, pageProcesses, plannedLength, sampleStall, stallDeadline } from "./stall-sample.mjs";
@@ -65,11 +65,20 @@ export function requiresAll(env) {
 }
 
 /**
+ * The command line sok beside the executable `binary`, with the suffix of that executable: `sok` beside the executable of a bundle
+ * or a Linux application folder, and `sok.exe` beside `sok-<host>.exe` of a Windows application folder
+ * (docs/spec/installation.md#application-forms).
+ */
+export function siblingSok(binary) {
+  return join(dirname(binary), `sok${extname(binary)}`);
+}
+
+/**
  * The command line sok through which a session sends the requests of a check to the application: the member sok of the
  * application, else the sok beside its executable, which is the sok of its bundle.
  */
 export function sokOf(app) {
-  return app.sok ?? join(dirname(app.binary), "sok");
+  return app.sok ?? siblingSok(app.binary);
 }
 
 /** The applications to check: the executable, the command line sok of its bundle and the configuration folder. */
@@ -80,7 +89,7 @@ export const APPS = Object.fromEntries(requiredApps(process.env).map((name) => [
   get binary() { return declared(name); },
   // Every request of a check goes through the command line sok of the bundle of the executable (docs/spec/cli.md#session), the
   // sok whose methods and core version match the application.
-  get sok() { return join(dirname(declared(name)), "sok"); },
+  get sok() { return siblingSok(declared(name)); },
   // default: without an explicit configuration directory or isolated root from the launch, window checks use a
   // disposable temporary endpoint directory.
   configDir: process.env.SOKSAK_CONFIG_DIR ?? join(process.env.SOKSAK_CONFIG_ROOT ?? tmpdir(), `soksak-check-${name}`),
@@ -1301,6 +1310,8 @@ export class Session {
   async keepPointerOutside() {
     const window = await this.get("host.window");
     const { pointer } = window;
+    // Windows gives no pointer position while another desktop, such as that of a screen saver, takes the input.
+    if (pointer.unknown !== undefined) throw new Error(`${this.app.name}: the host knows no pointer position: ${pointer.unknown}`);
     const inside = (rect) => pointer.x >= rect.x && pointer.x < rect.x + rect.width &&
       pointer.y >= rect.y && pointer.y < rect.y + rect.height;
     if (!inside(window.frame)) return;

@@ -7,15 +7,18 @@
 
 #![allow(dead_code)]
 
+#[path = "platform/system.rs"]
+mod system;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 use std::io::{self, Read, Write};
 use std::net::Shutdown;
-use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use system::{LocalListener, LocalStream};
 
 use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
@@ -425,7 +428,7 @@ struct State {
     /// Set when the player closes: the connections that end after it are not failures.
     closing: bool,
     /// The connections that are still open, by their number, so that the player can close them.
-    open: BTreeMap<usize, UnixStream>,
+    open: BTreeMap<usize, LocalStream>,
     /// The connections in the order they were accepted.
     done: Vec<Ended>,
 }
@@ -591,10 +594,11 @@ pub struct CasePlayer {
     config_folder: Option<Folder>,
     config_dir: PathBuf,
     socket_dir: Folder,
-    address: PathBuf,
+    /// The address of the endpoint, which endpoint.json names: the socket path on Unix, the pipe name on Windows.
+    address: String,
     /// The listener stays open while the player lives, so the connection that wakes the accept loop at the close always connects, also
     /// when the loop already returned after a connection that it accepted once the player was closing.
-    _listener: UnixListener,
+    _listener: LocalListener,
     accept: Option<JoinHandle<()>>,
 }
 
@@ -684,14 +688,15 @@ fn open_case_with(
     // A Unix socket path is limited to 104 bytes. The test runner gives the process a short TMPDIR under /tmp, so the socket folder
     // lies there.
     let socket_dir = Folder::new("socket");
-    let address = socket_dir.path().join("e.sock");
-    let listener = UnixListener::bind(&address)
-        .map_err(|error| format!("{name}: cannot listen on {}: {error}", address.display()))?;
+    let socket = socket_dir.path().join("e.sock");
+    let address = system::endpoint_address(&socket);
+    let listener = LocalListener::bind(&socket)
+        .map_err(|error| format!("{name}: cannot listen on {address}: {error}"))?;
     let executable = std::env::current_exe()
         .map_err(|error| format!("{name}: cannot find the test executable: {error}"))?;
     let endpoint = json!({
-        "transport": "unix",
-        "address": address.display().to_string(),
+        "transport": system::ENDPOINT_TRANSPORT,
+        "address": &address,
         "pid": std::process::id(),
         "application": "wailsv3",
         "version": "0.0.40",
@@ -715,12 +720,9 @@ fn open_case_with(
         }),
     });
     let accepting = Arc::clone(&shared);
-    let accepted = listener.try_clone().map_err(|error| {
-        format!(
-            "{name}: cannot keep the listener on {}: {error}",
-            address.display()
-        )
-    })?;
+    let accepted = listener
+        .try_clone()
+        .map_err(|error| format!("{name}: cannot keep the listener on {address}: {error}"))?;
     let accept = std::thread::spawn(move || accept_loop(accepting, accepted));
     Ok(CasePlayer {
         shared,
@@ -767,7 +769,7 @@ fn rfc3339_utc_now() -> String {
 
 /// Accepts the connections of the client. A connection that the player makes to the listener when it closes wakes the loop, which sees
 /// the closing flag and returns. A failed accept is a failure of the case.
-fn accept_loop(shared: Arc<Shared>, listener: UnixListener) {
+fn accept_loop(shared: Arc<Shared>, listener: LocalListener) {
     loop {
         let stream = match listener.accept() {
             Ok((stream, _)) => stream,
@@ -841,7 +843,7 @@ fn wait_for_ended(ended: &Ended, limit: Duration) -> bool {
 /// Plays one connection. The connection is released, and marked ended, when this returns.
 fn serve(
     shared: Arc<Shared>,
-    mut stream: UnixStream,
+    mut stream: LocalStream,
     index: usize,
     prior: Vec<Ended>,
     ended: Ended,
@@ -855,7 +857,7 @@ fn serve(
 
 /// Waits for the connections before this one, sends the host frames before the next send step, checks each frame of the client and sends
 /// the frames that follow it.
-fn play(shared: &Shared, stream: &mut UnixStream, prior: &[Ended]) {
+fn play(shared: &Shared, stream: &mut LocalStream, prior: &[Ended]) {
     for previous in prior {
         if !wait_for_ended(previous, CASE_LIMIT) {
             shared.fail("a connection that preceded this one did not end");
@@ -911,7 +913,7 @@ fn play(shared: &Shared, stream: &mut UnixStream, prior: &[Ended]) {
 }
 
 /// Writes the frames to the stream in order. A write that fails is a failure of the case, and the connection ends.
-fn deliver(shared: &Shared, stream: &mut UnixStream, frames: &[String]) -> bool {
+fn deliver(shared: &Shared, stream: &mut LocalStream, frames: &[String]) -> bool {
     for body in frames {
         if let Err(error) = write_frame(stream, body.as_bytes()) {
             shared.fail(format!("writing a host frame: {error}"));
@@ -922,7 +924,7 @@ fn deliver(shared: &Shared, stream: &mut UnixStream, frames: &[String]) -> bool 
 }
 
 /// Writes one frame: a 4-byte big-endian length and the UTF-8 JSON body.
-fn write_frame(stream: &mut UnixStream, body: &[u8]) -> io::Result<()> {
+fn write_frame(stream: &mut LocalStream, body: &[u8]) -> io::Result<()> {
     let length = u32::try_from(body.len())
         .map_err(|_| io::Error::other("the frame is larger than 4 GiB"))?;
     stream.write_all(&length.to_be_bytes())?;
@@ -936,7 +938,7 @@ enum FrameError {
 }
 
 /// Reads one frame: a 4-byte big-endian length and the UTF-8 JSON body (docs/spec/endpoint.md#framing).
-fn read_frame(stream: &mut UnixStream) -> Result<Vec<u8>, FrameError> {
+fn read_frame(stream: &mut LocalStream) -> Result<Vec<u8>, FrameError> {
     let mut header = [0u8; 4];
     stream.read_exact(&mut header).map_err(FrameError::Ended)?;
     let length = u32::from_be_bytes(header);
@@ -1109,7 +1111,7 @@ impl CasePlayer {
                 }
             }
         }
-        let open: Vec<UnixStream> = {
+        let open: Vec<LocalStream> = {
             let mut state = shared.lock();
             state.closing = true;
             std::mem::take(&mut state.open).into_values().collect()
@@ -1125,7 +1127,7 @@ impl CasePlayer {
             }
         }
         // A connection made to the listener wakes the accept loop, which sees the closing flag and returns.
-        match UnixStream::connect(&self.address) {
+        match LocalStream::connect(&self.address) {
             Ok(wake) => {
                 drop(wake);
                 if let Some(Err(_)) = self.accept.take().map(JoinHandle::join) {

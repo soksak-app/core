@@ -402,7 +402,7 @@ fn the_page_sets_the_policy_through_the_log_call_and_the_host_writes_the_file() 
     assert_eq!(
         soksak_host::platform::current()
             .unwrap()
-            .file_mode(&fs::metadata(&policy_path).unwrap())
+            .file_mode(&policy_path)
             .unwrap()
             & 0o777,
         0o600

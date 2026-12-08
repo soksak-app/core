@@ -12,11 +12,17 @@ mod folder;
 #[path = "support/signal_end.rs"]
 mod signal_end;
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "support/case_player.rs"]
 mod case_player;
 
 #[path = "support/policy.rs"]
 mod policy;
+
+#[path = "support/built_sok.rs"]
+mod built_sok;
 
 use case_player::{play_case, play_case_with_raw, play_case_with_text};
 use folder::Folder;
@@ -220,7 +226,8 @@ fn context_prints_the_agent_context() {
     assert_eq!(
         stdout,
         format!(
-            "{{\n  \"configDirectory\": \"{dir}\",\n  \"surface\": null,\n  \"window\": null\n}}\n"
+            "{{\n  \"configDirectory\": {},\n  \"surface\": null,\n  \"window\": null\n}}\n",
+            serde_json::to_string(&dir).expect("JSON text of the folder")
         )
     );
     drop(player);
@@ -232,15 +239,16 @@ fn context_prints_the_agent_context() {
             1,
             "",
             format!(
-                "sok: {}/endpoint.json does not exist; the application is not running\n",
-                config.text()
+                "sok: {} does not exist; the application is not running\n",
+                config.join("endpoint.json").display()
             )
         ),
         "without an application"
     );
 }
 
-/// Runs the sok at the path with only the given variables in its environment.
+/// Runs the sok at the path with only the given variables in its environment; with HOME it also takes the variables of
+/// `system::sok_environment` for that home.
 fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> (i32, String, String) {
     let mut command = Command::new(sok);
     command
@@ -251,6 +259,9 @@ fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> (i32, Strin
         .stderr(Stdio::piped());
     for (name, value) in variables {
         command.env(name, value);
+        if *name == "HOME" {
+            command.envs(system::sok_environment(Path::new(value)));
+        }
     }
     let ended = signal_end::run(&mut command);
     (
@@ -271,13 +282,10 @@ fn hands_the_command_to_the_application_sok() {
         std::fs::create_dir_all(folder).expect("folder");
     }
     policy::store_every_level(&config);
-    let application_sok = macos.join("sok");
-    // A file of its own, not a hard link of the built sok (F1774-108, support/agents.rs sok_in).
-    std::fs::copy(env!("CARGO_BIN_EXE_sok"), &application_sok).expect("copy sok");
-    let running = Path::new(env!("CARGO_BIN_EXE_sok"))
-        .canonicalize()
-        .expect("running sok");
-    let to = application_sok.canonicalize().expect("application sok");
+    // A file of its own, not a hard link of the built sok (F1774-108, support/built_sok.rs).
+    let application_sok = built_sok::place_built_sok(&macos);
+    let running = dunce::canonicalize(env!("CARGO_BIN_EXE_sok")).expect("running sok");
+    let to = dunce::canonicalize(application_sok).expect("application sok");
     let config_text = config.display().to_string();
     let home_text = home.display().to_string();
     let variables = [
@@ -291,8 +299,8 @@ fn hands_the_command_to_the_application_sok() {
         (
             1,
             format!(
-                "sok: {}/endpoint.json does not exist; the application is not running\n",
-                config_text
+                "sok: {} does not exist; the application is not running\n",
+                config.join("endpoint.json").display()
             )
         )
     );

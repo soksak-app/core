@@ -100,9 +100,10 @@ pub fn secure_service_directory(path: &Path) -> Result<(), String> {
     std::fs::set_permissions(path, Permissions::from_mode(0o700)).map_err(|error| error.to_string())
 }
 
-/// Makes path a symbolic link to target, replacing what path held. The link is made as `.<name>-<pid>.tmp` in the folder
-/// of path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
-pub fn replace_symlink(path: &Path, target: &Path) -> Result<(), String> {
+/// Makes path, the sok of a configuration directory, a symbolic link to target, the sok of the application, replacing what
+/// path held. The link is made as `.<name>-<pid>.tmp` in the folder of path and renamed over path, so a reader finds the
+/// earlier entry or the new link and never no entry.
+pub fn link_sok(path: &Path, target: &Path) -> Result<(), String> {
     let name = path
         .file_name()
         .ok_or_else(|| format!("{}: the path names no file", path.display()))?

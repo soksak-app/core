@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"math"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -24,6 +24,12 @@ import (
 type linux struct{}
 
 func init() { platform.Register(linux{}) }
+
+// EndpointTransport is the Unix socket.
+func (linux) EndpointTransport() (string, string) { return "unix", "unix sockets" }
+
+// DialEndpoint connects to the Unix socket at address.
+func (linux) DialEndpoint(address string) (net.Conn, error) { return net.Dial("unix", address) }
 
 // ProcessRunning checks with signal 0 whether the process exists. A process of another user (EPERM) is also running. A pid that
 // is not positive or exceeds the 32-bit pid of the kernel names no single process: kill(2) sends to a process group or to every
@@ -287,13 +293,20 @@ func (linux) AppendLogFile(path string) (*os.File, error) {
 func (linux) CreateReplacementFile(path string) (*os.File, error) {
 	file, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {
-		var pathErr *fs.PathError
-		if errors.As(err, &pathErr) {
-			err = pathErr.Err
-		}
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, platform.FileError(path, err)
 	}
 	return file, nil
+}
+
+// ReplaceFile moves the file at from over the file at to with rename(2), which replaces the name in one step while an open of the
+// earlier file keeps reading it.
+func (linux) ReplaceFile(from, to string) error {
+	return os.Rename(from, to)
+}
+
+// OpenSharedFile opens the file at path for reading; an open file does not keep it from being replaced or removed.
+func (linux) OpenSharedFile(path string) (*os.File, error) {
+	return os.Open(path)
 }
 
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600).
@@ -343,4 +356,30 @@ func (linux) UserConfigFolder(home string, variables map[string]string) (string,
 	}
 	// default: the specification ignores an XDG_CONFIG_HOME that is missing, empty or relative.
 	return filepath.Join(home, ".config"), nil
+}
+
+// ExecutableFile reports whether the file is a regular file with an execute bit, as the process execution of the system requires. The
+// mode of the file holds the bit, so the answer has no error.
+func (linux) ExecutableFile(_ string, info os.FileInfo) (bool, error) {
+	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0, nil
+}
+
+// ProgramName is the base name of the path: a program file of Unix has no extension of its kind.
+func (linux) ProgramName(path string) (string, error) {
+	return filepath.Base(path), nil
+}
+
+// ProgramFile is the declared path itself: macOS and Linux start an executable by its name without an extension
+// (docs/spec/sidecars.md#executable-file).
+func (linux) ProgramFile(declared string) string { return declared }
+
+// URLPath is the path itself: a file: URL of a unix system writes the path of the file (docs/spec/installation.md#file-urls).
+func (linux) URLPath(path string) (string, error) { return path, nil }
+
+// LocalPath is the path of the URL itself: a file: URL of a unix system writes the path of the file.
+func (linux) LocalPath(urlPath string) (string, error) { return urlPath, nil }
+
+// ProgramFileNames is the name alone: a program file of Unix has no extension of its kind.
+func (linux) ProgramFileNames(name string) ([]string, error) {
+	return []string{name}, nil
 }

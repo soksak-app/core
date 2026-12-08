@@ -1132,13 +1132,14 @@ type Reply struct {
 
 // Present is the image to display.
 type Present struct {
-	// ID is the token identifier that the region presents: the global identifier of an IOSurface, or the descriptor number of
-	// the transfer image of a memfd token.
+	// ID is the token identifier that the region presents: the global identifier of an IOSurface, the descriptor number of the
+	// transfer image of a memfd token, or the value of the duplicated handle of a section token.
 	ID uint32
 	// Nonce is the nonce of an IOSurface; a memfd token has none, so it is zero.
 	Nonce [16]byte
-	// Image is the transfer image of a memfd token. The presentation closes it when it ran; a presentation that never runs
-	// leaves it to the finalizer of the file (docs/spec/native-surfaces.md#image-frames-on-linux).
+	// Image is the transfer image of a memfd or a section token. The presentation closes it when it ran; a presentation that
+	// never runs leaves it to the finalizer of the file (docs/spec/native-surfaces.md#image-frames-on-linux,
+	// docs/spec/native-surfaces.md#image-frames-on-windows).
 	Image      *os.File
 	Width      int
 	Height     int
@@ -1202,12 +1203,13 @@ func Decide(body MessageBody, sender, surface string, images *Images) Decision {
 
 	var envelope struct {
 		Name string
-		// The token names its kind; an IOSurface token names its global identifier and nonce, and a memfd token names neither
-		// (docs/spec/sidecars.md#image-envelope).
+		// The token names its kind; an IOSurface token names its global identifier and nonce, a memfd token names neither, and a
+		// section token names the handle of the section in the process of the supplier (docs/spec/sidecars.md#image-envelope).
 		Token struct {
-			Kind  string  `json:"kind"`
-			ID    *uint32 `json:"id"`
-			Nonce *string `json:"nonce"`
+			Kind   string  `json:"kind"`
+			ID     *uint32 `json:"id"`
+			Nonce  *string `json:"nonce"`
+			Handle *uint64 `json:"handle"`
 		}
 		Width      int
 		Height     int
@@ -1252,14 +1254,31 @@ func Decide(body MessageBody, sender, surface string, images *Images) Decision {
 			envelope.Sequence, err))
 		return refuse("unsupported")
 	}
-	if envelope.Format != "bgra8" || (envelope.Token.Kind != "iosurface-global" && envelope.Token.Kind != "memfd") ||
+	if envelope.Format != "bgra8" ||
+		(envelope.Token.Kind != "iosurface-global" && envelope.Token.Kind != "memfd" && envelope.Token.Kind != "section") ||
 		(platformKind != "" && envelope.Token.Kind != platformKind) {
 		return refuse("unsupported")
 	}
 	memfd := envelope.Token.Kind == "memfd"
+	section := envelope.Token.Kind == "section"
 	var id uint32
 	var nonce [16]byte
-	if memfd {
+	if section {
+		// A section token names its handle alone, and the section comes from the supplier, not with the line.
+		if envelope.Token.Handle == nil || envelope.Token.ID != nil || envelope.Token.Nonce != nil || transferImage != nil {
+			if transferImage != nil {
+				transferImage.Close()
+			}
+			LogError("image frame", fmt.Sprintf("surface=%s sender=%s malformed image envelope: %s", surface, sender, body.imageRaw))
+			return &NotImage{}
+		}
+	} else if envelope.Token.Handle != nil {
+		if transferImage != nil {
+			transferImage.Close()
+		}
+		LogError("image frame", fmt.Sprintf("surface=%s sender=%s malformed image envelope: %s", surface, sender, body.imageRaw))
+		return &NotImage{}
+	} else if memfd {
 		if envelope.Token.ID != nil || envelope.Token.Nonce != nil {
 			if transferImage != nil {
 				transferImage.Close()
@@ -1302,6 +1321,19 @@ func Decide(body MessageBody, sender, surface string, images *Images) Decision {
 		}
 		id = uint32(transferImage.Fd())
 	}
+	if section {
+		// The host takes the section from the process of the sidecar that sent the envelope
+		// (docs/spec/native-surfaces.md#image-frames-on-windows).
+		image, refusal := takeImageSection(body.imageSupplier, *envelope.Token.Handle, envelope.Width, envelope.Height)
+		if refusal != nil {
+			// The refusal record states only the reply, so the cause of the refusal is written here.
+			LogError("image frame", fmt.Sprintf("surface=%s name=%s sender=%s generation=%d raster=%d sequence=%d %s", surface,
+				envelope.Name, sender, envelope.Generation, envelope.Raster, envelope.Sequence, refusal.Text))
+			return refuse(refusal.Reason)
+		}
+		transferImage = image
+		id = uint32(image.Fd())
+	}
 	return &Present{
 		ID: id, Nonce: nonce, Image: transferImage, Width: envelope.Width, Height: envelope.Height,
 		Scale: envelope.Scale, Name: envelope.Name, Generation: envelope.Generation,
@@ -1318,6 +1350,19 @@ var imageTokenKind = func() (string, error) {
 		return "", fmt.Errorf("the token kind of the platform is unknown: %w", err)
 	}
 	return current.ImageTokenKind(), nil
+}
+
+// takeImageSection takes the section handle of the supplier of a frame through the registered platform. A message without a
+// supplier, as on a platform whose token names no handle of the supplier, names no image.
+var takeImageSection = func(supplier platform.ImageSupplier, handle uint64, width, height int) (*os.File, *platform.ImageRefusal) {
+	if supplier == nil {
+		return nil, &platform.ImageRefusal{Reason: "notFound", Text: "the message has no supplier process of a section"}
+	}
+	current, err := platform.Current()
+	if err != nil {
+		return nil, &platform.ImageRefusal{Reason: "unsupported", Text: fmt.Sprintf("the platform is unknown: %v", err)}
+	}
+	return current.TakeImageSection(supplier, handle, width, height)
 }
 
 // iosurfaceNonce decodes the nonce of an IOSurface token: base64 of exactly 16 bytes. The cause states what the nonce holds.

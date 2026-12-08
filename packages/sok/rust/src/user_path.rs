@@ -154,7 +154,7 @@ fn link(path: &Path) -> Result<Link, String> {
 
 fn is_sok(path: &Path) -> Result<bool, String> {
     Ok(path.is_absolute()
-        && path.file_name().is_some_and(|name| name == "sok")
+        && platform::current()?.program_name(path)?.as_deref() == Some("sok")
         && platform::current()?.registrable_sok(path)?)
 }
 
@@ -454,8 +454,8 @@ fn enable(
     let target_is_ready = match &private {
         Link::Missing => false,
         Link::Target(target) if is_sok(target)? => match fs::metadata(target) {
-            Ok(info) if info.is_file() && system.executable(&info) => {
-                let resolved = fs::canonicalize(target)
+            Ok(info) if system.executable(target, &info)? => {
+                let resolved = dunce::canonicalize(target)
                     .map_err(|error| file_error(target.display(), &error))?;
                 if !is_sok(&resolved)? {
                     return Err(conflict(&paths.private));
@@ -481,13 +481,12 @@ fn enable(
 
     let mut changed = false;
     if !target_is_ready {
-        let target = fs::canonicalize(executable)
+        let target = dunce::canonicalize(executable)
             .map_err(|error| file_error(executable.display(), &error))?;
         let target = registered_sok(&target)?;
         let info = fs::metadata(&target).map_err(|error| file_error(target.display(), &error))?;
-        if !info.is_file()
-            || !system.executable(&info)
-            || target.file_name().is_none_or(|name| name != "sok")
+        if !system.executable(&target, &info)?
+            || system.program_name(&target)?.as_deref() != Some("sok")
         {
             return Err(format!("{}: expected an executable sok", target.display()));
         }

@@ -1,15 +1,8 @@
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { groupRuns, named, runningMembers, terminateGroup } from '@soksak/window-check/process-group.mjs';
-
-const supportedPlatforms = new Set(['aix', 'darwin', 'freebsd', 'linux', 'openbsd']);
+import { groupRuns, groupStartOptions, joinGroup, named, runningMembers, terminateGroup } from '@soksak/window-check/process-group.mjs';
 
 function validate(options) {
-  if (!supportedPlatforms.has(process.platform)) {
-    const error = new Error(`command supervision is not supported on ${process.platform}`);
-    error.code = 'UNSUPPORTED_PLATFORM';
-    throw error;
-  }
   if (!options || typeof options !== 'object') throw new TypeError('options is required');
   if (typeof options.id !== 'string' || options.id.length === 0) throw new TypeError('id must be a non-empty string');
   if (typeof options.command !== 'string' || options.command.length === 0) throw new TypeError('command must be a non-empty string');
@@ -202,7 +195,8 @@ export function runCommand(options) {
     }
 
     try {
-      child = spawn(command, args, { cwd, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env });
+      child = spawn(command, args, { cwd, shell: false, ...groupStartOptions(), stdio: ['ignore', 'pipe', 'pipe'], env });
+      joinGroup(child);
     } catch (error) {
       finish(null, null, error);
       return;

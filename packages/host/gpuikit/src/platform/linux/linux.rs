@@ -289,6 +289,9 @@ impl Platform for Linux {
         main_context::wake();
     }
 
+    /// A WebKitGTK web view holds its web process for as long as the web view lives, so a closed web view holds nothing more.
+    fn end_application(&self) {}
+
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         parent_window(window).map(|parent| parent.0 as usize as *mut c_void)
     }

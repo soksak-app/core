@@ -3,9 +3,7 @@
 package windows
 
 import (
-	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -37,38 +35,115 @@ func (implementation) InjectPointer(window platform.Window, pointer string, x, y
 		done(result, platform.ButtonHeld{}, 0)
 		return nil
 	}
-	return view.queue.push(call, receiveWait, func(err error) {
+	// A press of the window ends the wait for the decision of the workbench, so the keys that waited go before the press
+	// (docs/spec/native-surfaces.md#keyboard-of-a-surface).
+	if phase == phasePress {
+		keysPressed(uintptr(window))
+	}
+	return pushInput(&view.queue, call, receiveWait, func(err error) {
 		if err == nil {
 			view.presses.delivered(pointer, phase, button)
 		} else {
-			fmt.Fprintf(os.Stderr, "input.pointer: %v\n", err)
+			logError("input.pointer", fmt.Sprint(err))
 		}
 		// The web view of a Windows window holds the whole page; no native web view of a surface receives a press.
 		done(pointerResult(err), platform.ButtonHeld{}, 0)
 	})
 }
 
-// InjectText is not implemented on Windows: the composition of input.text has no call of the DevTools protocol here yet.
-func (implementation) InjectText(platform.Window, int, string, int, int, int, int) (platform.PointerResult, error) {
-	return platform.PointerRejected, fmt.Errorf("input.text is not implemented on windows")
+// InjectText queues one step of a composition through the DevTools protocol of the web view of the window (textCalls), which gives
+// it to the focused element of the page in any window, as the input method gives it. The next input reports a call that failed,
+// because this call answers on the UI thread before the call ends. Call it on the UI thread.
+func (implementation) InjectText(window platform.Window, phase int, text string, selectionStart, selectionLength, replacementStart,
+	replacementLength int) (platform.PointerResult, error) {
+	view, err := webviewOf(uintptr(window))
+	if err != nil {
+		return platform.PointerRejected, err
+	}
+	calls, marked, result := textCalls(phase, text, selectionStart, selectionLength, replacementStart, replacementLength, view.marked)
+	if result != platform.PointerDelivered {
+		return result, nil
+	}
+	for _, call := range calls {
+		if err := pushInput(&view.queue, call, keyWait, nil); err != nil {
+			return platform.PointerRejected, err
+		}
+	}
+	view.marked = marked
+	return platform.PointerDelivered, nil
 }
 
-// InjectKey queues a key input through the DevTools protocol of the web view of the window. The next input reports a call that failed,
-// because this call answers on the UI thread before the call ends. Call it on the UI thread.
+// InjectKey delivers a key input. In the foreground window it gives the system the keys of a person (system_keys.go), while another
+// window of the application is the foreground window it refuses the key, and in an application that is not active it queues the key
+// through the DevTools protocol of the web view of the window; the next input reports a protocol call that failed, because this call
+// answers on the UI thread before the call ends. While the keys of the window wait, the key waits with them
+// and goes when the wait ends (keyboard.go). Call it on the UI thread.
 func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, string, error) {
 	view, err := webviewOf(uintptr(window))
 	if err != nil {
 		return platform.PointerRejected, "", err
+	}
+	switch foregroundKeyRoute(uintptr(window)) {
+	case keyBySystem:
+		events, result := systemKeys(key, text, modifiers, down)
+		if result != platform.PointerDelivered {
+			// systemKeys refuses only a key name that it does not know.
+			return result, "unknown key name", nil
+		}
+		if keysWait(uintptr(window)) {
+			waitKey(uintptr(window), func() {
+				if err := sendKeys(events); err != nil {
+					logError("input.key", fmt.Sprint(err))
+				}
+			})
+			return platform.PointerDelivered, "", nil
+		}
+		if err := sendKeys(events); err != nil {
+			return platform.PointerRejected, "", err
+		}
+		return platform.PointerDelivered, "", nil
+	case keyRefused:
+		return platform.PointerInactive, notKeyWindowReason, nil
 	}
 	call, result := keyCall(key, text, modifiers, down)
 	if result != platform.PointerDelivered {
 		// keyCall refuses only a key name that it does not know.
 		return result, "unknown key name", nil
 	}
-	if err := view.queue.push(call, keyWait, nil); err != nil {
+	if keysWait(uintptr(window)) {
+		waitKey(uintptr(window), func() { deliverWaitedKey(uintptr(window), call) })
+		return platform.PointerDelivered, "", nil
+	}
+	if err := pushInput(&view.queue, call, keyWait, nil); err != nil {
 		return platform.PointerRejected, "", err
 	}
 	return platform.PointerDelivered, "", nil
+}
+
+// deliverWaitedKey queues a key that waited to the web view that the window has when the wait ends; a key that cannot go is reported.
+func deliverWaitedKey(window uintptr, call devToolsCall) {
+	view, err := webviewOf(window)
+	if err == nil {
+		err = pushInput(&view.queue, call, keyWait, nil)
+	}
+	if err != nil {
+		logError("input.key", fmt.Sprint(err))
+	}
+}
+
+// VirtualKeyEnd ends the virtual key window, the web view whose page the DevTools protocol makes count as active, with the reason of its
+// ender; without one it does nothing (endVirtualKey). Call it on the UI thread.
+func (implementation) VirtualKeyEnd(reason string) error {
+	return endVirtualKey(reason, keyWait)
+}
+
+// foregroundAsked records that the system refused the foreground that ActivateWindow asked for, as the record native.record.info of
+// both hosts. The refusal is no failure: a run that a person checks asks for the foreground, and the wait of ActivateWindow answers
+// whether it came.
+func foregroundAsked(set bool) {
+	if !set {
+		logInfo("activation", "the system refused the foreground")
+	}
 }
 
 // ActivateWindow asks the system for the foreground and gives the web view the focus. Input does not need it: a run that a person checks
@@ -78,7 +153,9 @@ func (implementation) ActivateWindow(window platform.Window, _, _ float64, done 
 	if err != nil {
 		return err
 	}
-	procSetForegroundWindow.Call(view.window)
+	// default: SetForegroundWindow answers whether it set the foreground and sets no error, so its answer is the whole condition.
+	set, _, _ := procSetForegroundWindow.Call(view.window)
+	foregroundAsked(set != 0)
 	waitForeground(view.window, foregroundOfUIThread, activateWait, func(err error) {
 		if err != nil {
 			done(err)
@@ -91,9 +168,4 @@ func (implementation) ActivateWindow(window platform.Window, _, _ float64, done 
 		done(nil)
 	})
 	return nil
-}
-
-// VirtualKeyEnd is not implemented on Windows: the virtual key window is a concept of macOS.
-func (implementation) VirtualKeyEnd(string) error {
-	return errors.New("the virtual key window is not implemented on windows")
 }

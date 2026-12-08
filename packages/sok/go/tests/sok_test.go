@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,8 +21,10 @@ import (
 	"time"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 func run(args ...string) (int, string, string) {
@@ -241,7 +242,7 @@ func TestAGestureStepThatFailsEndsTheCommand(t *testing.T) {
 // contract: cli.config-dir.default-uses-application-identifier
 func TestTheDefaultConfigurationDirectoryIsTheApplications(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	support.SetSokEnvironment(t, home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	base, err := os.UserConfigDir()
 	if err != nil {
@@ -416,7 +417,12 @@ func TestCasePlayerPlaysTheFramesThatTheClientWroteBeforeItClosedTheConnection(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	conn, err := net.Dial("unix", p.listener.Addr().String())
+	current, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The endpoint of the player is the socket or the named pipe of this system.
+	conn, err := current.DialEndpoint(p.listener.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}

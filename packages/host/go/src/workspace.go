@@ -20,6 +20,8 @@ import (
 	"sync"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // Workspace reads and writes projects.json and settings.json of the configuration directory and the
@@ -317,7 +319,7 @@ func writeProjects(path string, projects []Record) error {
 }
 
 func readJSON(path string, into any) error {
-	data, err := os.ReadFile(path)
+	data, err := sokplatform.ReadSharedFile(path)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -505,7 +507,7 @@ func writeJSON(path string, value any) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	return os.Rename(file.Name(), path)
+	return sokplatform.ReplaceFile(file.Name(), path)
 }
 
 // tabStateFormat is the format of tab-state.json, the tab state store of the memory saver (docs/spec/projects.md#persistence).

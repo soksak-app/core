@@ -1501,7 +1501,7 @@ impl Output {
         let mut closed = path.as_os_str().to_os_string();
         closed.push(format!(".{generation}"));
         let closed = PathBuf::from(closed);
-        if let Err(error) = std::fs::rename(path, &closed) {
+        if let Err(error) = crate::platform::replace_file(path, &closed) {
             eprintln!(
                 "event writer: rotation could not move {}: {error}",
                 path.display()
@@ -1515,7 +1515,7 @@ impl Output {
                     "event writer: rotation could not open {}: {error}",
                     path.display()
                 );
-                if let Err(undo) = std::fs::rename(&closed, path) {
+                if let Err(undo) = crate::platform::replace_file(&closed, path) {
                     eprintln!(
                         "event writer: rotation could not undo the move of {}: {undo}",
                         path.display()

@@ -7,12 +7,13 @@ import { parseArgs } from 'node:util';
 import { execFileSync } from 'node:child_process';
 import { existsSync, globSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseShell, stringifyCommand } from '@yarnpkg/parsers';
 import { auditRunWithCatalog } from './audit-run.mjs';
 import { MAX_TEST_TIMEOUT_MS, runTests } from './test-runner.mjs';
 import { NODE_TEST_REPORTERS } from './node-test-evidence.mjs';
+import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -248,10 +249,14 @@ export function discoverNodeTests({ root, packages, script: scriptName = 'test',
   return { tests, before };
 }
 
-/** The folders of the workspace packages relative to the root, the root first. */
+/**
+ * The folders of the workspace packages relative to the root, the root first, with `/` between their segments as git names the
+ * tracked files that the callers compare them with.
+ */
 export function workspacePackages(root) {
-  const listed = JSON.parse(execFileSync('pnpm', ['-r', 'list', '--json', '--depth', '-1'], { cwd: root, encoding: 'utf8' }));
-  return listed.map((item) => relative(root, item.path) || '.').sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
+  const pnpm = nodeProgramCommand('pnpm', ['-r', 'list', '--json', '--depth', '-1']);
+  const listed = JSON.parse(execFileSync(pnpm.file, pnpm.args, { cwd: root, encoding: 'utf8' }));
+  return listed.map((item) => relative(root, item.path).split(sep).join('/') || '.').sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
 }
 
 /**
@@ -307,7 +312,11 @@ async function main(argv) {
   }
   const { tests } = plan;
   // The commands before the tests run one at a time, each with its elapsed time, and a failure ends the run.
-  const prepare = before.filter((step) => tests.some((item) => item.cwd === step.cwd));
+  // Each command before the tests is pnpm, which starts through nodeProgramCommand (docs/spec/verification.md#node-programs).
+  const prepare = before.filter((step) => tests.some((item) => item.cwd === step.cwd)).map((step) => {
+    const command = nodeProgramCommand(step.command, step.args);
+    return { ...step, command: command.file, args: command.args };
+  });
   if (prepare.length > 0) {
     const built = await runTests({ tests: prepare.map((step) => ({ ...step, timeoutMs: 300_000 })), concurrency: 1, write });
     if ([...built.results.values()].some((result) => result.status !== 'pass')) return 1;

@@ -23,6 +23,10 @@ impl Platform for Darwin {
         Err(format!("process {pid} is not running: {error}"))
     }
 
+    fn endpoint_transport(&self) -> (&'static str, &'static str) {
+        ("unix", "unix sockets")
+    }
+
     fn connect(&self, address: &str) -> Result<Box<dyn Connection>, String> {
         Darwin::connect(address)
     }
@@ -38,9 +42,44 @@ impl Platform for Darwin {
         Darwin::config_dir()
     }
 
-    fn executable(&self, metadata: &std::fs::Metadata) -> bool {
+    /// The declared path itself: macOS and Linux start an executable by its name without an extension
+    /// (docs/spec/sidecars.md#executable-file).
+    fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf {
+        declared.to_path_buf()
+    }
+
+    /// The path itself: a `file:` URL of a unix system writes the path of the file (docs/spec/installation.md#file-urls).
+    fn url_path(&self, path: &std::path::Path) -> Result<String, String> {
+        path.to_str()
+            .map(str::to_string)
+            .ok_or_else(|| format!("{} is not a UTF-8 path", path.display()))
+    }
+
+    /// The path of the URL itself: a `file:` URL of a unix system writes the path of the file.
+    fn local_path(&self, url_path: &str) -> Result<String, String> {
+        Ok(url_path.to_string())
+    }
+
+    /// The name alone: a program file of Unix has no extension of its kind.
+    fn program_file_names(&self, name: &str) -> Result<Vec<String>, String> {
+        Ok(vec![name.to_string()])
+    }
+
+    /// The file name of the path: a program file of Unix has no extension of its kind.
+    fn program_name(&self, path: &std::path::Path) -> Result<Option<String>, String> {
+        Ok(path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .map(str::to_string))
+    }
+
+    fn executable(
+        &self,
+        _path: &std::path::Path,
+        metadata: &std::fs::Metadata,
+    ) -> Result<bool, String> {
         use std::os::unix::fs::PermissionsExt;
-        metadata.permissions().mode() & 0o111 != 0
+        Ok(metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
     }
 
     fn set_executable(&self, path: &std::path::Path, executable: bool) -> Result<(), String> {
@@ -172,6 +211,16 @@ impl Platform for Darwin {
             })
             .and_then(|file| file.keep().map_err(|error| error.error))
             .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    /// rename(2) replaces the name in one step while an open of the earlier file keeps reading it.
+    fn replace_file(&self, from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+        std::fs::rename(from, to)
+    }
+
+    /// An open file does not keep it from being replaced or removed.
+    fn open_shared_file(&self, path: &std::path::Path) -> std::io::Result<std::fs::File> {
+        std::fs::File::open(path)
     }
 
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {

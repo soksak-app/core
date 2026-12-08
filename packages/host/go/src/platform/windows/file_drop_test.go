@@ -6,19 +6,20 @@ import (
 	"encoding/json"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf16"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
 )
 
 var (
-	procOleInitialize      = ole32.NewProc("OleInitialize")
 	procSHCreateDataObject = shell32.NewProc("SHCreateDataObject")
-	procClientToScreen     = user32.NewProc("ClientToScreen")
 	procGlobalAlloc        = kernel32.NewProc("GlobalAlloc")
 	procGlobalLock         = kernel32.NewProc("GlobalLock")
 	procGlobalUnlock       = kernel32.NewProc("GlobalUnlock")
@@ -35,11 +36,13 @@ const (
 
 var iidDataObject = sys.GUID{Data1: 0x0000010e, Data2: 0x0000, Data3: 0x0000, Data4: [8]byte{0xc0, 0, 0, 0, 0, 0, 0, 0x46}}
 
-// startOLE starts OLE on the thread of the test, which testWindow locked, as the framework starts it on its UI thread.
+// startOLE starts OLE on the thread of the test, which testWindow locked. The thread stays locked past the unlock of testWindow, so it
+// ends with the test and no later test runs on a thread whose OLE an earlier test started.
 func startOLE(t *testing.T) {
 	t.Helper()
-	if result, _, _ := procOleInitialize.Call(0); failedResult(result) {
-		t.Fatal(resultError("OleInitialize", result))
+	runtime.LockOSThread()
+	if err := startThreadOLE(); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -57,14 +60,21 @@ func emptyData(t *testing.T) uintptr {
 // filesData returns a data object of the shell that offers paths as CF_HDROP, as the shell offers the files that a person drags.
 func filesData(t *testing.T, paths ...string) uintptr {
 	t.Helper()
+	wide := make([][]uint16, 0, len(paths))
+	for _, path := range paths {
+		wide = append(wide, utf16.Encode([]rune(path)))
+	}
+	return filesDataWide(t, wide...)
+}
+
+// filesDataWide returns a data object of the shell that offers the names, sequences of UTF-16 code units, as CF_HDROP.
+func filesDataWide(t *testing.T, paths ...[]uint16) uintptr {
+	t.Helper()
 	data := emptyData(t)
 	var names []uint16
 	for _, path := range paths {
-		wide, err := sys.UTF16FromString(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		names = append(names, wide...)
+		names = append(names, path...)
+		names = append(names, 0)
 	}
 	names = append(names, 0)
 	// DROPFILES: pFiles, pt, fNC and fWide.
@@ -119,6 +129,7 @@ func testTarget(t *testing.T, window uintptr) (*dropTarget, *[]string) {
 
 // contract: platform.windows.file-drop.drop-delivers-file-urls
 func TestADropOfFilesDeliversTheirURLsAtThePagePoint(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	startOLE(t)
 	root := t.TempDir()
@@ -165,6 +176,7 @@ func TestADropOfFilesDeliversTheirURLsAtThePagePoint(t *testing.T) {
 
 // contract: platform.windows.file-drop.drag-without-files-is-refused
 func TestADragWithoutFilesIsRefused(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	startOLE(t)
 	target, received := testTarget(t, window)
@@ -189,6 +201,7 @@ func TestADragWithoutFilesIsRefused(t *testing.T) {
 
 // contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
 func TestTheFileDropTakesTheDropsOfTheWindowAndItsDescendants(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	startOLE(t)
 	class, _ := sys.UTF16PtrFromString("STATIC")
@@ -228,9 +241,167 @@ func TestTheFileDropTakesTheDropsOfTheWindowAndItsDescendants(t *testing.T) {
 
 // contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
 func TestAWebViewThatIsNoMainWebViewTakesNoFileDrop(t *testing.T) {
+	holdDesktop(t)
 	var controller byte
 	err := (implementation{}).FileDrop(unsafe.Pointer(&controller), func(string) {})
 	if err == nil || !strings.Contains(err.Error(), "is no registered main web view") {
 		t.Fatalf("error %v, want a refusal of a web view that is no main web view", err)
+	}
+}
+
+// oleChild names the process of TestTheFileDropStartsOLEInAProcessWithOnlyCOM that registers the file drop.
+const oleChild = "SOKSAK_TEST_FILE_DROP_OLE_CHILD"
+
+// contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
+func TestTheFileDropStartsOLEInAProcessWithOnlyCOM(t *testing.T) {
+	if os.Getenv(oleChild) != "" {
+		holdDesktop(t)
+		fileDropWithOnlyCOM(t)
+		return
+	}
+	// The child holds the desktop lock while it starts its file drop, so this process, which waits for the child, does not hold it.
+	// OLE that a thread of the process started lets RegisterDragDrop succeed on the other threads, so the drop runs in a process of its
+	// own, as in a framework that starts only the apartment that WebView2 requires.
+	child := exec.Command(os.Args[0], "-test.run=^TestTheFileDropStartsOLEInAProcessWithOnlyCOM$", "-test.count=1")
+	child.Env = append(os.Environ(), oleChild+"=1")
+	if output, err := child.CombinedOutput(); err != nil {
+		t.Fatalf("the file drop of the child failed: %v: %s", err, output)
+	}
+}
+
+// fileDropWithOnlyCOM starts the file drop of a window on a thread that started COM and no OLE.
+func fileDropWithOnlyCOM(t *testing.T) {
+	window := testWindow(t)
+	if err := sys.CoInitializeEx(0, sys.COINIT_APARTMENTTHREADED); err != nil {
+		t.Fatal(err)
+	}
+	if err := startFileDrop(window, func() (rect, error) { return rect{}, nil }, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+var (
+	procSHParseDisplayName = shell32.NewProc("SHParseDisplayName")
+	procILFree             = shell32.NewProc("ILFree")
+	procILClone            = shell32.NewProc("ILClone")
+	procILRemoveLastID     = shell32.NewProc("ILRemoveLastID")
+	procILFindLastID       = shell32.NewProc("ILFindLastID")
+)
+
+// contract: platform.windows.file-drop.drop-delivers-file-urls
+func TestADropOfAPathOf260CharactersOrMoreDeliversThePath(t *testing.T) {
+	holdDesktop(t)
+	testWindow(t)
+	startOLE(t)
+	// A folder of a name of 200 characters in a folder of another 200 holds a path longer than 260 characters.
+	long := filepath.Join(t.TempDir(), strings.Repeat("d", 200), strings.Repeat("e", 200))
+	if err := os.MkdirAll(long, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	name, err := sys.UTF16PtrFromString(long)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var item uintptr
+	if result, _, _ := procSHParseDisplayName.Call(uintptr(unsafe.Pointer(name)), 0, uintptr(unsafe.Pointer(&item)), 0, 0); failedResult(result) {
+		t.Fatal(resultError("SHParseDisplayName", result))
+	}
+	defer procILFree.Call(item)
+	// The shell names the items of a data object relative to their folder, as File Explorer does; a data object of a list relative to
+	// the desktop offers no shell item list (DV_E_FORMATETC).
+	folder, _, _ := procILClone.Call(item)
+	if folder == 0 {
+		t.Fatal("ILClone answered no list")
+	}
+	defer procILFree.Call(folder)
+	if removed, _, _ := procILRemoveLastID.Call(folder); removed == 0 {
+		t.Fatal("ILRemoveLastID removed no item")
+	}
+	child, _, _ := procILFindLastID.Call(item)
+	var data uintptr
+	items := [1]uintptr{child}
+	if result, _, _ := procSHCreateDataObject.Call(folder, 1, uintptr(unsafe.Pointer(&items[0])), 0, uintptr(unsafe.Pointer(&iidDataObject)), uintptr(unsafe.Pointer(&data))); failedResult(result) {
+		t.Fatal(resultError("SHCreateDataObject", result))
+	}
+	defer comCall(data, slotRelease)
+	// The shell items of the data hold the path whatever its length.
+	if got, err := shellItemPaths(data); err != nil || len(got) != 1 || string(utf16.Decode(got[0])) != long {
+		names := make([]string, 0, len(got))
+		for _, name := range got {
+			names = append(names, string(utf16.Decode(name)))
+		}
+		t.Fatalf("shell item paths %q, %v, want %q", names, err, long)
+	}
+	if got, err := droppedPaths(data); err != nil || !slices.Equal(got, []string{long}) {
+		t.Fatalf("dropped paths %q, %v, want %q", got, err, long)
+	}
+}
+
+// contract: platform.windows.file-drop.drop-delivers-file-urls
+func TestAShortOrVerbatimNameOfADroppedPathIsReadAsItsLongPath(t *testing.T) {
+	holdDesktop(t)
+	long := filepath.Join(t.TempDir(), strings.Repeat("d", 200), strings.Repeat("e", 200))
+	if err := os.MkdirAll(long, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	wide := utf16.Encode([]rune(long))
+	verbatim := append(append([]uint16(nil), verbatimPrefix...), wide...)
+	// The shell gives a process that is not long-path aware the path with the short (8.3) names of its folders where the volume keeps
+	// short names, the form that GetShortPathNameW gives, which is the long path on a volume that keeps none.
+	name := append(append([]uint16(nil), verbatim...), 0)
+	short := make([]uint16, 32768)
+	length, err := sys.GetShortPathName(&name[0], &short[0], uint32(len(short)))
+	if err != nil || int(length) >= len(short) {
+		t.Fatalf("GetShortPathNameW answered %d, %v", length, err)
+	}
+	if got, err := longPath(withoutVerbatimPrefix(short[:length])); err != nil || !slices.Equal(got, wide) {
+		t.Fatalf("long path of the short path %q, %v, want %q", string(utf16.Decode(got)), err, long)
+	}
+	// On a volume that keeps no short names the shell gives the path after the prefix \\?\.
+	if got := withoutVerbatimPrefix(verbatim); !slices.Equal(got, wide) {
+		t.Fatalf("path without the prefix %q, want %q", string(utf16.Decode(got)), long)
+	}
+	if got, err := longPath(withoutVerbatimPrefix(verbatim)); err != nil || !slices.Equal(got, wide) {
+		t.Fatalf("long path of the verbatim path %q, %v, want %q", string(utf16.Decode(got)), err, long)
+	}
+	// A path of a share after the prefix \\?\UNC\ is the path that starts with \\.
+	if got := string(utf16.Decode(withoutVerbatimPrefix(utf16.Encode([]rune(`\\?\UNC\server\share\file`))))); got != `\\server\share\file` {
+		t.Fatalf("path of a share without the prefix %q", got)
+	}
+	// A path that names no file is an error.
+	if _, err := longPath(utf16.Encode([]rune(filepath.Join(long, "missing")))); err == nil || !strings.Contains(err.Error(), "GetLongPathNameW") {
+		t.Fatalf("long path of a missing file answered %v", err)
+	}
+}
+
+// contract: platform.windows.file-drop.unpaired-surrogate-is-refused
+func TestAPathWithAnUnpairedSurrogateIsRefusedAndNotChanged(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	startOLE(t)
+	// A name of Windows may hold a surrogate without its pair; no file is needed, because the drop reads the names that the data offers.
+	name := append(utf16.Encode([]rune(`C:\dropped-`)), 0xD800)
+	data := filesDataWide(t, name)
+	// The names are read without loss: the code unit is the one that the data holds.
+	read, err := hdropPaths(data)
+	if err != nil {
+		t.Fatalf("the read of the names: %v", err)
+	}
+	if len(read) != 1 || !slices.Equal(read[0], name) {
+		t.Fatalf("names %v, want %v", read, name)
+	}
+	if paths, err := droppedPaths(data); err == nil || !strings.Contains(err.Error(), "without its pair") {
+		t.Fatalf("paths %q, error %v, want the refusal of the path", paths, err)
+	}
+	target, received := testTarget(t, window)
+	point := dropScreenPoint(t, window, 5, 5)
+	effect := uint32(dropEffectCopy)
+	comCall(target.address(), dropTargetDragEnter, data, 0, point, uintptr(unsafe.Pointer(&effect)))
+	if effect != dropEffectNone {
+		t.Fatalf("the drag answered %d, want none", effect)
+	}
+	comCall(target.address(), dropTargetDrop, data, 0, point, uintptr(unsafe.Pointer(&effect)))
+	if effect != dropEffectNone || len(*received) != 0 {
+		t.Fatalf("the drop answered %d and delivered %q, want none", effect, *received)
 	}
 }

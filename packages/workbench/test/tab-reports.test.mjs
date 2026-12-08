@@ -148,10 +148,12 @@ test("the data of a tab button carries the memory state and the label that the t
   assert.deepEqual(tabButtonData(tab), { name: "? Shell", tabState: "loaded" });
 });
 
-test("a reported directory is refused unless it is a local absolute path", () => {
-  for (const invalid of ["//server/share", "/C:/x", "C:\\x", "/a\u0000b", "relative", ""]) {
+test("a reported directory is refused unless it is an absolute path of a POSIX system or of Windows", () => {
+  for (const invalid of ["//server/share", "/C:/x", "C:x", "\\x", "/a\u0000b", "relative", ""]) {
     assert.throws(() => reportDirectory("tab-g", invalid), TypeError, `${JSON.stringify(invalid)} is refused at report`);
   }
-  assert.doesNotThrow(() => reportDirectory("tab-g", "/a"), "an absolute local path is accepted");
+  for (const path of ["/a", "C:\\x", "d:/x", "\\\\server\\share\\x", "\\\\?\\C:\\x"]) {
+    assert.doesNotThrow(() => reportDirectory("tab-g", path), `the absolute path ${JSON.stringify(path)} is accepted`);
+  }
   reportDirectory("tab-g", null);
 });

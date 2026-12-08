@@ -5,6 +5,9 @@ use std::path::Path;
 
 use serde_json::json;
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "support/folder.rs"]
 mod folder;
 #[path = "support/package_release.rs"]
@@ -98,9 +101,8 @@ fn install_program_probe(files: &[&str], executable: bool) -> (i32, String, bool
 
 /// Sets the owner, group and other execute bits of a file that is written by a test.
 fn set_executable(path: &Path, executable: bool) {
-    use std::os::unix::fs::PermissionsExt;
     let mode = if executable { 0o755 } else { 0o644 };
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+    crate::system::set_mode(path, mode).unwrap();
 }
 
 // contract: install.plugin-program-file

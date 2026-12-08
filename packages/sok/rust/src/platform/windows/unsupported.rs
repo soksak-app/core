@@ -2,12 +2,6 @@
 
 use std::path::{Path, PathBuf};
 
-use super::super::Connection;
-
-pub fn connect(_address: &str) -> Result<Box<dyn Connection>, String> {
-    Err("endpoint connection is not implemented on windows".into())
-}
-
 pub fn user_path() -> Result<(), String> {
     Err("user PATH registration is not implemented on windows".into())
 }
@@ -29,13 +23,6 @@ pub fn create_symlink(_target: &Path, _link: &Path) -> std::io::Result<()> {
 pub fn owns_folder(path: &Path) -> Result<bool, String> {
     Err(format!(
         "the owner of {} is not implemented on windows",
-        path.display()
-    ))
-}
-
-pub fn create_replacement_file(path: &Path) -> Result<(std::fs::File, PathBuf), String> {
-    Err(format!(
-        "replacement file {} is not implemented on windows",
         path.display()
     ))
 }

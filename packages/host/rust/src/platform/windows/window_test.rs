@@ -1,22 +1,148 @@
 use super::*;
 
-use ::windows::Win32::Foundation::{E_INVALIDARG, HWND, RECT};
+use ::windows::Win32::Foundation::{
+    CloseHandle, E_INVALIDARG, HANDLE, HWND, RECT, WAIT_ABANDONED, WAIT_OBJECT_0, WAIT_TIMEOUT,
+};
 use ::windows::Win32::Graphics::Dwm::{
-    DWM_CLOAKED_APP, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DwmGetWindowAttribute,
+    DWM_CLOAKED_APP, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    DwmGetWindowAttribute,
 };
+use ::windows::Win32::System::Threading::{CreateMutexW, GetCurrentThreadId, ReleaseMutex};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    CW_USEDEFAULT, CreateWindowExW, DestroyWindow, IsWindow, IsWindowVisible, SW_SHOWNOACTIVATE,
-    ShowWindow, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
+    CW_USEDEFAULT, CreateWindowExW, DestroyWindow, DispatchMessageW, IsWindow, IsWindowVisible,
+    MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, SW_SHOWNOACTIVATE,
+    ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
 };
-use ::windows::core::w;
+use ::windows::core::{PCWSTR, w};
 
+use std::io::Write;
+use std::marker::PhantomData;
 use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use webview2_com::NavigationCompletedEventHandler;
 
 use crate::platform::Handle;
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
+
+/// The name of the desktop lock of the Windows tests of both hosts, a mutex of the session that the Go tests take under the same name.
+const DESKTOP_LOCK: PCWSTR = w!(r"Local\soksak-windows-desktop-tests");
+
+/// The time after which a test that waits for the desktop lock writes again which test of this process holds it. No event announces
+/// that a wait is long, so the wait wakes at this interval only to write that line; it ends only when the lock is free.
+const LOCK_REPORT: Duration = Duration::from_secs(60);
+
+/// The name of the test of this process that holds the desktop lock, which a test that waits long names.
+static HOLDER: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The hold of the desktop lock by a test. The windows, the foreground window, the keyboard focus, the cursor and the input of the
+/// system belong to the one desktop of the session, so a test that shows a window, moves the foreground or the focus, sends input or
+/// captures a window on the screen changes what another such test reads; each of them holds the lock, so they run one at a time in a
+/// process and across the test processes of the Go and the Rust host. The lock is a mutex, which only the thread that took it
+/// releases, so the hold is not Send: its drop runs on that thread, and a release that fails fails the test.
+pub(in crate::platform) struct DesktopHold {
+    lock: HANDLE,
+    thread: u32,
+    _owner_thread: PhantomData<*const ()>,
+}
+
+impl Drop for DesktopHold {
+    fn drop(&mut self) {
+        *lock_holder() = None;
+        let mut failures = Vec::new();
+        let thread = unsafe { GetCurrentThreadId() };
+        if thread != self.thread {
+            failures.push(format!(
+                "the desktop lock that thread {} took is released on thread {thread}",
+                self.thread
+            ));
+        }
+        if let Err(failure) = unsafe { ReleaseMutex(self.lock) } {
+            failures.push(format!("the desktop lock was not released: {failure}"));
+        }
+        if let Err(failure) = unsafe { CloseHandle(self.lock) } {
+            failures.push(format!("the desktop lock was not closed: {failure}"));
+        }
+        if failures.is_empty() {
+            return;
+        }
+        // A test that already fails unwinds through this drop, and a second panic would abort the run, so its failure is written.
+        if std::thread::panicking() {
+            eprintln!("{}", failures.join("; "));
+        } else {
+            panic!("{}", failures.join("; "));
+        }
+    }
+}
+
+/// The holder of the desktop lock in this process.
+fn lock_holder() -> std::sync::MutexGuard<'static, Option<String>> {
+    // default: a test that panicked while it held the name left a valid name or none.
+    HOLDER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Takes the desktop lock for the test on this thread. The thread handles its messages while it waits, so a thread that owns a window
+/// answers the messages that the holder of the lock sends to it. A lock that an ended test process left is taken over
+/// (WAIT_ABANDONED), because the desktop holds no state of the lock.
+pub(in crate::platform) fn hold_desktop() -> DesktopHold {
+    let lock = unsafe { CreateMutexW(None, false, DESKTOP_LOCK) }.expect("the desktop lock");
+    let test = std::thread::current()
+        .name()
+        // default: a thread without a name is named by its identifier in the line of a long wait.
+        .map_or_else(
+            || format!("{:?}", std::thread::current().id()),
+            str::to_string,
+        );
+    let began = Instant::now();
+    loop {
+        let waited = unsafe {
+            MsgWaitForMultipleObjects(
+                Some(&[lock]),
+                false,
+                LOCK_REPORT.as_millis() as u32,
+                QS_ALLINPUT,
+            )
+        };
+        if waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED {
+            break;
+        }
+        if waited.0 == WAIT_OBJECT_0.0 + 1 {
+            let mut message = MSG::default();
+            while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
+                let _translated = unsafe { TranslateMessage(&message) };
+                unsafe { DispatchMessageW(&message) };
+            }
+            continue;
+        }
+        assert_eq!(
+            waited,
+            WAIT_TIMEOUT,
+            "the wait for the desktop lock answered {:#x}: {}",
+            waited.0,
+            ::windows::core::Error::from_thread()
+        );
+        // default: a lock that no test of this process holds is held by another test process.
+        let holder = lock_holder()
+            .clone()
+            .unwrap_or_else(|| "a test of another process".to_string());
+        // The line goes to the standard error of the process, not to the output of the test that the harness keeps until the test ends.
+        writeln!(
+            std::io::stderr(),
+            "{test} has waited {} s for the desktop lock, which {holder} holds",
+            began.elapsed().as_secs()
+        )
+        .expect("the line of a long wait for the desktop lock was not written");
+    }
+    *lock_holder() = Some(test);
+    DesktopHold {
+        lock,
+        thread: unsafe { GetCurrentThreadId() },
+        _owner_thread: PhantomData,
+    }
+}
 
 /// A hidden top-level window that a test creates on its thread and that ends with the test.
 pub(in crate::platform) struct TestWindow(pub(in crate::platform) HWND);
@@ -83,12 +209,14 @@ impl Drop for TestWindow {
 // contract: platform.windows.window.resize-animation-needs-no-process-setting
 #[test]
 fn the_instant_resize_changes_nothing_for_the_process() {
+    let _desktop = hold_desktop();
     assert_eq!(instant_window_resize(), Ok(()));
 }
 
 // contract: platform.windows.window.preparation-turns-transitions-off
 #[test]
 fn the_preparation_turns_the_transitions_off_before_the_first_show() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(prepare(window.handle()), Ok(()));
     assert!(!unsafe { IsWindowVisible(window.0) }.as_bool());
@@ -109,6 +237,7 @@ fn the_preparation_turns_the_transitions_off_before_the_first_show() {
 // contract: platform.windows.window.preparation-turns-transitions-off
 #[test]
 fn the_preparation_of_a_gone_window_names_the_hresult() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let gone = window.handle();
     unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
@@ -117,6 +246,48 @@ fn the_preparation_of_a_gone_window_names_the_hresult() {
         failure.starts_with(
             "window preparation: DwmSetWindowAttribute(DWMWA_TRANSITIONS_FORCEDISABLED): "
         ),
+        "{failure}"
+    );
+}
+
+/// Reads whether the desktop window manager draws the caption of window in the dark colors, DWMWA_USE_IMMERSIVE_DARK_MODE: 1 for
+/// the dark and 0 for the light colors.
+pub(in crate::platform) fn dark_caption(window: HWND) -> i32 {
+    let mut value = 0i32;
+    unsafe {
+        DwmGetWindowAttribute(
+            window,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            (&raw mut value).cast(),
+            std::mem::size_of::<i32>() as u32,
+        )
+    }
+    .expect("the caption colors of the test window were not read");
+    value
+}
+
+// contract: platform.windows.webview.main-window-follows-the-appearance
+#[test]
+fn the_caption_follows_the_appearance() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    for dark in [true, false] {
+        assert_eq!(set_dark_caption(window.handle(), dark), Ok(()));
+        assert_eq!(dark_caption(window.0), i32::from(dark));
+    }
+}
+
+// contract: platform.windows.webview.main-window-follows-the-appearance
+#[test]
+fn the_caption_of_a_gone_window_is_an_error() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let gone = window.handle();
+    unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
+    let failure =
+        set_dark_caption(gone, true).expect_err("the caption of a destroyed window was set");
+    assert!(
+        failure.starts_with("DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE): "),
         "{failure}"
     );
 }
@@ -145,6 +316,7 @@ fn show_cloaked(window: &TestWindow) {
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 #[test]
 fn a_new_window_is_centered_in_the_work_area() {
+    let _desktop = hold_desktop();
     let work = RECT {
         left: 100,
         top: 40,
@@ -165,6 +337,7 @@ fn a_new_window_is_centered_in_the_work_area() {
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 #[test]
 fn a_new_window_takes_the_work_area_of_the_front_window() {
+    let _desktop = hold_desktop();
     let front = TestWindow::new();
     show_cloaked(&front);
     let window = TestWindow::new();
@@ -179,6 +352,7 @@ fn a_new_window_takes_the_work_area_of_the_front_window() {
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 #[test]
 fn the_front_window_is_a_shown_window_of_this_process() {
+    let _desktop = hold_desktop();
     let front = TestWindow::new();
     show_cloaked(&front);
     let hidden = TestWindow::new();
@@ -192,6 +366,7 @@ fn the_front_window_is_a_shown_window_of_this_process() {
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 #[test]
 fn a_cloaked_window_is_cloaked_by_the_application() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(set_cloaked(window.handle(), true), Ok(()));
     assert_eq!(cloaked(window.0), DWM_CLOAKED_APP);
@@ -219,6 +394,7 @@ pub(in crate::platform) fn load_page(view: &TestWebview) {
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 #[test]
 fn the_reveal_waits_for_the_first_load_of_the_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     set_main(window.handle(), main.id()).expect("the main web view was not registered");
@@ -233,6 +409,7 @@ fn the_reveal_waits_for_the_first_load_of_the_main_web_view() {
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 #[test]
 fn a_reveal_after_the_first_load_hides_nothing() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     set_main(window.handle(), main.id()).expect("the main web view was not registered");
@@ -244,6 +421,7 @@ fn a_reveal_after_the_first_load_hides_nothing() {
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 #[test]
 fn a_reveal_needs_a_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(
         reveal_after_load(window.handle()),
@@ -257,6 +435,7 @@ fn a_reveal_needs_a_main_web_view() {
 // contract: platform.windows.window.handle-is-the-framework-hwnd
 #[test]
 fn the_handle_of_a_window_is_its_hwnd() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(native_handle(window.0.0), Ok(window.handle()));
 }
@@ -264,6 +443,7 @@ fn the_handle_of_a_window_is_its_hwnd() {
 // contract: platform.windows.window.handle-is-the-framework-hwnd
 #[test]
 fn an_address_that_names_no_window_has_no_handle() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let gone = window.0.0;
     unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
@@ -295,6 +475,7 @@ pub(in crate::platform) fn show_transparent(window: &TestWindow) {
 // contract: platform.windows.window.on-screen-is-shown-uncloaked-and-unminimized
 #[test]
 fn a_window_is_on_the_screen_while_it_shows_uncloaked() {
+    let _desktop = hold_desktop();
     let hidden = TestWindow::new();
     assert_eq!(window_on_screen(hidden.handle()), Ok(false));
     let window = TestWindow::new();
@@ -319,6 +500,7 @@ fn read_facts(window: &TestWindow) -> Value {
 // contract: platform.windows.window.facts-read-the-window
 #[test]
 fn the_facts_read_the_frame_the_states_and_the_order_of_the_window() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     show_transparent(&window);
     let facts = read_facts(&window);
@@ -346,11 +528,16 @@ fn the_facts_read_the_frame_the_states_and_the_order_of_the_window() {
     assert_eq!(facts["webviews"], json!([]));
     assert_eq!(facts["appDomWebviews"], 0);
     assert_eq!(facts["children"], 0);
+    // A window without a main web view has no page process.
+    assert_eq!(facts["pageProcess"], 0);
+    // No surface host holds the focus of a Windows window.
+    assert_eq!(facts["responder"]["surface"], 0);
 }
 
 // contract: platform.windows.window.facts-read-the-window
 #[test]
 fn the_facts_list_the_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     set_main(window.handle(), main.id()).expect("the main web view was not registered");
@@ -358,12 +545,64 @@ fn the_facts_list_the_main_web_view() {
     assert_eq!(facts["main"], main.id() as u64);
     assert_eq!(facts["appDomWebviews"], 1);
     assert_eq!(facts["webviews"][0]["view"], main.id() as u64);
+    assert_eq!(facts["webviews"][0]["main"], true);
     assert_eq!(facts["webviews"][0]["document"], false);
+}
+
+/// The renderer processes of the WebView2 environment of view, which GetProcessInfos of the environment lists with their kind.
+fn renderer_processes(view: &TestWebview) -> Vec<u64> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PROCESS_KIND, COREWEBVIEW2_PROCESS_KIND_RENDERER, ICoreWebView2_2,
+        ICoreWebView2Environment8,
+    };
+    let processes = unsafe {
+        view.0
+            .CoreWebView2()
+            .and_then(|core| core.cast::<ICoreWebView2_2>())
+            .and_then(|core| core.Environment())
+            .and_then(|environment| environment.cast::<ICoreWebView2Environment8>())
+            .and_then(|environment| environment.GetProcessInfos())
+    }
+    .expect("the processes of the environment were not listed");
+    let mut count = 0u32;
+    unsafe { processes.Count(&mut count) }.expect("the processes were not counted");
+    let mut renderers = Vec::new();
+    for index in 0..count {
+        let process = unsafe { processes.GetValueAtIndex(index) }.expect("no process");
+        let mut kind = COREWEBVIEW2_PROCESS_KIND::default();
+        unsafe { process.Kind(&mut kind) }.expect("no process kind");
+        let mut pid = 0i32;
+        unsafe { process.ProcessId(&mut pid) }.expect("no process id");
+        if kind == COREWEBVIEW2_PROCESS_KIND_RENDERER {
+            renderers.push(u64::try_from(pid).expect("a negative process id"));
+        }
+    }
+    renderers
+}
+
+// contract: platform.windows.window.facts-read-the-window
+#[test]
+fn the_page_process_is_the_renderer_of_the_main_page() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    set_main(window.handle(), main.id()).expect("the main web view was not registered");
+    load_page(&main);
+    let named = || {
+        let process = read_facts(&window)["pageProcess"].as_u64();
+        process.is_some_and(|process| process != 0 && renderer_processes(&main).contains(&process))
+    };
+    assert!(
+        run_messages_until(named),
+        "the facts name no renderer of the main page: {}",
+        read_facts(&window)["pageProcess"]
+    );
 }
 
 // contract: platform.windows.window.facts-read-the-window
 #[test]
 fn a_window_off_the_screen_has_no_order() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let facts = read_facts(&window);
     assert_eq!(facts["order"], Value::Null);
@@ -378,4 +617,129 @@ fn a_window_off_the_screen_has_no_order() {
         window_facts_finish(WindowFactsRead { read: 0, order: 0 }).err(),
         Some("window state: there is no read of the window facts to finish".to_string())
     );
+}
+
+// A screen saver, the lock screen or a secure desktop takes the input from the desktop of the logon, and while it does GetCursorPos
+// refuses the position with E_ACCESSDENIED on every thread of that desktop. No test switches the input desktop, so the test gives the
+// reader of the facts the refusal and the desktops that it reads: the pointer is unknown with the input desktop that took the input,
+// and a refusal on the desktop of the window stays an error.
+// contract: platform.windows.window.pointer-unknown-while-another-desktop-takes-the-input
+#[test]
+fn the_pointer_is_unknown_while_another_desktop_takes_the_input() {
+    let denied = "Access is denied. (0x80070005)";
+    let own = Ok("Default".to_string());
+    assert_eq!(
+        refused_pointer(denied, &own, &Ok("Screen-saver".to_string())),
+        Ok(
+            json!({"unknown": "the input desktop is \"Screen-saver\", not \"Default\", the desktop of the window"})
+        )
+    );
+    assert_eq!(
+        refused_pointer(
+            denied,
+            &own,
+            &Err("OpenInputDesktop: Access is denied. (0x80070005)".to_string())
+        ),
+        Ok(
+            json!({"unknown": "the input desktop is one that this user cannot open (OpenInputDesktop: Access is denied. (0x80070005)), not \"Default\", the desktop of the window"})
+        )
+    );
+    assert_eq!(
+        refused_pointer(denied, &own, &Ok("Default".to_string())),
+        Err("pointer: Access is denied. (0x80070005)".to_string())
+    );
+    assert_eq!(
+        refused_pointer(denied, &Err("GetThreadDesktop: The handle is invalid.".to_string()), &Ok("Screen-saver".to_string())),
+        Err("pointer: Access is denied. (0x80070005); the desktop of the window: GetThreadDesktop: The handle is invalid.".to_string())
+    );
+}
+
+/// Runs the messages of the test thread until ended holds or the test waited five seconds, and tells whether ended holds.
+fn run_messages_until(ended: impl Fn() -> bool) -> bool {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
+        TranslateMessage,
+    };
+    let wait = std::time::Duration::from_secs(5);
+    let start = std::time::Instant::now();
+    while !ended() && start.elapsed() < wait {
+        // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
+        let rest = wait.saturating_sub(start.elapsed()).as_millis() as u32;
+        unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
+        let mut message = MSG::default();
+        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
+            let _translated = unsafe { TranslateMessage(&message) };
+            unsafe { DispatchMessageW(&message) };
+        }
+    }
+    ended()
+}
+
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+#[test]
+fn the_occlusion_observation_follows_the_show_and_the_cloak_of_the_window() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let states = Rc::new(RefCell::new(Vec::new()));
+    let noting = states.clone();
+    observe_occlusion(
+        window.handle(),
+        Box::new(move |shown| noting.borrow_mut().push(shown)),
+    )
+    .expect("no occlusion observation");
+    show_transparent(&window);
+    assert!(
+        run_messages_until(|| *states.borrow() == [true]),
+        "states {:?}",
+        states.borrow()
+    );
+    set_cloaked(window.handle(), true).expect("the test window was not cloaked");
+    assert!(
+        run_messages_until(|| *states.borrow() == [true, false]),
+        "states {:?}",
+        states.borrow()
+    );
+    let key = window.handle();
+    drop(window);
+    assert!(
+        run_messages_until(|| OCCLUSIONS.with(|occlusions| !occlusions.borrow().contains_key(&key))),
+        "the observation outlived its window"
+    );
+}
+
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+#[test]
+fn a_gone_window_has_no_occlusion_observation() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let gone = window.handle();
+    drop(window);
+    assert_eq!(
+        observe_occlusion(gone, Box::new(|_| {})),
+        Err(format!("window occlusion: the window {gone:#x} is gone"))
+    );
+}
+
+// The hooks run out of context, so the hide of a window can arrive after the window is gone; that event ends the observation without
+// a change and without a failure.
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+#[test]
+fn an_event_of_a_gone_window_ends_its_occlusion_observation() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let states = Rc::new(RefCell::new(Vec::new()));
+    let noting = states.clone();
+    observe_occlusion(
+        window.handle(),
+        Box::new(move |shown| noting.borrow_mut().push(shown)),
+    )
+    .expect("no occlusion observation");
+    let gone = window.0;
+    drop(window);
+    occlusion_changed(EVENT_OBJECT_HIDE, gone);
+    assert!(
+        OCCLUSIONS.with(|occlusions| !occlusions.borrow().contains_key(&(gone.0 as Handle))),
+        "the observation outlived its window"
+    );
+    assert_eq!(*states.borrow(), Vec::<bool>::new());
 }

@@ -96,7 +96,7 @@ fn an_account_run_starts_in_the_plugin_data_folder() {
             &home,
         ))
         .unwrap();
-    let real = std::fs::canonicalize(data.path()).unwrap();
+    let real = dunce::canonicalize(data.path()).unwrap();
     assert_eq!(
         finished.stdout.text,
         format!("{}\nclaude\n", real.display())
@@ -230,7 +230,7 @@ fn account_homes_are_listed_created_and_removed() {
     std::fs::write(accounts.join("note"), "").unwrap();
     let mode = crate::platform::current()
         .unwrap()
-        .file_mode(&std::fs::metadata(accounts.join("account-1")).unwrap())
+        .file_mode(&accounts.join("account-1"))
         .unwrap();
     assert_eq!(mode & 0o777, 0o700);
     std::fs::write(accounts.join("account-1/settings.json"), "{}").unwrap();

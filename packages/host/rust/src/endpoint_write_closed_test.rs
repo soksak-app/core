@@ -6,12 +6,19 @@ use super::*;
 // no failure of the write (docs/spec/endpoint.md#closing).
 #[test]
 fn a_write_after_the_close_of_the_connection_is_its_end() {
-    use std::net::Shutdown;
-    use std::os::unix::net::UnixStream;
-    let (mut local, _peer) = UnixStream::pair().unwrap();
-    // The close of the reader is the shutdown of the connection (platform::darwin::endpoint).
-    local.shutdown(Shutdown::Both).unwrap();
-    match write_peer_frame(&mut local, b"\0\0\0\x02{}") {
+    // The connection is one of the endpoint transport of the platform: a unix socket on macOS and Linux, a named pipe on Windows.
+    let folder = crate::test_folder::Folder::new();
+    let platform = crate::platform::current().unwrap();
+    let listener = platform
+        .endpoint_listen(folder.path(), "test-write-closed")
+        .unwrap();
+    let _peer = platform.connect_service(&listener.address()).unwrap();
+    let mut local = listener.accept().unwrap();
+    // The close of the reader is the close of the connection (Connection::close).
+    local.close().unwrap();
+    let written = write_peer_frame(&mut *local, b"\0\0\0\x02{}");
+    listener.remove();
+    match written {
         Err(Unsent::PeerClosed) => {}
         Err(Unsent::Failed(error)) => {
             panic!("the write after the close failed as a write: {error}")

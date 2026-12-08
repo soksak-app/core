@@ -389,12 +389,13 @@ func TestSurfaceStartScriptInjectsTheDialog(t *testing.T) {
 	}
 }
 
-// The origin directory is an absolute path in the one local form: a relative path, the // and /<letter>: prefixes and a NUL
-// byte are refused with the same text, and an absolute local path is accepted.
+// The origin directory is an absolute path of a POSIX system or of Windows (docs/spec/hosts.md#absolute-paths): a relative path,
+// a drive letter without a separator, a single \ at the start, the // and /<letter>: prefixes and a NUL byte are refused with the
+// same text, and each absolute form is accepted.
 // contract: view.start-values.refuses-a-missing-origin
-func TestViewOriginDirectoryRefusesAPathThatIsNotLocalAbsolute(t *testing.T) {
+func TestViewOriginDirectoryRefusesAPathThatIsNotAbsolute(t *testing.T) {
 	const notAbsolute = `surface "probe-surface": view start origin directory is not an absolute path`
-	for _, path := range []string{"relative", `C:\x`, "/C:/x", "//server/share", "a\x00b"} {
+	for _, path := range []string{"relative", `C:x`, `\x`, "/C:/x", "//server/share", "a\x00b", "C:\\a\x00b"} {
 		raw, err := json.Marshal(map[string]string{"directory": path})
 		if err != nil {
 			t.Fatalf("%q: origin fixture: %v", path, err)
@@ -403,9 +404,15 @@ func TestViewOriginDirectoryRefusesAPathThatIsNotLocalAbsolute(t *testing.T) {
 			t.Fatalf("directory %q: %v, want %q", path, err, notAbsolute)
 		}
 	}
-	dir, err := viewOriginDirectory("probe-surface", json.RawMessage(`{"directory":"/a"}`))
-	if err != nil || dir == nil || *dir != "/a" {
-		t.Fatalf("absolute local directory: %v %v, want /a", dir, err)
+	for _, path := range []string{"/a", `C:\x`, "d:/x", `\\server\share\x`, `\\?\C:\x`} {
+		raw, err := json.Marshal(map[string]string{"directory": path})
+		if err != nil {
+			t.Fatalf("%q: origin fixture: %v", path, err)
+		}
+		dir, err := viewOriginDirectory("probe-surface", raw)
+		if err != nil || dir == nil || *dir != path {
+			t.Fatalf("absolute directory %q: %v %v, want it", path, dir, err)
+		}
 	}
 }
 

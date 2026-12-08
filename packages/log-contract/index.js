@@ -402,9 +402,10 @@ export function auditLog(file, text, catalog) {
   ].sort((a, b) => a.line - b.line);
 }
 
-/** The process a file belongs to and its position in the order of the generations: `host-1-2.jsonl.1` and `host-1-2.debug.jsonl` belong to `host-1-2`. */
+/** The process a file belongs to and its position in the order of the generations: `host-1-2.jsonl.1` and `host-1-2.debug.jsonl` belong to `host-1-2`.
+ * The name follows the last `/` or `\`, because a path that Windows joined separates its folders with `\` and an event file name holds neither. */
 export function processOf(file) {
-  const base = file.split("/").pop();
+  const base = file.split(/[\\/]/).pop();
   const match = /^(.+?)(?:\.debug)?\.jsonl(?:\.\d+)?$/.exec(base);
   if (match === null) throw new Error(`${file}: not an event file name (<role>-<boot>[.debug].jsonl[.<generation>])`);
   return match[1];

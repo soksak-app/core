@@ -48,6 +48,7 @@ type SetupChangeRequest struct {
 // (platform.Platform).
 type LoginShellProcesses interface {
 	LoginShell() (string, error)
+	LogonEnvironment() (environment []string, held bool, err error)
 	NewProcessGroup(command *exec.Cmd) error
 	JoinProcessGroup(command *exec.Cmd) error
 	EndProcessGroup(pid int) error
@@ -384,7 +385,8 @@ func setupKindsOf(value any) ([]string, error) {
 	return kinds, nil
 }
 
-// readEnvironment runs `<shell> -l -i -c '<sok> setup environment'` in a process group of its own with standard input from
+// readEnvironment runs `<shell> -l -i -c '<sok> setup environment'`, or `<sok> setup environment` with the environment of a new
+// logon where the system holds that environment (LogonEnvironment), in a process group of its own with standard input from
 // /dev/null, and returns the environment of the JSON line that it prints. The read ends at that line, not at the end of the output
 // or of the shell, because a process that the start files of the shell started can hold the output open; the process group ends in
 // every outcome.
@@ -407,19 +409,33 @@ func (s *Setups) readEnvironment() (_ sok.AgentEnvironment, failure error) {
 		return fail("%v", err)
 	}
 	defer stderrRead.Close()
-	line := sok.StepOf(s.sokPath) + " setup environment"
-	if filepath.Base(shell) == "zsh" {
-		// zsh permits ZDOTDIR to be local to the shell. The setup part needs its effective value.
-		line = "export ZDOTDIR; " + line
+	logon, held, err := s.processes.LogonEnvironment()
+	if err != nil {
+		stdoutWrite.Close()
+		stderrWrite.Close()
+		return fail("%v", err)
 	}
-	command := exec.Command(shell, "-l", "-i", "-c", line)
-	command.Stdout, command.Stderr = stdoutWrite, stderrWrite
-	command.Env = []string{}
-	for _, name := range sessionVariables {
-		if value, ok := os.LookupEnv(name); ok {
-			command.Env = append(command.Env, name+"="+value)
+	var command *exec.Cmd
+	if held {
+		// The system holds the environment of a new logon apart from a shell, so `sok setup environment` starts with it and no
+		// shell runs (docs/spec/cli.md#agents-in-the-application).
+		command = exec.Command(s.sokPath, "setup", "environment")
+		command.Env = logon
+	} else {
+		line := sok.StepOf(s.sokPath) + " setup environment"
+		if filepath.Base(shell) == "zsh" {
+			// zsh permits ZDOTDIR to be local to the shell. The setup part needs its effective value.
+			line = "export ZDOTDIR; " + line
+		}
+		command = exec.Command(shell, "-l", "-i", "-c", line)
+		command.Env = []string{}
+		for _, name := range sessionVariables {
+			if value, ok := os.LookupEnv(name); ok {
+				command.Env = append(command.Env, name+"="+value)
+			}
 		}
 	}
+	command.Stdout, command.Stderr = stdoutWrite, stderrWrite
 	if err := s.processes.NewProcessGroup(command); err != nil {
 		stdoutWrite.Close()
 		stderrWrite.Close()

@@ -27,8 +27,8 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use ::windows::core::w;
 
+use super::application_log::log_error;
 use super::ui_thread::{error, message_window, post, start_task_window};
-use crate::application_log::log_error;
 use crate::platform::Handle;
 use crate::platform::mouse_watch::{
     InputWatch, MouseReader, MouseStep, MouseSystem, MouseWatches, add_watch, buttons_held,

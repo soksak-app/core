@@ -74,13 +74,19 @@ pub fn replace(file: &std::fs::File) -> Result<(), String> {
     }
     // SAFETY: both descriptors are open descriptors of the C runtime.
     let copied = unsafe { _dup2(descriptor, 2) };
-    let error = std::io::Error::last_os_error();
-    // SAFETY: the descriptor whose copy is descriptor 2 is closed once; its close releases only its own handle, and descriptor 2
-    // keeps the copy, so no result of it changes the standard error.
-    unsafe { _close(descriptor) };
+    let copy_error = std::io::Error::last_os_error();
+    // SAFETY: the descriptor whose copy is descriptor 2 is closed once, also after a failed _dup2; its close releases only its own
+    // handle, and descriptor 2 keeps the copy.
+    let closed = unsafe { _close(descriptor) };
+    let close_error = std::io::Error::last_os_error();
     if copied != 0 {
         return Err(format!(
-            "replace standard error of the C runtime: _dup2: {error}"
+            "replace standard error of the C runtime: _dup2: {copy_error}"
+        ));
+    }
+    if closed != 0 {
+        return Err(format!(
+            "replace standard error of the C runtime: _close: {close_error}"
         ));
     }
     Ok(())

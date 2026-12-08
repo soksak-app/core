@@ -6,6 +6,11 @@
 CARGO_HOME ?= $(HOME)/.cargo
 export PATH := $(CARGO_HOME)/bin:$(PATH)
 
+# GNU Make 3.81 runs a recipe line without shell characters itself and looks its program up in its own PATH, not in the
+# exported one, and $(shell) does not receive the exported PATH either; so cargo is resolved once with that PATH and every
+# recipe runs $(CARGO).
+export CARGO := $(shell PATH="$(PATH)" command -v cargo)
+
 # go build puts CGO_CFLAGS into the cache key but not the contents of the static libraries that cgo links.
 # Putting the library hash into CGO_CFLAGS recompiles and relinks the cgo packages when a library changes.
 GO_CFLAGS    = -O2 -g -mmacosx-version-min=$(MACOS_MINIMUM)
@@ -67,8 +72,8 @@ bundle-install = node scripts/platform/darwin/prepare-app-bundle.mjs --install -
 # Builds the command line sok (docs/spec/cli.md) and places it beside the executables of the bundle. The first argument is the bundle and the second is the profile.
 sok-wailsv3 = $(call go-env) go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath) -ldflags "$(if $(filter release,$(2)),-s -w )$(GO_LINK)" $(if $(filter debug,$(2)),-tags "$(WAILS_DEBUG_TAGS)",$(if $(DIAGNOSTIC_RELEASE),-tags diagnostics)) -o ../../../$(1)/Contents/MacOS/sok ./src/cmd/sok
 sok-mygo = CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath) -ldflags "$(if $(filter release,$(2)),-s -w )$(GO_INTERNAL_LINK)" $(if $(filter debug,$(2)),-tags "diagnostics dev mygo",-tags "$(if $(DIAGNOSTIC_RELEASE),diagnostics )mygo") -o ../../../$(1)/Contents/MacOS/sok ./src/cmd/sok
-sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && $(call cargo-copy,sok,$(2),$(1)/Contents/MacOS/sok)
-sok-gpuikit = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features gpuikit$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)) && $(call cargo-copy,sok,$(2),$(1)/Contents/MacOS/sok)
+sok-tauriv2 = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && $(call cargo-copy,sok,$(2),$(1)/Contents/MacOS/sok)
+sok-gpuikit = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features gpuikit$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)) && $(call cargo-copy,sok,$(2),$(1)/Contents/MacOS/sok)
 
 # The native library build reads only the native sources. The Go bindings that the checks of the callback and host API declarations
 # hold are compiled by the Go hosts, so those checks run with the builds and tests of the Go hosts, which install Go; the Rust host and
@@ -89,7 +94,7 @@ define build-tauriv2-recipe
 @$(call bundle-info,$(TAURI_DEBUG_BUNDLE),tauriv2)
 @$(call bundle-dev,$(TAURI_DEBUG_BUNDLE),tauriv2)
 @touch apps/tauriv2/src/main.rs
-@$(CARGO_ENV) $(CARGO) build --locked -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
+@$(CARGO) build --locked -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
 @$(call cargo-copy,sok-tauriv2,debug,$(call staging,$(TAURI_DEBUG_BUNDLE))/Contents/MacOS/sok-tauriv2)
 @$(call sok-tauriv2,$(call staging,$(TAURI_DEBUG_BUNDLE)),debug)
 @$(call bundle-sign,$(TAURI_DEBUG_BUNDLE))
@@ -99,7 +104,7 @@ define build-tauriv2-release-recipe
 @$(call bundle-info,$(TAURI_RELEASE_BUNDLE),tauriv2)
 @$(call copy-tauriv2,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
 @touch apps/tauriv2/src/main.rs
-@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-tauriv2 $(if $(DIAGNOSTIC_RELEASE),--features diagnostics)
+@$(CARGO) build --locked --release -p sok-tauriv2 $(if $(DIAGNOSTIC_RELEASE),--features diagnostics)
 @$(call cargo-copy,sok-tauriv2,release,$(call staging,$(TAURI_RELEASE_BUNDLE))/Contents/MacOS/sok-tauriv2)
 @$(call sok-tauriv2,$(call staging,$(TAURI_RELEASE_BUNDLE)),release)
 @$(call bundle-sign,$(TAURI_RELEASE_BUNDLE))
@@ -134,7 +139,7 @@ endef
 define build-gpuikit-recipe
 @$(call bundle-info,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
 @$(call bundle-dev,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
-@$(CARGO_ENV) $(CARGO) build --locked -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
+@$(CARGO) build --locked -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
 @$(call cargo-copy,sok-gpuikit,debug,$(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS/sok-gpuikit)
 @mkdir -p $(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS
 @cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_DEBUG_BUNDLE))/Contents/MacOS/frontend
@@ -145,7 +150,7 @@ endef
 define build-gpuikit-release-recipe
 @$(call bundle-info,$(GPUKIT_RELEASE_BUNDLE),gpuikit)
 @$(call copy-gpuikit,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
-@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-gpuikit $(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)
+@$(CARGO) build --locked --release -p sok-gpuikit $(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)
 @$(call cargo-copy,sok-gpuikit,release,$(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/sok-gpuikit)
 @cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/frontend
 @$(call sok-gpuikit,$(call staging,$(GPUKIT_RELEASE_BUNDLE)),release)
@@ -171,3 +176,5 @@ release-check = node scripts/check-release.mjs $(if $(1),--host $(1) )--macos-mi
 
 # A target that runs only on a Linux host fails with its reason, which the argument states.
 linux-host = echo "$(1), not on $(SYSTEM)" >&2; exit 1
+# A target that runs only on a Windows host fails with its reason, which the argument states.
+windows-host = echo "$(1), not on $(SYSTEM)" >&2; exit 1

@@ -13,6 +13,8 @@ import (
 	"unicode"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // The texts of the role handshake, in English (docs/spec/agent-roles.md#stable-identity). The placeholder <role file> is the path
@@ -213,10 +215,10 @@ func prepareRoleFile(configDirectory, surface, identifier, text, ko string, file
 // commit performs step 3 of the ordered change: role.md is renamed first and role.ko.md second. A failed rename removes the
 // temporary files and is refused with `role file <path>: rename failed: <os error>`.
 func (p *preparedRole) commit() error {
-	if err := os.Rename(p.roleTemporary, p.rolePath); err != nil {
+	if err := sokplatform.ReplaceFile(p.roleTemporary, p.rolePath); err != nil {
 		return errors.Join(renameFailed(p.rolePath, err), p.discard())
 	}
-	if err := os.Rename(p.koTemporary, p.koPath); err != nil {
+	if err := sokplatform.ReplaceFile(p.koTemporary, p.koPath); err != nil {
 		return errors.Join(renameFailed(p.koPath, err), p.discard())
 	}
 	return nil

@@ -141,8 +141,15 @@ func linkDestination(file string) (string, error) {
 	return destination, nil
 }
 
-func isSoksakExecutable(system platform.Platform, executable string) bool {
-	return filepath.IsAbs(executable) && filepath.Base(executable) == "sok" && system.RegisteredSok(executable) == nil
+func isSoksakExecutable(system platform.Platform, executable string) (bool, error) {
+	if !filepath.IsAbs(executable) {
+		return false, nil
+	}
+	name, err := system.ProgramName(executable)
+	if err != nil {
+		return false, err
+	}
+	return name == "sok" && system.RegisteredSok(executable) == nil, nil
 }
 
 func pathExecutable(system platform.Platform, environment AgentEnvironment) (string, error) {
@@ -150,8 +157,14 @@ func pathExecutable(system platform.Platform, environment AgentEnvironment) (str
 	if err != nil {
 		return "", err
 	}
-	if executable != "" && !isSoksakExecutable(system, executable) {
-		return "", userPathConflict(executable)
+	if executable != "" {
+		sok, err := isSoksakExecutable(system, executable)
+		if err != nil {
+			return "", err
+		}
+		if !sok {
+			return "", userPathConflict(executable)
+		}
 	}
 	return executable, nil
 }
@@ -211,7 +224,11 @@ func userPathRemains(system platform.Platform, files userPathFiles, profiles []s
 			return false, err
 		}
 		if target != "" {
-			if !isSoksakExecutable(system, target) {
+			sok, err := isSoksakExecutable(system, target)
+			if err != nil {
+				return false, err
+			}
+			if !sok {
 				return false, userPathConflict(files.target)
 			}
 			return true, nil
@@ -452,8 +469,12 @@ func disableUserPath(system platform.Platform, files userPathFiles, record userP
 	}
 	if removeTarget {
 		target, err := linkDestination(files.target)
+		var sok bool
 		if err == nil && target != "" {
-			if isSoksakExecutable(system, target) {
+			sok, err = isSoksakExecutable(system, target)
+		}
+		if err == nil && target != "" {
+			if sok {
 				err = deletePathFile(files.target)
 				changed = changed || err == nil
 			} else {
@@ -497,8 +518,14 @@ func enableUserPath(system platform.Platform, files userPathFiles, record userPa
 	if err != nil {
 		return false, err
 	}
-	if target != "" && !isSoksakExecutable(system, target) {
-		return false, userPathConflict(files.target)
+	if target != "" {
+		sok, err := isSoksakExecutable(system, target)
+		if err != nil {
+			return false, err
+		}
+		if !sok {
+			return false, userPathConflict(files.target)
+		}
 	}
 	bin := filepath.Dir(files.public)
 	var profiles []string
@@ -511,14 +538,22 @@ func enableUserPath(system platform.Platform, files userPathFiles, record userPa
 	targetCurrent := false
 	if target != "" {
 		if info, err := os.Stat(target); err == nil {
-			if !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+			executable, err := system.ExecutableFile(target, info)
+			if err != nil {
+				return false, fileError(target, err)
+			}
+			if !executable {
 				return false, userPathConflict(files.target)
 			}
 			resolved, err := filepath.EvalSymlinks(target)
 			if err != nil {
 				return false, fileError(target, err)
 			}
-			if !isSoksakExecutable(system, resolved) {
+			sok, err := isSoksakExecutable(system, resolved)
+			if err != nil {
+				return false, err
+			}
+			if !sok {
 				return false, userPathConflict(files.target)
 			}
 			if err := RequireWritableVolume(resolved); err != nil {
@@ -542,7 +577,15 @@ func enableUserPath(system platform.Platform, files userPathFiles, record userPa
 		if err != nil {
 			return false, fileError(canonical, err)
 		}
-		if !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 || filepath.Base(canonical) != "sok" {
+		executable, err := system.ExecutableFile(canonical, info)
+		if err != nil {
+			return false, fileError(canonical, err)
+		}
+		name, err := system.ProgramName(canonical)
+		if err != nil {
+			return false, err
+		}
+		if !executable || name != "sok" {
 			return false, fmt.Errorf("%s: expected an executable sok", canonical)
 		}
 		if err := RequireWritableVolume(canonical); err != nil {

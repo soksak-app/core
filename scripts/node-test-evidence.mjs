@@ -1,8 +1,9 @@
 // The execution evidence shared by discovered Node files, repeated selections and language cases.
-import { fileURLToPath } from 'node:url';
 import { EVENT_PREFIX } from './test-event-reporter.mjs';
 
-const reporter = fileURLToPath(new URL('./test-event-reporter.mjs', import.meta.url));
+// node --test imports a reporter by its specifier, which a file URL names on every system; an absolute Windows path such as
+// D:\x parses as a URL whose scheme is the drive letter, which the module loader refuses (ERR_UNSUPPORTED_ESM_URL_SCHEME).
+const reporter = new URL('./test-event-reporter.mjs', import.meta.url).href;
 /**
  * The reporters of a node --test file that the test runner runs with `eventLimitMs`: the TAP form on the standard output, which writes the
  * result and the error of each test when the test ends, so a file that is killed keeps the errors of the tests that failed before, and

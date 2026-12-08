@@ -40,15 +40,13 @@ pub fn relative(root: &Path, chosen: &Path) -> Result<String, String> {
             root.display()
         )
     };
-    let real_root = root
-        .canonicalize()
+    let real_root = dunce::canonicalize(root)
         .map_err(|error| format!("file place: {}: {error}", root.display()))?;
     // default: a place without a parent folder or a file name is the root of the file system, which no project holds.
     let (Some(parent), Some(name)) = (chosen.parent(), chosen.file_name()) else {
         return Err(outside());
     };
-    let folder = parent
-        .canonicalize()
+    let folder = dunce::canonicalize(parent)
         .map_err(|error| format!("file place: {}: {error}", chosen.display()))?;
     let resolved = folder.join(name);
     let inside = resolved.strip_prefix(&real_root).map_err(|_| outside())?;

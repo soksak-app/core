@@ -263,6 +263,22 @@ test("a sidecar manifest names an executable inside its package and a protocol v
   for (const [value, message] of cases) assert.throws(() => validateSidecar(value), message);
 });
 
+test("a declared executable path names no extension .exe, which Windows adds", () => {
+  const inputs = Object.fromEntries(["output", "write", "resize", "selection", "viewport", "theme"].map((kind) => [kind, `sidecar.worker.${kind}`]));
+  const sidecar = {
+    executable: "build/worker", displayName: "soksak://sidecar/probe", protocol: 1,
+    replay: { role: "worker", executable: "build/replay", inputs },
+    helpers: [{ name: "@scope/helper", executable: "build/helper" }],
+  };
+  assert.equal(validateSidecar(sidecar), sidecar);
+  const cases = [
+    [{ ...sidecar, executable: "build/worker.exe" }, "sidecar.json: executable build/worker.exe names the extension .exe, which Windows adds"],
+    [{ ...sidecar, replay: { ...sidecar.replay, executable: "build/replay.EXE" } }, "sidecar.json: replay.executable build/replay.EXE names the extension .exe, which Windows adds"],
+    [{ ...sidecar, helpers: [{ name: "@scope/helper", executable: "build/helper.Exe" }] }, "sidecar.json: helpers[0].executable build/helper.Exe names the extension .exe, which Windows adds"],
+  ];
+  for (const [value, message] of cases) assert.throws(() => validateSidecar(value), { message });
+});
+
 test("a sidecar display name is one declared logical identity component", () => {
   const sidecar = { executable: "build/worker", protocol: 1, displayName: "soksak://sidecar/vt" };
   assert.equal(validateSidecar(sidecar), sidecar);

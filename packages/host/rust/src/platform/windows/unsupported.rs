@@ -5,8 +5,8 @@ use crate::framework::PlatformWebview;
 use serde_json::Value;
 
 use super::super::{
-    ClipboardValue, DOMOverlay, DocumentOptions, Frame, Handle, Hit, ImagePresentation,
-    ImageReleased, Insets, ProcessFootprint, Raster, WindowOverlay,
+    ClipboardValue, DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets,
+    ProcessFootprint,
 };
 
 /// Returns an error that contains operation in its name.
@@ -26,28 +26,6 @@ pub fn fullscreen(
     missing("full screen")
 }
 
-pub fn observe_occlusion(_window: Handle, _changed: Box<dyn Fn(bool)>) -> Result<(), String> {
-    missing("window occlusion")
-}
-
-pub fn observe_responder(_window: Handle, _changed: Box<dyn Fn()>) -> Result<Handle, String> {
-    missing("first responder observation")
-}
-
-pub fn end_responder_observation(_observation: Handle) {}
-
-pub fn observe_cursor(_window: Handle, _changed: Box<dyn Fn()>) -> Result<Handle, String> {
-    missing("cursor observation")
-}
-
-pub fn end_cursor_observation(_observation: Handle) {}
-
-pub fn observe_sheet(_window: Handle, _changed: Box<dyn Fn()>) -> Result<Handle, String> {
-    missing("sheet observation")
-}
-
-pub fn end_sheet_observation(_observation: Handle) {}
-
 pub fn hold_dialogs(
     _window: Handle,
     _requested: Box<dyn Fn(u64, String)>,
@@ -64,18 +42,6 @@ pub fn answer_dialog(
     answered: Box<dyn FnOnce(Result<(), String>) + Send>,
 ) {
     answered(missing("dialog answer"))
-}
-
-pub fn titlebar_height(_window: Handle) -> Result<f64, String> {
-    missing("window title bar")
-}
-
-pub fn set_titlebar_height(_window: Handle, _height: f64) -> Result<(), String> {
-    missing("window title bar")
-}
-
-pub fn window_controls(_window: Handle) -> Result<Frame, String> {
-    missing("window controls")
 }
 
 pub fn clipboard_read(_kind: &str) -> Result<ClipboardValue, String> {
@@ -106,65 +72,15 @@ pub fn render_occluded(_view: &PlatformWebview, _render: bool) -> Result<(), Str
     missing("webview rendering while occluded")
 }
 
-pub fn create_surface(_window: Handle) -> Result<Handle, String> {
-    missing("surface host")
-}
-pub fn mark_dialog_surface(_surface: Handle) -> Result<(), String> {
-    missing("dialog surface host")
-}
 pub fn retain_view(_view: Handle) -> Result<(), String> {
     missing("view retain")
 }
 pub fn release_view(_view: Handle) -> Result<(), String> {
     missing("view release")
 }
-pub fn close_surface(_surface: Handle) -> Result<(), String> {
-    missing("surface host removal")
-}
-pub fn place_surface(_surface: Handle, _x: f64, _y: f64, _w: f64, _h: f64) -> Result<(), String> {
-    missing("surface host placement")
-}
-pub fn surface_frame(_surface: Handle) -> Result<[f64; 4], String> {
-    missing("surface host frame")
-}
-pub fn set_surface_hidden_handle(_surface: Handle, _hidden: bool) -> Result<(), String> {
-    missing("surface visibility")
-}
-pub fn focus_surface(_surface: Handle) -> Result<(), String> {
-    missing("surface keyboard")
-}
 pub fn focus_surface_for_region(_surface: Handle) -> Result<(), String> {
     missing("surface keyboard")
 }
-pub fn focus_workbench(_window: Handle) -> Result<(), String> {
-    missing("workbench keyboard")
-}
-pub fn keys_decided(_window: Handle) -> Result<(), String> {
-    missing("workbench keyboard")
-}
-pub fn keys_page_ended(_window: Handle) -> Result<(), String> {
-    missing("workbench keyboard")
-}
-pub fn keyboard_after_modal(_window: Handle) -> Result<(), String> {
-    missing("modal keyboard")
-}
-pub fn modal_hold(_window: Handle) -> Result<(), String> {
-    missing("modal keyboard")
-}
-pub fn modal_hold_end(_window: Handle) -> Result<(), String> {
-    missing("modal keyboard")
-}
-pub fn set_surface_alpha_handle(_surface: Handle, _alpha: f64) -> Result<(), String> {
-    missing("surface opacity")
-}
-pub fn set_window_overlays(_window: Handle, _overlays: &[WindowOverlay]) -> Result<(), String> {
-    missing("window DOM overlays")
-}
-
-pub fn set_surface_overlays(_surface: Handle, _overlays: &[DOMOverlay]) -> Result<(), String> {
-    missing("surface DOM overlays")
-}
-
 pub fn stall_main_stack() -> Result<String, String> {
     missing("main thread state")
 }
@@ -321,50 +237,6 @@ pub fn close_document(_document: Handle) -> Result<(), String> {
     missing("document removal")
 }
 
-pub fn begin_layout(
-    _window: Handle,
-    _ticket: u64,
-    _ready: Box<dyn Fn(bool)>,
-) -> Result<(), String> {
-    missing("surface layout")
-}
-
-pub fn commit_layout(_window: Handle, _ticket: u64) -> Result<bool, String> {
-    missing("surface layout commit")
-}
-
-pub fn cancel_layout(_window: Handle) -> Result<(), String> {
-    missing("surface layout cancel")
-}
-
-pub fn cancel_layout_ticket(_window: Handle, _ticket: u64) -> Result<(), String> {
-    missing("surface layout ticket cancel")
-}
-
-pub fn join_view(
-    _window: Handle,
-    _ticket: u64,
-    _view: Handle,
-    _presented: Box<dyn FnOnce() + Send>,
-    _ended: Box<dyn FnOnce(&str) + Send>,
-) -> Result<Option<crate::platform::ViewAbandon>, String> {
-    missing("view presentation wait")
-}
-
-pub fn observe_layout() -> Result<(), String> {
-    missing("layout observer")
-}
-
-/// A platform without layout transactions has no end of one to tell.
-pub fn start_page_titlebar(
-    _window: Handle,
-    _ticket: u64,
-    _height: f64,
-    _ready: Box<dyn Fn(Result<(), String>)>,
-) -> Result<(), String> {
-    missing("start title bar")
-}
-
 pub fn after_refresh(
     _window: Handle,
     _done: Box<dyn Fn(Result<f64, String>)>,
@@ -407,51 +279,6 @@ pub fn unregister_input(_view: &PlatformWebview) -> Result<(), String> {
 }
 
 #[cfg(feature = "diagnostics")]
-pub fn capture_open(_window_number: isize, _display: bool) -> Result<(), String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_start(_directory: &str) -> Result<(), String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_stop(_after: f64) -> Result<i32, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_hold_new_window() -> Result<(), String> {
-    missing("the recording of a new window")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_wait_new_window() -> Result<isize, String> {
-    missing("the recording of a new window")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_missed() -> Result<i32, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_late() -> Result<i32, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_longest_gap() -> Result<f64, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_clock() -> Result<f64, String> {
-    missing("window capture")
-}
-
-#[cfg(feature = "diagnostics")]
 #[cfg(feature = "diagnostics")]
 pub fn count_page_objects(
     _view: super::super::Handle,
@@ -469,45 +296,12 @@ pub fn window_objects_when(
     missing("window object counts")
 }
 
-#[cfg(feature = "diagnostics")]
-pub fn layout_trace_start() -> Result<(), String> {
-    missing("surface layout trace")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn layout_trace_stop() -> Result<Vec<crate::platform::LayoutRecord>, String> {
-    missing("surface layout trace")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn settle_state() -> Result<String, String> {
-    missing("surface settle state")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn input_source() -> Result<(Option<String>, String), String> {
-    missing("keyboard input sources")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn change_input_source() -> Result<(), String> {
-    missing("keyboard input sources")
-}
-
-pub fn menu_items() -> Result<Value, String> {
-    missing("application menu")
-}
-
 pub fn os_version() -> Result<String, String> {
     missing("operating system version")
 }
 
 pub fn application_active() -> Result<bool, String> {
     missing("application activation state")
-}
-
-pub fn menu_select(_window: Handle, _menu: &str, _title: &str) -> Result<(), String> {
-    missing("application menu")
 }
 
 pub fn main_window() -> Result<Handle, String> {
@@ -550,34 +344,6 @@ pub fn screens() -> Result<Value, String> {
     missing("display list")
 }
 
-pub fn create_image(
-    _surface: Handle,
-    _name: &str,
-    _event: Box<dyn Fn(String)>,
-    _released: ImageReleased,
-) -> Result<Handle, String> {
-    missing("image view")
-}
-
-pub fn place_image(_image: Handle, _insets: Insets, _visible: bool) -> Result<(), String> {
-    missing("image placement")
-}
-
-pub fn image_raster(_image: Handle) -> Result<Option<Raster>, String> {
-    missing("image raster geometry")
-}
-pub fn image_surface_placed(_image: Handle) -> Result<bool, String> {
-    missing("image surface placement")
-}
-
-pub fn set_image_background(_image: Handle, _enabled: bool) -> Result<(), String> {
-    missing("image background")
-}
-
-pub fn image_facts(_image: Handle) -> Result<String, String> {
-    missing("image facts")
-}
-
 pub fn present_image(_image: Handle, _presentation: ImagePresentation) -> Result<bool, String> {
     missing("image presentation")
 }
@@ -594,19 +360,6 @@ pub fn text_image(_image: Handle, _utf8: &str) -> Result<(), String> {
     missing("image text")
 }
 
-pub fn close_image(_image: Handle) -> Result<(), String> {
-    missing("image removal")
-}
-
 pub fn want_image_frame(_image: Handle) -> Result<(), String> {
     missing("image frame request")
-}
-
-pub fn replace_symlink(_path: &std::path::Path, _target: &std::path::Path) -> Result<(), String> {
-    missing("symbolic link replacement")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn input_reference() -> Result<serde_json::Value, String> {
-    Err("input reference is not implemented on windows".into())
 }

@@ -14,6 +14,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "support/access_denied.rs"]
 mod access_denied;
 #[path = "support/folder.rs"]
@@ -70,7 +73,7 @@ impl Session {
             .arg("mcp")
             .args(args)
             .env_clear()
-            .env("HOME", home)
+            .envs(system::sok_environment(home))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -755,7 +758,7 @@ fn an_oversized_row_is_a_page_and_pages_follow_a_changing_window() {
 /// A home of the test whose path is canonical, so the paths that the server writes equal the paths of the test.
 fn agent_home() -> (Folder, std::path::PathBuf) {
     let folder = Folder::new("home");
-    let home = std::fs::canonicalize(folder.path()).expect("canonical home");
+    let home = dunce::canonicalize(folder.path()).expect("canonical home");
     (folder, home)
 }
 

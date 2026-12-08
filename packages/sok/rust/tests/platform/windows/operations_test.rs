@@ -187,7 +187,143 @@ fn set_executable_clears_the_read_only_attribute() {
         "the file stayed read-only"
     );
     assert!(
-        !platform.executable(&metadata),
-        "a file of Windows has an execute bit"
+        platform.executable(&path, &metadata).expect("PATHEXT"),
+        "a regular file with the extension .exe is no program"
     );
+}
+
+// contract: platform.windows.file-mode.program-extensions
+#[test]
+fn a_program_is_a_regular_file_with_an_extension_of_pathext() {
+    let folder = Folder::new("programs");
+    let platform = platform::current().expect("select platform");
+    // The program extensions of every Windows system hold .EXE and .CMD and no .TXT, also when PATHEXT is not set.
+    for (name, want) in [
+        ("sok.exe", true),
+        ("run.CMD", true),
+        ("sok", false),
+        ("notes.txt", false),
+    ] {
+        let path = folder.path().join(name);
+        std::fs::write(&path, "").expect("create");
+        let metadata = std::fs::metadata(&path).expect("metadata");
+        assert_eq!(
+            platform.executable(&path, &metadata).expect("PATHEXT"),
+            want,
+            "{name}"
+        );
+    }
+    let directory = folder.path().join("bin.exe");
+    std::fs::create_dir(&directory).expect("directory");
+    let metadata = std::fs::metadata(&directory).expect("metadata");
+    assert!(
+        !platform.executable(&directory, &metadata).expect("PATHEXT"),
+        "a directory is a program"
+    );
+}
+
+// contract: platform.windows.file-mode.program-extensions
+#[test]
+fn the_program_name_drops_a_program_extension() {
+    let platform = platform::current().expect("select platform");
+    // The program extensions of every Windows system hold .EXE and no .TXT, also when PATHEXT is not set.
+    for (path, want) in [
+        (r"C:\bin\sok.exe", "sok"),
+        (r"C:\bin\sok.EXE", "sok"),
+        (r"C:\bin\sok", "sok"),
+        (r"C:\bin\sok.txt", "sok.txt"),
+    ] {
+        assert_eq!(
+            platform
+                .program_name(std::path::Path::new(path))
+                .expect("PATHEXT")
+                .as_deref(),
+            Some(want),
+            "{path}"
+        );
+    }
+}
+
+// contract: platform.windows.file-mode.program-extensions
+#[test]
+fn the_program_file_names_follow_pathext() {
+    let platform = platform::current().expect("select platform");
+    // The program extensions of every Windows system begin with .COM and .EXE, also when PATHEXT is not set.
+    let names = platform.program_file_names("sok").expect("PATHEXT");
+    assert_eq!(
+        names.get(..2),
+        Some(&["sok.com".to_string(), "sok.exe".to_string()][..]),
+        "{names:?}"
+    );
+    assert_eq!(
+        platform.program_file_names("sok.exe"),
+        Ok(vec!["sok.exe".to_string()])
+    );
+}
+
+/// A pipe name of this test process that no other test takes.
+fn test_pipe_name(test: &str) -> String {
+    format!(r"\\.\pipe\soksak-sok-test-{test}-{}", std::process::id())
+}
+
+// The sok connects to the named pipe of the endpoint: endpoint.json of Windows has the transport pipe, the connection carries
+// the bytes of both ends, and the closer of a clone ends a read that waits on another thread.
+// contract: platform.private.answers-by-its-implementation
+#[test]
+fn the_endpoint_connection_is_the_named_pipe() {
+    use std::io::Read;
+    let platform = platform::current().expect("select platform");
+    assert_eq!(platform.endpoint_transport(), ("pipe", "named pipes"));
+    let name = test_pipe_name("connection");
+    let listener = platform::pipe::PipeListener::create(&name).expect("create the pipe");
+    let server = std::thread::spawn(move || {
+        let mut connection = listener.accept().expect("accept");
+        let mut request = [0u8; 4];
+        connection
+            .read_exact(&mut request)
+            .expect("read the request");
+        connection.write_all(b"pong").expect("write the answer");
+        request
+    });
+    let mut client = platform.connect(&name).expect("connect to the pipe");
+    client.write_all(b"ping").expect("write the request");
+    let mut answer = [0u8; 4];
+    client.read_exact(&mut answer).expect("read the answer");
+    assert_eq!(&answer, b"pong");
+    assert_eq!(&server.join().expect("the server"), b"ping");
+    // The server end is gone, so the client reads the end of the stream.
+    assert_eq!(client.read(&mut answer).expect("read the end"), 0);
+    client.close().expect("close the connection");
+}
+
+// The closer of the connection ends a read that waits on another thread with the end of the stream.
+// contract: platform.private.answers-by-its-implementation
+#[test]
+fn the_closer_ends_a_waiting_read_of_the_endpoint_connection() {
+    use std::io::Read;
+    let platform = platform::current().expect("select platform");
+    let name = test_pipe_name("closer");
+    let listener = platform::pipe::PipeListener::create(&name).expect("create the pipe");
+    let (held, hold) = std::sync::mpsc::channel::<()>();
+    let server = std::thread::spawn(move || {
+        let connection = listener.accept().expect("accept");
+        // The server keeps its end open and writes nothing until the test ends.
+        hold.recv().expect("the end of the test");
+        drop(connection);
+    });
+    let client = platform.connect(&name).expect("connect to the pipe");
+    let mut reader = client.try_clone().expect("clone the connection");
+    let reading = std::thread::spawn(move || {
+        let mut buffer = [0u8; 1];
+        reader.read(&mut buffer)
+    });
+    // A read that starts after the close also reads the end of the stream, so the order of the two threads does not matter.
+    client.closer().expect("the closer")().expect("close");
+    assert_eq!(
+        reading.join().expect("the reader").expect("the read"),
+        0,
+        "the closed connection reads the end of the stream"
+    );
+    held.send(()).expect("end the server");
+    server.join().expect("the server");
 }

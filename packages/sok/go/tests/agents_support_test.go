@@ -151,7 +151,7 @@ func newAgentHome(t *testing.T) agentHome {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HOME", home)
+	support.SetSokEnvironment(t, home)
 	unsetenv(t, "CLAUDE_CONFIG_DIR")
 	log := filepath.Join(t.TempDir(), "commands.log")
 	t.Setenv("SETUP_FIXTURE_LOG", log)
@@ -235,9 +235,14 @@ func runCommand(t *testing.T, cmd *exec.Cmd, env []string, args ...string) (int,
 	return 0, stdout.String(), stderr.String()
 }
 
-// environment is the environment of a child sok: HOME, PATH and the fixture variables of the test, and no agent variables.
+// environment is the environment of a child sok: the variables of support.SokEnvironment for the HOME of the test, PATH and the
+// fixture variables of the test, and no agent variables.
 func environment(extra ...string) []string {
-	env := []string{"HOME=" + os.Getenv("HOME"), "PATH=" + os.Getenv("PATH"), "SETUP_FIXTURE_LOG=" + os.Getenv("SETUP_FIXTURE_LOG")}
+	env, err := support.SokEnvironment(os.Getenv("HOME"))
+	if err != nil {
+		panic(err)
+	}
+	env = append(env, "PATH="+os.Getenv("PATH"), "SETUP_FIXTURE_LOG="+os.Getenv("SETUP_FIXTURE_LOG"))
 	if value, ok := os.LookupEnv("CLAUDE_CONFIG_DIR"); ok {
 		env = append(env, "CLAUDE_CONFIG_DIR="+value)
 	}

@@ -5,7 +5,7 @@ use super::folder;
 #[test]
 fn a_tilde_root_names_the_home_directory() {
     let directory = tempfile::tempdir().unwrap();
-    let home = directory.path().canonicalize().unwrap();
+    let home = dunce::canonicalize(directory.path()).unwrap();
     std::fs::create_dir(home.join("work")).unwrap();
     for (root, want) in [("~", home.clone()), ("~/work", home.join("work"))] {
         let resolved = folder(root, &home).unwrap();

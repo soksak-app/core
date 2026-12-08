@@ -608,6 +608,9 @@ impl Platform for Darwin {
     /// The run loop of AppKit wakes for each source that any thread adds.
     fn wake_main_context(&self) {}
 
+    /// A WKWebView holds its web content process for as long as the web view lives, so a closed web view holds nothing more.
+    fn end_application(&self) {}
+
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         ns_window_of(window)
     }

@@ -5,20 +5,28 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
 
-use ::windows::Win32::Foundation::HWND;
+use ::windows::Win32::Foundation::{ERROR_INVALID_STATE, HWND};
 use ::windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, IsWindow};
-use ::windows::core::{HSTRING, Interface, PCWSTR};
+use ::windows::core::{BOOL, HSTRING, Interface, PCWSTR};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
-    ICoreWebView2, ICoreWebView2_13, ICoreWebView2Controller,
+    COREWEBVIEW2_PROCESS_KIND, COREWEBVIEW2_PROCESS_KIND_RENDERER, ICoreWebView2, ICoreWebView2_2,
+    ICoreWebView2_13, ICoreWebView2_20, ICoreWebView2Controller, ICoreWebView2Environment8,
+    ICoreWebView2Environment13, ICoreWebView2FrameInfo2,
+    ICoreWebView2ProcessExtendedInfoCollection,
 };
-use webview2_com::{CallDevToolsProtocolMethodCompletedHandler, NavigationCompletedEventHandler};
+use webview2_com::{
+    CallDevToolsProtocolMethodCompletedHandler, GetProcessExtendedInfosCompletedHandler,
+    NavigationCompletedEventHandler, ProcessInfosChangedEventHandler,
+};
 
+use super::application_log::log_error;
 use super::ui_thread::{after_on_ui_thread, error};
-use crate::application_log::log_error;
 use crate::framework::PlatformWebview;
 use crate::platform::Handle;
-use crate::platform::devtools_input::{After, Call, Complete, InputQueue, PressState, Transport};
+use crate::platform::devtools_input::{
+    After, Call, Complete, InputQueue, PressState, Transport, forget_virtual_key,
+};
 
 /// The WebView2 of a window that takes the input of the window.
 pub(super) struct View {
@@ -26,9 +34,38 @@ pub(super) struct View {
     pub(super) controller: ICoreWebView2Controller,
     pub(super) presses: RefCell<PressState>,
     pub(super) queue: InputQueue,
+    /// The marked text that the last step of input.text left in the page, empty without a composition.
+    pub(super) marked: RefCell<String>,
     /// Whether the first navigation of the main web view completed, and whether reveal_after_load cloaked the window until then.
     pub(super) loaded: Cell<bool>,
     pub(super) reveal_pending: Cell<bool>,
+    /// The drawing notices of the main page and the waits for them (drawing_notice.rs).
+    pub(super) notices: super::drawing_notice::Notices,
+    /// The page process of the main web view: the renderer process that runs its main frame, 0 before one runs it. page_reads
+    /// counts the reads of it that started, so the answer of an earlier read does not replace the answer of a later one, and
+    /// processes is the subscription of the main web view to the changes of the processes of its environment.
+    pub(super) page_process: Cell<u32>,
+    pub(super) page_reads: Cell<u64>,
+    pub(super) processes: RefCell<Option<ProcessWatch>>,
+}
+
+/// The subscription of a main web view to the ProcessInfosChanged event of its WebView2 environment. The environment outlives the
+/// web view, so the subscription ends at the destruction of the window of the web view (end_process_watch), or with the entry of
+/// the web view when the window is replaced first.
+pub(super) struct ProcessWatch {
+    environment: ICoreWebView2Environment8,
+    token: i64,
+}
+
+impl Drop for ProcessWatch {
+    fn drop(&mut self) {
+        if let Err(failure) = unsafe { self.environment.remove_ProcessInfosChanged(self.token) } {
+            log_error(
+                "web view process",
+                error("remove_ProcessInfosChanged", failure),
+            );
+        }
+    }
 }
 
 thread_local! {
@@ -117,13 +154,167 @@ pub fn set_main(window: Handle, main: Handle) -> Result<(), String> {
     // which WebView2 raises in a later turn of the message loop. The subscription ends with the web view.
     let loads = NavigationCompletedEventHandler::create(Box::new(move |_, _| {
         load_ended(window);
+        read_page_process(window);
         Ok(())
     }));
     let mut token = 0i64;
     unsafe { core.add_NavigationCompleted(&loads, &mut token) }
         .map_err(|e| error("main webview loads", e))?;
+    super::drawing_notice::watch(top, &core)?;
+    *view.processes.borrow_mut() = Some(watch_processes(window, &core)?);
     VIEWS.with(|views| views.borrow_mut().insert(window, view));
     Ok(())
+}
+
+/// Subscribes to the changes of the processes of the WebView2 environment of core, a process that starts or ends, and reads the
+/// page process of the main web view of window again at each change: the renderer of the main frame ends with a crash or is
+/// replaced after a navigation to another site. WebView2 raises the event on the UI thread.
+fn watch_processes(window: Handle, core: &ICoreWebView2) -> Result<ProcessWatch, String> {
+    let environment = unsafe {
+        core.cast::<ICoreWebView2_2>()
+            .and_then(|core| core.Environment())
+            .and_then(|environment| environment.cast::<ICoreWebView2Environment8>())
+    }
+    .map_err(|e| error("web view environment", e))?;
+    let changed = ProcessInfosChangedEventHandler::create(Box::new(move |_, _| {
+        read_page_process(window);
+        Ok(())
+    }));
+    let mut token = 0i64;
+    unsafe { environment.add_ProcessInfosChanged(&changed, &mut token) }
+        .map_err(|e| error("add_ProcessInfosChanged", e))?;
+    Ok(ProcessWatch { environment, token })
+}
+
+/// Ends the subscription of the main web view of window to the processes of its environment, at the destruction of window, while
+/// the UI thread that subscribed still runs: the entry of the web view stays until a later read finds its window gone or the
+/// thread ends, and a call into WebView2 while a thread ends finds its objects gone.
+pub(super) fn end_process_watch(window: Handle) {
+    if let Ok(view) = view_of(window) {
+        drop(view.processes.borrow_mut().take());
+    }
+}
+
+/// The page process of the main web view of window, 0 before a renderer runs its main frame and for a window without a main web
+/// view (docs/spec/exposure.md#methods).
+pub(super) fn page_process(window: Handle) -> u32 {
+    view_of(window).map_or(0, |view| view.page_process.get())
+}
+
+/// Reads the page process of the main web view of window again and records it when WebView2 answers. WebView2 names no renderer
+/// of a web view: GetProcessExtendedInfos of the environment lists the frames that each renderer runs, and the renderer that runs
+/// the main frame of the web view (ICoreWebView2_20::FrameId) is its page process. WebView2 answers on the UI thread in a later
+/// turn of the message loop, so the facts of the window give the answer of the last read that completed. A window that closed has
+/// no web view whose process a read records; a failure is written to the application log.
+fn read_page_process(window: Handle) {
+    let Ok(view) = view_of(window) else {
+        return;
+    };
+    if let Err(failure) = request_page_process(window, &view) {
+        log_error("web view process", failure);
+    }
+}
+
+fn request_page_process(window: Handle, view: &View) -> Result<(), String> {
+    let core = unsafe { view.controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
+    let mut frame = 0u32;
+    let read = unsafe {
+        core.cast::<ICoreWebView2_20>()
+            .and_then(|core| core.FrameId(&mut frame))
+    };
+    match read {
+        Ok(()) => {}
+        // WebView2 answers ERROR_INVALID_STATE for the main frame of a web view that closed, whose renderers end, or that has no
+        // page yet: no renderer runs its main frame, so it has no page process, and the answer of an earlier read is dropped.
+        Err(failure) if failure.code() == ERROR_INVALID_STATE.to_hresult() => {
+            view.page_reads.set(view.page_reads.get() + 1);
+            view.page_process.set(0);
+            return Ok(());
+        }
+        Err(failure) => return Err(error("main frame", failure)),
+    }
+    let environment = unsafe {
+        core.cast::<ICoreWebView2_2>()
+            .and_then(|core| core.Environment())
+            .and_then(|environment| environment.cast::<ICoreWebView2Environment13>())
+    }
+    .map_err(|e| error("web view environment", e))?;
+    let read = view.page_reads.get() + 1;
+    view.page_reads.set(read);
+    let answered =
+        GetProcessExtendedInfosCompletedHandler::create(Box::new(move |result, infos| {
+            let found = result
+                .map_err(|e| error("GetProcessExtendedInfos", e))
+                .and_then(|()| infos.ok_or_else(|| "GetProcessExtendedInfos: no list".to_string()))
+                .and_then(|infos| renderer_of(frame, &infos));
+            match found {
+                // A window that closed meanwhile has no web view to record the process, and the answer of a later read replaces it.
+                Ok(process) => {
+                    if let Ok(view) = view_of(window)
+                        && view.page_reads.get() == read
+                    {
+                        view.page_process.set(process);
+                    }
+                }
+                Err(failure) => log_error("web view process", failure),
+            }
+            Ok(())
+        }));
+    unsafe { environment.GetProcessExtendedInfos(&answered) }
+        .map_err(|e| error("GetProcessExtendedInfos", e))
+}
+
+/// The renderer process among infos that runs the frame whose identifier is frame, 0 when no renderer runs it.
+fn renderer_of(
+    frame: u32,
+    infos: &ICoreWebView2ProcessExtendedInfoCollection,
+) -> Result<u32, String> {
+    let failed = |stage: &'static str| move |e: ::windows::core::Error| error(stage, e);
+    let mut count = 0u32;
+    unsafe { infos.Count(&mut count) }.map_err(failed("process list"))?;
+    for index in 0..count {
+        let info = unsafe { infos.GetValueAtIndex(index) }.map_err(failed("process"))?;
+        let process = unsafe { info.ProcessInfo() }.map_err(failed("process"))?;
+        let mut kind = COREWEBVIEW2_PROCESS_KIND::default();
+        unsafe { process.Kind(&mut kind) }.map_err(failed("process kind"))?;
+        if kind != COREWEBVIEW2_PROCESS_KIND_RENDERER {
+            continue;
+        }
+        // The iterator reads the list of the frames, so the list is kept until the iteration ends: WebView2 states no reference of
+        // an iterator to its list, and a list released before its iterator leaves the iterator on freed memory.
+        let listed = unsafe { info.AssociatedFrameInfos() }.map_err(failed("process frames"))?;
+        let frames = unsafe { listed.GetIterator() }.map_err(failed("process frames"))?;
+        loop {
+            let mut current = BOOL::default();
+            unsafe { frames.HasCurrent(&mut current) }.map_err(failed("process frames"))?;
+            if !current.as_bool() {
+                break;
+            }
+            let mut id = 0u32;
+            unsafe {
+                frames
+                    .GetCurrent()
+                    .and_then(|each| each.cast::<ICoreWebView2FrameInfo2>())
+                    .and_then(|each| each.FrameId(&mut id))
+            }
+            .map_err(failed("process frame"))?;
+            if id == frame {
+                let mut pid = 0i32;
+                unsafe { process.ProcessId(&mut pid) }.map_err(failed("process id"))?;
+                return u32::try_from(pid)
+                    .ok()
+                    .filter(|pid| *pid > 0)
+                    .ok_or_else(|| {
+                        format!("the renderer of the main frame has the process id {pid}")
+                    });
+            }
+            let mut more = BOOL::default();
+            unsafe { frames.MoveNext(&mut more) }.map_err(failed("process frames"))?;
+        }
+        drop(frames);
+        drop(listed);
+    }
+    Ok(0)
 }
 
 /// Records the end of a load of the main web view of window, also of a load that failed, and ends the cloak of a reveal that waits for the
@@ -164,14 +355,25 @@ fn new_view(window: HWND, controller: ICoreWebView2Controller) -> Result<Rc<View
         queue: InputQueue::new(Box::new(ProtocolTransport(core)), after()),
         controller,
         presses: RefCell::default(),
+        marked: RefCell::default(),
         loaded: Cell::default(),
         reveal_pending: Cell::default(),
+        notices: Default::default(),
+        page_process: Cell::default(),
+        page_reads: Cell::default(),
+        processes: RefCell::default(),
     }))
 }
 
 /// The web views of the windows that exist. A window that closed left its entry, and the system may give its handle to a new window.
 fn live_views(views: &mut HashMap<Handle, Rc<View>>) -> &mut HashMap<Handle, Rc<View>> {
-    views.retain(|_, known| unsafe { IsWindow(Some(known.window)) }.as_bool());
+    views.retain(|_, known| {
+        let live = unsafe { IsWindow(Some(known.window)) }.as_bool();
+        if !live {
+            forget_virtual_key(&known.queue);
+        }
+        live
+    });
     views
 }
 
@@ -201,10 +403,12 @@ pub fn id(view: &PlatformWebview) -> Result<Handle, String> {
     Ok(view.controller as Handle)
 }
 
-/// Applies the light or the dark appearance to the main web view through the preferred color scheme of its profile, from which
-/// WebView2 derives `prefers-color-scheme` of its pages and the colors of its own interface. The profile belongs to every web view
-/// of the same profile, so the appearance applies to each of them, as one GTK theme applies to every window of a process on Linux.
-/// The web view is the one that register made the main web view of its window. Call it on the UI thread.
+/// Applies the light or the dark appearance to the main web view and its window: the caption of the window through the desktop window
+/// manager, the window buttons that the platform draws (docs/spec/hosts.md#window-buttons), and the preferred color scheme of the profile
+/// of the web view, from which WebView2 derives `prefers-color-scheme` of its pages and the colors of its own interface, as the appearance
+/// of the window decides both on the other systems. The profile belongs to every web view of the same profile, so the color scheme
+/// applies to each of them, as one GTK theme applies to every window of a process on Linux. The web view is the one that register made
+/// the main web view of its window. Call it on the UI thread.
 pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), String> {
     let controller = unsafe { ICoreWebView2Controller::from_raw_borrowed(&view.controller) }
         .ok_or("the web view has no controller")?;
@@ -212,6 +416,8 @@ pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), Str
     if view_of(window.0 as Handle)?.controller.as_raw() != view.controller {
         return Err("the web view is not the registered main web view of its window".into());
     }
+    super::window::set_dark_caption(window.0 as Handle, dark)?;
+    super::window_buttons::set_buttons_dark(window.0 as Handle, dark)?;
     let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
     let profile = unsafe {
         core.cast::<ICoreWebView2_13>()

@@ -558,10 +558,7 @@ pub fn the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel() -> Res
 
     with_window_task(|parent, _| async move {
         let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
-        let folder = held
-            .path()
-            .canonicalize()
-            .map_err(|error| error.to_string())?;
+        let folder = dunce::canonicalize(held.path()).map_err(|error| error.to_string())?;
         check_panel(&parent, &folder, Some("Open Project"), &folder, |answer| {
             linux::choose_folder(&parent, "Open Project", answer);
         })
@@ -575,10 +572,7 @@ pub fn the_save_panel_answers_the_chosen_path_and_none_for_a_cancel() -> Result<
 
     with_window_task(|parent, _| async move {
         let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
-        let folder = held
-            .path()
-            .canonicalize()
-            .map_err(|error| error.to_string())?;
+        let folder = dunce::canonicalize(held.path()).map_err(|error| error.to_string())?;
         check_panel(
             &parent,
             &folder,
@@ -647,10 +641,7 @@ pub fn a_panel_answers_the_thread_that_waits_and_refuses_the_main_thread() -> Re
             return Err("the refused panel of the main thread showed".to_string());
         }
         let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
-        let folder = held
-            .path()
-            .canonicalize()
-            .map_err(|error| error.to_string())?;
+        let folder = dunce::canonicalize(held.path()).map_err(|error| error.to_string())?;
         native::panel_answer(&folder, true)?;
         let (answer, answered) = futures::channel::oneshot::channel();
         std::thread::spawn(move || {
@@ -1726,10 +1717,8 @@ pub fn a_file_dragged_from_another_application_reaches_the_root_of_the_window() 
     let _watch =
         end_after_limit("a_file_dragged_from_another_application_reaches_the_root_of_the_window");
     let folder = tempfile::tempdir().map_err(|error| format!("test folder: {error}"))?;
-    let base = folder
-        .path()
-        .canonicalize()
-        .map_err(|error| format!("test folder: {error}"))?;
+    let base =
+        dunce::canonicalize(folder.path()).map_err(|error| format!("test folder: {error}"))?;
     let file = base.join("a b.txt");
     std::fs::write(&file, b"").map_err(|error| format!("test file: {error}"))?;
     let inner = base.join("inner");

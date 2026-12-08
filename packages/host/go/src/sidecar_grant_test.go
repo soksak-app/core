@@ -1,6 +1,7 @@
 package host
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,6 +44,17 @@ func grantFixture(t *testing.T, config, sidecar, value string) {
 	}
 }
 
+// jsonString writes text as a JSON string, the form of a value of settings.json, which writes each backslash of a Windows path
+// as an escape.
+func jsonString(t *testing.T, text string) string {
+	t.Helper()
+	value, err := json.Marshal(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(value)
+}
+
 // contract: sidecars.requests.resolves-grant-folder, sidecars.requests.refuses-grant-folder
 func TestResolveGrantFolderNamesTheFolderOrRefusesIt(t *testing.T) {
 	home, err := os.UserHomeDir()
@@ -56,16 +68,16 @@ func TestResolveGrantFolderNamesTheFolderOrRefusesIt(t *testing.T) {
 		key   string
 		want  string // the granted folder, or the refusal text when it starts with "plugin "
 	}{
-		{"undeclared key", `"` + folder + `"`, "nothere", "plugin tty grant nothere: not declared"},
+		{"undeclared key", jsonString(t, folder), "nothere", "plugin tty grant nothere: not declared"},
 		{"unset value", "", "assets", "plugin tty grant assets: folder is not set"},
 		{"empty value", `""`, "assets", "plugin tty grant assets: folder is not set"},
 		{"relative value", `"relative/dir"`, "assets", "plugin tty grant assets: relative/dir is not an absolute path"},
 		{"user of another account", `"~other/dir"`, "assets", "plugin tty grant assets: ~other/dir is not an absolute path"},
 		{"value longer than 2048 characters", `"/` + strings.Repeat("a", 2048) + `"`, "assets", "plugin tty grant assets: folder value is longer than 2048 characters"},
-		{"missing folder", `"` + filepath.Join(folder, "missing") + `"`, "assets", "plugin tty grant assets: " + filepath.Join(folder, "missing") + " is not a directory"},
+		{"missing folder", jsonString(t, filepath.Join(folder, "missing")), "assets", "plugin tty grant assets: " + filepath.Join(folder, "missing") + " is not a directory"},
 		{"home folder", `"~/"`, "assets", "plugin tty grant assets: " + home + " is not grantable"},
 		{"configuration folder", "", "assets", ""},
-		{"folder", `"` + folder + `"`, "assets", folder},
+		{"folder", jsonString(t, folder), "assets", folder},
 		{"number value", "5", "assets", "plugin tty grant assets: number is not an absolute path"},
 		{"array value", "[]", "assets", "plugin tty grant assets: array is not an absolute path"},
 	}
@@ -73,7 +85,7 @@ func TestResolveGrantFolderNamesTheFolderOrRefusesIt(t *testing.T) {
 		config := t.TempDir()
 		value := c.value
 		if c.name == "configuration folder" {
-			value = `"` + config + `"`
+			value = jsonString(t, config)
 			c.want = "plugin tty grant assets: " + config + " is not grantable"
 		}
 		grantFixture(t, config, "@scope/sidecar-worker", value)
@@ -108,7 +120,7 @@ func TestResolveGrantFolderRefusesAFolderThatCannotBeRead(t *testing.T) {
 		}
 	})
 	folder := filepath.Join(parent, "assets")
-	grantFixture(t, config, "@scope/sidecar-worker", `"`+folder+`"`)
+	grantFixture(t, config, "@scope/sidecar-worker", jsonString(t, folder))
 	// A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
 	var err error
 	if permissions := testplatform.WithFilePermissions(func() {
@@ -129,6 +141,28 @@ func TestResolveGrantFolderNamesAnUnknownHomeFolder(t *testing.T) {
 	grantFixture(t, config, "@scope/sidecar-worker", `"~/assets"`)
 	_, err := resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")
 	if want := "plugin tty grant assets: the home folder is unknown"; err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
+	}
+}
+
+// contract: sidecars.requests.refuses-grant-folder
+func TestResolveGrantFolderRefusesTheRootOfTheFileSystem(t *testing.T) {
+	// The root of the file system of a temporary folder: / on macOS and Linux, the root of its volume on Windows.
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for filepath.Dir(root) != root {
+		root = filepath.Dir(root)
+	}
+	value, err := json.Marshal(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := t.TempDir()
+	grantFixture(t, config, "@scope/sidecar-worker", string(value))
+	_, err = resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")
+	if want := "plugin tty grant assets: " + root + " is not grantable"; err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %q", err, want)
 	}
 }

@@ -9,6 +9,7 @@
  * Workbench files are placed in the document root. Other modules are placed under `modules/<package.json name>/`
  * with their path inside the package. Runtime modules are placed in `runtime/`.
  */
+import { isAbsolutePath } from "./absolute-path.js";
 import { createBinder, roleOf } from "./binder.js";
 import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
 import { causeCids, isCommandCaller } from "./calls.js";
@@ -19,7 +20,8 @@ export { focusedExposedElement, focusedExposure } from "./focus.js";
 export { DOCUMENT_ACTIONS, DOCUMENT_NAME, observeRegionInsets, regionInsets } from "./document-region.js";
 export { IMAGE_NAME } from "./image-region.js";
 export { createPluginRuntime, LOG_LEVELS } from "./plugin-runtime.js";
-export { createSurfaceContext, isLocalAbsolutePath, mountSurfaceModule, originFault, releaseSurfaceReady } from "./surface.js";
+export { isAbsolutePath } from "./absolute-path.js";
+export { createSurfaceContext, mountSurfaceModule, originFault, releaseSurfaceReady } from "./surface.js";
 export { createSurfaceCompositionController } from "./surface-composition.js";
 export { orderedSidecar } from "./sidecar-port.js";
 export { CLIPBOARD_TYPES, ClipboardError, base64Of, bytesFrom, createClipboardBridge, shellQuotePath } from "./clipboard.js";
@@ -463,9 +465,12 @@ export function isSettingAddress(value) {
   return value === "" || (typeof value === "string" && value.length <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
 }
 
-/** Folder setting value: an absolute path or a path that starts with ~/, of at most 2048 characters (docs/spec/settings.md#controls). */
+/**
+ * Folder setting value: an absolute path of a POSIX system or of Windows (docs/spec/hosts.md#absolute-paths) or a path that starts
+ * with ~/, of at most 2048 characters (docs/spec/settings.md#controls).
+ */
 export function isSettingFolder(value) {
-  return typeof value === "string" && value.length >= 1 && value.length <= ADDRESS_MAX && (value.startsWith("/") || value.startsWith("~/"));
+  return typeof value === "string" && value.length >= 1 && value.length <= ADDRESS_MAX && (isAbsolutePath(value) || value.startsWith("~/"));
 }
 
 const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip",
@@ -1633,6 +1638,12 @@ function validateEventsPath(where, events) {
   }
 }
 
+// A declared executable path names the program without the extension of Windows, which the file of the path on Windows adds
+// (docs/spec/sidecars.md#executable-file).
+function checkDeclaredExecutable(field, path) {
+  if (path.toLowerCase().endsWith(".exe")) throw new Error(`sidecar.json: ${field} ${path} names the extension .exe, which Windows adds`);
+}
+
 export function validateSidecar(sidecar) {
   if (!isObject(sidecar)) throw new Error("sidecar.json: expected an object");
   // The host read operations are removed with the plugin host that read them (docs/spec/sidecars.md#messages).
@@ -1652,6 +1663,7 @@ export function validateSidecar(sidecar) {
   if (!isText(executable) || executable.startsWith("/") || executable.split("/").includes("..")) {
     throw new Error("sidecar.json: executable must be a path inside the package");
   }
+  checkDeclaredExecutable("executable", executable);
   if (sidecar.protocol !== 1) throw new Error("sidecar.json: protocol must be 1");
   if (sidecar.transport !== undefined && sidecar.transport !== "persistent") {
     throw new Error("sidecar.json: transport must be persistent");
@@ -1667,6 +1679,7 @@ export function validateSidecar(sidecar) {
     if (!isText(path) || path.startsWith("/") || path.split("/").includes("..")) {
       throw new Error("sidecar.json replay: executable must be a path inside the package");
     }
+    checkDeclaredExecutable("replay.executable", path);
     // The kind of a replay input is the sidecar's choice of event name (docs/spec/replay.md#records), so the sidecar names it.
     if (!isObject(replay.inputs)) throw new Error("sidecar.json replay: inputs must be an object that names the event of each kind");
     only("sidecar.json replay inputs", replay.inputs, REPLAY_KINDS);
@@ -1681,7 +1694,7 @@ export function validateSidecar(sidecar) {
     if (!Array.isArray(sidecar.helpers)) throw new Error("sidecar.json: helpers must be an array");
     // The host looks for the executable by file name, so one sidecar cannot require the same name twice.
     const names = new Set([executable.split("/").pop()]);
-    for (const helper of sidecar.helpers) {
+    for (const [index, helper] of sidecar.helpers.entries()) {
       if (!isObject(helper)) throw new Error("sidecar.json helpers: expected an object");
       only("sidecar.json helpers", helper, ["name", "executable"]);
       if (!isText(helper.name) || !PACKAGE.test(helper.name)) {
@@ -1691,6 +1704,7 @@ export function validateSidecar(sidecar) {
       if (!isText(path) || path.startsWith("/") || path.split("/").includes("..")) {
         throw new Error("sidecar.json helpers: executable must be a path inside the helper folder");
       }
+      checkDeclaredExecutable(`helpers[${index}].executable`, path);
       const file = path.split("/").pop();
       if (names.has(file)) throw new Error(`sidecar.json helpers: ${file} is declared twice`);
       names.add(file);
@@ -2201,7 +2215,8 @@ function checkInstalledPlugin(plugin) {
     throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} package must be a package.json name`);
   }
   if (!isText(plugin.version)) throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} version is required`);
-  if (!isText(plugin.folder) || !plugin.folder.startsWith("/")) throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} folder must be an absolute path`);
+  // The host writes the folder with the path interface of its system (docs/spec/hosts.md#absolute-paths).
+  if (!isAbsolutePath(plugin.folder)) throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} folder must be an absolute path`);
   if (plugin.manifest === undefined) throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} manifest is required`);
   if (!isObject(plugin.manifest) || plugin.manifest.id !== plugin.id) {
     throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} has a plugin.json with id ${plugin.manifest?.id}`);

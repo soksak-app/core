@@ -391,6 +391,18 @@ type WebviewHolder interface {
 //
 // A function that does not return an error receives only a handle that a creation function returning an error made.
 // FullscreenResult is how a full screen change ended.
+// DeepLinkStart is how ReceiveDeepLinks ended.
+type DeepLinkStart int
+
+const (
+	// DeepLinksReceived: this process receives the deep links of later starts.
+	DeepLinksReceived DeepLinkStart = iota
+	// DeepLinksElsewhere: another process of the application identifier receives them, and this start carries no address.
+	DeepLinksElsewhere
+	// DeepLinkDelivered: another process of the application identifier received the address of this start, which ends.
+	DeepLinkDelivered
+)
+
 type FullscreenResult int
 
 const (
@@ -488,6 +500,12 @@ type Platform interface {
 	// LoginShell returns the login shell of the user of this process, as the user database (getpwuid_r) names it, and on Windows the
 	// command interpreter that ComSpec names (docs/spec/cli.md#agents-in-the-application).
 	LoginShell() (string, error)
+	// LogonEnvironment returns the environment that a new logon of the user of this process gets, when the system holds it apart
+	// from the start files of a shell; the read of the login shell environment then starts `sok setup environment` with it and
+	// no shell. On Windows it is the environment block of the profile of the user (CreateEnvironmentBlock), which merges the
+	// system and user variables of the registry and expands them. On Linux and macOS the start files of the login shell set the
+	// environment, so held is false (docs/spec/cli.md#agents-in-the-application).
+	LogonEnvironment() (environment []string, held bool, err error)
 	// SecretSet writes value as the keychain generic password of service and account, replacing an earlier value
 	// (docs/spec/settings.md#secret-settings). Not implemented on Windows.
 	SecretSet(service, account string, value []byte) error
@@ -553,6 +571,10 @@ type Platform interface {
 	PostNotification(identifier, title, body string) error
 	// RemoveNotification removes the notification of identifier. Call it on the UI thread.
 	RemoveNotification(identifier string) error
+	// ReceiveDeepLinks makes this process receive through opened the deep links of the application identifier that later starts
+	// deliver, and registers the program for scheme where the system starts a program for each address. address is the deep link
+	// of this start, or "". Call it on the UI thread before the configuration directory is opened (docs/spec/native-host.md#deep-links).
+	ReceiveDeepLinks(identifier, scheme, address string, opened func(url string)) (DeepLinkStart, error)
 	// SetApplicationIdentifier names the process to the operating system by the application identifier before a window opens: on
 	// Windows the identifier is the AppUserModelID of the process, under which its windows, its jump list and its toasts appear.
 	// Call it once before the framework creates a window.
@@ -621,8 +643,9 @@ type Platform interface {
 	// SetWindowOverlays gives the window overlays of window to its window composition
 	// (docs/spec/native-surfaces.md#surface-host-container).
 	SetWindowOverlays(window Window, overlays []WindowOverlay) error
-	// SetSurfaceOverlays sets the declared DOM overlays to process before the native input.
-	SetSurfaceOverlays(view unsafe.Pointer, overlays []DOMOverlay)
+	// SetSurfaceOverlays sets the declared DOM overlays to process before the native input, and returns the refusal of overlays that
+	// the platform cannot apply.
+	SetSurfaceOverlays(view unsafe.Pointer, overlays []DOMOverlay) error
 	// ConfigureModal sets the accessibility name and the corner radius of a modal web view.
 	ConfigureModal(view unsafe.Pointer, title string, radius float64)
 	// FocusModal moves the keyboard focus to the modal web view or returns it to the main web view.
@@ -699,6 +722,16 @@ type Platform interface {
 	// ImageTokenKind is the token kind of the images that the platform presents, or an empty string for a platform without image
 	// regions (docs/spec/sidecars.md#image-envelope).
 	ImageTokenKind() string
+	// ChildImageSupplier opens the sidecar process pid that the host started as the supplier of the transfer images of its image
+	// envelopes, for the life of the process; nil on a platform whose token does not name a handle of the supplier
+	// (docs/spec/native-surfaces.md#image-frames-on-windows).
+	ChildImageSupplier(pid int) (ImageSupplier, error)
+	// ServiceImageSupplier opens the process of the persistent service at the other end of conn as the supplier of its transfer
+	// images, for the life of the connection; nil on a platform whose token does not name a handle of the supplier.
+	ServiceImageSupplier(conn net.Conn) (ImageSupplier, error)
+	// TakeImageSection takes the section handle of supplier for a frame of width × height pixels as a transfer image of this
+	// process, or answers the refusal of the frame (docs/spec/native-surfaces.md#image-frames-on-windows).
+	TakeImageSection(supplier ImageSupplier, handle uint64, width, height int) (*os.File, *ImageRefusal)
 	// ConnectService connects to the address that the endpoint of a persistent service names: a Unix domain socket, or a named pipe
 	// on Windows (docs/spec/persistent-services.md#service-transport).
 	ConnectService(address string) (net.Conn, error)
@@ -995,6 +1028,11 @@ type Platform interface {
 	// DockSelect runs the Dock menu item with the title title. Call it on the UI thread.
 	DockSelect(title string) error
 
+	// ExecutableFile reports whether the file at path, which info describes, is a regular file that the system runs as a program:
+	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows. A PATHEXT that is no
+	// Unicode text is an error, because no list of extensions can be read from it.
+	ExecutableFile(path string, info os.FileInfo) (bool, error)
+
 	// DirectoryIdentity returns the string that identifies a directory.
 	DirectoryIdentity(path string, info os.FileInfo) (string, error)
 	// DirectoryIdentityForm names the form that DirectoryIdentity returns, for the error of a stored identity of another form.
@@ -1004,9 +1042,11 @@ type Platform interface {
 	// CreatePrivateDirectories creates the missing directories of path with permissions exclusive to the current user. It does not change the permissions of a directory
 	// that already exists.
 	CreatePrivateDirectories(path string) error
-	// ReplaceSymlink makes path a symbolic link to target, replacing what path held. The link is made under a temporary name in the
-	// folder of path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
-	ReplaceSymlink(path, target string) error
+	// LinkSok makes path, the sok of a configuration directory, start target, the sok of the application
+	// (docs/spec/sidecars.md#processes-of-a-surface): path becomes a symbolic link to target, replacing what path held. The link is made
+	// under a temporary name in the folder of path and renamed over path, so a reader finds the earlier entry or the new link and never
+	// no entry. Windows writes no link and leaves path as it is.
+	LinkSok(path, target string) error
 	// AppendPrivateFile opens the file at path for appending. When it does not exist, it creates a file that only the current user reads and writes. It does not change the permissions of an existing
 	// file.
 	AppendPrivateFile(path string) (*os.File, error)
@@ -1269,6 +1309,19 @@ type LayoutRecord struct {
 	// timestamp plus whole periods), whenever the callback was delivered, so Flushed against it tells how close to that refresh
 	// the commit was sent. It is NaN when Displayed is.
 	Refreshed float64
+}
+
+// ImageSupplier is the process of a supplier of transfer images that the host holds for the life of its transport
+// (docs/spec/native-surfaces.md#image-frames-on-windows).
+type ImageSupplier interface {
+	Close() error
+}
+
+// ImageRefusal is the refusal of a transfer image: Reason is the answer of the image envelope, and Text names what the platform
+// found (docs/spec/sidecars.md#image-envelope).
+type ImageRefusal struct {
+	Reason string
+	Text   string
 }
 
 // ErrTransportViolation is the error of a receive whose bytes or descriptors violate the persistent transport, which ends the

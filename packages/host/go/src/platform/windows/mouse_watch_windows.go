@@ -4,7 +4,6 @@ package windows
 
 import (
 	"fmt"
-	"os"
 	"runtime"
 	"sync"
 	"syscall"
@@ -132,7 +131,7 @@ func (systemMouse) position(window uintptr) (float64, float64, error) {
 
 func reportMouseError(err error) {
 	// The source thread has no caller to answer.
-	fmt.Fprintf(os.Stderr, "mouse input: %v\n", err)
+	logError("mouse input", fmt.Sprint(err))
 }
 
 var mouse = mouseSource{

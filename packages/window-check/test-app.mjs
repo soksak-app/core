@@ -35,9 +35,9 @@ import { parseArgs } from "node:util";
 import { startGithubStub } from "@soksak/kit/github-stub";
 import { APP_NAMES, requiredApps } from "./app.mjs";
 import { untilFolderState } from "./folder-wait.mjs";
-import { groupRuns, signalGroup } from "./process-group.mjs";
-import { applicationBundle, applicationExecutables, extractApplication, listProcesses, quitKeys, releaseExtension, releasePlatform,
-  runPlatform, waitForLockRelease } from "./platform/platform.mjs";
+import { groupRuns, groupStartOptions, joinGroup, signalGroup } from "./process-group.mjs";
+import { applicationBundle, applicationExecutables, extractApplication, listProcesses, nodeProgramCommand, programCommand, quitKeys, releaseExtension,
+  releasePlatform, runPlatform, waitForLockRelease } from "./platform/platform.mjs";
 import { START_PROBE } from "./start.mjs";
 
 // The applications that a core release publishes on each system, in the order of APP_NAMES: gpuikit is released on macOS, where its
@@ -254,6 +254,18 @@ export async function step(name, work) {
   }
 }
 
+/**
+ * The `{file, args}` that starts the program file `file` with `args` without a shell, through programCommand, which starts a file with the
+ * interpreter line of Node on Windows too (docs/spec/verification.md#node-programs); a file that cannot start is an error that names it.
+ */
+function startable(file, args) {
+  try {
+    return programCommand(file, args);
+  } catch (error) {
+    throw new Error(`cannot start ${file}: ${error.message}`, { cause: error });
+  }
+}
+
 const describeEnd = (code, signal) => (code === null ? `signal ${signal}` : `status ${code}`);
 
 /**
@@ -263,7 +275,9 @@ const describeEnd = (code, signal) => (code === null ? `signal ${signal}` : `sta
  */
 export async function run(file, args, { cwd, env, signal, timeout, capture = false }) {
   if (!Number.isFinite(timeout) || timeout <= 0) throw new Error(`${file}: a command runs with a time limit`);
-  const child = spawn(file, args, { cwd, env: { ...process.env, ...env }, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit", detached: true });
+  const started = startable(file, args);
+  const child = spawn(started.file, started.args, { cwd, env: { ...process.env, ...env }, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit", ...groupStartOptions() });
+  joinGroup(child);
   let out = "";
   let err = "";
   if (capture) {
@@ -371,9 +385,10 @@ export async function cachedBundle(cache, version, host, { platform = runPlatfor
  * the release of each fixture plugin, the entry of each sidecar that a plugin names is copied from the public index, and
  * `sok registry build` writes index.json with the installs that the local releases API of the kit lists for the folder. Resolves
  * with the index path, the plugin ids and the installs of each plugin that the index lists (measuredInstalls), and writes them
- * through `write`.
+ * through `write`. `pnpm` is the file of a pnpm to start in place of the pnpm of the run, which starts through nodeProgramCommand
+ * (docs/spec/verification.md#node-programs).
  */
-export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pnpm = "pnpm", signal, indexUrl = PUBLIC_INDEX, write = () => {} }) {
+export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pnpm, signal, indexUrl = PUBLIC_INDEX, write = () => {} }) {
   const releases = join(folder, "releases");
   mkdirSync(releases, { recursive: true });
   // The start probe is packed from a copy inside the registry folder, so the pack reads no workspace of the installed package.
@@ -393,7 +408,10 @@ export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pn
       const [file, ...args] = packArgv(pack, releases);
       await step(`pack ${manifest.id}`, () => run(file, args, { cwd: root, signal, timeout: LIMITS.pack }));
     } else {
-      await step(`pack ${manifest.id}`, () => run(pnpm, ["pack", "--pack-destination", releases], { cwd: dir, signal, timeout: LIMITS.pack }));
+      const packArgs = ["pack", "--pack-destination", releases];
+      // default: without a pnpm of the caller the pnpm of the run packs.
+      const command = pnpm === undefined ? nodeProgramCommand("pnpm", packArgs) : { file: pnpm, args: packArgs };
+      await step(`pack ${manifest.id}`, () => run(command.file, command.args, { cwd: dir, signal, timeout: LIMITS.pack }));
     }
   }
   const named = plugins.some(({ manifest }) => Object.keys(manifest.dependencies ?? {}).length > 0);
@@ -490,9 +508,10 @@ export async function installRegistry({ root, folder, executables, configDir, in
 
 /** Starts the application and resolves with its process once its configuration folder holds endpoint.json. */
 async function start(application, configDir, out, root) {
+  const started = startable(application, ["--config-dir", configDir]);
   mkdirSync(configDir, { recursive: true });
   const stream = openSync(out, "a");
-  const child = spawn(application, ["--config-dir", configDir], { cwd: root, stdio: ["ignore", stream, stream] });
+  const child = spawn(started.file, started.args, { cwd: root, stdio: ["ignore", stream, stream] });
   closeSync(stream);
   const ended = new AbortController();
   child.once("error", (error) => ended.abort(new Error(`cannot start ${application}: ${error.message}`)));

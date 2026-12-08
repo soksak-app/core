@@ -568,7 +568,7 @@ func checkInstalledPlugin(value any) error {
 	if !isText(plugin["version"]) {
 		return fmt.Errorf("%s: plugin %s version is required", installedPluginsFile, id)
 	}
-	if folder, ok := plugin["folder"].(string); !ok || !strings.HasPrefix(folder, "/") {
+	if folder, ok := plugin["folder"].(string); !ok || !IsAbsolutePath(folder) {
 		return fmt.Errorf("%s: plugin %s folder must be an absolute path", installedPluginsFile, id)
 	}
 	if _, ok := plugin["manifest"]; !ok {
@@ -2073,10 +2073,11 @@ func settingValueForm(value any) (kind, form string, known bool) {
 	return "", "", false
 }
 
-// isSettingFolder reports whether a value is an absolute path or a path that starts with ~/, of at most 2048 characters.
+// isSettingFolder reports whether a value is an absolute path (IsAbsolutePath) or a path that starts with ~/, of at most 2048
+// characters.
 func isSettingFolder(value any) bool {
 	text, isText := value.(string)
-	return isText && utf16Length(text) >= 1 && utf16Length(text) <= 2048 && (strings.HasPrefix(text, "/") || strings.HasPrefix(text, "~/"))
+	return isText && utf16Length(text) >= 1 && utf16Length(text) <= 2048 && (IsAbsolutePath(text) || strings.HasPrefix(text, "~/"))
 }
 
 // settingError is the error of a settings declaration: the plugin, then the page, section or item that holds the error.

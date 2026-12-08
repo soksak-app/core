@@ -1,12 +1,12 @@
 package windows
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
 	"unicode"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -223,6 +223,51 @@ func keyCall(name, text string, modifiers uint, down bool) (devToolsCall, platfo
 	return newCall("Input.dispatchKeyEvent", event), platform.PointerDelivered
 }
 
+// The phases of platform.Platform.InjectText.
+const (
+	textMark = iota
+	textInsert
+	textUnmark
+)
+
+// textCalls returns the calls that give one step of a composition to the focused element of the page, and the marked text after
+// it. marked is the marked text before the step, which the page holds after an earlier mark. A mark sets the composition with
+// Input.imeSetComposition; an insert commits text with Input.insertText, which replaces the composition, after a composition of
+// text over its replacement range when it has one; an unmark commits the marked text as it is, and does nothing without one. A
+// selection outside the text, a range with a negative length and an unknown phase are refused. Ranges count UTF-16 code units.
+func textCalls(phase int, text string, selectionStart, selectionLength, replacementStart, replacementLength int, marked string) ([]devToolsCall, string, platform.PointerResult) {
+	length := len(utf16.Encode([]rune(text)))
+	composition := func(start, end int) devToolsCall {
+		params := map[string]any{"text": text, "selectionStart": start, "selectionEnd": end}
+		if replacementStart >= 0 {
+			params["replacementStart"], params["replacementEnd"] = replacementStart, replacementStart+replacementLength
+		}
+		return newCall("Input.imeSetComposition", params)
+	}
+	if replacementStart >= 0 && replacementLength < 0 {
+		return nil, marked, platform.PointerRejected
+	}
+	switch phase {
+	case textMark:
+		if selectionStart < 0 || selectionLength < 0 || selectionStart+selectionLength > length {
+			return nil, marked, platform.PointerRejected
+		}
+		return []devToolsCall{composition(selectionStart, selectionStart+selectionLength)}, text, platform.PointerDelivered
+	case textInsert:
+		insert := newCall("Input.insertText", map[string]any{"text": text})
+		if replacementStart < 0 {
+			return []devToolsCall{insert}, "", platform.PointerDelivered
+		}
+		return []devToolsCall{composition(length, length), insert}, "", platform.PointerDelivered
+	case textUnmark:
+		if marked == "" {
+			return nil, "", platform.PointerDelivered
+		}
+		return []devToolsCall{newCall("Input.insertText", map[string]any{"text": marked})}, "", platform.PointerDelivered
+	}
+	return nil, marked, platform.PointerRejected
+}
+
 // focusEmulation makes a page count as active. Its :focus needs that, and a window behind others is not active.
 var focusEmulation = newCall("Emulation.setFocusEmulationEnabled", map[string]any{"enabled": true})
 
@@ -270,6 +315,71 @@ func (q *inputQueue) push(call devToolsCall, wait time.Duration, answer func(err
 	q.waiting = append(q.waiting, &queuedCall{call: call, wait: wait, answer: answer})
 	q.next()
 	return nil
+}
+
+// endFocus queues the end of the focus emulation, so the page counts as active only while its window is, and the next input asks for
+// the emulation again. The call is queued while the queue counts the emulation as asked for, so no call that asks for it comes first.
+func (q *inputQueue) endFocus(wait time.Duration) error {
+	err := q.push(focusEnd, wait, nil)
+	q.focused = false
+	return err
+}
+
+// focusEnd makes a page count as active only while its window is.
+var focusEnd = newCall("Emulation.setFocusEmulationEnabled", map[string]any{"enabled": false})
+
+// The virtual key window of Windows is the window whose web view the DevTools protocol makes count as active: the first protocol input
+// of a web view enables Emulation.setFocusEmulationEnabled, so its page answers as focused while the window is behind others, as the
+// virtual key window of macOS answers as the key window. A process has at most one: the protocol input of another web view moves it
+// there, the close of its web view ends it, and VirtualKeyEnd ends it with the reason of its ender. Each change is recorded as
+// native.input.virtual, and an ended web view enables the emulation again at its next protocol input (docs/spec/exposure.md).
+
+// virtualKey is the input queue of the web view whose page counts as focused through the protocol, or nil. Only the UI thread reads
+// and changes it.
+var virtualKey *inputQueue
+
+// recordVirtual stores the change of the virtual key window.
+func recordVirtual(phase, reason string) {
+	platform.RecordNative("info", "native.input.virtual", map[string]any{"phase": phase, "reason": reason})
+}
+
+// pushInput queues a protocol call on q; the call that enables the focus emulation of its page makes its web view the virtual key
+// window.
+func pushInput(q *inputQueue, call devToolsCall, wait time.Duration, answer func(error)) error {
+	entering := !q.focused
+	if err := q.push(call, wait, answer); err != nil {
+		return err
+	}
+	if entering {
+		if virtualKey != nil && virtualKey != q {
+			if err := endVirtualKey("another window became the virtual key window", wait); err != nil {
+				return err
+			}
+		}
+		virtualKey = q
+		recordVirtual("entered", "the DevTools protocol emulates the focus of the page")
+	}
+	return nil
+}
+
+// endVirtualKey ends the virtual key window with reason: its web view stops the focus emulation, so its page answers as focused only
+// while its window is the foreground window. Without a virtual key window it does nothing.
+func endVirtualKey(reason string, wait time.Duration) error {
+	q := virtualKey
+	if q == nil {
+		return nil
+	}
+	virtualKey = nil
+	recordVirtual("ended", reason)
+	return q.endFocus(wait)
+}
+
+// forgetVirtualKey ends the virtual key window that the web view of q is, without a call, because that web view closed.
+func forgetVirtualKey(q *inputQueue) {
+	if q != nil && q == virtualKey {
+		virtualKey = nil
+		recordVirtual("ended", "the virtual key window closed")
+	}
 }
 
 // next starts the first waiting call, unless a call has not completed.
@@ -323,45 +433,4 @@ func pointerResult(err error) platform.PointerResult {
 		return platform.PointerUnreceived
 	}
 	return platform.PointerRejected
-}
-
-// captureRefusal is why a capture does not start. CapturePreview is reported to accept the call and never complete while the web view is
-// hidden or its parent window is not shown, and a minimized window hides its web view, so these states are the answer at once.
-func captureRefusal(minimized, shown, visible bool) error {
-	switch {
-	case minimized:
-		return errors.New("capture: the window is minimized, and its web view does not draw")
-	case !shown:
-		return errors.New("capture: the window is not shown, and its web view does not draw")
-	case !visible:
-		return errors.New("capture: the web view is hidden, and it does not draw")
-	}
-	return nil
-}
-
-// captureWait limits the wait for CapturePreview, whose behavior in a covered window no document states. It returns the function that
-// receives the completion. done runs once: with the completion, or with the failure of the wait, and a later completion answers nothing.
-func captureWait(after func(time.Duration, func()) func(), wait time.Duration, done func(error)) func(error) {
-	ended := false
-	cancel := after(wait, func() {
-		if !ended {
-			ended = true
-			done(fmt.Errorf("capture: CapturePreview did not complete within %s, and the web view reports that it draws; the window may be covered", wait))
-		}
-	})
-	return func(err error) {
-		cancel()
-		if !ended {
-			ended = true
-			done(err)
-		}
-	}
-}
-
-// checkStill checks that CapturePreview wrote an image.
-func checkStill(data []byte) error {
-	if !bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")) {
-		return fmt.Errorf("capture: CapturePreview wrote %d bytes that are not a PNG image", len(data))
-	}
-	return nil
 }

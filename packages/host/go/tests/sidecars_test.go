@@ -434,7 +434,7 @@ func TestDeclaringAddsSidecarsInstalledAfterTheStart(t *testing.T) {
 	sidecars.Stop()
 }
 
-// contract: sidecars.declaration.rejects-grant-other-than-true, sidecars.declaration.rejects-executable-escaping-package, sidecars.declaration.rejects-absolute-executable, sidecars.declaration.rejects-unsupported-protocol, sidecars.declaration.rejects-unknown-transport, sidecars.declaration.rejects-host-read-operations, sidecars.declaration.rejects-processes-other-than-true, sidecars.display-name.requires-canonical-component
+// contract: sidecars.declaration.rejects-grant-other-than-true, sidecars.declaration.rejects-executable-escaping-package, sidecars.declaration.rejects-absolute-executable, sidecars.declaration.rejects-exe-executable, sidecars.declaration.rejects-unsupported-protocol, sidecars.declaration.rejects-unknown-transport, sidecars.declaration.rejects-host-read-operations, sidecars.declaration.rejects-processes-other-than-true, sidecars.display-name.requires-canonical-component
 func TestInvalidSidecarDeclarationsAreNotDeclared(t *testing.T) {
 	const canonical = "displayName must be soksak://sidecar/ followed by one lowercase identifier"
 	cases := map[string]struct {
@@ -443,6 +443,7 @@ func TestInvalidSidecarDeclarationsAreNotDeclared(t *testing.T) {
 	}{
 		"escaping executable":     {`{"executable":"../escape","displayName":"soksak://sidecar/probe","protocol":1}`, "executable ../escape is not a path inside the package"},
 		"absolute executable":     {`{"executable":"/bin/sh","displayName":"soksak://sidecar/probe","protocol":1}`, "executable /bin/sh is not a path inside the package"},
+		"exe executable":          {`{"executable":"build/echo.EXE","displayName":"soksak://sidecar/probe","protocol":1}`, "executable build/echo.EXE names the extension .exe, which Windows adds"},
 		"unknown protocol":        {`{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":2}`, "protocol 2 is not supported"},
 		"unknown transport":       {`{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"transport":"ptyd"}`, "transport ptyd is not supported"},
 		"host read operations":    {`{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"hostReadOperations":["list"]}`, "hostReadOperations is removed"},

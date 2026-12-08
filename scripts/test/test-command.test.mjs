@@ -8,7 +8,16 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { untilFolderState } from '@soksak/window-check/folder-wait.mjs';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
+import { groupKind } from '@soksak/window-check/process-group.mjs';
 import { runCommand } from '../test-command.mjs';
+
+// The cases of a behavior that only the process group of macOS and Linux has state it as their skip on Windows, whose group is a job
+// object (docs/spec/verification.md#process-groups); the run reports each such case as skipped with its reason.
+const jobObject = groupKind() === 'job object';
+const ONLY_SIGNALS = jobObject && 'Windows ends a job object without a signal: no member receives SIGTERM, handles or ignores it, or ends by a signal';
+const ONLY_KILL = jobObject && 'the case injects an answer of kill(-pgid) of macOS, which the job object of Windows does not call';
+const ONLY_NODE_CHILD = jobObject && 'Node on Windows ends each child that it started without detached when it exits, so no process remains at the exit of the leader';
+const ONLY_SESSION = jobObject && 'a job object of Windows lets no process leave it, as a process of macOS and Linux leaves its group with a session of its own';
 
 const node = process.execPath;
 // A descendant of a command under test: the tracked fixture program that writes the file of its argument at SIGTERM.
@@ -96,7 +105,7 @@ test('reports an absent executable as fail with an error', { timeout: testHangMs
   assert.equal(events.at(-1).error.code, 'ENOENT');
 });
 
-test('a refused SIGTERM at the limit to a group that holds only zombies still reports timeout', { timeout: 10000 }, async (t) => {
+test('a refused SIGTERM at the limit to a group that holds only zombies still reports timeout', { timeout: 10000, skip: ONLY_KILL }, async (t) => {
   // Injects the refusal of macOS for a group without a running member at the limit: the SIGTERM ends the leader, and the system answers
   // EPERM because the group then holds only the ended leader that the real process table shows. The group has nothing to end, so the
   // refusal is no signal failure.
@@ -128,8 +137,10 @@ test('times out and reports timeout', { timeout: 2000 }, async () => {
   const result = await runCommand({ id: 'timeout', command, args, timeoutMs: 50, heartbeatMs: 20, onEvent: (event) => events.push(event) });
   assert.equal(result.status, 'timeout');
   assert.equal(events.at(-1).type, 'timeout');
-  assert.equal(events.at(-1).exitCode, null);
-  assert.equal(events.at(-1).signal, 'SIGTERM');
+  // The timeout ends the group on every system. A process group ends the leader by SIGTERM; a job object of Windows ends it without a
+  // signal, with the exit code 1 of the end of a job (ONLY_SIGNALS).
+  const end = { exitCode: events.at(-1).exitCode, signal: events.at(-1).signal };
+  assert.deepEqual(end, ONLY_SIGNALS ? { exitCode: 1, signal: null } : { exitCode: null, signal: 'SIGTERM' });
   assert.equal(events.at(-1).error, null);
 });
 
@@ -147,7 +158,7 @@ test('cancels and reports cancelled', { timeout: testHangMs }, async () => {
   assert.equal(events.at(-1).error, null);
 });
 
-test('a cancellation sends SIGTERM to the group and the command ends by it', { timeout: testHangMs }, async (t) => {
+test('a cancellation sends SIGTERM to the group and the command ends by it', { timeout: testHangMs, skip: ONLY_SIGNALS }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'test-command-term-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const controller = new AbortController();
@@ -163,7 +174,7 @@ test('a cancellation sends SIGTERM to the group and the command ends by it', { t
   assert.deepEqual(events.filter((event) => event.type === 'kill'), []);
 });
 
-test('a command that ignores SIGTERM gets SIGKILL after the grace, and the result names the members that still ran', { timeout: testHangMs }, async (t) => {
+test('a command that ignores SIGTERM gets SIGKILL after the grace, and the result names the members that still ran', { timeout: testHangMs, skip: ONLY_SIGNALS }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'test-command-grace-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const controller = new AbortController();
@@ -182,7 +193,7 @@ test('a command that ignores SIGTERM gets SIGKILL after the grace, and the resul
   assertEnded(pid);
 });
 
-test('a second cancellation sends SIGKILL without waiting for the grace', { timeout: testHangMs }, async (t) => {
+test('a second cancellation sends SIGKILL without waiting for the grace', { timeout: testHangMs, skip: ONLY_SIGNALS }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'test-command-second-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const cancel = new AbortController();
@@ -228,7 +239,7 @@ test('cleans a descendant that inherits supervisor stdio before close', { timeou
 
 // The command ends when the descendant reports readiness, so its timeout only bounds process startup under load and is not the behavior under test.
 // The program that started the descendant ended without it, so the cleanup at the exit of the leader sends it SIGKILL and names it.
-test('ends a descendant that the leader leaves with SIGKILL at the exit of the leader and names it', { timeout: testHangMs }, async (t) => {
+test('ends a descendant that the leader leaves with SIGKILL at the exit of the leader and names it', { timeout: testHangMs, skip: ONLY_NODE_CHILD }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'test-command-resistant-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const pidFile = join(directory, 'pid');
@@ -273,7 +284,7 @@ test('reports a terminal observer exception instead of claiming success', { time
   assert.equal(result.error.message, 'terminal observer failed');
 });
 
-test('reports process-group signal failure without an unhandled timer error', { timeout: 2000 }, async (t) => {
+test('reports process-group signal failure without an unhandled timer error', { timeout: 2000, skip: ONLY_KILL }, async (t) => {
   // The runner ends its leader when the group signal is refused, so the test ends no process itself.
   const originalKill = process.kill;
   t.after(() => { process.kill = originalKill; });
@@ -293,7 +304,7 @@ test('reports process-group signal failure without an unhandled timer error', { 
   assert.match(result.error.message, /^SIGTERM to process group \d+: blocked process-group signal; running: pid \d+ /);
 });
 
-test('ends its own leader when every process-group signal is refused', { timeout: testHangMs }, async () => {
+test('ends its own leader when every process-group signal is refused', { timeout: testHangMs, skip: ONLY_KILL }, async () => {
   // Injects the refusal of every process-group signal, so the runner cannot end the group. The leader is the direct child of the runner, and the
   // result must not return while the leader is still a child of this process. The leader ends itself after 3 s, which bounds the process only
   // when the runner leaves it, so a failing run still exits.
@@ -323,7 +334,7 @@ test('ends its own leader when every process-group signal is refused', { timeout
   assert.deepEqual(childrenAfter, childrenBefore, `the leader is still a child of this process: ${JSON.stringify(childrenAfter)}`);
 });
 
-test('forwards a CLI SIGTERM as a cancellation and a second one as SIGKILL without the grace', { timeout: testHangMs }, async (t) => {
+test('forwards a CLI SIGTERM as a cancellation and a second one as SIGKILL without the grace', { timeout: testHangMs, skip: ONLY_SIGNALS }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'test-command-cli-signal-'));
   const pidFile = join(directory, 'pid');
   const markerFile = join(directory, 'term');
@@ -383,7 +394,7 @@ test('rejects invalid arguments', { timeout: 2000 }, () => {
   assert.throws(() => runCommand({ id: 'bad-signal', command: node, args: [], timeoutMs: 1, signal: {} }), /signal/);
 });
 
-test('reports a refused group signal of the cleanup while a member of the group runs', { timeout: testHangMs }, async (t) => {
+test('reports a refused group signal of the cleanup while a member of the group runs', { timeout: testHangMs, skip: ONLY_KILL }, async (t) => {
   // Injects a member that this user cannot signal: the leader starts a member of its group that stays and exits, and the SIGTERM of the
   // cleanup is refused with EPERM while the process table shows that member running, so the cleanup cannot end the group, and the
   // result names the member.
@@ -416,7 +427,7 @@ test('reports a refused group signal of the cleanup while a member of the group 
   assert.match(result.error.message, new RegExp(`^SIGTERM to process group ${group}: kill EPERM; running: pid ${member} running$`));
 });
 
-test('ends at its limit with the cause when a process outside its group keeps the output open', { timeout: testHangMs }, async (t) => {
+test('ends at its limit with the cause when a process outside its group keeps the output open', { timeout: testHangMs, skip: ONLY_SESSION }, async (t) => {
   // The leader starts a process in a session of its own that inherits the output and exits. The end of the group does not end that process,
   // so the output stays open, and the limit of the command, its input here, ends the wait for the close with the cause.
   const directory = await mkdtemp(join(tmpdir(), 'test-command-outside-'));
@@ -436,7 +447,7 @@ test('ends at its limit with the cause when a process outside its group keeps th
   assert.match(result.error.message, /a process outside the group holds it$/);
 });
 
-test('counts a process group without a running member as gone after a denied probe', { timeout: testHangMs }, async (t) => {
+test('counts a process group without a running member as gone after a denied probe', { timeout: testHangMs, skip: ONLY_KILL }, async (t) => {
   // Injects the refusal that macOS gives for a group in which every member has ended: kill(-pgid, sig) returns EPERM, and the real
   // process table shows no running member of the group, because the leader exited.
   const originalKill = process.kill;
@@ -457,7 +468,7 @@ test('counts a process group without a running member as gone after a denied pro
   assert.equal(result.cleanupObservations, undefined, 'a refusal of a group without a running member is no error and leaves no error record');
 });
 
-test('reads the members of a group from the real process table after a denied probe', { timeout: testHangMs }, async (t) => {
+test('reads the members of a group from the real process table after a denied probe', { timeout: testHangMs, skip: ONLY_KILL }, async (t) => {
   // Only the check is rejected, and the real process table is read. A descendant that remained at the first check appears running and disappears after the SIGKILL of the cleanup.
   const directory = await mkdtemp(join(tmpdir(), 'test-command-members-'));
   const pidFile = join(directory, 'pid');

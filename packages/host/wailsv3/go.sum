@@ -26,6 +26,8 @@ github.com/min-0-max/purego v0.11.1-soksak.2 h1:t6y6IhklynssEYRphRAR8ifWnjCgz2D+
 github.com/min-0-max/purego v0.11.1-soksak.2/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
 github.com/min-0-max/wails/v3 v3.1.0-soksak.6 h1:JSgjeGr6FQITDBdcAbmjNyZUZnXOz3IoXKcu65LAtes=
 github.com/min-0-max/wails/v3 v3.1.0-soksak.6/go.mod h1:NGBBVqAxkI3apTuL3tIZeiCdwr8LnL4uTZ1Si+FYazY=
+github.com/pierrec/lz4/v4 v4.1.22 h1:cKFw6uJDK+/gfw5BcDL0JL5aBsAFdsIT18eRtLj7VIU=
+github.com/pierrec/lz4/v4 v4.1.22/go.mod h1:gZWDp/Ze/IJXGXf23ltt2EXimqmTUXEy0GFuRQyBid4=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu7U=

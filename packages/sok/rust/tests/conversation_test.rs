@@ -7,6 +7,9 @@ use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "support/access_denied.rs"]
 mod access_denied;
 #[path = "support/folder.rs"]
@@ -27,7 +30,7 @@ fn run_reader(mut command: Command, home: &Path, args: &[&str]) -> (i32, String,
         .arg("read")
         .args(args)
         .env_clear()
-        .env("HOME", home)
+        .envs(system::sok_environment(home))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -92,15 +95,29 @@ fn expected_output(file: &Path, messages: Value, skipped: u64) -> Value {
 #[test]
 fn claude_code_file_is_selected_by_cwd() {
     let home = Folder::new("conversation-claude");
-    let cwd = "/work/project.one/core";
+    let cwd = crate::system::session_cwd("/work/project.one/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects/-work-project-one-core/session.jsonl");
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-project-one-core"))
+        .join("session.jsonl");
     write_records(&file, &claude_records(cwd, "question", "answer"));
     let other = home
         .path()
-        .join(".claude/projects/-work-other/session.jsonl");
-    write_records(&other, &claude_records("/work/other", "other", "other"));
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-other"))
+        .join("session.jsonl");
+    write_records(
+        &other,
+        &claude_records(
+            crate::system::session_cwd("/work/other").as_str(),
+            "other",
+            "other",
+        ),
+    );
 
     let (code, stdout, stderr) = run_conversation(&home, &["--agent", "claude-code", "--cwd", cwd]);
 
@@ -127,15 +144,33 @@ fn claude_code_file_is_selected_by_cwd() {
 #[test]
 fn codex_file_is_selected_by_payload_cwd() {
     let home = Folder::new("conversation-codex");
-    let cwd = "/work/project.one/core";
+    let cwd = crate::system::session_cwd("/work/project.one/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-session.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-session.jsonl");
     write_records(&file, &codex_records(cwd, "question", "answer"));
     let other = home
         .path()
-        .join(".codex/sessions/2026/11/17/rollout-2026-11-17T10-00-00-other.jsonl");
-    write_records(&other, &codex_records("/work/other", "other", "other"));
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("17")
+        .join("rollout-2026-11-17T10-00-00-other.jsonl");
+    write_records(
+        &other,
+        &codex_records(
+            crate::system::session_cwd("/work/other").as_str(),
+            "other",
+            "other",
+        ),
+    );
 
     let (code, stdout, stderr) = run_conversation(&home, &["--agent", "codex", "--cwd", cwd]);
 
@@ -162,8 +197,13 @@ fn codex_file_is_selected_by_payload_cwd() {
 #[test]
 fn two_matching_files_choose_the_most_recently_modified() {
     let home = Folder::new("conversation-recent");
-    let cwd = "/work/project.one/core";
-    let folder = home.path().join(".claude/projects/-work-project-one-core");
+    let cwd = crate::system::session_cwd("/work/project.one/core");
+    let cwd = cwd.as_str();
+    let folder = home
+        .path()
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-project-one-core"));
     let older = folder.join("a-older.jsonl");
     let newer = folder.join("z-newer.jsonl");
     write_records(&older, &claude_records(cwd, "older", "older"));
@@ -211,19 +251,37 @@ fn no_matching_file_is_refused_with_the_cwd() {
     write_records(
         &home
             .path()
-            .join(".claude/projects/-work-other/session.jsonl"),
-        &claude_records("/work/other", "other", "other"),
+            .join(".claude")
+            .join("projects")
+            .join(crate::system::session_folder("-work-other"))
+            .join("session.jsonl"),
+        &claude_records(
+            crate::system::session_cwd("/work/other").as_str(),
+            "other",
+            "other",
+        ),
     );
 
-    let (code, stdout, stderr) =
-        run_conversation(&home, &["--agent", "claude-code", "--cwd", "/work/none"]);
+    let (code, stdout, stderr) = run_conversation(
+        &home,
+        &[
+            "--agent",
+            "claude-code",
+            "--cwd",
+            crate::system::session_cwd("/work/none").as_str(),
+        ],
+    );
 
     assert_eq!(
         (code, stdout.as_str(), stderr.as_str()),
         (
             1,
             "",
-            "sok: no claude-code session file has the working directory /work/none\n"
+            format!(
+                "sok: no claude-code session file has the working directory {}\n",
+                crate::system::session_cwd("/work/none")
+            )
+            .as_str()
         )
     );
 }
@@ -247,8 +305,15 @@ fn relative_cwd_is_refused() {
 fn unknown_agent_is_refused() {
     let home = Folder::new("conversation-agent");
 
-    let (code, stdout, stderr) =
-        run_conversation(&home, &["--agent", "cursor", "--cwd", "/work/project"]);
+    let (code, stdout, stderr) = run_conversation(
+        &home,
+        &[
+            "--agent",
+            "cursor",
+            "--cwd",
+            crate::system::session_cwd("/work/project").as_str(),
+        ],
+    );
 
     assert_eq!(
         (code, stdout.as_str(), stderr.as_str()),
@@ -260,10 +325,14 @@ fn unknown_agent_is_refused() {
 #[test]
 fn unreadable_file_is_refused_with_its_reason() {
     let home = Folder::new("conversation-unreadable");
-    let cwd = "/work/project.one/core";
+    let cwd = crate::system::session_cwd("/work/project.one/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects/-work-project-one-core/session.jsonl");
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-project-one-core"))
+        .join("session.jsonl");
     write_records(&file, &claude_records(cwd, "question", "answer"));
     let reader = access_denied::lock_file(&file, Path::new(env!("CARGO_BIN_EXE_sok")));
 
@@ -276,7 +345,12 @@ fn unreadable_file_is_refused_with_its_reason() {
         (
             1,
             "",
-            format!("sok: {}: permission denied\n", file.display()).as_str()
+            format!(
+                "sok: {}: {}\n",
+                file.display(),
+                access_denied::denied_read_reason()
+            )
+            .as_str()
         )
     );
 }
@@ -287,14 +361,24 @@ fn claude_cwd_that_is_not_a_string_is_refused() {
     let home = Folder::new("conversation-cwd-type");
     let file = home
         .path()
-        .join(".claude/projects/-work-core/session.jsonl");
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-core"))
+        .join("session.jsonl");
     write_records(
         &file,
         &[json!({"type": "user", "cwd": 5, "message": {"role": "user", "content": "question"}})],
     );
 
-    let (code, stdout, stderr) =
-        run_conversation(&home, &["--agent", "claude-code", "--cwd", "/work/core"]);
+    let (code, stdout, stderr) = run_conversation(
+        &home,
+        &[
+            "--agent",
+            "claude-code",
+            "--cwd",
+            crate::system::session_cwd("/work/core").as_str(),
+        ],
+    );
 
     assert_eq!(
         (code, stdout.as_str(), stderr.as_str()),
@@ -314,10 +398,16 @@ fn claude_cwd_that_is_not_a_string_is_refused() {
 #[test]
 fn codex_file_that_does_not_start_with_session_meta_is_refused() {
     let home = Folder::new("conversation-codex-first");
-    let cwd = "/work/core";
+    let cwd = crate::system::session_cwd("/work/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-first.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-first.jsonl");
     write_records(
         &file,
         &[
@@ -348,8 +438,13 @@ fn codex_file_that_does_not_start_with_session_meta_is_refused() {
 #[test]
 fn malformed_line_after_the_session_record_of_an_unchosen_file_is_not_read() {
     let home = Folder::new("conversation-unchosen");
-    let cwd = "/work/project.one/core";
-    let folder = home.path().join(".claude/projects/-work-project-one-core");
+    let cwd = crate::system::session_cwd("/work/project.one/core");
+    let cwd = cwd.as_str();
+    let folder = home
+        .path()
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-project-one-core"));
     let unchosen = folder.join("a-older.jsonl");
     let chosen = folder.join("z-newer.jsonl");
     let older_record = claude_records(cwd, "older", "older")[1].to_string();
@@ -389,14 +484,22 @@ fn malformed_line_after_the_session_record_of_an_unchosen_file_is_not_read() {
 #[test]
 fn symbolic_link_to_a_session_file_is_not_a_candidate() {
     let home = Folder::new("conversation-link");
-    let cwd = "/work/core";
+    let cwd = crate::system::session_cwd("/work/core");
+    let cwd = cwd.as_str();
     let target = home
         .path()
-        .join("elsewhere/rollout-2026-11-18T10-00-00-linked.jsonl");
+        .join("elsewhere")
+        .join("rollout-2026-11-18T10-00-00-linked.jsonl");
     write_records(&target, &codex_records(cwd, "question", "answer"));
-    let folder = home.path().join(".codex/sessions/2026/11/18");
+    let folder = home
+        .path()
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18");
     std::fs::create_dir_all(&folder).expect("session folder");
-    std::os::unix::fs::symlink(
+    crate::system::symlink(
         &target,
         folder.join("rollout-2026-11-18T10-00-00-link.jsonl"),
     )
@@ -409,7 +512,7 @@ fn symbolic_link_to_a_session_file_is_not_a_candidate() {
         (
             1,
             "",
-            "sok: no codex session file has the working directory /work/core\n"
+            format!("sok: no codex session file has the working directory {cwd}\n").as_str()
         )
     );
 }
@@ -418,10 +521,14 @@ fn symbolic_link_to_a_session_file_is_not_a_candidate() {
 #[test]
 fn claude_text_that_is_not_a_string_is_refused() {
     let home = Folder::new("conversation-text-type");
-    let cwd = "/work/core";
+    let cwd = crate::system::session_cwd("/work/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects/-work-core/session.jsonl");
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-core"))
+        .join("session.jsonl");
     write_records(
         &file,
         &[
@@ -452,10 +559,14 @@ fn claude_text_that_is_not_a_string_is_refused() {
 #[test]
 fn claude_content_item_that_is_not_an_object_is_refused() {
     let home = Folder::new("conversation-content-item-claude");
-    let cwd = "/work/core";
+    let cwd = crate::system::session_cwd("/work/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects/-work-core/session.jsonl");
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-core"))
+        .join("session.jsonl");
     write_records(
         &file,
         &[
@@ -484,10 +595,16 @@ fn claude_content_item_that_is_not_an_object_is_refused() {
 #[test]
 fn codex_content_item_without_a_string_type_is_refused() {
     let home = Folder::new("conversation-content-item-codex");
-    let cwd = "/work/core";
+    let cwd = crate::system::session_cwd("/work/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-item.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-item.jsonl");
     write_records(
         &file,
         &[
@@ -516,10 +633,14 @@ fn codex_content_item_without_a_string_type_is_refused() {
 #[test]
 fn claude_message_content_that_is_neither_string_nor_list_is_refused() {
     let home = Folder::new("conversation-content-type");
-    let cwd = "/work/core";
+    let cwd = crate::system::session_cwd("/work/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects/-work-core/session.jsonl");
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-core"))
+        .join("session.jsonl");
     write_records(
         &file,
         &[json!({"type": "user", "cwd": cwd, "message": {"role": "user", "content": null}})],
@@ -545,10 +666,16 @@ fn claude_message_content_that_is_neither_string_nor_list_is_refused() {
 #[test]
 fn codex_message_content_that_is_not_a_list_is_refused() {
     let home = Folder::new("conversation-codex-content");
-    let cwd = "/work/core";
+    let cwd = crate::system::session_cwd("/work/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-content.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-content.jsonl");
     write_records(
         &file,
         &[
@@ -587,12 +714,18 @@ fn check_folder_case(label: &str) {
         .iter()
         .find(|case| case["case"] == label)
         .unwrap_or_else(|| panic!("no folder name case {label}"));
-    let folder = case["folder"].as_str().expect("folder");
-    let cwd = case["cwd"].as_str().expect("cwd");
+    // The pair of this system: the case itself, or its member of the form of this system.
+    let pair = match crate::system::FOLDER_CASE_FORM {
+        Some(form) => &case[form],
+        None => case,
+    };
+    let folder = pair["folder"].as_str().expect("folder");
+    let cwd = pair["cwd"].as_str().expect("cwd");
     let home = Folder::new("conversation-folder-case");
     let file = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(folder)
         .join("session.jsonl");
     write_records(&file, &claude_records(cwd, "question", "answer"));
@@ -662,10 +795,16 @@ fn codex_image_only_message_is_emitted_with_its_kind() {
     item["image_url"] = json!("PICTURE-DATA-NOT-WRITTEN");
 
     let home = Folder::new("conversation-image");
-    let cwd = "/work/core";
+    let cwd = crate::system::session_cwd("/work/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-image.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-image.jsonl");
     write_records(
         &file,
         &[
@@ -709,10 +848,14 @@ fn claude_image_only_message_is_emitted_with_its_kind() {
     block["source"]["data"] = json!("PICTURE-DATA-NOT-WRITTEN");
 
     let home = Folder::new("conversation-claude-image");
-    let cwd = "/work/core";
+    let cwd = crate::system::session_cwd("/work/core");
+    let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects/-work-core/session.jsonl");
+        .join(".claude")
+        .join("projects")
+        .join(crate::system::session_folder("-work-core"))
+        .join("session.jsonl");
     write_records(
         &file,
         &[
@@ -744,15 +887,23 @@ fn claude_image_only_message_is_emitted_with_its_kind() {
 }
 
 // contract: conversation.refuses-a-home-that-is-not-utf-8
-// The event log of the built sok also reads HOME for the configuration folder and reports the same refusal before the command.
+// The event log of the built sok also reads its configuration folder, which the home holds, and reports the refusal of that
+// folder before the command.
 #[test]
 fn home_that_is_not_utf8_is_refused_with_its_bytes_escaped() {
-    use std::os::unix::ffi::OsStrExt;
-    let home = std::ffi::OsStr::from_bytes(b"/nonexistent/h\xffme");
+    let (name, escaped_name) = crate::system::not_utf8_name();
+    let mut home = std::ffi::OsString::from("/nonexistent/");
+    home.push(name);
+    let escaped_home = format!("/nonexistent/{escaped_name}");
 
     let (code, stdout, stderr) = run_conversation(
-        Path::new(home),
-        &["--agent", "claude-code", "--cwd", "/work/project"],
+        Path::new(&home),
+        &[
+            "--agent",
+            "claude-code",
+            "--cwd",
+            crate::system::session_cwd("/work/project").as_str(),
+        ],
     );
 
     assert_eq!(
@@ -760,7 +911,11 @@ fn home_that_is_not_utf8_is_refused_with_its_bytes_escaped() {
         (
             1,
             "",
-            "sok: event log: the default configuration directory is unknown: HOME is not UTF-8: /nonexistent/h\\xffme\nsok: HOME is not UTF-8: /nonexistent/h\\xffme\n"
+            format!(
+                "sok: event log: the default configuration directory is unknown: {}\nsok: HOME is not UTF-8: {escaped_home}\n",
+                crate::system::config_folder_refusal(&escaped_home)
+            )
+            .as_str()
         )
     );
 }

@@ -116,9 +116,11 @@ func jsonTypeName(value any) string {
 	return "unknown"
 }
 
-// grantableFolder reports whether the real path of a granted folder is outside the folders that the host keeps: the filesystem
-// root, the home folder itself, and the configuration folder with the plugin data folders inside it. A folder inside the home
-// folder is grantable, as the default value of a folder setting is a folder of the home folder.
+// grantableFolder reports whether the real path of a granted folder is outside the folders that the host keeps: the root of a
+// file system, the home folder itself, and the configuration folder with the plugin data folders inside it. A folder inside the
+// home folder is grantable, as the default value of a folder setting is a folder of the home folder. A root is a real path that
+// is its own parent folder: / on macOS and Linux, and on Windows the root of a volume that a letter or a GUID names or of a UNC
+// share (docs/spec/sidecars.md#requests).
 func grantableFolder(real, configDir, home string) (bool, error) {
 	realHome, err := filepath.EvalSymlinks(home)
 	if err != nil {
@@ -128,7 +130,7 @@ func grantableFolder(real, configDir, home string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if real == string(filepath.Separator) || real == realHome {
+	if filepath.Dir(real) == real || real == realHome {
 		return false, nil
 	}
 	return real != realConfig && !strings.HasPrefix(real, realConfig+string(filepath.Separator)), nil

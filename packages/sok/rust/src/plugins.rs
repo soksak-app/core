@@ -29,11 +29,10 @@ pub const REGISTRY_FILE: &str = "plugins/registry.json";
 pub const STARTER_JOB_FILE: &str = "plugins/starter.json";
 pub const STARTER_JOB_FORMAT: u64 = 1;
 
-/// An absolute `file:` URL. Path characters that have a meaning in a URL, and spaces, are written as %XX.
+/// The absolute `file:` URL of a path, whose path the platform gives (docs/spec/installation.md#file-urls). Path characters that
+/// have a meaning in a URL, and spaces, are written as %XX.
 fn file_url(path: &Path) -> Result<String, String> {
-    let text = path
-        .to_str()
-        .ok_or_else(|| format!("{} is not a UTF-8 path", path.display()))?;
+    let text = platform::current()?.url_path(path)?;
     let mut out = String::from("file://");
     for byte in text.bytes() {
         if byte == b'%' || byte == b'?' || byte == b'#' || byte <= b' ' || byte >= 0x7f {
@@ -48,7 +47,7 @@ fn file_url(path: &Path) -> Result<String, String> {
 /// Reads and checks a registry index given as a path, a `file:` URL or an `https:` URL. A path becomes its absolute `file:` URL. The returned
 /// address is the URL of the index that was read.
 pub fn read_index_at(location: &str, fetcher: &Fetcher) -> Result<(Index, String), String> {
-    let url = if location.contains(':') {
+    let url = if crate::fetch::is_url(location) {
         location.to_string()
     } else {
         let path = std::path::absolute(location).map_err(|error| format!("{location}: {error}"))?;
@@ -109,7 +108,10 @@ pub fn registry_configured(config_dir: &Path) -> Result<bool, String> {
 /// Reads the index address of plugins/registry.json. It is None when the file does not exist.
 fn read_registry_url(config_dir: &Path) -> Result<Option<String>, String> {
     let path = config_dir.join(REGISTRY_FILE);
-    let text = match std::fs::read_to_string(&path) {
+    let text = match crate::platform::read_shared_file(&path).and_then(|bytes| {
+        String::from_utf8(bytes)
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+    }) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(crate::files::file_error(path.display(), &error)),
@@ -292,7 +294,7 @@ pub fn read_plugins_state(config_dir: &Path, core: &str) -> Result<PluginsState,
 /// Reads the durable starter job. Absence means that there is no pending or completed job.
 pub fn read_starter_job(config_dir: &Path) -> Result<Option<StarterJob>, String> {
     let path = config_dir.join(STARTER_JOB_FILE);
-    let bytes = match std::fs::read(&path) {
+    let bytes = match crate::platform::read_shared_file(&path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(crate::files::file_error(path.display(), &error)),
@@ -493,7 +495,10 @@ pub fn read_installed(config_dir: &Path) -> Result<InstalledState, String> {
 /// Reads and checks plugins/installed.json alone. A missing file is the empty state.
 pub fn read_installed_record(config_dir: &Path) -> Result<InstalledState, String> {
     let path = config_dir.join(INSTALLED);
-    let text = match std::fs::read_to_string(&path) {
+    let text = match crate::platform::read_shared_file(&path).and_then(|bytes| {
+        String::from_utf8(bytes)
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+    }) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Ok(InstalledState::empty());
@@ -591,7 +596,7 @@ fn check_program_files(
                     ));
                 }
                 Err(error) => return Err(crate::files::file_error(file.display(), &error)),
-                Ok(metadata) if !metadata.is_file() || !platform.executable(&metadata) => {
+                Ok(metadata) if !platform.executable(&file, &metadata)? => {
                     return Err(format!(
                         "plugin {id}: programs.{name} program {program} is not a regular executable file"
                     ));
@@ -762,15 +767,20 @@ fn extract_into(data: &[u8], temp: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Verifies a release and unpacks it into a version folder that does not exist yet.
-fn install_release(at: &str, release: &Release, target: &Path) -> Result<(), String> {
+/// Verifies the sidecar release of platform and unpacks it into a version folder that does not exist yet.
+fn install_release(
+    at: &str,
+    release: &Release,
+    platform: &str,
+    target: &Path,
+) -> Result<(), String> {
     match std::fs::metadata(target) {
         Ok(_) => return Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(crate::files::file_error(at, &error)),
     }
     let data = read_release(at, release)?;
-    check_sidecar_release(&data).map_err(|error| format!("{at}: {error}"))?;
+    check_sidecar_release(&data, platform).map_err(|error| format!("{at}: {error}"))?;
     extract(&data, target).map_err(|error| format!("{at}: {error}"))
 }
 
@@ -918,6 +928,7 @@ fn install_plugin_unless(
             install_release(
                 &format!("sidecar {} {} {platform}", sidecar.name, sidecar.version),
                 &sidecar.release,
+                platform,
                 &folder,
             )?;
             if absent {

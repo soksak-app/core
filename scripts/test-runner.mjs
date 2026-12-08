@@ -11,11 +11,11 @@ import { StringDecoder } from 'node:string_decoder';
 // The process table reader of the command supervisor: a process group is read from the table, because kill(-pgid, 0) on macOS
 // also answers for a group that holds only zombies (test-command.mjs).
 import { processes, usageFields } from '@soksak/window-check/platform/platform.mjs';
-import { hasEnded, killGroup, processTable, runningMembers, stopGroup } from '@soksak/window-check/process-group.mjs';
+import { groupKind, groupStartOptions, hasEnded, joinGroup, killGroup, processTable, runningMembers, sendToGroup, stopGroup } from '@soksak/window-check/process-group.mjs';
 import { EVENT_PREFIX } from './test-event-reporter.mjs';
 import { createNodeTestEvidence } from './node-test-evidence.mjs';
 import { linkerWarnings } from './macos-minimum.mjs';
-import { processFolderRoot, processLockWait, processServices, processStacks } from './platform/platform.js';
+import { processFolderRoot, processLockWait, processServices, processStacks, temporaryFolderVariables } from './platform/platform.js';
 import { processWarnings } from './node-warnings.mjs';
 import { SIGNAL_LOG_VARIABLE, signalEnds, signalRecorder } from './signal-observation.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
@@ -23,6 +23,9 @@ import { temporaryFolder } from './temporary-folder.mjs';
 // The folder of the temporary folders of the processes of a run, which the platform chooses (scripts/platform/platform.js). It is
 // read when the module loads, so a run starts its first processes in the turn that calls runTests.
 const PROCESS_FOLDER_ROOT = await processFolderRoot();
+// The function that gives the variables of the temporary folder of a process on the platform (scripts/platform/platform.js), read when
+// the module loads for the same reason: a run takes the variables of each process in the turn that starts it.
+const PROCESS_FOLDER_VARIABLES = await temporaryFolderVariables();
 
 /** The longest limit a test may have. A test that needs more is reported with its reason first. */
 export const MAX_TEST_TIMEOUT_MS = 600_000;
@@ -203,20 +206,27 @@ function stopEscapedDescendants(pgid, stopped, readTable) {
  * error of the list is thrown after the kill, and a failed kill names it too. A group without a process has nothing to end, and its end
  * reads no process table: a test process that exits and leaves nothing is the common end of a test. macOS refuses the check with EPERM
  * for a group that holds only zombies, which the table then shows as ended. `announce(leftovers)` is called before the kill when the kill
- * ends a running process: the leader, or a leftover that the list named (docs/operations/examples.md#signal-ends).
+ * ends a running process: the leader, or a leftover that the list named (docs/operations/examples.md#signal-ends). It returns
+ * `{leftovers, leaderKilled}`, where `leaderKilled` says that the list found the stopped leader running, so the kill ended it.
+ *
+ * Only a process group has descendants outside it. A job object, the group on Windows, holds every descendant of its members, and
+ * Windows keeps the parent pid of a process after that parent ended and gives the pid to a new process, so a search by parent there
+ * would stop and end a process that is no descendant of the test (docs/spec/verification.md#process-groups).
  */
 function endGroup(pgid, leader, readTable, announce = () => {}) {
-  try { process.kill(-pgid, 0); } catch (error) {
-    if (error.code === 'ESRCH') return [];
+  try { sendToGroup(pgid, 0); } catch (error) {
+    if (error.code === 'ESRCH') return { leftovers: [], leaderKilled: false };
     if (error.code !== 'EPERM') throw error;
   }
   stopGroup(pgid);
   let leftovers;
+  let leaderKilled = false;
   let listError = null;
   const escaped = new Set();
   try {
-    const table = stopEscapedDescendants(pgid, escaped, readTable);
+    const table = groupKind() === 'process group' ? stopEscapedDescendants(pgid, escaped, readTable) : readTable();
     leftovers = leftoverNames(pgid, leader, [...escaped], table);
+    leaderKilled = leader !== null && table.some((row) => row.pid === leader && row.pgid === pgid && !hasEnded(row.state));
   } catch (error) { listError = error; }
   if (leader !== null || (leftovers?.length ?? 0) > 0 || listError) announce(leftovers ?? [`the processes of the group, which could not be listed: ${listError.message}`]);
   try {
@@ -229,7 +239,7 @@ function endGroup(pgid, leader, readTable, announce = () => {}) {
     throw error;
   }
   if (listError) throw listError;
-  return leftovers;
+  return { leftovers, leaderKilled };
 }
 
 /**
@@ -249,16 +259,17 @@ export function eventWatchdog({ armedAt, lastEvent, limitMs, at }) {
   return { passed: true, reason: `no test event for ${limitMs} ms, the largest limit of a test; last event: ${lastEvent}` };
 }
 
-function runOne(item, limitMs, env, outputPath, { stacks, services, locks, processTable: readTable, signals, usage: usages }, temporary) {
+function runOne(item, limitMs, env, outputPath, { stacks, services, locks, processTable: readTable, signals, usage: usages }, { path: temporary, variables }) {
   return new Promise((resolve) => {
     const started = performance.now();
     const startedMs = Date.now();
     const chunks = [];
     const child = spawn(item.command, item.args, {
       // The record of the signal ends belongs to this run, so a runner that a test starts does not write into it.
-      cwd: item.cwd, env: withoutRepository({ ...process.env, [SIGNAL_LOG_VARIABLE]: undefined, ...temporaryEnv(temporary), ...env, ...item.env, TMPDIR: `${temporary}/` }),
-      detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: item.cwd, env: withoutRepository({ ...process.env, [SIGNAL_LOG_VARIABLE]: undefined, ...temporaryEnv(temporary), ...env, ...item.env, ...variables }),
+      ...groupStartOptions(), stdio: ['ignore', 'pipe', 'pipe'],
     });
+    joinGroup(child);
     // The samples of the use of memory and CPU of the process, which the record of its end by a signal names.
     const usage = child.pid === undefined ? null : usages.track(child.pid, started);
     // Each kill of the group is announced with its reason, its limit and the elapsed time before it is sent (signalRecorder).
@@ -271,6 +282,16 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, locks, proce
     let exitLeftovers = [];
     // A failure to end the group is kept and reported in the result of the test.
     let groupError = null;
+    // Whether the kill of the runner ended the test process while it ran (endGroup).
+    let leaderKilled = false;
+    // Ends the group with the test process at a limit and keeps the leftovers that the timeout names.
+    const endWithLeader = (reason, deadlineMs) => {
+      try {
+        const ended = endGroup(child.pid, child.pid, readTable, announce(reason, deadlineMs));
+        limit.leftovers = ended.leftovers;
+        leaderKilled = ended.leaderKilled;
+      } catch (error) { groupError = error; }
+    };
     // The event watchdog of a process with `eventLimitMs` (AGENTS.md Verification: a test file that reports its events). Every test
     // event of the process re-arms it, and the start of the process arms it, so a file whose events stop for the limit holds a test that
     // blocks the event loop, which the test's own limit cannot end. The last event names the test that the stop follows.
@@ -300,7 +321,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, locks, proce
       clearLimit(watchdog);
       if (item.samplesAtLimit) ending = sampleAtLimit();
       else {
-        try { limit.leftovers = endGroup(child.pid, child.pid, readTable, announce(reason, deadlineMs)); } catch (error) { groupError = error; }
+        endWithLeader(reason, deadlineMs);
       }
     };
     // A process with `samplesAtLimit` waits at its limit for another process, such as a native check for the reply of its web content
@@ -345,7 +366,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, locks, proce
       } catch (error) { errors.push(`the process group ${child.pid} could not be read: ${error.message}`); }
       const failed = errors.length > 0 ? `; sample errors: ${errors.join('; ')}` : '';
       limit.reason = `${limit.reason}; samples: ${samples.length > 0 ? samples.join(', ') : 'none'}; services: ${found.length > 0 ? found.join(', ') : 'none'}; locks: ${held.length > 0 ? held.join(', ') : 'none'}${failed}`;
-      try { limit.leftovers = endGroup(child.pid, child.pid, readTable, announce(limit.reason, limit.deadlineMs)); } catch (error) { groupError = error; }
+      endWithLeader(limit.reason, limit.deadlineMs);
     };
     // The instant that the watchdog was last armed at: the arm at the start of the process, or the event that re-armed it. A timer that
     // fires before the limit has passed re-arms for the time left, so the limit is never judged by the timer alone.
@@ -380,7 +401,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, locks, proce
         } catch (error) { errors.push(`the process group ${child.pid} could not be read: ${error.message}`); }
         const failed = errors.length > 0 ? `; sample errors: ${errors.join('; ')}` : '';
         limit.reason = `the file process did not exit within ${seconds(item.exitLimitMs)}s after its tests ended; last event: ${lastEvent}; samples: ${samples.length > 0 ? samples.join(', ') : 'none'}${failed}`;
-        try { limit.leftovers = endGroup(child.pid, child.pid, readTable, announce(limit.reason, item.exitLimitMs)); } catch (error) { groupError = error; }
+        endWithLeader(limit.reason, item.exitLimitMs);
       })();
     };
     const armExit = () => {
@@ -463,7 +484,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, locks, proce
       }
       if (limit !== null) return;
       try {
-        exitLeftovers = endGroup(child.pid, null, readTable, announce('the test process exited and left these processes running in its group', undefined));
+        ({ leftovers: exitLeftovers } = endGroup(child.pid, null, readTable, announce('the test process exited and left these processes running in its group', undefined)));
       } catch (error) { groupError = error; }
     });
     // A file of the run receives the output as it arrives, so a run that stops leaves the output of the test it stopped in.
@@ -500,8 +521,11 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, locks, proce
       const output = Buffer.concat(chunks).toString('utf8').split('\n').filter((line) => !line.startsWith(EVENT_PREFIX)).join('\n');
       // The record of each process that a signal ended (docs/operations/examples.md#signal-ends): the test process, the file process
       // of node --test that its test events name, and each program that the test names with a SOKSAK-SIGNAL-END line.
+      // A job object, the group on Windows, ends its members without a signal: TerminateJobObject gives each the exit code 1, so the test
+      // process that the kill of the runner ended while it ran is recorded with SIGKILL, the signal that the kill stands for.
+      const ender = signal ?? (leaderKilled && groupKind() === 'job object' ? 'SIGKILL' : null);
       const ends = [];
-      if (signal !== null) ends.push({ pid: child.pid, signal, command: [item.command, ...item.args].join(' '), startedMs, endedMs, usage });
+      if (ender !== null) ends.push({ pid: child.pid, signal: ender, command: [item.command, ...item.args].join(' '), startedMs, endedMs, usage });
       else if (fileExit?.signal) ends.push({ pid: null, signal: fileExit.signal, command: 'a file process of the test', startedMs, endedMs, usage: null });
       for (const end of signalEnds(output)) {
         if (end.error) ends.push({ pid: null, signal: 'unknown', command: `an unreadable SOKSAK-SIGNAL-END line (${end.error}): ${end.line}`, startedMs, endedMs, usage: null });
@@ -637,9 +661,9 @@ export function usageSampler({ sample, intervalMs }) {
  * `run` (`{id, folder}`), when given, passes the identifier and the folder to each
  * test as `SOKSAK_RUN_ID` and the folder as `SOKSAK_RUN_FOLDER`, stores the output of every test in the folder, and keeps `manifest.json` there with each test, its status,
  * its start and its end in microseconds; the manifest is rewritten when a test starts and when it ends.
- * Each process, a build too, runs with a folder of its own as `TMPDIR`, which the runner removes when the group of the process ended,
- * also when the process failed or was killed; a process that passed and left an entry there fails with `left in its temporary folder:`
- * and the names of the entries.
+ * Each process, a build too, runs with a folder of its own as `TMPDIR`, and on Windows also as `TEMP` and `TMP`, which the runner
+ * removes when the group of the process ended, also when the process failed or was killed; a process that passed and left an entry
+ * there fails with `left in its temporary folder:` and the names of the entries.
  * `stacks(pid, file)`, when given, records the thread stacks of a process that did not exit at its exit limit or that reached its
  * limit with `samplesAtLimit`, `services(pid)`, when given, lists the running services of a process as `{pid, label}`, and
  * `locks(pid, sample)`, when given, reads the flock(2) wait of a sampled process from its sample as null, `{fileError}`, or `{file}` with
@@ -675,15 +699,15 @@ export async function runTests(options) {
     renameSync(`${path}.tmp`, path);
   };
   // The temporary folders of the processes of the run: one folder of the run, which is removed when the run ends or is ended by a signal
-  // (temporary-folder.mjs), and in it a folder of each process, which the process receives as TMPDIR and which is removed when its group
-  // ended (endTemporary). Both have mode 0700.
+  // (temporary-folder.mjs), and in it a folder of each process, which the process receives in the variables of the temporary folder of
+  // the platform (temporaryFolderVariables) and which is removed when its group ended (endTemporary). Both have mode 0700.
   const temporary = temporaryFolder('soksak-', PROCESS_FOLDER_ROOT);
   let processes = 0;
   const processFolder = () => {
     processes += 1;
     const folder = join(temporary.path, String(processes));
     mkdirSync(folder, { mode: 0o700 });
-    return folder;
+    return { path: folder, variables: PROCESS_FOLDER_VARIABLES(folder) };
   };
   const beat = setInterval(() => {
     if (running.size === 0) return;

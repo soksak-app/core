@@ -108,6 +108,16 @@ impl Platform for Linux {
         soksak_host::platform::check_display()
     }
 
+    /// WebKitGTK loads the main page at its custom scheme, so the page has the origin of `tauri://localhost`.
+    fn page_origin(&self) -> &'static str {
+        "tauri://localhost"
+    }
+
+    /// WebKitGTK gives the handler the address that the page requests, `soksak://<owner>/<path>`.
+    fn scheme_document(&self, address: &tauri::http::Uri) -> (String, String) {
+        soksak_host::start::owner_in_host(address)
+    }
+
     /// Linux has no activation of an application: the window manager decides which window takes the focus. The launch without
     /// activation needs no step, and an activation that ignores other applications has no counterpart.
     fn launch_activation(
@@ -123,6 +133,11 @@ impl Platform for Linux {
             );
         }
         Ok(builder)
+    }
+
+    /// The window shows the menu bar of the application above its web view, so a window places nothing.
+    fn place_application_menu(&self, _window: &tauri::Window) -> Result<(), String> {
+        Ok(())
     }
 
     /// Returns the builder unchanged: on Linux `tauri-plugin-deep-link` reads a link only from an argument of the process, which

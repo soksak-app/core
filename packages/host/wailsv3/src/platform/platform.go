@@ -23,6 +23,13 @@ type Platform interface {
 	WatchOcclusion(window *application.WebviewWindow, visible bool, changed func())
 }
 
+// PageEnder is the layer of a system on which Wails reports no end of the page process of a window: the platform of the host reads the
+// end from the web view that the adapter gives it, and the adapter delivers it to the layer, which calls the listeners that
+// WatchPageProcessEnd added for the window.
+type PageEnder interface {
+	EndPage(window *application.WebviewWindow)
+}
+
 var (
 	mu           sync.Mutex
 	current      Platform

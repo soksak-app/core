@@ -118,7 +118,7 @@ fn a_watched_window_holds_the_save_and_folder_panels_of_the_host() {
     let (dialogs, send, seen) = dialogs();
     let panels = Arc::new(Mutex::new(0));
     let root = crate::test_folder::Folder::new();
-    let folder = root.canonicalize().unwrap();
+    let folder = dunce::canonicalize(root.path()).unwrap();
     let mut save = request(SAVE);
     save.suggested_name = Some("host.jsonl".into());
     save.directory = Some(folder.display().to_string());
@@ -205,7 +205,7 @@ fn the_end_of_the_watch_cancels_the_held_dialogs() {
 #[test]
 fn an_answer_passes_the_checks_of_the_panel() {
     let root = crate::test_folder::Folder::new();
-    let folder = root.canonicalize().unwrap();
+    let folder = dunce::canonicalize(root.path()).unwrap();
     let existing = folder.join("existing");
     std::fs::write(&existing, "kept").unwrap();
     let inner = folder.join("inner");
@@ -403,7 +403,7 @@ fn a_request_of_a_page_is_held_and_its_answer_applied() {
     assert_eq!(waiting[0].kind, DOWNLOAD);
     assert_eq!(waiting[0].url, Some(url));
     let root = crate::test_folder::Folder::new();
-    let target = root.canonicalize().unwrap().join("report.txt");
+    let target = dunce::canonicalize(root.path()).unwrap().join("report.txt");
     let mut chosen = answer(&[&target]);
     chosen.id = waiting[0].id.clone();
     let (answered, answers) = channel();

@@ -17,6 +17,7 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/modelcontextprotocol/go-sdk v1.8.0 // indirect
+	github.com/pierrec/lz4/v4 v4.1.22 // indirect
 	github.com/segmentio/asm v1.1.3 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/soksak-app/core/packages/watch/go v0.0.0 // indirect
@@ -41,8 +42,10 @@ require (
 // cursor rect so that a cursor that a page sets later yields to it, and
 // gives each element of its element tree its text content; on Windows it lets
 // the application decide the show of a window and holds the native view of a
-// window, which the host needs to show and to place its views.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.35
+// window, which the host needs to show and to place its views; on Windows it
+// draws the frames of a hidden window and sets the height of a hidden title
+// bar after the window was created.
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.37
 
 // The local modules of this repository, as go.work maps them. A module-only tidy reads these replacements, since go.work is not part of its module graph.
 replace github.com/soksak-app/core/packages/host/go => ../host/go

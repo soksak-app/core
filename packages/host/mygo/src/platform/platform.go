@@ -40,3 +40,21 @@ func RegisteredMainThread() MainThread {
 	defer mu.Unlock()
 	return mainThread
 }
+
+// drawsWindowButtons is whether mygo draws the window buttons of its windows on this system.
+var drawsWindowButtons bool
+
+// RegisterWindowButtons records that mygo draws the window buttons of its windows on this system over the first row of the page, so
+// the adapter gives the host the title bar of its windows (docs/spec/hosts.md#window-buttons).
+func RegisterWindowButtons() {
+	mu.Lock()
+	defer mu.Unlock()
+	drawsWindowButtons = true
+}
+
+// DrawsWindowButtons reports whether the layer of this system registered that mygo draws the window buttons of its windows.
+func DrawsWindowButtons() bool {
+	mu.Lock()
+	defer mu.Unlock()
+	return drawsWindowButtons
+}

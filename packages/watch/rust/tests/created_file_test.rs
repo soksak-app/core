@@ -19,7 +19,7 @@ const WRITTEN: &str = "written at the event";
 fn a_write_at_the_event_of_a_created_file_gives_an_event() {
     for round in 0..50 {
         let temporary = tempfile::tempdir().expect("temporary folder");
-        let folder: PathBuf = temporary.path().canonicalize().expect("canonical folder");
+        let folder: PathBuf = dunce::canonicalize(temporary.path()).expect("canonical folder");
         let file = folder.join("file");
         // reads holds the content of the file that each change of the watch reads; the first change reads the file and then
         // writes it, as a writer that writes a file right after creating it does while its reader reads the creation, so the

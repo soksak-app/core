@@ -6,10 +6,12 @@ package darwin
 
 import (
 	"errors"
-
+	"net"
+	"os"
 	"unsafe"
 
 	handles "github.com/soksak-app/core/packages/host/go/src/callback"
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // images are the event receiver handles of each image region handle, and leases the receivers of the released surfaces of
@@ -19,6 +21,17 @@ var leases = map[unsafe.Pointer]handles.Handle{}
 
 // ImageTokenKind is the token kind of the images of macOS: the global identifier of an IOSurface with its nonce.
 func (implementation) ImageTokenKind() string { return "iosurface-global" }
+
+// ChildImageSupplier is nil: an IOSurface token names its image by a global identifier, so no process supplies a handle.
+func (implementation) ChildImageSupplier(int) (platform.ImageSupplier, error) { return nil, nil }
+
+// ServiceImageSupplier is nil: an IOSurface token names its image by a global identifier, so no process supplies a handle.
+func (implementation) ServiceImageSupplier(net.Conn) (platform.ImageSupplier, error) { return nil, nil }
+
+// TakeImageSection refuses the frame: a section token is an image of Windows, and the token kind of macOS is iosurface-global.
+func (implementation) TakeImageSection(platform.ImageSupplier, uint64, int, int) (*os.File, *platform.ImageRefusal) {
+	return nil, &platform.ImageRefusal{Reason: "unsupported", Text: "a section token is an image of windows"}
+}
 
 func goHost_image_released(context uintptr, generation, raster uint64, sequence int32) {
 	released := handles.Handle(uintptr(context)).Value().(func(uint64, uint64, int))

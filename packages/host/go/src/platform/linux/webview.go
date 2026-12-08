@@ -234,13 +234,14 @@ func surfaceOverlayValues(overlays []platform.DOMOverlay) []float64 {
 }
 
 // SetSurfaceOverlays gives the overlays of the page over surface to the library.
-func (implementation) SetSurfaceOverlays(surface unsafe.Pointer, overlays []platform.DOMOverlay) {
+func (implementation) SetSurfaceOverlays(surface unsafe.Pointer, overlays []platform.DOMOverlay) error {
 	values := surfaceOverlayValues(overlays)
 	var data *float64
 	if len(values) > 0 {
 		data = &values[0]
 	}
 	mainWebviewSetSurfaceOverlays(surface, data, uint64(len(overlays)))
+	return nil
 }
 
 // AlignRect fits the region inward to the device pixels of the window: the library writes the rectangle and then the scale

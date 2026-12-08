@@ -114,7 +114,13 @@ impl port::Framework for Framework {
     fn set_menu(&self, menus: Vec<soksak_host::menu::Menu>) -> port::Result<()> {
         let app = application();
         let menu = crate::menu::application_menu(app, menus)?;
-        app.set_menu(menu).map(drop).map_err(error)
+        app.set_menu(menu).map_err(error)?;
+        // Tauri installs the menu in every window of the application again.
+        let platform = crate::platform::current();
+        for window in app.windows().into_values() {
+            platform.place_application_menu(&window)?;
+        }
+        Ok(())
     }
 
     fn install_dock(
@@ -158,6 +164,8 @@ impl port::Framework for Framework {
             .map_err(error)?
             .as_ref()
             .window();
+        // Tauri installs the menu of the application in a window when it creates the window.
+        crate::platform::current().place_application_menu(&window)?;
         Ok(frontend(window))
     }
 

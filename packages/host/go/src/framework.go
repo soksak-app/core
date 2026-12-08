@@ -21,6 +21,10 @@ type Framework interface {
 	// MainPage reports whether a window shows the workbench in a main page. A framework that draws the workbench in native UI has
 	// no main web view, and the library calls no operation of a main web view on its windows.
 	MainPage() bool
+	// WindowButtons returns the title bar of the windows of a framework that draws their window buttons itself on this system, or
+	// nil when the operating system layer of the library gives the title bar, whose buttons the system or, on Windows, that layer
+	// draws (docs/spec/hosts.md#window-buttons).
+	WindowButtons() WindowButtons
 	// RecordSteps has the main thread record its steps until stop returns, when the framework hands the callbacks of the
 	// main thread to a worker; otherwise it returns nil for both. report and lost run on a goroutine of the framework, and flush
 	// returns after report ran for each step that returned before flush was called. It returns the error when it cannot record
@@ -49,6 +53,20 @@ type Framework interface {
 	// NewWindow creates a window with its title bar. Windows returns the windows that are open.
 	NewWindow(options WindowOptions) Frontend
 	Windows() []Frontend
+}
+
+// WindowButtons is the title bar of a framework that draws the window buttons of its windows itself: the buttons fill the title bar,
+// whose height the library sets to the first row of the page, and take the scheme of the theme of the page
+// (docs/spec/hosts.md#window-buttons). The library calls each method on the main thread with a window of the framework.
+type WindowButtons interface {
+	// TitlebarHeight returns the title bar height (pt) of window, and 0 in full screen, where the window shows no title bar.
+	TitlebarHeight(window Frontend) float64
+	// SetTitlebarHeight sets the title bar of window to height (pt), which the library checked.
+	SetTitlebarHeight(window Frontend, height float64)
+	// WindowControls returns the region that the buttons of window occupy in page coordinates (pt), empty in full screen.
+	WindowControls(window Frontend) Rect
+	// SetDark draws the buttons of window for a page in the dark or the light scheme.
+	SetDark(window Frontend, dark bool)
 }
 
 // WindowOptions are the values of a window that the library creates. A window starts hidden, and the host shows it when the

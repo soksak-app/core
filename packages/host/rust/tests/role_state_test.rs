@@ -418,7 +418,7 @@ fn the_ordered_change_fails_at_its_steps_and_keeps_the_earlier_state() {
 fn set_read_only(directory: &Path) {
     let platform = soksak_host::platform::current().unwrap();
     let mode = platform
-        .file_mode(&fs::metadata(directory).unwrap())
+        .file_mode(std::path::Path::new(&directory))
         .unwrap();
     platform.set_file_mode(directory, mode & !0o222).unwrap();
 }
@@ -427,7 +427,7 @@ fn set_read_only(directory: &Path) {
 fn clear_read_only(directory: &Path) {
     let platform = soksak_host::platform::current().unwrap();
     let mode = platform
-        .file_mode(&fs::metadata(directory).unwrap())
+        .file_mode(std::path::Path::new(&directory))
         .unwrap();
     platform.set_file_mode(directory, mode | 0o200).unwrap();
 }

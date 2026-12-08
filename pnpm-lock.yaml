@@ -30,9 +30,15 @@ importers:
       smol-toml:
         specifier: 1.9.1
         version: 1.9.1
+      tar:
+        specifier: 7.5.23
+        version: 7.5.23
       yaml:
         specifier: 2.9.1
         version: 2.9.1
+      yazl:
+        specifier: 3.3.1
+        version: 3.3.1
 
   apps/browser:
     dependencies:
@@ -136,9 +142,15 @@ importers:
         specifier: ^3.0.4
         version: 3.0.4
     devDependencies:
+      '@soksak/window-check':
+        specifier: workspace:*
+        version: link:../window-check
       jsdom:
         specifier: ^30.0.1
         version: 30.0.1
+      tar:
+        specifier: 7.5.23
+        version: 7.5.23
 
   packages/process-identity: {}
 
@@ -160,8 +172,8 @@ importers:
   packages/window-check:
     dependencies:
       '@parcel/watcher':
-        specifier: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz
-        version: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz
+        specifier: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.3/parcel-watcher-2.6.0-soksak.3-prebuilt.tgz
+        version: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.3/parcel-watcher-2.6.0-soksak.3-prebuilt.tgz
       '@soksak/client':
         specifier: workspace:*
         version: link:../client
@@ -180,6 +192,9 @@ importers:
       tar:
         specifier: 7.5.23
         version: 7.5.23
+      yauzl:
+        specifier: 3.2.0
+        version: 3.2.0
 
   packages/workbench:
     dependencies:
@@ -366,14 +381,15 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz':
-    resolution: {integrity: sha512-aSDVKT9hQWu2mUB01GzNWta3Rc6QVecGQLljrFWnqt3fGRSN3cTypwr3hH+rOZ/ectTen8ecMbWpSDiI4yVKCw==, tarball: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz}
-    version: 2.6.0-soksak.2
+  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.3/parcel-watcher-2.6.0-soksak.3-prebuilt.tgz':
+    resolution: {integrity: sha512-99WLYX4DOZcJY6SJtOiHr4nCQEuKSeCH+BAuC4GgwqH9+0kUEbHnPYfBxdaPXHnlF+unXNmSYSS63lj2YTGnkA==, tarball: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.3/parcel-watcher-2.6.0-soksak.3-prebuilt.tgz}
+    version: 2.6.0-soksak.3
     engines: {node: '>= 10.0.0'}
     bundledDependencies:
       - '@parcel/watcher-darwin-arm64'
       - '@parcel/watcher-linux-arm64-glibc'
       - '@parcel/watcher-linux-x64-glibc'
+      - '@parcel/watcher-win32-x64'
 
   '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz':
     resolution: {integrity: sha512-grnz4/znlojPlAhQz8UkqBmJz5kPf7foQYXXuce82R7OvKhJJ9oDuo5CPSLO6NgFJquMwDNJe4S6nK4frcXFKw==, tarball: https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz}
@@ -527,6 +543,13 @@ packages:
   bidi-js@1.0.3:
     resolution: {integrity: sha512-RKshQI1R3YQ+n9YJz2QQ147P66ELpa1FQEg20Dk8oW9t2KgLbpDLLp9aGZ7y8WHSshDknG0bknqGw5/tyCs5tw==}
 
+  buffer-crc32@0.2.13:
+    resolution: {integrity: sha512-VO9Ht/+p3SN7SKWqcrgEzjGbRSJYTx+Q1pTQC0wrWqHx0vpJraQ6GtHx8tvcg1rlK1byhU5gccxgOgj7B0TDkQ==}
+
+  buffer-crc32@1.0.0:
+    resolution: {integrity: sha512-Db1SbgBS/fg/392AblrMJk97KggmvYhr4pB5ZIMTWtaivCPMWLkmb7m21cJvpvgK+J3nsU2CmmixNBZx4vFj/w==}
+    engines: {node: '>=8.0.0'}
+
   chownr@3.0.0:
     resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
     engines: {node: '>=18'}
@@ -614,6 +637,9 @@ packages:
 
   parse5@8.0.1:
     resolution: {integrity: sha512-z1e/HMG90obSGeidlli3hj7cbocou0/wa5HacvI3ASx34PecNjNQeaHNo5WIZpWofN9kgkqV1q5YvXe3F0FoPw==}
+
+  pend@1.2.0:
+    resolution: {integrity: sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==}
 
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
@@ -708,6 +734,13 @@ packages:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
     engines: {node: '>= 14.6'}
     hasBin: true
+
+  yauzl@3.2.0:
+    resolution: {integrity: sha512-Ow9nuGZE+qp1u4JIPvg+uCiUr7xGQWdff7JQSk5VGYTAZMDe2q8lxJ10ygv10qmSj031Ty/6FNJpLO4o1Sgc+w==}
+    engines: {node: '>=12'}
+
+  yazl@3.3.1:
+    resolution: {integrity: sha512-BbETDVWG+VcMUle37k5Fqp//7SDOK2/1+T7X8TD96M3D9G8jK5VLUdQVdVjGi8im7FGkazX7kk5hkU8X4L5Bng==}
 
 snapshots:
 
@@ -820,7 +853,7 @@ snapshots:
   '@koromix/koffi-win32-x64@3.3.7':
     optional: true
 
-  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz':
+  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.3/parcel-watcher-2.6.0-soksak.3-prebuilt.tgz':
     dependencies:
       detect-libc: 2.1.2
       is-glob: 4.0.3
@@ -918,6 +951,10 @@ snapshots:
   bidi-js@1.0.3:
     dependencies:
       require-from-string: 2.0.2
+
+  buffer-crc32@0.2.13: {}
+
+  buffer-crc32@1.0.0: {}
 
   chownr@3.0.0: {}
 
@@ -1030,6 +1067,8 @@ snapshots:
     dependencies:
       entities: 8.0.0
 
+  pend@1.2.0: {}
+
   picomatch@4.0.7: {}
 
   punycode@2.3.1: {}
@@ -1126,3 +1165,12 @@ snapshots:
   yallist@5.0.0: {}
 
   yaml@2.9.1: {}
+
+  yauzl@3.2.0:
+    dependencies:
+      buffer-crc32: 0.2.13
+      pend: 1.2.0
+
+  yazl@3.3.1:
+    dependencies:
+      buffer-crc32: 1.0.0

@@ -10,7 +10,6 @@ package windows
 import (
 	"errors"
 	"fmt"
-	"os"
 	"runtime"
 	"sync"
 
@@ -59,10 +58,10 @@ func (implementation) ApplicationAppearanceDark() (bool, error) {
 	return readDark(key)
 }
 
-// closeKey closes key and writes a failure to the standard error, because the read of the key has its answer already.
+// closeKey closes key and records a failure, because the read of the key has its answer already.
 func closeKey(key registry.Key) {
 	if err := key.Close(); err != nil {
-		fmt.Fprintf(os.Stderr, "application appearance: close the key: %v\n", err)
+		logError("application appearance", fmt.Sprintf("close the key: %v", err))
 	}
 }
 
@@ -125,7 +124,7 @@ func watchAppearance(changed func(dark bool), started chan<- error) {
 	}
 	defer func() {
 		if err := sys.CloseHandle(event); err != nil {
-			fmt.Fprintf(os.Stderr, "application appearance: CloseHandle: %v\n", err)
+			logError("application appearance", fmt.Sprintf("CloseHandle: %v", err))
 		}
 	}()
 	notify := func() error {
@@ -147,20 +146,20 @@ func watchAppearance(changed func(dark bool), started chan<- error) {
 	watch := appearanceWatch{dark: dark, changed: changed}
 	for {
 		if _, err := sys.WaitForSingleObject(event, sys.INFINITE); err != nil {
-			fmt.Fprintf(os.Stderr, "application appearance: WaitForSingleObject: %v\n", err)
+			logError("application appearance", fmt.Sprintf("WaitForSingleObject: %v", err))
 			return
 		}
 		if err := notify(); err != nil {
-			fmt.Fprintln(os.Stderr, err)
+			logError("application appearance", fmt.Sprint(err))
 			return
 		}
 		dark, err := readDark(key)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
+			logError("application appearance", fmt.Sprint(err))
 			continue
 		}
 		if err := post(func() { watch.read(dark) }); err != nil {
-			fmt.Fprintf(os.Stderr, "application appearance: %v\n", err)
+			logError("application appearance", fmt.Sprint(err))
 		}
 	}
 }

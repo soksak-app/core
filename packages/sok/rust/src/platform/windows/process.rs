@@ -17,13 +17,14 @@ use windows::Win32::Security::{
     TOKEN_USER, TokenUser,
 };
 use windows::Win32::Storage::FileSystem::{
-    BY_HANDLE_FILE_INFORMATION, CREATE_NEW, CreateDirectoryW, CreateFileW, FILE_APPEND_DATA,
-    FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_REPARSE_POINT, FILE_CREATION_DISPOSITION,
-    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_FLAGS_AND_ATTRIBUTES,
-    FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    FILE_WRITE_ATTRIBUTES, FILE_WRITE_EA, GetFileInformationByHandle, GetVolumeInformationW,
-    GetVolumePathNameW, LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx,
-    OPEN_ALWAYS, OPEN_EXISTING, READ_CONTROL, SYNCHRONIZE,
+    BY_HANDLE_FILE_INFORMATION, CREATE_NEW, CreateDirectoryW, CreateFileW, DELETE,
+    FILE_APPEND_DATA, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_REPARSE_POINT,
+    FILE_CREATION_DISPOSITION, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+    FILE_FLAGS_AND_ATTRIBUTES, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_RENAME_INFO,
+    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES, FILE_WRITE_EA,
+    FileRenameInfoEx, GetFileInformationByHandle, GetVolumeInformationW, GetVolumePathNameW,
+    LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx, OPEN_ALWAYS, OPEN_EXISTING,
+    READ_CONTROL, SYNCHRONIZE, SetFileInformationByHandle,
 };
 use windows::Win32::System::IO::OVERLAPPED;
 use windows::Win32::System::SystemServices::FILE_READ_ONLY_VOLUME;
@@ -161,7 +162,7 @@ fn owned_by_user(process: &OwnedHandle) -> Result<bool, String> {
 }
 
 /// The SID of the user of this process as text (`S-1-5-…`).
-fn user_sid() -> Result<String, String> {
+pub(super) fn user_sid() -> Result<String, String> {
     // SAFETY: GetCurrentProcess returns the pseudo handle of this process, which needs no close.
     let user = token_user(unsafe { GetCurrentProcess() })?
         .ok_or_else(|| "the user of this process: the token cannot be opened".to_string())?;
@@ -274,6 +275,19 @@ fn open_private_with(
 ) -> Result<std::fs::File, String> {
     let descriptor =
         PrivateDescriptor::new(false).map_err(|error| format!("{}: {error}", path.display()))?;
+    open_with_descriptor(path, &descriptor, access, disposition, flags)
+        .map_err(|error| crate::files::file_error(path.display(), &error))
+}
+
+/// Opens `path` with the access, the disposition and the flags, and gives a file that the open creates the descriptor as its
+/// security descriptor.
+fn open_with_descriptor(
+    path: &Path,
+    descriptor: &PrivateDescriptor,
+    access: u32,
+    disposition: FILE_CREATION_DISPOSITION,
+    flags: FILE_FLAGS_AND_ATTRIBUTES,
+) -> std::io::Result<std::fs::File> {
     let name = wide(path);
     let attributes = descriptor.attributes();
     // SAFETY: name is a NUL-terminated path, and the attributes point to the live descriptor.
@@ -288,15 +302,15 @@ fn open_private_with(
             None,
         )
     }
-    .map_err(|error| {
-        crate::files::file_error(
-            path.display(),
-            &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
-        )
-    })?;
+    .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF))?;
     // SAFETY: the handle was just opened and nothing else owns it.
     Ok(unsafe { std::fs::File::from_raw_handle(handle.0) })
 }
+
+/// The flags of FILE_RENAME_INFO for `FileRenameInfoEx`: FILE_RENAME_FLAG_REPLACE_IF_EXISTS and FILE_RENAME_FLAG_POSIX_SEMANTICS,
+/// which the bindings do not define.
+const FILE_RENAME_FLAG_REPLACE_IF_EXISTS: u32 = 0x1;
+const FILE_RENAME_FLAG_POSIX_SEMANTICS: u32 = 0x2;
 
 /// The access of a file that is written only at its end: every right of writing except FILE_WRITE_DATA, as the append mode of the
 /// standard library asks for.
@@ -339,8 +353,15 @@ impl Platform for Windows {
         Ok(())
     }
 
+    fn endpoint_transport(&self) -> (&'static str, &'static str) {
+        ("pipe", "named pipes")
+    }
+
+    /// Opens the named pipe of the endpoint (docs/spec/endpoint.md#transport).
     fn connect(&self, address: &str) -> Result<Box<dyn Connection>, String> {
-        unsupported::connect(address)
+        let connection = super::pipe::PipeConnection::open(address)
+            .map_err(|error| format!("cannot connect to {error}"))?;
+        Ok(Box::new(connection))
     }
 
     fn on_interrupt(
@@ -354,11 +375,78 @@ impl Platform for Windows {
         Windows::config_dir()
     }
 
-    /// Windows keeps no execute bit: a file runs by its format and the extension of its name, and the file modes of the Go library
-    /// have no execute bit on Windows either. No file therefore has the bit, and a check that requires it refuses the file in both
-    /// languages.
-    fn executable(&self, _metadata: &std::fs::Metadata) -> bool {
-        false
+    /// The declared path with `.exe` appended, the name that cargo and go build give an executable for Windows. The file is
+    /// named here, because os/exec of Go tries each extension of PATHEXT for a path without one and so also starts a batch file
+    /// of that name through cmd.exe, while the standard library of Rust tries only `.exe`; both hosts and both sok programs
+    /// start the same file (docs/spec/sidecars.md#executable-file).
+    fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf {
+        let mut file = declared.as_os_str().to_owned();
+        file.push(".exe");
+        file.into()
+    }
+
+    /// The name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of PATHEXT in its
+    /// order, which the command processor tries in each folder of PATH.
+    /// `/` and the path on a drive letter with `/` for each separator, as RFC 8089 writes a file of Windows: C:\a b names `/C:/a b`
+    /// (docs/spec/installation.md#file-urls). A path of a share and an extended path, which begin with two separators, have no
+    /// `file:` URL.
+    fn url_path(&self, path: &std::path::Path) -> Result<String, String> {
+        let text = path
+            .to_str()
+            .ok_or_else(|| format!("{} is not a UTF-8 path", path.display()))?;
+        if !drive_path(text) {
+            return Err(format!(
+                "{text}: a file: URL names only a path on a drive letter"
+            ));
+        }
+        Ok(format!("/{}", text.replace('\\', "/")))
+    }
+
+    /// The path on a drive letter that the URL path names, with \ for each `/`: `/C:/a b` names C:\a b.
+    fn local_path(&self, url_path: &str) -> Result<String, String> {
+        match url_path.strip_prefix('/') {
+            Some(rest) if drive_path(rest) && rest.as_bytes()[2] == b'/' => {
+                Ok(rest.replace('/', "\\"))
+            }
+            _ => Err("url names no path on a drive letter".to_string()),
+        }
+    }
+
+    fn program_file_names(&self, name: &str) -> Result<Vec<String>, String> {
+        let extensions = program_extensions()?;
+        if program_extension(Path::new(name), extensions.as_deref()) {
+            return Ok(vec![name.to_string()]);
+        }
+        Ok(extensions
+            .as_deref()
+            // default: Windows runs these extensions when PATHEXT is not set.
+            .unwrap_or(DEFAULT_PROGRAM_EXTENSIONS)
+            .split(';')
+            .filter(|extension| !extension.is_empty())
+            .map(|extension| format!("{name}{}", extension.to_lowercase()))
+            .collect())
+    }
+
+    /// The file name of the path without its extension when that extension is a program extension of PATHEXT, the name by which
+    /// the command processor runs the program.
+    fn program_name(&self, path: &Path) -> Result<Option<String>, String> {
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            return Ok(None);
+        };
+        if program_extension(path, program_extensions()?.as_deref()) {
+            Ok(path
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .map(str::to_string))
+        } else {
+            Ok(Some(name.to_string()))
+        }
+    }
+
+    /// Windows keeps no execute bit: the command processor and the search of a program run a file by its extension, so a program
+    /// is a regular file whose extension is one of PATHEXT, or of `.COM;.EXE;.BAT;.CMD` when PATHEXT is not set.
+    fn executable(&self, path: &Path, metadata: &std::fs::Metadata) -> Result<bool, String> {
+        Ok(metadata.is_file() && program_extension(path, program_extensions()?.as_deref()))
     }
 
     /// Windows keeps no execute bit, and the only bit of the modes 0755 and 0644 that a file of Windows keeps is the write bit of
@@ -501,8 +589,99 @@ impl Platform for Windows {
         open_private(path, APPEND_ACCESS, OPEN_ALWAYS)
     }
 
+    /// Creates a new file with a unique name beside path with private access, which `std::fs::rename` then moves over path,
+    /// replacing an existing file in one step; the moved file keeps its access list. `tempfile` picks the unique name and
+    /// replaces a name that exists, and each name is created here with CREATE_NEW and the private descriptor, because the files
+    /// that `tempfile` creates take the access list that the folder passes to them. A failure names path.
     fn create_replacement_file(&self, path: &Path) -> Result<(std::fs::File, PathBuf), String> {
-        unsupported::create_replacement_file(path)
+        let name = path
+            .file_name()
+            .ok_or_else(|| format!("{} has no file name", path.display()))?;
+        let folder = match path.parent() {
+            Some(folder) if !folder.as_os_str().is_empty() => folder,
+            // default: a bare file name is in the current folder.
+            _ => Path::new("."),
+        };
+        let descriptor = PrivateDescriptor::new(false)
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        let mut prefix = std::ffi::OsString::from(".");
+        prefix.push(name);
+        prefix.push(".");
+        tempfile::Builder::new()
+            .prefix(&prefix)
+            .make_in(folder, |temp| {
+                open_with_descriptor(
+                    temp,
+                    &descriptor,
+                    READ_WRITE_ACCESS,
+                    CREATE_NEW,
+                    FILE_FLAGS_AND_ATTRIBUTES(0),
+                )
+            })
+            .and_then(|file| file.keep().map_err(|error| error.error))
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    /// Moves the file at from over the file at to through `SetFileInformationByHandle` with `FileRenameInfoEx` and the flags
+    /// REPLACE_IF_EXISTS and POSIX_SEMANTICS: the name to is given to the new file in one step also while another open of the
+    /// earlier file that shares deletion holds it, and that open keeps reading the earlier file. `std::fs::rename` falls back to
+    /// `MoveFileExW`, which fails while such an open holds the file, so it is not used, and a volume without POSIX semantics fails
+    /// the replace.
+    fn replace_file(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+        let target = std::path::absolute(to)?;
+        let name: Vec<u16> = target.as_os_str().encode_wide().collect();
+        let source = wide(from);
+        // SAFETY: source is a NUL-terminated path.
+        let handle = unsafe {
+            CreateFileW(
+                PCWSTR(source.as_ptr()),
+                DELETE.0 | SYNCHRONIZE.0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAG_OPEN_REPARSE_POINT,
+                None,
+            )
+        }
+        .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF))?;
+        // SAFETY: the handle was just opened and nothing else owns it; it is closed when the value is dropped.
+        let file = unsafe { OwnedHandle::from_raw_handle(handle.0) };
+        // The buffer is of 8-byte words, so the handle in the structure is aligned; it holds the name with a terminating NUL.
+        let offset = std::mem::offset_of!(FILE_RENAME_INFO, FileName);
+        let size = offset + (name.len() + 1) * 2;
+        let mut buffer = vec![0u64; size.div_ceil(8)];
+        let information = buffer.as_mut_ptr().cast::<FILE_RENAME_INFO>();
+        // SAFETY: the buffer is zeroed, aligned for FILE_RENAME_INFO and holds the structure and the name after its offset.
+        unsafe {
+            (*information).Anonymous.Flags =
+                FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+            (*information).FileNameLength = (name.len() * 2) as u32;
+            std::ptr::copy_nonoverlapping(
+                name.as_ptr(),
+                buffer.as_mut_ptr().cast::<u8>().add(offset).cast::<u16>(),
+                name.len(),
+            );
+        }
+        // SAFETY: the handle is open with DELETE, and the buffer holds a FILE_RENAME_INFO of size bytes.
+        unsafe {
+            SetFileInformationByHandle(
+                HANDLE(file.as_raw_handle()),
+                FileRenameInfoEx,
+                buffer.as_ptr().cast(),
+                size as u32,
+            )
+        }
+        .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF))
+    }
+
+    /// Opens the file at path for reading and shares reading, writing and deletion, so another process may replace or remove the
+    /// file while it is open.
+    fn open_shared_file(&self, path: &Path) -> std::io::Result<std::fs::File> {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).0)
+            .open(path)
     }
 
     fn open_process_lock_file(&self, path: &Path) -> Result<std::fs::File, String> {
@@ -572,7 +751,7 @@ impl Platform for Windows {
         unsupported::create_symlink(target, link)
     }
 
-    fn owns_folder(&self, path: &std::path::Path) -> Result<bool, String> {
+    fn owns_folder(&self, path: &Path) -> Result<bool, String> {
         unsupported::owns_folder(path)
     }
 
@@ -716,3 +895,50 @@ impl Platform for Windows {
         unsupported::exec(program, arguments)
     }
 }
+
+/// Whether path begins with a drive letter, `:` and a separator.
+fn drive_path(path: &str) -> bool {
+    matches!(path.as_bytes(), [letter, b':', b'\\' | b'/', ..] if letter.is_ascii_alphabetic())
+}
+
+/// Whether the extension of path is one of extensions, a PATHEXT list, or of the default list `.COM;.EXE;.BAT;.CMD`, without
+/// regard to letter case.
+pub(crate) fn program_extension(path: &Path, extensions: Option<&str>) -> bool {
+    let Some(extension) = path.extension().and_then(|extension| extension.to_str()) else {
+        return false;
+    };
+    extensions
+        // default: Windows runs these extensions when PATHEXT is not set.
+        .unwrap_or(DEFAULT_PROGRAM_EXTENSIONS)
+        .split(';')
+        .filter_map(|listed| listed.strip_prefix('.'))
+        .any(|listed| listed.eq_ignore_ascii_case(extension))
+}
+
+/// The program extensions when PATHEXT is not set: the extensions that the command processor runs by default.
+const DEFAULT_PROGRAM_EXTENSIONS: &str = ".COM;.EXE;.BAT;.CMD";
+
+/// The program extensions of the process: PATHEXT, or None when it is not set or empty, which leaves the default list. This is
+/// the one reading of PATHEXT of the Rust sok and the Rust host.
+pub(crate) fn program_extensions() -> Result<Option<String>, String> {
+    program_extensions_of(std::env::var("PATHEXT"))
+}
+
+/// The program extensions of a read of PATHEXT. A value that is no Unicode text is an error, because no list of extensions can be read
+/// from it and the default list would decide in its place.
+pub(crate) fn program_extensions_of(
+    read: Result<String, std::env::VarError>,
+) -> Result<Option<String>, String> {
+    match read {
+        Ok(value) => Ok((!value.is_empty()).then_some(value)),
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(std::env::VarError::NotUnicode(value)) => Err(format!(
+            "PATHEXT holds no Unicode text: {}",
+            value.to_string_lossy()
+        )),
+    }
+}
+
+#[cfg(test)]
+#[path = "process_test.rs"]
+mod tests;

@@ -1,9 +1,10 @@
 //! The system notifications of Windows: each notification of the host is a toast of the application identifier of the process
 //! (application_identifier.rs), which the notification center keeps after its popup until the person or the host removes it.
 //! Windows names a toast by a tag of at most 64 characters within a group, and an identifier of the host is longer, so the
-//! module gives each identifier a tag of its own and keeps the identifier, the title and the body of each posted toast. A toast
-//! with the tag of a posted toast replaces it. The activation of a toast and the failure of its show arrive on a thread of the
-//! system and are delivered to the receiver on the UI thread, as the events of the other systems are.
+//! module gives each identifier a tag of its own and keeps the identifier of each posted toast, and in tests and diagnostic
+//! builds its title and body. A toast with the tag of a posted toast replaces it. The activation of a toast and the failure of
+//! its show arrive on a thread of the system and are delivered to the receiver on the UI thread, as the events of the other
+//! systems are.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -30,7 +31,10 @@ pub(super) type Deliver = Arc<dyn Fn(String) + Send + Sync>;
 /// A toast that the host posted and did not remove.
 struct Posted {
     tag: String,
+    /// The title and the body, which the list of the delivered notifications of the tests and the diagnostic builds reads.
+    #[cfg(any(test, feature = "diagnostics"))]
     title: String,
+    #[cfg(any(test, feature = "diagnostics"))]
     body: String,
     /// The toast whose activation and failure the module receives: its handlers are delivered while the module holds it.
     _toast: ToastNotification,
@@ -152,7 +156,7 @@ pub fn start(receive: Box<dyn Fn(String) + Send + Sync>) -> Result<(), String> {
         let receive = receive.clone();
         let text = event.clone();
         if let Err(error) = ui_thread::post(Box::new(move || receive(event))) {
-            crate::application_log::log_error(
+            super::application_log::log_error(
                 "notifications",
                 format!("the event {text} is not delivered to the UI thread: {error}"),
             );
@@ -265,7 +269,9 @@ pub fn post(identifier: &str, title: &str, body: &str) -> Result<(), String> {
         identifier.to_string(),
         Posted {
             tag,
+            #[cfg(any(test, feature = "diagnostics"))]
             title: title.to_string(),
+            #[cfg(any(test, feature = "diagnostics"))]
             body: body.to_string(),
             _toast: toast,
         },

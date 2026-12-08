@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 export { applicationArtifact, applicationExecutables, verifyApplicationArtifact } from './artifacts.mjs';
 export { listProcesses, quitApplication, waitForLockRelease } from './end-to-end.mjs';
 export { processExecutable } from './process-executable.mjs';
+export { executableFile, programFile } from '../unix/program-file.mjs';
 export { openDisplaySession, removeEndedDisplaySession } from './session.mjs';
 export { kernelLog, kernelLogCommand, memoryState } from './signal-end.mjs';
 
@@ -18,6 +19,11 @@ export { kernelLog, kernelLogCommand, memoryState } from './signal-end.mjs';
  */
 export function processFolderRoot() {
   return realpathSync('/tmp');
+}
+
+/** The variables of the temporary folder of a process of a test run: TMPDIR, which ends with `/` as on macOS. */
+export function temporaryFolderVariables(folder) {
+  return { TMPDIR: `${folder}/` };
 }
 
 // The sources of the Linux library that use GNU declarations of the C library define _GNU_SOURCE before their first include. The

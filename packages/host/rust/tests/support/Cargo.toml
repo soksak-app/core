@@ -17,6 +17,9 @@ soksak-host = { workspace = true }
 serde_json = { version = "1", features = ["raw_value"] }
 url = "2"
 hex = "0.4"
+# The real path of the fixture program without the verbatim prefix of Windows, as the host resolves paths
+# (docs/spec/hosts.md#real-paths).
+dunce = "1.0.5"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
@@ -31,9 +34,18 @@ caps = "0.5"
 tar = "0.4"
 flate2 = "1"
 
-# The Windows system calls of the tests (system/platform/windows/system.rs) send console control events.
+# The Windows system calls of the tests (system/platform/windows/system.rs) send console control events, make the named pipe of
+# a FIFO and read the user of the token of the test.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_System_Console"] }
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Console",
+  "Win32_System_IO",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+] }
 
 [lints]
 workspace = true

@@ -1,0 +1,378 @@
+//! The operations of the operating system that the sok tests use. Windows has symbolic links, the end of a process by its
+//! handle, the access list of an unreadable file and the named pipe of the endpoint, and no signals; it keeps no Unix mode and
+//! names no file with bytes that are not UTF-16 text, so the tests that need one of those end with the reason.
+
+#![allow(dead_code)]
+
+use std::io::{Read, Write};
+use std::net::Shutdown;
+use std::path::Path;
+
+use std::os::windows::ffi::OsStrExt;
+
+use soksak_sok::platform::pipe::{PipeConnection, PipeListener};
+
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, HANDLE,
+    HLOCAL, LocalFree,
+};
+use windows::Win32::Security::Authorization::{
+    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+    SE_FILE_OBJECT, SetNamedSecurityInfoW,
+};
+use windows::Win32::Security::{
+    ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, GetTokenInformation,
+    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, TOKEN_QUERY, TOKEN_USER, TokenUser,
+};
+use windows::Win32::System::Diagnostics::Debug::{
+    FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS, FormatMessageW,
+};
+use windows::Win32::System::Threading::{
+    GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_TERMINATE, TerminateProcess,
+};
+use windows::core::{PCWSTR, PWSTR};
+
+/// Sets the Unix mode of the file or directory at path.
+pub fn set_mode(_path: &Path, _mode: u32) -> std::io::Result<()> {
+    panic!("the Unix mode of a file is not implemented on windows")
+}
+
+/// Makes the file at path unreadable for each user, this user included: a protected access list whose first entry denies the user of
+/// this process FILE_READ_DATA and whose second gives that user full access, so the owner can still change the list. It is the
+/// meaning of the mode 000 that the tests of an unreadable file use on the other systems.
+pub fn make_unreadable(path: &Path) -> std::io::Result<()> {
+    let user = user_sid()?;
+    set_access_list(path, &format!("D:P(D;;0x1;;;{user})(A;;FA;;;{user})"))
+}
+
+/// Gives the file at path the private access of its user again, a protected access list that gives the user of this process alone
+/// full access, the meaning of the mode 0600, so the folder of the test can be removed.
+pub fn make_readable(path: &Path) -> std::io::Result<()> {
+    set_access_list(path, &format!("D:P(A;;FA;;;{})", user_sid()?))
+}
+
+/// The text that the contract cli.file.errors-name-the-path-and-the-reason states for a Windows error code: the English (United
+/// States) message of the system without its trailing line break. The tests need the English messages of the system.
+pub fn system_text(code: i32) -> String {
+    let mut buffer = [0u16; 512];
+    // SAFETY: the buffer holds its length in units for the whole call, and FORMAT_MESSAGE_IGNORE_INSERTS reads no arguments.
+    let length = unsafe {
+        FormatMessageW(
+            FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+            None,
+            code as u32,
+            0x0409,
+            PWSTR(buffer.as_mut_ptr()),
+            buffer.len() as u32,
+            None,
+        )
+    };
+    assert!(
+        length != 0,
+        "the system has no English (United States) message for the error code {code}: {}",
+        std::io::Error::last_os_error()
+    );
+    String::from_utf16(&buffer[..length as usize])
+        .expect("the message is UTF-16 text")
+        .trim_end_matches(['\r', '\n'])
+        .to_string()
+}
+
+/// The error of the system for a read that the access list of a file refuses: ERROR_ACCESS_DENIED.
+pub fn denied_read() -> std::io::Error {
+    std::io::Error::from_raw_os_error(ERROR_ACCESS_DENIED.0 as i32)
+}
+
+/// The SID of the user of this process as text (`S-1-5-…`).
+fn user_sid() -> std::io::Result<String> {
+    let mut token = HANDLE::default();
+    // SAFETY: GetCurrentProcess returns the pseudo handle of this process, and token receives the handle of its token.
+    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }
+        .map_err(std::io::Error::other)?;
+    let user = token_user(token);
+    // SAFETY: the token was opened above and is closed once.
+    let closed = unsafe { CloseHandle(token) };
+    let user = user?;
+    closed.map_err(std::io::Error::other)?;
+    let mut text = PWSTR::null();
+    // SAFETY: the buffer starts with the TOKEN_USER structure that GetTokenInformation wrote, and text receives a string that
+    // LocalFree releases.
+    unsafe { ConvertSidToStringSidW((*user.as_ptr().cast::<TOKEN_USER>()).User.Sid, &mut text) }
+        .map_err(std::io::Error::other)?;
+    // SAFETY: the function wrote a NUL-terminated string.
+    let sid = unsafe { text.to_string() };
+    // SAFETY: the string was allocated by LocalAlloc and is released once.
+    unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
+    sid.map_err(std::io::Error::other)
+}
+
+/// The TOKEN_USER structure of the token, in a buffer of u64 that aligns it.
+fn token_user(token: HANDLE) -> std::io::Result<Vec<u64>> {
+    let mut length = 0u32;
+    // SAFETY: the first call asks only for the length; it fails with ERROR_INSUFFICIENT_BUFFER, which the length answers.
+    match unsafe { GetTokenInformation(token, TokenUser, None, 0, &mut length) } {
+        Err(error) if error.code() == ERROR_INSUFFICIENT_BUFFER.to_hresult() => {}
+        Ok(()) => {
+            return Err(std::io::Error::other(
+                "the user of the process token: no length was asked for",
+            ));
+        }
+        Err(error) => return Err(std::io::Error::other(error)),
+    }
+    let mut buffer = vec![0u64; (length as usize).div_ceil(8)];
+    // SAFETY: the buffer holds length bytes.
+    unsafe {
+        GetTokenInformation(
+            token,
+            TokenUser,
+            Some(buffer.as_mut_ptr().cast()),
+            length,
+            &mut length,
+        )
+    }
+    .map_err(std::io::Error::other)?;
+    Ok(buffer)
+}
+
+/// Sets the protected access list of the security descriptor text on the file at path.
+fn set_access_list(path: &Path, text: &str) -> std::io::Result<()> {
+    let text: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
+    let mut descriptor = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: text is a NUL-terminated string, and descriptor receives a descriptor that LocalFree releases.
+    unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            PCWSTR(text.as_ptr()),
+            SDDL_REVISION_1,
+            &mut descriptor,
+            None,
+        )
+    }
+    .map_err(std::io::Error::other)?;
+    let result = set_descriptor_access_list(path, descriptor);
+    // SAFETY: the descriptor was allocated by LocalAlloc and is released once.
+    unsafe { LocalFree(Some(HLOCAL(descriptor.0))) };
+    result
+}
+
+/// Sets the access list of the descriptor on the file at path, protected from the entries of its folder.
+fn set_descriptor_access_list(
+    path: &Path,
+    descriptor: PSECURITY_DESCRIPTOR,
+) -> std::io::Result<()> {
+    let mut present = windows::core::BOOL::default();
+    let mut defaulted = windows::core::BOOL::default();
+    let mut dacl: *mut ACL = std::ptr::null_mut();
+    // SAFETY: the descriptor is valid, and the three places receive its parts.
+    unsafe { GetSecurityDescriptorDacl(descriptor, &mut present, &mut dacl, &mut defaulted) }
+        .map_err(std::io::Error::other)?;
+    let name: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    // SAFETY: name is a NUL-terminated path, and the access list lives in the live descriptor.
+    let result = unsafe {
+        SetNamedSecurityInfoW(
+            PCWSTR(name.as_ptr()),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+            None,
+            None,
+            Some(dacl),
+            None,
+        )
+    };
+    if result.is_err() {
+        return Err(std::io::Error::from_raw_os_error(result.0 as i32));
+    }
+    Ok(())
+}
+
+/// The whole environment of a sok that a test starts with the home folder home: HOME, under which the sok finds the folders of
+/// the agents, AppData in home, under which it finds its configuration directory (docs/spec/cli.md#operating-systems), and the
+/// SystemRoot of the test process, which Windows needs to load the libraries of the system into a program.
+pub fn sok_environment(home: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
+    let root = std::env::var_os("SystemRoot")
+        .filter(|root| !root.is_empty())
+        .expect("%SystemRoot% of the test process is defined");
+    vec![
+        ("HOME", home.as_os_str().to_os_string()),
+        (
+            "AppData",
+            home.join("AppData").join("Roaming").into_os_string(),
+        ),
+        ("SystemRoot", root),
+    ]
+}
+
+/// The refusal of the default configuration folder of a sok whose environment `sok_environment` gave for a home folder that is
+/// not UTF-8, written with the escaped home: the folder is under %AppData%, which is `AppDataRoaming` in the home, and the escape
+/// doubles each backslash.
+pub fn config_folder_refusal(escaped_home: &str) -> String {
+    format!("%AppData% is not UTF-8: {escaped_home}\\\\AppData\\\\Roaming")
+}
+
+/// The working directory of an agent session whose Unix form is path: an absolute path of Windows is a path on a volume, here C:,
+/// whose separators are backslashes.
+pub fn session_cwd(path: &str) -> String {
+    format!("C:{}", path.replace('/', "\\"))
+}
+
+/// The encoded cwd of Claude Code for the working directory of `session_cwd` whose Unix form encodes to folder: the volume C: is
+/// written C-, and each backslash is a `-` as each slash is, so the folder of a short path gets C- before it.
+pub fn session_folder(folder: &str) -> String {
+    format!("C-{folder}")
+}
+
+/// The member of a folder-name case that holds the pair of this system (docs/spec/cases/conversation-folder-names.json).
+pub const FOLDER_CASE_FORM: Option<&str> = Some("windows");
+
+/// The effective user id of this process, which Windows does not have.
+pub fn effective_user() -> u32 {
+    panic!("the effective user id is not implemented on windows")
+}
+
+/// The Unix mode of the file or directory at path, with the kind of the file.
+pub fn mode(_path: &Path) -> std::io::Result<u32> {
+    panic!("the Unix mode of a file is not implemented on windows")
+}
+
+/// Creates a symbolic link at link that names target, a directory link for a directory and a file link otherwise.
+pub fn symlink(target: impl AsRef<Path>, link: impl AsRef<Path>) -> std::io::Result<()> {
+    let (target, link) = (target.as_ref(), link.as_ref());
+    let resolved = link
+        .parent()
+        .map_or_else(|| target.to_path_buf(), |parent| parent.join(target));
+    if resolved.is_dir() {
+        std::os::windows::fs::symlink_dir(target, link)
+    } else {
+        std::os::windows::fs::symlink_file(target, link)
+    }
+}
+
+/// A file name that is not UTF-8, a name of UTF-16 units with the unpaired surrogate U+D800, and the escaped bytes that a refusal
+/// of it writes: the standard library encodes the surrogate as the three bytes ED A0 80.
+pub fn not_utf8_name() -> (std::ffi::OsString, &'static str) {
+    use std::os::windows::ffi::OsStringExt;
+    (
+        std::ffi::OsString::from_wide(&[0x61, 0xD800, 0x62]),
+        "a\\xed\\xa0\\x80b",
+    )
+}
+
+/// Writes a program file named name in folder and returns its path: a program of Windows is a file whose extension PATHEXT
+/// names, so an executable file is name.exe and another file is name without an extension.
+pub fn program_file(
+    folder: &Path,
+    name: &str,
+    executable: bool,
+) -> std::io::Result<std::path::PathBuf> {
+    let path = if executable {
+        folder.join(format!("{name}.exe"))
+    } else {
+        folder.join(name)
+    };
+    std::fs::write(&path, "#!/bin/sh\n")?;
+    Ok(path)
+}
+
+/// An operating system text of the bytes, which need not be UTF-8.
+pub fn os_text(_bytes: &[u8]) -> std::ffi::OsString {
+    panic!("a file name of bytes is not implemented on windows")
+}
+
+/// The signal that ended a child: Windows ends every process with an exit code and no process by a signal.
+pub fn exit_signal(_status: std::process::ExitStatus) -> Option<i32> {
+    None
+}
+
+/// Ends the process pid; a process that does not exist has ended.
+pub fn end_process(pid: u32) -> std::io::Result<()> {
+    // SAFETY: OpenProcess takes a process id; the handle is closed below.
+    let process = match unsafe { OpenProcess(PROCESS_TERMINATE, false, pid) } {
+        Ok(process) => process,
+        Err(error) if error.code() == ERROR_INVALID_PARAMETER.to_hresult() => return Ok(()),
+        Err(error) => return Err(std::io::Error::other(error)),
+    };
+    // SAFETY: the handle has the right to terminate the process.
+    let ended = unsafe { TerminateProcess(process, 1) };
+    // SAFETY: the handle was opened above and is closed once.
+    let closed = unsafe { CloseHandle(process) };
+    ended.map_err(std::io::Error::other)?;
+    closed.map_err(std::io::Error::other)
+}
+
+/// Asks the process pid to terminate.
+pub fn request_termination(_pid: u32) -> std::io::Result<()> {
+    panic!("the termination signal of a process is not implemented on windows")
+}
+
+/// The transport of the endpoint that a test writes in endpoint.json: the named pipe (docs/spec/endpoint.md#transport).
+pub const ENDPOINT_TRANSPORT: &str = "pipe";
+
+/// The address of the endpoint that a test listens on at path: a pipe name is no path of the file system, so the name is the
+/// path under `\\.\pipe\` with each backslash written as a slash, the one character that a pipe name cannot hold.
+pub fn endpoint_address(path: &Path) -> String {
+    format!(
+        r"\\.\pipe\{}",
+        path.display().to_string().replace('\\', "/")
+    )
+}
+
+/// The listener of the endpoint of a test, the named pipe of `endpoint_address` of its path, which the clones share.
+pub struct LocalListener(std::sync::Arc<PipeListener>);
+
+impl LocalListener {
+    pub fn bind(path: impl AsRef<Path>) -> std::io::Result<Self> {
+        PipeListener::create(&endpoint_address(path.as_ref()))
+            .map(|listener| Self(std::sync::Arc::new(listener)))
+            .map_err(std::io::Error::other)
+    }
+    pub fn accept(&self) -> std::io::Result<(LocalStream, ())> {
+        let connection = self.0.accept().map_err(std::io::Error::other)?;
+        Ok((LocalStream(connection), ()))
+    }
+    pub fn try_clone(&self) -> std::io::Result<Self> {
+        Ok(Self(std::sync::Arc::clone(&self.0)))
+    }
+}
+
+/// A connection to the endpoint of a test, one end of its named pipe.
+pub struct LocalStream(PipeConnection);
+
+impl LocalStream {
+    /// Connects to the endpoint at address, the name of its pipe.
+    pub fn connect(address: impl AsRef<Path>) -> std::io::Result<Self> {
+        let address = address.as_ref();
+        let name = address.to_str().ok_or_else(|| {
+            std::io::Error::other(format!("{} is no pipe name", address.display()))
+        })?;
+        PipeConnection::open(name)
+            .map(Self)
+            .map_err(std::io::Error::other)
+    }
+    pub fn try_clone(&self) -> std::io::Result<Self> {
+        self.0.duplicate().map(Self).map_err(std::io::Error::other)
+    }
+    /// Ends the reads and the writes of every clone of the connection; a pipe has no half of a connection to end.
+    pub fn shutdown(&self, how: Shutdown) -> std::io::Result<()> {
+        if how != Shutdown::Both {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "a named pipe ends both directions at once",
+            ));
+        }
+        self.0.end().map_err(std::io::Error::other)
+    }
+}
+
+impl Read for LocalStream {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        self.0.read(buffer)
+    }
+}
+
+impl Write for LocalStream {
+    fn write(&mut self, buffer: &[u8]) -> std::io::Result<usize> {
+        self.0.write(buffer)
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.0.flush()
+    }
+}

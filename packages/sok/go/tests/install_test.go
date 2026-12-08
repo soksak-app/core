@@ -4,12 +4,14 @@ package tests
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 const sha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -213,8 +215,28 @@ func TestRegistryEntriesRejectUnknownFieldsBadReleasesAndRepeatedVersions(t *tes
 		at(changed, "versions", 0, "release").(map[string]any)["url"] = url
 		rejects(t, sok.ValidateRegistryPlugin(changed), "registry plugin probe 0.1.0 release: "+want)
 	}
-	if path, err := sok.FilePath("file:///Users/a%20b/probe.tgz"); err != nil || path != "/Users/a b/probe.tgz" {
-		t.Fatalf("escaped path %q %v", path, err)
+	// The path of a file: URL, with its escapes read, names a file through the platform (docs/spec/installation.md#file-urls), and
+	// the check of a location takes every absolute file: URL on every system.
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for url, unescaped := range map[string]string{"file:///srv/a%20b/probe.tgz": "/srv/a b/probe.tgz", "file:///C:/a%20b/probe.tgz": "/C:/a b/probe.tgz"} {
+		path, err := sok.FilePath(url)
+		want, wantErr := system.LocalPath(unescaped)
+		if path != want || fmt.Sprint(err) != fmt.Sprint(wantErr) {
+			t.Fatalf("FilePath(%q) = %q, %v; want %q, %v", url, path, err, want, wantErr)
+		}
+		if err := sok.CheckLocation(url); err != nil {
+			t.Fatalf("CheckLocation(%q) = %v", url, err)
+		}
+	}
+	// A location is a URL with a scheme of at least two characters, so a path on a drive letter of Windows is a path.
+	for location, want := range map[string]bool{"https://example.invalid/index.json": true, "file:///srv/index.json": true, "ftp://example.invalid/x": true,
+		`C:\registry\index.json`: false, "c:index.json": false, "index.json": false, "/srv/index.json": false} {
+		if got := sok.IsURL(location); got != want {
+			t.Fatalf("IsURL(%q) = %v, want %v", location, got, want)
+		}
 	}
 	hash := decode(t, pluginJSON())
 	at(hash, "versions", 0, "release").(map[string]any)["sha256"] = "ABC"

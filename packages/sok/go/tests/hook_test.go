@@ -12,6 +12,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // hookMark is the argument that marks an entry which soksak registered.
@@ -339,7 +341,11 @@ func TestSetupInstallHookWritesTheSameCommandForEverySok(t *testing.T) {
 		f := hookFixture(t)
 		mkdirs(t, filepath.Join(f.home, ".claude"))
 		sok := copyExecutable(t, builtSok(t), filepath.Join(t.TempDir(), bundle, "Contents", "MacOS", "sok"))
-		env := []string{"HOME=" + f.home, "PATH=/usr/bin:/bin"}
+		env, err := support.SokEnvironment(f.home)
+		if err != nil {
+			t.Fatal(err)
+		}
+		env = append(env, "PATH=/usr/bin:/bin")
 		if code, stdout, stderr := runProgram(t, sok, env, "setup", "install", "hook"); code != 0 {
 			t.Fatalf("%s: code %d stdout %s stderr %q", bundle, code, stdout, stderr)
 		}

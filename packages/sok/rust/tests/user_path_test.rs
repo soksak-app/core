@@ -1,6 +1,9 @@
 //! Checks the user PATH registration of the login shell (docs/spec/cli.md#user-path-registration) in a disposable home with the
 //! built sok in an application bundle folder. The platform gives the folder of the setup record, which the platform tests check.
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "support/agents.rs"]
 mod agents;
 #[path = "support/folder.rs"]
@@ -107,7 +110,7 @@ fn existing_links_are_kept_when_user_path_registration_is_disabled() {
     let running = machine.sok_in(&machine.home.join("Applications/Running.app/Contents/MacOS"));
     let bin = machine.folder(".local/bin");
     let public = bin.join("sok");
-    std::os::unix::fs::symlink(&existing, &public).expect("existing link");
+    crate::system::symlink(&existing, &public).expect("existing link");
     let environment = Environment {
         home: Some(machine.home_text()),
         path: Some(path_of(&[&bin])),

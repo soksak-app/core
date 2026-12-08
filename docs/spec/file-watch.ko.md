@@ -6,7 +6,7 @@
 
 ## Watches
 
-- watch 는 절대 경로의 집합과 recursion 여부를 가진다. 절대 경로가 아니거나 정리되지 않은 경로(`.` 또는 `..` 요소, 반복되거나 끝에 붙은 separator)는 그 경로를 밝힌 error 로 거부되고, 경로가 없는 watch 도 거부된다.
+- watch 는 절대 경로의 집합과 recursion 여부를 가진다. 절대 경로가 아니거나 정리되지 않은 경로(`.` 또는 `..` 요소, 반복되거나 끝에 붙은 separator, Windows 에서는 `/`)는 그 경로를 밝힌 error 로 거부되고, 경로가 없는 watch 도 거부된다. 정리된 경로는 platform 의 separator 로만 요소를 나눈다. Windows 에서는 Go 의 `filepath.Clean` 과 Rust `Path` 의 component 가 경로를 다시 쓰는 대로 `\` 이다.
 - watch 의 답은 system 이 그 모든 경로를 잡은 뒤에 온다. 그래서 답 뒤에 한 번 읽는 reader 는 그 뒤의 어떤 변경도 놓치지 않는다.
 - 같은 경로 집합과 같은 recursion 은 같은 watch 를 준다. 답마다 watch 의 reference 하나를 세고 unwatch 마다 하나를 놓는다. 마지막 unwatch 는 watch 와 그 watch 만 잡고 있던 system watch 를 놓는다.
 - 경로의 system watch 는 그것이 필요한 모든 watch 가 reference count 로 공유한다. 그래서 경로를 공유하는 두 watch 는 그 경로의 system watch 하나를 잡고, 하나의 unwatch 뒤에도 다른 하나는 계속 감시한다.
@@ -35,10 +35,10 @@
 
 각 언어의 각 platform backend 는 contract case 가 고른다. fsnotify 나 현재의 `notify` 같은 library, core 가 쓰는 fork, core 의 code 등 각 후보는 실제 file 조작으로 같은 case 를 돌리고, case 마다 결과를 기록한다. library 는 통과하는 부분에 쓰고, core 의 code 는 어떤 후보도 통과하지 못한 case 만 맡으며, 각각 library 가 실패한 case 이름으로 밝힌다. fork 는 case 가 보여 준 upstream 결함이 있을 때만 남는다. 어떤 code 도 한 backend 의 의미를 가정하지 않는다. case 는 계약이 약속하는 event 를 적고, 각 backend 는 그것을 지키거나 선택되지 않는다. 어떤 backend 도 polling 하지 않고, 어떤 backend 도 C 를 쓰지 않는다.
 
-| 언어 | macOS | Linux |
-| --- | --- | --- |
-| Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.2 의 fsnotify, kqueue | fsnotify, inotify(fork 의 inotify code 는 1.10.1 의 것과 같다) |
-| Rust | core 의 kqueue code(`src/platform/darwin/kqueue.rs`) | `notify` 9.0.0 의 INotifyWatcher(`src/platform/linux/inotify.rs`) |
+| 언어 | macOS | Linux | Windows |
+| --- | --- | --- | --- |
+| Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.3 의 fsnotify, kqueue | fsnotify, inotify(fork 의 inotify code 는 1.10.1 의 것과 같다) | fork 의 fsnotify, ReadDirectoryChangesW |
+| Rust | core 의 kqueue code(`src/platform/darwin/kqueue.rs`) | `notify` 9.0.0 의 INotifyWatcher(`src/platform/linux/inotify.rs`) | `notify` 9.0.0 의 ReadDirectoryChangesWatcher(`src/platform/windows/read_directory_changes.rs`) |
 
 macOS 에서 case 는 다음과 같이 골랐다.
 
@@ -55,6 +55,13 @@ Linux 에서 case 는 다음과 같이 골랐다. 각 후보는 홀로 library �
 - 두 library 는 Linux 에서도 macOS 처럼 file 을 그 folder 를 통해 감시한다. file 의 inotify watch 는 inode 를 따르므로, atomic replace 나 file 을 지우고 다시 만들면 이미 없는 file 에 남는다(`atomic-replace-of-a-watched-file`, `delete-and-create-again-of-a-watched-file`, 모든 후보가 실패).
 - inotify 는 감시하는 folder 마다 descriptor 를 잡지 않으므로, Linux 에서 descriptor limit 은 recursive watch 를 막지 않는다. 후보는 `a-recursive-watch-of-a-large-tree` 를 recursion 이 없어서(fsnotify), 그리고 unwatch 뒤의 descriptor 가 첫 watch 전보다 적어서(`notify`) 실패하고, 두 library 는 통과한다.
 
+Windows에서 두 library는 ReadDirectoryChangesW로 감시한다. 이것은 library 이전에 Rust host가 Windows에서 쓰던 각 언어의 watcher이며, case는 아직 그곳의 다른 candidate를 판단하지 않았다. case folder를 NTFS에 둔 Windows 10의 case는 다음을 보였다.
+
+- Go: fsnotify 1.10.1은 ReadDirectoryChangesW에 항목의 이름과 마지막 쓰기 시각만 요청한다. ReadDirectoryChangesW의 문서가 밝히듯 system은 file이 disk에 쓰일 때에만 마지막 쓰기 시각의 변경을 감지하며, writer가 열어 둔 file에 덧붙이기는 bound 안에 event를 주지 않았다(`append-to-an-open-file-of-a-watched-file`, `append-to-an-open-file-in-a-subfolder`, `a-new-watch-keeps-the-events-of-a-watch-that-exists`, 그리고 `delete-and-create-again-of-a-watched-file`, `delete-and-create-again-of-a-recursive-folder`, `missing-file-appears-several-levels-deep`, `missing-folder-appears-several-levels-deep`의 덧붙이기). 크기도 요청하는 `notify` 9.0.0의 ReadDirectoryChangesWatcher는 그중 앞의 다섯 case를 통과했고, 그 runner가 나머지 둘의 watch에 `/`가 든 경로를 주어 crate가 그것을 거부했다. fsnotify의 Remove는 경로를 folder로 풀므로, 부모 밖으로 rename되거나 지워진 잡은 folder의 Remove는 `GetFileAttributes`의 error로 실패하고 그 folder의 handle을 남겼다(`rename-into-and-out-of-a-watched-folder`, `delete-and-create-again-of-a-recursive-folder`). fork release v1.10.1-soksak.3은 크기도 요청하고, 경로가 감시하는 folder를 가리키지 않으면 Remove의 watch를 그것이 추가된 경로로 찾는다.
+- Go의 `os.Open`, `os.ReadFile`, `os.ReadDir`은 Windows에서 file이나 folder를 `FILE_SHARE_DELETE` 없이 열므로, 그런 handle이 열린 동안 그 항목의 삭제는 `ERROR_SHARING_VIOLATION`으로 실패하고, 삭제가 항목을 잡은 동안 그런 열기도 실패한다. fork로 돌린 실행에서 `a-file-created-and-removed-at-once-many-times`는 Go runner의 reader가 읽던 file의 삭제에서, `delete-and-create-again-of-a-recursive-folder`는 case가 지우던 folder의 읽기에서 실패했다. Go package는 Windows에서 recursive watch의 folder를 `FindFirstFile`로 읽고, Go runner는 case folder를 `os.Root`로 읽는다. 둘 다 Rust의 `std::fs`처럼 삭제를 공유한다.
+- ReadDirectoryChangesW는 잡은 folder 안의 변경을 알리고 folder 자신의 rename은 알리지 않으므로, 두 library는 잡은 folder의 rename을 그 부모의 watch로만 안다.
+- ReadDirectoryChangesW는 감시하는 각 folder마다 handle을 쥐고 Windows에는 열린 handle의 soft limit이 없으므로, library는 한도를 올리지 않고 case의 runner도 정하지 않는다. runner는 `NtQueryInformationProcess`와 `ProcessHandleInformation`으로 읽은 process의 file handle을 case의 descriptor로 센다. `GetProcessHandleCount`는 Go runtime이 열어 두는 thread와 event 같은 모든 종류의 handle을 세므로, 마지막 unwatch 뒤의 그 수(Go case에서 첫 watch 전보다 6개에서 24개 많았다)는 watch가 handle을 남겼는지 말하지 않는다.
+
 ## Cases
 
 case 는 `docs/spec/cases/file-watch/cases.json` 에 있다. Go package 는 `packages/watch/go/tests` 에서, Rust crate 는 `packages/watch/rust/tests` 에서, 같은 규칙을 가진 언어별 runner(package `packages/watch/go/cases`, 그리고 feature `cases` 로 build 하는 crate 의 module `cases`)로 platform 의 실제 backend 에 대해 case 를 돌린다. 후보 backend 는 같은 backend interface 를 통해 같은 runner 로 판정한다. 그 interface 는 `watch(paths, recursive)`, `unwatch(watch)`, `held()`, `close()`, 그리고 각 event 의 watch 를 받는 함수다.
@@ -62,6 +69,7 @@ case 는 `docs/spec/cases/file-watch/cases.json` 에 있다. Go package 는 `pac
 `make measure-watch-candidates` 는 그것이 도는 platform(macOS 또는 Linux)의 모든 후보와 두 library 에 대해 case 를 돌리고 `build/watch-candidates/<platform>/table-<platform>.md` 를 쓴다. 표는 후보별 각 case 의 결과, 통과한 case 의 수, 각 실패의 이유이며, 각 실행의 출력이 그 옆에 남는다. 후보는 `packages/watch/candidates` 의 project 다. fsnotify upstream(`go.mod`)과 fork(`go.fork.mod`)를 판정하는 Go module 하나, 그리고 `notify` 9.0.0 과 8.2.1 을 platform 의 각 backend 로, macOS 에서는 Rust host 의 file 하나 kqueue watcher 의 사본도 판정하는 독립 Rust workspace 하나다. `go.sum`, `go.fork.sum`, `Cargo.lock` 이 그 의존성을 고정한다. sidecar 의 watcher 는 같은 case file 로 그 sidecar 의 저장소에서 판정한다.
 
 - 각 case 는 실제 경로로 가리킨 자기만의 새 folder 에서 새 backend 로 돈다.
+- case file 의 경로는 `/` 로 요소를 나누고, runner 는 그 요소를 platform 의 separator 로 잇는다.
 - operation step 은 file 을 직접 바꾸거나(folder 만들기, file 쓰기, file 을 열고 닫지 않은 채 덧붙이기, rename, 삭제) watch 를 바꾼다(watch, unwatch). runner 가 직접 수행하며, 다른 process 는 쓰지 않는다.
 - expectation `changed` 는 직전 expectation 이후의 operation 이 시작된 뒤에 그 watch 를 밝힌 event 가 case file 의 bound 안에 오고, 그 event 에서 읽은 case folder 가 그 operation 의 결과를 보일 때 통과한다. 그 뒤 runner 는 case file 의 settle 시간 동안 event 가 오지 않을 때까지 오는 event 를 받아 두어, 다음 변경을 그 변경의 event 로만 판정한다. 두 시간 모두 event 를 기다리는 bound 다.
 - expectation `quiet` 는 operation 뒤 bound 안에 그 watch 를 밝힌 event 가 없을 때 통과한다. expectation `same` 은 두 답이 같은 watch 일 때 통과한다. expectation `held` 는 backend 가 잡았다고 답한 경로가 step 의 경로와 같고 각각 한 번일 때 통과한다(`.` 은 case 의 folder 다). expectation `released` 는 case 가 열어 둔 file 을 빼고, process 가 case 의 첫 watch 전과 같은 수의 descriptor 를 잡고 있을 때 통과한다.

@@ -133,7 +133,7 @@ fn the_update_starts_sok_from_a_copy_beside_the_updates_and_checks_the_staged_bu
     assert_ne!(
         soksak_host::platform::current()
             .unwrap()
-            .file_mode(&std::fs::metadata(&copied).unwrap())
+            .file_mode(&copied)
             .unwrap()
             & 0o111,
         0,

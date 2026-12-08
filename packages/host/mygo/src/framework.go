@@ -10,6 +10,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	adapterplatform "github.com/soksak-app/core/packages/host/mygo/src/platform"
 	"github.com/soksak-app/core/packages/sok/go/src"
 )
 
@@ -48,6 +49,15 @@ func (*Framework) DisplayName() string { return "mygo" }
 
 // MainPage is false: the workbench draws in native UI.
 func (*Framework) MainPage() bool { return false }
+
+// WindowButtons is the title bar of the windows on a system where mygo draws their window buttons, and nil on another system, whose
+// operating system layer of the host gives the title bar (docs/spec/hosts.md#window-buttons).
+func (*Framework) WindowButtons() host.WindowButtons {
+	if !adapterplatform.DrawsWindowButtons() {
+		return nil
+	}
+	return windowButtons{}
+}
 
 // Step runs task as one step of the main thread and returns when it returned. The recorded step names the function of the host that
 // called Step, not this adapter (mygo.RunOnMainFor).

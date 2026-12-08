@@ -21,6 +21,12 @@ pub trait PersistentStream: Read + Write + Send {
     fn receive(&mut self, buffer: &mut [u8]) -> std::io::Result<(usize, Option<TransferImage>)> {
         self.read(buffer).map(|read| (read, None))
     }
+    /// Opens the process of the service at the other end of the connection as the supplier of its transfer images, for the life
+    /// of the connection. A transport whose token names no handle of the supplier has none
+    /// (docs/spec/native-surfaces.md#image-frames-on-windows).
+    fn image_supplier(&self) -> Result<Option<ImageSupplier>, String> {
+        Ok(None)
+    }
     /// Closes both directions of the connection. The io error is returned as it is so that the caller can tell an
     /// unconnected socket (ENOTCONN).
     fn shutdown(&self) -> std::io::Result<()>;
@@ -133,13 +139,21 @@ pub use linux::{current, end_on_exception};
 // The transfer image that a persistent connection carries with the line of an image envelope, and the token kind of the images
 // that the platform presents (docs/spec/sidecars.md#image-envelope).
 #[cfg(target_os = "macos")]
-pub use darwin::{IMAGE_TOKEN_KIND, TransferImage};
+pub use darwin::{IMAGE_TOKEN_KIND, ImageSupplier, TransferImage};
 
 #[cfg(windows)]
-pub use windows::{IMAGE_TOKEN_KIND, TransferImage};
+pub use windows::{IMAGE_TOKEN_KIND, ImageSupplier, TransferImage};
 
 #[cfg(target_os = "linux")]
-pub use linux::{IMAGE_TOKEN_KIND, TransferImage};
+pub use linux::{IMAGE_TOKEN_KIND, ImageSupplier, TransferImage};
+
+/// The refusal of a transfer image: `reason` is the answer of the image envelope, and `text` names what the platform found
+/// (docs/spec/sidecars.md#image-envelope).
+#[derive(Debug)]
+pub struct ImageRefusal {
+    pub reason: &'static str,
+    pub text: String,
+}
 
 // The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
 // window_facts_finish reads after the step. What a read holds is a type of the platform module that reads it.
@@ -650,6 +664,43 @@ pub trait CoreRootHost {
     fn set_view_import_map(&self, map: &str) -> Result<(), String>;
 }
 
+/// The start of a declared program.
+pub struct ProgramStart<'a> {
+    /// The file of the program.
+    pub path: &'a Path,
+    /// The name that the program receives as its first argument.
+    pub name: &'a str,
+    /// The arguments after the name.
+    pub args: &'a [String],
+    /// The working directory.
+    pub directory: &'a Path,
+    /// The complete environment of the program.
+    pub environment: &'a [(std::ffi::OsString, std::ffi::OsString)],
+}
+
+/// A started program in its own process group.
+pub struct StartedProgram {
+    /// The process identifier, which leads the process group.
+    pub id: u32,
+    /// The read end of its standard output.
+    pub stdout: Box<dyn std::io::Read + Send>,
+    /// The read end of its standard error.
+    pub stderr: Box<dyn std::io::Read + Send>,
+    /// Waits for the end of the process and answers its status.
+    pub wait: Box<dyn FnOnce() -> std::io::Result<std::process::ExitStatus> + Send>,
+}
+
+/// How the receipt of the deep links of later starts ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeepLinkStart {
+    /// This process receives the deep links of later starts.
+    Received,
+    /// Another process of the application identifier receives them, and this start carries no address.
+    Elsewhere,
+    /// Another process of the application identifier received the address of this start, which ends.
+    Delivered,
+}
+
 /// The window, webview, surface placement, shape, input, capture, Dock, directory identification and endpoint functions
 /// that the operating system provides.
 ///
@@ -773,6 +824,14 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Returns the login shell of the user of this process, as the user database (getpwuid_r) names it, and on Windows the
     /// command interpreter that ComSpec names (docs/spec/cli.md#agents-in-the-application).
     fn login_shell(&self) -> Result<String, String>;
+    /// Returns the environment that a new logon of the user of this process gets, when the system holds it apart from the
+    /// start files of a shell; the read of the login shell environment then starts `sok setup environment` with it and no
+    /// shell. On Windows it is the environment block of the profile of the user (`CreateEnvironmentBlock`), which merges the
+    /// system and user variables of the registry and expands them. On Linux and macOS the start files of the login shell set
+    /// the environment, so it is None (docs/spec/cli.md#agents-in-the-application).
+    fn logon_environment(
+        &self,
+    ) -> Result<Option<Vec<(std::ffi::OsString, std::ffi::OsString)>>, String>;
     /// Writes the value of the secret setting of service and account as one keychain generic password, replacing an earlier value
     /// (docs/spec/settings.md#secret-settings). Not implemented on Windows.
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String>;
@@ -1017,6 +1076,20 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn view_id(&self, view: &PlatformWebview) -> Result<Handle, String>;
 
     // Image region
+
+    /// Opens the sidecar process pid that the host started as the supplier of the transfer images of its image envelopes, for
+    /// the life of the process; none on a platform whose token names no handle of the supplier
+    /// (docs/spec/native-surfaces.md#image-frames-on-windows).
+    fn child_image_supplier(&self, pid: u32) -> Result<Option<ImageSupplier>, String>;
+    /// Takes the section handle of supplier for a frame of width × height pixels as a transfer image of this process, or answers
+    /// the refusal of the frame (docs/spec/native-surfaces.md#image-frames-on-windows).
+    fn take_image_section(
+        &self,
+        supplier: &ImageSupplier,
+        handle: u64,
+        width: u32,
+        height: u32,
+    ) -> Result<TransferImage, ImageRefusal>;
 
     /// Creates an external image display region inside the surface webview surface. name is the region name. event
     /// receives keyboard, IME and input events as a JSON string ({key, insert, compose, focus, size, error}) on the
@@ -1505,6 +1578,16 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn post_notification(&self, identifier: &str, title: &str, body: &str) -> Result<(), String>;
     /// Clears the notification of identifier. Call it on the main thread.
     fn remove_notification(&self, identifier: &str) -> Result<(), String>;
+    /// Registers the program for scheme where the system starts a program for each address, and makes this process receive
+    /// through opened the deep links of the application identifier that later starts deliver. address is the deep link of this
+    /// start. Call it on the main thread before the configuration directory is opened (docs/spec/native-host.md#deep-links).
+    fn receive_deep_links(
+        &self,
+        identifier: &str,
+        scheme: &str,
+        address: Option<&str>,
+        opened: Box<dyn Fn(String)>,
+    ) -> Result<DeepLinkStart, String>;
     /// Names the process to the operating system by the application identifier before a window opens: on Windows the
     /// identifier is the AppUserModelID of the process, under which its windows, its jump list and its toasts appear. Call it
     /// once on the main thread before the framework creates a window.
@@ -1540,9 +1623,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Creates a missing directory at path with permissions for the current user only. The permissions of an existing
     /// directory are not changed.
     fn create_private_directories(&self, path: &Path) -> Result<(), String>;
-    /// Makes path a symbolic link to target, replacing what path held. The link is made under a temporary name in the
-    /// folder of path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
-    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String>;
+    /// Makes path, the sok of a configuration directory, start target, the sok of the application
+    /// (docs/spec/sidecars.md#processes-of-a-surface): path becomes a symbolic link to target, replacing what path held. The
+    /// link is made under a temporary name in the folder of path and renamed over path, so a reader finds the earlier entry or
+    /// the new link and never no entry. Windows writes no link and leaves path as it is.
+    fn link_sok(&self, path: &Path, target: &Path) -> Result<(), String>;
     /// Opens the file at path for appending. If it does not exist, it is created as a file that only the current user
     /// reads and writes. The permissions of an existing file are not changed.
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String>;
@@ -1562,8 +1647,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String>;
     /// The options that create a file for the current user only. The caller adds how it opens the file.
     fn private_file_options(&self) -> std::fs::OpenOptions;
-    /// The permission bits of the file that metadata describes, in the form of the Unix mode (`0o7777`).
-    fn file_mode(&self, metadata: &Metadata) -> Result<u32, String>;
+    /// The permission bits of the file or directory at path, in the form of the Unix mode (`0o7777`); a symbolic link is
+    /// followed. On Windows they are read from the access list (docs/spec/hosts.md#windows-state).
+    fn file_mode(&self, path: &Path) -> Result<u32, String>;
     /// Sets the permission bits of the file or directory at path to mode, in the form of the Unix mode (`0o7777`). It
     /// changes an existing file or directory as well.
     fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String>;
@@ -1602,13 +1688,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// it; when that fails, it ends the process, which the caller still reaps. On Linux and macOS the start made the group,
     /// so it changes nothing.
     fn join_process_group(&self, child: &std::process::Child) -> Result<(), String>;
-    /// Makes command start with name as the first argument that its program receives, the name by which the program
-    /// knows itself. Call it before command starts.
-    fn set_program_name(
-        &self,
-        command: &mut std::process::Command,
-        name: &str,
-    ) -> Result<(), String>;
+    /// Starts a declared program: the file at its path with its name as the first argument that it receives, its arguments,
+    /// its working directory and its complete environment, in a new process group (as `new_process_group` and
+    /// `join_process_group` make one), with its standard input on the null device and its output in two pipes.
+    fn spawn_program(&self, program: ProgramStart<'_>) -> Result<StartedProgram, String>;
     /// The number of the signal that ended an ended process, or None when the process exited with a code. A system
     /// without signals ends no process by a signal, so it answers None for every process.
     fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32>;

@@ -7,7 +7,6 @@ import (
 	"io"
 	"maps"
 	"math"
-	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -41,6 +40,9 @@ type ShellOptions struct {
 	// FirstScreen tells the window that the start shows its first screen: the project home or the project of the window, or the failure
 	// of the start. The window keeps the last frame of the previous workbench until then (docs/spec/native-host.md#page-start).
 	FirstScreen func()
+	// OnScreen runs run in a step of the main thread once the window went on the screen with the first screen, or at once when it did.
+	// The start reports the window ready only then, so a ready window is one that the screen shows (docs/spec/native-host.md#page-start).
+	OnScreen func(run func())
 	// Backdrop sets the color of the window behind its content, which a surface without a background of its own shows.
 	Backdrop func(color string) error
 	// Post runs a task as a later step of the main thread.
@@ -1044,23 +1046,26 @@ func (s *Shell) Start() {
 					s.serving = true
 					s.options.FirstScreen()
 					// The start reads keep one order in every run: the theme (surfaces) answers, then the notice entries are read, which the first draw
-					// does not wait for, and the ready report follows their answers (docs/spec/notifications.md#notice-center).
+					// does not wait for, and the ready report follows their answers (docs/spec/notifications.md#notice-center) and the window on the
+					// screen with the first screen (docs/spec/native-host.md#page-start).
 					s.calls.AfterOrder(surfaceOrder, func() {
 						s.loadNotices()
 						s.calls.AfterOrder("notices", func() {
-							s.calls.Call("windowReady", nil, func(_ any, err error) {
-								if err != nil {
-									s.fail(err)
-								}
-								s.options.Invalidate()
-								s.startNotices(func() {
-									s.startPlugins(func(installed bool) {
-										s.started = true
-										// After the application restarts or the window fails, the sessions of surfaces in no layout end.
-										s.adoptSessions(s.retainSessions)
-										if s.changed || installed {
-											s.applyPlugins(func(bool, error) {})
-										}
+							s.options.OnScreen(func() {
+								s.calls.Call("windowReady", nil, func(_ any, err error) {
+									if err != nil {
+										s.fail(err)
+									}
+									s.options.Invalidate()
+									s.startNotices(func() {
+										s.startPlugins(func(installed bool) {
+											s.started = true
+											// After the application restarts or the window fails, the sessions of surfaces in no layout end.
+											s.adoptSessions(s.retainSessions)
+											if s.changed || installed {
+												s.applyPlugins(func(bool, error) {})
+											}
+										})
 									})
 								})
 							})
@@ -1268,8 +1273,8 @@ func (s *Shell) newTabID() string {
 	})
 }
 
-// baseName is the title of a new project of the folder root.
-func baseName(root string) string { return path.Base(root) }
+// baseName is the title of a new project of the folder root: its last element in the form of the root (folder_path.go).
+func baseName(root string) string { return lastElement(root) }
 
 // windowView observes the public window port once within a View build. Outside
 // that build every caller observes current state; an error is never a fallback.

@@ -87,9 +87,10 @@ pub fn read_running_endpoint(config_dir: &Path) -> Result<Result<Endpoint, Strin
     };
     // default: a file without a transport reads as an empty transport and is rejected below. The text matches the Go implementation.
     let transport = value["transport"].as_str().unwrap_or("");
-    if transport != "unix" {
+    let (expected, connections) = platform::current()?.endpoint_transport();
+    if transport != expected {
         return Err(format!(
-            "{} has transport {transport}; this command line connects to unix sockets",
+            "{} has transport {transport}; this command line connects to {connections}",
             file.display()
         ));
     }

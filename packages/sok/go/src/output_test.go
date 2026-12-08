@@ -2,11 +2,15 @@ package sok
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 
 	// The command registers the implementation of the operating system that runs it, as cmd/sok does.
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
@@ -51,14 +55,24 @@ func TestAReplacementWritesTheWholeFileAndLeavesNoTemporaryFile(t *testing.T) {
 	}
 }
 
-// A replacement in a folder that does not exist fails with the path of the file and leaves nothing.
+// A replacement in a folder that does not exist fails with the path of the file and leaves nothing. The reason is the text of the
+// error of the system for a missing folder, which a creation of the file in that folder gives on the same system.
 // contract: cli.output.replacement-in-a-missing-folder-is-refused
 func TestAReplacementInAMissingFolderIsRefused(t *testing.T) {
 	folder := t.TempDir()
 	path := filepath.Join(folder, "missing", "state.json")
+	_, createErr := os.Create(path)
+	if !errors.Is(createErr, fs.ErrNotExist) {
+		t.Fatalf("create %s in a missing folder = %v; want a missing path", path, createErr)
+	}
+	text := osReason(createErr)
+	// The reason is the text of the system error with a lowercase first letter (contract
+	// cli.file.errors-name-the-path-and-the-reason).
+	first, size := utf8.DecodeRuneInString(text)
+	want := path + ": " + string(unicode.ToLower(first)) + text[size:]
 	err := replaceFile(path, []byte("{}"))
-	if err == nil || err.Error() != path+": no such file or directory" {
-		t.Fatalf("replaceFile in a missing folder = %v; want %s: no such file or directory", err, path)
+	if !errors.Is(err, fs.ErrNotExist) || err.Error() != want {
+		t.Fatalf("replaceFile in a missing folder = %v; want %s", err, want)
 	}
 	if _, err := os.Stat(filepath.Join(folder, "missing")); !os.IsNotExist(err) {
 		t.Fatalf("replaceFile created the missing folder: %v", err)
@@ -111,8 +125,11 @@ func TestAJSONFileIsReadOrRefusedWithItsPath(t *testing.T) {
 	if _, err := readJSONFile(folder, "broken.json"); err == nil || !strings.HasPrefix(err.Error(), filepath.Join(folder, "broken.json")+" is not valid JSON: ") {
 		t.Fatalf("readJSONFile of broken JSON = %v", err)
 	}
-	if _, err := readJSONFile(folder, "missing.json"); err == nil || err.Error() != filepath.Join(folder, "missing.json")+": no such file or directory" {
-		t.Fatalf("readJSONFile of a missing file = %v", err)
+	// The refusal is the file error of the read, with the reason that the system gives for the missing file.
+	missing := filepath.Join(folder, "missing.json")
+	_, readErr := os.ReadFile(missing)
+	if _, err := readJSONFile(folder, "missing.json"); err == nil || readErr == nil || err.Error() != fileError(missing, readErr).Error() {
+		t.Fatalf("readJSONFile of a missing file = %v; want the file error of %v", err, readErr)
 	}
 }
 

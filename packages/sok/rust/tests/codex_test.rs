@@ -39,7 +39,7 @@ fn skill_install_creates_the_codex_agent_folder_when_codex_is_present() {
 fn mcp_install_registers_the_sok_with_codex_when_codex_is_on_path() {
     let machine = Machine::new("codex-mcp");
     let sok = machine.bundle_sok("Test.app");
-    let running = std::fs::canonicalize(&sok).expect("canonical sok");
+    let running = dunce::canonicalize(&sok).expect("canonical sok");
     let tools = machine.tools(&["claude", "codex"]);
     let path = path_of(&[&tools, Path::new("/usr/bin"), Path::new("/bin")]);
     let home = machine.home_text();

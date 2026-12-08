@@ -4,6 +4,8 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 use ::windows::core::w;
 
 use super::*;
+use crate::event_record::buffered_events;
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 
 /// A top-level window of the system class STATIC that this thread owns and that is not shown; it is destroyed when the value is
 /// dropped.
@@ -50,6 +52,7 @@ impl Drop for HiddenWindow {
 // contract: platform.windows.show.show-makes-a-hidden-window-visible
 #[test]
 fn a_show_makes_the_window_visible() {
+    let _desktop = hold_desktop();
     let window = HiddenWindow::new();
     // SAFETY: the window is alive.
     assert!(!unsafe { IsWindowVisible(window.0) }.as_bool());
@@ -66,6 +69,7 @@ fn a_show_makes_the_window_visible() {
 // contract: platform.windows.show.position-rule-is-installed-once
 #[test]
 fn the_position_rule_is_installed_on_a_window_of_the_thread() {
+    let _desktop = hold_desktop();
     let window = HiddenWindow::new();
     keep_front_on_show(window.handle()).unwrap();
     keep_front_on_show(window.handle()).unwrap();
@@ -75,5 +79,25 @@ fn the_position_rule_is_installed_on_a_window_of_the_thread() {
     assert_eq!(
         keep_front_on_show(0),
         Err("window show: the window 0x0 did not take its position rule".to_string())
+    );
+}
+
+// The show of a window that is already shown is no failure and no event of the window, so it records nothing.
+// contract: platform.windows.show.show-of-a-shown-window-records-nothing
+#[test]
+fn the_show_of_a_shown_window_records_nothing() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    show_now(window.handle());
+    let from = buffered_events().len();
+    show_now(window.handle());
+    let records: Vec<String> = buffered_events()[from..]
+        .iter()
+        .filter(|(name, fields)| name.contains(".record.") && fields["where"] == "window show")
+        .map(|(name, fields)| format!("{name} {fields}"))
+        .collect();
+    assert!(
+        records.is_empty(),
+        "the show of a shown window recorded {records:?}"
     );
 }

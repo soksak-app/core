@@ -67,7 +67,8 @@ function stagedPath(specifier, importer, imports) {
 
 /**
  * Walks the references from a staged page through its modules and returns one line for each reference that the frontend in out does not
- * hold. The walk stops at the runtime directory: staging copies it whole, and its modules import what their framework or host serves.
+ * hold. The walk stops at the runtime directory: staging copies it with the modules of its system, and its modules import what their
+ * framework or host serves.
  */
 export function missingPageReferences(out, page) {
   const html = readFileSync(join(out, page), "utf8");

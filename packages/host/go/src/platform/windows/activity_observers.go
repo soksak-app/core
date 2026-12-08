@@ -4,7 +4,6 @@ package windows
 
 import (
 	"fmt"
-	"os"
 	"sync/atomic"
 	"syscall"
 	"unsafe"
@@ -163,7 +162,7 @@ func recordWindow(event string, window uintptr) {
 }
 
 // focusClass is the class name of the focus window of the thread of window, or the empty text when the thread has no focus window
-// or window is gone. A focus that cannot be read is reported on the standard error.
+// or window is gone. A focus that cannot be read is recorded as a failure of the activity.
 func focusClass(window uintptr) string {
 	// silent: a window that is gone, as the key window that was closed, has no thread and no focus; the error names only that.
 	thread, _ := sys.GetWindowThreadProcessId(sys.HWND(window), nil)
@@ -173,16 +172,22 @@ func focusClass(window uintptr) string {
 	info := sys.GUIThreadInfo{}
 	info.Size = uint32(unsafe.Sizeof(info))
 	if err := sys.GetGUIThreadInfo(thread, &info); err != nil {
-		fmt.Fprintf(os.Stderr, "activity: the focus of the window %#x cannot be read: %v\n", window, err)
+		logError("activity", fmt.Sprintf("the focus of the window %#x cannot be read: %v", window, err))
 		return ""
 	}
 	if info.Focus == 0 {
 		return ""
 	}
+	return classOfFocus(uintptr(info.Focus))
+}
+
+// classOfFocus is the class name of the focus window focus, or the empty text when it cannot be read, which is recorded as a failure
+// of the activity.
+func classOfFocus(focus uintptr) string {
 	var name [256]uint16
-	copied, err := sys.GetClassName(info.Focus, &name[0], int32(len(name)))
+	copied, err := sys.GetClassName(sys.HWND(focus), &name[0], int32(len(name)))
 	if copied == 0 {
-		fmt.Fprintf(os.Stderr, "activity: the class of the focus %#x cannot be read: %v\n", info.Focus, err)
+		logError("activity", fmt.Sprintf("the class of the focus %#x cannot be read: %v", focus, err))
 		return ""
 	}
 	return sys.UTF16ToString(name[:copied])
@@ -218,6 +223,27 @@ func observeScreen() {
 // holds its address, which the collector does not see.
 var profileSink = struct{ vtable *[4]uintptr }{&profileSinkVtable}
 
+// profileActivated receives the identifier of each input profile that TSF activates on the UI thread (input_source.go), or is nil.
+var profileActivated func(identifier string)
+
+// profileTypeKeyboardLayout is TF_PROFILETYPE_KEYBOARDLAYOUT, the profile type of a keyboard layout in TF_INPUTPROCESSORPROFILE.
+const profileTypeKeyboardLayout = 2
+
+// profileIdentifier is the platform identifier of an input profile: `layout:<language>:<keyboard layout>` for a keyboard layout and
+// `tip:<language>:<class>:<profile>` for an input processor, in hexadecimal digits.
+func profileIdentifier(kind uint32, language uint16, class, profile sys.GUID, layout uintptr) string {
+	if kind == profileTypeKeyboardLayout {
+		return fmt.Sprintf("layout:%04X:%08X", language, uint32(layout))
+	}
+	return fmt.Sprintf("tip:%04X:%s:%s", language, guidText(class), guidText(profile))
+}
+
+// guidText is the GUID in hexadecimal digits without braces.
+func guidText(id sys.GUID) string {
+	return fmt.Sprintf("%08X-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X", id.Data1, id.Data2, id.Data3, id.Data4[0], id.Data4[1],
+		id.Data4[2], id.Data4[3], id.Data4[4], id.Data4[5], id.Data4[6], id.Data4[7])
+}
+
 // profileSinkRefs counts the references that TSF holds on profileSink.
 var profileSinkRefs atomic.Int32
 
@@ -241,6 +267,19 @@ var profileSinkVtable = [4]uintptr{
 		// TSF reports the profile that was deactivated and the one that was activated; the activation is the change.
 		if flags&profileSinkFlagActive != 0 {
 			platform.RecordNative("info", "native.input.source_changed", map[string]any{})
+			if profileActivated != nil {
+				// TSF passes no class and no profile for some profiles, which read as the null GUID.
+				var classID, profileID sys.GUID
+				if class != 0 {
+					// default: RtlMoveMemory returns nothing and sets no error.
+					procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&classID)), class, unsafe.Sizeof(classID))
+				}
+				if profile != 0 {
+					// default: RtlMoveMemory returns nothing and sets no error.
+					procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&profileID)), profile, unsafe.Sizeof(profileID))
+				}
+				profileActivated(profileIdentifier(uint32(profileType), uint16(language), classID, profileID, layout))
+			}
 		}
 		return 0
 	}),

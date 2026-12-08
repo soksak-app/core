@@ -3,10 +3,12 @@
 //! frames that the case contains and reports every difference when the test ends.
 
 use std::io::{Read, Write};
-use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
+
+#[path = "support/platform/system.rs"]
+mod system;
 
 #[path = "support/folder.rs"]
 mod folder;
@@ -293,7 +295,7 @@ fn several_windows_need_selection() {
     let project = Folder::new("sok");
     let links = Folder::new("sok");
     let alias: PathBuf = links.path().join("alias");
-    std::os::unix::fs::symlink(project.path(), &alias).expect("alias");
+    crate::system::symlink(project.path(), &alias).expect("alias");
     let player = play_case_with_text(
         "sok-several-windows",
         "project",
@@ -783,17 +785,14 @@ impl Drop for Watching {
         if self.ended {
             return;
         }
-        let pid: libc::pid_t = self.pid.parse().expect("the pid of the watch");
-        // A child that ended before the kill answers ESRCH, which is its end; any other error fails the check.
-        if unsafe { libc::kill(pid, libc::SIGKILL) } != 0 {
-            let error = std::io::Error::last_os_error();
+        let pid: u32 = self.pid.parse().expect("the pid of the watch");
+        // A child that ended before the kill has ended; any other error fails the check.
+        if let Err(error) = crate::system::end_process(pid) {
             // A drop during the unwind of a failed check reports on the standard error, because a second panic aborts the test.
-            if error.raw_os_error() != Some(libc::ESRCH) {
-                if std::thread::panicking() {
-                    eprintln!("kill of the child {pid}: {error}");
-                } else {
-                    panic!("kill of the child {pid}: {error}");
-                }
+            if std::thread::panicking() {
+                eprintln!("kill of the child {pid}: {error}");
+            } else {
+                panic!("kill of the child {pid}: {error}");
             }
         }
     }
@@ -843,13 +842,10 @@ fn an_interrupt_ends_a_watch_that_waits_in_a_write() {
     }
     assert_eq!(seen, b"1\n\"");
     let pid = watching.pid.clone();
-    let process: libc::pid_t = pid.parse().expect("the pid of the watch");
-    assert_eq!(
-        unsafe { libc::kill(process, libc::SIGTERM) },
-        0,
-        "SIGTERM to {pid}: {}",
-        std::io::Error::last_os_error()
-    );
+    let process: u32 = pid.parse().expect("the pid of the watch");
+    if let Err(error) = crate::system::request_termination(process) {
+        panic!("SIGTERM to {pid}: {error}");
+    }
     // The pipe stays unread while sok ends, so its write still waits. A sok that does not end leaves the test to the limit of
     // its runner, which reports the stall.
     let status = child.wait().expect("wait");
@@ -883,8 +879,9 @@ fn case_player_plays_the_frames_that_the_client_wrote_before_it_closed_the_conne
             .expect("endpoint.json"),
     )
     .expect("endpoint.json is JSON");
-    let mut stream = UnixStream::connect(endpoint["address"].as_str().expect("the address"))
-        .expect("a connection to the player");
+    let mut stream =
+        crate::system::LocalStream::connect(endpoint["address"].as_str().expect("the address"))
+            .expect("a connection to the player");
     let body = br#"{"jsonrpc":"2.0","id":1,"method":"windows.list"}"#;
     let length = u32::try_from(body.len()).expect("the length of the frame");
     stream

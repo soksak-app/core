@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { auditLog, auditLogs, composeCatalogs, parseLog } from "../index.js";
+import { join } from "node:path";
+
+import { auditLog, auditLogs, composeCatalogs, parseLog, processOf } from "../index.js";
 
 const objectFields = (properties = {}, required = Object.keys(properties)) => ({
   $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -813,4 +815,9 @@ test("document field truncation cannot hide malformed metadata or ordinary field
   }
   const host = line(3, "native.input.key_down", { head: "x", truncated: true });
   assert.ok(auditLog("host-b1.jsonl", [open, debugOn(2), host].join("\n"), catalog).length > 0);
+});
+
+test("the process of an event file is read from a path that the platform joined", () => {
+  assert.equal(processOf(join("run", "logs", "host-1-2.jsonl")), "host-1-2");
+  assert.equal(processOf(join("run", "logs", "host-1-2.debug.jsonl.3")), "host-1-2");
 });

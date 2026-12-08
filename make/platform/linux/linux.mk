@@ -6,6 +6,11 @@
 CARGO_HOME ?= $(HOME)/.cargo
 export PATH := $(CARGO_HOME)/bin:$(PATH)
 
+# GNU Make 3.81 runs a recipe line without shell characters itself and looks its program up in its own PATH, not in the
+# exported one, and $(shell) does not receive the exported PATH either; so cargo is resolved once with that PATH and every
+# recipe runs $(CARGO).
+export CARGO := $(shell PATH="$(PATH)" command -v cargo)
+
 # The display run starts an Xvfb display and a session bus for its command and ends both after the command ended, also after
 # SIGINT, SIGTERM or SIGHUP of the run, and fails when a process of the session remains.
 LINUX_DISPLAY = node scripts/platform/linux/display-run.mjs
@@ -147,3 +152,5 @@ release-build =
 release-check = echo "$@ reads the macOS application bundles that the macOS release publishes (Info.plist, Contents/MacOS, Mach-O executables); the Linux release publishes folder applications, which it does not read, so it runs on macOS, not on Linux" >&2; exit 1
 
 linux-host =
+# A target that runs only on a Windows host fails with its reason, which the argument states.
+windows-host = echo "$(1), not on $(SYSTEM)" >&2; exit 1

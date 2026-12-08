@@ -8,11 +8,23 @@ mod folder;
 #[path = "access_list.rs"]
 mod access_list;
 
+#[path = "../../support/platform/windows/system.rs"]
+mod system;
+
 use std::io::Write;
 
 use access_list::{access_list, require_private};
 use folder::Folder;
 use soksak_sok::platform;
+
+/// The reason that a file error of the sok gives for the error code of the system: the English (United States) message of the
+/// system with a lowercase first letter (contract cli.file.errors-name-the-path-and-the-reason).
+fn reason(code: i32) -> String {
+    let text = system::system_text(code);
+    let mut letters = text.chars();
+    let first = letters.next().expect("the reason has a first letter");
+    first.to_lowercase().chain(letters).collect()
+}
 
 // contract: log.writer.files-are-private
 #[test]
@@ -42,10 +54,8 @@ fn create_log_file_is_new_and_owner_only() {
     drop(platform.create_log_file(&path).expect("create"));
     require_private(&path, false);
     let error = platform.create_log_file(&path).unwrap_err();
-    // ERROR_FILE_EXISTS (80) in the language of the system, without the code that the reason of an error leaves out.
-    let exists = std::io::Error::from_raw_os_error(80).to_string();
-    let exists = exists.trim_end_matches(" (os error 80)");
-    assert_eq!(error, format!("{}: {exists}", path.display()));
+    // ERROR_FILE_EXISTS (80).
+    assert_eq!(error, format!("{}: {}", path.display(), reason(80)));
 }
 
 // contract: platform.private.appends-owner-only-file
@@ -143,24 +153,55 @@ fn create_private_folders_creates_owner_only_and_keeps_existing_folders() {
     );
 }
 
+// A replacement file gives the user of the process alone full access, stands beside its destination with a name of its own, and
+// moves over an existing destination, which then keeps that access list; a failure names the destination.
 // contract: cli.output.replacement-file-is-private, platform.private.answers-by-its-implementation
 #[test]
-fn create_replacement_file_fails_explicitly_without_creating_a_file() {
-    let folder = Folder::new("private-replacement");
-    let state = folder.path().join("state.json");
+fn a_replacement_file_is_private_and_beside_its_destination() {
+    let folder = Folder::new("private-replacement-file");
+    let path = folder.path().join("state.json");
+    std::fs::write(&path, "old").expect("write the destination");
     let platform = platform::current().expect("select platform");
+    let (mut file, temp) = platform
+        .create_replacement_file(&path)
+        .expect("create replacement file");
+    file.write_all(b"new").expect("write the replacement file");
+    drop(file);
     assert_eq!(
-        platform.create_replacement_file(&state).unwrap_err(),
-        format!(
-            "replacement file {} is not implemented on windows",
-            state.display()
-        )
+        temp.parent(),
+        Some(folder.path()),
+        "the file is beside its destination"
     );
+    assert!(
+        temp.file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with(".state.json.")),
+        "the replacement file {} is not named .state.json.*",
+        temp.display()
+    );
+    require_private(&temp, false);
+    let (other, other_temp) = platform
+        .create_replacement_file(&path)
+        .expect("create a second replacement file");
+    drop(other);
+    assert_ne!(other_temp, temp, "two replacement files have one name");
+    std::fs::remove_file(&other_temp).expect("remove the second replacement file");
+    std::fs::rename(&temp, &path).expect("move the replacement file over the existing destination");
+    assert_eq!(std::fs::read(&path).expect("read the destination"), b"new");
+    require_private(&path, false);
     assert_eq!(
         std::fs::read_dir(folder.path())
             .expect("read the test folder")
             .count(),
-        0,
-        "the unsupported operation created a file"
+        1,
+        "the folder holds a file other than state.json"
+    );
+    let missing = folder.path().join("missing").join("state.json");
+    // ERROR_PATH_NOT_FOUND (3).
+    assert_eq!(
+        platform
+            .create_replacement_file(&missing)
+            .expect_err("the folder is missing"),
+        format!("{}: {}", missing.display(), reason(3))
     );
 }

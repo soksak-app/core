@@ -1,3 +1,5 @@
+//go:build darwin || linux
+
 package host_test
 
 // Checks the link to the sok of the application bundle that the start writes into the configuration directory, which the hook of a

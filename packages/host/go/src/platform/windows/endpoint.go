@@ -5,11 +5,10 @@ package windows
 // The named pipe of the local endpoint, the process entries of the process table of Windows and the wait for the end of a service
 // process (docs/spec/endpoint.md#transport).
 //
-// The standard library has no named pipe listener, so the listener is the one of go-winio, which creates the first instance of the
-// name with FILE_CREATE, the disposition that fails when the name exists, and every instance with PIPE_REJECT_REMOTE_CLIENTS.
+// The pipe listener and the pipe connection are the ones of the Windows platform of the Go sok (ListenPipe, DialPipe), which the
+// sok dials as a client of the same endpoint.
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -19,9 +18,9 @@ import (
 	"syscall"
 	"unsafe"
 
-	"github.com/Microsoft/go-winio"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
+	sokwindows "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
 	"golang.org/x/sys/windows"
 )
 
@@ -30,35 +29,12 @@ func pipeName(application string) string {
 	return fmt.Sprintf(`\\.\pipe\soksak-%s-%d`, application, os.Getpid())
 }
 
-// pipeBuffer is the size in bytes of the input and the output buffer of each pipe instance.
-const pipeBuffer = 64 * 1024
-
-// currentUserOnly is the security descriptor of the pipe in SDDL: a protected DACL whose one entry grants GENERIC_ALL to the user
-// of the token of this process, so no inherited or default entry grants another user.
-func currentUserOnly() (string, error) {
-	user, err := windows.GetCurrentProcessToken().GetTokenUser()
-	if err != nil {
-		return "", fmt.Errorf("cannot read the user of the process: %w", err)
-	}
-	return fmt.Sprintf("D:P(A;;GA;;;%s)", user.User.Sid.String()), nil
-}
-
 // Listen creates the named pipe `\\.\pipe\soksak-<application>-<pid>` that only the current user can open. directory is not part
 // of the address on Windows: a pipe name is not a path of the file system, and the pipe ends with this process, so no file
 // remains for a next host to remove.
 func (implementation) Listen(_ string, application string) (net.Listener, platform.Endpoint, error) {
-	descriptor, err := currentUserOnly()
-	if err != nil {
-		return nil, platform.Endpoint{}, err
-	}
 	name := pipeName(application)
-	listener, err := winio.ListenPipe(name, &winio.PipeConfig{
-		SecurityDescriptor: descriptor,
-		// A buffer of 0 bytes, the default of go-winio, ends each write only when the client reads it, so the bytes that the
-		// host writes before it closes a connection would be discarded with the handle.
-		InputBufferSize:  pipeBuffer,
-		OutputBufferSize: pipeBuffer,
-	})
+	listener, err := sokwindows.ListenPipe(name)
 	if err != nil {
 		return nil, platform.Endpoint{}, fmt.Errorf("%s: %w", name, err)
 	}
@@ -68,7 +44,7 @@ func (implementation) Listen(_ string, application string) (net.Listener, platfo
 // ConnectService opens the named pipe of a persistent service at address. The open waits while every instance of the pipe serves
 // another client (ERROR_PIPE_BUSY) and fails at once when the pipe does not exist.
 func (implementation) ConnectService(address string) (net.Conn, error) {
-	return winio.DialPipeContext(context.Background(), address)
+	return sokwindows.DialPipe(address)
 }
 
 // PeerProcess reads the process of the client of conn with GetNamedPipeClientProcessId, which the pipe file system records when

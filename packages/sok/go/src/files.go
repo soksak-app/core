@@ -6,28 +6,21 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"syscall"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
-// fileError writes the failure of a file operation on path as "<path>: <reason>". The reason is the operating system
-// error text and starts with a lowercase letter. It wraps the original error, so checks such as errors.Is(err,
-// fs.ErrNotExist) keep working.
+// fileError writes the failure of a file operation on path as "<path>: <reason>" through platform.FileError, which the
+// implementations of the operating systems also use. The reason is the operating system error text and starts with a lowercase
+// letter. It wraps the original error, so checks such as errors.Is(err, fs.ErrNotExist) keep working.
 func fileError(path string, err error) error {
-	var pathErr *fs.PathError
-	if errors.As(err, &pathErr) {
-		err = pathErr.Err
-	}
-	return fmt.Errorf("%s: %w", path, err)
+	return platform.FileError(path, err)
 }
 
-// osReason is the reason text of an operating system error. For a system call error it is that text; otherwise it is
-// the error text itself.
+// osReason is the reason text of an operating system error, with a lowercase first letter. For a system call error it is that
+// text; otherwise it is the error text itself.
 func osReason(err error) string {
-	var errno syscall.Errno
-	if errors.As(err, &errno) {
-		return errno.Error()
-	}
-	return err.Error()
+	return platform.Reason(err)
 }
 
 // withCleanup removes with remove the temporary path that a failed operation left. When the removal fails, it appends

@@ -5,7 +5,11 @@ package linux
 // The system notifications of the native library (host_api_notifications.h). The events of the notifications arrive through the
 // host callback notification_event.
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
+)
 
 var (
 	startNotifications        func() *byte
@@ -29,6 +33,11 @@ func notificationEvent(_ uintptr, json *byte) {
 		panic("native callback notification_event arrived before the start of the notifications")
 	}
 	notificationReceiver(goString(json))
+}
+
+// ReceiveDeepLinks keeps nothing: the desktop delivers the address of a deep link to the running process of a D-Bus activatable application through the session bus, so the host keeps no window for later starts.
+func (implementation) ReceiveDeepLinks(string, string, string, func(string)) (platform.DeepLinkStart, error) {
+	return platform.DeepLinksReceived, nil
 }
 
 // SetApplicationIdentifier sets nothing: the desktop names the application by its desktop file and the notification server by the

@@ -14,6 +14,22 @@ fn main() {
     #[cfg(windows)]
     main_thread::run(&[
         (
+            "the_surface_hosts_stay_above_the_wry_web_view",
+            window_test::the_surface_hosts_stay_above_the_wry_web_view,
+        ),
+        (
+            "the_panels_of_the_window_return_the_chosen_path_or_none",
+            window_test::the_panels_of_the_window_return_the_chosen_path_or_none,
+        ),
+        (
+            "the_hidden_menu_of_the_window_runs_the_items_of_the_host",
+            window_test::the_hidden_menu_of_the_window_runs_the_items_of_the_host,
+        ),
+        (
+            "the_end_of_the_web_views_leaves_no_browser_process",
+            window_test::the_end_of_the_web_views_leaves_no_browser_process,
+        ),
+        (
             "the_main_web_view_registers_with_the_gpui_window",
             window_test::the_main_web_view_registers_with_the_gpui_window,
         ),

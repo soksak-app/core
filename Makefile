@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-main-thread-lock check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners measure-watch-candidates check-host-contracts
+.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-main-thread-lock check-real-paths check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners measure-watch-candidates check-host-contracts
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -168,6 +168,11 @@ measure-host-allocations: check-cargo
 check-process-tools:
 	@node scripts/check-process-tools.mjs
 
+# Checks that no Rust source or test of packages/ resolves a real path through the canonicalize of the standard library, which gives
+# extended-length paths on Windows (docs/spec/hosts.md#real-paths).
+check-real-paths:
+	@node scripts/check-real-paths.mjs
+
 # Checks that each Go test package whose tests call InstallMainThread locks its main goroutine to the main thread in an init
 # (docs/spec/verification.md#main-thread-of-a-go-test).
 check-main-thread-lock:
@@ -299,16 +304,16 @@ export RUST_PROFILE
 endif
 test-rust-alone: check-cargo
 	@case "$(PACKAGE)" in '') echo "test-rust-alone requires PACKAGE=<cargo package> [FEATURES=<features>] [MANIFEST=<Cargo.toml>]" >&2; exit 2;; esac
-	@$(CARGO_ENV) $(CARGO) test --locked -q --manifest-path $(MANIFEST) -p $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) --no-run
-	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") --count 1 --timeout $(TEST_TIMEOUT)
+	@$(CARGO) test --locked -q --manifest-path $(MANIFEST) -p $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) --no-run
+	@$(TEST_DISPLAY) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") --count 1 --timeout $(TEST_TIMEOUT)
 
 # Runs the tests of a Rust package COUNT times in sequence. With TEST, runs only the test of that name.
 # This target reproduces and accepts an intermittent failure. At the first failure it reports the run number, the system load, and the output of that run.
 # Measures the cost of the recorder. It is not a test: it prints numbers and asserts nothing. The Rust writer is measured with cargo bench and the native ring with the benchmark of packages/native.
 # The native library is a prerequisite: GO_ENV takes its checksum, and the Rust host finds it through pkg-config (packages/host/rust/build.rs).
 benchmark-rust: check-cargo build-native
-	@$(CARGO_ENV) node scripts/benchmarks.mjs cargo event_log_benchmark --timeout $(BENCH_TIMEOUT) -- $(CARGO) bench --manifest-path $(MANIFEST) -p $(BENCH_RUST_PACKAGE) --bench event_log_benchmark
-	@$(CARGO_ENV) node scripts/benchmarks.mjs cargo event_native_benchmark --timeout $(BENCH_TIMEOUT) -- $(CARGO) bench --manifest-path $(MANIFEST) -p $(BENCH_RUST_PACKAGE) --bench event_native_benchmark
+	@node scripts/benchmarks.mjs cargo event_log_benchmark --timeout $(BENCH_TIMEOUT) -- $(CARGO) bench --manifest-path $(MANIFEST) -p $(BENCH_RUST_PACKAGE) --bench event_log_benchmark
+	@node scripts/benchmarks.mjs cargo event_native_benchmark --timeout $(BENCH_TIMEOUT) -- $(CARGO) bench --manifest-path $(MANIFEST) -p $(BENCH_RUST_PACKAGE) --bench event_native_benchmark
 
 benchmark-go: build-native
 	@$(GO_ENV) node scripts/benchmarks.mjs go $(BENCH_GO_PACKAGE) 'EventLogEmit|NativePull' --timeout $(BENCH_TIMEOUT) --ldflags='$(GO_LINK)'
@@ -316,7 +321,7 @@ benchmark-go: build-native
 repeat-rust: check-cargo
 	@case "$(PACKAGE)" in '') echo "repeat-rust requires PACKAGE=<cargo package> COUNT=<n> [TEST_TARGET=lib|test:<target>] [TEST=<name>] [FEATURES=<features>] [MANIFEST=<Cargo.toml>]" >&2; exit 2;; esac
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-rust requires COUNT=<n> with n >= 1" >&2; exit 2;; esac
-	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") $(if $(filter undefined,$(origin TEST_TARGET)),,--test-target "$$TEST_TARGET") $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT)
+	@$(TEST_DISPLAY) node scripts/rust-tests.mjs --manifest $(MANIFEST) --package $(PACKAGE) $(if $(FEATURES),--features $(FEATURES)) $(if $(filter undefined,$(origin RUST_PROFILE)),,--profile "$$RUST_PROFILE") $(if $(filter undefined,$(origin TEST_TARGET)),,--test-target "$$TEST_TARGET") $(if $(TEST),--test '$(TEST)') --count $(COUNT) --timeout $(TEST_TIMEOUT)
 
 # Runs the tests of the Go packages of PACKAGE COUNT times in sequence. TEST is the go test -run regular expression and TAGS is the go test -tags value.
 # GO_LDFLAGS forwards caller-selected generic linker flags; it has no platform-specific default.
@@ -419,19 +424,19 @@ check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-
 	done
 	@for features in '' diagnostics; do \
 	  echo "START: Rust host and Tauri framework adapter cargo check --all-targets $${features:+--features $$features}"; \
-	  $(CARGO_ENV) $(CARGO) check --locked --all-targets -p soksak-host -p soksak-host-tauriv2 $${features:+--features $$features} || exit 1; \
+	  $(CARGO) check --locked --all-targets -p soksak-host -p soksak-host-tauriv2 $${features:+--features $$features} || exit 1; \
 	  echo "PASS: Rust host and Tauri framework adapter with their tests for linux $${features:+with $$features}"; \
 	done
 	@for features in test-seam diagnostics,test-seam; do \
 	  echo "START: GPUI framework adapter and gpuikit application cargo check --all-targets --features $$features"; \
-	  $(CARGO_ENV) $(CARGO) check --locked --all-targets -p soksak-host-gpuikit -p sok-gpuikit --features $$features || exit 1; \
+	  $(CARGO) check --locked --all-targets -p soksak-host-gpuikit -p sok-gpuikit --features $$features || exit 1; \
 	  echo "PASS: GPUI framework adapter and gpuikit application with their tests for linux with $$features"; \
 	done
 	@echo "START: Tauri application cargo check --all-targets --features $(TAURI_DEBUG_FEATURES)"
-	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --all-targets --features $(TAURI_DEBUG_FEATURES)
+	@$(CARGO) check --locked -p sok-tauriv2 --all-targets --features $(TAURI_DEBUG_FEATURES)
 	@echo "PASS: Tauri application with its tests for linux"
 	@echo "START: window race fixture of the Tauri framework adapter cargo check"
-	@$(CARGO_ENV) $(CARGO) check --locked -p sok-window-race
+	@$(CARGO) check --locked -p sok-window-race
 	@echo "PASS: window race fixture of the Tauri framework adapter for linux"
 	@echo "START: Wails application GOOS=linux go build -tags \"purego gtk3 $(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
 	@CGO_ENABLED=0 GOOS=linux go build -C apps/wailsv3 -tags "purego gtk3 $(WAILS_DEBUG_TAGS)" -o /dev/null ./src
@@ -450,11 +455,11 @@ test-gpuikit-linux: check-cargo build-native build-native-tests
 	@$(call linux-host,test-gpuikit-linux runs the X11 implementation of the GPUI framework adapter on a Linux host)
 	@test -f $(LAVAPIPE_DRIVER) || { echo "the lavapipe Vulkan driver $(LAVAPIPE_DRIVER) is missing; install mesa-vulkan-drivers" >&2; exit 1; }
 	@echo "START: GPUI framework adapter Linux tests under Xvfb with lavapipe"
-	@listed=$$($(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --list) || exit 1; \
+	@listed=$$($(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --list) || exit 1; \
 	  names=$$(printf '%s\n' "$$listed" | sed -n 's/: test$$//p'); \
 	  test -n "$$names" || { echo "linux_window_test lists no test" >&2; exit 1; }; \
 	  for name in $$names; do \
-	    VK_DRIVER_FILES=$(LAVAPIPE_DRIVER) $(LINUX_DISPLAY) env $(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --exact $$name || exit 1; \
+	    VK_DRIVER_FILES=$(LAVAPIPE_DRIVER) $(LINUX_DISPLAY) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --exact $$name || exit 1; \
 	  done
 	@echo "PASS: GPUI framework adapter Linux tests under Xvfb"
 
@@ -464,7 +469,7 @@ test-gpuikit-linux: check-cargo build-native build-native-tests
 test-rust-linux: check-cargo build-native
 	@$(call linux-host,test-rust-linux runs the Linux implementation of the Rust host library on a Linux host)
 	@echo "START: Rust host library Linux platform tests under Xvfb"
-	@$(LINUX_DISPLAY) env $(CARGO_ENV) node scripts/rust-tests.mjs --manifest packages/host/rust/Cargo.toml --package soksak-host --features diagnostics --test-target test:linux_platform_test
+	@$(LINUX_DISPLAY) node scripts/rust-tests.mjs --manifest packages/host/rust/Cargo.toml --package soksak-host --features diagnostics --test-target test:linux_platform_test
 	@echo "PASS: Rust host library Linux platform tests under Xvfb"
 
 # Runs the tests of the Linux module of the Go host library on an Xvfb display: the tests of its package, the tests of
@@ -490,10 +495,10 @@ WINDOWS_RUST_TARGET = x86_64-pc-windows-msvc
 check-windows-rust: check-cargo
 	@$(dir $(CARGO))rustup target list --installed | grep -qx '$(WINDOWS_RUST_TARGET)' || { echo "the Rust target $(WINDOWS_RUST_TARGET) is not installed; run rustup target add $(WINDOWS_RUST_TARGET)" >&2; exit 1; }
 	@echo "START: Rust host library cargo check --target $(WINDOWS_RUST_TARGET)"
-	@$(CARGO_ENV) $(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET)
+	@$(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET)
 	@echo "PASS: Rust host library for $(WINDOWS_RUST_TARGET)"
 	@echo "START: Rust host library cargo check --target $(WINDOWS_RUST_TARGET) --features diagnostics"
-	@$(CARGO_ENV) $(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET) --features diagnostics
+	@$(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET) --features diagnostics
 	@echo "PASS: Rust diagnostics host library for $(WINDOWS_RUST_TARGET)"
 
 # Compiles the sources and the tests of the two native hosts and the two native apps for macOS in the configuration of the debug apps.
@@ -501,8 +506,8 @@ check-windows-rust: check-cargo
 # so it is built. The core frontend is staged because the apps include it at compile time.
 check-host-debug: check-cargo build-native build-native-tests build-native-mygo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit
 	@echo "START: Rust hosts cargo check --tests --features $(TAURI_DEBUG_FEATURES)"
-	@$(CARGO_ENV) $(CARGO) check --locked --tests -p soksak-sok -p soksak-host -p soksak-host-tauriv2 -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
-	@$(CARGO_ENV) $(CARGO) check --locked --tests -p soksak-sok -p soksak-host-gpuikit -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
+	@$(CARGO) check --locked --tests -p soksak-sok -p soksak-host -p soksak-host-tauriv2 -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
+	@$(CARGO) check --locked --tests -p soksak-sok -p soksak-host-gpuikit -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
 	@echo "PASS: Rust hosts in the debug configuration"
 	@echo "START: Go hosts go vet -tags \"$(WAILS_DEBUG_APP_TAGS)\" and \"$(WAILS_DEBUG_TAGS)\""
 	@$(WAILS_GO_ENV) go vet -C apps/wailsv3 -tags "$(WAILS_DEBUG_APP_TAGS)" ./src/...
@@ -520,8 +525,11 @@ check-host-files: check-windows-build check-host-debug
 check-tools:
 	@scripts/check-tools.sh
 
+# make exports the environment of pnpm, because the cmd.exe that runs a recipe on Windows has no assignment before a command.
+install: export CI = 1
+install: export PNPM_DISABLE_SELF_UPDATE_CHECK = 1
 install: check-tools
-	@CI=1 PNPM_DISABLE_SELF_UPDATE_CHECK=1 pnpm install --frozen-lockfile
+	@pnpm install --frozen-lockfile
 
 build: install
 	@pnpm build
@@ -530,9 +538,10 @@ build: install
 # packages/window-check/test, which start no application and need no display. The fixture registry test reads target/debug/sok,
 # so the target builds it first. The owners of a platform implementation take
 # its facilities by injection, so they run on any system; CI runs this selection on Linux. A test that needs a live facility of
-# macOS (the SDK, FSEvents, sample) is a system owner placed in platform/darwin/system/, which the macOS jobs run.
+# macOS (the SDK, FSEvents, sample) is a system owner placed in platform/darwin/system/, which the macOS jobs run, and one of
+# Windows (kernel32 and its locks and processes) is placed in platform/windows/system/, which runs on Windows.
 test-headless-owners: build-sok
-	@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system
+	@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system --exclude-folder platform/windows/system
 
 test-all: install check-docs check-exposure check-tests check-page-wire-cases check-hosts-same check-components
 	@pnpm test
@@ -556,19 +565,17 @@ TAURI_DEBUG_FEATURES = diagnostics,dev
 # with $(comma).
 comma := ,
 WAILS_DEBUG_TAGS     = diagnostics dev
-# The declared core release candidate is the RELEASE constant of scripts/check-versions.mjs.
-DIAGNOSTIC_RELEASE := $(filter 0.0.%,$(shell sed -n 's/^export const RELEASE = "\(.*\)";$$/\1/p' scripts/check-versions.mjs))
-.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-release-gpuikit check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
+# The declared core release candidate is the RELEASE constant of scripts/check-versions.mjs, which Node reads on every system.
+DIAGNOSTIC_RELEASE := $(filter 0.0.%,$(shell node --input-type=module -e "import { RELEASE } from './scripts/check-versions.mjs'; console.log(RELEASE)"))
+.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-release-gpuikit check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-start-windows test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
 
-# GNU Make 3.81 runs a recipe line without shell characters itself and looks its program up in its own PATH, not in the
-# exported one, and $(shell) does not receive the exported PATH either; so cargo is resolved once with that PATH and every
-# recipe runs $(CARGO). The scripts that a recipe starts read the exported CARGO through cargoCommand of
-# @soksak/window-check. check-cargo stops a target that runs cargo when none was found.
-export CARGO := $(shell PATH="$(PATH)" command -v cargo)
-
+# Every recipe runs cargo as $(CARGO), the cargo that the make file of the system resolves with the exported PATH
+# (make/platform/<os>/<os>.mk). The scripts that a recipe starts read the exported CARGO through cargoCommand of
+# @soksak/window-check. check-cargo stops a target that runs cargo when none was found, with a command that sh and the cmd.exe of
+# Windows both run; when cargo was found, its recipe line is empty and runs nothing.
 .PHONY: check-cargo
 check-cargo:
-	@test -n "$(CARGO)" || { echo "make: cargo is on neither PATH nor $(CARGO_HOME)/bin; rustup installs it there" >&2; exit 1; }
+	@$(if $(CARGO),,echo "make: cargo is on neither PATH nor $(CARGO_HOME)/bin; rustup installs it there" 1>&2 && exit 1)
 
 # The command substitution of the target folder that cargo metadata reports: CARGO_TARGET_DIR, the build.target-dir of the cargo
 # configuration, or target/ of the workspace. cargo writes its executables into that folder, so a recipe that copies or runs one takes
@@ -594,7 +601,10 @@ MACOS_MINIMUM = 14.4
 # The comma of a feature list inside a call of a function of make, which would otherwise separate the arguments of the call.
 comma := ,
 export PKG_CONFIG_PATH := $(CURDIR)/packages/native/build
-CARGO_ENV    = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM)
+# Every recipe receives the minimum in its environment, which cargo, cc and clang read for a macOS target and ignore for another one.
+# A recipe sets no variable before its command (VAR=value command): that is a command of sh, and the make of Windows runs a recipe
+# through cmd.exe (docs/operations/examples.md). A value of the caller's environment does not replace it.
+export MACOSX_DEPLOYMENT_TARGET = $(MACOS_MINIMUM)
 
 
 build-native:
@@ -620,7 +630,7 @@ build-native-tests: $(NATIVE_TESTS_PREREQUISITES)
 
 # The sok command line of the debug build, which builds and installs registries outside an application bundle.
 build-sok: check-cargo
-	@$(CARGO_ENV) $(CARGO) build --locked -p soksak-sok
+	@$(CARGO) build --locked -p soksak-sok
 
 # The fixture registry (docs/spec/plugin-processes.md#verification-boundaries). Packs every fixture plugin of e2e/fixtures and releases
 # every fixture sidecar of e2e/fixtures/sidecars for the current platform, and then creates index.json in target/fixture-registry with
@@ -635,7 +645,7 @@ build-fixture-registry: check-cargo build-sok
 
 build-fixture-registry-from-sok:
 	@case "$(FIXTURE_SOK)" in '') echo "build-fixture-registry-from-sok requires FIXTURE_SOK=PATH" >&2; exit 2;; esac
-	@for dir in $(FIXTURE_SIDECARS); do $(CARGO_ENV) pnpm --dir "$$dir" run build || exit 1; done
+	@for dir in $(FIXTURE_SIDECARS); do pnpm --dir "$$dir" run build || exit 1; done
 	@node scripts/fixture-registry.mjs --sok "$(FIXTURE_SOK)" --out "$(FIXTURE_REGISTRY)"
 
 # Stages the frontend. The argument is an extra flag. debug includes the page diagnostic module (--diagnostics) and release does not
@@ -655,8 +665,9 @@ copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend $(1)
 # files inside the module, so the module holds copies of packages/workbench/workbench.json and shortcuts.json and of
 # docs/spec/cases/plugin-categories.json. The copies are generated before each build and test of the
 # Go sok module and are tracked: check-generated-copies fails when a tracked copy differs from its source. Rust sok includes the sources directly.
+# Node copies the files, so the recipe runs in sh and in the cmd.exe of Windows alike.
 copy-sok-json:
-	@cp packages/workbench/workbench.json packages/workbench/shortcuts.json docs/spec/cases/plugin-categories.json packages/sok/go/src/
+	@node -e "const { copyFileSync } = require('fs'), { basename } = require('path'); for (const file of process.argv.slice(1)) copyFileSync(file, 'packages/sok/go/src/' + basename(file))" packages/workbench/workbench.json packages/workbench/shortcuts.json docs/spec/cases/plugin-categories.json
 
 .PHONY: copy-sok-json
 
@@ -768,8 +779,8 @@ check-lockfiles:
 # target itself and not only through the dev-dependency of another member that enables it. On macOS the build script of the feature
 # links the host test library, so the check builds it first.
 check-rust-clippy: check-cargo build-native build-native-tests copy-frontend-tauriv2
-	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests --features soksak-host-tauriv2/diagnostics,soksak-host/host-test -- -D warnings
-	@$(CARGO_ENV) $(CARGO) clippy --locked --workspace --tests --features soksak-host/host-test -- -D warnings
+	@$(CARGO) clippy --locked --workspace --tests --features soksak-host-tauriv2/diagnostics,soksak-host/host-test -- -D warnings
+	@$(CARGO) clippy --locked --workspace --tests --features soksak-host/host-test -- -D warnings
 	@echo "Rust clippy check passed: 1 workspace, diagnostics and default builds, each with the host-test feature of soksak-host"
 
 # Checks that every package of the Rust workspace and every Rust fixture sidecar, each its own workspace, is in rustfmt form.
@@ -783,20 +794,20 @@ check-rust-format: check-cargo
 # (docs/spec/host-contract.md) run at the same level.
 # Host contract tests build their fixture plugins and sidecars under test-owned temporary directories.
 test-hosts: check-cargo build-native-mygo build-native-tests copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-sok-json
-	@$(TEST_DISPLAY) $(call go-env) $(CARGO_ENV) node scripts/test-hosts.mjs --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
+	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
 
 # Per-language CI checks use the same selected host contract without discovering or building the other host.
 test-wailsv3: $(GO_BINDING_CHECKS) build-native build-native-tests copy-frontend-wailsv3
 	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --host wailsv3 --cgo-ldflags="$(GO_LINK)"
 
 test-tauriv2: check-cargo build-native build-native-tests copy-frontend-tauriv2
-	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/test-hosts.mjs --host tauriv2
-	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest apps/tauriv2/Cargo.toml --package sok-tauriv2 --features host-test --test-target test:view_theme_reload_test
-	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest apps/tauriv2/Cargo.toml --package sok-tauriv2 --features host-test --test-target test:view_reload_record_test
+	@$(TEST_DISPLAY) node scripts/test-hosts.mjs --host tauriv2
+	@node scripts/rust-tests.mjs --manifest apps/tauriv2/Cargo.toml --package sok-tauriv2 --features host-test --test-target test:view_theme_reload_test
+	@node scripts/rust-tests.mjs --manifest apps/tauriv2/Cargo.toml --package sok-tauriv2 --features host-test --test-target test:view_reload_record_test
 
 # The contract run of the gpuikit host: the Rust language host library, the Rust sok and the GPUI framework adapter.
 test-gpuikit: check-cargo build-native build-native-tests
-	@$(TEST_DISPLAY) $(CARGO_ENV) node scripts/test-hosts.mjs --host gpuikit
+	@$(TEST_DISPLAY) node scripts/test-hosts.mjs --host gpuikit
 
 # The contract run of the mygo host, and the unit tests of its workbench and of its application.
 test-mygo: build-native-mygo build-native-tests copy-frontend-mygo
@@ -856,12 +867,22 @@ test-app-capture-input-close: check-docs check-app-tests check-exposure $(E2E_BU
 # quits it and fails on a process that remains (docs/operations/examples.md#end-to-end-run). It starts the application folders that
 # build-tauriv2 and build-wailsv3 write on Linux. The check of the start needs no plugin, and the fixture registry does not build on
 # Linux, because the fixture sidecar agentprobe links the process identity library, which is built for macOS only. Both runs run,
-# and the target fails when either fails. The mygo application refuses to start on Linux (docs/spec/installation.md#application-forms).
+# and the target fails when either fails (scripts/test-app-starts.mjs). The mygo application refuses to start on Linux
+# (docs/spec/installation.md#application-forms).
 test-app-start-linux: build-tauriv2 build-wailsv3
 	@$(call linux-host,test-app-start-linux starts the Linux applications on a Linux host)
-	@status=0; for app in tauriv2 wailsv3; do \
-	  node scripts/test-app.mjs --script test-app:start --application $$app --without-plugins || { echo "FAIL: start check of $$app" >&2; status=1; }; \
-	done; exit $$status
+	@node scripts/test-app-starts.mjs tauriv2 wailsv3
+
+# The start check on Windows: builds the four applications, each with the sok.exe of its application folder, and scripts/test-app.mjs
+# starts each in a run of its own, with a configuration folder of its own and without plugins, on the desktop of the logon. The window
+# check waits until the main window is ready (e2e/window-ready.test.mjs), takes a still of each window into the folder of the test run
+# under target/test-runs, and fails on a notice or an error record that it did not declare; the run then quits the application,
+# copies its output and its folder logs, which holds the event log and the standard error, into target/e2e-logs/<run>, writes each
+# error record of the event log, and fails on a process that remains (docs/operations/examples.md#end-to-end-run). Every run runs,
+# and the target fails when any fails. The recipe runs under cmd.exe, so make runs it on a Windows host without sh.
+test-app-start-windows: build-tauriv2 build-wailsv3 build-mygo build-gpuikit
+	@$(call windows-host,test-app-start-windows starts the Windows applications on a Windows host)
+	@node scripts/test-app-starts.mjs tauriv2 wailsv3 mygo gpuikit
 
 test-app-activation: $(E2E_BUILD)
 	@node scripts/test-app.mjs --script test-app:activation --native test-app-activation

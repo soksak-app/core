@@ -103,6 +103,10 @@ type storedHost struct {
 	savePath any
 	saves    []string
 	clones   []map[string]string
+	// chosenFolder is the folder that the folder dialog of folderChoose answers, /chosen when it is empty, and creates holds the
+	// argument of each projectCreate call.
+	chosenFolder string
+	creates      []map[string]string
 	// open are the projects that the host names as owned by a window.
 	open []string
 	// appUpdate is the answer of appUpdateState, and opened holds the arguments of linkOpen.
@@ -346,7 +350,15 @@ func (h *storedHost) table() map[string]workbench.HostCall {
 			if err := json.Unmarshal(argument, &request); err != nil {
 				return nil, err
 			}
-			root := request.Parent + "/" + request.Name
+			h.mu.Lock()
+			h.creates = append(h.creates, map[string]string{"parent": request.Parent, "name": request.Name})
+			h.mu.Unlock()
+			// The host writes the root with the separator of its system, which the form of the parent shows.
+			separator := "/"
+			if strings.Contains(request.Parent, "\\") {
+				separator = "\\"
+			}
+			root := strings.TrimRight(request.Parent, "/\\") + separator + request.Name
 			return map[string]string{"root": root, "identity": "identity of " + root}, nil
 		}),
 		"projectOpen": answer("projectOpen", h.projectOpen),
@@ -389,7 +401,12 @@ func (h *storedHost) table() map[string]workbench.HostCall {
 			_, err := h.activities.Publish("main", "main", request.ID, request.Spaces)
 			return nil, err
 		}),
-		"folderChoose": answer("folderChoose", func(json.RawMessage) (any, error) { return "/chosen", nil }),
+		"folderChoose": answer("folderChoose", func(json.RawMessage) (any, error) {
+			if h.chosenFolder != "" {
+				return h.chosenFolder, nil
+			}
+			return "/chosen", nil
+		}),
 		"folderSave": answer("folderSave", func(argument json.RawMessage) (any, error) {
 			var request struct {
 				SuggestedName string `json:"suggestedName"`
@@ -920,6 +937,7 @@ func madeShell(t testing.TB, stored *storedHost, declared *workbench.Declaration
 		Located:     func(shown, held string) { stored.located, stored.held = shown, held },
 		Backdrop:    func(color string) error { stored.backdrops = append(stored.backdrops, color); return nil },
 		FirstScreen: func() {},
+		OnScreen:    func(run func()) { run() },
 		Name:        windowName,
 		Random:      &f.ids,
 	})

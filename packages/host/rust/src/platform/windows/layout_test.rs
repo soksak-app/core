@@ -2,26 +2,32 @@ use super::*;
 
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use ::windows::Win32::Foundation::RECT;
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
-    SW_SHOWNOACTIVATE, ShowWindow, TranslateMessage,
+    DestroyWindow, DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW,
+    QS_ALLINPUT, SW_SHOWNOACTIVATE, ShowWindow, TranslateMessage,
 };
 
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
 use crate::platform::windows::window::set_cloaked;
-use crate::platform::windows::window::tests::{TestWindow, load_page};
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop, load_page};
 
 /// The longest time that a test waits for a presentation; a wait that ends later is a failure of the test.
 const WAIT: Duration = Duration::from_secs(10);
 
 /// Runs the messages of the test thread until ended holds or the test waited WAIT, and tells whether ended holds.
 fn run_until(ended: &Cell<bool>) -> bool {
+    run_messages_until(|| ended.get())
+}
+
+/// Runs the messages of the test thread until ended answers true or the test waited WAIT, and tells whether ended answers true.
+fn run_messages_until(ended: impl Fn() -> bool) -> bool {
     let start = Instant::now();
-    while !ended.get() && start.elapsed() < WAIT {
+    while !ended() && start.elapsed() < WAIT {
         // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
         let rest = WAIT.saturating_sub(start.elapsed()).as_millis() as u32;
         unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
@@ -31,7 +37,7 @@ fn run_until(ended: &Cell<bool>) -> bool {
             unsafe { DispatchMessageW(&message) };
         }
     }
-    ended.get()
+    ended()
 }
 
 /// A window shown cloaked with a main web view that loaded a page: the web view draws its frames while the test puts nothing on the
@@ -66,6 +72,7 @@ fn platform_view(main: &TestWebview) -> PlatformWebview {
 // contract: platform.windows.presentation.waits-for-the-frames-of-the-page
 #[test]
 fn the_presentation_wait_ends_after_the_frames_of_the_page() {
+    let _desktop = hold_desktop();
     let (_window, main) = shown_main_page();
     let presented = Rc::new(Cell::new(false));
     let noting = presented.clone();
@@ -74,27 +81,10 @@ fn the_presentation_wait_ends_after_the_frames_of_the_page() {
     assert!(run_until(&presented), "the page presented no frame");
 }
 
-// contract: platform.windows.presentation.waits-for-the-frames-of-the-page
-#[test]
-fn the_drawing_wait_ends_after_the_frames_of_the_page() {
-    let (window, _main) = shown_main_page();
-    let answered = Rc::new(Cell::new(false));
-    let noting = answered.clone();
-    after_drawn(
-        window.handle(),
-        1,
-        Box::new(move |result| {
-            assert_eq!(result, Ok(()));
-            noting.set(true);
-        }),
-    )
-    .expect("the wait did not start");
-    assert!(run_until(&answered), "the page presented no frame");
-}
-
 // contract: platform.windows.presentation.waits-need-a-main-web-view
 #[test]
 fn the_presentation_waits_need_a_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let view = TestWebview::new(&window);
     assert!(after_presentation(&platform_view(&view), Box::new(|| {})).is_err());
@@ -105,6 +95,7 @@ fn the_presentation_waits_need_a_main_web_view() {
 // contract: platform.windows.presentation.settled-wait-takes-the-presentation
 #[test]
 fn the_settled_wait_takes_the_main_presentation() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     set_main(window.handle(), main.id()).expect("the main web view was not registered");
@@ -112,4 +103,317 @@ fn the_settled_wait_takes_the_main_presentation() {
     assert!(holds_presentation(present));
     assert!(after_settled(window.handle(), present, Box::new(|_| {})).is_err());
     assert!(!holds_presentation(present));
+}
+
+/// The answers of the preparations of a test, each with its ticket, in their order.
+type Answers = Rc<std::cell::RefCell<Vec<(u64, bool)>>>;
+
+/// The answer of the preparation of one ticket: whether the preparation allowed it.
+type Answer = Box<dyn Fn(bool)>;
+
+/// The answers of the preparations and the function that makes the answer of a ticket.
+fn answers() -> (Answers, impl Fn(u64) -> Answer) {
+    let answers = Answers::default();
+    let answering = answers.clone();
+    (answers, move |ticket: u64| -> Answer {
+        let answers = answering.clone();
+        Box::new(move |allowed| answers.borrow_mut().push((ticket, allowed)))
+    })
+}
+
+/// Watches the ends of the transactions of the test thread and returns the windows of the ends, in their order.
+fn watched_ends() -> Arc<Mutex<Vec<Handle>>> {
+    let ends = Arc::new(Mutex::new(Vec::new()));
+    let ending = ends.clone();
+    watch_layout_ends(Box::new(move |window| {
+        ending.lock().expect("the ends were poisoned").push(window)
+    }))
+    .expect("the ends were not watched");
+    ends
+}
+
+fn ended(ends: &Arc<Mutex<Vec<Handle>>>) -> Vec<Handle> {
+    ends.lock().expect("the ends were poisoned").clone()
+}
+
+// contract: platform.windows.layout.begin-opens-and-commit-ends
+#[test]
+fn a_preparation_opens_the_transaction_and_its_commit_ends_it() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let ends = watched_ends();
+    let (answers, answer) = answers();
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    assert_eq!(*answers.borrow(), [(1, true)]);
+    assert!(
+        !commit_layout(window.handle(), 2),
+        "another ticket committed the transaction"
+    );
+    assert!(ended(&ends).is_empty());
+    assert!(
+        commit_layout(window.handle(), 1),
+        "the open preparation did not commit"
+    );
+    assert_eq!(ended(&ends), [window.handle()]);
+    assert!(
+        !commit_layout(window.handle(), 1),
+        "an ended transaction committed again"
+    );
+}
+
+// contract: platform.windows.layout.preparation-extends-the-open-transaction
+#[test]
+fn a_later_preparation_extends_the_open_transaction() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let ends = watched_ends();
+    let (answers, answer) = answers();
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    begin_layout(window.handle(), 2, answer(2)).expect("the preparation did not begin");
+    assert_eq!(*answers.borrow(), [(1, true), (2, true)]);
+    assert!(
+        !commit_layout(window.handle(), 1),
+        "a preparation that was taken over committed"
+    );
+    assert!(
+        commit_layout(window.handle(), 2),
+        "the open preparation did not commit"
+    );
+    assert_eq!(ended(&ends), [window.handle()]);
+}
+
+// contract: platform.windows.layout.drawn-preparation-waits-for-the-end
+#[test]
+fn a_preparation_after_the_drawing_notice_waits_for_the_end_of_the_transaction() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let ends = watched_ends();
+    let (answers, answer) = answers();
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    drawn_noticed(window.handle(), 1);
+    begin_layout(window.handle(), 2, answer(2)).expect("the preparation did not begin");
+    assert_eq!(
+        *answers.borrow(),
+        [(1, true)],
+        "a preparation took over a drawn transaction"
+    );
+    assert!(
+        commit_layout(window.handle(), 1),
+        "the drawn preparation did not commit"
+    );
+    assert_eq!(ended(&ends), [window.handle()]);
+    // The waiting preparation starts in the next turn, and a preparation of that turn starts behind it.
+    begin_layout(window.handle(), 3, answer(3)).expect("the preparation did not begin");
+    assert_eq!(
+        *answers.borrow(),
+        [(1, true)],
+        "a waiting preparation started in the turn of the end"
+    );
+    assert!(run_messages_until(|| answers.borrow().len() == 3));
+    assert_eq!(*answers.borrow(), [(1, true), (2, true), (3, true)]);
+    assert!(
+        commit_layout(window.handle(), 3),
+        "the open preparation did not commit"
+    );
+}
+
+// contract: platform.windows.layout.cancel-refuses-and-ends
+#[test]
+fn the_cancel_of_a_window_refuses_its_waiting_preparations_and_ends_its_transaction() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let ends = watched_ends();
+    let (answers, answer) = answers();
+    cancel_layout(window.handle());
+    assert!(
+        ended(&ends).is_empty(),
+        "a window without a transaction ended one"
+    );
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    drawn_noticed(window.handle(), 1);
+    begin_layout(window.handle(), 2, answer(2)).expect("the preparation did not begin");
+    cancel_layout(window.handle());
+    assert_eq!(*answers.borrow(), [(1, true), (2, false)]);
+    assert_eq!(ended(&ends), [window.handle()]);
+    assert!(
+        !commit_layout(window.handle(), 1),
+        "a cancelled preparation committed"
+    );
+}
+
+// contract: platform.windows.layout.cancel-of-a-ticket-names-one-preparation
+#[test]
+fn the_cancel_of_a_ticket_refuses_or_ends_only_that_ticket() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let ends = watched_ends();
+    let (answers, answer) = answers();
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    drawn_noticed(window.handle(), 1);
+    begin_layout(window.handle(), 2, answer(2)).expect("the preparation did not begin");
+    begin_layout(window.handle(), 3, answer(3)).expect("the preparation did not begin");
+    cancel_layout_ticket(window.handle(), 2);
+    assert_eq!(*answers.borrow(), [(1, true), (2, false)]);
+    assert!(
+        ended(&ends).is_empty(),
+        "the cancel of a waiting ticket ended the transaction"
+    );
+    cancel_layout_ticket(window.handle(), 1);
+    assert_eq!(ended(&ends), [window.handle()]);
+    assert!(run_messages_until(|| answers.borrow().len() == 3));
+    assert_eq!(answers.borrow()[2], (3, true));
+    assert!(
+        commit_layout(window.handle(), 3),
+        "the open preparation did not commit"
+    );
+}
+
+// contract: platform.windows.layout.destruction-cancels-the-transaction
+#[test]
+fn the_destruction_of_the_window_cancels_its_transaction() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let ends = watched_ends();
+    let (answers, answer) = answers();
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    drawn_noticed(window.handle(), 1);
+    begin_layout(window.handle(), 2, answer(2)).expect("the preparation did not begin");
+    unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
+    assert_eq!(*answers.borrow(), [(1, true), (2, false)]);
+    assert_eq!(ended(&ends), [window.handle()]);
+}
+
+// contract: platform.windows.layout.begin-needs-a-window
+#[test]
+fn a_preparation_of_no_window_is_refused() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
+    let (answers, answer) = answers();
+    assert!(begin_layout(window.handle(), 1, answer(1)).is_err());
+    assert!(
+        answers.borrow().is_empty(),
+        "a refused preparation was answered"
+    );
+}
+
+// contract: platform.windows.layout.join-needs-the-open-ticket
+#[test]
+fn a_view_joins_no_transaction_on_windows() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let (_answers, answer) = answers();
+    let join = |ticket: u64| {
+        join_view(
+            window.handle(),
+            ticket,
+            0x7005,
+            Box::new(|| {}),
+            Box::new(|_: &str| {}),
+        )
+    };
+    assert!(matches!(join(1), Ok(None)), "a view joined no transaction");
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    assert!(matches!(join(2), Ok(None)), "a view joined another ticket");
+    match join(1) {
+        Err(failure) => assert_eq!(
+            failure,
+            "view presentation wait is not implemented on windows"
+        ),
+        Ok(_) => panic!("a view joined the open transaction without a document view"),
+    }
+}
+
+// contract: platform.windows.layout.ends-are-watched-once
+#[test]
+fn the_ends_of_the_transactions_are_watched_once() {
+    let _ends = watched_ends();
+    assert!(watch_layout_ends(Box::new(|_| {})).is_err());
+}
+
+// contract: platform.windows.layout.settle-state-lists-the-open-transactions
+#[cfg(feature = "diagnostics")]
+#[test]
+fn the_settle_state_lists_the_open_transactions() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let (_answers, answer) = answers();
+    begin_layout(window.handle(), 4, answer(4)).expect("the preparation did not begin");
+    drawn_noticed(window.handle(), 4);
+    begin_layout(window.handle(), 5, answer(5)).expect("the preparation did not begin");
+    let state: serde_json::Value =
+        serde_json::from_str(&settle_state()).expect("the settle state is no JSON");
+    assert_eq!(
+        state,
+        serde_json::json!({
+            "holdOpen": false,
+            "layouts": [{"window": window.handle(), "ticket": 4, "committing": false, "joins": 0, "unresolved": 0, "waiting": 1}],
+            "waits": [],
+        })
+    );
+    cancel_layout(window.handle());
+    let state: serde_json::Value =
+        serde_json::from_str(&settle_state()).expect("the settle state is no JSON");
+    assert_eq!(state["layouts"], serde_json::json!([]));
+}
+
+// contract: platform.windows.layout.trace-records-begin-and-commit
+#[cfg(feature = "diagnostics")]
+#[test]
+fn the_trace_records_the_begin_and_the_end_of_each_transaction() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let (_answers, answer) = answers();
+    layout_trace_start();
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    assert!(commit_layout(window.handle(), 1));
+    begin_layout(window.handle(), 2, answer(2)).expect("the preparation did not begin");
+    cancel_layout(window.handle());
+    let records = layout_trace_stop();
+    assert_eq!(records.len(), 2);
+    let (present, cancel) = (&records[0], &records[1]);
+    assert_eq!((present.ticket, present.commit_path), (1, Some("present")));
+    assert_eq!((cancel.ticket, cancel.commit_path), (2, Some("cancel")));
+    for record in &records {
+        assert!(record.begun <= record.committed, "{record:?}");
+        assert_eq!(record.open_at_commit, 0.0);
+        assert!(record.flushed.is_nan() && record.displayed.is_nan() && record.refreshed.is_nan());
+    }
+    assert!(
+        layout_trace_stop().is_empty(),
+        "a stopped trace kept its records"
+    );
+}
+
+// contract: platform.windows.layout.observer-sees-each-start-and-end
+#[test]
+fn the_layout_observer_sees_each_start_and_end() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let report = |what: &'static str| {
+        let reports = Arc::clone(&reports);
+        Box::new(move |window: Handle| {
+            reports
+                .lock()
+                .expect("the reports were poisoned")
+                .push((what, window))
+        })
+    };
+    observe_layout(report("started"), report("ended"));
+    let (_answers, answer) = answers();
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    begin_layout(window.handle(), 2, answer(2)).expect("the preparation did not begin");
+    assert!(
+        commit_layout(window.handle(), 2),
+        "the open preparation did not commit"
+    );
+    assert_eq!(
+        *reports.lock().expect("the reports were poisoned"),
+        [
+            ("started", window.handle()),
+            ("started", window.handle()),
+            ("ended", window.handle())
+        ]
+    );
 }

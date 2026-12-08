@@ -21,8 +21,7 @@ func (implementation) MonotonicNanos() (uint64, error) {
 		return 0, fmt.Errorf("monotonic clock: %w", err)
 	}
 	var units uint64
-	// QueryUnbiasedInterruptTimePrecise returns void and sets no last error, so the value that it writes to units is its one
-	// result, which the checks below read.
+	// silent: QueryUnbiasedInterruptTimePrecise returns void and sets no last error, so Call has no result and no error to read.
 	procQueryUnbiasedInterruptTimePrecise.Call(uintptr(unsafe.Pointer(&units)))
 	if units == 0 {
 		return 0, errors.New("monotonic clock returned zero")

@@ -2,18 +2,18 @@ import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
 import test from "node:test";
 
 import { EVENT_PREFIX } from "../test-event-reporter.mjs";
 import { processes, usageFields } from "@soksak/window-check/platform/platform.mjs";
-import { killGroup, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
+import { groupKind, groupStartOptions, joinGroup, killGroup, processRuns, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
 import { processFolderRoot } from "../platform/platform.js";
 import { pathInside } from "../temporary-folder.mjs";
 import { eventWatchdog, runTests } from "../test-runner.mjs";
-import { unlockFolder } from "./fixtures/read-only-folder.mjs";
+import { unlockFolder } from "./fixtures/platform/read-only-folder.mjs";
 
 // The program of the test process whose temporary folder holds a read-only folder that the runner cannot remove.
 const LOCKED_TEMPORARY = fileURLToPath(new URL("./fixtures/test-runner/locked-temporary.mjs", import.meta.url));
@@ -163,7 +163,8 @@ test("a test file that leaves a timer open after its tests pass is ended at its 
   const { file, folder } = await nodeTestFile('import test from "node:test";\ntest("passes", () => {});\nsetInterval(() => {}, 1000);\n');
   try {
     const { results } = await run([
-      { name: "handle", command: "/usr/bin/env", args: ["-u", "NODE_TEST_CONTEXT", process.execPath, "--test", file], timeoutMs: 4000 },
+      // The test file runs without the context of this test run; spawn leaves out a variable whose value is undefined.
+      { name: "handle", command: process.execPath, args: ["--test", file], env: { NODE_TEST_CONTEXT: undefined }, timeoutMs: 4000 },
     ], { concurrency: 1, defaultTimeoutMs: 4000 });
     const result = results.get("handle");
     assert.equal(result.status, "timeout", result.output);
@@ -193,18 +194,17 @@ test("the cleanup of a recorded group ends a group that macOS refuses with EPERM
   assert.doesNotThrow(() => endRecordedGroup(pidFile, refuse));
 });
 
-test("a group at its limit is ended and its leftovers named while other processes make the process table larger than a read buffer", { timeout: 20000 }, async (t) => {
-  // Three processes outside the group of the test carry arguments of 450 KB each, as five arguments of 90 KB because Linux limits one
-  // argument to 128 KB, so the commands of all processes exceed the 1 MiB output buffer of execFileSync; the names of the leftovers
-  // come only from the members of the group. The cleanup ends them and the group of the test process, which a runner that stops the
-  // group and fails to read the table leaves stopped.
-  // macOS 27 takes about 3.4 ms for each KB of arguments to start a process (1.5 s for 450 KB), and the starts of the processes of one
-  // parent wait for each other. The test process of the runner, whose parent is this process too, starts only after the three, past its
-  // limit, and the runner stops it before it ran. Each of the three writes a line when it runs, and the run starts after the three lines,
-  // so the commands are in the table and the test process starts at once.
+test("a group at its limit is ended and its leftovers named while other processes carry long commands", { timeout: 20000 }, async (t) => {
+  // Three processes outside the group of the test carry commands of 30 KB each, as five arguments of 6 KB; the names of the leftovers
+  // come only from the members of the group. The size is one that every system starts: Windows limits a command line to 32767
+  // characters. A command larger than the read buffer of the process table is the case of
+  // packages/window-check/test/processes.test.mjs, which owns the read of the table. The cleanup ends the three and the group of the
+  // test process, which a runner that stops the group and fails to read the table leaves stopped. Each of the three writes a line when it
+  // runs, and the run starts after the three lines, so the commands are in the table when the test process starts.
+  const argument = "x".repeat(6 * 1024);
   const folder = mkdtempSync(join(tmpdir(), "runner-large-"));
   const pidFile = join(folder, "pid");
-  const large = Array.from({ length: 3 }, () => spawn(process.execPath, ["-e", "process.stdout.write('running\\n'); setInterval(() => {}, 1000)", ...Array.from({ length: 5 }, () => "x".repeat(90 * 1024))], { stdio: ["ignore", "pipe", "ignore"] }));
+  const large = Array.from({ length: 3 }, () => spawn(process.execPath, ["-e", "process.stdout.write('running\\n'); setInterval(() => {}, 1000)", ...Array.from({ length: 5 }, () => argument)], { stdio: ["ignore", "pipe", "ignore"] }));
   t.after(() => {
     for (const child of large) child.kill("SIGKILL");
     endRecordedGroup(pidFile);
@@ -239,7 +239,43 @@ test("a group at its limit is ended with the descendants that run in a group of 
   assert.match(result.detail, new RegExp(`^exceeded 2\\.000s and was killed; left running: .*pid ${escaped} .*escaped`), result.detail);
 });
 
-test("a process that outlives its test process is ended at that exit, and the failure names it", async () => {
+test("a process outside the group that the process table lists as a child of the test process is ended with the group only in a process group", { timeout: 20000 }, async (t) => {
+  // The table that the runner reads names a process of this test as a child of the test process, outside its group. In a process group
+  // that process left the group, and the runner ends and names it. A job object holds every descendant of its members, and Windows keeps
+  // the parent pid of a process after that parent ended and gives the pid to a new process, so there such a process is no descendant of
+  // the test, and the runner neither stops nor ends it (docs/spec/verification.md#process-groups).
+  const folder = mkdtempSync(join(tmpdir(), "runner-outsider-"));
+  const pidFile = join(folder, "pid");
+  const outsider = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", "outsider"], { stdio: "ignore" });
+  const outsiderEnd = new Promise((resolve) => outsider.once("exit", (code, signal) => resolve(signal ?? code)));
+  t.after(() => {
+    outsider.kill("SIGKILL");
+    endRecordedGroup(pidFile);
+    rmSync(folder, { recursive: true, force: true });
+  });
+  const readTable = () => {
+    const leader = Number(readFileSync(pidFile, "utf8"));
+    return processTable().map((row) => (row.pid === outsider.pid ? { ...row, ppid: leader } : row));
+  };
+  const source = `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000);`;
+  const { results } = await run([{ ...node("outsider", source), timeoutMs: 2000 }], { concurrency: 1, processTable: readTable });
+  const result = results.get("outsider");
+  assert.equal(result.status, "timeout", result.detail);
+  if (groupKind() === "job object") {
+    assert.equal(result.detail, "exceeded 2.000s and was killed");
+    assert.ok(processRuns(outsider.pid), "the runner ended a process outside the job of the test");
+  } else {
+    assert.match(result.detail, new RegExp(`^exceeded 2\\.000s and was killed; left running: pid ${outsider.pid} .*outsider`), result.detail);
+    assert.equal(await outsiderEnd, "SIGKILL");
+  }
+});
+
+// Node on Windows puts each child that it starts without detached into a job of its own that ends the child when Node exits, so there no
+// child of a test process outlives it; the run reports the case as skipped with this reason.
+const ONLY_NODE_CHILD = groupKind() === "job object"
+  && "Node on Windows ends each child that it started without detached when it exits, so no child outlives its test process";
+
+test("a process that outlives its test process is ended at that exit, and the failure names it", { skip: ONLY_NODE_CHILD }, async () => {
   // The child inherits the output pipes, so the output closes only when the child ends. The child is unreferenced, so the test process
   // exits with 0 while the child runs.
   const source = `const child = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "inherit" }); child.unref(); console.log("left");`;
@@ -284,14 +320,15 @@ test("a test that does not end itself at its own limit is ended at the stack lim
 
 // Blocks the event loop of the runner from the start of a test that writes its process id to `marker` and exits until the test exited
 // and `ms` passed, as a runner whose own process stalls, so the limit of the test passes while its exit waits for the runner. The loop of
-// this process is the loop that is blocked, so no event can end the wait: it reads the marker and then the state of the process in the
-// process table, which stays a zombie until the runner reaps it, and `ms` is the stall that the check sets as its input.
+// this process is the loop that is blocked, so no event can end the wait: it reads the marker and then the process table until the
+// process no longer runs, and `ms` is the stall that the check sets as its input. On macOS and Linux the process stays a zombie until the
+// runner reaps it; on Windows the table leaves out a process that ended, whose handle the runner holds until it takes the exit.
 async function stalledRun(item, marker, ms) {
   const pending = run([item], { concurrency: 1 });
   const start = performance.now();
   let pid = "";
   while (pid === "") pid = existsSync(marker) ? readFileSync(marker, "utf8") : "";
-  while (processes().find((row) => row.pid === Number(pid))?.state !== "zombie") {}
+  while (processRuns(Number(pid))) {}
   while (performance.now() - start < ms) {}
   return pending;
 }
@@ -340,7 +377,7 @@ test("a test over its limit is stopped before the process table is read, and its
   const slowTable = () => {
     const at = performance.now();
     const first = readFileSync(counterFile, "utf8");
-    spawnSync("sleep", ["5"]);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
     reads.push([at, first, readFileSync(counterFile, "utf8")]);
     return processTable();
   };
@@ -370,11 +407,12 @@ test("a refused group signal with no running member ends without error", () => {
 });
 
 test("a refused group signal with a running member names it", async () => {
-  const live = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { detached: true, stdio: "ignore" });
+  const live = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { ...groupStartOptions(), stdio: "ignore" });
+  joinGroup(live);
   try {
     assert.throws(() => stopGroup(live.pid, refusedWithEperm), (error) => error.code === "EPERM" && new RegExp(`pid ${live.pid} `).test(error.message), "the refused signal does not name the running member");
   } finally {
-    process.kill(-live.pid, "SIGKILL");
+    killGroup(live.pid);
   }
 });
 
@@ -405,8 +443,9 @@ test("a test file whose tests each pass within their own limits is not ended by 
     const file = join(directory, "pair.test.mjs");
     const body = "() => new Promise((resolve) => setTimeout(resolve, 600))";
     writeFileSync(file, `import test from "node:test";\ntest("first", { timeout: 5000 }, ${body});\ntest("second", { timeout: 5000 }, ${body});\n`);
-    // Without NODE_TEST_CONTEXT of this test, which would make node --test skip the file with a warning and run no test.
-    const { results } = await run([{ name: "pair", command: "/usr/bin/env", args: ["-u", "NODE_TEST_CONTEXT", process.execPath, "--test", file] }], { concurrency: 1 });
+    // Without NODE_TEST_CONTEXT of this test, which would make node --test skip the file with a warning and run no test; spawn leaves
+    // out a variable whose value is undefined.
+    const { results } = await run([{ name: "pair", command: process.execPath, args: ["--test", file], env: { NODE_TEST_CONTEXT: undefined } }], { concurrency: 1 });
     const result = results.get("pair");
     assert.equal(result.status, "pass", result.detail);
   } finally {
@@ -415,10 +454,10 @@ test("a test file whose tests each pass within their own limits is not ended by 
 });
 
 // The reporter that writes each test event of a node --test file to the runner (scripts/test-event-reporter.mjs).
-const EVENT_REPORTER = fileURLToPath(new URL("../test-event-reporter.mjs", import.meta.url));
+const EVENT_REPORTER = new URL("../test-event-reporter.mjs", import.meta.url).href;
 // The file runs without NODE_TEST_CONTEXT, which would make node --test skip it (the same variable as nodeTestFile).
-const eventsOf = (file, extra = {}) => ({ name: "events", command: "/usr/bin/env",
-  args: ["-u", "NODE_TEST_CONTEXT", process.execPath, "--test", `--test-reporter=${EVENT_REPORTER}`, "--test-reporter-destination=stderr", file], ...extra });
+const eventsOf = (file, extra = {}) => ({ name: "events", command: process.execPath, env: { NODE_TEST_CONTEXT: undefined },
+  args: ["--test", `--test-reporter=${EVENT_REPORTER}`, "--test-reporter-destination=stderr", file], ...extra });
 // The statement that writes a test event line as the reporter does. The line is written with writeSync, because a write to a pipe on
 // macOS is asynchronous and a process that blocks after it would keep the line.
 const eventLine = (type, name) => `require("node:fs").writeSync(2, ${JSON.stringify(`${EVENT_PREFIX}${JSON.stringify({ type, name })}\n`)});`;
@@ -502,7 +541,7 @@ test("a test file that does not exit after its tests ended fails at the exit lim
     const match = /^the file process did not exit within 1\.000s after its tests ended; last event: test:summary; samples: ([^;]+)(?:; left running: .+)?$/.exec(result.detail);
     assert.ok(match, result.detail);
     for (const path of match[1].split(", ")) {
-      assert.ok(path.startsWith(`${runFolder}/`), `${path} is not in the folder of the run`);
+      assert.ok(path.startsWith(`${runFolder}${sep}`), `${path} is not in the folder of the run`);
       assert.match(readFileSync(path, "utf8"), /Call graph:/, `${path} holds no thread stacks`);
     }
     assert.ok(sampled.length > 0, "no process of the file was sampled");
@@ -517,8 +556,8 @@ test("a test with samplesAtLimit leaves the stacks of its processes and of their
   // is replaced too: the test process waits in flock for a file whose lock another process of this check holds, outside the group.
   const folder = mkdtempSync(join(tmpdir(), "runner-samples-"));
   const runFolder = join(folder, "run");
-  const service = spawn("/bin/sleep", ["60"], { stdio: "ignore" });
-  const holder = spawn("/bin/sleep", ["60"], { stdio: "ignore" });
+  const service = spawn(process.execPath, ["-e", sleeping(60000)], { stdio: "ignore" });
+  const holder = spawn(process.execPath, ["-e", sleeping(60000)], { stdio: "ignore" });
   const sampled = [];
   const read = [];
   const stacks = async (pid, path) => { sampled.push(pid); writeFileSync(path, `Call graph:\n    stacks of process ${pid}\n`); return path; };
@@ -542,7 +581,7 @@ test("a test with samplesAtLimit leaves the stacks of its processes and of their
     assert.equal(match[7], "running", result.detail);
     const paths = match[1].split(", ");
     for (const path of paths) {
-      assert.ok(path.startsWith(`${runFolder}/`), `${path} is not in the folder of the run`);
+      assert.ok(path.startsWith(`${runFolder}${sep}`), `${path} is not in the folder of the run`);
       assert.match(readFileSync(path, "utf8"), /Call graph:/, `${path} holds no thread stacks`);
     }
     assert.deepEqual(sampled, [Number(match[3]), holder.pid, service.pid], "the test process, the holder of its lock and its service are sampled");
@@ -593,7 +632,9 @@ test("a test file whose process is killed while a test runs fails with the test 
     const { results } = await run([eventsOf(file, { eventLimitMs: 60_000 })], { concurrency: 1 });
     const result = results.get("events");
     assert.equal(result.status, "fail", result.output);
-    assert.equal(result.detail, "the test process ended by signal SIGKILL while a test ran; started without a result: ends the process; queued without a start: queued after");
+    // Windows ends a process without a signal: process.kill with SIGKILL terminates it with the exit code 1.
+    const end = groupKind() === "job object" ? "exit 1" : "signal SIGKILL";
+    assert.equal(result.detail, `the test process ended by ${end} while a test ran; started without a result: ends the process; queued without a start: queued after`);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -807,7 +848,8 @@ test("a temporary folder that the runner cannot remove fails the test and names 
   const reported = lines.find((line) => line.startsWith("FAIL locked "));
   assert.match(reported ?? "", /could not remove its temporary folder: .*; it holds /, JSON.stringify(lines));
   const made = readFileSync(join(out, "made"), "utf8");
-  assert.ok(reported.includes(`${basename(made)}/entry`), reported);
+  // The runner lists the entries with the separator of the system.
+  assert.ok(reported.includes(join(basename(made), "entry")), reported);
   assert.ok(rejected?.message.includes(dirname(dirname(made))), `the run rejected with ${rejected?.message}`);
 });
 
@@ -860,7 +902,7 @@ const kernelLines = (pid) => [
   `kernel: process ${pid}[node] was killed`,
 ];
 
-test("a test process that another process kills with SIGKILL is recorded with the signal, the sender, its usage, the memory, the processes and the kernel lines", async () => {
+test("a test process that another process kills with SIGKILL is recorded with the signal, the sender, its usage, the memory, the processes and the kernel lines, and on Windows ends with the exit code of the kill and no record", async () => {
   const folder = mkdtempSync(join(tmpdir(), "signal-end-"));
   const signalLog = join(folder, "signal-ends.log");
   const token = `outside-kill-${process.pid}-${Date.now()}`;
@@ -886,6 +928,16 @@ test("a test process that another process kills with SIGKILL is recorded with th
     });
     const result = results.get("outside");
     assert.equal(result.status, "fail", result.output);
+    if (groupKind() === "job object") {
+      // Windows has no signals: process.kill ends the process through TerminateProcess with the exit code 1, and no interface of the
+      // system tells that end from an exit of the process with that code or names the process that sent it
+      // (docs/operations/examples.md#signal-ends), so the result is the exit code and the runner writes no record.
+      assert.ok(killed !== null, "no sample found the process");
+      assert.equal(result.detail, "exit 1");
+      assert.deepEqual(lines.filter((line) => /^(KILL|SIGNAL) /.test(line)), []);
+      assert.equal(existsSync(signalLog), false);
+      return;
+    }
     assert.equal(result.detail, "signal SIGKILL");
     const start = lines.findIndex((line) => line.startsWith("SIGNAL outside: "));
     assert.ok(start >= 0, JSON.stringify(lines));

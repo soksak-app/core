@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"maps"
 	"math"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -811,10 +810,12 @@ func (s *SettingsStore) validate(key string, value any) error {
 	return nil
 }
 
-// validateProjectsFolder accepts an absolute path or a path that starts with ~/, the base folder of new projects. The host expands ~/.
+// validateProjectsFolder accepts an absolute path or a path that starts with ~/, the base folder of new projects, by the text rule of
+// the page (sok.IsAbsolutePath, docs/spec/hosts.md#absolute-paths): the host judges the folder that it uses with its own system. The host
+// expands ~/.
 func validateProjectsFolder(value any) error {
 	text, ok := value.(string)
-	if !ok || !(filepath.IsAbs(text) || strings.HasPrefix(text, "~/")) {
+	if !ok || !(sok.IsAbsolutePath(text) || strings.HasPrefix(text, "~/")) {
 		return refusal("projectsFolder", value, " is not an absolute path or a path that starts with ~/")
 	}
 	return nil
@@ -850,10 +851,10 @@ var addressSettingRule = regexp.MustCompile(`(?i)^https?://[^/]`)
 
 // isAddressSetting tells whether a value is an address setting: an empty value, or an address of at most 2048 UTF-16 units that the rule
 // accepts.
-// isFolderSetting tells whether text is a folder setting value: an absolute path or a path that starts with ~/, of at most 2048 UTF-16
-// units, as isSettingFolder of packages/plugin-api/index.js counts it.
+// isFolderSetting tells whether text is a folder setting value: an absolute path (sok.IsAbsolutePath) or a path that starts with ~/, of
+// at most 2048 UTF-16 units, as isSettingFolder of packages/plugin-api/index.js counts it.
 func isFolderSetting(text string) bool {
-	return len(utf16.Encode([]rune(text))) <= 2048 && (strings.HasPrefix(text, "/") || strings.HasPrefix(text, "~/"))
+	return len(utf16.Encode([]rune(text))) <= 2048 && (sok.IsAbsolutePath(text) || strings.HasPrefix(text, "~/"))
 }
 
 func isAddressSetting(text string) bool {

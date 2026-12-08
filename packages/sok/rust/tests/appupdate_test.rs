@@ -543,6 +543,9 @@ impl Platform for WaitedPlatform {
     ) -> Result<bool, String> {
         self.system.service_process_exists(pid, published)
     }
+    fn endpoint_transport(&self) -> (&'static str, &'static str) {
+        self.system.endpoint_transport()
+    }
     fn connect(&self, address: &str) -> Result<Box<dyn Connection>, String> {
         self.system.connect(address)
     }
@@ -555,8 +558,27 @@ impl Platform for WaitedPlatform {
     fn config_dir(&self) -> Result<PathBuf, String> {
         self.system.config_dir()
     }
-    fn executable(&self, metadata: &std::fs::Metadata) -> bool {
-        self.system.executable(metadata)
+    fn program_file_names(&self, name: &str) -> Result<Vec<String>, String> {
+        self.system.program_file_names(name)
+    }
+    fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf {
+        self.system.program_file(declared)
+    }
+    fn url_path(&self, path: &std::path::Path) -> Result<String, String> {
+        self.system.url_path(path)
+    }
+    fn local_path(&self, url_path: &str) -> Result<String, String> {
+        self.system.local_path(url_path)
+    }
+    fn program_name(&self, path: &std::path::Path) -> Result<Option<String>, String> {
+        self.system.program_name(path)
+    }
+    fn executable(
+        &self,
+        path: &std::path::Path,
+        metadata: &std::fs::Metadata,
+    ) -> Result<bool, String> {
+        self.system.executable(path, metadata)
     }
     fn key(&self) -> Result<String, String> {
         self.system.key()
@@ -651,6 +673,12 @@ impl Platform for WaitedPlatform {
         path: &std::path::Path,
     ) -> Result<(std::fs::File, std::path::PathBuf), String> {
         self.system.create_replacement_file(path)
+    }
+    fn replace_file(&self, from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+        self.system.replace_file(from, to)
+    }
+    fn open_shared_file(&self, path: &std::path::Path) -> std::io::Result<std::fs::File> {
+        self.system.open_shared_file(path)
     }
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
         self.system.open_process_lock_file(path)

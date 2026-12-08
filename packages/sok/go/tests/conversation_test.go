@@ -99,10 +99,10 @@ func convDecode(t *testing.T, stdout string) map[string]any {
 // contract: conversation.claude-code.selects-the-file-by-cwd
 func TestClaudeCodeFileIsSelectedByCwd(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/project.one/core"
-	file := filepath.Join(h.home, ".claude/projects/-work-project-one-core/session.jsonl")
+	cwd := support.SessionCwd("/work/project.one/core")
+	file := filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-project-one-core"), "session.jsonl")
 	convWriteRecords(t, file, convClaudeRecords(cwd, "question", "answer"))
-	convWriteRecords(t, filepath.Join(h.home, ".claude/projects/-work-other/session.jsonl"), convClaudeRecords("/work/other", "other", "other"))
+	convWriteRecords(t, filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-other"), "session.jsonl"), convClaudeRecords(support.SessionCwd("/work/other"), "other", "other"))
 
 	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", cwd)
 
@@ -121,10 +121,10 @@ func TestClaudeCodeFileIsSelectedByCwd(t *testing.T) {
 // contract: conversation.codex.selects-the-file-by-payload-cwd
 func TestCodexFileIsSelectedByPayloadCwd(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/project.one/core"
+	cwd := support.SessionCwd("/work/project.one/core")
 	file := filepath.Join(h.home, ".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-session.jsonl")
 	convWriteRecords(t, file, convCodexRecords(cwd, "question", "answer"))
-	convWriteRecords(t, filepath.Join(h.home, ".codex/sessions/2026/11/17/rollout-2026-11-17T10-00-00-other.jsonl"), convCodexRecords("/work/other", "other", "other"))
+	convWriteRecords(t, filepath.Join(h.home, ".codex/sessions/2026/11/17/rollout-2026-11-17T10-00-00-other.jsonl"), convCodexRecords(support.SessionCwd("/work/other"), "other", "other"))
 
 	code, stdout, stderr := convRun(t, "--agent", "codex", "--cwd", cwd)
 
@@ -143,8 +143,8 @@ func TestCodexFileIsSelectedByPayloadCwd(t *testing.T) {
 // contract: conversation.selects-the-most-recently-modified-file
 func TestTwoMatchingFilesChooseTheMostRecentlyModified(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/project.one/core"
-	folder := filepath.Join(h.home, ".claude/projects/-work-project-one-core")
+	cwd := support.SessionCwd("/work/project.one/core")
+	folder := filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-project-one-core"))
 	older := filepath.Join(folder, "a-older.jsonl")
 	newer := filepath.Join(folder, "z-newer.jsonl")
 	convWriteRecords(t, older, convClaudeRecords(cwd, "older", "older"))
@@ -178,11 +178,11 @@ func TestTwoMatchingFilesChooseTheMostRecentlyModified(t *testing.T) {
 // contract: conversation.refuses-when-no-file-matches
 func TestNoMatchingFileIsRefusedWithTheCwd(t *testing.T) {
 	h := newAgentHome(t)
-	convWriteRecords(t, filepath.Join(h.home, ".claude/projects/-work-other/session.jsonl"), convClaudeRecords("/work/other", "other", "other"))
+	convWriteRecords(t, filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-other"), "session.jsonl"), convClaudeRecords(support.SessionCwd("/work/other"), "other", "other"))
 
-	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", "/work/none")
+	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", support.SessionCwd("/work/none"))
 
-	if code != 1 || stdout != "" || stderr != "sok: no claude-code session file has the working directory /work/none\n" {
+	if code != 1 || stdout != "" || stderr != "sok: no claude-code session file has the working directory "+support.SessionCwd("/work/none")+"\n" {
 		t.Fatalf("status %d stdout %q stderr %q", code, stdout, stderr)
 	}
 }
@@ -202,7 +202,7 @@ func TestRelativeCwdIsRefused(t *testing.T) {
 func TestUnknownAgentIsRefused(t *testing.T) {
 	newAgentHome(t)
 
-	code, stdout, stderr := convRun(t, "--agent", "cursor", "--cwd", "/work/project")
+	code, stdout, stderr := convRun(t, "--agent", "cursor", "--cwd", support.SessionCwd("/work/project"))
 
 	if code != 1 || stdout != "" || stderr != "sok: unknown agent cursor\n" {
 		t.Fatalf("status %d stdout %q stderr %q", code, stdout, stderr)
@@ -212,8 +212,8 @@ func TestUnknownAgentIsRefused(t *testing.T) {
 // contract: conversation.refuses-an-unreadable-file-with-its-reason
 func TestUnreadableFileIsRefusedWithItsReason(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/project.one/core"
-	file := filepath.Join(h.home, ".claude/projects/-work-project-one-core/session.jsonl")
+	cwd := support.SessionCwd("/work/project.one/core")
+	file := filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-project-one-core"), "session.jsonl")
 	convWriteRecords(t, file, convClaudeRecords(cwd, "question", "answer"))
 	reader, err := support.LockFile(file, builtSok(t))
 	if err != nil {
@@ -223,7 +223,10 @@ func TestUnreadableFileIsRefusedWithItsReason(t *testing.T) {
 	// The reader is a process of the built sok, because the mode cannot stop a read of this process when it overrides the
 	// permissions.
 	reader.Args = append(reader.Args, "conversation", "read", "--agent", "claude-code", "--cwd", cwd)
-	reader.Env = []string{"HOME=" + h.home}
+	reader.Env, err = support.SokEnvironment(h.home)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var stdout, stderr bytes.Buffer
 	reader.Stdout, reader.Stderr = &stdout, &stderr
 	runErr := reader.Run()
@@ -231,8 +234,12 @@ func TestUnreadableFileIsRefusedWithItsReason(t *testing.T) {
 	if err := support.UnlockFile(file); err != nil {
 		t.Fatal(err)
 	}
+	reason, err := support.DeniedReadReason()
+	if err != nil {
+		t.Fatal(err)
+	}
 	var exit *exec.ExitError
-	if !errors.As(runErr, &exit) || exit.ExitCode() != 1 || stdout.String() != "" || stderr.String() != "sok: "+file+": permission denied\n" {
+	if !errors.As(runErr, &exit) || exit.ExitCode() != 1 || stdout.String() != "" || stderr.String() != "sok: "+file+": "+reason+"\n" {
 		t.Fatalf("run %v stdout %q stderr %q", runErr, stdout.String(), stderr.String())
 	}
 }
@@ -240,12 +247,12 @@ func TestUnreadableFileIsRefusedWithItsReason(t *testing.T) {
 // contract: conversation.refuses-a-session-working-directory-that-is-not-a-string
 func TestClaudeCwdThatIsNotAStringIsRefused(t *testing.T) {
 	h := newAgentHome(t)
-	file := filepath.Join(h.home, ".claude/projects/-work-core/session.jsonl")
+	file := filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-core"), "session.jsonl")
 	convWriteRecords(t, file, []any{
 		map[string]any{"type": "user", "cwd": 5, "message": map[string]any{"role": "user", "content": "question"}},
 	})
 
-	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", "/work/core")
+	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", support.SessionCwd("/work/core"))
 
 	if code != 1 || stdout != "" || stderr != "sok: "+file+": the session working directory is missing or not a string\n" {
 		t.Fatalf("status %d stdout %q stderr %q", code, stdout, stderr)
@@ -255,7 +262,7 @@ func TestClaudeCwdThatIsNotAStringIsRefused(t *testing.T) {
 // contract: conversation.refuses-a-session-working-directory-that-is-not-a-string
 func TestCodexFileThatDoesNotStartWithSessionMetaIsRefused(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/core"
+	cwd := support.SessionCwd("/work/core")
 	file := filepath.Join(h.home, ".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-first.jsonl")
 	convWriteRecords(t, file, []any{
 		map[string]any{"type": "response_item", "payload": map[string]any{"type": "message", "role": "user", "content": []any{
@@ -274,8 +281,8 @@ func TestCodexFileThatDoesNotStartWithSessionMetaIsRefused(t *testing.T) {
 // contract: conversation.reads-an-unchosen-file-only-to-its-session-record
 func TestMalformedLineAfterTheSessionRecordOfAnUnchosenFileIsNotRead(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/project.one/core"
-	folder := filepath.Join(h.home, ".claude/projects/-work-project-one-core")
+	cwd := support.SessionCwd("/work/project.one/core")
+	folder := filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-project-one-core"))
 	unchosen := filepath.Join(folder, "a-older.jsonl")
 	chosen := filepath.Join(folder, "z-newer.jsonl")
 	older, err := json.Marshal(convClaudeRecords(cwd, "older", "older")[1])
@@ -308,7 +315,7 @@ func TestMalformedLineAfterTheSessionRecordOfAnUnchosenFileIsNotRead(t *testing.
 // contract: conversation.does-not-follow-symbolic-links
 func TestSymbolicLinkToASessionFileIsNotACandidate(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/core"
+	cwd := support.SessionCwd("/work/core")
 	target := filepath.Join(h.home, "elsewhere/rollout-2026-11-18T10-00-00-linked.jsonl")
 	convWriteRecords(t, target, convCodexRecords(cwd, "question", "answer"))
 	folder := filepath.Join(h.home, ".codex/sessions/2026/11/18")
@@ -319,7 +326,7 @@ func TestSymbolicLinkToASessionFileIsNotACandidate(t *testing.T) {
 
 	code, stdout, stderr := convRun(t, "--agent", "codex", "--cwd", cwd)
 
-	if code != 1 || stdout != "" || stderr != "sok: no codex session file has the working directory /work/core\n" {
+	if code != 1 || stdout != "" || stderr != "sok: no codex session file has the working directory "+cwd+"\n" {
 		t.Fatalf("status %d stdout %q stderr %q", code, stdout, stderr)
 	}
 }
@@ -327,8 +334,8 @@ func TestSymbolicLinkToASessionFileIsNotACandidate(t *testing.T) {
 // contract: conversation.refuses-a-text-that-is-not-a-string
 func TestClaudeTextThatIsNotAStringIsRefused(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/core"
-	file := filepath.Join(h.home, ".claude/projects/-work-core/session.jsonl")
+	cwd := support.SessionCwd("/work/core")
+	file := filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-core"), "session.jsonl")
 	convWriteRecords(t, file, []any{
 		map[string]any{"type": "user", "cwd": cwd, "message": map[string]any{"role": "user", "content": "question"}},
 		map[string]any{"type": "assistant", "cwd": cwd, "message": map[string]any{"role": "assistant", "content": []any{
@@ -346,8 +353,8 @@ func TestClaudeTextThatIsNotAStringIsRefused(t *testing.T) {
 // contract: conversation.refuses-a-content-item-that-is-not-an-object
 func TestClaudeContentItemThatIsNotAnObjectIsRefused(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/core"
-	file := filepath.Join(h.home, ".claude/projects/-work-core/session.jsonl")
+	cwd := support.SessionCwd("/work/core")
+	file := filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-core"), "session.jsonl")
 	convWriteRecords(t, file, []any{
 		map[string]any{"type": "user", "cwd": cwd, "message": map[string]any{"role": "user", "content": "question"}},
 		map[string]any{"type": "assistant", "cwd": cwd, "message": map[string]any{"role": "assistant", "content": []any{
@@ -365,7 +372,7 @@ func TestClaudeContentItemThatIsNotAnObjectIsRefused(t *testing.T) {
 // contract: conversation.refuses-a-content-item-that-is-not-an-object
 func TestCodexContentItemWithoutAStringTypeIsRefused(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/core"
+	cwd := support.SessionCwd("/work/core")
 	file := filepath.Join(h.home, ".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-item.jsonl")
 	convWriteRecords(t, file, []any{
 		map[string]any{"type": "session_meta", "payload": map[string]any{"id": "session", "cwd": cwd}},
@@ -384,8 +391,8 @@ func TestCodexContentItemWithoutAStringTypeIsRefused(t *testing.T) {
 // contract: conversation.refuses-a-message-content-of-the-wrong-type
 func TestClaudeMessageContentThatIsNeitherStringNorListIsRefused(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/core"
-	file := filepath.Join(h.home, ".claude/projects/-work-core/session.jsonl")
+	cwd := support.SessionCwd("/work/core")
+	file := filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-core"), "session.jsonl")
 	convWriteRecords(t, file, []any{
 		map[string]any{"type": "user", "cwd": cwd, "message": map[string]any{"role": "user", "content": nil}},
 	})
@@ -400,7 +407,7 @@ func TestClaudeMessageContentThatIsNeitherStringNorListIsRefused(t *testing.T) {
 // contract: conversation.refuses-a-message-content-of-the-wrong-type
 func TestCodexMessageContentThatIsNotAListIsRefused(t *testing.T) {
 	h := newAgentHome(t)
-	cwd := "/work/core"
+	cwd := support.SessionCwd("/work/core")
 	file := filepath.Join(h.home, ".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-content.jsonl")
 	convWriteRecords(t, file, []any{
 		map[string]any{"type": "session_meta", "payload": map[string]any{"id": "session", "cwd": cwd}},
@@ -420,19 +427,35 @@ func TestFolderNamesFollowTheRecordedPairs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var cases []struct {
-		Case   string `json:"case"`
+	// pair is a working directory and its folder.
+	type pair struct {
 		Folder string `json:"folder"`
 		Cwd    string `json:"cwd"`
 	}
+	var cases []map[string]json.RawMessage
 	if err := json.Unmarshal(text, &cases); err != nil {
 		t.Fatal(err)
 	}
 	if len(cases) == 0 {
 		t.Fatal("the folder name cases are empty")
 	}
-	for _, c := range cases {
-		t.Run(c.Case, func(t *testing.T) {
+	for _, each := range cases {
+		var name string
+		if err := json.Unmarshal(each["case"], &name); err != nil {
+			t.Fatal(err)
+		}
+		// The pair of this system: the case itself, or its member of the form of this system.
+		var c pair
+		if form := support.FolderCaseForm(); form != "" {
+			if err := json.Unmarshal(each[form], &c); err != nil {
+				t.Fatalf("case %s: the member %s: %v", name, form, err)
+			}
+		} else if err := json.Unmarshal(each["folder"], &c.Folder); err != nil {
+			t.Fatal(err)
+		} else if err := json.Unmarshal(each["cwd"], &c.Cwd); err != nil {
+			t.Fatal(err)
+		}
+		t.Run(name, func(t *testing.T) {
 			h := newAgentHome(t)
 			file := filepath.Join(h.home, ".claude/projects", c.Folder, "session.jsonl")
 			convWriteRecords(t, file, convClaudeRecords(c.Cwd, "question", "answer"))
@@ -462,7 +485,7 @@ func TestCodexImageOnlyMessageIsEmittedWithItsKind(t *testing.T) {
 	item["image_url"] = "PICTURE-DATA-NOT-WRITTEN"
 
 	h := newAgentHome(t)
-	cwd := "/work/core"
+	cwd := support.SessionCwd("/work/core")
 	file := filepath.Join(h.home, ".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-image.jsonl")
 	convWriteRecords(t, file, []any{
 		map[string]any{"type": "session_meta", "payload": map[string]any{"id": "session", "cwd": cwd}},
@@ -497,8 +520,8 @@ func TestClaudeImageOnlyMessageIsEmittedWithItsKind(t *testing.T) {
 	block["source"].(map[string]any)["data"] = "PICTURE-DATA-NOT-WRITTEN"
 
 	h := newAgentHome(t)
-	cwd := "/work/core"
-	file := filepath.Join(h.home, ".claude/projects/-work-core/session.jsonl")
+	cwd := support.SessionCwd("/work/core")
+	file := filepath.Join(h.home, ".claude/projects", support.SessionFolder("-work-core"), "session.jsonl")
 	convWriteRecords(t, file, []any{
 		map[string]any{"type": "attachment", "cwd": cwd, "sessionId": "session"},
 		map[string]any{"type": "user", "cwd": cwd, "message": map[string]any{"role": "user", "content": []any{block}}},
@@ -525,7 +548,7 @@ func TestHomeThatIsNotUTF8IsRefusedWithItsBytesEscaped(t *testing.T) {
 	newAgentHome(t)
 	t.Setenv("HOME", "/nonexistent/h\xffme")
 
-	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", "/work/project")
+	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", support.SessionCwd("/work/project"))
 
 	if code != 1 || stdout != "" || stderr != "sok: HOME is not UTF-8: /nonexistent/h\\xffme\n" {
 		t.Fatalf("status %d stdout %q stderr %q", code, stdout, stderr)

@@ -23,7 +23,8 @@ func TestAProjectsFolderThatIsNoAbsolutePathIsRefused(t *testing.T) {
 	if err := store.Begin(nil, nil, ""); err != nil {
 		t.Fatal(err)
 	}
-	for _, value := range []string{"", "Projects", "projects/work", "~", "~user/work"} {
+	// A drive letter without a separator and // name no absolute folder on any system (docs/spec/hosts.md#absolute-paths).
+	for _, value := range []string{"", "Projects", "projects/work", "~", "~user/work", "C:Projects", "//server/share"} {
 		err := store.Set(map[string]any{"projectsFolder": value}, "common")
 		want := `Invalid setting projectsFolder: "` + value + `" is not an absolute path or a path that starts with ~/`
 		if err == nil || err.Error() != want {
@@ -48,8 +49,12 @@ func TestAProjectsFolderIsGlobal(t *testing.T) {
 	if err := store.Begin(nil, nil, "prj-a"); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Set(map[string]any{"projectsFolder": "/work/base"}, "common"); err != nil {
-		t.Fatal(err)
+	// The workbench takes the absolute path of a host on a POSIX system or on Windows, whatever system it runs on
+	// (docs/spec/hosts.md#absolute-paths).
+	for _, folder := range []string{"/work/base", `C:\Users\a\Projects`, "d:/Projects", `\\server\share\Projects`} {
+		if err := store.Set(map[string]any{"projectsFolder": folder}, "common"); err != nil {
+			t.Fatalf("Set(%q): %v", folder, err)
+		}
 	}
 	if err := store.Set(map[string]any{"projectsFolder": "~/Work"}, "common"); err != nil {
 		t.Fatal(err)

@@ -40,6 +40,10 @@ func (s *Surfaces) SetTheme(theme Theme) error {
 			return err
 		}
 	}
+	// The window buttons that a framework draws take the scheme of the page, which the system appearance does not give.
+	if buttons := framework.WindowButtons(); buttons != nil {
+		mainThreadStep(func() { buttons.SetDark(s.window, theme.Scheme == "dark") })
+	}
 	mainThreadStep(func() {
 		for _, document := range s.documents.All() {
 			system.SetDocumentAppearance(document, theme.Scheme == "dark")

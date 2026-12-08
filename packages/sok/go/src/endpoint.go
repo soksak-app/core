@@ -105,12 +105,12 @@ func ReadEndpoint(configDir string) (Endpoint, error) {
 	if endpoint.Address == "" || endpoint.PID <= 0 {
 		return Endpoint{}, fmt.Errorf("%s has no address or pid", file)
 	}
-	if endpoint.Transport != "unix" {
-		return Endpoint{}, fmt.Errorf("%s has transport %s; this command line connects to unix sockets", file, endpoint.Transport)
-	}
 	current, err := platform.Current()
 	if err != nil {
 		return Endpoint{}, err
+	}
+	if transport, connections := current.EndpointTransport(); endpoint.Transport != transport {
+		return Endpoint{}, fmt.Errorf("%s has transport %s; this command line connects to %s", file, endpoint.Transport, connections)
 	}
 	if err := current.ProcessRunning(endpoint.PID); err != nil {
 		return Endpoint{}, notRunning{fmt.Sprintf("%s names process %d, which is not running", file, endpoint.PID)}
@@ -129,9 +129,13 @@ type Client struct {
 	Notify func(method string, params json.RawMessage) error
 }
 
-// Dial connects to the socket of the endpoint.
+// Dial connects to the socket or the named pipe of the endpoint.
 func Dial(endpoint Endpoint) (*Client, error) {
-	conn, err := net.Dial("unix", endpoint.Address)
+	current, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	conn, err := current.DialEndpoint(endpoint.Address)
 	if err != nil {
 		return nil, fmt.Errorf("cannot connect to %s: %w", endpoint.Address, err)
 	}

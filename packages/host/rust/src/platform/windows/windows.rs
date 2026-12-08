@@ -1,6 +1,6 @@
 //! The Windows implementation.
 //!
-//! It implements directory identification, the files and directories of the current user only, the pointer and key input of a WebView2 and, with the diagnostics feature, its still capture, the watches of the mouse buttons and of window input, and the named pipe of the local endpoint with the process entries. The other functions return a
+//! It implements directory identification, the files and directories of the current user only, the pointer and key input of a WebView2 and, with the diagnostics feature, the still capture of a window, the watches of the mouse buttons and of window input, and the named pipe of the local endpoint with the process entries. The other functions return a
 //! "not implemented on windows" error from unsupported.
 
 use std::fs::Metadata;
@@ -21,8 +21,13 @@ use super::{
     WindowOverlay,
 };
 
-/// The facts of a window read. Windows reads no window facts, so no read exists.
-pub enum WindowFactsRead {}
+/// The facts of a window that window_facts_begin read on the UI thread, without the order of the window, which window_facts_finish
+/// reads after the step (window.rs). read is the address of the boxed facts, 0 once they are taken, and order the handle of the
+/// window. A read that is dropped unfinished releases its facts.
+pub struct WindowFactsRead {
+    pub(crate) read: usize,
+    pub(crate) order: i64,
+}
 
 /// The time that a press or a release waits for the web view to receive it, and the time that an activation waits for the
 /// foreground. They are time limits of the Windows host, which no Windows machine verifies (F584-6).
@@ -61,31 +66,67 @@ mod activity_observers;
 mod application_appearance;
 #[path = "application_identifier.rs"]
 mod application_identifier;
+#[path = "application_log.rs"]
+mod application_log;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[cfg(feature = "diagnostics")]
+#[path = "capture_frame.rs"]
+mod capture_frame;
+#[cfg(feature = "diagnostics")]
+#[path = "capture_recording.rs"]
+mod capture_recording;
 #[path = "child_process.rs"]
 mod child_process;
 #[path = "connection_activity.rs"]
 mod connection_activity;
+#[path = "deep_links.rs"]
+mod deep_links;
 #[path = "diagnostic_reports.rs"]
 mod diagnostic_reports;
 #[path = "dock.rs"]
 mod dock;
 #[path = "document.rs"]
 mod document;
+#[path = "drawing_notice.rs"]
+mod drawing_notice;
 #[path = "endpoint.rs"]
 mod endpoint;
 #[path = "events.rs"]
 mod events;
 #[path = "file_drop.rs"]
 mod file_drop;
+#[path = "file_mode.rs"]
+mod file_mode;
 #[path = "foreground_wait_windows.rs"]
 mod foreground_wait_windows;
 #[path = "identity.rs"]
 mod identity;
+#[path = "image.rs"]
+mod image;
 #[path = "input.rs"]
 mod input;
+#[cfg(feature = "diagnostics")]
+#[path = "input_person.rs"]
+mod input_person;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_person_test.rs"]
+mod input_person_test;
+#[cfg(feature = "diagnostics")]
+#[path = "input_reference.rs"]
+mod input_reference;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_reference_test.rs"]
+mod input_reference_test;
+#[cfg(feature = "diagnostics")]
+#[path = "input_source.rs"]
+mod input_source;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_source_test.rs"]
+mod input_source_test;
+#[path = "keyboard.rs"]
+mod keyboard;
 #[path = "layout.rs"]
 mod layout;
 #[path = "login_shell.rs"]
@@ -96,6 +137,8 @@ mod memory_pressure;
 mod mouse_watch_windows;
 #[path = "notifications.rs"]
 mod notifications;
+#[path = "observation.rs"]
+mod observation;
 #[path = "observe.rs"]
 mod observe;
 #[path = "private_files.rs"]
@@ -109,8 +152,17 @@ mod show_windows;
 mod stall_sample;
 #[path = "standard_error.rs"]
 mod standard_error;
+#[path = "surface.rs"]
+mod surface;
+#[path = "system_keys.rs"]
+mod system_keys;
+#[cfg(test)]
+#[path = "system_keys_test.rs"]
+mod system_keys_test;
 #[path = "termination.rs"]
 mod termination;
+#[path = "titlebar.rs"]
+mod titlebar;
 #[path = "ui_thread.rs"]
 mod ui_thread;
 #[path = "unsupported.rs"]
@@ -119,6 +171,8 @@ mod unsupported;
 mod webview;
 #[path = "window.rs"]
 mod window;
+#[path = "window_buttons.rs"]
+mod window_buttons;
 
 pub use show_windows::keep_front_on_show;
 
@@ -129,21 +183,11 @@ impl Drop for super::WindowFactsRead {
     }
 }
 
-/// The token kind of the images that Windows presents: none, because Windows has no image regions (unsupported.rs). A frame
-/// therefore names a region that does not exist and is answered `notAttached` (docs/spec/sidecars.md#image-envelope).
-pub const IMAGE_TOKEN_KIND: Option<&str> = None;
+/// The token kind of the images that Windows presents: the handle of a section in the process of the supplier
+/// (docs/spec/native-surfaces.md#image-frames-on-windows).
+pub const IMAGE_TOKEN_KIND: Option<&str> = Some("section");
 
-/// A transfer image that came with a line of a persistent connection. The persistent transport of Windows carries no descriptor, so
-/// no value exists (docs/spec/native-surfaces.md#image-frames-on-linux).
-#[derive(Debug)]
-pub enum TransferImage {}
-
-impl TransferImage {
-    /// The token identifier of the image that the platform presents.
-    pub fn token_id(&self) -> u32 {
-        match *self {}
-    }
-}
+pub use image::{ImageSupplier, TransferImage};
 
 /// The Windows platform implementation.
 pub struct Windows;
@@ -198,25 +242,25 @@ impl Platform for Windows {
         webview::set_main_appearance(view, dark)
     }
     fn observe_occlusion(&self, window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
-        unsupported::observe_occlusion(window, changed)
+        window::observe_occlusion(window, changed)
     }
     fn observe_responder(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
-        unsupported::observe_responder(window, changed)
+        observation::observe(observation::Kind::Responder, window, changed)
     }
     fn end_responder_observation(&self, observation: Handle) {
-        unsupported::end_responder_observation(observation)
+        observation::end(observation)
     }
     fn observe_cursor(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
-        unsupported::observe_cursor(window, changed)
+        observation::observe(observation::Kind::Cursor, window, changed)
     }
     fn end_cursor_observation(&self, observation: Handle) {
-        unsupported::end_cursor_observation(observation)
+        observation::end(observation)
     }
     fn observe_sheet(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
-        unsupported::observe_sheet(window, changed)
+        observation::observe(observation::Kind::Sheet, window, changed)
     }
     fn end_sheet_observation(&self, observation: Handle) {
-        unsupported::end_sheet_observation(observation)
+        observation::end(observation)
     }
     fn hold_dialogs(
         &self,
@@ -247,13 +291,13 @@ impl Platform for Windows {
         unsupported::fullscreen(window, on, done)
     }
     fn titlebar_height(&self, window: Handle) -> Result<f64, String> {
-        unsupported::titlebar_height(window)
+        titlebar::titlebar_height(window)
     }
     fn set_titlebar_height(&self, window: Handle, height: f64) -> Result<(), String> {
-        unsupported::set_titlebar_height(window, height)
+        titlebar::set_titlebar_height(window, height)
     }
     fn window_controls(&self, window: Handle) -> Result<Frame, String> {
-        unsupported::window_controls(window)
+        titlebar::window_controls(window)
     }
     #[cfg(feature = "diagnostics")]
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String> {
@@ -285,6 +329,11 @@ impl Platform for Windows {
     }
     fn login_shell(&self) -> Result<String, String> {
         login_shell::login_shell()
+    }
+    fn logon_environment(
+        &self,
+    ) -> Result<Option<Vec<(std::ffi::OsString, std::ffi::OsString)>>, String> {
+        login_shell::logon_environment()
     }
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
         unsupported::secret_set(service, account, value)
@@ -326,10 +375,10 @@ impl Platform for Windows {
         unsupported::render_occluded(view, render)
     }
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
-        unsupported::create_surface(window)
+        surface::create_surface(window)
     }
     fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
-        unsupported::mark_dialog_surface(surface)
+        surface::mark_dialog_surface(surface)
     }
     fn retain_view(&self, view: Handle) -> Result<(), String> {
         unsupported::retain_view(view)
@@ -338,56 +387,56 @@ impl Platform for Windows {
         unsupported::release_view(view)
     }
     fn close_surface(&self, surface: Handle) -> Result<(), String> {
-        unsupported::close_surface(surface)
+        surface::close_surface(surface)
     }
     fn place_surface(&self, surface: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
-        unsupported::place_surface(surface, x, y, w, h)
+        surface::place_surface(surface, x, y, w, h)
     }
     fn surface_frame(&self, surface: Handle) -> Result<[f64; 4], String> {
-        unsupported::surface_frame(surface)
+        surface::surface_frame(surface)
     }
     fn set_surface_hidden_handle(&self, surface: Handle, hidden: bool) -> Result<(), String> {
-        unsupported::set_surface_hidden_handle(surface, hidden)
+        surface::set_surface_hidden_handle(surface, hidden)
     }
     fn focus_surface(&self, surface: Handle) -> Result<(), String> {
-        unsupported::focus_surface(surface)
+        keyboard::focus_surface(surface)
     }
     fn focus_surface_for_region(&self, surface: Handle) -> Result<(), String> {
         unsupported::focus_surface_for_region(surface)
     }
     fn focus_workbench(&self, window: Handle) -> Result<(), String> {
-        unsupported::focus_workbench(window)
+        keyboard::focus_workbench(window)
     }
     fn keys_decided(&self, window: Handle) -> Result<(), String> {
-        unsupported::keys_decided(window)
+        keyboard::keys_decided(window)
     }
     fn keys_page_ended(&self, window: Handle) -> Result<(), String> {
-        unsupported::keys_page_ended(window)
+        keyboard::keys_page_ended(window)
     }
     fn keyboard_after_modal(&self, window: Handle) -> Result<(), String> {
-        unsupported::keyboard_after_modal(window)
+        keyboard::keyboard_after_modal(window)
     }
     fn modal_hold(&self, window: Handle) -> Result<(), String> {
-        unsupported::modal_hold(window)
+        keyboard::modal_hold(window)
     }
     fn modal_hold_end(&self, window: Handle) -> Result<(), String> {
-        unsupported::modal_hold_end(window)
+        keyboard::modal_hold_end(window)
     }
     fn set_surface_alpha_handle(&self, surface: Handle, alpha: f64) -> Result<(), String> {
-        unsupported::set_surface_alpha_handle(surface, alpha)
+        surface::set_surface_alpha_handle(surface, alpha)
     }
     fn set_window_overlays(
         &self,
         window: Handle,
         overlays: &[WindowOverlay],
     ) -> Result<(), String> {
-        unsupported::set_window_overlays(window, overlays)
+        surface::set_window_overlays(window, overlays)
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         file_drop::file_drop(main, receive)
     }
     fn set_surface_overlays(&self, surface: Handle, overlays: &[DOMOverlay]) -> Result<(), String> {
-        unsupported::set_surface_overlays(surface, overlays)
+        surface::set_surface_overlays(surface, overlays)
     }
     fn sample_threads(&self, path: &std::path::Path) -> Result<(), String> {
         stall_sample::sample_threads(path)
@@ -578,22 +627,22 @@ impl Platform for Windows {
         event: Box<dyn Fn(String)>,
         released: ImageReleased,
     ) -> Result<Handle, String> {
-        unsupported::create_image(surface, name, event, released)
+        surface::image_region::create_image(surface, name, event, released)
     }
     fn place_image(&self, image: Handle, insets: Insets, visible: bool) -> Result<(), String> {
-        unsupported::place_image(image, insets, visible)
+        surface::image_region::place_image(image, insets, visible)
     }
     fn image_raster(&self, image: Handle) -> Result<Option<Raster>, String> {
-        unsupported::image_raster(image)
+        surface::image_region::image_raster(image)
     }
     fn image_surface_placed(&self, image: Handle) -> Result<bool, String> {
-        unsupported::image_surface_placed(image)
+        surface::image_region::image_surface_placed(image)
     }
     fn set_image_background(&self, image: Handle, enabled: bool) -> Result<(), String> {
-        unsupported::set_image_background(image, enabled)
+        surface::image_region::set_image_background(image, enabled)
     }
     fn image_facts(&self, image: Handle) -> Result<String, String> {
-        unsupported::image_facts(image)
+        surface::image_region::image_facts(image)
     }
     fn present_image(
         &self,
@@ -612,7 +661,7 @@ impl Platform for Windows {
         unsupported::text_image(image, utf8)
     }
     fn close_image(&self, image: Handle) -> Result<(), String> {
-        unsupported::close_image(image)
+        surface::image_region::close_image(image)
     }
     fn want_image_frame(&self, image: Handle) -> Result<(), String> {
         unsupported::want_image_frame(image)
@@ -624,16 +673,18 @@ impl Platform for Windows {
         ticket: u64,
         ready: Box<dyn Fn(bool)>,
     ) -> Result<(), String> {
-        unsupported::begin_layout(window, ticket, ready)
+        layout::begin_layout(window, ticket, ready)
     }
     fn commit_layout(&self, window: Handle, ticket: u64) -> Result<bool, String> {
-        unsupported::commit_layout(window, ticket)
+        Ok(layout::commit_layout(window, ticket))
     }
     fn cancel_layout(&self, window: Handle) -> Result<(), String> {
-        unsupported::cancel_layout(window)
+        layout::cancel_layout(window);
+        Ok(())
     }
     fn cancel_layout_ticket(&self, window: Handle, ticket: u64) -> Result<(), String> {
-        unsupported::cancel_layout_ticket(window, ticket)
+        layout::cancel_layout_ticket(window, ticket);
+        Ok(())
     }
     fn join_view(
         &self,
@@ -643,17 +694,18 @@ impl Platform for Windows {
         presented: Box<dyn FnOnce() + Send>,
         ended: Box<dyn FnOnce(&str) + Send>,
     ) -> Result<Option<crate::platform::ViewAbandon>, String> {
-        unsupported::join_view(window, ticket, view, presented, ended)
+        layout::join_view(window, ticket, view, presented, ended)
     }
     fn observe_layout(
         &self,
-        _started: Box<dyn Fn(Handle) + Send + Sync>,
-        _ended: Box<dyn Fn(Handle) + Send + Sync>,
+        started: Box<dyn Fn(Handle) + Send + Sync>,
+        ended: Box<dyn Fn(Handle) + Send + Sync>,
     ) -> Result<(), String> {
-        unsupported::observe_layout()
+        layout::observe_layout(started, ended);
+        Ok(())
     }
-    fn watch_layout_ends(&self, _ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
-        layout::watch_layout_ends()
+    fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+        layout::watch_layout_ends(ended)
     }
     fn start_page_titlebar(
         &self,
@@ -662,13 +714,18 @@ impl Platform for Windows {
         height: f64,
         ready: Box<dyn Fn(Result<(), String>)>,
     ) -> Result<(), String> {
-        unsupported::start_page_titlebar(window, ticket, height, ready)
+        titlebar::start_page_titlebar(window, ticket, height, ready)
     }
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         layout::main_presentation(view)
     }
-    fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
-        unsupported::function_presentation(present)
+    /// Each window of a Windows host holds a main web view, whose presentation main_presentation makes, so no framework draws a
+    /// window without one.
+    fn function_presentation(&self, _present: crate::platform::Present) -> Result<Handle, String> {
+        Err(
+            "a window of a Windows host holds a main web view, so it has no function presentation"
+                .into(),
+        )
     }
     fn after_settled(
         &self,
@@ -764,68 +821,77 @@ impl Platform for Windows {
     fn input_key(&self, window: Handle, key: &Key) -> Result<Delivery, String> {
         input::key(window, key)
     }
-    fn input_text(&self, _window: Handle, _text: &TextInput) -> Result<Delivery, String> {
-        Err("input.text is not implemented on windows".into())
+    fn input_text(&self, window: Handle, text: &TextInput) -> Result<Delivery, String> {
+        input::text(window, text)
     }
-    fn virtual_key_end(&self, _reason: &str) -> Result<(), String> {
-        Err("the virtual key window is not implemented on windows".into())
+    fn virtual_key_end(&self, reason: &str) -> Result<(), String> {
+        input::virtual_key_end(reason)
     }
 
     #[cfg(feature = "diagnostics")]
     fn capture_open(&self, window_number: isize, display: bool) -> Result<(), String> {
-        unsupported::capture_open(window_number, display)
+        capture_recording::open(window_number, display)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_start(
         &self,
         directory: &str,
-        _gap: f64,
-        _seconds: f64,
-        _frames: i32,
-        _token: u64,
+        gap: f64,
+        seconds: f64,
+        frames: i32,
+        token: u64,
     ) -> Result<(), String> {
-        unsupported::capture_start(directory)
+        capture_recording::start(directory, gap, seconds, frames, token)
     }
     #[cfg(feature = "diagnostics")]
-    fn capture_stop(&self, after: f64, _token: u64) -> Result<i32, String> {
-        unsupported::capture_stop(after)
+    fn capture_stop(&self, after: f64, token: u64) -> Result<i32, String> {
+        capture_recording::stop(after, token)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_hold_new_window(&self) -> Result<(), String> {
-        unsupported::capture_hold_new_window()
+        capture_recording::hold_new_window()
     }
     #[cfg(feature = "diagnostics")]
-    fn capture_wait_new_window(&self, _token: u64) -> Result<isize, String> {
-        unsupported::capture_wait_new_window()
+    fn capture_wait_new_window(&self, token: u64) -> Result<isize, String> {
+        capture_recording::wait_new_window(token)
     }
     #[cfg(feature = "diagnostics")]
-    // This platform records no window, and its still capture ends by its own limit, so no capture wait waits for an end.
-    fn capture_end_wait(&self, _token: u64, _reason: &str) {}
+    fn capture_release_new_window(&self) {
+        capture_recording::release_new_window();
+    }
     #[cfg(feature = "diagnostics")]
+    fn capture_end_wait(&self, token: u64, reason: &str) {
+        capture_recording::end_wait(token, reason);
+    }
+    #[cfg(feature = "diagnostics")]
+    // Nothing to prepare: `end_wait` keeps every end of a token until the call of the token returns, so an end that comes before its
+    // call waits ends the call when it waits.
     fn capture_begin_wait(&self, _token: u64) {}
     #[cfg(feature = "diagnostics")]
-    fn capture_finish_wait(&self, _token: u64) {}
+    fn capture_finish_wait(&self, token: u64) {
+        capture_recording::forget_finished_end(token);
+    }
     #[cfg(feature = "diagnostics")]
     fn capture_missed(&self) -> Result<i32, String> {
-        unsupported::capture_missed()
+        Ok(capture_recording::missed())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_late(&self) -> Result<i32, String> {
-        unsupported::capture_late()
+        Ok(capture_recording::late())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_longest_gap(&self) -> Result<f64, String> {
-        unsupported::capture_longest_gap()
+        Ok(capture_recording::longest_gap())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_clock(&self) -> Result<f64, String> {
-        unsupported::capture_clock()
+        capture_recording::clock()
     }
     #[cfg(feature = "diagnostics")]
-    // Its still capture keeps its own limit, so no wait of it ends by the token. `window_number` is the handle that
-    // `window_numbers` gives.
-    fn capture_still(&self, window_number: isize, path: &str, _token: u64) -> Result<(), String> {
-        capture::capture_still(window_number, path)
+    // `window_number` is the handle that `window_numbers` gives; the wait for the frames ends by the frames, by the close of a window or
+    // by the end of token.
+    fn capture_still(&self, window_number: isize, path: &str, token: u64) -> Result<(), String> {
+        capture::capture_still(window_number, path, token)
     }
     #[cfg(feature = "diagnostics")]
     fn delivered_notifications(&self, done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {
@@ -859,59 +925,60 @@ impl Platform for Windows {
     }
     #[cfg(feature = "diagnostics")]
     fn layout_trace_start(&self) -> Result<(), String> {
-        unsupported::layout_trace_start()
+        layout::layout_trace_start();
+        Ok(())
     }
     #[cfg(feature = "diagnostics")]
     fn layout_trace_stop(&self) -> Result<Vec<crate::platform::LayoutRecord>, String> {
-        unsupported::layout_trace_stop()
+        Ok(layout::layout_trace_stop())
     }
     #[cfg(feature = "diagnostics")]
     fn settle_state(&self) -> Result<String, String> {
-        unsupported::settle_state()
+        Ok(layout::settle_state())
     }
     #[cfg(feature = "diagnostics")]
     fn input_reference(
         &self,
-        _window: Handle,
-        _action: &str,
-        _document: Option<&str>,
+        window: Handle,
+        action: &str,
+        document: Option<&str>,
         done: Box<dyn Fn(Result<Value, String>)>,
     ) {
-        done(unsupported::input_reference());
+        input_reference::call(window, action, document, done);
     }
     #[cfg(feature = "diagnostics")]
-    fn end_input_reference_wait(&self, _window: Handle, _reason: &str) {}
+    fn end_input_reference_wait(&self, window: Handle, reason: &str) {
+        input_reference::end(window, reason);
+    }
     #[cfg(feature = "diagnostics")]
     fn dispatch_person_input(
         &self,
-        _window: Handle,
-        _action: &str,
-        _x: f64,
-        _y: f64,
+        window: Handle,
+        action: &str,
+        x: f64,
+        y: f64,
     ) -> Result<(), String> {
-        Err("the action of a person is not implemented on windows".into())
+        input_person::dispatch(window, action, x, y)
     }
     #[cfg(feature = "diagnostics")]
     fn input_source(&self) -> Result<(Option<String>, String), String> {
-        unsupported::input_source()
+        input_source::input_source()
     }
     #[cfg(feature = "diagnostics")]
     fn select_input_source(
         &self,
-        _role: &str,
+        role: &str,
         adopted: Box<dyn Fn(Result<(), String>)>,
     ) -> super::InputSourceEnd {
-        adopted(unsupported::change_input_source());
-        Box::new(|_| {})
+        input_source::select_input_source(role, adopted)
     }
     #[cfg(feature = "diagnostics")]
     fn restore_input_source(
         &self,
-        _source: &str,
+        source: &str,
         adopted: Box<dyn Fn(Result<(), String>)>,
     ) -> super::InputSourceEnd {
-        adopted(unsupported::change_input_source());
-        Box::new(|_| {})
+        input_source::restore_input_source(source, adopted)
     }
 
     fn on_termination(&self, quit: Box<dyn Fn(i32, i32) + Send>) -> Result<(), String> {
@@ -989,7 +1056,7 @@ impl Platform for Windows {
         Ok(dock::items())
     }
     fn menu_items(&self) -> Result<Value, String> {
-        unsupported::menu_items()
+        dock::menu()
     }
     fn preferred_language(&self) -> Result<String, String> {
         dock::preferred_language()
@@ -1001,7 +1068,7 @@ impl Platform for Windows {
         unsupported::application_active()
     }
     fn menu_select(&self, window: Handle, menu: &str, title: &str) -> Result<(), String> {
-        unsupported::menu_select(window, menu, title)
+        dock::menu_select(window, menu, title)
     }
     fn main_window(&self) -> Result<Handle, String> {
         unsupported::main_window()
@@ -1037,6 +1104,15 @@ impl Platform for Windows {
     fn remove_notification(&self, identifier: &str) -> Result<(), String> {
         notifications::remove(identifier)
     }
+    fn receive_deep_links(
+        &self,
+        identifier: &str,
+        scheme: &str,
+        address: Option<&str>,
+        opened: Box<dyn Fn(String)>,
+    ) -> Result<super::DeepLinkStart, String> {
+        deep_links::receive(identifier, scheme, address, opened)
+    }
     fn set_application_identifier(&self, identifier: &str) -> Result<(), String> {
         application_identifier::set(identifier)
     }
@@ -1044,8 +1120,8 @@ impl Platform for Windows {
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         private_files::create_private_directories(path)
     }
-    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String> {
-        unsupported::replace_symlink(path, target)
+    fn link_sok(&self, path: &Path, target: &Path) -> Result<(), String> {
+        private_files::link_sok(path, target)
     }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         private_files::append_private_file(path)
@@ -1069,11 +1145,11 @@ impl Platform for Windows {
         // The access of a new file comes from its folder.
         std::fs::OpenOptions::new()
     }
-    fn file_mode(&self, _metadata: &Metadata) -> Result<u32, String> {
-        Err("file mode is not implemented on windows".to_string())
+    fn file_mode(&self, path: &Path) -> Result<u32, String> {
+        file_mode::file_mode(path)
     }
-    fn set_file_mode(&self, _path: &Path, _mode: u32) -> Result<(), String> {
-        Err("file mode change is not implemented on windows".to_string())
+    fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String> {
+        file_mode::set_file_mode(path, mode)
     }
     fn directory_identity(&self, path: &Path, _metadata: &Metadata) -> Result<String, String> {
         identity::identity(path)
@@ -1110,6 +1186,18 @@ impl Platform for Windows {
     fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String> {
         endpoint::exit_status(status)
     }
+    fn child_image_supplier(&self, pid: u32) -> Result<Option<ImageSupplier>, String> {
+        image::image_supplier(pid).map(Some)
+    }
+    fn take_image_section(
+        &self,
+        supplier: &ImageSupplier,
+        handle: u64,
+        width: u32,
+        height: u32,
+    ) -> Result<TransferImage, super::ImageRefusal> {
+        image::take_image_section(supplier, handle, width, height)
+    }
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
         child_process::new_process_group(command);
         Ok(())
@@ -1117,12 +1205,11 @@ impl Platform for Windows {
     fn join_process_group(&self, child: &std::process::Child) -> Result<(), String> {
         child_process::join_process_group(child)
     }
-    fn set_program_name(
+    fn spawn_program(
         &self,
-        _command: &mut std::process::Command,
-        _name: &str,
-    ) -> Result<(), String> {
-        Err("program name is not implemented on windows".to_string())
+        program: super::ProgramStart<'_>,
+    ) -> Result<super::StartedProgram, String> {
+        child_process::spawn_program(program)
     }
     fn exit_signal(&self, _status: std::process::ExitStatus) -> Option<i32> {
         // Windows has no signals: every process ends with an exit code.

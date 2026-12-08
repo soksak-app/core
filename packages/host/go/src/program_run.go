@@ -117,8 +117,8 @@ func trimIncompleteTail(kept []byte) []byte {
 // passes over every error of a candidate, so this searches the PATH of the environment for a regular file with an execute bit and
 // follows execvp for the errors of a candidate (docs/spec/native-surfaces.md#program-runs): ENOENT and ENOTDIR pass to the next
 // candidate, EACCES and a candidate that is not a regular file with an execute bit pass and the first of them fails the lookup when
-// no candidate is a program, and every other error, an error of the platform included, fails the lookup at once. The execute bits
-// are those of the Unix mode that the platform reads (FileMode).
+// no candidate is a program, and every other error, an error of the platform included, fails the lookup at once. Whether a
+// candidate is a program is the answer of the platform (ExecutableFile), which on Windows also judges the program extensions.
 func resolveProgram(program, directory, pluginFolder string, environment []string) (string, error) {
 	system, err := platform.Current()
 	if err != nil {
@@ -154,12 +154,12 @@ func resolveProgram(program, directory, pluginFolder string, environment []strin
 		}
 		candidate := filepath.Join(folder, program)
 		info, err := os.Stat(candidate)
-		if err == nil && info.Mode().IsRegular() {
-			mode, modeErr := system.FileMode(info)
-			if modeErr != nil {
-				return "", fmt.Errorf("program %s: %s: %w", program, candidate, modeErr)
+		if err == nil {
+			executable, fileErr := system.ExecutableFile(candidate, info)
+			if fileErr != nil {
+				return "", fmt.Errorf("program %s: %s: %w", program, candidate, fileErr)
 			}
-			if mode&0o111 != 0 {
+			if executable {
 				return candidate, nil
 			}
 		}
@@ -210,14 +210,12 @@ func resolvePluginProgram(system platform.Platform, program, path, folder string
 		return "", fmt.Errorf("program not found: %s", program)
 	case err != nil:
 		return "", fmt.Errorf("program %s: %w", program, err)
-	case !info.Mode().IsRegular():
-		return "", fmt.Errorf("program %s is not a regular executable file", program)
 	}
-	mode, err := system.FileMode(info)
-	if err != nil {
+	executable, err := system.ExecutableFile(file, info)
+	switch {
+	case err != nil:
 		return "", fmt.Errorf("program %s: %w", program, err)
-	}
-	if mode&0o111 == 0 {
+	case !executable:
 		return "", fmt.Errorf("program %s is not a regular executable file", program)
 	}
 	return file, nil

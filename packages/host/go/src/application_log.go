@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // logRotateBytes is the size at which the log file moves to the previous generation, and logGenerations is the number of previous generations kept
@@ -27,11 +29,11 @@ func rotateGenerations(path string) error {
 	}
 	for generation := logGenerations - 1; generation >= 1; generation-- {
 		from := fmt.Sprintf("%s.%d", path, generation)
-		if err := os.Rename(from, fmt.Sprintf("%s.%d", path, generation+1)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := sokplatform.ReplaceFile(from, fmt.Sprintf("%s.%d", path, generation+1)); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("rotate %s: %w", from, err)
 		}
 	}
-	if err := os.Rename(path, path+".1"); err != nil {
+	if err := sokplatform.ReplaceFile(path, path+".1"); err != nil {
 		return fmt.Errorf("rotate %s: %w", path, err)
 	}
 	return nil

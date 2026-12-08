@@ -188,6 +188,11 @@ pub struct WindowFactsRead {
     order: i64,
 }
 
+/// A supplier process of transfer images. The transfer image of Linux comes with the line of its envelope, so no process supplies
+/// a handle and no value exists (docs/spec/native-surfaces.md#image-frames-on-windows).
+#[derive(Debug)]
+pub enum ImageSupplier {}
+
 /// Releases the native facts of a window facts read that was dropped unfinished.
 impl Drop for WindowFactsRead {
     fn drop(&mut self) {
@@ -335,6 +340,12 @@ impl Platform for Linux {
     }
     fn login_shell(&self) -> Result<String, String> {
         login_shell::login_shell()
+    }
+    fn logon_environment(
+        &self,
+    ) -> Result<Option<Vec<(std::ffi::OsString, std::ffi::OsString)>>, String> {
+        // The start files of the login shell set the environment of the user, so the system holds none apart from it.
+        Ok(None)
     }
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
         secret::set_secret(service, account, value)
@@ -1135,6 +1146,17 @@ impl Platform for Linux {
     fn remove_notification(&self, identifier: &str) -> Result<(), String> {
         notifications::remove(identifier)
     }
+    /// Keeps nothing: the desktop delivers the address of a deep link to the running process of a D-Bus
+    /// activatable application through the session bus.
+    fn receive_deep_links(
+        &self,
+        _identifier: &str,
+        _scheme: &str,
+        _address: Option<&str>,
+        _opened: Box<dyn Fn(String)>,
+    ) -> Result<super::DeepLinkStart, String> {
+        Ok(super::DeepLinkStart::Received)
+    }
     /// Sets nothing: the desktop names the application by its desktop file and the notification server by the name that the native library gives, so the process holds no identifier of its own.
     fn set_application_identifier(&self, _identifier: &str) -> Result<(), String> {
         Ok(())
@@ -1143,8 +1165,8 @@ impl Platform for Linux {
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         private_files::create_private_directories(path)
     }
-    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String> {
-        private_files::replace_symlink(path, target)
+    fn link_sok(&self, path: &Path, target: &Path) -> Result<(), String> {
+        private_files::link_sok(path, target)
     }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         private_files::append_private_file(path)
@@ -1167,8 +1189,10 @@ impl Platform for Linux {
     fn private_file_options(&self) -> std::fs::OpenOptions {
         private_files::private_file_options()
     }
-    fn file_mode(&self, metadata: &Metadata) -> Result<u32, String> {
-        Ok(private_files::file_mode(metadata))
+    fn file_mode(&self, path: &Path) -> Result<u32, String> {
+        let metadata =
+            std::fs::metadata(path).map_err(|error| format!("{}: {error}", path.display()))?;
+        Ok(private_files::file_mode(&metadata))
     }
     fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String> {
         private_files::set_file_mode(path, mode)
@@ -1208,6 +1232,19 @@ impl Platform for Linux {
     fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String> {
         endpoint::exit_status(status)
     }
+    fn child_image_supplier(&self, _pid: u32) -> Result<Option<super::ImageSupplier>, String> {
+        // The transfer image of Linux comes with the line of its envelope, so no process supplies a handle.
+        Ok(None)
+    }
+    fn take_image_section(
+        &self,
+        supplier: &super::ImageSupplier,
+        _handle: u64,
+        _width: u32,
+        _height: u32,
+    ) -> Result<super::TransferImage, super::ImageRefusal> {
+        match *supplier {}
+    }
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
         child_process::new_process_group(command);
         Ok(())
@@ -1216,13 +1253,11 @@ impl Platform for Linux {
         // The start made the child the leader of its group, so nothing remains to do.
         Ok(())
     }
-    fn set_program_name(
+    fn spawn_program(
         &self,
-        command: &mut std::process::Command,
-        name: &str,
-    ) -> Result<(), String> {
-        child_process::set_program_name(command, name);
-        Ok(())
+        program: super::ProgramStart<'_>,
+    ) -> Result<super::StartedProgram, String> {
+        child_process::spawn_program(program)
     }
     fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32> {
         child_process::exit_signal(status)

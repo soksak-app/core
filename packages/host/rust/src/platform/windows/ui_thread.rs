@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
-use std::sync::{Arc, LazyLock, OnceLock};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use ::windows::Win32::Foundation::{HMODULE, HWND, LPARAM, LRESULT, WPARAM};
@@ -15,7 +15,6 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use ::windows::core::{PCWSTR, w};
 
-use crate::application_log::log_error;
 use crate::platform::devtools_input::Cancel;
 use crate::platform::ui_queue::{Task, UiQueue};
 
@@ -44,18 +43,7 @@ pub(super) fn post_stall_heartbeat() -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 /// The queue of the UI thread.
-static TASKS: LazyLock<Arc<UiQueue>> = LazyLock::new(|| {
-    Arc::new(UiQueue::new(
-        Box::new(|wait, fire| {
-            crate::routine::spawn_named("ui-delay", move || {
-                // timer port: the delay of the UI queue of Windows; each caller states the reason of its own wait.
-                std::thread::sleep(wait);
-                fire();
-            });
-        }),
-        Box::new(|failure| log_error("UI task", failure)),
-    ))
-});
+static TASKS: UiQueue = UiQueue::new();
 
 thread_local! {
     /// The waits of the UI thread, by timer.
@@ -69,7 +57,7 @@ pub(super) fn error(stage: &str, failure: impl fmt::Display) -> String {
 /// A timer that does not stop fires again and finds no task, so its failure is only recorded.
 fn stop_timer(timer: usize) {
     if let Err(failure) = unsafe { KillTimer(None, timer) } {
-        crate::application_log::log_error("input wait", failure);
+        super::application_log::log_error("input wait", failure);
     }
 }
 
@@ -89,7 +77,7 @@ pub(super) fn after_on_ui_thread(wait: Duration, task: Box<dyn FnOnce()>) -> Can
     let timer = unsafe { SetTimer(None, 0, millis, Some(timer_proc)) };
     if timer == 0 {
         // A process runs out of timers only when it is failing, and a wait must still end.
-        crate::application_log::log_error("input wait", ::windows::core::Error::from_thread());
+        super::application_log::log_error("input wait", ::windows::core::Error::from_thread());
         task();
         return Box::new(|| {});
     }
@@ -214,6 +202,7 @@ pub(super) fn start_task_window() -> Result<(), String> {
         .map_err(|_| "the UI task window started twice".to_string())
 }
 
+/// Whether the caller runs on the UI thread.
 #[cfg(feature = "diagnostics")]
 pub(super) fn on_ui_thread() -> bool {
     STARTED

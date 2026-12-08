@@ -1020,6 +1020,17 @@ test('the platforms of a Rust source follow its folder platform/<os>/ and the cf
     'src/platform/windows/show_test.rs': ['darwin', 'linux', 'windows'],
     'src/platform/windows/window_test.rs': ['windows'],
   });
+  // A file that the modules of two platforms both include, as the Windows bindings of the GPUI adapter include those of macOS,
+  // compiles on both, whichever includer comes first.
+  for (const order of [['darwin', 'windows'], ['windows', 'darwin']]) {
+    const shared = rustFilePlatforms([
+      ...order.map((os) => ({ file: `src/platform/${os}/${os}.rs`, source: '#[path = "../darwin/bindings.rs"]\nmod bindings;\n' })),
+      { file: 'src/platform/darwin/bindings.rs', source: '#[cfg(test)]\n#[path = "../../../tests/platform/darwin/bindings_test.rs"]\nmod bindings_test;\n' },
+      { file: 'tests/platform/darwin/bindings_test.rs', source: '' },
+    ]);
+    assert.deepEqual(shared.get('src/platform/darwin/bindings.rs'), ['darwin', 'windows'], order.join(' then '));
+    assert.deepEqual(shared.get('tests/platform/darwin/bindings_test.rs'), ['darwin', 'windows'], order.join(' then '));
+  }
   assert.throws(() => rustFilePlatforms([{ file: 'tests/platform/unix/a_test.rs', source: '' }]),
     /^Error: tests\/platform\/unix\/a_test\.rs is in the folder platform\/unix\/, which names no platform of darwin, linux, windows$/);
 });

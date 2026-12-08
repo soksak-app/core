@@ -40,7 +40,10 @@ fn grant_fixture(config: &std::path::Path, folder: &str) {
         ),
         (
             "settings.json".to_string(),
-            format!(r#"{{"format": 1, "probe.assets": "{folder}"}}"#),
+            format!(
+                r#"{{"format": 1, "probe.assets": {}}}"#,
+                serde_json::to_string(folder).unwrap()
+            ),
         ),
     ];
     for (name, content) in files {
@@ -71,7 +74,7 @@ fn view_grant_request_sends_the_setting_folder_as_root() {
     .unwrap();
     super::view_sidecar_send(&data, &sidecars, &MountedOwner(data.clone()), request).unwrap();
     let sent = read();
-    let real = std::fs::canonicalize(&folder_text).unwrap();
+    let real = dunce::canonicalize(&folder_text).unwrap();
     assert_eq!(sent["root"], real.display().to_string().as_str());
     assert_eq!(sent["grant"], true);
 }

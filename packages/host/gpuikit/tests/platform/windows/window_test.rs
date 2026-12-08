@@ -378,6 +378,60 @@ pub fn the_deep_link_of_a_later_start_arrives_at_the_listening_process() -> Resu
     Ok(())
 }
 
+/// Whether the process with the identifier still runs: a process that cannot be opened, because no process has the identifier,
+/// ended.
+fn process_runs(process: u32) -> Result<bool, String> {
+    use ::windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
+    use ::windows::Win32::System::Threading::{
+        OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+    };
+
+    // default: no process has the identifier once the process ended and Windows released it.
+    let Ok(handle) = (unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, process) }) else {
+        return Ok(false);
+    };
+    // SAFETY: the handle was just opened with SYNCHRONIZE.
+    let waited = unsafe { WaitForSingleObject(handle, 0) };
+    // SAFETY: the handle was opened above and is closed once.
+    unsafe { CloseHandle(handle) }.map_err(|error| format!("close process {process}: {error}"))?;
+    match waited {
+        WAIT_OBJECT_0 => Ok(false),
+        WAIT_TIMEOUT => Ok(true),
+        other => Err(format!("the wait for process {process} answered {other:?}")),
+    }
+}
+
+// The browser process of WebView2 outlives the process of its host for a while when the host exits with its web views open, so
+// the end of the web views of the adapter closes them and waits for their browser processes to end: after the wait no browser
+// process of a closed web view runs (docs/spec/hosts.md#windows-state).
+// contract: gpuikit.platform.windows-end-leaves-no-browser-process
+pub fn the_end_of_the_web_views_leaves_no_browser_process() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::windows;
+
+    with_window(|gpui_window, _| {
+        let folder = tempfile::tempdir().map_err(|error| format!("user data folder: {error}"))?;
+        let mut context = wry::WebContext::new(Some(folder.path().to_path_buf()));
+        let parent = windows::parent_window(gpui_window)?;
+        let builder = wry::WebViewBuilder::new_with_web_context(&mut context)
+            .with_html("<!doctype html><body></body>");
+        let bounds = wry::Rect {
+            position: wry::dpi::LogicalPosition::new(VIEW.0, VIEW.1).into(),
+            size: wry::dpi::LogicalSize::new(VIEW.2, VIEW.3).into(),
+        };
+        let view = windows::build_child(builder, &parent, bounds)
+            .map_err(|failure| format!("child web view: {failure}"))?;
+        let browser = windows::browser_process(&view)?;
+        drop(view);
+        windows::end_browsers(std::time::Duration::from_secs(10))?;
+        if process_runs(browser)? {
+            return Err(format!(
+                "the browser process {browser} of the closed web view still runs after the end"
+            ));
+        }
+        Ok(())
+    })
+}
+
 // The host library on Windows reads the main web view as an ICoreWebView2Controller, so the registration of the main web view of
 // the adapter passes the controller of a child web view of a GPUI window.
 // contract: gpuikit.platform.windows-main-web-view-registers-its-controller
@@ -430,4 +484,466 @@ pub fn the_main_web_view_registers_with_the_gpui_window() -> Result<(), String> 
         }
         soksak_host::platform::current()?.set_main_webview(window, main)
     })
+}
+
+// The application menu of the adapter is installed in the GPUI window with its menu bar hidden, which has no place under the
+// page title bar, and the window gives the host the menu under the window property of the application menu; an item of the host runs its call when it is chosen, which sends the WM_COMMAND of the item to the window,
+// and when the loop takes the key message of the item from the queue of the window.
+// contract: gpuikit.platform.windows-hidden-menu-runs-the-host-items
+pub fn the_hidden_menu_of_the_window_runs_the_items_of_the_host() -> Result<(), String> {
+    use ::windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use ::windows::Win32::UI::Input::KeyboardAndMouse::{
+        GetKeyboardState, SetKeyboardState, VK_CONTROL, VK_OEM_COMMA,
+    };
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GetMenu, GetMenuItemCount, GetMenuItemID, GetPropW, GetSubMenu, HMENU, MSG, PM_REMOVE,
+        PeekMessageW, PostMessageW, SendMessageW, WM_COMMAND, WM_KEYDOWN, WM_NULL,
+    };
+    use soksak_host::menu::{Menu, MenuItem};
+    use soksak_host_gpuikit::platform::windows::{self, menu};
+    use std::sync::{Arc, Mutex, PoisonError};
+
+    with_window(|gpui_window, _| {
+        let handle = windows::parent_window(gpui_window)?.window();
+        let window = HWND(handle);
+        menu::add_window(handle)?;
+        let chosen = Arc::new(Mutex::new(Vec::<String>::new()));
+        let sink = Arc::clone(&chosen);
+        menu::set_menu(
+            vec![Menu {
+                id: "file",
+                title: Some("File".to_string()),
+                items: vec![MenuItem::Command {
+                    id: "core.settings.open",
+                    title: "Settings".to_string(),
+                    key: Some("cmd+,"),
+                }],
+            }],
+            // default: a poisoned lock still holds the list, which the test reads after the calls.
+            move |id| {
+                sink.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(id.to_string())
+            },
+        )?;
+        let popup = menu::popup_menu().ok_or("set_menu installed no menu")?;
+        // SAFETY: the handle names the window of the test, a window of this thread, and the menus belong to the installed menu.
+        let item = unsafe {
+            if !GetMenu(window).is_invalid() {
+                return Err("the window shows a menu bar after set_menu".to_string());
+            }
+            let given = GetPropW(
+                window,
+                &::windows::core::HSTRING::from(soksak_host::menu::WINDOW_MENU_PROPERTY),
+            );
+            if given.0 as isize != popup {
+                return Err(format!(
+                    "the window gives the host the menu {:?}, not the installed menu {popup:#x}",
+                    given.0
+                ));
+            }
+            let popup = HMENU(popup as *mut std::ffi::c_void);
+            let menus = GetMenuItemCount(Some(popup));
+            if menus != 1 {
+                return Err(format!("the menu holds {menus} menus, not the File menu"));
+            }
+            let file = GetSubMenu(popup, 0);
+            if file.is_invalid() {
+                return Err("the first menu opens no submenu".to_string());
+            }
+            GetMenuItemID(file, 0)
+        };
+        if item == u32::MAX {
+            return Err("the File menu holds no command item".to_string());
+        }
+        // SAFETY: the window is a window of this thread, which handles the message before SendMessageW returns.
+        unsafe {
+            SendMessageW(
+                window,
+                WM_COMMAND,
+                Some(WPARAM(item as usize)),
+                Some(LPARAM(0)),
+            )
+        };
+        let mut keys = [0u8; 256];
+        // SAFETY: the arrays hold the 256 key states of the thread.
+        unsafe { GetKeyboardState(&mut keys) }.map_err(|error| format!("key state: {error}"))?;
+        let previous = keys;
+        keys[usize::from(VK_CONTROL.0)] = 0x80;
+        // SAFETY: as above; the previous state is set again after the key message.
+        unsafe { SetKeyboardState(&keys) }.map_err(|error| format!("key state: {error}"))?;
+        let mut message = MSG::default();
+        // SAFETY: the window is a window of this thread, and message is valid for one write. The hook of the menu runs when
+        // PeekMessageW takes the message from the queue, as when the loop of GPUI takes it.
+        let taken = unsafe {
+            PostMessageW(
+                Some(window),
+                WM_KEYDOWN,
+                WPARAM(usize::from(VK_OEM_COMMA.0)),
+                LPARAM(1),
+            )
+        }
+        .map(|()| {
+            // SAFETY: as above.
+            unsafe {
+                PeekMessageW(
+                    &mut message,
+                    Some(window),
+                    WM_KEYDOWN,
+                    WM_KEYDOWN,
+                    PM_REMOVE,
+                )
+            }
+            .as_bool()
+        });
+        // SAFETY: the array holds the 256 key states of the thread.
+        unsafe { SetKeyboardState(&previous) }.map_err(|error| format!("key state: {error}"))?;
+        if !taken.map_err(|error| format!("post the key message: {error}"))? {
+            return Err("the key message is not in the queue of the window".to_string());
+        }
+        if message.message != WM_NULL {
+            return Err(format!(
+                "the loop took the key message {:#x}, not the WM_NULL of a translated key",
+                message.message
+            ));
+        }
+        let chosen = chosen
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if chosen != ["core.settings.open", "core.settings.open"] {
+            return Err(format!(
+                "the menu ran {chosen:?}, expected the settings item twice"
+            ));
+        }
+        Ok(())
+    })
+}
+
+/// The visible dialog that window owns, or None. Windows reports no event when a thread of the process opens a dialog, so the
+/// panel test looks for it.
+fn owned_dialog(window: usize) -> Result<Option<usize>, String> {
+    use ::windows::Win32::Foundation::{HWND, LPARAM};
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GW_OWNER, GetClassNameW, GetWindow, IsWindowVisible,
+    };
+    use ::windows::core::BOOL;
+
+    /// The owner that the enumeration looks for and the dialog that it found.
+    struct Search {
+        owner: usize,
+        found: Option<usize>,
+    }
+
+    unsafe extern "system" fn visit(candidate: HWND, search: LPARAM) -> BOOL {
+        // SAFETY: the enumeration passes the search of owned_dialog, which lives during EnumWindows.
+        let search = unsafe { &mut *(search.0 as *mut Search) };
+        let mut class = [0u16; 16];
+        // SAFETY: the candidate is a top-level window that the enumeration names.
+        let owned = unsafe { GetWindow(candidate, GW_OWNER) }
+            .is_ok_and(|owner| owner.0 as usize == search.owner)
+            && unsafe { IsWindowVisible(candidate) }.as_bool();
+        // SAFETY: as above, and class holds the name.
+        let length = unsafe { GetClassNameW(candidate, &mut class) };
+        if owned && String::from_utf16_lossy(&class[..length.max(0) as usize]) == "#32770" {
+            search.found = Some(candidate.0 as usize);
+        }
+        BOOL(1)
+    }
+
+    let mut search = Search {
+        owner: window,
+        found: None,
+    };
+    // SAFETY: the procedure reads the search only during the call.
+    unsafe { EnumWindows(Some(visit), LPARAM(&mut search as *mut Search as isize)) }
+        .map_err(|error| format!("enumerate the windows: {error}"))?;
+    Ok(search.found)
+}
+
+/// Waits for the dialog that window owns, checks that the window is disabled while it shows, sends it command and returns its
+/// title.
+fn answer_panel(window: usize, command: i32) -> Result<String, String> {
+    use ::windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use ::windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
+    use ::windows::Win32::UI::WindowsAndMessaging::{GetWindowTextW, PostMessageW, WM_COMMAND};
+
+    let started = std::time::Instant::now();
+    let dialog = loop {
+        if let Some(dialog) = owned_dialog(window)? {
+            break HWND(dialog as *mut std::ffi::c_void);
+        }
+        if started.elapsed() > LIMIT {
+            return Err(format!("no dialog of the window showed within {LIMIT:?}"));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
+    let mut title = [0u16; 256];
+    // SAFETY: the dialog is a window, and title holds its text.
+    let length = unsafe { GetWindowTextW(dialog, &mut title) };
+    // SAFETY: as above.
+    let enabled = unsafe { IsWindowEnabled(HWND(window as *mut std::ffi::c_void)) }.as_bool();
+    // SAFETY: as above; the dialog handles the command in its own thread.
+    unsafe {
+        PostMessageW(
+            Some(dialog),
+            WM_COMMAND,
+            WPARAM(command as usize),
+            LPARAM(0),
+        )
+    }
+    .map_err(|error| format!("answer the dialog: {error}"))?;
+    if enabled {
+        return Err("the window stays enabled while its dialog shows".to_string());
+    }
+    Ok(String::from_utf16_lossy(&title[..length.max(0) as usize]))
+}
+
+// The folder and the save panels are the file dialogs of the system owned by the window, which they disable while they show; a
+// cancel answers no path, and the save answers the chosen path. The panels run on threads other than the main thread of GPUI,
+// which keeps its message loop while they show.
+// contract: gpuikit.platform.windows-panels-are-dialogs-of-the-window
+pub fn the_panels_of_the_window_return_the_chosen_path_or_none() -> Result<(), String> {
+    use ::windows::Win32::UI::WindowsAndMessaging::{IDCANCEL, IDOK};
+    use soksak_host_gpuikit::platform::windows::{self, panels};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let error: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(Some(
+        "the application ended before the panels answered".to_string(),
+    )));
+    let application = windows::application()?;
+    let shared = Rc::clone(&error);
+    application.run(move |cx: &mut gpui::App| {
+        let error = shared;
+        let bounds = gpui::Bounds {
+            origin: gpui::Point::new(gpui::px(100.), gpui::px(100.)),
+            size: gpui::Size::new(gpui::px(640.), gpui::px(480.)),
+        };
+        let opened = cx
+            .open_window(
+                gpui::WindowOptions {
+                    window_bounds: Some(gpui::WindowBounds::Windowed(bounds)),
+                    ..Default::default()
+                },
+                |_, cx| cx.new(|_| Empty),
+            )
+            .map_err(|failure| format!("open window: {failure}"))
+            .and_then(|opened| {
+                opened
+                    .update(cx, |_, gpui_window, _| {
+                        windows::parent_window(gpui_window).map(|parent| parent.window() as usize)
+                    })
+                    .map_err(|failure| format!("window update: {failure}"))
+                    .and_then(|window| window)
+            });
+        let window = match opened {
+            Ok(window) => window,
+            Err(failure) => {
+                *error.borrow_mut() = Some(failure);
+                return cx.quit();
+            }
+        };
+        let (sender, answers) = std::sync::mpsc::channel::<Result<(), String>>();
+        std::thread::spawn(move || {
+            let checked = (|| {
+                let folder =
+                    tempfile::tempdir().map_err(|failure| format!("temp dir: {failure}"))?;
+                let answering = std::thread::spawn(move || answer_panel(window, IDCANCEL.0));
+                let chosen =
+                    panels::choose_folder(window as *mut std::ffi::c_void, "soksak 폴더 test");
+                let title = answering
+                    .join()
+                    .map_err(|_| "the folder answer ended with a panic".to_string())??;
+                if chosen?.is_some() {
+                    return Err("the cancelled folder panel answered a path".to_string());
+                }
+                if title != "soksak 폴더 test" {
+                    return Err(format!("the folder panel is titled {title:?}"));
+                }
+                let answering = std::thread::spawn(move || answer_panel(window, IDOK.0));
+                let chosen = panels::save_file(
+                    window as *mut std::ffi::c_void,
+                    "chosen.txt",
+                    Some(folder.path().to_path_buf()),
+                );
+                answering
+                    .join()
+                    .map_err(|_| "the save answer ended with a panic".to_string())??;
+                // The dialog answers the long form of the folder, which the temporary folder may name in its short form.
+                let place = |path: &std::path::Path| dunce::canonicalize(path).ok();
+                match chosen? {
+                    Some(path)
+                        if path.file_name() == Some("chosen.txt".as_ref())
+                            && path.parent().and_then(place).is_some()
+                            && path.parent().and_then(place) == place(folder.path()) =>
+                    {
+                        Ok(())
+                    }
+                    other => Err(format!(
+                        "the save panel answered {other:?}, not chosen.txt in {:?}",
+                        folder.path()
+                    )),
+                }
+            })();
+            // default: a receiver that ended keeps no answer, because the test already ended.
+            let _ = sender.send(checked);
+        });
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |cx| {
+            let started = std::time::Instant::now();
+            // The main thread runs the message loop of GPUI while it waits, so it polls the answer of the test thread.
+            let answer = loop {
+                match answers.try_recv() {
+                    Ok(answer) => break answer,
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        break Err("the panel thread ended without an answer".to_string());
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                }
+                if started.elapsed() > LIMIT * 3 {
+                    break Err(format!("the panels did not answer within {:?}", LIMIT * 3));
+                }
+                executor.timer(std::time::Duration::from_millis(50)).await;
+            };
+            *error.borrow_mut() = answer.err();
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    });
+    match error.borrow_mut().take() {
+        Some(failure) => Err(failure),
+        None => Ok(()),
+    }
+}
+
+/// The child windows of the window parent from the top of their order.
+fn children_from_top(parent: usize) -> Vec<usize> {
+    use ::windows::Win32::Foundation::HWND;
+    use ::windows::Win32::UI::WindowsAndMessaging::{GW_CHILD, GW_HWNDNEXT, GetWindow};
+
+    let mut children = Vec::new();
+    // default: GetWindow fails for a window without a child and after the last child window, which ends the walk.
+    let mut child = unsafe { GetWindow(HWND(parent as *mut _), GW_CHILD) }.ok();
+    while let Some(current) = child {
+        children.push(current.0 as usize);
+        // default: GetWindow fails after the last child window, which ends the walk.
+        child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
+    }
+    children
+}
+
+/// The time in which a raise of its window that the browser process of WebView2 or wry makes arrives in the loop of GPUI.
+const SETTLE: std::time::Duration = std::time::Duration::from_millis(500);
+
+// The surface hosts of the host library lie above the container window of the main web view, which wry creates at the top of the
+// child windows and places later without a change of order; a resize, a change of appearance or a move of the keyboard to the web
+// view raises no window of wry or of WebView2 over them (docs/spec/native-surfaces.md#surface-hosts-on-windows).
+// contract: gpuikit.platform.windows-surface-hosts-stay-above-the-web-view
+pub fn the_surface_hosts_stay_above_the_wry_web_view() -> Result<(), String> {
+    use soksak_host::framework::PlatformWebview;
+    use soksak_host_gpuikit::platform::windows;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let error: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
+    let application = windows::application()?;
+    let shared = Rc::clone(&error);
+    application.run(move |cx: &mut gpui::App| {
+        let error = shared;
+        let bounds = gpui::Bounds {
+            origin: gpui::Point::new(gpui::px(100.), gpui::px(100.)),
+            size: gpui::Size::new(gpui::px(640.), gpui::px(480.)),
+        };
+        let opened = cx.open_window(
+            gpui::WindowOptions {
+                window_bounds: Some(gpui::WindowBounds::Windowed(bounds)),
+                ..Default::default()
+            },
+            |_, cx| cx.new(|_| Empty),
+        );
+        let built = opened
+            .map_err(|failure| format!("open window: {failure}"))
+            .and_then(|opened| {
+                opened
+                    .update(cx, |_, gpui_window, _| {
+                        let parent = windows::parent_window(gpui_window)?;
+                        let builder = wry::WebViewBuilder::new().with_html("<!doctype html><body></body>");
+                        let bounds = wry::Rect {
+                            position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+                            size: wry::dpi::LogicalSize::new(VIEW.2, VIEW.3).into(),
+                        };
+                        let view = windows::build_child(builder, &parent, bounds)
+                            .map_err(|failure| format!("child web view: {failure}"))?;
+                        let (window, main) = windows::main_registration(&view)?;
+                        let container = windows::webview_handles(&view)?.window as usize;
+                        let platform = soksak_host::platform::current()?;
+                        platform.set_main_webview(window, main)?;
+                        let surface = platform.create_surface(window)?;
+                        platform.set_surface_hidden_handle(surface, false)?;
+                        Ok((Box::into_raw(Box::new(view)) as usize, window, main, container, surface))
+                    })
+                    .map_err(|failure| format!("window update: {failure}"))?
+            });
+        let (view, window, main, container, surface) = match built {
+            Ok(built) => built,
+            Err(failure) => {
+                *error.borrow_mut() = Some(failure);
+                return cx.quit();
+            }
+        };
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |cx| {
+            let checked = async {
+                let require_above = |step: &str| -> Result<(), String> {
+                    let order = children_from_top(window);
+                    let host = order.iter().position(|child| *child == surface);
+                    let web = order.iter().position(|child| *child == container);
+                    match (host, web) {
+                        (Some(host), Some(web)) if host < web => Ok(()),
+                        _ => Err(format!(
+                            "after {step} the order of the child windows from the top is {order:#x?}: the surface host {surface:#x} is not above the container {container:#x} of the web view"
+                        )),
+                    }
+                };
+                let web = view as *mut wry::WebView;
+                require_above("the creation")?;
+                // SAFETY: the test drops the web view only after the steps.
+                unsafe { &*web }
+                    .set_bounds(wry::Rect {
+                        position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+                        size: wry::dpi::LogicalSize::new(RESIZED.0, RESIZED.1).into(),
+                    })
+                    .map_err(|failure| format!("resize: {failure}"))?;
+                executor.timer(SETTLE).await;
+                require_above("a resize")?;
+                let platform = soksak_host::platform::current()?;
+                let platform_view = PlatformWebview {
+                    webview: std::ptr::null_mut(),
+                    controller: main as *mut std::ffi::c_void,
+                    window: std::ptr::null_mut(),
+                };
+                platform.set_main_appearance(&platform_view, true)?;
+                executor.timer(SETTLE).await;
+                require_above("the dark appearance")?;
+                // SAFETY: as above.
+                unsafe { &*web }.focus().map_err(|failure| format!("focus: {failure}"))?;
+                executor.timer(SETTLE).await;
+                require_above("the focus of the web view")?;
+                platform.focus_workbench(window)?;
+                executor.timer(SETTLE).await;
+                require_above("the keyboard of the workbench")
+            };
+            if let Err(failure) = checked.await {
+                *error.borrow_mut() = Some(failure);
+            }
+            drop(unsafe { Box::from_raw(view as *mut wry::WebView) });
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    });
+    match error.borrow_mut().take() {
+        Some(failure) => Err(failure),
+        None => Ok(()),
+    }
 }

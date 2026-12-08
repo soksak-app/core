@@ -78,12 +78,27 @@ impl Platform for Darwin {
         Ok(())
     }
 
+    /// WebKit loads the main page at its custom scheme, so the page has the origin of `tauri://localhost`.
+    fn page_origin(&self) -> &'static str {
+        "tauri://localhost"
+    }
+
+    /// WebKit gives the handler the address that the page requests, `soksak://<owner>/<path>`.
+    fn scheme_document(&self, address: &tauri::http::Uri) -> (String, String) {
+        soksak_host::start::owner_in_host(address)
+    }
+
     fn launch_activation(
         &self,
         builder: tauri::Builder<tauri::Wry>,
         ignore_other_apps: bool,
     ) -> Result<tauri::Builder<tauri::Wry>, String> {
         Ok(builder.activate_ignoring_other_apps(ignore_other_apps))
+    }
+
+    /// The menu bar of the screen shows the application menu, so a window places nothing.
+    fn place_application_menu(&self, _window: &tauri::Window) -> Result<(), String> {
+        Ok(())
     }
 
     /// The official plugin `tauri-plugin-deep-link` reads the `soksak` scheme from the bundle `Info.plist` and receives the

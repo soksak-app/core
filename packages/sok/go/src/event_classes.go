@@ -111,6 +111,7 @@ var eventClasses = map[string]Class{
 	"native.app.hidden":                      ClassLifecycle,
 	"native.app.unhidden":                    ClassLifecycle,
 	"native.capture.lifecycle":               ClassLifecycle,
+	"native.capture.still":                   ClassLifecycle,
 	"native.connection.activity":             ClassLifecycle,
 	"native.document.backforward_cleared":    ClassLifecycle,
 	"native.document.load_ended":             ClassLifecycle,

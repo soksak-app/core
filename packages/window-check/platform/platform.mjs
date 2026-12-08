@@ -15,7 +15,8 @@ export class PlatformOperationNotImplemented extends Error {
   }
 }
 
-const implementations = new Map([["darwin", () => import("./darwin.mjs")], ["linux", () => import("./linux.mjs")]]);
+const implementations = new Map([["darwin", () => import("./darwin.mjs")], ["linux", () => import("./linux.mjs")],
+  ["win32", () => import("./windows.mjs")]]);
 const releaseSystems = new Map([["darwin", "darwin"], ["linux", "linux"], ["win32", "windows"]]);
 const releaseArchitectures = new Set(["arm64", "x64"]);
 
@@ -100,13 +101,14 @@ export async function listProcesses() {
 
 // The process table is read synchronously by the group signals of the test runner, so its implementation is loaded once with this
 // module; a platform without one rejects each read with the named error.
-const processTables = new Map([["darwin", "./darwin/processes.mjs"], ["linux", "./linux/processes.mjs"]]);
+const processTables = new Map([["darwin", "./darwin/processes.mjs"], ["linux", "./linux/processes.mjs"],
+  ["win32", "./windows/processes.mjs"]]);
 const processTable = processTables.has(runPlatform()) ? await import(processTables.get(runPlatform())) : undefined;
 
 /**
- * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, and `command`,
- * `executable`, `residentKb`, `cpuSeconds`, `footprintBytes`, `peakFootprintBytes` and `runnableSeconds` when `fields` names them
- * (docs/spec/verification.md#process-table).
+ * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, `pgid` on Windows the leader of
+ * the job that joinProcessGroup made for the group of the process or null, because Windows has no process groups, and `command`, `executable`, `residentKb`, `cpuSeconds`, `footprintBytes`, `peakFootprintBytes` and
+ * `runnableSeconds` when `fields` names them (docs/spec/verification.md#process-table).
  */
 export function processes(fields = {}) {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("processes", runPlatform());
@@ -123,6 +125,56 @@ export function countPerformanceCpuTime(pids) {
   return processTable.countPerformanceCpuTime(pids);
 }
 
+// The process groups are joined and signaled synchronously by the test runner, so their implementation is loaded once with this module.
+const processGroups = new Map([["darwin", "./darwin/process-group.mjs"], ["linux", "./linux/process-group.mjs"],
+  ["win32", "./windows/process-group.mjs"]]);
+const processGroup = processGroups.has(runPlatform()) ? await import(processGroups.get(runPlatform())) : undefined;
+
+/** The kind of the process group of the platform: `process group`, or `job object` on Windows (docs/spec/verification.md#process-groups). */
+export function processGroupKind() {
+  if (processGroup === undefined) throw new PlatformOperationNotImplemented("processGroupKind", runPlatform());
+  return processGroup.groupKind;
+}
+
+/** The spawn options that start a child as the leader of a process group (docs/spec/verification.md#process-groups). */
+export function processGroupStartOptions() {
+  if (processGroup === undefined) throw new PlatformOperationNotImplemented("processGroupStartOptions", runPlatform());
+  return { ...processGroup.groupStartOptions };
+}
+
+/**
+ * Makes the process pid, which the caller started with processGroupStartOptions in this turn of the event loop, the leader of a process group
+ * that holds every process that it starts: on Windows a job object (docs/spec/verification.md#process-groups).
+ */
+export function joinProcessGroup(pid) {
+  if (processGroup === undefined) throw new PlatformOperationNotImplemented("joinProcessGroup", runPlatform());
+  processGroup.joinProcessGroup(pid);
+}
+
+/**
+ * Sends `signal` to the process group pgid by the rule of kill(-pgid, signal): 0 asks whether a member runs, and a group without a
+ * process refuses with ESRCH (docs/spec/verification.md#process-groups).
+ */
+export function signalProcessGroup(pgid, signal) {
+  if (processGroup === undefined) throw new PlatformOperationNotImplemented("signalProcessGroup", runPlatform());
+  processGroup.signalProcessGroup(pgid, signal);
+}
+
+// The start of the Node programs of a package manager is chosen synchronously by the callers that start them with execFileSync, so
+// its implementation is loaded once with this module, as the process table is.
+const nodePrograms = new Map([["darwin", "./darwin/node-programs.mjs"], ["linux", "./linux/node-programs.mjs"],
+  ["win32", "./windows/node-programs.mjs"]]);
+const nodeProgram = nodePrograms.has(runPlatform()) ? await import(nodePrograms.get(runPlatform())) : undefined;
+
+/**
+ * The `{file, args}` that starts the Node program `name` of a package manager (npm, npx or pnpm) with `args` through execFile or
+ * spawn without a shell (docs/spec/verification.md#node-programs).
+ */
+export function nodeProgramCommand(name, args) {
+  if (nodeProgram === undefined) throw new PlatformOperationNotImplemented("nodeProgramCommand", runPlatform());
+  return nodeProgram.nodeProgramCommand(name, args);
+}
+
 /**
  * The fields of `processes` that a sample of the use of memory and CPU of a process reads on the computer of the run: `residentKb` and
  * `cpuSeconds`, and on macOS also `peakFootprintBytes`, the lifetime peak of the footprint, which only the macOS kernel gives.
@@ -130,6 +182,15 @@ export function countPerformanceCpuTime(pids) {
 export function usageFields() {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("usageFields", runPlatform());
   return { ...processTable.USAGE_FIELDS };
+}
+
+/**
+ * The `{file, args}` that starts the program file `file` (a path, or a name that PATH resolves) with `args` through execFile or spawn
+ * without a shell: on Windows a file with the interpreter line of Node starts with the Node of the run (docs/spec/verification.md#node-programs).
+ */
+export function programCommand(file, args) {
+  if (nodeProgram === undefined) throw new PlatformOperationNotImplemented("programCommand", runPlatform());
+  return nodeProgram.programCommand(file, args);
 }
 
 /** The working directory of the process pid, or null when it ended. */

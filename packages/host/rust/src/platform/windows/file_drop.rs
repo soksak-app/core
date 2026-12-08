@@ -10,25 +10,36 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::ffi::OsString;
+use std::ffi::c_void;
+use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
 use ::windows::Win32::Foundation::{
-    DRAGDROP_E_NOTREGISTERED, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, WPARAM,
+    DRAGDROP_E_NOTREGISTERED, DV_E_CLIPFORMAT, DV_E_DVASPECT, DV_E_FORMATETC, DV_E_LINDEX,
+    DV_E_TYMED, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, S_FALSE, S_OK, WPARAM,
 };
 use ::windows::Win32::Graphics::Gdi::ScreenToClient;
-use ::windows::Win32::System::Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, TYMED_HGLOBAL};
+use ::windows::Win32::Storage::FileSystem::GetLongPathNameW;
+use ::windows::Win32::System::Com::{
+    CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IDataObject, TYMED_HGLOBAL,
+};
 use ::windows::Win32::System::Ole::{
     CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl,
-    RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
+    OleInitialize, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
 };
 use ::windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
+use ::windows::Win32::System::Threading::GetCurrentProcessId;
 use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
 use ::windows::Win32::UI::Shell::{
-    DefSubclassProc, DragQueryFileW, HDROP, RemoveWindowSubclass, SetWindowSubclass,
+    DefSubclassProc, DragQueryFileW, HDROP, IShellItemArray, RemoveWindowSubclass,
+    SHCreateShellItemArrayFromDataObject, SIGDN_DESKTOPABSOLUTEPARSING, SetWindowSubclass,
 };
-use ::windows::Win32::UI::WindowsAndMessaging::{EnumChildWindows, WM_DESTROY};
-use ::windows::core::{BOOL, Interface, Ref, implement};
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    EnumChildWindows, GetWindowThreadProcessId, WM_DESTROY,
+};
+use ::windows::core::{BOOL, Interface, PCWSTR, Ref, implement};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Controller, ICoreWebView2Controller4,
 };
@@ -47,6 +58,8 @@ struct FileDrop {
 }
 
 thread_local! {
+    /// Whether start_thread_ole started OLE on this thread.
+    static OLE_STARTED: Cell<bool> = const { Cell::new(false) };
     /// The file drops of the windows of the UI thread, by window. OLE calls the targets on this thread.
     static DROPS: RefCell<HashMap<Handle, FileDrop>> = RefCell::default();
 }
@@ -60,6 +73,7 @@ pub fn file_drop(main: Handle, receive: Box<Receive>) -> Result<(), String> {
     let view = super::webview::main_view(main).map_err(|e| format!("file drop: {e}"))?;
     let window = view.window;
     allow_external_drop(&view.controller, false).map_err(|e| format!("file drop: {e}"))?;
+    start_thread_ole().map_err(|e| format!("file drop: {e}"))?;
     end(window);
     let receive = Rc::new(receive);
     let target = || -> IDropTarget {
@@ -72,12 +86,22 @@ pub fn file_drop(main: Handle, receive: Box<Receive>) -> Result<(), String> {
         )
     })?;
     let mut registered = vec![window];
-    for child in descendants(window) {
-        // A descendant window of another process, as a window of the WebView2 browser process, takes no target of this process; OLE
-        // then gives a drag over it to the nearest ancestor window with a target, which the window itself is.
-        if register(child, &target()).is_ok() {
-            registered.push(child);
+    let children = match descendants(window) {
+        Ok(children) => children,
+        Err(e) => {
+            revoke(&registered);
+            return Err(format!("file drop: {e}"));
         }
+    };
+    for child in children {
+        if let Err(e) = register(child, &target()) {
+            revoke(&registered);
+            return Err(format!(
+                "file drop: the window {:#x} takes no drop target: {e}",
+                child.0 as Handle
+            ));
+        }
+        registered.push(child);
     }
     if !unsafe { SetWindowSubclass(window, Some(destroyed), SUBCLASS, 0) }.as_bool() {
         revoke(&registered);
@@ -110,6 +134,18 @@ fn register(window: HWND, target: &IDropTarget) -> Result<(), String> {
     unsafe { RegisterDragDrop(window, target) }.map_err(|e| error("RegisterDragDrop", e))
 }
 
+/// Starts OLE on the calling thread once. RegisterDragDrop answers E_OUTOFMEMORY in a process in which no thread started OLE, as a
+/// framework may start only the apartment that WebView2 requires. OLE stays for the life of the thread, which runs the windows whose
+/// targets it holds; a thread on which the framework started OLE before answers S_FALSE, which counts as started.
+fn start_thread_ole() -> Result<(), String> {
+    if OLE_STARTED.get() {
+        return Ok(());
+    }
+    unsafe { OleInitialize(None) }.map_err(|e| error("OleInitialize", e))?;
+    OLE_STARTED.set(true);
+    Ok(())
+}
+
 /// Turns the drop of the WebView2 of controller on or off.
 pub(super) fn allow_external_drop(
     controller: &ICoreWebView2Controller,
@@ -122,8 +158,10 @@ pub(super) fn allow_external_drop(
         .map_err(|e| error("put_AllowExternalDrop", e))
 }
 
-/// The descendant windows of window, in the order of EnumChildWindows.
-fn descendants(window: HWND) -> Vec<HWND> {
+/// The descendant windows of window that belong to this process, in the order of EnumChildWindows. A descendant window of another
+/// process, as a window of the WebView2 browser process, takes no drop target of this process; OLE gives a drag over it to the
+/// nearest ancestor window with a target.
+fn descendants(window: HWND) -> Result<Vec<HWND>, String> {
     unsafe extern "system" fn add(child: HWND, found: LPARAM) -> BOOL {
         // SAFETY: descendants passes its vector, which lives until EnumChildWindows returns.
         unsafe { &mut *(found.0 as *mut Vec<HWND>) }.push(child);
@@ -133,7 +171,22 @@ fn descendants(window: HWND) -> Vec<HWND> {
     // EnumChildWindows answers no failure: its result is the value that the callback returned last.
     let _last =
         unsafe { EnumChildWindows(Some(window), Some(add), LPARAM(&raw mut found as isize)) };
-    found
+    let own = unsafe { GetCurrentProcessId() };
+    let mut owned = Vec::with_capacity(found.len());
+    for child in found {
+        let mut process = 0;
+        if unsafe { GetWindowThreadProcessId(child, Some(&mut process)) } == 0 {
+            return Err(format!(
+                "the descendant window {:#x} has no process: {}",
+                child.0 as Handle,
+                ::windows::core::Error::from_thread()
+            ));
+        }
+        if process == own {
+            owned.push(child);
+        }
+    }
+    Ok(owned)
 }
 
 /// Revokes the targets of the platform on windows. A window that was destroyed lost its target with it.
@@ -176,8 +229,46 @@ unsafe extern "system" fn destroyed(
     unsafe { DefSubclassProc(window, message, wparam, lparam) }
 }
 
-/// The file paths that data offers as `CF_HDROP`, or None when it offers none.
-pub(super) fn dropped_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
+/// The file paths that data offers, or None when it offers none. The paths are read from the shell items of the data when it offers a
+/// shell item list, which names a path at any length, and otherwise from its `CF_HDROP`, which a program that offers no shell item
+/// list builds. File Explorer offers no `CF_HDROP` when a path holds 260 characters or more, and GetData of the `CF_HDROP` of a data
+/// object of SHCreateDataObject fails with ERROR_INSUFFICIENT_BUFFER for such a path, so the shell items come first. A read that fails
+/// is an error. A name of Windows is a sequence of UTF-16 code units that need not pair its surrogates, while a file URL of the page
+/// names text, which the hosts read back as a path; a name with a code unit without its pair is therefore refused with an error that
+/// names it, and no name is changed.
+pub(super) fn dropped_paths(data: &IDataObject) -> Result<Option<Vec<PathBuf>>, String> {
+    let names = match shell_item_paths(data)? {
+        Some(names) => names,
+        None => match hdrop_paths(data)? {
+            Some(names) => names,
+            None => return Ok(None),
+        },
+    };
+    names
+        .into_iter()
+        .map(|name| match name.to_str() {
+            Some(_) => Ok(PathBuf::from(name)),
+            None => Err(format!(
+                "the dropped path {} holds a UTF-16 code unit without its pair, which no file URL of the page names",
+                name.to_string_lossy()
+            )),
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map(Some)
+}
+
+/// The answers of QueryGetData for a format, medium, aspect or index that the data does not offer.
+const NOT_OFFERED: [::windows::core::HRESULT; 5] = [
+    DV_E_FORMATETC,
+    DV_E_TYMED,
+    DV_E_DVASPECT,
+    DV_E_LINDEX,
+    DV_E_CLIPFORMAT,
+];
+
+/// The paths of the `CF_HDROP` of data, or None when data offers none. QueryGetData answers S_OK for a format that GetData gives, and
+/// S_FALSE or a `DV_E_*` code for a format that the data does not offer; any other answer and a failed GetData are errors.
+fn hdrop_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String> {
     let format = FORMATETC {
         cfFormat: CF_HDROP.0,
         ptd: std::ptr::null_mut(),
@@ -185,8 +276,14 @@ pub(super) fn dropped_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
         lindex: -1,
         tymed: TYMED_HGLOBAL.0 as u32,
     };
-    // default: data that offers no CF_HDROP answers an error, and that data offers no file paths.
-    let mut medium = unsafe { data.GetData(&format) }.ok()?;
+    let offered = unsafe { data.QueryGetData(&format) };
+    if offered != S_OK {
+        if offered == S_FALSE || NOT_OFFERED.contains(&offered) {
+            return Ok(None);
+        }
+        return Err(error("QueryGetData", ::windows::core::Error::from(offered)));
+    }
+    let mut medium = unsafe { data.GetData(&format) }.map_err(|e| error("GetData", e))?;
     let files = HDROP(unsafe { medium.u.hGlobal }.0);
     let count = unsafe { DragQueryFileW(files, u32::MAX, None) };
     let mut paths = Vec::with_capacity(count as usize);
@@ -194,10 +291,95 @@ pub(super) fn dropped_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
         let length = unsafe { DragQueryFileW(files, index, None) } as usize;
         let mut name = vec![0u16; length + 1];
         let copied = unsafe { DragQueryFileW(files, index, Some(&mut name)) } as usize;
-        paths.push(PathBuf::from(String::from_utf16_lossy(&name[..copied])));
+        paths.push(OsString::from_wide(&name[..copied]));
     }
     unsafe { ReleaseStgMedium(&mut medium) };
-    (!paths.is_empty()).then_some(paths)
+    Ok((!paths.is_empty()).then_some(paths))
+}
+
+/// The paths of the shell items of data, or None when data holds no shell item. The path of an item is its parsing name relative to the
+/// desktop, read as its long path. The shell gives that name at its full length only to a process that is long-path aware
+/// (RtlAreLongPathsEnabled); to any other process it gives a path of more than 260 characters in a form of at most 260 characters, with
+/// the short (8.3) names of its folders, or, on a volume that keeps no short names, after the prefix `\\?\`. The Go runtime makes each Go
+/// process long-path aware at its start, while a Rust process is long-path aware only when its manifest declares it and the system
+/// setting LongPathsEnabled is on, which Windows leaves off; the read therefore takes the long path of each name, so both hosts deliver
+/// the same path in any process. An item that is no file of the file system, as a virtual item of the shell, has a parsing name that is
+/// no absolute path, which no file URL names, and its drag is refused with an error that names it, as a shell item array without items
+/// and a failed read are.
+fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String> {
+    // Data that offers no shell item list answers one of the codes of a format that it does not offer, which leaves the drag without
+    // files; any other failure is an error.
+    let items = match unsafe { SHCreateShellItemArrayFromDataObject::<_, IShellItemArray>(data) } {
+        Ok(items) => items,
+        Err(e) if NOT_OFFERED.contains(&e.code()) => return Ok(None),
+        Err(e) => return Err(error("SHCreateShellItemArrayFromDataObject", e)),
+    };
+    let count = unsafe { items.GetCount() }.map_err(|e| error("IShellItemArray::GetCount", e))?;
+    if count == 0 {
+        return Err("the dropped shell item array holds no item".into());
+    }
+    let mut paths = Vec::with_capacity(count as usize);
+    for index in 0..count {
+        let item = unsafe { items.GetItemAt(index) }
+            .map_err(|e| error("IShellItemArray::GetItemAt", e))?;
+        let name = unsafe { item.GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING) }
+            .map_err(|e| error("IShellItem::GetDisplayName", e))?;
+        let path = without_verbatim_prefix(unsafe { name.as_wide() });
+        unsafe { CoTaskMemFree(Some(name.0 as *const c_void)) };
+        if !std::path::Path::new(&OsString::from_wide(&path)).is_absolute() {
+            return Err(format!(
+                "the dropped item {} is no file of the file system",
+                OsString::from_wide(&path).to_string_lossy()
+            ));
+        }
+        paths.push(OsString::from_wide(&long_path(&path)?));
+    }
+    Ok(Some(paths))
+}
+
+/// path without the prefix `\\?\`, and the path of a share `\\?\UNC\server\share` as `\\server\share`.
+fn without_verbatim_prefix(path: &[u16]) -> Vec<u16> {
+    let share: Vec<u16> = r"\\?\UNC\".encode_utf16().collect();
+    let verbatim: Vec<u16> = r"\\?\".encode_utf16().collect();
+    if let Some(rest) = path.strip_prefix(share.as_slice()) {
+        r"\\".encode_utf16().chain(rest.iter().copied()).collect()
+    } else if let Some(rest) = path.strip_prefix(verbatim.as_slice()) {
+        rest.to_vec()
+    } else {
+        path.to_vec()
+    }
+}
+
+/// The long path of the absolute path: the path with the long name of each of its folders and its file, at any length. GetLongPathNameW
+/// reads a path of more than 260 characters in a process that is not long-path aware only after the prefix `\\?\`, which it keeps in its
+/// answer, so the path is given with the prefix and answered without it. A path that names no file is an error.
+fn long_path(path: &[u16]) -> Result<Vec<u16>, String> {
+    let share: Vec<u16> = r"\\".encode_utf16().collect();
+    let mut verbatim: Vec<u16> = match path.strip_prefix(share.as_slice()) {
+        Some(rest) => r"\\?\UNC\"
+            .encode_utf16()
+            .chain(rest.iter().copied())
+            .collect(),
+        None => r"\\?\".encode_utf16().chain(path.iter().copied()).collect(),
+    };
+    verbatim.push(0);
+    let mut long: Vec<u16> = Vec::new();
+    loop {
+        // GetLongPathNameW answers the length of the path that it copied, without its NUL, when the buffer holds the path, the length
+        // of the buffer that the path needs, with its NUL, when the buffer does not, and 0 when it fails.
+        let buffer = (!long.is_empty()).then_some(long.as_mut_slice());
+        let length = unsafe { GetLongPathNameW(PCWSTR(verbatim.as_ptr()), buffer) } as usize;
+        if length == 0 {
+            return Err(error(
+                "GetLongPathNameW",
+                ::windows::core::Error::from_thread(),
+            ));
+        }
+        if length < long.len() {
+            return Ok(without_verbatim_prefix(&long[..length]));
+        }
+        long.resize(length, 0);
+    }
 }
 
 /// The file URL of path: a directory ends with a slash, as the drop of the other systems writes it.
@@ -282,7 +464,7 @@ impl Target {
     fn deliver(&self, paths: &[PathBuf], screen: POINTL) {
         let Some(receive) = self.receive.upgrade() else {
             // The file drop of the window ended, and OLE still held this target; the drop belongs to no receiver.
-            return crate::application_log::log_error(
+            return super::application_log::log_error(
                 "file drop",
                 format!(
                     "window {:#x}: a drop arrived after the end of the file drop",
@@ -294,7 +476,7 @@ impl Target {
             .and_then(|(x, y)| drop_json(paths, x, y))
         {
             Ok(json) => receive(json),
-            Err(failure) => crate::application_log::log_error("file drop", failure),
+            Err(failure) => super::application_log::log_error("file drop", failure),
         }
     }
 }
@@ -313,7 +495,14 @@ impl IDropTarget_Impl for Target_Impl {
         _point: &POINTL,
         effect: *mut DROPEFFECT,
     ) -> ::windows::core::Result<()> {
-        let files = data.as_ref().and_then(dropped_paths).is_some();
+        let files = match data.as_ref().map(dropped_paths) {
+            Some(Ok(paths)) => paths.is_some(),
+            Some(Err(failure)) => {
+                super::application_log::log_error("file drop", failure);
+                false
+            }
+            None => false,
+        };
         self.effect.set(if files {
             DROPEFFECT_COPY
         } else {
@@ -346,12 +535,16 @@ impl IDropTarget_Impl for Target_Impl {
         effect: *mut DROPEFFECT,
     ) -> ::windows::core::Result<()> {
         self.effect.set(DROPEFFECT_NONE);
-        match data.as_ref().and_then(dropped_paths) {
-            Some(paths) => {
+        match data.as_ref().map(dropped_paths) {
+            Some(Ok(Some(paths))) => {
                 answer(effect, DROPEFFECT_COPY);
                 self.deliver(&paths, *point);
             }
-            None => answer(effect, DROPEFFECT_NONE),
+            Some(Err(failure)) => {
+                super::application_log::log_error("file drop", failure);
+                answer(effect, DROPEFFECT_NONE);
+            }
+            Some(Ok(None)) | None => answer(effect, DROPEFFECT_NONE),
         }
         Ok(())
     }

@@ -49,7 +49,7 @@ fn view(surface: &str, generation: u64) -> View {
 
 /// The real path of the folder of the test, which a watch names.
 fn real(folder: &Folder) -> PathBuf {
-    std::fs::canonicalize(folder.path()).expect("the real path of the test folder")
+    dunce::canonicalize(folder.path()).expect("the real path of the test folder")
 }
 
 fn write(path: &Path, text: &str) {

@@ -1,5 +1,5 @@
-// A folder whose entries no user can add or remove, for the tests of a removal that fails. The mode of the folder stops a user that
-// the permissions of a file bind; a user that overrides them, such as uid 0 with CAP_DAC_OVERRIDE, adds and removes entries of any
+// A folder whose entries no user can add or remove on macOS and Linux, for the tests of a removal that fails; platform/read-only-folder.mjs
+// selects it there. The mode of the folder stops a user that the permissions of a file bind; a user that overrides them, such as uid 0 with CAP_DAC_OVERRIDE, adds and removes entries of any
 // folder, so for that user the folder also gets the immutable attribute of the file system (`chattr +i`), which stops every user
 // until it is cleared. A user that overrides the permissions and may not set the attribute cannot hold such a folder, and the lock
 // fails with that requirement.

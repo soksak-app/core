@@ -72,3 +72,9 @@ func (child *CrashChild) Wait() (syscall.WaitStatus, int, error) {
 	}
 	return status, handled, nil
 }
+
+// AbortSelf ends the calling process by SIGABRT, which the Go runtime raises again under the traceback mode crash, so the system
+// writes a crash report of the process. It returns only the error of the signal.
+func AbortSelf() error {
+	return syscall.Kill(os.Getpid(), syscall.SIGABRT)
+}

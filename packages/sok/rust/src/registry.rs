@@ -138,9 +138,32 @@ pub(crate) fn check_release_modules(data: &[u8], manifest: &Value) -> Result<(),
     Ok(())
 }
 
-/// Checks the files of a sidecar release against its sidecar.json: the executable and the replay executable that it names
-/// are files of the release (docs/spec/installation.md#sidecar-release).
-pub(crate) fn check_sidecar_release(data: &[u8]) -> Result<(), String> {
+/// Refuses a declared executable path of sidecar.json whose last segment ends with `.exe` in any letter case: the path names
+/// the program without the extension of Windows, which the file of the path on Windows adds
+/// (docs/spec/sidecars.md#executable-file). field is the member of sidecar.json that holds the path.
+pub fn check_declared_executable(field: &str, path: &str) -> Result<(), String> {
+    if path.to_ascii_lowercase().ends_with(".exe") {
+        return Err(format!(
+            "{field} {path} names the extension .exe, which Windows adds"
+        ));
+    }
+    Ok(())
+}
+
+/// The file of a declared executable path in a release of platform: the path with `.exe` in a release of Windows, and the path
+/// itself otherwise (docs/spec/sidecars.md#executable-file).
+fn release_executable(path: &str, platform: &str) -> String {
+    if platform.starts_with("windows-") {
+        format!("{path}.exe")
+    } else {
+        path.to_string()
+    }
+}
+
+/// Checks the files of a sidecar release of platform against its sidecar.json: no declared executable path names the
+/// extension `.exe`, and the files of the executable and the replay executable that it names are files of the release
+/// (docs/spec/installation.md#sidecar-release).
+pub(crate) fn check_sidecar_release(data: &[u8], platform: &str) -> Result<(), String> {
     let files = release_files(data, &["sidecar.json"])?;
     let declaration: Value = serde_json::from_slice(&files["sidecar.json"])
         .map_err(|error| format!("sidecar.json is not valid JSON: {error}"))?;
@@ -149,12 +172,22 @@ pub(crate) fn check_sidecar_release(data: &[u8]) -> Result<(), String> {
     if declaration.get("replay").is_some() {
         declared.push(("replay.executable", &declaration["replay"]["executable"]));
     }
+    if let Some(helpers) = declaration["helpers"].as_array() {
+        for (index, helper) in helpers.iter().enumerate() {
+            if let Some(path) = helper["executable"].as_str() {
+                check_declared_executable(&format!("helpers[{index}].executable"), path)
+                    .map_err(|error| format!("sidecar.json: {error}"))?;
+            }
+        }
+    }
     for (what, value) in declared {
         let path = value
             .as_str()
             .ok_or_else(|| format!("sidecar.json: {what} must be a path"))?;
-        if !paths.contains(path) {
-            return Err(format!("sidecar.json: {what} {path} is not in the release"));
+        check_declared_executable(what, path).map_err(|error| format!("sidecar.json: {error}"))?;
+        let file = release_executable(path, platform);
+        if !paths.contains(&file) {
+            return Err(format!("sidecar.json: {what} {file} is not in the release"));
         }
     }
     Ok(())

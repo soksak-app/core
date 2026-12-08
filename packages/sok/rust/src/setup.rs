@@ -124,7 +124,7 @@ impl Environment {
 /// The absolute path of the running sok with symbolic links resolved.
 pub fn running_sok() -> Result<PathBuf, String> {
     std::env::current_exe()
-        .and_then(|path| path.canonicalize())
+        .and_then(dunce::canonicalize)
         .map_err(|error| format!("the location of sok is unknown: {error}"))
 }
 

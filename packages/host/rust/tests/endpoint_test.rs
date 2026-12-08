@@ -265,7 +265,7 @@ fn a_stale_lock_is_taken_over_and_names_the_previous_run() {
 fn mode(path: &Path) -> u32 {
     soksak_host::platform::current()
         .unwrap()
-        .file_mode(&std::fs::metadata(path).unwrap())
+        .file_mode(std::path::Path::new(&path))
         .unwrap()
         & 0o777
 }
@@ -749,7 +749,7 @@ fn endpoint_file_is_written_and_removed() {
     assert_eq!(written["pid"], std::process::id());
     assert_eq!(written["application"], "test-file");
     assert_eq!(written["version"], env!("CARGO_PKG_VERSION"));
-    let executable = std::fs::canonicalize(std::env::current_exe().unwrap()).unwrap();
+    let executable = dunce::canonicalize(std::env::current_exe().unwrap()).unwrap();
     assert_eq!(written["executable"], executable.to_string_lossy().as_ref());
     let started = written["started"].as_str().unwrap();
     assert_eq!(started.len(), "2026-09-17T09:00:00Z".len());

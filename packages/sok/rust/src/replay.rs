@@ -541,7 +541,9 @@ fn run_replay_executable(
     executable: &str,
     input: String,
 ) -> Result<BTreeMap<i64, String>, ReplayFailure> {
-    let mut child = Command::new(folder.join(executable))
+    let system = crate::platform::current()
+        .map_err(|error| replay_error(session, format!("{executable}: {error}")))?;
+    let mut child = Command::new(system.program_file(&folder.join(executable)))
         .current_dir(folder)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

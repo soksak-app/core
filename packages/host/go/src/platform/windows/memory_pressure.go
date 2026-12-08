@@ -12,7 +12,6 @@ package windows
 import (
 	"errors"
 	"fmt"
-	"os"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/routine"
@@ -56,7 +55,7 @@ func (n memoryNotifications) close() {
 			continue
 		}
 		if err := sys.CloseHandle(handle); err != nil {
-			fmt.Fprintf(os.Stderr, "memory pressure: CloseHandle: %v\n", err)
+			logError("memory pressure", fmt.Sprintf("CloseHandle: %v", err))
 		}
 	}
 }
@@ -116,13 +115,13 @@ func (n memoryNotifications) watch(level string, receive func(level string)) {
 		}
 		signaled, err := sys.WaitForMultipleObjects(handles, false, sys.INFINITE)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "memory pressure: WaitForMultipleObjects: %v\n", err)
+			logError("memory pressure", fmt.Sprintf("WaitForMultipleObjects: %v", err))
 			return
 		}
 		level = levels[signaled-sys.WAIT_OBJECT_0]
 		observed := level
 		if err := post(func() { receive(observed) }); err != nil {
-			fmt.Fprintf(os.Stderr, "memory pressure: level %s: %v\n", observed, err)
+			logError("memory pressure", fmt.Sprintf("level %s: %v", observed, err))
 		}
 	}
 }

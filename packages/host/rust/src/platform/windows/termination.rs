@@ -16,8 +16,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, PCWSTR, w};
 
+use super::application_log::log_error;
 use super::ui_thread::class_window;
-use crate::application_log::log_error;
 
 /// The signal numbers that the quit receives, as the Go runtime delivers the same events: a Ctrl+C or a Ctrl+Break as SIGINT, and the
 /// close of the console, a logoff and a shutdown as SIGTERM.
@@ -62,7 +62,7 @@ unsafe extern "system" fn handler(event: u32) -> BOOL {
         .name("termination".into())
         .spawn(move || quit(signal, 0))
     {
-        crate::application_log::log_error(&format!("termination signal {signal}"), error);
+        super::application_log::log_error(&format!("termination signal {signal}"), error);
         return false.into();
     }
     true.into()

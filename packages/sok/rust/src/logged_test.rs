@@ -78,7 +78,7 @@ fn the_application_sok_is_the_sok_beside_the_executable_of_the_endpoint() {
         format!("{} has no executable", file.display())
     );
     let bin_folder = tempfile::tempdir().expect("temporary folder");
-    let bin = std::fs::canonicalize(bin_folder.path()).expect("canonical folder");
+    let bin = dunce::canonicalize(bin_folder.path()).expect("canonical folder");
     std::fs::write(
         &file,
         serde_json::json!({"executable": bin.join("soksak")}).to_string(),

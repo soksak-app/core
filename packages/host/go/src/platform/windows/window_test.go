@@ -4,10 +4,15 @@ package windows
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
 	"reflect"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -19,9 +24,91 @@ const (
 	eInvalidArg        = 0x80070057
 )
 
-var (
-	procDestroyWindow = user32.NewProc("DestroyWindow")
-)
+// desktopLock is the name of the desktop lock of the Windows tests of both hosts, a mutex of the session that the Rust tests take
+// under the same name.
+const desktopLock = `Local\soksak-windows-desktop-tests`
+
+// lockReport is the time after which a test that waits for the desktop lock writes again which test of this process holds it. No
+// event announces that a wait is long, so the wait wakes at this interval only to write that line; it ends only when the lock is free.
+const lockReport = 60 * time.Second
+
+// desktopHolder names the test of this process that holds the desktop lock, which a test that waits long names.
+var desktopHolder struct {
+	sync.Mutex
+	name string
+}
+
+// holdDesktop takes the desktop lock for the test until its end. The windows, the foreground window, the keyboard focus, the cursor
+// and the input of the system belong to the one desktop of the session, so a test that shows a window, moves the foreground or the
+// focus, sends input or captures a window on the screen changes what another such test reads; each of them holds the lock, so they
+// run one at a time in a process and across the test processes of the Go and the Rust host. A mutex belongs to the thread that took
+// it, so the test keeps its thread until the release, and a release that fails or runs on another thread fails the test. The thread
+// handles its messages while it waits, so a thread that owns a window answers the messages that the holder of the lock sends to it.
+// A lock that an ended test process left is taken over (WAIT_ABANDONED), because the desktop holds no state of the lock.
+func holdDesktop(t *testing.T) {
+	t.Helper()
+	runtime.LockOSThread()
+	// silent: the constant name holds no NUL, so the conversion has no error.
+	name, _ := sys.UTF16PtrFromString(desktopLock)
+	// CreateMutex answers ERROR_ALREADY_EXISTS with the handle of a lock that another test made, so only a missing handle fails.
+	lock, err := sys.CreateMutex(nil, false, name)
+	if lock == 0 {
+		runtime.UnlockOSThread()
+		t.Fatalf("the desktop lock: %v", err)
+	}
+	began := time.Now()
+	for {
+		waited, _, err := procMsgWaitForMultipleObjects.Call(1, uintptr(unsafe.Pointer(&lock)), 0, uintptr(lockReport.Milliseconds()), qsAllInput)
+		if uint32(waited) == sys.WAIT_OBJECT_0 || uint32(waited) == sys.WAIT_ABANDONED {
+			break
+		}
+		if uint32(waited) == sys.WAIT_OBJECT_0+1 {
+			var message [48]byte // MSG
+			for {
+				if got, _, _ := procPeekMessageW.Call(uintptr(unsafe.Pointer(&message[0])), 0, 0, 0, pmRemove); got == 0 {
+					break
+				}
+				procTranslateMessage.Call(uintptr(unsafe.Pointer(&message[0])))
+				procDispatchMessageW.Call(uintptr(unsafe.Pointer(&message[0])))
+			}
+			continue
+		}
+		if uint32(waited) != uint32(sys.WAIT_TIMEOUT) {
+			runtime.UnlockOSThread()
+			t.Fatalf("the wait for the desktop lock answered %#x: %v", waited, err)
+		}
+		desktopHolder.Lock()
+		holder := desktopHolder.name
+		desktopHolder.Unlock()
+		if holder == "" {
+			holder = "a test of another process"
+		}
+		// The line goes to the standard error of the process at once, not to the output of the test that go test keeps until it ends.
+		if _, err := fmt.Fprintf(os.Stderr, "%s has waited %d s for the desktop lock, which %s holds\n", t.Name(),
+			int(time.Since(began).Seconds()), holder); err != nil {
+			t.Errorf("the line of a long wait for the desktop lock was not written: %v", err)
+		}
+	}
+	desktopHolder.Lock()
+	desktopHolder.name = t.Name()
+	desktopHolder.Unlock()
+	owner := sys.GetCurrentThreadId()
+	t.Cleanup(func() {
+		desktopHolder.Lock()
+		desktopHolder.name = ""
+		desktopHolder.Unlock()
+		if thread := sys.GetCurrentThreadId(); thread != owner {
+			t.Errorf("the desktop lock that thread %d took is released on thread %d", owner, thread)
+		}
+		if err := sys.ReleaseMutex(lock); err != nil {
+			t.Errorf("the desktop lock was not released: %v", err)
+		}
+		if err := sys.CloseHandle(lock); err != nil {
+			t.Errorf("the desktop lock was not closed: %v", err)
+		}
+		runtime.UnlockOSThread()
+	})
+}
 
 // testWindow creates a hidden top-level window on the thread of the test, which it locks until the end of the test, when the window is
 // destroyed: a window belongs to the thread that created it.
@@ -67,6 +154,7 @@ func windowAttribute(t *testing.T, window uintptr, attribute uint32) int32 {
 
 // contract: platform.windows.window.resize-animation-needs-no-process-setting
 func TestTheInstantResizeChangesNothingForTheProcess(t *testing.T) {
+	holdDesktop(t)
 	if err := (implementation{}).InstantWindowResize(); err != nil {
 		t.Fatal(err)
 	}
@@ -74,6 +162,7 @@ func TestTheInstantResizeChangesNothingForTheProcess(t *testing.T) {
 
 // contract: platform.windows.window.preparation-turns-transitions-off
 func TestThePreparationTurnsTheTransitionsOffBeforeTheFirstShow(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	if err := (implementation{}).PrepareWindow(platform.Window(window)); err != nil {
 		t.Fatal(err)
@@ -92,6 +181,7 @@ func TestThePreparationTurnsTheTransitionsOffBeforeTheFirstShow(t *testing.T) {
 
 // contract: platform.windows.window.preparation-turns-transitions-off
 func TestThePreparationOfAGoneWindowNamesTheHRESULT(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	destroyTestWindow(t, window)
 	err := (implementation{}).PrepareWindow(platform.Window(window))
@@ -102,6 +192,7 @@ func TestThePreparationOfAGoneWindowNamesTheHRESULT(t *testing.T) {
 
 // contract: platform.windows.webview.main-window-follows-the-appearance
 func TestTheCaptionFollowsTheAppearance(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	for _, dark := range []bool{true, false} {
 		if err := setDarkCaption(window, dark); err != nil {
@@ -119,6 +210,7 @@ func TestTheCaptionFollowsTheAppearance(t *testing.T) {
 
 // contract: platform.windows.webview.main-window-follows-the-appearance
 func TestTheCaptionOfAGoneWindowIsAnError(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	destroyTestWindow(t, window)
 	if err := setDarkCaption(window, true); err == nil {
@@ -128,6 +220,7 @@ func TestTheCaptionOfAGoneWindowIsAnError(t *testing.T) {
 
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 func TestANewWindowIsCenteredInTheWorkArea(t *testing.T) {
+	holdDesktop(t)
 	x, y := centeredOrigin(rect{left: 100, top: 40, right: 2020, bottom: 1080}, 1200, 760)
 	if x != 460 || y != 180 {
 		t.Fatalf("origin %d, %d, want 460, 180", x, y)
@@ -141,6 +234,7 @@ func TestANewWindowIsCenteredInTheWorkArea(t *testing.T) {
 
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 func TestANewWindowTakesTheWorkAreaOfTheFrontWindow(t *testing.T) {
+	holdDesktop(t)
 	front := testWindow(t)
 	// The front window is cloaked, so the test puts nothing on the screen while the window counts as shown.
 	if err := setCloaked(front, true); err != nil {
@@ -170,6 +264,7 @@ func TestANewWindowTakesTheWorkAreaOfTheFrontWindow(t *testing.T) {
 
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 func TestTheFrontWindowIsAShownWindowOfThisProcess(t *testing.T) {
+	holdDesktop(t)
 	front := testWindow(t)
 	if err := setCloaked(front, true); err != nil {
 		t.Fatal(err)
@@ -190,6 +285,7 @@ func TestTheFrontWindowIsAShownWindowOfThisProcess(t *testing.T) {
 
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 func TestACloakedWindowIsCloakedByTheApplication(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	if err := setCloaked(window, true); err != nil {
 		t.Fatal(err)
@@ -204,16 +300,6 @@ func TestACloakedWindowIsCloakedByTheApplication(t *testing.T) {
 		t.Fatalf("cloaked %d, want 0", got)
 	}
 }
-
-var (
-	procSetWindowLongPtrW          = user32.NewProc("SetWindowLongPtrW")
-	procSetLayeredWindowAttributes = user32.NewProc("SetLayeredWindowAttributes")
-)
-
-const (
-	wsExLayered = 0x00080000
-	lwaAlpha    = 0x2
-)
 
 // transparentShownWindow is a test window that is shown on the screen fully transparent, so the window counts as on the screen while
 // the test puts no visible picture there.
@@ -231,6 +317,7 @@ func transparentShownWindow(t *testing.T) uintptr {
 
 // contract: platform.windows.window.on-screen-is-shown-uncloaked-and-unminimized
 func TestAWindowIsOnTheScreenWhileItShowsUncloaked(t *testing.T) {
+	holdDesktop(t)
 	hidden := testWindow(t)
 	if shown, err := (implementation{}).WindowOnScreen(platform.Window(hidden)); err != nil || shown {
 		t.Fatalf("a hidden window: on screen %v, %v", shown, err)
@@ -253,6 +340,7 @@ func TestAWindowIsOnTheScreenWhileItShowsUncloaked(t *testing.T) {
 
 // contract: platform.windows.window.content-size-is-the-client-area-in-points
 func TestTheContentSizeIsTheClientAreaInPoints(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	var client rect
 	procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
@@ -293,6 +381,7 @@ func readFacts(t *testing.T, window uintptr) map[string]any {
 
 // contract: platform.windows.window.facts-read-the-window
 func TestTheFactsReadTheFrameTheStatesAndTheOrderOfTheWindow(t *testing.T) {
+	holdDesktop(t)
 	window := transparentShownWindow(t)
 	facts := readFacts(t, window)
 	frame, err := windowRect(window)
@@ -326,10 +415,19 @@ func TestTheFactsReadTheFrameTheStatesAndTheOrderOfTheWindow(t *testing.T) {
 	if facts["zoomed"] != false || facts["children"] != float64(0) {
 		t.Fatalf("zoomed %v, children %v", facts["zoomed"], facts["children"])
 	}
+	// A window without a main web view has no page process.
+	if facts["pageProcess"] != float64(0) {
+		t.Fatalf("page process %v of a window without a main web view, want 0", facts["pageProcess"])
+	}
+	// No surface host holds the focus of a Windows window.
+	if responder, _ := facts["responder"].(map[string]any); responder["surface"] != float64(0) {
+		t.Fatalf("responder %v, want the surface 0", facts["responder"])
+	}
 }
 
 // contract: platform.windows.window.facts-read-the-window
 func TestAWindowOffTheScreenHasNoOrder(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	facts := readFacts(t, window)
 	if facts["order"] != nil || facts["occluded"] != true {
@@ -341,5 +439,96 @@ func TestAWindowOffTheScreenHasNoOrder(t *testing.T) {
 	}
 	if _, err := (implementation{}).WindowFactsFinish(platform.WindowFactsRead{}); err == nil {
 		t.Fatal("a read without facts finished")
+	}
+}
+
+// A screen saver, the lock screen or a secure desktop takes the input from the desktop of the logon, and while it does GetCursorPos
+// refuses the position with E_ACCESSDENIED on every thread of that desktop. No test switches the input desktop, so the test gives the
+// reader of the facts the refusal and the desktops that it reads: the pointer is unknown with the input desktop that took the input,
+// and a refusal on the desktop of the window stays an error.
+// contract: platform.windows.window.pointer-unknown-while-another-desktop-takes-the-input
+func TestThePointerIsUnknownWhileAnotherDesktopTakesTheInput(t *testing.T) {
+	denied := sys.ERROR_ACCESS_DENIED
+	own := desktopName{name: "Default"}
+	for _, c := range []struct {
+		own, input desktopName
+		want       map[string]any
+		failure    string
+	}{
+		{own, desktopName{name: "Screen-saver"},
+			map[string]any{"unknown": `the input desktop is "Screen-saver", not "Default", the desktop of the window`}, ""},
+		{own, desktopName{err: errors.New("OpenInputDesktop: Access is denied.")},
+			map[string]any{"unknown": `the input desktop is one that this user cannot open (OpenInputDesktop: Access is denied.), not "Default", the desktop of the window`}, ""},
+		{own, desktopName{name: "Default"}, nil, "pointer: Access is denied."},
+		{desktopName{err: errors.New("GetThreadDesktop: The handle is invalid.")}, desktopName{name: "Screen-saver"}, nil,
+			"pointer: Access is denied.; the desktop of the window: GetThreadDesktop: The handle is invalid."},
+	} {
+		got, err := refusedPointer(denied, c.own, c.input)
+		failure := ""
+		if err != nil {
+			failure = err.Error()
+		}
+		if !reflect.DeepEqual(got, c.want) || failure != c.failure {
+			t.Errorf("own %+v, input %+v: %v, %q; want %v, %q", c.own, c.input, got, failure, c.want, c.failure)
+		}
+	}
+}
+
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+func TestTheOcclusionObservationFollowsTheShowAndTheCloakOfTheWindow(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	var states []bool
+	ended := 0
+	if err := ObserveWindowOcclusion(platform.Window(window), func(shown bool) { states = append(states, shown) }, func() { ended++ }); err != nil {
+		t.Fatal(err)
+	}
+	style, _, _ := procGetWindowLongPtrW.Call(window, gwlExStyle)
+	procSetWindowLongPtrW.Call(window, gwlExStyle, style|wsExLayered)
+	if done, _, err := procSetLayeredWindowAttributes.Call(window, 0, 0, lwaAlpha); done == 0 {
+		t.Fatalf("the test window was not made transparent: %v", err)
+	}
+	procShowWindow.Call(window, swShowNoActivate)
+	if !runMessagesUntil(func() bool { return reflect.DeepEqual(states, []bool{true}) }) {
+		t.Fatalf("states %v after the show, want [true]", states)
+	}
+	if err := setCloaked(window, true); err != nil {
+		t.Fatal(err)
+	}
+	if !runMessagesUntil(func() bool { return reflect.DeepEqual(states, []bool{true, false}) }) {
+		t.Fatalf("states %v after the cloak, want [true false]", states)
+	}
+	destroyTestWindow(t, window)
+	if !runMessagesUntil(func() bool { return ended == 1 && occlusions[window] == nil }) {
+		t.Fatalf("the observation outlived its window: %d ends", ended)
+	}
+}
+
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+func TestAGoneWindowHasNoOcclusionObservation(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	destroyTestWindow(t, window)
+	want := fmt.Sprintf("window occlusion: the window %#x is gone", window)
+	if err := ObserveWindowOcclusion(platform.Window(window), func(bool) {}, func() {}); err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+}
+
+// The hooks run out of context, so the hide of a window can arrive after the window is gone; that event ends the observation without
+// a change and without a failure.
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+func TestAnEventOfAGoneWindowEndsItsOcclusionObservation(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	var states []bool
+	ended := 0
+	if err := ObserveWindowOcclusion(platform.Window(window), func(shown bool) { states = append(states, shown) }, func() { ended++ }); err != nil {
+		t.Fatal(err)
+	}
+	destroyTestWindow(t, window)
+	occlusionChanged(eventObjectHide, window)
+	if ended != 1 || occlusions[window] != nil || len(states) != 0 {
+		t.Fatalf("%d ends, observation %v, states %v after an event of the gone window", ended, occlusions[window], states)
 	}
 }

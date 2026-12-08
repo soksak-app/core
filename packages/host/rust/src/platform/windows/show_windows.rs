@@ -1,12 +1,14 @@
 //! A window show that does not take the front. The framework that owns a window may show it with SW_SHOW, which activates it, so the rule is
 //! also held in the position change that the show makes.
 
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
 use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
 use ::windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetWindowThreadProcessId, SET_WINDOW_POS_FLAGS, SHOW_WINDOW_CMD,
-    ShowWindow, WINDOWPOS, WM_WINDOWPOSCHANGING,
+    GetForegroundWindow, GetWindowThreadProcessId, IsWindowVisible, SET_WINDOW_POS_FLAGS,
+    SHOW_WINDOW_CMD, ShowWindow, WINDOWPOS, WM_WINDOWPOSCHANGING,
 };
 
 use crate::platform::Handle;
@@ -19,12 +21,75 @@ fn holds_foreground() -> bool {
     process == unsafe { GetCurrentProcessId() }
 }
 
-/// Shows a window whose owner reads its visibility from the system. Call it on the UI thread.
-pub fn show_window(window: Handle) -> Result<(), String> {
-    let command = SHOW_WINDOW_CMD(show_command(holds_foreground()));
-    if unsafe { ShowWindow(HWND(window as *mut _), command) }.as_bool() {
-        crate::application_log::log_info("window show", "the window was already shown");
+/// The hold of the next show of a window that is not on the screen (hold_next_show): set while it waits for a show, and the held
+/// window once a show was held.
+struct ShowHold {
+    set: bool,
+    held: Handle,
+    report: Option<Box<dyn FnOnce(Handle) + Send>>,
+}
+
+static SHOW_HOLD: Mutex<ShowHold> = Mutex::new(ShowHold {
+    set: false,
+    held: 0,
+    report: None,
+});
+
+fn show_hold() -> MutexGuard<'static, ShowHold> {
+    // default: a poisoned lock still holds the hold that the panicking thread left, which the next show reads.
+    SHOW_HOLD.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Holds the next show of a window that is not shown: show_window leaves that window off the screen and calls held with it. It fails
+/// while a hold is set or a window is held.
+#[cfg(feature = "diagnostics")]
+pub(super) fn hold_next_show(held: Box<dyn FnOnce(Handle) + Send>) -> bool {
+    let mut hold = show_hold();
+    if hold.set || hold.held != 0 {
+        return false;
     }
+    hold.set = true;
+    hold.report = Some(held);
+    true
+}
+
+/// Ends the hold and returns the held window, 0 when no show was held; the caller shows that window.
+#[cfg(feature = "diagnostics")]
+pub(super) fn release_held_show() -> Handle {
+    let mut hold = show_hold();
+    let window = hold.held;
+    *hold = ShowHold {
+        set: false,
+        held: 0,
+        report: None,
+    };
+    window
+}
+
+/// Shows window without taking the front from another application.
+pub(super) fn show_now(window: Handle) {
+    let command = SHOW_WINDOW_CMD(show_command(holds_foreground()));
+    // default: ShowWindow answers whether the window was shown before, which is no failure and no event of the window, so the show
+    // records nothing, as in the Go host.
+    let _was_shown = unsafe { ShowWindow(HWND(window as *mut _), command) };
+}
+
+/// Shows a window whose owner reads its visibility from the system. Call it on the UI thread. The show of a window that is not shown
+/// while a hold is set is held (hold_next_show).
+pub fn show_window(window: Handle) -> Result<(), String> {
+    let mut hold = show_hold();
+    let shown = unsafe { IsWindowVisible(HWND(window as *mut _)) }.as_bool();
+    if hold.set && hold.held == 0 && !shown {
+        hold.held = window;
+        let report = hold.report.take();
+        drop(hold);
+        if let Some(report) = report {
+            report(window);
+        }
+        return Ok(());
+    }
+    drop(hold);
+    show_now(window);
     Ok(())
 }
 

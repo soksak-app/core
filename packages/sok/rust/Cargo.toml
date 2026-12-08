@@ -99,6 +99,9 @@ rmcp = { version = "3.10.0", default-features = false, features = ["server", "tr
 # The runtime of rmcp: one thread serves the protocol, and each tool call runs in its own thread.
 tokio = { version = "1", features = ["rt", "io-std", "io-util", "macros", "sync"] }
 jsonxf = "1"
+# The real path of a file without the verbatim prefix that std::fs::canonicalize gives on Windows, so a path that sok compares or
+# records matches the path that the hosts resolve (docs/spec/hosts.md#real-paths).
+dunce = "1.0.5"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -110,8 +113,8 @@ rustix = { version = "1", features = ["fs"] }
 # The copy of an application folder walks it (docs/spec/installation.md#application-forms).
 walkdir = "2"
 
-# The Windows module reads the processes, the access lists, the locks and the volumes of files and the console control events
-# through the Windows API, with the major version of windows that the host uses.
+# The Windows module reads the processes, the access lists, the locks and the volumes of files, the console control events and the
+# messages of the error codes through the Windows API, with the major version of windows that the host uses.
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
   "Win32_Foundation",
@@ -119,7 +122,9 @@ windows = { version = "0.62", features = [
   "Win32_Security_Authorization",
   "Win32_Storage_FileSystem",
   "Win32_System_Console",
+  "Win32_System_Diagnostics_Debug",
   "Win32_System_IO",
+  "Win32_System_Pipes",
   "Win32_System_SystemServices",
   "Win32_System_Threading",
   "Win32_System_WindowsProgramming",

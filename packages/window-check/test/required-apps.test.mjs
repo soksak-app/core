@@ -156,3 +156,12 @@ test("app.mjs imports on a platform without the main page operation, and only ma
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, `${JSON.stringify(harness.APP_NAMES)} mainPageApplications is not implemented on win32`);
 });
+
+test("the sok of an application is the sok beside its executable, with the suffix of that executable", () => {
+  // node:path writes the separator of the system of the run, so the paths are compared with forward slashes.
+  const sok = (app) => harness.sokOf(app).replaceAll("\\", "/");
+  assert.equal(sok({ binary: "/work/target/debug/sok-wailsv3.app/Contents/MacOS/sok-wailsv3" }),
+    "/work/target/debug/sok-wailsv3.app/Contents/MacOS/sok");
+  assert.equal(sok({ binary: "C:/work/target/debug/tauriv2/soksak/sok-tauriv2.exe" }), "C:/work/target/debug/tauriv2/soksak/sok.exe");
+  assert.equal(sok({ binary: "C:/work/target/debug/tauriv2/soksak/sok-tauriv2.exe", sok: "/member/sok" }), "/member/sok");
+});

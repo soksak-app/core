@@ -237,7 +237,7 @@ test('stored and changed core setting values must have their declared form', asy
   const { orderedCallsAnswered } = await import('../host.js');
   const invalid = [
     ['gap', 'wide'], ['gap', 49], ['radius', 1.5], ['size', 9], ['font', 'serif'], ['theme', 'neon'], ['mode', 'dim'],
-    ['projectOpening', 'tab'], ['projectsFolder', 'Projects'], ['projectsFolder', ''], ['projectTabs', 'center'], ['focusInd', 'glow'], ['fullRule', 'both'],
+    ['projectOpening', 'tab'], ['projectsFolder', 'Projects'], ['projectsFolder', ''], ['projectsFolder', 'C:Projects'], ['projectsFolder', '//server/share'], ['projectTabs', 'center'], ['focusInd', 'glow'], ['fullRule', 'both'],
     ['left', 'yes'], ['right', 1], ['dim', null],
   ];
   for (const [key, stored] of invalid) {
@@ -255,9 +255,13 @@ test('stored and changed core setting values must have their declared form', asy
     assert.throws(() => change({ [key]: value }, 'common', 'test'), new RegExp(`Invalid setting ${key}`),
       `changing ${key} to ${JSON.stringify(value)} was accepted`);
   }
-  beginSettings({ common: { gap: 0, radius: 20, size: 10, font: 'mono-jet', theme: 'slate', mode: 'light', projectsFolder: '~/Work',
-    projectOpening: 'tabs', projectTabs: 'left', focusInd: 'corner', fullRule: 'none', left: false, right: true, dim: true },
-  projects: [] }, null);
+  // The base folder of new projects is an absolute path of a POSIX system or of Windows, or a path that starts with ~/
+  // (docs/spec/hosts.md#absolute-paths).
+  for (const projectsFolder of ['/home/a/Projects', 'C:\\Users\\a\\Projects', 'd:/Projects', '\\\\server\\share\\Projects', '~/Work']) {
+    beginSettings({ common: { gap: 0, radius: 20, size: 10, font: 'mono-jet', theme: 'slate', mode: 'light', projectsFolder,
+      projectOpening: 'tabs', projectTabs: 'left', focusInd: 'corner', fullRule: 'none', left: false, right: true, dim: true },
+    projects: [] }, null);
+  }
   await orderedCallsAnswered();
   assert.deepEqual(settingsWrites(wire), [], 'a refused value was written');
   await wire.finish();

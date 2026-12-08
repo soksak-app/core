@@ -9,6 +9,7 @@ use std::sync::LazyLock;
 
 use serde_json::{Map, Value};
 
+use crate::absolute_path::is_absolute_path;
 use crate::hook::has_control_character;
 use crate::install::RANGE_SEPARATOR;
 
@@ -245,11 +246,12 @@ fn setting_value_form(value: &Value) -> Option<(&'static str, String)> {
         .map(|number| ("number", format!("{number}")))
 }
 
-/// Whether the member is an absolute path or a path that starts with ~/, of at most 2048 characters (isSettingFolder).
-fn is_setting_folder(value: Option<&Value>) -> bool {
+/// Whether the member is an absolute path (`is_absolute_path`) or a path that starts with ~/, of at most 2048 characters
+/// (isSettingFolder).
+pub(crate) fn is_setting_folder(value: Option<&Value>) -> bool {
     value.and_then(Value::as_str).is_some_and(|text| {
         (1..=2048).contains(&utf16_length(text))
-            && (text.starts_with('/') || text.starts_with("~/"))
+            && (is_absolute_path(text) || text.starts_with("~/"))
     })
 }
 

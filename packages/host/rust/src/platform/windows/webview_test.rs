@@ -8,13 +8,18 @@ use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
 };
 
-use crate::platform::windows::window::tests::TestWindow;
+use crate::platform::windows::window::tests::{TestWindow, dark_caption, hold_desktop};
 
 /// A WebView2 that a test creates in window on its thread, as a framework creates the web view of its window. The test closes it.
 pub(in crate::platform) struct TestWebview(pub(in crate::platform) ICoreWebView2Controller);
 
 impl TestWebview {
     pub(in crate::platform) fn new(window: &TestWindow) -> Self {
+        Self::in_parent(window.0)
+    }
+
+    /// A WebView2 whose controller lies in parent, such as the document web view of a surface host.
+    pub(in crate::platform) fn in_parent(parent: HWND) -> Self {
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
             .ok()
             .expect("COM did not start on the test thread");
@@ -37,7 +42,6 @@ impl TestWebview {
             .expect("the environment did not arrive")
             .expect("the WebView2 environment is missing");
         let (sent, controller) = mpsc::channel();
-        let parent = window.0;
         CreateCoreWebView2ControllerCompletedHandler::wait_for_async_operation(
             Box::new(move |handler| {
                 unsafe { environment.CreateCoreWebView2Controller(parent, &handler) }
@@ -71,9 +75,33 @@ impl Drop for TestWebview {
     }
 }
 
+/// Registers web as the main web view of window with queue as its input queue, as set_main registers a web view whose queue sends
+/// its calls through the DevTools protocol of the web view.
+pub(in crate::platform) fn register_with_queue(
+    window: &TestWindow,
+    web: &TestWebview,
+    queue: InputQueue,
+) {
+    let view = Rc::new(View {
+        window: window.0,
+        controller: web.0.clone(),
+        queue,
+        presses: RefCell::default(),
+        loaded: Cell::default(),
+        reveal_pending: Cell::default(),
+        notices: Default::default(),
+        marked: RefCell::default(),
+        page_process: Cell::default(),
+        page_reads: Cell::default(),
+        processes: RefCell::default(),
+    });
+    VIEWS.with(|views| views.borrow_mut().insert(window.handle(), view));
+}
+
 // contract: platform.windows.webview.identity-is-the-controller
 #[test]
 fn the_identity_of_a_web_view_is_its_controller() {
+    let _desktop = hold_desktop();
     let mut controller = 0u8;
     let view = PlatformWebview {
         webview: std::ptr::null_mut(),
@@ -86,6 +114,7 @@ fn the_identity_of_a_web_view_is_its_controller() {
 // contract: platform.windows.webview.identity-is-the-controller
 #[test]
 fn a_web_view_without_a_controller_has_no_identity() {
+    let _desktop = hold_desktop();
     let view = PlatformWebview {
         webview: std::ptr::null_mut(),
         controller: std::ptr::null_mut(),
@@ -100,6 +129,7 @@ fn a_web_view_without_a_controller_has_no_identity() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn the_main_web_view_takes_the_input_of_its_window() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     assert_eq!(set_main(window.handle(), main.id()), Ok(()));
@@ -114,6 +144,7 @@ fn the_main_web_view_takes_the_input_of_its_window() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn a_web_view_in_a_child_window_is_the_main_web_view_of_its_top_level_window() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let container = TestWindow::child_of(&window);
     let main = TestWebview::new(&container);
@@ -134,6 +165,7 @@ fn a_web_view_in_a_child_window_is_the_main_web_view_of_its_top_level_window() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn a_web_view_of_another_window_is_not_the_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let other = TestWindow::new();
     let main = TestWebview::new(&window);
@@ -152,6 +184,7 @@ fn a_web_view_of_another_window_is_not_the_main_web_view() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn a_window_keeps_its_first_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     let second = TestWebview::new(&window);
@@ -170,6 +203,7 @@ fn a_window_keeps_its_first_main_web_view() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn a_main_web_view_needs_a_controller() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(
         set_main(window.handle(), 0),
@@ -180,6 +214,7 @@ fn a_main_web_view_needs_a_controller() {
 // contract: platform.windows.appearance.main-webview-takes-the-color-scheme
 #[test]
 fn the_appearance_of_a_web_view_without_a_controller_is_refused() {
+    let _desktop = hold_desktop();
     let view = PlatformWebview {
         webview: std::ptr::null_mut(),
         controller: std::ptr::null_mut(),
@@ -189,4 +224,22 @@ fn the_appearance_of_a_web_view_without_a_controller_is_refused() {
         set_main_appearance(&view, true),
         Err("the web view has no controller".to_string())
     );
+}
+
+// contract: platform.windows.webview.main-window-follows-the-appearance
+#[test]
+fn the_appearance_of_the_main_web_view_draws_the_caption_of_its_window() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    assert_eq!(set_main(window.handle(), main.id()), Ok(()));
+    let view = PlatformWebview {
+        webview: std::ptr::null_mut(),
+        controller: main.0.as_raw(),
+        window: window.0.0,
+    };
+    for dark in [true, false] {
+        assert_eq!(set_main_appearance(&view, dark), Ok(()));
+        assert_eq!(dark_caption(window.0), i32::from(dark));
+    }
 }

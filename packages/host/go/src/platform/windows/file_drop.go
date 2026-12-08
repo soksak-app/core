@@ -14,14 +14,17 @@ package windows
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
@@ -30,6 +33,7 @@ import (
 var (
 	shell32                  = sys.NewLazySystemDLL("shell32.dll")
 	comctl32                 = sys.NewLazySystemDLL("comctl32.dll")
+	procOleInitialize        = ole32.NewProc("OleInitialize")
 	procRegisterDragDrop     = ole32.NewProc("RegisterDragDrop")
 	procRevokeDragDrop       = ole32.NewProc("RevokeDragDrop")
 	procReleaseStgMedium     = ole32.NewProc("ReleaseStgMedium")
@@ -48,12 +52,22 @@ const (
 	dropEffectNone         = 0
 	dropEffectCopy         = 1
 	dragDropENotRegistered = 0x80040100
-	wmDestroy              = 0x0002
+	// The answers of QueryGetData: S_OK and S_FALSE, and the DV_E_* codes for a format, medium, aspect or index that the data does
+	// not offer.
+	resultOK      = 0
+	resultFalse   = 1
+	dvEFormatEtc  = 0x80040064
+	dvELindex     = 0x80040068
+	dvETymed      = 0x80040069
+	dvEClipFormat = 0x8004006A
+	dvEDvAspect   = 0x8004006B
+	wmDestroy     = 0x0002
 	// fileDropSubclass is the identifier of the subclass procedure that ends the file drop of a window at its destruction.
 	fileDropSubclass = 0x736f6b64
 
 	// The vtable slots of IDataObject.
-	dataObjectGetData = 3
+	dataObjectGetData      = 3
+	dataObjectQueryGetData = 5
 )
 
 // The interfaces of a drop target and the controller interface that holds the drop setting of a WebView2.
@@ -147,16 +161,23 @@ func (v *nativeWebview) bounds() (rect, error) {
 // startFileDrop registers a drop target of the platform on window and each descendant window of it in this process and delivers each
 // drop to receive, at the point of the page whose frame in the client area of window bounds reads.
 func startFileDrop(window uintptr, bounds func() (rect, error), receive func(string)) error {
+	if err := startThreadOLE(); err != nil {
+		return err
+	}
 	endFileDrop(window)
 	drop := &fileDrop{receive: receive}
 	if err := drop.register(window, bounds, window); err != nil {
 		return fmt.Errorf("the window %#x takes no drop target: %w", window, err)
 	}
-	for _, child := range descendantWindows(window) {
+	children, err := descendantWindows(window)
+	if err != nil {
+		drop.end()
+		return err
+	}
+	for _, child := range children {
 		if err := drop.register(window, bounds, child); err != nil {
-			// silent: a descendant window of another process, as a window of the WebView2 browser process, takes no target of this
-			// process; OLE then gives a drag over it to the nearest ancestor window with a target, which the window itself is.
-			continue
+			drop.end()
+			return fmt.Errorf("the window %#x takes no drop target: %w", child, err)
 		}
 	}
 	// default: SetWindowSubclass reports its failure in its result alone and sets no error that GetLastError reads.
@@ -186,6 +207,30 @@ func (d *fileDrop) register(window uintptr, bounds func() (rect, error), each ui
 	}
 	d.registered = append(d.registered, each)
 	d.targets = append(d.targets, target)
+	return nil
+}
+
+// oleThreads holds the threads on which startThreadOLE started OLE.
+var oleThreads = struct {
+	sync.Mutex
+	of map[uint32]bool
+}{of: map[uint32]bool{}}
+
+// startThreadOLE starts OLE on the calling thread once. RegisterDragDrop answers E_OUTOFMEMORY on a thread that started COM without
+// OLE, as a framework may start only the apartment that WebView2 requires. OLE stays for the life of the thread, which runs the windows
+// whose targets it holds; a thread on which the framework started OLE before answers S_FALSE, which counts as started.
+func startThreadOLE() error {
+	thread := sys.GetCurrentThreadId()
+	oleThreads.Lock()
+	defer oleThreads.Unlock()
+	if oleThreads.of[thread] {
+		return nil
+	}
+	// default: OleInitialize reports its failure in the HRESULT that it returns, not through GetLastError.
+	if result, _, _ := procOleInitialize.Call(0); failedResult(result) {
+		return resultError("OleInitialize", result)
+	}
+	oleThreads.of[thread] = true
 	return nil
 }
 
@@ -245,40 +290,252 @@ var addChildWindow = syscall.NewCallback(func(window, _ uintptr) uintptr {
 	return 1
 })
 
-// descendantWindows returns the descendant windows of window, in the order of EnumChildWindows.
-func descendantWindows(window uintptr) []uintptr {
+// descendantWindows returns the descendant windows of window that belong to this process, in the order of EnumChildWindows. A
+// descendant window of another process, as a window of the WebView2 browser process, takes no drop target of this process; OLE gives
+// a drag over it to the nearest ancestor window with a target.
+func descendantWindows(window uintptr) ([]uintptr, error) {
 	childWindows.Lock()
-	defer childWindows.Unlock()
 	childWindows.found = nil
 	// default: EnumChildWindows answers no failure: its result is the value that the callback returned last.
 	procEnumChildWindows.Call(window, addChildWindow, 0)
-	return childWindows.found
+	found := childWindows.found
+	childWindows.Unlock()
+	own := sys.GetCurrentProcessId()
+	owned := make([]uintptr, 0, len(found))
+	for _, child := range found {
+		var process uint32
+		if _, err := sys.GetWindowThreadProcessId(sys.HWND(child), &process); err != nil {
+			return nil, fmt.Errorf("the descendant window %#x has no process: %w", child, err)
+		}
+		if process == own {
+			owned = append(owned, child)
+		}
+	}
+	return owned, nil
 }
 
-// droppedPaths returns the file paths that the data object data offers as CF_HDROP, or nil when it offers none.
-func droppedPaths(data uintptr) []string {
+// droppedPaths returns the file paths that the data object data offers, or nil when it offers none. The paths are read from the shell
+// items of the data when it offers a shell item list, which names a path at any length, and otherwise from its CF_HDROP, which a
+// program that offers no shell item list builds. File Explorer offers no CF_HDROP when a path holds 260 characters or more, and
+// GetData of the CF_HDROP of a data object of SHCreateDataObject fails with ERROR_INSUFFICIENT_BUFFER for such a path, so the shell
+// items come first. A read that fails is an error. A name of Windows is a sequence of UTF-16 code units that need not pair its
+// surrogates, while a file URL of the page names text, which the hosts read back as a path; a name with a code unit without its pair
+// is therefore refused with an error that names it, and no name is changed.
+func droppedPaths(data uintptr) ([]string, error) {
+	names, err := shellItemPaths(data)
+	if err != nil {
+		return nil, err
+	}
+	if names == nil {
+		if names, err = hdropPaths(data); err != nil || names == nil {
+			return nil, err
+		}
+	}
+	paths := make([]string, 0, len(names))
+	for _, name := range names {
+		path, err := pathText(name)
+		if err != nil {
+			return nil, err
+		}
+		paths = append(paths, path)
+	}
+	return paths, nil
+}
+
+// pathText is the text of the UTF-16 name of a path, or an error that names the path when a code unit of it lacks its pair.
+func pathText(name []uint16) (string, error) {
+	for at := 0; at < len(name); at++ {
+		unit := rune(name[at])
+		switch {
+		case unit >= 0xD800 && unit < 0xDC00 && at+1 < len(name) && name[at+1] >= 0xDC00 && name[at+1] < 0xE000:
+			at++
+		case unit >= 0xD800 && unit < 0xE000:
+			return "", fmt.Errorf("the dropped path %s holds a UTF-16 code unit without its pair, which no file URL of the page names",
+				string(utf16.Decode(name)))
+		}
+	}
+	return string(utf16.Decode(name)), nil
+}
+
+// hdropPaths returns the names of the CF_HDROP of data, or nil when data offers none. QueryGetData answers S_OK for a format that
+// GetData gives, and S_FALSE or a DV_E_* code for a format that the data does not offer; any other answer and a failed GetData are
+// errors.
+func hdropPaths(data uintptr) ([][]uint16, error) {
 	format := formatEtc{format: cfHdrop, aspect: dvaspectContent, index: -1, tymed: tymedHGlobal}
+	switch result := comCall(data, dataObjectQueryGetData, uintptr(unsafe.Pointer(&format))); uint32(result) {
+	case resultOK:
+	case resultFalse, dvEFormatEtc, dvETymed, dvEDvAspect, dvELindex, dvEClipFormat:
+		return nil, nil
+	default:
+		return nil, resultError("QueryGetData", result)
+	}
 	var medium stgMedium
 	if result := comCall(data, dataObjectGetData, uintptr(unsafe.Pointer(&format)), uintptr(unsafe.Pointer(&medium))); failedResult(result) {
-		return nil
+		return nil, resultError("GetData", result)
 	}
 	// default: ReleaseStgMedium returns nothing and sets no error.
 	defer procReleaseStgMedium.Call(uintptr(unsafe.Pointer(&medium)))
 	// default: DragQueryFileW answers each count and length in its result and sets no error.
 	count, _, _ := procDragQueryFileW.Call(medium.handle, 0xFFFFFFFF, 0, 0)
-	paths := make([]string, 0, count)
+	paths := make([][]uint16, 0, count)
 	for index := uintptr(0); index < count; index++ {
 		// default: DragQueryFileW answers the length of the name in its result and sets no error.
 		length, _, _ := procDragQueryFileW.Call(medium.handle, index, 0, 0)
 		name := make([]uint16, length+1)
 		// default: DragQueryFileW answers the length of the name that it copied in its result and sets no error.
 		copied, _, _ := procDragQueryFileW.Call(medium.handle, index, uintptr(unsafe.Pointer(&name[0])), length+1)
-		paths = append(paths, sys.UTF16ToString(name[:copied]))
+		paths = append(paths, append([]uint16(nil), name[:copied]...))
 	}
 	if len(paths) == 0 {
-		return nil
+		return nil, nil
 	}
-	return paths
+	return paths, nil
+}
+
+// The values of the shell items of a drop (shobjidl.h).
+const (
+	shellItemArrayGetCount      = 7
+	shellItemArrayGetItemAt     = 8
+	shellItemGetDisplayName     = 5
+	sigdnDesktopAbsoluteParsing = 0x80028000
+)
+
+var (
+	iidShellItemArray                        = sys.GUID{Data1: 0xb63ea76d, Data2: 0x1f85, Data3: 0x456f, Data4: [8]byte{0xa1, 0x9c, 0x48, 0x15, 0x9e, 0xfa, 0x85, 0x8b}}
+	procSHCreateShellItemArrayFromDataObject = shell32.NewProc("SHCreateShellItemArrayFromDataObject")
+	procCoTaskMemFree                        = ole32.NewProc("CoTaskMemFree")
+)
+
+// shellItemPaths returns the paths of the shell items of data, or nil when data holds no shell item. The path of an item is its parsing
+// name relative to the desktop, read as its long path. The shell gives that name at its full length only to a process that is long-path
+// aware (RtlAreLongPathsEnabled); to any other process it gives a path of more than 260 characters in a form of at most 260 characters,
+// with the short (8.3) names of its folders, or, on a volume that keeps no short names, after the prefix \\?\. The Go runtime makes each
+// Go process long-path aware at its start, while a Rust process is long-path aware only when its manifest declares it and the system
+// setting LongPathsEnabled is on, which Windows leaves off; the read therefore takes the long path of each name, so both hosts deliver the
+// same path in any process. An item that is no file of the file system, as a virtual item of the shell, has a parsing name that is no
+// absolute path, which no file URL names, and its drag is refused with an error that names it, as a shell item array without items and a
+// failed read are.
+func shellItemPaths(data uintptr) ([][]uint16, error) {
+	var items uintptr
+	// Data that offers no shell item list answers one of the codes of a format that it does not offer, which leaves the drag without
+	// files; any other failure is an error.
+	// default: SHCreateShellItemArrayFromDataObject reports its failure in the HRESULT that it returns, not through GetLastError.
+	if result, _, _ := procSHCreateShellItemArrayFromDataObject.Call(data, uintptr(unsafe.Pointer(&iidShellItemArray)), uintptr(unsafe.Pointer(&items))); failedResult(result) {
+		switch uint32(result) {
+		case dvEFormatEtc, dvETymed, dvEDvAspect, dvELindex, dvEClipFormat:
+			return nil, nil
+		}
+		return nil, resultError("SHCreateShellItemArrayFromDataObject", result)
+	}
+	defer comCall(items, slotRelease)
+	var count uint32
+	if result := comCall(items, shellItemArrayGetCount, uintptr(unsafe.Pointer(&count))); failedResult(result) {
+		return nil, resultError("IShellItemArray::GetCount", result)
+	}
+	if count == 0 {
+		return nil, errors.New("the dropped shell item array holds no item")
+	}
+	paths := make([][]uint16, 0, count)
+	for index := uint32(0); index < count; index++ {
+		path, err := shellItemPath(items, index)
+		if err != nil {
+			return nil, err
+		}
+		paths = append(paths, path)
+	}
+	return paths, nil
+}
+
+// shellItemPath returns the long path of the parsing name of the item at index of items, which must be an absolute path of the file
+// system.
+func shellItemPath(items uintptr, index uint32) ([]uint16, error) {
+	var item uintptr
+	if result := comCall(items, shellItemArrayGetItemAt, uintptr(index), uintptr(unsafe.Pointer(&item))); failedResult(result) {
+		return nil, resultError("IShellItemArray::GetItemAt", result)
+	}
+	defer comCall(item, slotRelease)
+	var name uintptr
+	if result := comCall(item, shellItemGetDisplayName, sigdnDesktopAbsoluteParsing, uintptr(unsafe.Pointer(&name))); failedResult(result) {
+		return nil, resultError("IShellItem::GetDisplayName", result)
+	}
+	path := withoutVerbatimPrefix(wideAt(name))
+	// default: CoTaskMemFree returns nothing and sets no error.
+	procCoTaskMemFree.Call(name)
+	if !absoluteWide(path) {
+		return nil, fmt.Errorf("the dropped item %s is no file of the file system", string(utf16.Decode(path)))
+	}
+	return longPath(path)
+}
+
+// The prefix \\?\ of a path, and the prefix \\?\UNC\ of a path of a share, which Windows passes to the file system without a change.
+var (
+	verbatimPrefix      = utf16.Encode([]rune(`\\?\`))
+	verbatimSharePrefix = utf16.Encode([]rune(`\\?\UNC\`))
+)
+
+// withoutVerbatimPrefix returns path without the prefix \\?\, and the path of a share \\?\UNC\server\share as \\server\share.
+func withoutVerbatimPrefix(path []uint16) []uint16 {
+	switch {
+	case hasWidePrefix(path, verbatimSharePrefix):
+		return append([]uint16{'\\', '\\'}, path[len(verbatimSharePrefix):]...)
+	case hasWidePrefix(path, verbatimPrefix):
+		return append([]uint16(nil), path[len(verbatimPrefix):]...)
+	}
+	return path
+}
+
+// hasWidePrefix reports whether the UTF-16 path starts with prefix.
+func hasWidePrefix(path, prefix []uint16) bool {
+	return len(path) >= len(prefix) && slices.Equal(path[:len(prefix)], prefix)
+}
+
+// longPath returns the long path of the absolute path: the path with the long name of each of its folders and its file, at any length.
+// GetLongPathNameW reads a path of more than 260 characters in a process that is not long-path aware only after the prefix \\?\, which it
+// keeps in its answer, so the path is given with the prefix and answered without it. A path that names no file is an error.
+func longPath(path []uint16) ([]uint16, error) {
+	verbatim := append(append([]uint16(nil), verbatimPrefix...), path...)
+	if hasWidePrefix(path, []uint16{'\\', '\\'}) {
+		verbatim = append(append([]uint16(nil), verbatimSharePrefix...), path[2:]...)
+	}
+	verbatim = append(verbatim, 0)
+	var long []uint16
+	for {
+		// GetLongPathNameW answers the length of the path that it copied, without its NUL, when the buffer holds the path, the length of
+		// the buffer that the path needs, with its NUL, when the buffer does not, and 0 with its error when it fails.
+		var buffer *uint16
+		if len(long) > 0 {
+			buffer = &long[0]
+		}
+		length, err := sys.GetLongPathName(&verbatim[0], buffer, uint32(len(long)))
+		if err != nil {
+			return nil, fmt.Errorf("GetLongPathNameW: %w", err)
+		}
+		if int(length) < len(long) {
+			return withoutVerbatimPrefix(long[:length]), nil
+		}
+		long = make([]uint16, length)
+	}
+}
+
+// absoluteWide reports whether the UTF-16 path is absolute: a drive letter with a colon and a backslash, or a share (\\server).
+func absoluteWide(path []uint16) bool {
+	drive := len(path) >= 3 && (path[0]|0x20 >= 'a' && path[0]|0x20 <= 'z') && path[1] == ':' && path[2] == '\\'
+	share := len(path) >= 3 && path[0] == '\\' && path[1] == '\\' && path[2] != '?'
+	return drive || share
+}
+
+// wideAt copies the NUL-terminated wide text at address, which is memory of COM and not of Go, without its NUL.
+func wideAt(address uintptr) []uint16 {
+	var text []uint16
+	for at := address; ; at += 2 {
+		var unit uint16
+		// default: RtlMoveMemory returns nothing and sets no error.
+		procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&unit)), at, 2)
+		if unit == 0 {
+			return text
+		}
+		text = append(text, unit)
+	}
 }
 
 // fileURL is the file URL of path: a directory ends with a slash, as the drop of the other systems writes it, and a path of a share
@@ -405,7 +662,7 @@ func pointOf(point uintptr) (x, y int32) {
 	return int32(uint32(point)), int32(uint32(uint64(point) >> 32))
 }
 
-// deliver delivers the drop of paths at the screen point to the receiver, or writes its failure to standard error; a drop has no
+// deliver delivers the drop of paths at the screen point to the receiver, or records its failure; a drop has no
 // caller to answer.
 func (t *dropTarget) deliver(paths []string, x, y int32) {
 	fileDrops.Lock()
@@ -413,17 +670,17 @@ func (t *dropTarget) deliver(paths []string, x, y int32) {
 	fileDrops.Unlock()
 	if receive == nil {
 		// The file drop of the window ended, and OLE still held this target; the drop belongs to no receiver.
-		fmt.Fprintf(os.Stderr, "file drop: window %#x: a drop arrived after the end of the file drop\n", t.window)
+		logError("file drop", fmt.Sprintf("window %#x: a drop arrived after the end of the file drop", t.window))
 		return
 	}
 	pageX, pageY, err := pagePoint(t.window, t.bounds, x, y)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "file drop: %v\n", err)
+		logError("file drop", fmt.Sprint(err))
 		return
 	}
 	text, err := dropJSON(paths, pageX, pageY)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "file drop: %v\n", err)
+		logError("file drop", fmt.Sprint(err))
 		return
 	}
 	receive(text)
@@ -461,7 +718,11 @@ var dropTargetVtable = sync.OnceValue(func() *[7]uintptr {
 	enter := syscall.NewCallback(func(this, data, _, _, effect uintptr) uintptr {
 		if target := dropTargetOf(this); target != nil {
 			target.effect = dropEffectNone
-			if droppedPaths(data) != nil {
+			paths, err := droppedPaths(data)
+			if err != nil {
+				logError("file drop", fmt.Sprint(err))
+			}
+			if paths != nil {
 				target.effect = dropEffectCopy
 			}
 			writeEffect(effect, target.effect)
@@ -487,7 +748,10 @@ var dropTargetVtable = sync.OnceValue(func() *[7]uintptr {
 			return 0
 		}
 		target.effect = dropEffectNone
-		paths := droppedPaths(data)
+		paths, err := droppedPaths(data)
+		if err != nil {
+			logError("file drop", fmt.Sprint(err))
+		}
 		if paths == nil {
 			writeEffect(effect, dropEffectNone)
 			return 0

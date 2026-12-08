@@ -4,7 +4,12 @@
 
 #![allow(dead_code)]
 
-use std::os::unix::fs::PermissionsExt;
+#[path = "platform/system.rs"]
+mod system;
+
+#[path = "built_sok.rs"]
+mod built_sok;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -43,20 +48,15 @@ impl Machine {
         Machine { root, home }
     }
 
-    /// Places the built sok at `<root>/<bundle>/Contents/MacOS/sok` and returns that path with symbolic links resolved.
+    /// Places the built sok in `<root>/<bundle>/Contents/MacOS` and returns its path with symbolic links resolved.
     pub fn bundle_sok(&self, bundle: &str) -> PathBuf {
         let folder = self.root.path().join(bundle).join("Contents/MacOS");
         self.sok_in(&folder)
     }
 
-    /// Places a copy of the built sok in the folder and returns its path with symbolic links resolved. The copy is a file of its own
-    /// (a clone on APFS), not a hard link: Gatekeeper looks an executable up by a path of its inode at each start, and a hard link whose
-    /// other path another check removed is ended by SIGKILL before its first instruction (F1774-108).
+    /// Places a copy of the built sok in the folder (built_sok::place_built_sok) and returns its path with symbolic links resolved.
     pub fn sok_in(&self, folder: &Path) -> PathBuf {
-        std::fs::create_dir_all(folder).expect("sok folder");
-        let sok = folder.join("sok");
-        std::fs::copy(env!("CARGO_BIN_EXE_sok"), &sok).expect("copy sok");
-        sok.canonicalize().expect("canonical sok")
+        dunce::canonicalize(built_sok::place_built_sok(folder)).expect("canonical sok")
     }
 
     pub fn folder(&self, name: &str) -> PathBuf {
@@ -75,8 +75,7 @@ impl Machine {
         std::fs::create_dir_all(&tools).expect("tools");
         for name in names {
             std::fs::copy(fixture_program(), tools.join(name)).expect("copy fixture");
-            std::fs::set_permissions(tools.join(name), std::fs::Permissions::from_mode(0o755))
-                .expect("mode");
+            system::set_mode(&tools.join(name), 0o755).expect("mode");
         }
         tools
     }
@@ -110,8 +109,9 @@ impl Run {
     }
 }
 
-/// Runs the sok with only the given variables in its environment and standard input from /dev/null. With HOME, the fixture
-/// program logs to `fixture.log` beside the home folder of the machine.
+/// Runs the sok with only the given variables in its environment and standard input from /dev/null. With HOME, the sok also takes
+/// the variables of `system::sok_environment` for that home, and the fixture program logs to `fixture.log` beside the home folder
+/// of the machine.
 pub fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> Run {
     run_command(Command::new(sok), args, variables)
 }
@@ -127,6 +127,8 @@ pub fn run_command(mut command: Command, args: &[&str], variables: &[(&str, &str
     for (name, value) in variables {
         command.env(name, value);
         if *name == "HOME" {
+            // The variables through which the sok finds its folders on this system, each in the home folder of the machine.
+            command.envs(system::sok_environment(Path::new(value)));
             let log = Path::new(value).parent().expect("root").join("fixture.log");
             command.env("SETUP_FIXTURE_LOG", log);
         }

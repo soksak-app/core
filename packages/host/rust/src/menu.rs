@@ -37,6 +37,11 @@ pub enum MenuItem {
     Separator,
 }
 
+/// The name of the window property under which a framework adapter on Windows gives the host the menu of a window, a popup
+/// menu that holds the submenus of the application menu: the window hides its menu bar, which has no place under the page title
+/// bar, so the menu of the window is not its menu bar (docs/spec/hosts.md#menu-titles).
+pub const WINDOW_MENU_PROPERTY: &str = "soksak.menu";
+
 /// The contract table of the top-level menus. (id, ko, en, ja). The title of app is the application name, so it is left
 /// empty.
 pub const MENUS: &[(&str, &str, &str, &str)] = &[

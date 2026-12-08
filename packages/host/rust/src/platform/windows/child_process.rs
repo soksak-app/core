@@ -13,11 +13,16 @@ use std::os::windows::process::CommandExt;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ::windows::Win32::Foundation::{
-    CloseHandle, ERROR_ACCESS_DENIED, ERROR_BROKEN_PIPE, ERROR_INVALID_PARAMETER, ERROR_IO_PENDING,
-    ERROR_MORE_DATA, ERROR_NO_MORE_FILES, ERROR_OPERATION_ABORTED, HANDLE, HWND, LPARAM,
-    WAIT_OBJECT_0,
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_BROKEN_PIPE, ERROR_INSUFFICIENT_BUFFER,
+    ERROR_INVALID_PARAMETER, ERROR_IO_PENDING, ERROR_MORE_DATA, ERROR_NO_MORE_FILES,
+    ERROR_OPERATION_ABORTED, HANDLE, HANDLE_FLAG_INHERIT, HANDLE_FLAGS, HWND, LPARAM,
+    SetHandleInformation, WAIT_OBJECT_0,
 };
-use ::windows::Win32::Storage::FileSystem::ReadFile;
+use ::windows::Win32::Security::SECURITY_ATTRIBUTES;
+use ::windows::Win32::Storage::FileSystem::{
+    CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_GENERIC_READ, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    OPEN_EXISTING, ReadFile,
+};
 use ::windows::Win32::System::Console::{
     CTRL_BREAK_EVENT, GenerateConsoleCtrlEvent, GetConsoleProcessList,
 };
@@ -31,16 +36,20 @@ use ::windows::Win32::System::JobObjects::{
     JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
     TerminateJobObject,
 };
-use ::windows::Win32::System::Pipes::PeekNamedPipe;
+use ::windows::Win32::System::Pipes::{CreatePipe, PeekNamedPipe};
 use ::windows::Win32::System::Threading::{
-    CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, CREATE_SUSPENDED, CreateEventW, INFINITE,
-    OpenProcess, OpenThread, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, ResumeThread, SetEvent,
-    THREAD_SUSPEND_RESUME, TerminateProcess, WaitForMultipleObjects, WaitForSingleObject,
+    CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT,
+    CreateEventW, CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT,
+    GetExitCodeProcess, INFINITE, InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST,
+    OpenProcess, OpenThread, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROCESS_INFORMATION,
+    PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW,
+    STARTUPINFOW, SetEvent, THREAD_SUSPEND_RESUME, TerminateProcess, UpdateProcThreadAttribute,
+    WaitForMultipleObjects, WaitForSingleObject,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindowThreadProcessId, PostMessageW, WM_CLOSE,
 };
-use ::windows::core::{BOOL, PCWSTR};
+use ::windows::core::{BOOL, PCWSTR, PWSTR};
 
 /// The job of each group by the process id of its leader, as the address of its handle.
 static JOBS: Mutex<Option<HashMap<u32, isize>>> = Mutex::new(None);
@@ -422,7 +431,7 @@ impl ExitEnd {
     pub fn end(&self) {
         // SAFETY: the end owns a reference to the event, which stays open during the call.
         if let Err(error) = unsafe { SetEvent(HANDLE(self.end.as_raw_handle())) } {
-            crate::application_log::log_info("sidecar output", format!("output end: {error}"));
+            super::application_log::log_error("sidecar output", format!("output end: {error}"));
         }
     }
 }
@@ -531,6 +540,274 @@ impl Read for ExitOutput {
         }
         self.read_available(buffer)
     }
+}
+
+/// Writes one argument into a command line by the rule that the C runtime and CommandLineToArgvW read it with: an argument
+/// without a space, a tab or a quote stays as it is, and any other is quoted, its quotes escaped and the backslashes before a
+/// quote doubled.
+fn push_argument(line: &mut String, argument: &str) {
+    if !argument.is_empty() && !argument.contains([' ', '\t', '"']) {
+        line.push_str(argument);
+        return;
+    }
+    line.push('"');
+    let mut backslashes = 0;
+    for c in argument.chars() {
+        match c {
+            '\\' => backslashes += 1,
+            '"' => {
+                line.extend(std::iter::repeat_n('\\', backslashes * 2 + 1));
+                line.push('"');
+                backslashes = 0;
+            }
+            _ => {
+                line.extend(std::iter::repeat_n('\\', backslashes));
+                line.push(c);
+                backslashes = 0;
+            }
+        }
+    }
+    line.extend(std::iter::repeat_n('\\', backslashes * 2));
+    line.push('"');
+}
+
+/// The command line of a program: its name as the first argument, then its arguments.
+pub(super) fn command_line(name: &str, args: &[String]) -> String {
+    let mut line = String::new();
+    push_argument(&mut line, name);
+    for argument in args {
+        line.push(' ');
+        push_argument(&mut line, argument);
+    }
+    line
+}
+
+/// The environment block of CreateProcessW: each `name=value` ended by a NUL, and a NUL after the last.
+fn environment_block(environment: &[(std::ffi::OsString, std::ffi::OsString)]) -> Vec<u16> {
+    use std::os::windows::ffi::OsStrExt;
+    let mut block = Vec::new();
+    for (name, value) in environment {
+        block.extend(name.encode_wide());
+        block.push(u16::from(b'='));
+        block.extend(value.encode_wide());
+        block.push(0);
+    }
+    if block.is_empty() {
+        block.push(0);
+    }
+    block.push(0);
+    block
+}
+
+/// A NUL-terminated wide string of an operating system text.
+fn wide(text: &std::ffi::OsStr) -> Vec<u16> {
+    use std::os::windows::ffi::OsStrExt;
+    text.encode_wide().chain(Some(0)).collect()
+}
+
+/// An inheritable pipe: the end that the parent keeps, which the child does not inherit, and the end that the child takes.
+fn pipe_to_parent() -> Result<(OwnedHandle, OwnedHandle), String> {
+    use std::os::windows::io::FromRawHandle;
+    let attributes = SECURITY_ATTRIBUTES {
+        nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+        lpSecurityDescriptor: std::ptr::null_mut(),
+        bInheritHandle: true.into(),
+    };
+    let (mut read, mut write) = (HANDLE::default(), HANDLE::default());
+    // SAFETY: both handles are valid for one write, and the attributes live during the call.
+    unsafe { CreatePipe(&mut read, &mut write, Some(&raw const attributes), 0) }
+        .map_err(|error| format!("CreatePipe: {error}"))?;
+    // SAFETY: the call created both handles, which these owners close once.
+    let (read, write) = unsafe {
+        (
+            OwnedHandle::from_raw_handle(read.0),
+            OwnedHandle::from_raw_handle(write.0),
+        )
+    };
+    // SAFETY: the read end is open; the child must not inherit it, or the pipe would not end with the child.
+    unsafe {
+        SetHandleInformation(
+            HANDLE(read.as_raw_handle()),
+            HANDLE_FLAG_INHERIT.0,
+            HANDLE_FLAGS(0),
+        )
+    }
+    .map_err(|error| format!("SetHandleInformation: {error}"))?;
+    Ok((read, write))
+}
+
+/// An inheritable handle of the null device for reading, the standard input of a program that reads nothing.
+fn null_input() -> Result<OwnedHandle, String> {
+    use std::os::windows::io::FromRawHandle;
+    let attributes = SECURITY_ATTRIBUTES {
+        nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+        lpSecurityDescriptor: std::ptr::null_mut(),
+        bInheritHandle: true.into(),
+    };
+    let name = wide(std::ffi::OsStr::new("NUL"));
+    // SAFETY: the name lives during the call, which opens the null device.
+    let handle = unsafe {
+        CreateFileW(
+            PCWSTR(name.as_ptr()),
+            FILE_GENERIC_READ.0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            Some(&raw const attributes),
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
+            None,
+        )
+    }
+    .map_err(|error| format!("the null device: {error}"))?;
+    // SAFETY: the call opened the handle, which the owner closes once.
+    Ok(unsafe { OwnedHandle::from_raw_handle(handle.0) })
+}
+
+/// Starts a declared program with CreateProcessW, because the standard library writes the program path as the first argument
+/// of the command line and has no other: the command line begins with the declared name, which the program reads as its first
+/// argument, and the path of the file is the application name. The process starts suspended with its standard input on the
+/// null device and its output in two pipes, joins a new job, the process group of a program run, and then resumes. Only its
+/// three standard handles are inherited, so no pipe of another start stays open in it.
+pub fn spawn_program(
+    program: super::super::ProgramStart<'_>,
+) -> Result<super::super::StartedProgram, String> {
+    use std::os::windows::io::{FromRawHandle, IntoRawHandle};
+    let (stdout_read, stdout_write) = pipe_to_parent()?;
+    let (stderr_read, stderr_write) = pipe_to_parent()?;
+    let stdin = null_input()?;
+    let inherited = [
+        HANDLE(stdin.as_raw_handle()),
+        HANDLE(stdout_write.as_raw_handle()),
+        HANDLE(stderr_write.as_raw_handle()),
+    ];
+    let mut size = 0usize;
+    // The first call fails with ERROR_INSUFFICIENT_BUFFER and writes the size that a list of one attribute needs, which is all
+    // that it is for; any other failure is reported.
+    // SAFETY: the call writes only the size.
+    if let Err(error) = unsafe { InitializeProcThreadAttributeList(None, 1, None, &mut size) }
+        && error.code() != ERROR_INSUFFICIENT_BUFFER.to_hresult()
+    {
+        return Err(format!("InitializeProcThreadAttributeList size: {error}"));
+    }
+    let mut list_memory = vec![0u64; size.div_ceil(8)];
+    let list = LPPROC_THREAD_ATTRIBUTE_LIST(list_memory.as_mut_ptr().cast());
+    // SAFETY: the memory holds size bytes, aligned for the list.
+    unsafe { InitializeProcThreadAttributeList(Some(list), 1, None, &mut size) }
+        .map_err(|error| format!("InitializeProcThreadAttributeList: {error}"))?;
+    let started: Result<PROCESS_INFORMATION, String> = (|| {
+        // SAFETY: the list is initialized, and the handles live until the process is created.
+        unsafe {
+            UpdateProcThreadAttribute(
+                list,
+                0,
+                PROC_THREAD_ATTRIBUTE_HANDLE_LIST as usize,
+                Some(inherited.as_ptr().cast()),
+                size_of_val(&inherited),
+                None,
+                None,
+            )
+        }
+        .map_err(|error| format!("UpdateProcThreadAttribute: {error}"))?;
+        let startup = STARTUPINFOEXW {
+            StartupInfo: STARTUPINFOW {
+                cb: size_of::<STARTUPINFOEXW>() as u32,
+                dwFlags: STARTF_USESTDHANDLES,
+                hStdInput: inherited[0],
+                hStdOutput: inherited[1],
+                hStdError: inherited[2],
+                ..Default::default()
+            },
+            lpAttributeList: list,
+        };
+        let mut flags = CREATE_SUSPENDED
+            | CREATE_NEW_PROCESS_GROUP
+            | CREATE_UNICODE_ENVIRONMENT
+            | EXTENDED_STARTUPINFO_PRESENT;
+        if console_processes().is_empty() {
+            flags |= CREATE_NO_WINDOW;
+        }
+        let application = wide(program.path.as_os_str());
+        let mut line: Vec<u16> = command_line(program.name, program.args)
+            .encode_utf16()
+            .chain(Some(0))
+            .collect();
+        let environment = environment_block(program.environment);
+        let directory = wide(program.directory.as_os_str());
+        let mut process = PROCESS_INFORMATION::default();
+        // SAFETY: every text and the block live during the call, which writes the information of the new process.
+        unsafe {
+            CreateProcessW(
+                PCWSTR(application.as_ptr()),
+                Some(PWSTR(line.as_mut_ptr())),
+                None,
+                None,
+                true,
+                flags,
+                Some(environment.as_ptr().cast()),
+                PCWSTR(directory.as_ptr()),
+                &startup.StartupInfo,
+                &mut process,
+            )
+        }
+        .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF).to_string())?;
+        Ok(process)
+    })();
+    // SAFETY: the list was initialized above and is deleted once.
+    unsafe { DeleteProcThreadAttributeList(list) };
+    let process = started?;
+    // The child holds its own handles of the standard streams now.
+    drop((stdin, stdout_write, stderr_write));
+    // SAFETY: the call created both handles, which these owners close once.
+    let (handle, thread) = unsafe {
+        (
+            OwnedHandle::from_raw_handle(process.hProcess.0),
+            OwnedHandle::from_raw_handle(process.hThread.0),
+        )
+    };
+    drop(thread);
+    let pid = process.dwProcessId;
+    match new_group_job(HANDLE(handle.as_raw_handle()), pid) {
+        Ok(job) => {
+            jobs()
+                .get_or_insert_with(HashMap::new)
+                .insert(pid, job.0 as isize);
+        }
+        Err(error) => {
+            // SAFETY: the handle of the process has the rights of its creator; the process ran no instruction.
+            let ended = unsafe { TerminateProcess(HANDLE(handle.as_raw_handle()), 1) };
+            return Err(match ended {
+                Ok(()) => format!("join process group {pid}: {error}"),
+                Err(end) => {
+                    format!("join process group {pid}: {error}; end the suspended process: {end}")
+                }
+            });
+        }
+    }
+    // SAFETY: the read ends are open pipes, which the files own and close once.
+    let (stdout, stderr) = unsafe {
+        (
+            std::fs::File::from_raw_handle(stdout_read.into_raw_handle()),
+            std::fs::File::from_raw_handle(stderr_read.into_raw_handle()),
+        )
+    };
+    Ok(super::super::StartedProgram {
+        id: pid,
+        stdout: Box::new(stdout),
+        stderr: Box::new(stderr),
+        wait: Box::new(move || {
+            use std::os::windows::process::ExitStatusExt;
+            // SAFETY: the process handle is open and has the right to wait.
+            if unsafe { WaitForSingleObject(HANDLE(handle.as_raw_handle()), INFINITE) }
+                != WAIT_OBJECT_0
+            {
+                return Err(std::io::Error::last_os_error());
+            }
+            let mut code = 0u32;
+            // SAFETY: the process ended, so its exit code is final.
+            unsafe { GetExitCodeProcess(HANDLE(handle.as_raw_handle()), &mut code) }
+                .map_err(|error| std::io::Error::other(error.to_string()))?;
+            Ok(std::process::ExitStatus::from_raw(code))
+        }),
+    })
 }
 
 #[cfg(test)]

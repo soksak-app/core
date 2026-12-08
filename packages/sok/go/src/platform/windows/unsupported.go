@@ -5,7 +5,6 @@ package windows
 import (
 	"errors"
 	"fmt"
-	"os"
 )
 
 func (windows) ExtractBundle(string, string) error {
@@ -30,10 +29,6 @@ func (windows) CopyBundle(string, string) error {
 
 func (windows) OpenApplication(string, []string, bool) error {
 	return errors.New("application bundles are not implemented on windows")
-}
-
-func (windows) CreateReplacementFile(path string) (*os.File, error) {
-	return nil, fmt.Errorf("replacement file %s is not implemented on windows", path)
 }
 
 func (windows) RegisteredSok(string) error {

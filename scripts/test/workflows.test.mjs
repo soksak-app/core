@@ -2,6 +2,13 @@
 // a hosted label of the repository.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
+
+/** The workspace packages that `pnpm -r list` names (docs/spec/verification.md#node-programs). */
+function listedPackages() {
+  const pnpm = nodeProgramCommand('pnpm', ['-r', 'list', '--json', '--depth', '-1']);
+  return JSON.parse(execFileSync(pnpm.file, pnpm.args, { cwd: ROOT, encoding: 'utf8' }));
+}
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import test from 'node:test';
@@ -236,17 +243,17 @@ test('the linux-node job runs the headless owner tests on Linux after the locked
   assert.match(gate, /LINUX_NODE: \$\{\{ needs\.linux-node\.result \}\}/);
 });
 
-test('make test-headless-owners runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system', { timeout: 1000 }, () => {
+test('make test-headless-owners runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system and platform/windows/system', { timeout: 1000 }, () => {
   const recipe = /^test-headless-owners:[^\n]*\n((?:\t[^\n]*\n)+)/m.exec(read('Makefile'));
   assert.ok(recipe, 'the Makefile has no test-headless-owners target');
   assert.deepEqual(recipe[1].trim().split('\n').map((line) => line.trim()),
-    ['@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system'],
+    ['@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system --exclude-folder platform/windows/system'],
     'test-headless-owners runs another selection or excludes another folder of the owners');
 });
 
 test('every system owner under platform/darwin/system runs in a macOS job of CI and in no Linux job', { timeout: 10_000 }, async () => {
   const { discoverNodeTests, selectNodeTests } = await import('../node-tests.mjs');
-  const packages = JSON.parse(execFileSync('pnpm', ['-r', 'list', '--json', '--depth', '-1'], { cwd: ROOT, encoding: 'utf8' }))
+  const packages = listedPackages()
     .map((item) => relative(ROOT, item.path) || '.')
     .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
   const { tests } = discoverNodeTests({ root: ROOT, packages });
@@ -260,7 +267,7 @@ test('every system owner under platform/darwin/system runs in a macOS job of CI 
     .map(({ name }) => name);
   assert.deepEqual(system.filter((name) => !macos.includes(name)), [], 'a system owner runs in no macOS job');
   const linux = selectNodeTests(tests, { only: ['scripts/test/', 'e2e/test/', 'packages/window-check/test/'],
-    excludeFolder: ['platform/darwin/system'] }).map(({ name }) => name);
+    excludeFolder: ['platform/darwin/system', 'platform/windows/system'] }).map(({ name }) => name);
   assert.deepEqual(system.filter((name) => linux.includes(name)), [], 'a system owner runs in the Linux job');
   assert.deepEqual(linux.filter((name) => /\bspawnSync\(["']codesign["'],/.test(read(name))), [],
     'a test that calls the macOS signing tool is selected by the Linux job');
@@ -323,7 +330,7 @@ test('make test-mygo runs the contract run of the mygo host and the unit tests o
 
 test('CI JavaScript scopes cover every discovered test file exactly once', { timeout: 10_000 }, async () => {
   const { discoverNodeTests, selectNodeTests } = await import('../node-tests.mjs');
-  const packages = JSON.parse(execFileSync('pnpm', ['-r', 'list', '--json', '--depth', '-1'], { cwd: ROOT, encoding: 'utf8' }))
+  const packages = listedPackages()
     .map((item) => relative(ROOT, item.path) || '.')
     .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
   const { tests } = discoverNodeTests({ root: ROOT, packages });

@@ -5,6 +5,7 @@ package windows
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -22,6 +23,16 @@ var (
 	procGetMonitorInfoW       = user32.NewProc("GetMonitorInfoW")
 	procGetWindowRect         = user32.NewProc("GetWindowRect")
 	procSetWindowPos          = user32.NewProc("SetWindowPos")
+	procGetThreadDesktop      = user32.NewProc("GetThreadDesktop")
+	procOpenInputDesktop      = user32.NewProc("OpenInputDesktop")
+	procCloseDesktop          = user32.NewProc("CloseDesktop")
+	procGetUserObjectInfoW    = user32.NewProc("GetUserObjectInformationW")
+)
+
+// The index UOI_NAME of GetUserObjectInformationW and the access DESKTOP_READOBJECTS of OpenInputDesktop (winuser.h).
+const (
+	uoiName            = 2
+	desktopReadObjects = 0x0001
 )
 
 // The attributes of the desktop window manager that this package sets or reads (dwmapi.h), and the value of DWMWA_CLOAKED for a window
@@ -431,7 +442,8 @@ func (v *nativeWebview) browserProcess() (uint32, error) {
 }
 
 // webviewFacts are the facts of the main web view of a window: its frame in the client area of the window in points, whether it is
-// hidden and holds the focus, and the alpha of its default background.
+// hidden and holds the focus, and the alpha of its default background. The web view is the main web view of its window, so main is
+// true.
 func (v *nativeWebview) facts(window uintptr, scale float64, focus uintptr) (map[string]any, error) {
 	frame, err := v.bounds()
 	if err != nil {
@@ -459,7 +471,7 @@ func (v *nativeWebview) facts(window uintptr, scale float64, focus uintptr) (map
 	return map[string]any{
 		"view": uint64(uintptr(v.controllerPointer)), "x": float64(frame.left) / scale, "y": float64(frame.top) / scale,
 		"width": float64(frame.right-frame.left) / scale, "height": float64(frame.bottom-frame.top) / scale,
-		"hidden": visible == 0, "focused": focused, "draws": color[0] != 0, "alpha": float64(color[0]) / 255, "document": false,
+		"hidden": visible == 0, "focused": focused, "draws": color[0] != 0, "alpha": float64(color[0]) / 255, "main": true, "document": false,
 	}, nil
 }
 
@@ -587,15 +599,83 @@ type windowFactsRead struct {
 // WindowFactsBegin reads the facts of the window but its order on the UI thread, in the form of sp_window_facts
 // (packages/native/include/window_facts.h): the frame of the window and the pointer in the screen coordinates of Windows (pixels), the
 // client area in points, the scale of the window, its refresh rate, its states, the window that holds the focus inside it and the main
-// web view. Windows attaches no sheet to a window and sets no cursor for a virtual key window, keeps no counter of activation
-// notifications, and names no render process of a web view, so sheet, cursor and pageProcess are null and the activation observation is
-// not registered. Call it on the UI thread.
+// web view. Windows attaches no sheet to a window, sets no cursor for a virtual key window and keeps no counter of activation
+// notifications, so sheet and cursor are null and the activation observation is not registered; pageProcess is the renderer process of
+// the main frame of the main web view, 0 before one runs it and in a window without a main web view. Call it on the UI thread.
 func (implementation) WindowFactsBegin(window platform.Window) (platform.WindowFactsRead, error) {
 	facts, err := windowFactsBegin(uintptr(window))
 	if err != nil {
 		return platform.WindowFactsRead{}, fmt.Errorf("window state: %w", err)
 	}
 	return platform.WindowFactsRead{Read: unsafe.Pointer(&windowFactsRead{window: uintptr(window), facts: facts}), Order: int64(window)}, nil
+}
+
+// nameOfDesktop is the name of desktop, a desktop of the window station of the process (GetUserObjectInformationW with UOI_NAME).
+func nameOfDesktop(desktop uintptr) desktopName {
+	var name [256]uint16
+	if read, _, err := procGetUserObjectInfoW.Call(desktop, uoiName, uintptr(unsafe.Pointer(&name[0])), unsafe.Sizeof(name), 0); read == 0 {
+		return desktopName{err: fmt.Errorf("GetUserObjectInformationW: %w", err)}
+	}
+	return desktopName{name: sys.UTF16ToString(name[:])}
+}
+
+// windowDesktop is the desktop that holds window: the desktop of its thread, which the system gives the thread with its first window.
+// The handle of GetThreadDesktop belongs to the thread, so no caller closes it.
+func windowDesktop(window uintptr) desktopName {
+	// silent: GetWindowThreadProcessId answers the thread of a window and 0 for a window that is gone, which GetThreadDesktop refuses.
+	thread, _ := sys.GetWindowThreadProcessId(sys.HWND(window), nil)
+	desktop, _, err := procGetThreadDesktop.Call(uintptr(thread))
+	if desktop == 0 {
+		return desktopName{err: fmt.Errorf("GetThreadDesktop: %w", err)}
+	}
+	return nameOfDesktop(desktop)
+}
+
+// inputDesktop is the desktop that takes the input of the session: Default while the person works, the desktop of a screen saver while
+// it runs. OpenInputDesktop refuses the user the desktop Winlogon, which holds the lock screen and the secure desktop of a UAC prompt.
+func inputDesktop() desktopName {
+	desktop, _, err := procOpenInputDesktop.Call(0, 0, desktopReadObjects)
+	if desktop == 0 {
+		return desktopName{err: fmt.Errorf("OpenInputDesktop: %w", err)}
+	}
+	read := nameOfDesktop(desktop)
+	if closed, _, err := procCloseDesktop.Call(desktop); closed == 0 && read.err == nil {
+		return desktopName{err: fmt.Errorf("CloseDesktop: %w", err)}
+	}
+	return read
+}
+
+// pointerFacts is the pointer of the facts of window: its position on the screen, or what refused it.
+func pointerFacts(window uintptr) (map[string]any, error) {
+	var pointer [2]int32
+	if read, _, err := procGetCursorPos.Call(uintptr(unsafe.Pointer(&pointer))); read == 0 {
+		return refusedPointer(err, windowDesktop(window), inputDesktop())
+	}
+	return map[string]any{"x": pointer[0], "y": pointer[1]}, nil
+}
+
+// desktopName is the name of a desktop or the failure of its read.
+type desktopName struct {
+	name string
+	err  error
+}
+
+// refusedPointer is the pointer of the facts after GetCursorPos refused the position with failure, from own, the desktop of the
+// window, and input, the input desktop. A screen saver, the lock screen and a secure desktop take the input on desktops of their own,
+// and while they do Windows gives the threads of own no pointer position, so the pointer is unknown and names the input desktop; a
+// refusal while own takes the input is an error.
+func refusedPointer(failure error, own, input desktopName) (map[string]any, error) {
+	if own.err != nil {
+		return nil, fmt.Errorf("pointer: %w; the desktop of the window: %w", failure, own.err)
+	}
+	switch {
+	case input.err != nil:
+		return map[string]any{"unknown": fmt.Sprintf("the input desktop is one that this user cannot open (%v), not %q, the desktop of the window",
+			input.err, own.name)}, nil
+	case input.name != own.name:
+		return map[string]any{"unknown": fmt.Sprintf("the input desktop is %q, not %q, the desktop of the window", input.name, own.name)}, nil
+	}
+	return nil, fmt.Errorf("pointer: %w", failure)
 }
 
 func windowFactsBegin(window uintptr) (map[string]any, error) {
@@ -630,15 +710,16 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var pointer [2]int32
-	if read, _, err := procGetCursorPos.Call(uintptr(unsafe.Pointer(&pointer))); read == 0 {
-		return nil, fmt.Errorf("pointer: %w", err)
+	pointer, err := pointerFacts(window)
+	if err != nil {
+		return nil, err
 	}
 	// default: IsZoomed sets no error that GetLastError reads, so its value is the whole answer.
 	zoomed, _, _ := procIsZoomed.Call(window)
 	foreground := uintptr(sys.GetForegroundWindow())
 	focus := focusIn(window)
-	responder := map[string]any{"class": "", "webview": uint64(0), "main": false, "reference": false}
+	// A Windows window holds no native surface host, so no surface holds its focus.
+	responder := map[string]any{"class": "", "webview": uint64(0), "surface": uint64(0), "main": false, "reference": false}
 	if focus != 0 {
 		class, err := className(focus)
 		if err != nil {
@@ -646,9 +727,19 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 		}
 		responder["class"] = class
 	}
+	controls := []any{}
+	if windowStyle(window)&wsCaption != 0 {
+		buttons, err := windowControls(window)
+		if err != nil {
+			return nil, err
+		}
+		controls = append(controls, map[string]any{"x": buttons.X, "y": buttons.Y, "width": buttons.W, "height": buttons.H, "hidden": false})
+	}
 	webviews := []any{}
 	main := uint64(0)
+	pageProcess := uint32(0)
 	if view, err := mainWebviewOf(platform.Window(window)); err == nil {
+		pageProcess = view.currentPageProcess()
 		facts, err := view.facts(window, scale, focus)
 		if err != nil {
 			return nil, err
@@ -664,7 +755,7 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 		"responder":             responder,
 		"main":                  main,
 		"frame":                 map[string]any{"x": frame.left, "y": frame.top, "width": frame.right - frame.left, "height": frame.bottom - frame.top},
-		"pointer":               map[string]any{"x": pointer[0], "y": pointer[1]},
+		"pointer":               pointer,
 		"content":               map[string]any{"width": width, "height": height},
 		"scale":                 scale,
 		"refreshRate":           rate,
@@ -677,9 +768,9 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 		"display":               display,
 		"children":              children,
 		"sheet":                 nil,
-		"pageProcess":           nil,
+		"pageProcess":           pageProcess,
 		"pagelessProcesses":     nil,
-		"controls":              []any{},
+		"controls":              controls,
 		"webviews":              webviews,
 		"nativeSurfaces":        []any{},
 		"appDomWebviews":        len(webviews),
@@ -704,4 +795,106 @@ func (implementation) WindowFactsFinish(read platform.WindowFactsRead) (string, 
 		return "", fmt.Errorf("window state: %w", err)
 	}
 	return string(text), nil
+}
+
+// occlusion is the occlusion observation of one window: its change and its end, the state that it reported last, and its WinEvent
+// hooks.
+type occlusion struct {
+	changed  func(onScreen bool)
+	ended    func()
+	onScreen bool
+	hooks    []uintptr
+}
+
+// occlusions holds the occlusion observations of the windows of the UI thread, by window. Only the UI thread reads and changes it.
+var occlusions = map[uintptr]*occlusion{}
+
+// The WinEvents of this process that change whether a window is on the screen: its destruction, its show and its hide, the start and
+// the end of its minimize, and its cloak and the end of its cloak.
+const (
+	eventObjectDestroy   = 0x8001
+	eventObjectHide      = 0x8003
+	eventObjectCloaked   = 0x8017
+	eventObjectUncloaked = 0x8018
+)
+
+// occlusionEvents are the events of this process that change whether a window is on the screen, as ranges of WinEvents: the
+// destruction, the show and the hide of a window, the start and the end of its minimize, and its cloak and the end of its cloak.
+var occlusionEvents = [][2]uintptr{
+	{eventObjectDestroy, eventObjectHide}, {eventSystemMinimizeStart, eventSystemMinimizeEnd}, {eventObjectCloaked, eventObjectUncloaked},
+}
+
+// ObserveWindowOcclusion calls changed on the UI thread with whether window is on the screen (onScreen) each time that state changes.
+// Out-of-context WinEvent hooks of this process, which the message loop of the UI thread delivers, judge the state again at each show,
+// hide, minimize and cloak of the window. The observation ends when the window is destroyed or a later observation of the window replaces
+// it, and ended then runs once on the UI thread, after which changed runs no more. Windows reports no cover of a window by other windows,
+// so a cover changes nothing. A framework adapter observes each window whose framework reports no change of its occlusion on Windows.
+// Call it on the UI thread.
+func ObserveWindowOcclusion(window platform.Window, changed func(onScreen bool), ended func()) error {
+	native := uintptr(window)
+	shown, err := onScreen(native)
+	if err != nil {
+		return fmt.Errorf("window occlusion: %w", err)
+	}
+	observed := &occlusion{changed: changed, ended: ended, onScreen: shown}
+	for _, events := range occlusionEvents {
+		hook, _, err := procSetWinEventHook.Call(events[0], events[1], 0, occlusionEvent, uintptr(sys.GetCurrentProcessId()), 0,
+			winEventOutOfContext)
+		if hook == 0 {
+			unhookOcclusion(observed)
+			return fmt.Errorf("window occlusion: SetWinEventHook(%#x..%#x): %w", events[0], events[1], err)
+		}
+		observed.hooks = append(observed.hooks, hook)
+	}
+	replaced := occlusions[native]
+	occlusions[native] = observed
+	if replaced != nil {
+		unhookOcclusion(replaced)
+		replaced.ended()
+	}
+	return nil
+}
+
+// unhookOcclusion removes the WinEvent hooks of an occlusion observation.
+func unhookOcclusion(observed *occlusion) {
+	for _, hook := range observed.hooks {
+		// default: UnhookWinEvent of a hook that the observation installed fails only for a hook that is gone, which calls nothing more.
+		procUnhookWinEvent.Call(hook)
+	}
+}
+
+// occlusionEvent judges the window of a WinEvent of an occlusion observation again. An event of a part of a window, such as its caret or
+// its scroll bar, changes nothing of the window.
+var occlusionEvent = syscall.NewCallback(func(_, event, window, object, child, _, _ uintptr) uintptr {
+	if window != 0 && int32(object) == objectWindow && int32(child) == childSelf {
+		occlusionChanged(event, window)
+	}
+	return 0
+})
+
+// occlusionChanged calls the change of the observation of window when its state changed; the destruction of the window ends its
+// observation. The hooks run out of context, so an event of a window can arrive after the window is gone: the end of a window ends its
+// observation as its destruction does, and is no failure. A state that cannot be read is written to standard error, as the other
+// failures of the events of a window are.
+func occlusionChanged(event, window uintptr) {
+	observed := occlusions[window]
+	if observed == nil {
+		return
+	}
+	if event == eventObjectDestroy || !windowExists(window) {
+		delete(occlusions, window)
+		unhookOcclusion(observed)
+		observed.ended()
+		return
+	}
+	shown, err := onScreen(window)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "window occlusion: window %#x: %v\n", window, err)
+		return
+	}
+	if shown == observed.onScreen {
+		return
+	}
+	observed.onScreen = shown
+	observed.changed(shown)
 }

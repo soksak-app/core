@@ -27,10 +27,6 @@ const (
 	// ICoreWebView2Profile.
 	profilePutPreferredColorScheme = 9
 
-	// IStream.
-	streamRead = 3
-	streamSeek = 5
-
 	// ICoreWebView2Controller.
 	controllerGetIsVisible = 3
 	controllerGetBounds    = 5
@@ -41,12 +37,42 @@ const (
 	webviewRemoveNavigationCompleted  = 16
 	webviewAddProcessFailed           = 25
 	webviewRemoveProcessFailed        = 26
-	webviewCapturePreview             = 30
 	webviewCallDevToolsProtocolMethod = 36
 
 	// ICoreWebView2ProcessFailedEventArgs.
 	processFailedArgsGetKind = 3
+
+	// ICoreWebView2_2 and ICoreWebView2_20.
+	webview2GetEnvironment = 67
+	webview20GetFrameId    = 121
+
+	// ICoreWebView2Environment8 and ICoreWebView2Environment13.
+	environment8AddProcessInfosChanged    = 16
+	environment8RemoveProcessInfosChanged = 17
+	environment13GetProcessExtendedInfos  = 25
+
+	// ICoreWebView2ProcessExtendedInfoCollection, ICoreWebView2ProcessExtendedInfo and ICoreWebView2ProcessInfo.
+	processInfosGetCount                   = 3
+	processInfosGetValueAtIndex            = 4
+	processExtendedInfoGetProcessInfo      = 3
+	processExtendedInfoGetAssociatedFrames = 4
+	processInfoGetProcessId                = 3
+	processInfoGetKind                     = 4
+
+	// ICoreWebView2FrameInfoCollection, ICoreWebView2FrameInfoCollectionIterator and ICoreWebView2FrameInfo2.
+	frameInfosGetIterator   = 3
+	frameIteratorHasCurrent = 3
+	frameIteratorGetCurrent = 4
+	frameIteratorMoveNext   = 5
+	frameInfo2GetFrameId    = 6
 )
+
+// errorInvalidStateResult is HRESULT_FROM_WIN32(ERROR_INVALID_STATE), the answer of WebView2 for a call that the state of the web view
+// does not allow, such as the main frame of a web view that closed.
+const errorInvalidStateResult = 0x8007139F
+
+// processKindRenderer is COREWEBVIEW2_PROCESS_KIND_RENDERER, the kind of a process that runs the pages of frames.
+const processKindRenderer = 1
 
 var procRtlMoveMemory = kernel32.NewProc("RtlMoveMemory")
 

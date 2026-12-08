@@ -99,9 +99,16 @@ func (implementation) PrivateDirectory(path string) error {
 	return privateDirectory(path)
 }
 
-// ReplaceSymlink makes path a symbolic link to target, replacing what path held. The link is made as .<name>-<pid>.tmp in the folder of
-// path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
-func (implementation) ReplaceSymlink(path, target string) error {
+// ExecutableFile reports whether the file is a regular file with an execute bit, as the process execution of the system requires. The
+// mode of the file holds the bit, so the answer has no error.
+func (implementation) ExecutableFile(_ string, info os.FileInfo) (bool, error) {
+	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0, nil
+}
+
+// LinkSok makes path, the sok of a configuration directory, a symbolic link to target, the sok of the application, replacing what path
+// held. The link is made as .<name>-<pid>.tmp in the folder of path and renamed over path, so a reader finds the earlier entry or the new
+// link and never no entry.
+func (implementation) LinkSok(path, target string) error {
 	temporary := filepath.Join(filepath.Dir(path), fmt.Sprintf(".%s-%d.tmp", filepath.Base(path), os.Getpid()))
 	if err := os.Remove(temporary); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%s: %w", temporary, err)

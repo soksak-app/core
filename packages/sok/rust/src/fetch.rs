@@ -88,7 +88,22 @@ impl Default for Fetcher {
     }
 }
 
-/// Checks that the location is an https: URL or an absolute file: URL.
+/// Whether the location begins with a scheme of at least two characters and `:`; a location of one letter and `:` is a path on a
+/// drive letter of Windows (docs/spec/installation.md#file-urls).
+pub fn is_url(location: &str) -> bool {
+    let Some((scheme, _)) = location.split_once(':') else {
+        return false;
+    };
+    let mut characters = scheme.chars();
+    scheme.len() >= 2
+        && characters
+            .next()
+            .is_some_and(|first| first.is_ascii_alphabetic())
+        && characters.all(|next| next.is_ascii_alphanumeric() || matches!(next, '+' | '-' | '.'))
+}
+
+/// Checks that the location is an https: URL or an absolute file: URL. It takes every absolute file: URL on every system; a read
+/// maps its path to a file through the platform.
 pub fn check_location(location: &str) -> Result<(), String> {
     let other = || format!("{location}: the URL must be https: or an absolute file: URL");
     if let Some(rest) = location.strip_prefix("https://") {
@@ -98,7 +113,7 @@ pub fn check_location(location: &str) -> Result<(), String> {
         };
     }
     if location.starts_with("file:") {
-        return file_path(location)
+        return crate::install::file_url_path(location)
             .map(|_| ())
             .map_err(|error| format!("{location}: {error}"));
     }

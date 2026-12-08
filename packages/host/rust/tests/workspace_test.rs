@@ -168,7 +168,7 @@ fn config_directory_is_created_and_canonical() {
     let root = folder::Folder::new();
     let path = root.path().join("new").join("configuration");
     let prepared = prepare_config_directory(&path, create).unwrap();
-    assert_eq!(prepared, fs::canonicalize(&path).unwrap());
+    assert_eq!(prepared, dunce::canonicalize(&path).unwrap());
     assert!(prepared.is_dir(), "configuration directory was not created");
     assert!(
         prepare_config_directory(Path::new(""), create).is_err(),
@@ -193,21 +193,12 @@ fn a_created_config_directory_is_owner_only_and_an_existing_one_keeps_its_mode()
     let platform = soksak_host::platform::current().unwrap();
     let root = folder::Folder::new();
     let created = prepare_config_directory(&root.path().join("created"), create).unwrap();
-    assert_eq!(
-        platform
-            .file_mode(&fs::metadata(&created).unwrap())
-            .unwrap()
-            & 0o777,
-        0o700
-    );
+    assert_eq!(platform.file_mode(&created).unwrap() & 0o777, 0o700);
     let existing = root.path().join("existing");
     fs::create_dir(&existing).unwrap();
     platform.set_file_mode(&existing, 0o755).unwrap();
     let kept = prepare_config_directory(&existing, create).unwrap();
-    assert_eq!(
-        platform.file_mode(&fs::metadata(&kept).unwrap()).unwrap() & 0o777,
-        0o755
-    );
+    assert_eq!(platform.file_mode(&kept).unwrap() & 0o777, 0o755);
 }
 
 // contract: workspace.projects.plugin-data-patched
@@ -260,7 +251,7 @@ fn folder_errors_name_the_folder_once() {
         folder(file.to_str().unwrap(), root.path()).unwrap_err(),
         format!(
             "not a project directory: {}",
-            fs::canonicalize(&file).unwrap().display()
+            dunce::canonicalize(&file).unwrap().display()
         )
     );
     let closed = root.path().join("closed");

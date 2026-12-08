@@ -461,6 +461,34 @@ func TestAWindowGoesOnTheScreenWithTheFirstScreenOfItsWorkbench(t *testing.T) {
 	}
 }
 
+// The workbench reports a window ready once the window is on the screen with its first screen (docs/spec/native-host.md#page-start), so
+// what waits for the screen runs after the window went on the screen with that screen, and at once on a window that did.
+// contract: mygo.framework.start-builds-the-workbench
+func TestWhatWaitsForTheScreenRunsOnceTheWindowIsOnTheScreen(t *testing.T) {
+	_, workbench, window := support.Open(t, "on-screen")
+	workbench.HoldFirstScreen()
+	window.Show()
+	support.Wait(t, "the start of the workbench", func() bool { return slices.Contains(workbench.Received(), "shown on-screen") }, workbench.OnRecord)
+	visible := make(chan bool, 1)
+	mygo.RunOnMain(func() { window.OnScreen(func() { visible <- window.Window().IsVisible() }) })
+	select {
+	case <-visible:
+		t.Fatal("what waits for the screen ran before the first screen of the workbench")
+	default:
+	}
+	mygo.RunOnMain(window.FirstScreen)
+	// The run on the main thread sends once the window went on the screen; a window that never does leaves the check to the limit
+	// of its runner.
+	if shown := <-visible; !shown {
+		t.Fatal("what waits for the screen ran while the window was not on the screen")
+	}
+	ran := false
+	mygo.RunOnMain(func() { window.OnScreen(func() { ran = true }) })
+	if !ran {
+		t.Fatal("what waits for the screen did not run at once on a window on the screen")
+	}
+}
+
 // contract: mygo.framework.start-builds-the-workbench
 func TestStartWorkbenchClosesAndBuildsTheWorkbench(t *testing.T) {
 	_, workbench, window := support.Open(t, "restart")

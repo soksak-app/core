@@ -107,8 +107,9 @@ test("managed mygo verification prepares declared native fixtures and selects CG
 // Linux, where packages/native builds no macOS object. SYSTEM selects the commands of a system on any system, and MAKE=true prints
 // each make of packages/native without running it; a make of the default goal build prints as "build".
 test("the native build targets select the native library of the system", () => {
+  // The make of Windows writes its output in text mode, which ends each line with CR LF.
   const commands = (system, target) => execFileSync("make", ["-n", "MAKE=true", `SYSTEM=${system}`, target], { cwd: root, encoding: "utf8" })
-    .split("\n").filter((line) => line.startsWith("true -C packages/native "))
+    .split(/\r?\n/).filter((line) => line.startsWith("true -C packages/native "))
     .map((line) => line.replace(/^true -C packages\/native MACOS_MINIMUM=\S+ ?/, "") || "build");
   assert.deepEqual(commands("Darwin", "build-native-tests"), ["build-host-test build-host-callback-abi build-host-callback-worker"]);
   assert.deepEqual(commands("Darwin", "build-native-mygo"), ["build-mygo"]);
@@ -149,7 +150,7 @@ function cargoProbe(t) {
 }
 
 // The programs that a line of shell runs: the first word of each command, after its variable assignments and the
-// references to make variables that hold assignments (`$(CARGO_ENV)`). Quoted text and make references are not programs.
+// references to make variables that hold assignments (`$(call go-env)`). Quoted text and make references are not programs.
 function programs(line) {
   const text = line
     .replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, "''")
@@ -234,11 +235,16 @@ test("a recipe copies an executable that cargo built from the target folder that
   mkdirSync(join(target, "release"), { recursive: true });
   writeFileSync(join(target, "release", "sok-probe"), "built by cargo\n");
   const probe = join(folder, "probe.mk");
-  writeFileSync(probe, `probe-copy:\n\t@$(call cargo-copy,sok-probe,release,${join(folder, "copied")})\n`);
+  // The recipe line is a line of sh, which reads a backslash outside quotes as an escape, so the destination is quoted as a recipe
+  // quotes a literal path: unquoted, a Windows path lost its backslashes and named a file in the checkout.
+  writeFileSync(probe, `probe-copy:\n\t@$(call cargo-copy,sok-probe,release,'${join(folder, "copied")}')\n`);
+  const untracked = () => spawnSync("git", ["ls-files", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8", timeout: 20000 }).stdout;
+  const before = untracked();
   const result = spawnSync("make", ["--no-print-directory", "-f", "Makefile", "-f", probe, "probe-copy"], {
     cwd: root, encoding: "utf8", timeout: 60000, env: { ...process.env, CARGO_TARGET_DIR: target },
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(untracked(), before, "the recipe wrote a file into the checkout");
   assert.ok(existsSync(join(folder, "copied")), `the recipe copied nothing: ${result.stdout}${result.stderr}`);
   assert.equal(readFileSync(join(folder, "copied"), "utf8"), "built by cargo\n");
   // Every copy of an executable that cargo built goes through cargo-copy; a copy from a path under target/ of the checkout does not
@@ -277,7 +283,8 @@ function knownTargets(folder, system) {
   assert.match(result.stderr, new RegExp(`No rule to make target [\`']${goal}'`), result.stderr);
   const explicit = new Set();
   const patterns = [];
-  const lines = result.stdout.split("\n");
+  // The make of Windows writes its output in text mode, which ends each line with CR LF.
+  const lines = result.stdout.split(/\r?\n/);
   for (const [index, line] of lines.entries()) {
     if (lines[index - 1] === "# Not a target:") continue;
     const rule = line.match(/^([^\s#:][^:=]*?)::?(?!=)(.*)$/);

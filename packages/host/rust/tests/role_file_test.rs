@@ -54,7 +54,7 @@ fn expected_files_block(heading: &str, files: &[String]) -> String {
 fn assert_mode(path: &Path, want: u32) {
     let mode = soksak_host::platform::current()
         .unwrap()
-        .file_mode(&fs::metadata(path).unwrap())
+        .file_mode(std::path::Path::new(&path))
         .unwrap()
         & 0o777;
     assert_eq!(mode, want, "{} has mode {mode:o}", path.display());

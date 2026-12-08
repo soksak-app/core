@@ -1,34 +1,36 @@
 //! A file that a process of a test cannot read and a folder in which it cannot write, for the tests of an access that fails. The
-//! mode 000 of a file and the mode 0555 of a folder stop a user that the permissions bind. A user that overrides them, such as uid
-//! 0 with `CAP_DAC_OVERRIDE` or `CAP_DAC_READ_SEARCH`, reads and writes any file, so for that user the process runs through
+//! operating system of the tests (`support/platform/system.rs`) makes the file unreadable: the mode 000 on macOS and Linux, and on
+//! Windows an access list that denies the user of the process the read of the data and gives no other user any access. The mode 000
+//! of a file and the mode 0555 of a folder stop a user that the permissions bind. A user that overrides them, such as uid 0 with
+//! `CAP_DAC_OVERRIDE` or `CAP_DAC_READ_SEARCH`, reads and writes any file, so for that user the process runs through
 //! `setpriv --bounding-set -dac_override,-dac_read_search`, which starts the process without those capabilities, and the mode
 //! stops it as the owner of the file or the folder. A user that overrides the permissions and has no `setpriv` fails with that
-//! requirement.
+//! requirement. The entry that denies the read on Windows binds the user of the process, so a reader there is always the program
+//! itself.
 
 #![allow(dead_code)]
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::LazyLock;
 
-/// Gives file the mode 000 and returns the command that starts program as a reader whom the mode stops: program itself when the
-/// mode stops this process, which a read of the file tells, and otherwise program through `setpriv`.
+/// Makes file unreadable and returns the command that starts program as a reader whom the file refuses: program itself when the
+/// file refuses this process, which a read of the file tells, and otherwise program through `setpriv`.
 pub fn lock_file(file: &Path, program: &Path) -> Command {
-    std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o000))
-        .unwrap_or_else(|error| panic!("cannot give {} the mode 000: {error}", file.display()));
+    crate::system::make_unreadable(file)
+        .unwrap_or_else(|error| panic!("cannot make {} unreadable: {error}", file.display()));
     match std::fs::File::open(file) {
-        // The permissions of the file bind this user, so the mode stops every reader that this process starts.
+        // The permissions of the file bind this user, so they stop every reader that this process starts.
         Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Command::new(program),
         Err(error) => panic!("cannot probe the read of {}: {error}", file.display()),
         Ok(_) => without_override(file, program),
     }
 }
 
-/// Gives file the mode 0600 again, so the folder of the test can be removed.
+/// Gives file the private access of its user again, so the folder of the test can be removed.
 pub fn unlock_file(file: &Path) {
-    std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600))
-        .unwrap_or_else(|error| panic!("cannot give {} the mode 0600: {error}", file.display()));
+    crate::system::make_readable(file)
+        .unwrap_or_else(|error| panic!("cannot make {} readable: {error}", file.display()));
 }
 
 /// Gives each folder the mode 0555 and returns the command that starts program as a writer whom the mode stops: program itself
@@ -38,9 +40,9 @@ pub fn lock_folders(program: &Path, folders: &[&Path]) -> Command {
         panic!("lock_folders needs at least one folder");
     };
     for folder in folders {
-        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o555)).unwrap_or_else(
-            |error| panic!("cannot give {} the mode 0555: {error}", folder.display()),
-        );
+        crate::system::set_mode(folder, 0o555).unwrap_or_else(|error| {
+            panic!("cannot give {} the mode 0555: {error}", folder.display())
+        });
     }
     let probe = first.join(".probe");
     match std::fs::OpenOptions::new()
@@ -61,7 +63,7 @@ pub fn lock_folders(program: &Path, folders: &[&Path]) -> Command {
 
 /// Gives folder the mode 0755 again, so the folder of the test can be removed.
 pub fn unlock_folder(folder: &Path) {
-    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o755))
+    crate::system::set_mode(folder, 0o755)
         .unwrap_or_else(|error| panic!("cannot give {} the mode 0755: {error}", folder.display()));
 }
 
@@ -82,8 +84,7 @@ fn without_override(path: &Path, program: &Path) -> Command {
         panic!(
             "the user {} overrides the permissions of {}, and the test needs a user that the permissions bind or the command \
              setpriv, which starts a process without that right; PATH has no setpriv",
-            // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
-            unsafe { libc::geteuid() },
+            crate::system::effective_user(),
             path.display()
         );
     };
@@ -93,4 +94,17 @@ fn without_override(path: &Path, program: &Path) -> Command {
         .arg("-dac_override,-dac_read_search")
         .arg(program);
     command
+}
+
+/// The reason that the sok gives for a read that the file refuses: the text that the contract states for the error code of the
+/// system, with a lowercase first letter, as a file error of the sok writes its reason (contract
+/// cli.file.errors-name-the-path-and-the-reason).
+pub fn denied_read_reason() -> String {
+    let code = crate::system::denied_read()
+        .raw_os_error()
+        .expect("the error of the system has a code");
+    let text = crate::system::system_text(code);
+    let mut letters = text.chars();
+    let first = letters.next().expect("the reason has a first letter");
+    first.to_lowercase().chain(letters).collect()
 }

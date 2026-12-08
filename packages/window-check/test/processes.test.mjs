@@ -4,11 +4,17 @@ import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { processes, workingDirectory } from "../platform/platform.mjs";
+import { processes, processGroupKind, workingDirectory } from "../platform/platform.mjs";
+
+// Two cases state their skip on Windows, whose table and groups differ by nature (docs/spec/verification.md#process-table); the run
+// reports each as skipped with its reason.
+const windows = processGroupKind() === "job object";
+const ONLY_LONG_COMMANDS = windows && "Windows limits a command line to 32767 characters, and the table reads each command line into memory of the length that the system reports";
+const ONLY_ZOMBIES = windows && "Windows keeps no zombie: the snapshot of the table lists no process that ended";
 
 const WAIT = fileURLToPath(new URL("../fixtures/wait-stdin.mjs", import.meta.url));
 
-test("the process table is read whole while other processes carry commands larger than a read buffer", { timeout: 20000 }, (t) => {
+test("the process table is read whole while other processes carry commands larger than a read buffer", { timeout: 20000, skip: ONLY_LONG_COMMANDS }, (t) => {
   // Three processes carry arguments of 450 KB each. The 450 KB are five arguments of 90 KB, because a single argument of a Linux
   // exec is limited to 128 KiB (MAX_ARG_STRLEN) and a longer one fails the spawn with E2BIG.
   const argument = "x".repeat(90 * 1024);
@@ -23,7 +29,7 @@ test("the process table is read whole while other processes carry commands large
   assert.deepEqual([own.ppid, own.state], [process.ppid, "running"]);
 });
 
-test("a child that exited and was not reaped is a zombie of the group of its parent", { timeout: 20000 }, async () => {
+test("a child that exited and was not reaped is a zombie of the group of its parent", { timeout: 20000, skip: ONLY_ZOMBIES }, async () => {
   // The parent forks a child that exits at once, prints its pid and waits on its input without reaping it, so the child stays a
   // zombie until the parent ends. A shell reaps its background jobs, so the parent is perl, which reaps only through wait.
   const parent = spawn("perl", ["-e", "$| = 1; my $child = fork(); exit 0 if $child == 0; print \"$child\\n\"; <STDIN>;"],

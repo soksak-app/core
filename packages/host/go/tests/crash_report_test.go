@@ -17,6 +17,7 @@ import (
 	"time"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	watch "github.com/soksak-app/core/packages/watch/go/src"
 )
@@ -317,7 +318,7 @@ func runCrashingRun(runs string) int {
 		return 3
 	}
 	debug.SetTraceback("crash")
-	if err := syscall.Kill(os.Getpid(), syscall.SIGABRT); err != nil {
+	if err := testplatform.AbortSelf(); err != nil {
 		return 4
 	}
 	select {}

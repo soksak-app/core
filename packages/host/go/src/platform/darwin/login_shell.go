@@ -83,3 +83,6 @@ func cString(text *byte) string {
 	}
 	return string(unsafe.Slice(text, length))
 }
+
+// LogonEnvironment answers that the system holds no environment of a logon apart from the login shell, whose start files set it.
+func (implementation) LogonEnvironment() ([]string, bool, error) { return nil, false, nil }

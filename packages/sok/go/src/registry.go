@@ -147,9 +147,29 @@ func checkReleaseModules(data []byte, manifest map[string]any) error {
 	return nil
 }
 
-// checkSidecarRelease checks the files of a sidecar release against its sidecar.json: the executable and the replay
-// executable that it names are files of the release (docs/spec/installation.md#sidecar-release).
-func checkSidecarRelease(data []byte) error {
+// CheckDeclaredExecutable refuses a declared executable path of sidecar.json whose last segment ends with .exe in any letter
+// case: the path names the program without the extension of Windows, which the file of the path on Windows adds
+// (docs/spec/sidecars.md#executable-file). field is the member of sidecar.json that holds the path.
+func CheckDeclaredExecutable(field, path string) error {
+	if strings.HasSuffix(strings.ToLower(path), ".exe") {
+		return fmt.Errorf("%s %s names the extension .exe, which Windows adds", field, path)
+	}
+	return nil
+}
+
+// releaseExecutable is the file of a declared executable path in a release of platform: the path with .exe in a release of
+// Windows, and the path itself otherwise (docs/spec/sidecars.md#executable-file).
+func releaseExecutable(path, platform string) string {
+	if strings.HasPrefix(platform, "windows-") {
+		return path + ".exe"
+	}
+	return path
+}
+
+// checkSidecarRelease checks the files of a sidecar release of platform against its sidecar.json: no declared executable path
+// names the extension .exe, and the files of the executable and the replay executable that it names are files of the release
+// (docs/spec/installation.md#sidecar-release).
+func checkSidecarRelease(data []byte, platform string) error {
 	files, err := releaseFiles(data, "sidecar.json")
 	if err != nil {
 		return err
@@ -159,6 +179,9 @@ func checkSidecarRelease(data []byte) error {
 		Replay     *struct {
 			Executable any `json:"executable"`
 		} `json:"replay"`
+		Helpers []struct {
+			Executable any `json:"executable"`
+		} `json:"helpers"`
 	}
 	if err := json.Unmarshal(files["sidecar.json"], &declaration); err != nil {
 		return fmt.Errorf("sidecar.json is not valid JSON: %w", err)
@@ -171,13 +194,23 @@ func checkSidecarRelease(data []byte) error {
 	if declaration.Replay != nil {
 		declared = append(declared, [2]any{"replay.executable", declaration.Replay.Executable})
 	}
+	for index, helper := range declaration.Helpers {
+		if path, ok := helper.Executable.(string); ok {
+			if err := CheckDeclaredExecutable(fmt.Sprintf("helpers[%d].executable", index), path); err != nil {
+				return fmt.Errorf("sidecar.json: %w", err)
+			}
+		}
+	}
 	for _, item := range declared {
 		path, ok := item[1].(string)
 		if !ok {
 			return fmt.Errorf("sidecar.json: %s must be a path", item[0])
 		}
-		if !paths[path] {
-			return fmt.Errorf("sidecar.json: %s %s is not in the release", item[0], path)
+		if err := CheckDeclaredExecutable(item[0].(string), path); err != nil {
+			return fmt.Errorf("sidecar.json: %w", err)
+		}
+		if file := releaseExecutable(path, platform); !paths[file] {
+			return fmt.Errorf("sidecar.json: %s %s is not in the release", item[0], file)
 		}
 	}
 	return nil

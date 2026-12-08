@@ -11,6 +11,9 @@ import (
 	"os"
 
 	"github.com/egoist/mygo"
+	// MyGo shows its own strings, those of its controls, dialogs and menus, in English in a language of the application whose
+	// translation package the application does not import; the application is written in Japanese too (workbench.json).
+	_ "github.com/egoist/mygo/locales/ja"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	adapter "github.com/soksak-app/core/packages/host/mygo/src"

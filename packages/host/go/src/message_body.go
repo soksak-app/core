@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"os"
 	"sync/atomic"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // messageDecodes counts the decodes of the messages of the sidecars: of a line that a reader received, of the body of the line and of
@@ -87,6 +89,10 @@ type MessageBody struct {
 	// transferImage holds the transfer image that came with the line of the message, which the decision of an image frame
 	// takes (docs/spec/native-surfaces.md#image-frames-on-linux). The copies of a body share it.
 	transferImage *transferImageSlot
+	// imageSupplier is the process of the sidecar that sent the message, from which the decision of an image frame takes the
+	// section of a section token (docs/spec/native-surfaces.md#image-frames-on-windows); nil on a platform whose token names no
+	// handle of the supplier.
+	imageSupplier platform.ImageSupplier
 }
 
 // transferImageSlot is the transfer image of the line of a message until a decision takes it.
@@ -98,6 +104,12 @@ type transferImageSlot struct {
 // connection does; the tests of the image envelopes give it the transfer image of their frame.
 func (body *MessageBody) GiveTransferImage(file *os.File) {
 	body.transferImage = &transferImageSlot{file: file}
+}
+
+// GiveImageSupplier gives the body the process of the sidecar that sent it, as the readers of both transports do; the tests of the
+// image envelopes give it the supplier of their frame.
+func (body *MessageBody) GiveImageSupplier(supplier platform.ImageSupplier) {
+	body.imageSupplier = supplier
 }
 
 // takeTransferImage takes the transfer image that came with the line of the message, or nil when there is none.

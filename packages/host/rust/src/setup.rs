@@ -2,6 +2,7 @@
 //! the environment of the login shell of the person at startup, reconciles user PATH, and brings the agent skill current.
 //! Setup calls use the setup library of the command line.
 
+use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
@@ -38,6 +39,7 @@ const LOGIN_SHELL_BOUND: Duration = Duration::from_secs(10);
 /// The operations of the platform that the read of the login shell environment uses (platform::Platform).
 pub trait LoginShellProcesses: Send + Sync {
     fn login_shell(&self) -> Result<String, String>;
+    fn logon_environment(&self) -> Result<Option<Vec<(OsString, OsString)>>, String>;
     fn new_process_group(&self, command: &mut Command) -> Result<(), String>;
     fn join_process_group(&self, child: &std::process::Child) -> Result<(), String>;
     fn end_process_group(&self, pid: u32) -> Result<(), String>;
@@ -49,6 +51,9 @@ pub struct SystemProcesses(pub &'static dyn crate::platform::Platform);
 impl LoginShellProcesses for SystemProcesses {
     fn login_shell(&self) -> Result<String, String> {
         self.0.login_shell()
+    }
+    fn logon_environment(&self) -> Result<Option<Vec<(OsString, OsString)>>, String> {
+        self.0.logon_environment()
     }
     fn new_process_group(&self, command: &mut Command) -> Result<(), String> {
         self.0.new_process_group(command)
@@ -467,33 +472,48 @@ impl Inner {
         }
     }
 
-    /// Runs `<shell> -l -i -c '<sok> setup environment'` in a process group of its own with standard input from /dev/null, and
-    /// returns the environment of the JSON line that it prints. The read ends at that line, not at the end of the output or of the
+    /// Runs `<shell> -l -i -c '<sok> setup environment'`, or `<sok> setup environment` with the environment of a new logon
+    /// where the system holds that environment (`logon_environment`), in a process group of its own with standard input from
+    /// /dev/null, and returns the environment of the JSON line that it prints. The read ends at that line, not at the end of the output or of the
     /// shell, because a process that the start files of the shell started can hold the output open; the process group ends in
     /// every outcome.
     fn read_environment(&self) -> Result<Environment, String> {
         let shell = self.processes.login_shell()?;
         let fail = |reason: String| format!("login shell {shell}: {reason}");
-        let mut command = Command::new(&shell);
-        command.env_clear();
-        for name in SESSION_VARIABLES {
-            if let Some(value) = std::env::var_os(name) {
-                command.env(name, value);
+        let mut command = match self.processes.logon_environment().map_err(&fail)? {
+            Some(logon) => {
+                // The system holds the environment of a new logon apart from a shell, so `sok setup environment` starts with it
+                // and no shell runs (docs/spec/cli.md#agents-in-the-application).
+                let mut command = Command::new(&self.sok);
+                command
+                    .args(["setup", "environment"])
+                    .env_clear()
+                    .envs(logon);
+                command
             }
-        }
-        let sok = setup::step_of(&self.sok.display().to_string());
-        let line = if Path::new(&shell)
-            .file_name()
-            .is_some_and(|name| name == "zsh")
-        {
-            // zsh permits ZDOTDIR to be local to the shell. The setup part needs its effective value.
-            format!("export ZDOTDIR; {sok} setup environment")
-        } else {
-            format!("{sok} setup environment")
+            None => {
+                let mut command = Command::new(&shell);
+                command.env_clear();
+                for name in SESSION_VARIABLES {
+                    if let Some(value) = std::env::var_os(name) {
+                        command.env(name, value);
+                    }
+                }
+                let sok = setup::step_of(&self.sok.display().to_string());
+                let line = if Path::new(&shell)
+                    .file_name()
+                    .is_some_and(|name| name == "zsh")
+                {
+                    // zsh permits ZDOTDIR to be local to the shell. The setup part needs its effective value.
+                    format!("export ZDOTDIR; {sok} setup environment")
+                } else {
+                    format!("{sok} setup environment")
+                };
+                command.args(["-l", "-i", "-c"]).arg(line);
+                command
+            }
         };
         command
-            .args(["-l", "-i", "-c"])
-            .arg(line)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

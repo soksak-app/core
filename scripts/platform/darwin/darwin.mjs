@@ -5,6 +5,8 @@ import { realpathSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { macosMinimum } from '../../macos-minimum.mjs';
 
+export { executableFile, programFile } from '../unix/program-file.mjs';
+
 export { applicationArtifact, applicationExecutables, verifyApplicationArtifact } from './artifacts.mjs';
 export { crashReports, listProcesses, openApplication, openDisplaySession, quitApplication, removeEndedDisplaySession, runNativeTests, waitForLockRelease }
   from './end-to-end.mjs';
@@ -19,6 +21,11 @@ export { flockWait as processLockWait, launchdServices as processServices, sampl
  */
 export function processFolderRoot() {
   return realpathSync('/tmp');
+}
+
+/** The variables of the temporary folder of a process of a test run: TMPDIR, which ends with `/` as the system sets it. */
+export function temporaryFolderVariables(folder) {
+  return { TMPDIR: `${folder}/` };
 }
 
 /**

@@ -2011,13 +2011,14 @@ pub enum Decision {
     },
     /// The image to display.
     Present {
-        /// The token identifier that the region presents: the global identifier of an IOSurface, or the descriptor number of
-        /// the transfer image of a memfd token.
+        /// The token identifier that the region presents: the global identifier of an IOSurface, the descriptor number of the
+        /// transfer image of a memfd token, or the value of the duplicated handle of a section token.
         id: u32,
         /// The nonce of an IOSurface; a memfd token has none, so it is zero.
         nonce: [u8; 16],
-        /// The transfer image of a memfd token. It stays open until the presentation that holds it ran or was dropped, and
-        /// closes then (docs/spec/native-surfaces.md#image-frames-on-linux).
+        /// The transfer image of a memfd or a section token. It stays open until the presentation that holds it ran or was
+        /// dropped, and closes then (docs/spec/native-surfaces.md#image-frames-on-linux,
+        /// docs/spec/native-surfaces.md#image-frames-on-windows).
         image: Option<crate::platform::TransferImage>,
         width: u32,
         height: u32,
@@ -2262,13 +2263,14 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
         sequence: i32,
     }
 
-    // The token names its kind; an IOSurface token names its global identifier and nonce, and a memfd token names neither
-    // (docs/spec/sidecars.md#image-envelope).
+    // The token names its kind; an IOSurface token names its global identifier and nonce, a memfd token names neither, and a
+    // section token names the handle of the section in the process of the supplier (docs/spec/sidecars.md#image-envelope).
     #[derive(Deserialize)]
     struct TokenInfo {
         kind: String,
         id: Option<u32>,
         nonce: Option<String>,
+        handle: Option<u64>,
     }
 
     fn field<T: serde::de::DeserializeOwned>(members: &Members<'_>, name: &str) -> Option<T> {
@@ -2301,7 +2303,10 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
     // regions has no kind, and its frames name a region that does not exist, which the authorization answers `notAttached`
     // (docs/spec/sidecars.md#image-envelope).
     if envelope.format != "bgra8"
-        || !matches!(envelope.token.kind.as_str(), "iosurface-global" | "memfd")
+        || !matches!(
+            envelope.token.kind.as_str(),
+            "iosurface-global" | "memfd" | "section"
+        )
         || platform::IMAGE_TOKEN_KIND.is_some_and(|kind| kind != envelope.token.kind)
     {
         return image_reply(
@@ -2312,7 +2317,21 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
             envelope.sequence,
         );
     }
-    let token = if envelope.token.kind == "memfd" {
+    // A section token names its handle alone, and the section comes from the supplier, not with the line; no other token names
+    // a handle.
+    let section = match (envelope.token.kind.as_str(), envelope.token.handle) {
+        ("section", Some(handle))
+            if envelope.token.id.is_none()
+                && envelope.token.nonce.is_none()
+                && transfer_image.is_none() =>
+        {
+            Some(handle)
+        }
+        ("section", _) => return malformed(),
+        (_, Some(_)) => return malformed(),
+        _ => None,
+    };
+    let token = if envelope.token.kind == "memfd" || section.is_some() {
         if envelope.token.id.is_some() || envelope.token.nonce.is_some() {
             return malformed();
         }
@@ -2333,7 +2352,7 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
         Some((id, nonce))
     };
     // A memfd token names its image through the transfer image of its line.
-    let memfd = token.is_none();
+    let memfd = token.is_none() && section.is_none();
     let (id, nonce) = match token {
         None => (0, [0; 16]),
         Some((id, nonce)) => match iosurface_nonce(nonce) {
@@ -2377,7 +2396,7 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
         );
     }
     // A memfd token without the descriptor of its image names no image (docs/spec/native-surfaces.md#image-frames-on-linux).
-    let id = match (memfd, &transfer_image) {
+    let (id, transfer_image) = match (memfd, transfer_image) {
         (true, None) => {
             return image_reply(
                 "notFound",
@@ -2387,8 +2406,39 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
                 envelope.sequence,
             );
         }
-        (true, Some(image)) => image.token_id(),
-        (false, _) => id,
+        (true, Some(image)) => (image.token_id(), Some(image)),
+        (false, image) => (id, image),
+    };
+    // The host takes the section of a section token from the process of the sidecar that sent the envelope
+    // (docs/spec/native-surfaces.md#image-frames-on-windows).
+    let (id, transfer_image) = match section {
+        None => (id, transfer_image),
+        Some(handle) => {
+            match take_image_section(body, handle, envelope.width, envelope.height) {
+                Ok(image) => (image.token_id(), Some(image)),
+                Err(refusal) => {
+                    // The refusal record states only the reply, so the cause of the refusal is written here.
+                    log_error(
+                        "image frame",
+                        format!(
+                            "surface={surface} name={} sender={sender} generation={} raster={} sequence={} {}",
+                            envelope.name,
+                            envelope.generation,
+                            envelope.raster,
+                            envelope.sequence,
+                            refusal.text
+                        ),
+                    );
+                    return image_reply(
+                        refusal.reason,
+                        &envelope.name,
+                        envelope.generation,
+                        envelope.raster,
+                        envelope.sequence,
+                    );
+                }
+            }
+        }
     };
     Decision::Present {
         id,
@@ -2402,6 +2452,27 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
         raster: envelope.raster,
         sequence: envelope.sequence,
     }
+}
+
+/// Takes the section handle of the supplier of a message through the platform. A message without a supplier, as on a platform
+/// whose token names no handle of the supplier, names no image.
+fn take_image_section(
+    body: &MessageBody<'_>,
+    handle: u64,
+    width: u32,
+    height: u32,
+) -> Result<platform::TransferImage, platform::ImageRefusal> {
+    let Some(supplier) = body.image_supplier() else {
+        return Err(platform::ImageRefusal {
+            reason: "notFound",
+            text: "the message has no supplier process of a section".to_string(),
+        });
+    };
+    let current = platform::current().map_err(|error| platform::ImageRefusal {
+        reason: "unsupported",
+        text: format!("the platform is unknown: {error}"),
+    })?;
+    current.take_image_section(&supplier, handle, width, height)
 }
 
 /// Decodes the nonce of an IOSurface token: base64 of exactly 16 bytes. The error states what the nonce holds.

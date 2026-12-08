@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { applicationArtifact, applicationExecutables, crashReports, currentSystem, listProcesses, openApplication, openDisplaySession, PlatformOperationNotImplemented,
-  processExecutable, processFolderRoot, processServices, processStacks, quitApplication, releaseKey, releasePlatform, removeEndedDisplaySession, runNativeTests,
-  systemCommand, waitForLockRelease } from '../platform/platform.js';
+  executableFile, processExecutable, processFolderRoot, programFile, processServices, processStacks, quitApplication, releaseKey, releasePlatform, removeEndedDisplaySession, runNativeTests,
+  systemCommand, temporaryFolderVariables, waitForLockRelease } from '../platform/platform.js';
 import { processExecutable as linuxProcessExecutable } from '../platform/linux/process-executable.mjs';
 
 const notImplemented = (operation, platform) => ({ name: 'PlatformOperationNotImplemented', message: `${operation} is not implemented on ${platform}` });
@@ -30,8 +31,13 @@ const OPERATIONS = [
 /** The operations of OPERATIONS that the Linux implementation provides; the others reject on Linux with their named error. */
 const LINUX_OPERATIONS = new Set(['applicationArtifact', 'applicationExecutables', 'quitApplication', 'waitForLockRelease', 'listProcesses',
   'openDisplaySession', 'removeEndedDisplaySession']);
+/** The operations of OPERATIONS that the Windows implementation provides; the others reject on Windows with their named error. */
+const WINDOWS_OPERATIONS = new Set(['applicationArtifact', 'applicationExecutables', 'quitApplication', 'waitForLockRelease', 'listProcesses',
+  'openDisplaySession', 'removeEndedDisplaySession']);
+/** The operations of OPERATIONS that each platform implements. */
+const IMPLEMENTED = new Map([['linux', LINUX_OPERATIONS], ['win32', WINDOWS_OPERATIONS]]);
 /** The operations of OPERATIONS that `platform` does not implement. */
-const unimplemented = (platform) => OPERATIONS.filter(([operation]) => platform !== 'linux' || !LINUX_OPERATIONS.has(operation));
+const unimplemented = (platform) => OPERATIONS.filter(([operation]) => !IMPLEMENTED.get(platform)?.has(operation));
 
 test('application update registry fixtures select the declared release platform without architecture fallback', { timeout: 10000 }, () => {
   for (const fixture of ['operation-chains.test.mjs', 'app-update.test.mjs']) {
@@ -92,6 +98,34 @@ test('the Linux application artifact is the application folder of the build outp
   assert.deepEqual(await applicationExecutables(artifact, 'tauriv2', { platform: 'linux' }),
     { application: '/work/target/debug/tauriv2/soksak/sok-tauriv2', sok: '/work/target/debug/tauriv2/soksak/sok' });
   assert.equal(releaseKey('tauriv2', { platform: 'linux', arch: 'x64' }), 'linux-x64-tauriv2');
+});
+
+test('the Windows application artifact is the application folder of the build output, which holds the application and sok', { timeout: 10000 }, async () => {
+  const artifact = await applicationArtifact('C:\\work\\target\\debug', 'tauriv2', { platform: 'win32' });
+  assert.equal(artifact, 'C:\\work\\target\\debug\\tauriv2\\soksak');
+  assert.deepEqual(await applicationExecutables(artifact, 'tauriv2', { platform: 'win32' }),
+    { application: 'C:\\work\\target\\debug\\tauriv2\\soksak\\sok-tauriv2.exe', sok: 'C:\\work\\target\\debug\\tauriv2\\soksak\\sok.exe' });
+  assert.equal(releaseKey('tauriv2', { platform: 'win32', arch: 'x64' }), 'windows-x64-tauriv2');
+});
+
+test('on Windows a quit by the menu or the key sends the quit request host.quit, and the display session is the desktop of the logon', { timeout: 10000 }, async () => {
+  const requests = [];
+  let reply = null;
+  const client = { async request(method, params) {
+    requests.push([method, params]);
+    return reply;
+  } };
+  // The Windows hosts have no application menu, whose Quit item has the key equivalent cmd+q, so both paths quit by the request.
+  for (const by of ['menu', 'key']) assert.equal(await quitApplication(client, by, { platform: 'win32' }), 'the quit request host.quit');
+  assert.deepEqual(requests, [['command.run', { window: 'main', name: 'host.quit', params: {} }],
+    ['command.run', { window: 'main', name: 'host.quit', params: {} }]]);
+  reply = { refused: true };
+  await assert.rejects(() => quitApplication(client, 'key', { platform: 'win32' }), /^Error: host\.quit returned \{"refused":true\}, expected null$/);
+  await assert.rejects(() => quitApplication(client, 'shortcut', { platform: 'win32' }), /^Error: unknown quit path "shortcut"$/);
+  const session = await openDisplaySession('C:\\work\\target\\e2e\\run\\session', { platform: 'win32' });
+  assert.deepEqual(session.env, {});
+  await session.end();
+  assert.deepEqual(await removeEndedDisplaySession('C:\\work\\target\\e2e\\run\\session', { platform: 'win32' }), []);
 });
 
 test('on Linux a quit by the key sends Control+Q, and a quit by the menu selects the item whose key equivalent is cmd+q', { timeout: 10000 }, async () => {
@@ -200,10 +234,59 @@ test('an unimplemented platform operation rejects with its named error when it i
   }
 });
 
-test('the temporary folders of a test run lie in /tmp on a unix system and in the temporary folder on Windows', { timeout: 10000 }, async () => {
+// The folder of the temporary folders of macOS and Linux is the /tmp of the computer with its links resolved, which a Windows computer
+// does not have, so the case runs on a unix system only.
+const NO_TMP = currentSystem() === 'win32' && 'the folder of the temporary folders of macOS and Linux is /tmp of the computer, which Windows does not have';
+
+test('the temporary folders of a test run lie in /tmp on a unix system', { timeout: 10000, skip: NO_TMP }, async () => {
   for (const platform of ['darwin', 'linux']) assert.equal(await processFolderRoot({ platform }), realpathSync('/tmp'), platform);
+});
+
+test('the temporary folders of a test run lie in the temporary folder on Windows', { timeout: 10000 }, async () => {
   assert.equal(await processFolderRoot({ platform: 'win32' }), tmpdir());
   await assert.rejects(() => processFolderRoot({ platform: 'unknown' }), notImplemented('processFolderRoot', 'unknown'));
+});
+
+test('a test process gets its temporary folder in the variables that the libraries of its system read', { timeout: 10000 }, async () => {
+  // Node reads TMPDIR on macOS and Linux; on Windows Node reads TEMP and then TMP, and GetTempPath2W, which Go and Rust call, reads TMP
+  // and then TEMP (docs/operations/examples.md#temporary-folders).
+  for (const platform of ['darwin', 'linux']) {
+    assert.deepEqual((await temporaryFolderVariables({ platform }))('/tmp/soksak-a/1'), { TMPDIR: '/tmp/soksak-a/1/' }, platform);
+  }
+  const windows = 'C:\\Temp\\soksak-a\\1';
+  assert.deepEqual((await temporaryFolderVariables({ platform: 'win32' }))(windows), { TMPDIR: `${windows}\\`, TEMP: windows, TMP: windows });
+  await assert.rejects(() => temporaryFolderVariables({ platform: 'unknown' }), notImplemented('temporaryFolderVariables', 'unknown'));
+});
+
+test('the program file of a path is the path on macOS and Linux and the path with .exe on Windows', { timeout: 10000 }, async () => {
+  // docs/spec/sidecars.md#executable-file: a declared executable names the program without the extension of Windows.
+  for (const platform of ['darwin', 'linux']) assert.equal(await programFile('/work/bin/worker', { platform }), '/work/bin/worker', platform);
+  const windows = 'C:\\work\\bin\\worker';
+  assert.equal(await programFile(windows, { platform: 'win32' }), `${windows}.exe`);
+  await assert.rejects(() => programFile('/work/bin/worker', { platform: 'unknown' }), notImplemented('programFile', 'unknown'));
+});
+
+test('an executable file is a regular file with an execute bit on unix and a regular file of a program extension on Windows', { timeout: 10000 }, async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'platform-executable-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const program = join(folder, 'worker.exe');
+  const plain = join(folder, 'worker');
+  writeFileSync(program, '');
+  writeFileSync(plain, '');
+  // Windows keeps no execute bit, and the command processor runs a file by an extension of PATHEXT, as ExecutableFile of the Go
+  // platform of sok judges it; its default list names .COM, .EXE, .BAT and .CMD.
+  assert.equal(await executableFile(program, { platform: 'win32' }), true);
+  assert.equal(await executableFile(plain, { platform: 'win32' }), false);
+  assert.equal(await executableFile(folder, { platform: 'win32' }), false);
+  assert.equal(await executableFile(join(folder, 'missing.exe'), { platform: 'win32' }), false);
+  await assert.rejects(() => executableFile(plain, { platform: 'unknown' }), notImplemented('executableFile', 'unknown'));
+  // The execute bit is a file mode of unix, which a Windows computer does not keep.
+  if (currentSystem() === 'win32') return;
+  chmodSync(plain, 0o755);
+  chmodSync(program, 0o644);
+  for (const platform of ['darwin', 'linux']) {
+    assert.deepEqual(await Promise.all([plain, program, folder].map((path) => executableFile(path, { platform }))), [true, false, false], platform);
+  }
 });
 
 test('the common platform modules name no macOS mechanism', { timeout: 10000 }, () => {

@@ -461,9 +461,8 @@ pub fn new_installed_sidecars<O: Owner>(config_dir: PathBuf) -> Result<Sidecars<
     // The hook of a session in a tab runs <config_dir>/sok, so it runs the sok of this application wherever its bundle lies
     // (docs/spec/sidecars.md#processes-of-a-surface). A link that cannot be written is recorded, and the application starts.
     if !config_dir.as_os_str().is_empty() {
-        let linked = crate::platform::current().and_then(|platform| {
-            platform.replace_symlink(&config_dir.join("sok"), &folder.join("sok"))
-        });
+        let linked = crate::platform::current()
+            .and_then(|platform| platform.link_sok(&config_dir.join("sok"), &folder.join("sok")));
         if let Err(error) = linked {
             log_error("sok link", error);
         }

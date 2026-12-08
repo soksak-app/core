@@ -233,11 +233,10 @@ impl PreparedRole {
             file,
             ko_file,
         } = self;
-        file.persist(&path)
-            .map_err(|e| rename_failed(&path, &e.error.to_string()))?;
-        ko_file
-            .persist(&ko_path)
-            .map_err(|e| rename_failed(&ko_path, &e.error.to_string()))?;
+        soksak_sok::platform::persist_file(file, &path)
+            .map_err(|e| rename_failed(&path, &e.to_string()))?;
+        soksak_sok::platform::persist_file(ko_file, &ko_path)
+            .map_err(|e| rename_failed(&ko_path, &e.to_string()))?;
         Ok(())
     }
 }
@@ -269,8 +268,7 @@ fn write_role_temporary(
         file.write_all(content.as_bytes())
             .map_err(|e| e.to_string())?;
         file.as_file().sync_all().map_err(|e| e.to_string())?;
-        let metadata = file.as_file().metadata().map_err(|e| e.to_string())?;
-        let mode = crate::platform::current()?.file_mode(&metadata)? & 0o777;
+        let mode = crate::platform::current()?.file_mode(&temporary)? & 0o777;
         if mode != 0o600 {
             return Err(format!(
                 "role file {}: mode {mode:o} is not 0600",

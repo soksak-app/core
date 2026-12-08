@@ -223,6 +223,42 @@ pub fn open(app: &AppHandle, value: String) {
     queue(app).keep(value, move |link| run_logged(&links, link));
 }
 
+/// Receives the deep links of later starts of the program before the host opens the configuration directory, whose lock the
+/// running process holds: where the system starts a new process for each address, a later start with an address delivers it
+/// to the running process of the application identifier, writes an `info` record and ends with status 0, a later start without
+/// one runs without deep links, and the first start receives them and opens the deep link of its own start argument
+/// (docs/spec/native-host.md#deep-links). Call it on the main thread, whose message loop the framework runs.
+pub fn receive_later_starts(app: &AppHandle) -> Result<(), String> {
+    let id = soksak_sok::identity::identity();
+    let launch = crate::launch_deep_link();
+    let opened = app.clone();
+    let start = crate::platform::current()?.receive_deep_links(
+        id,
+        SCHEME,
+        launch,
+        Box::new(move |url| open(&opened, url)),
+    )?;
+    match start {
+        crate::platform::DeepLinkStart::Delivered => {
+            crate::application_log::log_info(
+                "deep link",
+                format!("the running process of {id} received the deep link of this start"),
+            );
+            std::process::exit(0);
+        }
+        crate::platform::DeepLinkStart::Elsewhere => crate::application_log::log_info(
+            "deep link",
+            format!("another process of {id} receives the deep links"),
+        ),
+        crate::platform::DeepLinkStart::Received => {
+            if let Some(url) = launch {
+                open(app, url.to_string());
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Starts the run of the links that arrived before the first window was ready. The host calls it when the first window is
 /// ready.
 pub fn ready(app: &AppHandle) {

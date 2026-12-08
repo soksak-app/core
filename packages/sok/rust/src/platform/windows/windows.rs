@@ -8,12 +8,59 @@ use windows::Win32::System::Console::{
     CTRL_BREAK_EVENT, CTRL_C_EVENT, CTRL_CLOSE_EVENT, CTRL_LOGOFF_EVENT, CTRL_SHUTDOWN_EVENT,
     SetConsoleCtrlHandler,
 };
-use windows::core::BOOL;
+use windows::Win32::System::Diagnostics::Debug::{
+    FORMAT_MESSAGE_ARGUMENT_ARRAY, FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS,
+    FormatMessageW,
+};
+use windows::core::{BOOL, PWSTR};
 
+#[path = "pipe.rs"]
+pub mod pipe;
 #[path = "process.rs"]
 mod process;
 #[path = "unsupported.rs"]
 mod unsupported;
+
+#[cfg(test)]
+#[path = "windows_test.rs"]
+mod tests;
+
+/// The language of the message that `system_error_text` asks for first: English (United States).
+const ENGLISH_UNITED_STATES: u32 = 0x0409;
+
+/// The number of UTF-16 units of the message buffer of `syscall.Errno` of Go.
+const MESSAGE_UNITS: usize = 300;
+
+/// The text of a Windows error code, as `Error` of `syscall.Errno` of the Go standard library writes it, so both sok write one
+/// reason (contract cli.file.errors-name-the-path-and-the-reason): the message of the system in English (United States), the
+/// message in the language of the system when the system has no English message, and `winapi error #<code>` when the system has
+/// neither, each without its trailing line break. The standard library of Rust asks for the message in the language of the user
+/// interface.
+pub(crate) fn system_error_text(code: i32) -> String {
+    let flags =
+        FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_ARGUMENT_ARRAY | FORMAT_MESSAGE_IGNORE_INSERTS;
+    let mut buffer = [0u16; MESSAGE_UNITS];
+    // default: the contract takes the message in the language of the system when the system has no English message.
+    for language in [ENGLISH_UNITED_STATES, 0] {
+        // SAFETY: the buffer holds MESSAGE_UNITS units for the whole call, and FORMAT_MESSAGE_IGNORE_INSERTS reads no arguments.
+        let length = unsafe {
+            FormatMessageW(
+                flags,
+                None,
+                code as u32,
+                language,
+                PWSTR(buffer.as_mut_ptr()),
+                MESSAGE_UNITS as u32,
+                None,
+            )
+        };
+        if length != 0 {
+            let text = String::from_utf16_lossy(&buffer[..length as usize]);
+            return text.trim_end_matches(['\r', '\n']).to_string();
+        }
+    }
+    format!("winapi error #{}", code as u32)
+}
 
 /// The Windows implementation.
 pub struct Windows;

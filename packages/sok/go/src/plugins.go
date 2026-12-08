@@ -19,6 +19,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // RegistryFile is the file inside the configuration directory that holds the address of the registry index that
@@ -47,31 +49,41 @@ func configDirOf(values map[string]string, options Options) (string, error) {
 	return filepath.Join(base, options.Identifier), nil
 }
 
-// fileURL is the `file:` URL of an absolute path. Path characters that have a meaning in a URL, and spaces, are written
-// as %XX.
-func fileURL(path string) string {
+// fileURL is the `file:` URL of an absolute path, whose path the platform gives (docs/spec/installation.md#file-urls). Path
+// characters that have a meaning in a URL, and spaces, are written as %XX.
+func fileURL(path string) (string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return "", err
+	}
+	urlPath, err := system.URLPath(path)
+	if err != nil {
+		return "", err
+	}
 	var out strings.Builder
 	out.WriteString("file://")
-	for _, b := range []byte(path) {
+	for _, b := range []byte(urlPath) {
 		if b == '%' || b == '?' || b == '#' || b <= ' ' || b >= 0x7f {
 			fmt.Fprintf(&out, "%%%02X", b)
 		} else {
 			out.WriteByte(b)
 		}
 	}
-	return out.String()
+	return out.String(), nil
 }
 
 // ReadIndexAt reads and checks the registry index at a path, a `file:` URL or an `https:` URL. A path becomes its
 // absolute `file:` URL. The returned address is the URL of the index that was read.
 func ReadIndexAt(location string, fetcher Fetcher) (*Index, string, error) {
 	url := location
-	if !strings.Contains(location, ":") {
+	if !IsURL(location) {
 		path, err := filepath.Abs(location)
 		if err != nil {
 			return nil, "", err
 		}
-		url = fileURL(path)
+		if url, err = fileURL(path); err != nil {
+			return nil, "", err
+		}
 	}
 	data, err := fetcher.ReadIndex(url)
 	if err != nil {
@@ -135,7 +147,7 @@ func RegistryConfigured(configDir string) (bool, error) {
 // readRegistryURL reads the index address of plugins/registry.json. When the file does not exist, exists is false.
 func readRegistryURL(configDir string) (url string, exists bool, err error) {
 	path := filepath.Join(configDir, RegistryFile)
-	data, err := os.ReadFile(path)
+	data, err := platform.ReadSharedFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", false, nil
 	}
@@ -345,7 +357,7 @@ func ValidateStarterJob(value any) (*StarterJob, error) {
 // ReadStarterJob reads the durable starter job. Absence means no pending or completed job.
 func ReadStarterJob(configDir string) (*StarterJob, error) {
 	path := filepath.Join(configDir, StarterJobFile)
-	data, err := os.ReadFile(path)
+	data, err := platform.ReadSharedFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -470,7 +482,7 @@ func ReadInstalled(configDir string) (*InstalledState, error) {
 // ReadInstalledRecord reads and checks plugins/installed.json alone. A missing file is the empty state.
 func ReadInstalledRecord(configDir string) (*InstalledState, error) {
 	path := filepath.Join(configDir, Installed)
-	data, err := os.ReadFile(path)
+	data, err := platform.ReadSharedFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return &InstalledState{Format: InstalledFormat, Plugins: map[string]InstalledPlugin{}, Sidecars: map[string]InstalledSidecar{}}, nil
 	}
@@ -596,8 +608,8 @@ func extract(data []byte, target string) (err error) {
 	return nil
 }
 
-// installRelease verifies the release and extracts it into a version folder that does not exist yet.
-func installRelease(where string, release Release, target string) error {
+// installRelease verifies the sidecar release of platform and extracts it into a version folder that does not exist yet.
+func installRelease(where string, release Release, platform, target string) error {
 	if _, err := os.Stat(target); err == nil {
 		return nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -607,7 +619,7 @@ func installRelease(where string, release Release, target string) error {
 	if err != nil {
 		return err
 	}
-	if err := checkSidecarRelease(data); err != nil {
+	if err := checkSidecarRelease(data, platform); err != nil {
 		return fmt.Errorf("%s: %w", where, err)
 	}
 	if err := extract(data, target); err != nil {
@@ -715,7 +727,7 @@ func installPlugin(configDir, id, core, platform string, update bool, running Ru
 		}
 		folder := filepath.Join(configDir, installed.Path)
 		_, statErr := os.Stat(folder)
-		if err := installRelease("sidecar "+sidecar.Name+" "+sidecar.Version+" "+platform, sidecar.Release, folder); err != nil {
+		if err := installRelease("sidecar "+sidecar.Name+" "+sidecar.Version+" "+platform, sidecar.Release, platform, folder); err != nil {
 			return nil, err
 		}
 		if errors.Is(statErr, fs.ErrNotExist) {
@@ -787,6 +799,10 @@ func checkServiceFolders(configDir string, state *InstalledState) error {
 // form plugin:<path> names a regular file with an execute bit in the installed version folder (docs/spec/plugins.md#pluginjson).
 // The manifests were checked by ValidateManifest, so the paths have the form that the check of the reader accepts.
 func checkProgramFiles(configDir string, state *InstalledState, ids []string) error {
+	system, err := platform.Current()
+	if err != nil {
+		return err
+	}
 	for _, id := range ids {
 		plugin := state.Plugins[id]
 		installed, err := ReadInstalledManifest(configDir, id, plugin)
@@ -817,7 +833,12 @@ func checkProgramFiles(configDir string, state *InstalledState, ids []string) er
 				return fmt.Errorf("plugin %s: programs.%s program %s is not found", id, name, program)
 			case err != nil:
 				return fileError(file, err)
-			case !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0:
+			}
+			executable, err := system.ExecutableFile(file, info)
+			switch {
+			case err != nil:
+				return fmt.Errorf("plugin %s: programs.%s program %s: %w", id, name, program, err)
+			case !executable:
 				return fmt.Errorf("plugin %s: programs.%s program %s is not a regular executable file", id, name, program)
 			}
 		}

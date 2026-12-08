@@ -20,6 +20,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 var (
@@ -356,7 +358,11 @@ func replayExecutable(configDir, session, role string) (string, string, map[stri
 // runReplayExecutable runs the replay executable in the folder of its sidecar with the lines on its standard input and reads
 // one {"sequence", "hash"} object per line of its standard output.
 func runReplayExecutable(session, folder, executable string, input []byte) (map[int64]string, error) {
-	command := exec.Command(filepath.Join(folder, filepath.FromSlash(executable)))
+	system, err := platform.Current()
+	if err != nil {
+		return nil, replayError(session, "%s: %v", executable, err)
+	}
+	command := exec.Command(system.ProgramFile(filepath.Join(folder, filepath.FromSlash(executable))))
 	command.Dir = folder
 	command.Stdin = bytes.NewReader(input)
 	var stdout, stderr bytes.Buffer

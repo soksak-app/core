@@ -6,6 +6,8 @@ import (
 	"errors"
 	"strings"
 	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // notificationReceiver is the function that receives the notification center events. There is one notification center per process, so only one is kept.
@@ -13,6 +15,11 @@ var notificationReceiver func(string)
 
 func goHost_notification_event(_ uintptr, json *byte) {
 	notificationReceiver(native.GoString(json))
+}
+
+// ReceiveDeepLinks keeps nothing: macOS delivers the address of a deep link to the running application as an Apple event (application:openURLs:), which the framework adapter receives, so a later start is no new process.
+func (implementation) ReceiveDeepLinks(string, string, string, func(string)) (platform.DeepLinkStart, error) {
+	return platform.DeepLinksReceived, nil
 }
 
 // SetApplicationIdentifier sets nothing: macOS names the application by the bundle identifier of its Info.plist, which the

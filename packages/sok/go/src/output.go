@@ -72,7 +72,7 @@ func replaceFileMode(path string, data []byte, mode os.FileMode) error {
 		err = closeErr
 	}
 	if err == nil {
-		err = os.Rename(temp.Name(), path)
+		err = current.ReplaceFile(temp.Name(), path)
 	}
 	if err != nil {
 		return withCleanup(fileError(path, err), temp.Name(), os.Remove)

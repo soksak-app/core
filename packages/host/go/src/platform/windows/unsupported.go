@@ -32,24 +32,6 @@ func (implementation) Fullscreen(platform.Window, bool, func(platform.Fullscreen
 	return unsupported("full screen")
 }
 
-func (implementation) ObserveResponder(platform.Window, func()) (unsafe.Pointer, error) {
-	return nil, unsupported("first responder observation")
-}
-
-func (implementation) EndResponderObservation(unsafe.Pointer) {}
-
-func (implementation) ObserveCursor(platform.Window, func()) (unsafe.Pointer, error) {
-	return nil, unsupported("cursor observation")
-}
-
-func (implementation) EndCursorObservation(unsafe.Pointer) {}
-
-func (implementation) ObserveSheet(platform.Window, func()) (unsafe.Pointer, error) {
-	return nil, unsupported("sheet observation")
-}
-
-func (implementation) EndSheetObservation(unsafe.Pointer) {}
-
 func (implementation) HoldDialogs(platform.Window, func(uint64, string)) (unsafe.Pointer, error) {
 	return nil, unsupported("dialog hold")
 }
@@ -58,18 +40,6 @@ func (implementation) ReleaseDialogs(unsafe.Pointer) {}
 
 func (implementation) AnswerDialog(_ uint64, _ []string, _ bool, answered func(string)) {
 	answered(unsupported("dialog answer").Error())
-}
-
-func (implementation) TitlebarHeight(platform.Window) (float64, error) {
-	return 0, unsupported("window title bar")
-}
-
-func (implementation) SetTitlebarHeight(platform.Window, float64) error {
-	return unsupported("window title bar")
-}
-
-func (implementation) WindowControls(platform.Window) (platform.Rect, error) {
-	return platform.Rect{}, unsupported("window controls")
 }
 
 func (implementation) WindowRefreshRate(platform.Window) (*int, error) {
@@ -310,73 +280,8 @@ func (implementation) ReleaseView(unsafe.Pointer) {
 	unreachable("view retention")
 }
 
-func (implementation) CreateSurface(platform.Window) (unsafe.Pointer, error) {
-	return nil, unsupported("surface host")
-}
-
-func (implementation) CloseSurface(unsafe.Pointer) {
-	unreachable("surface host removal")
-}
-
-func (implementation) MarkDialogSurface(unsafe.Pointer) error {
-	return unsupported("dialog surface host")
-}
-
-func (implementation) SetSurfaceBounds(unsafe.Pointer, float64, float64, float64, float64) {
-	unreachable("surface host placement")
-}
-
-func (implementation) SurfaceFrame(unsafe.Pointer) platform.Rect {
-	unreachable("surface host frame")
-	return platform.Rect{}
-}
-
-func (implementation) SetSurfaceClip(unsafe.Pointer, bool, float64, float64, float64, float64) {
-	unreachable("surface host clip")
-}
-
-func (implementation) SetSurfaceHiddenHandle(unsafe.Pointer, bool) {
-	unreachable("surface visibility")
-}
-
-func (implementation) FocusSurface(unsafe.Pointer) {
-	unreachable("surface keyboard")
-}
-
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
-}
-
-func (implementation) FocusWorkbench(platform.Window) {
-	unreachable("workbench keyboard")
-}
-
-func (implementation) KeysDecided(platform.Window) {
-	unreachable("workbench keyboard")
-}
-
-func (implementation) KeysPageEnded(platform.Window) {
-	unreachable("workbench keyboard")
-}
-
-func (implementation) ModalHold(platform.Window) {
-	unreachable("modal keyboard")
-}
-
-func (implementation) ModalHoldEnd(platform.Window) {
-	unreachable("modal keyboard")
-}
-
-func (implementation) SetSurfaceAlphaHandle(unsafe.Pointer, float64) {
-	unreachable("surface opacity")
-}
-
-func (implementation) SetWindowOverlays(platform.Window, []platform.WindowOverlay) error {
-	return unsupported("window DOM overlays")
-}
-
-func (implementation) SetSurfaceOverlays(unsafe.Pointer, []platform.DOMOverlay) {
-	unreachable("surface DOM overlays")
 }
 
 func (implementation) ConfigureModal(unsafe.Pointer, string, float64) {
@@ -391,33 +296,8 @@ func (implementation) AlignRect(platform.Window, platform.Rect) (platform.Rect, 
 	return platform.Rect{}, 0, unsupported("pixel alignment")
 }
 
-func (implementation) BeginLayout(platform.Window, uint64, func(bool)) error {
-	return unsupported("surface layout")
-}
-
-func (implementation) CommitLayout(platform.Window, uint64) bool {
-	unreachable("surface layout commit")
-	return false
-}
-
-func (implementation) CancelLayout(platform.Window) error {
-	return unsupported("surface layout cancel")
-}
-
-func (implementation) CancelLayoutTicket(platform.Window, uint64) error {
-	return unsupported("surface layout ticket cancel")
-}
-
-func (implementation) JoinView(platform.Window, uint64, unsafe.Pointer, func(), func(string)) (func() error, bool, error) {
-	return nil, false, unsupported("view presentation wait")
-}
-
 func (implementation) AfterViewPresentation(unsafe.Pointer, func()) bool {
 	return false
-}
-
-func (implementation) StartPageTitlebar(platform.Window, uint64, float64, func(error)) error {
-	return unsupported("start title bar")
 }
 
 func (implementation) AfterRefresh(platform.Window, func(float64, error)) error {
@@ -452,28 +332,6 @@ func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
 }
 
-func (implementation) ReplaceSymlink(string, string) error {
-	return unsupported("symbolic link replacement")
-}
-
-func (implementation) CreateImage(unsafe.Pointer, string, func(string), func(uint64, uint64, int)) (unsafe.Pointer, error) {
-	return nil, unsupported("image view")
-}
-
-func (implementation) PlaceImage(unsafe.Pointer, float64, float64, float64, float64, bool) {
-	unreachable("image placement")
-}
-
-func (implementation) SurfacePlacedImage(unsafe.Pointer) bool {
-	unreachable("image surface placement")
-	return false
-}
-
-func (implementation) RasterImage(unsafe.Pointer) (int, int, float64, bool) {
-	unreachable("image raster geometry")
-	return 0, 0, 0, false
-}
-
 func (implementation) PresentImage(unsafe.Pointer, uint32, [16]byte, float64, float64, float64, uint64, uint64, int) error {
 	return unsupported("image presentation")
 }
@@ -490,24 +348,9 @@ func (implementation) TextImage(unsafe.Pointer, string) {
 	unreachable("image text")
 }
 
-func (implementation) SetImageBackground(unsafe.Pointer, bool) {
-}
-
-func (implementation) FactsImage(unsafe.Pointer) (string, error) {
-	return "", unsupported("image facts")
-}
-
-func (implementation) CloseImage(unsafe.Pointer) {
-	unreachable("image removal")
-}
-
 func (implementation) WantImageFrame(unsafe.Pointer) error {
 	return unsupported("image frame request")
 }
-
-// ImageTokenKind is empty: Windows has no image regions, so a frame names a region that does not exist and is answered
-// notAttached (docs/spec/sidecars.md#image-envelope).
-func (implementation) ImageTokenKind() string { return "" }
 
 // ReceiveService reads the bytes of the connection alone, because Windows presents no image that a line could carry.
 func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error) {

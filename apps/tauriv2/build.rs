@@ -23,5 +23,13 @@ fn main() {
             );
         }
     }
-    tauri_build::build()
+    // The manifest of the executable on Windows declares Windows 10 and 11 beside the common controls of the default manifest of
+    // tauri-build, without which Windows refuses the layered child window of the window buttons (platform/windows/app.manifest).
+    let windows = tauri_build::WindowsAttributes::new()
+        .app_manifest(include_str!("platform/windows/app.manifest"));
+    if let Err(error) =
+        tauri_build::try_build(tauri_build::Attributes::new().windows_attributes(windows))
+    {
+        panic!("the build script of tauri-build failed: {error:#}");
+    }
 }

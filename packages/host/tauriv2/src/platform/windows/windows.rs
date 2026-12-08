@@ -10,8 +10,9 @@ use soksak_host::platform::process_failure::{ProcessFailure, process_failure};
 use tauri_plugin_deep_link::DeepLinkExt;
 use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PROCESS_FAILED_KIND;
 use webview2_com::ProcessFailedEventHandler;
-use windows::Win32::Foundation::HWND;
-use windows::core::Interface;
+use windows::Win32::Foundation::{HANDLE, HWND};
+use windows::Win32::UI::WindowsAndMessaging::{GetMenu, GetPropW, RemovePropW, SetPropW};
+use windows::core::{HSTRING, Interface};
 
 use super::{PageProcessEnd, Platform};
 
@@ -39,17 +40,17 @@ impl Platform for Windows {
         // The pointers stay valid after these copies drop: the web view holds its controller and core until it closes.
         let controller = webview.controller();
         let mut parent = HWND::default();
-        // SAFETY: the controller is valid and parent is valid for one write. A failure leaves the null pointer, which no window has.
-        let window = match unsafe { controller.ParentWindow(&mut parent) } {
-            Ok(()) => parent.0,
-            Err(_) => std::ptr::null_mut(),
-        };
-        // SAFETY: the controller is valid. A controller that closed has no core, and it answers the null pointer.
-        let core = unsafe { controller.CoreWebView2() };
+        // SAFETY: the controller is valid and parent is valid for one write.
+        unsafe { controller.ParentWindow(&mut parent) }.map_err(|error| {
+            port::Error::from(format!("the web view has no parent window: {error}"))
+        })?;
+        // SAFETY: the controller is valid. A controller that closed has no core and answers an error.
+        let core = unsafe { controller.CoreWebView2() }
+            .map_err(|error| port::Error::from(format!("the web view has no core: {error}")))?;
         Ok(PlatformWebview {
-            webview: core.map_or(std::ptr::null_mut(), |core| core.as_raw()),
+            webview: core.as_raw(),
             controller: controller.as_raw(),
-            window,
+            window: parent.0,
         })
     }
 
@@ -92,6 +93,22 @@ impl Platform for Windows {
     /// Windows has one window system, so the display that the framework opened is the one that the host needs.
     fn check_display(&self) -> Result<(), String> {
         Ok(())
+    }
+
+    /// WebView2 has no custom scheme here: wry serves each custom protocol `<scheme>://<host>` at `http://<scheme>.<host>`, as
+    /// Tauri documents for `register_asynchronous_uri_scheme_protocol` on Windows, because Tauri leaves its https form off. The
+    /// main page `tauri://localhost` therefore has the origin `http://tauri.localhost`.
+    fn page_origin(&self) -> &'static str {
+        "http://tauri.localhost"
+    }
+
+    /// WebView2 refuses a cross-origin request of a scheme that is not http or https (`CorsDisabledScheme`), so the page requests a
+    /// document `soksak://<owner>/<path>` at `http://soksak.<owner>.localhost/<path>`: wry serves a custom protocol
+    /// `<scheme>://<rest>` at `http://<scheme>.<rest>`, which Tauri documents as `http://<scheme>.localhost/<path>`, and the owner
+    /// under `localhost` keeps one origin for each owner on a loopback name. wry gives the handler that request as
+    /// `soksak://<owner>.localhost/<path>`.
+    fn scheme_document(&self, address: &tauri::http::Uri) -> (String, String) {
+        soksak_host::start::owner_in_local_host(address)
     }
 
     /// Windows activates no application at launch: the foreground lock of the system lets a process take the front only while the
@@ -139,6 +156,96 @@ impl Platform for Windows {
             Err(error) => log_error("deep link", format!("launch URL: {error}")),
         }
     }
+
+    /// Hides the menu bar of the window, which has no place under the page title bar: the title bar makes the whole window the
+    /// client area, and Windows places a menu bar in the non-client area under the caption. The window keeps the menu, its
+    /// subclass and its keys. `hide_menu` of Tauri drops the error of muda, so the window is read again after it, and a menu bar
+    /// that stays is an error. The window then gives the host its menu, the popup menu of the application menu, under the window
+    /// property of the application menu (docs/spec/hosts.md#menu-titles).
+    fn place_application_menu(&self, window: &tauri::Window) -> Result<(), String> {
+        let held = window.clone();
+        let (sender, answer) = std::sync::mpsc::channel();
+        window
+            .run_on_main_thread(move || {
+                let hidden = held.hide_menu().map_err(|e| e.to_string()).and_then(|()| {
+                    let hwnd = held.hwnd().map_err(|e| e.to_string())?;
+                    // SAFETY: GetMenu accepts any window handle and answers no menu for a window without one.
+                    if !unsafe { GetMenu(hwnd) }.is_invalid() {
+                        return Err(format!(
+                            "window {}: the menu bar stays after it was hidden",
+                            held.label()
+                        ));
+                    }
+                    match held.menu() {
+                        Some(menu) => give_menu(&held, hwnd, &menu),
+                        None => Ok(()),
+                    }
+                });
+                // The caller waits for the answer until it comes, so only a caller that ended leaves the answer without a reader.
+                if let Err(std::sync::mpsc::SendError(hidden)) = sender.send(hidden) {
+                    log_error(
+                        "application menu",
+                        format!(
+                            "window {}: the hide of the menu bar ended after its caller: {hidden:?}",
+                            held.label()
+                        ),
+                    );
+                }
+            })
+            .map_err(|e| e.to_string())?;
+        answer.recv().map_err(|_| {
+            format!(
+                "window {}: the main thread ended before it hid the menu bar",
+                window.label()
+            )
+        })?
+    }
+}
+
+/// Sets the popup menu of menu as the window property of the application menu of window, whose host reads it. The first set
+/// registers the removal of the property at the destruction of the window, which empties the property list of a window.
+fn give_menu(
+    window: &tauri::Window,
+    hwnd: HWND,
+    menu: &tauri::menu::Menu<tauri::Wry>,
+) -> Result<(), String> {
+    use tauri::menu::ContextMenu as _;
+    let name = HSTRING::from(soksak_host::menu::WINDOW_MENU_PROPERTY);
+    let popup = menu.hpopupmenu().map_err(|e| e.to_string())?;
+    // SAFETY: GetPropW accepts any window handle and answers no handle for a window without the property.
+    let first = unsafe { GetPropW(hwnd, &name) }.is_invalid();
+    // SAFETY: the window is a window of this thread, and the popup menu lives while the application menu does, which the next
+    // set_menu replaces together with the property.
+    unsafe { SetPropW(hwnd, &name, Some(HANDLE(popup as *mut c_void))) }.map_err(|error| {
+        format!(
+            "window {}: the window does not take the menu property: {error}",
+            window.label()
+        )
+    })?;
+    if first {
+        let (label, handle) = (window.label().to_string(), hwnd.0 as usize);
+        window.on_window_event(move |event| {
+            if !matches!(event, tauri::WindowEvent::Destroyed) {
+                return;
+            }
+            // SAFETY: Tauri delivers Destroyed while the window handles WM_NCDESTROY, so the window is still a window.
+            let removed = unsafe {
+                RemovePropW(
+                    HWND(handle as *mut c_void),
+                    &HSTRING::from(soksak_host::menu::WINDOW_MENU_PROPERTY),
+                )
+            };
+            if let Err(error) = removed {
+                log_error(
+                    "application menu",
+                    format!(
+                        "window {label}: the menu property of the closed window stays: {error}"
+                    ),
+                );
+            }
+        });
+    }
+    Ok(())
 }
 
 /// The plugin that reads the process failures of every web view, which Tauri does not offer on Windows. ended receives a web view that lost
@@ -198,6 +305,9 @@ fn watch_process_failures(
     }
 }
 
+#[cfg(test)]
+#[path = "../../../tests/platform/windows/scheme_test.rs"]
+mod scheme_test;
 #[cfg(test)]
 #[path = "../../../tests/platform/windows/windows_test.rs"]
 mod tests;

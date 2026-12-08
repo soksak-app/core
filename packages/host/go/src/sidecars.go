@@ -117,6 +117,10 @@ type sidecar struct {
 	plugins []string
 	// servicePID is the process of the service endpoint that a persistent connection reached.
 	servicePID int
+	// imageSupplier is the process from which the host takes the transfer images of the image envelopes of this process, nil on a
+	// platform whose token names no handle of the supplier; the reader closes it when it ends
+	// (docs/spec/native-surfaces.md#image-frames-on-windows).
+	imageSupplier platform.ImageSupplier
 	// spawnedAt is the time before the host started the process, or the zero time when the host did not start it.
 	spawnedAt time.Time
 	// readyRecorded is true once the first message line after the spawn is recorded (recordReady).
@@ -704,6 +708,10 @@ func (c *Sidecars) checkDeclaration(item SidecarDeclaration, basenames map[strin
 	}
 	if sidecar.Executable == "" || path.IsAbs(sidecar.Executable) || strings.Contains("/"+sidecar.Executable+"/", "/../") {
 		return checkedDeclaration{}, fmt.Errorf("%s: executable %s is not a path inside the package", file, sidecar.Executable)
+	}
+	// The path names the program without the extension of Windows (docs/spec/sidecars.md#executable-file).
+	if err := sok.CheckDeclaredExecutable("executable", sidecar.Executable); err != nil {
+		return checkedDeclaration{}, fmt.Errorf("%s: %w", file, err)
 	}
 	if sidecar.Processes != nil && !*sidecar.Processes {
 		return checkedDeclaration{}, fmt.Errorf("%s: processes must be true when it is present", file)
@@ -2368,7 +2376,12 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 	if err != nil {
 		return nil, fmt.Errorf("sidecar %s: %w", name, err)
 	}
-	cmd := exec.Command(program, arguments...)
+	// The file of the declared path is the file of the system (docs/spec/sidecars.md#executable-file).
+	system, err := sokplatform.Current()
+	if err != nil {
+		return nil, fmt.Errorf("sidecar %s: %w", name, err)
+	}
+	cmd := exec.Command(system.ProgramFile(program), arguments...)
 	if cmd.Env, err = c.environment(); err != nil {
 		return nil, fmt.Errorf("sidecar %s: %w", name, err)
 	}
@@ -2420,10 +2433,27 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 		}
 		return nil, fmt.Errorf("sidecar %s: %w", name, err)
 	}
+	// The process supplies the transfer images of its image envelopes (docs/spec/native-surfaces.md#image-frames-on-windows).
+	supplier, err := current.ChildImageSupplier(cmd.Process.Pid)
+	if err != nil {
+		stdin.Close()
+		stdout.Close()
+		stderr.Close()
+		if endErr := current.EndProcessGroup(cmd.Process.Pid); endErr != nil {
+			err = errors.Join(err, fmt.Errorf("end: %w", endErr))
+		}
+		if waitErr := cmd.Wait(); waitErr != nil {
+			var exit *exec.ExitError
+			if !errors.As(waitErr, &exit) {
+				err = errors.Join(err, fmt.Errorf("wait: %w", waitErr))
+			}
+		}
+		return nil, fmt.Errorf("sidecar %s: %w", name, err)
+	}
 	EmitHost(LevelInfo, "host.sidecar.start", map[string]any{"name": name, "pid": cmd.Process.Pid})
 	PerformanceProcessAdd("sidecar", name, cmd.Process.Pid)
 	process := &sidecar{
-		name: name, cmd: cmd, stdin: stdin, spawnedAt: spawnedAt,
+		name: name, cmd: cmd, stdin: stdin, spawnedAt: spawnedAt, imageSupplier: supplier,
 		outbox:       make(chan queuedLine, 256),
 		exited:       make(chan struct{}),
 		waited:       make(chan struct{}),
@@ -2460,7 +2490,10 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 	process.begin = func() {
 		routine.Go("sidecar-write", func() { c.write(process) }) // write goroutine: reads from the outbox channel and writes to stdin.
 		// read goroutine: reads from stdout and passes events.
-		routine.Go("sidecar-read", func() { c.read(process, exitOutput{file: stdout, platform: current}, stdoutOutput) })
+		routine.Go("sidecar-read", func() {
+			c.read(process, exitOutput{file: stdout, platform: current}, stdoutOutput)
+			closeImageSupplier(process)
+		})
 	}
 	return process, nil
 }
@@ -2685,7 +2718,11 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 				return nil, errRestartLimit
 			}
 		}
-		cmd = exec.Command(program, "--service-dir", serviceDir, "--log-dir", filepath.Join(c.configDir, "logs"))
+		system, err := sokplatform.Current()
+		if err != nil {
+			return nil, fmt.Errorf("sidecar %s: %w", name, err)
+		}
+		cmd = exec.Command(system.ProgramFile(program), "--service-dir", serviceDir, "--log-dir", filepath.Join(c.configDir, "logs"))
 		if cmd.Env, err = c.environment(); err != nil {
 			return nil, fmt.Errorf("sidecar %s: %w", name, err)
 		}
@@ -2833,12 +2870,18 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 		conn.Close()
 		return nil, fmt.Errorf("sidecar %s: service protocol mismatch in hello response", name)
 	}
+	// The service supplies the transfer images of its image envelopes (docs/spec/native-surfaces.md#image-frames-on-windows).
+	supplier, err := current.ServiceImageSupplier(conn)
+	if err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("sidecar %s: %w", name, err)
+	}
 	EmitHost(LevelInfo, "host.sidecar.connect", map[string]any{"name": name, "pid": endpoint.PID, "spawned": cmd != nil})
 	c.recordOutdatedConnection(name, response.Version)
 	PerformanceProcessAdd("sidecar", name, endpoint.PID)
 	process := &sidecar{
 		name: name, cmd: cmd, conn: conn, persistent: true, version: response.Version, servicePID: endpoint.PID, spawnedAt: spawnedAt,
-		outbox: make(chan queuedLine, 256), exited: make(chan struct{}),
+		imageSupplier: supplier, outbox: make(chan queuedLine, 256), exited: make(chan struct{}),
 		closeWaiters: make(map[string]chan error), surfaces: make(map[string]bool),
 	}
 	process.begin = func() {
@@ -3145,6 +3188,9 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 		}
 		event := sidecarEvent{Surface: *output.Surface, Body: output.Body}
 		body := ReadMessageBody(output.Body)
+		if body.image != nil {
+			body.GiveImageSupplier(process.imageSupplier)
+		}
 		c.recordReply(process.name, event.Surface, output.Cids, body)
 		c.deliverReply(process.name, event.Surface, output.Cids, event.Body)
 		c.mu.Lock()
@@ -3186,10 +3232,21 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 	return ""
 }
 
+// closeImageSupplier closes the supplier of the transfer images of process after its reader ended, the last user of it.
+func closeImageSupplier(process *sidecar) {
+	if process.imageSupplier == nil {
+		return
+	}
+	if err := process.imageSupplier.Close(); err != nil {
+		LogError("sidecar "+process.name, err)
+	}
+}
+
 func (c *Sidecars) readPersistent(process *sidecar, lines *ReceivedLines) {
 	process.endReason = "eof"
 	violation := c.readPersistentLines(process, lines)
 	process.conn.Close()
+	closeImageSupplier(process)
 	wasCurrent := false
 	var owned []ownedSurface
 	c.mu.Lock()
@@ -3430,6 +3487,7 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte, image *os
 			body.GiveTransferImage(image)
 			image = nil
 		}
+		body.GiveImageSupplier(process.imageSupplier)
 	}
 	defer closeUnpresented(process.name, event.Surface, body)
 	c.recordReply(process.name, event.Surface, output.Cids, body)

@@ -106,6 +106,21 @@ harness = false
 name = "folder_identity_darwin"
 path = "tests/platform/darwin/system/folder_identity_test.rs"
 
+# Only macOS writes the crash report of a real crash of a run, so the case of that report sits under platform/darwin.
+[[test]]
+name = "crash_report_darwin"
+path = "tests/platform/darwin/system/crash_report_test.rs"
+
+# The Windows host writes no link of the sok in the configuration directory, so the test of the link sits under platform/darwin and
+# platform/linux.
+[[test]]
+name = "sok_link_darwin"
+path = "tests/platform/darwin/system/sok_link_test.rs"
+
+[[test]]
+name = "sok_link_linux"
+path = "tests/platform/linux/system/sok_link_test.rs"
+
 # GTK and the shared native library run on the main thread of the process, so the tests of the Linux module run there (harness =
 # false) with real GTK windows; they need an X11 display, which xvfb-run gives them. The window numbers and the still exist only in
 # a diagnostic build, so the target holds their tests only in that build. The target holds its tests only on Linux.
@@ -157,6 +172,9 @@ serde_json = { version = "1", features = ["raw_value"] }
 tempfile = "3"
 # The role fingerprint is the first 16 hexadecimal characters of the SHA-256 digest (role_file.rs role_fingerprint).
 sha2 = "0.10"
+# The real path of a file without the verbatim prefix that std::fs::canonicalize gives on Windows, so a recorded path matches the
+# path that the Go host and the checks resolve.
+dunce = "1.0.5"
 flate2 = "1"
 tar = "0.4"
 base64 = "0.22"
@@ -192,19 +210,33 @@ signal-hook = "0.3"
 [target.'cfg(windows)'.dependencies]
 # webview2-com names its COM types with this major version of windows, so the two match.
 webview2-com = "0.39"
+# A still of a window is a PNG that names the colour space of its display by an ICC profile, which png writes (capture_frame.rs).
+png = "0.18"
+# The frames of a recording are LZ4 blocks, the format that the native library of macOS and Linux writes with LZ4_compress_default
+# (capture_frame.rs).
+lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 windows = { version = "0.62", features = [
   "Data_Xml_Dom",
   "Foundation",
   "Foundation_Collections",
+  "Graphics",
+  "Graphics_Capture",
+  "Graphics_DirectX",
+  "Graphics_DirectX_Direct3D11",
   "UI_Notifications",
   "Wdk_System_SystemInformation",
   "Win32_Foundation",
   "Win32_Globalization",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
   "Win32_Graphics_Dwm",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
   "Win32_Graphics_Gdi",
   "Win32_Security",
   "Win32_Security_Authorization",
   "Win32_Storage_FileSystem",
+  "Win32_Storage_Xps",
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Console",
@@ -214,11 +246,14 @@ windows = { version = "0.62", features = [
   "Win32_System_Memory",
   "Win32_System_Ole",
   "Win32_System_Registry",
+  "Win32_System_StationsAndDesktops",
   "Win32_System_SystemServices",
   "Win32_System_Shutdown",
+  "Win32_System_DataExchange",
   "Win32_System_Diagnostics_Debug",
   "Win32_System_Diagnostics_ProcessSnapshotting",
   "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Environment",
   "Win32_System_IO",
   "Win32_System_JobObjects",
   "Win32_System_Kernel",
@@ -227,9 +262,15 @@ windows = { version = "0.62", features = [
   "Win32_System_SystemInformation",
   "Win32_System_Threading",
   "Win32_System_WindowsProgramming",
+  "Win32_System_WinRT",
+  "Win32_System_WinRT_Direct3D11",
+  "Win32_System_WinRT_Graphics_Capture",
   "Win32_UI_Accessibility",
+  "Win32_UI_ColorSystem",
+  "Win32_UI_Controls",
   "Win32_UI_HiDpi",
   "Win32_UI_Input",
+  "Win32_UI_Input_Ime",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_Storage_EnhancedStorage",
   "Win32_System_Variant",

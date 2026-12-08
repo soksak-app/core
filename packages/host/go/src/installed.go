@@ -537,7 +537,7 @@ func NewInstalledSidecars(configDir string) (*Sidecars, error) {
 	if configDir != "" {
 		system, err := platform.Current()
 		if err == nil {
-			err = system.ReplaceSymlink(filepath.Join(configDir, "sok"), filepath.Join(sidecars.sokFolder, "sok"))
+			err = system.LinkSok(filepath.Join(configDir, "sok"), filepath.Join(sidecars.sokFolder, "sok"))
 		}
 		if err != nil {
 			LogError("sok link", err)

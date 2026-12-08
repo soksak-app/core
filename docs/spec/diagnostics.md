@@ -97,6 +97,19 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | the GPUI host on Linux cannot release the parent window of a file panel that no answer released, such as a panel that did not show | `error host panel: <error>` |
 | the GPUI host on Linux cannot bind the keys of the menu as GPUI key bindings, or a key of a menu item runs while no menu is installed | `error host menu: <error>` |
 | the menu bar of the native library delivers the id of a chosen item of the GPUI host on Linux that is not UTF-8 | `error host menu bar: the item <id> has an id that is not UTF-8`; the item runs nothing |
+| on Windows the Tauri or GPUI host cannot read the application menu, cannot hide the menu bar of a window for a caller that still waits, or cannot remove the menu property of a closed window | `error host application menu: <error>` |
+| on Windows the GPUI host cannot close the handle of a WebView2 browser process that the end of the application waited for | `error host browser process: close process <pid>: <error>` |
+| on Windows a WebView2 browser process of a closed web view of the GPUI host still runs when the end of the application stops waiting for it | `error host application end: <error>` |
+| on Windows the Rust host cannot read the focus window of a window or the class of that focus for the activity of the window | `error host activity: <error>` |
+| on Windows the Rust host cannot end the reading of the output of a sidecar process | `error host sidecar output: output end: <error>` |
+| on Windows a drawing notice of a window arrives at the Rust host without the main web view of the window | `error host drawing presentation: a drawing notice of the window <handle> arrived without its main web view` |
+| on Windows the Rust host cannot send a key that waited, or cannot queue it to the web view of its window when the wait ends | `error host input.key: <error>` |
+| on Windows the Rust host cannot give the keyboard of a window to its workbench, the main web view or the window itself | `error host workbench keyboard: <error>` |
+| on Windows the Rust host cannot give the keyboard of a window to its surface | `error host surface keyboard: <error>` |
+| on Windows the modal hold of the keys of a window names no window, or its wait cannot start or end | `error host modal keyboard: <error>` |
+| on Windows the Rust host cannot read the clock of the layout trace of a surface | `error host surface layout trace: <error>` |
+| on Windows the Rust host cannot answer the hit test of a point of the title bar that the page set | `error host title bar: <error>` |
+| on Windows the Rust host cannot place the window buttons of a window after a resize, a change of the DPI or a new child window | `error host window buttons: <error>` |
 | the GPUI host cannot create the main web view of a window that it opens | `error host new window: <error>` |
 | the GPUI host cannot observe the resize, move, key and close notifications of a window | `error host frontend: window events: <error>` |
 | the GPUI host cannot start the GPUI application of the system: on Linux DISPLAY names no X11 display or GTK does not start on it | `error host application: <error>`, and the process ends with the status 1 |
@@ -132,7 +145,6 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | on Windows the hook that watches the changes of the foreground for an activation does not end (Tauri host) | `error host foreground watch: <reason>` |
 | on Windows a timer of an input wait does not start or does not stop, or a pointer input of a WebView2 fails (Tauri host) | `error host input wait: <reason>`, `error host input.pointer: <failure>` |
 | on Windows the raw mouse input cannot be read, its source thread ended, or a report of it cannot be delivered to the UI thread (Tauri host) | `error host mouse input: <reason>` |
-| on Windows a delayed task of the UI thread is refused and enters later (Tauri host) | `error host UI task: <reason>` |
 | on Windows the Tauri host cannot read the process failures of a web view, or a failure comes without its arguments | `error host web view process: <label>: <reason>`, `error host web view process: a process failure came without its arguments` |
 | on Windows the Rust host cannot read or watch the light or dark mode of the applications, or cannot close a handle of that watch | `error host application appearance: <reason>` |
 | on Windows the Rust host cannot create, wait for or close the memory resource notifications, or cannot deliver a new pressure level to the UI thread | `error host memory pressure: <reason>` |

@@ -109,3 +109,155 @@ fn an_item_runs_its_function_and_an_unknown_title_is_refused() {
         Err("Dock menu has no item \"Quit\"".to_string())
     );
 }
+
+thread_local! {
+    /// The command ids of the WM_COMMAND messages that the menu window of the test thread received.
+    static COMMANDS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+unsafe extern "system" fn menu_window_proc(
+    window: ::windows::Win32::Foundation::HWND,
+    message: u32,
+    wparam: ::windows::Win32::Foundation::WPARAM,
+    lparam: ::windows::Win32::Foundation::LPARAM,
+) -> ::windows::Win32::Foundation::LRESULT {
+    if message == ::windows::Win32::UI::WindowsAndMessaging::WM_COMMAND {
+        COMMANDS.with(|commands| commands.borrow_mut().push((wparam.0 & 0xFFFF) as u32));
+        return ::windows::Win32::Foundation::LRESULT(0);
+    }
+    // SAFETY: the procedure passes the other messages of its window on.
+    unsafe {
+        ::windows::Win32::UI::WindowsAndMessaging::DefWindowProcW(window, message, wparam, lparam)
+    }
+}
+
+/// A hidden top-level window of the test thread that holds, under the window property of the application menu, a menu as the
+/// framework adapters give it: the File menu with Settings (`Ctrl+,`), a separator, Text Larger (`Ctrl+Shift+=`) and a disabled
+/// item, with the mnemonic marks of a Windows menu.
+fn menu_window() -> ::windows::Win32::Foundation::HWND {
+    use ::windows::Win32::Foundation::HANDLE;
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        AppendMenuW, CreatePopupMenu, CreateWindowExW, MF_GRAYED, MF_POPUP, MF_SEPARATOR,
+        MF_STRING, RegisterClassW, SetPropW, WINDOW_EX_STYLE, WNDCLASSW, WS_OVERLAPPED,
+    };
+    use ::windows::core::w;
+
+    static CLASS: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+    CLASS.get_or_init(|| {
+        let class = WNDCLASSW {
+            lpfnWndProc: Some(menu_window_proc),
+            lpszClassName: w!("soksak-menu-test"),
+            ..Default::default()
+        };
+        // SAFETY: the class names a procedure of the process that stays valid for its life.
+        assert_ne!(
+            unsafe { RegisterClassW(&class) },
+            0,
+            "the test window class"
+        );
+    });
+    // SAFETY: the class is registered, and the menus and the window belong to the test thread, which ends with them.
+    unsafe {
+        let window = CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            w!("soksak-menu-test"),
+            w!("menu test"),
+            WS_OVERLAPPED,
+            0,
+            0,
+            10,
+            10,
+            None,
+            None,
+            None,
+            None,
+        )
+        .expect("the test window");
+        let root = CreatePopupMenu().expect("the root menu");
+        let file = CreatePopupMenu().expect("the File menu");
+        AppendMenuW(file, MF_STRING, 7, w!("&Settings\tCtrl+,")).expect("Settings");
+        AppendMenuW(file, MF_SEPARATOR, 0, None).expect("the separator");
+        AppendMenuW(file, MF_STRING, 8, w!("Text &Larger\tCtrl+Shift+=")).expect("Text Larger");
+        AppendMenuW(file, MF_STRING | MF_GRAYED, 9, w!("Off")).expect("Off");
+        AppendMenuW(root, MF_POPUP, file.0 as usize, w!("&File")).expect("File");
+        SetPropW(
+            window,
+            &HSTRING::from(crate::menu::WINDOW_MENU_PROPERTY),
+            Some(HANDLE(root.0)),
+        )
+        .expect("the property of the menu");
+        window
+    }
+}
+
+// The application menu is the menu that the framework adapter gives each window, without separators, with the titles that the
+// person reads and the keys in the host.menu format; a thread without such a window has no menu.
+// contract: platform.windows.menu.reads-the-menu-that-the-window-holds
+#[test]
+fn the_menu_lists_the_submenus_items_and_keys_of_the_window_menu() {
+    assert_eq!(
+        super::menu(),
+        Err(
+            "application menu: no window of the application holds the application menu".to_string()
+        )
+    );
+    menu_window();
+    assert_eq!(
+        super::menu(),
+        Ok(serde_json::json!([{
+            "title": "File",
+            "items": [
+                {"title": "Settings", "key": "cmd+,"},
+                {"title": "Text Larger", "key": "shift+cmd+="},
+                {"title": "Off", "key": ""},
+            ],
+        }]))
+    );
+}
+
+// The key text of a Windows menu becomes the host.menu format: the control key is the command key, the modifiers stand in the
+// order opt, shift, cmd, and a modifier that host.menu does not name gives no key.
+// contract: platform.windows.menu.reads-the-menu-that-the-window-holds
+#[test]
+fn the_key_text_of_a_windows_menu_becomes_the_host_menu_format() {
+    for (text, want) in [
+        ("Ctrl+,", "cmd+,"),
+        ("Ctrl+Shift+Z", "shift+cmd+z"),
+        ("Alt+F4", "opt+F4"),
+        ("Delete", "Delete"),
+        ("", ""),
+        ("Win+K", ""),
+    ] {
+        assert_eq!(super::host_menu_key(text, "item"), want, "{text}");
+    }
+    assert_eq!(super::without_mnemonics("Save && &Quit"), "Save & Quit");
+}
+
+// host.menu.select sends the window the WM_COMMAND of the item, which the subclass of the menu of the framework runs, and answers
+// after it ran; a missing menu, a missing item and a disabled item are refused with their reasons and send nothing.
+// contract: platform.windows.menu.select-sends-the-command-of-the-item
+#[test]
+fn the_selection_sends_the_command_of_the_item_to_the_window() {
+    let window = menu_window();
+    let handle = window.0 as crate::platform::Handle;
+    assert_eq!(super::menu_select(handle, "File", "Settings"), Ok(()));
+    assert_eq!(COMMANDS.with(|commands| commands.borrow().clone()), [7]);
+    let refused = |menu: &str, title: &str, reason: &str| {
+        Err(format!(
+            "window {handle} application menu {menu:?} item {title:?}: {reason}"
+        ))
+    };
+    assert_eq!(
+        super::menu_select(handle, "Edit", "Settings"),
+        refused("Edit", "Settings", "the menu is missing")
+    );
+    assert_eq!(
+        super::menu_select(handle, "File", "Quit"),
+        refused("File", "Quit", "the item is missing")
+    );
+    assert_eq!(
+        super::menu_select(handle, "File", "Off"),
+        refused("File", "Off", "the item has no action")
+    );
+    assert_eq!(COMMANDS.with(|commands| commands.borrow().clone()), [7]);
+}

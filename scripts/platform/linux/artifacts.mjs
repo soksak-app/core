@@ -1,7 +1,8 @@
 // The declared Linux application artifact: the application folder that the build writes (docs/spec/installation.md#application-forms).
 import { constants } from 'node:fs';
 import { access, readdir, readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+// The paths of a macOS or Linux application are POSIX paths on every computer, as the Windows paths of windows/artifacts.mjs are.
+import { join } from 'node:path/posix';
 
 /** The shared object of packages/native that the executable of the folder loads through its run path `$ORIGIN`. */
 export const NATIVE_LIBRARY = 'libsoksak-linux.so';

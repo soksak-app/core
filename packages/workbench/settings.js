@@ -26,7 +26,7 @@
 
 import { host as bridge } from "@soksak/runtime";
 import { log, surfaces as host } from "./host.js";
-import { checkSidebarReferences, isSettingAddress, isSettingFolder, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
+import { checkSidebarReferences, isAbsolutePath, isSettingAddress, isSettingFolder, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
 import { effectiveSettings } from "./settings-scope.js";
 import { chooseLink, resolveSidebar } from "./sidebar-sets.js";
 import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
@@ -226,7 +226,8 @@ function validateValue(key, value) {
       }
     }
   }
-  if (key === "projectsFolder" && !(typeof value === "string" && (value.startsWith("/") || value.startsWith("~/")))) {
+  // The base folder of new projects is an absolute path of a POSIX system or of Windows (docs/spec/hosts.md#absolute-paths).
+  if (key === "projectsFolder" && !(isAbsolutePath(value) || (typeof value === "string" && value.startsWith("~/")))) {
     throw new Error(`Invalid setting projectsFolder: ${JSON.stringify(value)} is not an absolute path or a path that starts with ~/`);
   }
   if (key === "memorySaverDelay" && (!Number.isInteger(value) || value < MEMORY_SAVER_DELAY[0] || value > MEMORY_SAVER_DELAY[1])) {

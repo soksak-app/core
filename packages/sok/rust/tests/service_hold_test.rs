@@ -2,11 +2,13 @@
 //! (docs/spec/persistent-services.md#updates).
 
 use std::cell::RefCell;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use serde_json::Value;
 use soksak_sok::service_hold::{Held, HeldSidecar, Running, Services};
+
+#[path = "support/platform/system.rs"]
+mod system;
 
 #[path = "support/folder.rs"]
 mod folder;
@@ -49,7 +51,7 @@ fn write_tree(dir: &Path, files: &[(&str, &str)]) {
         let path = dir.join(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, content).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+        crate::system::set_mode(&path, mode).unwrap();
     }
 }
 

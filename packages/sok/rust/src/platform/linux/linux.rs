@@ -27,6 +27,14 @@ mod process_wait_signal_test;
 /// The Linux implementation.
 pub struct Linux;
 
+/// The text of an error code of the system: the text of the C library that the standard library writes, without the
+/// " (os error N)" that it appends.
+pub(crate) fn system_error_text(code: i32) -> String {
+    let text = std::io::Error::from_raw_os_error(code).to_string();
+    text.trim_end_matches(&format!(" (os error {code})"))
+        .to_string()
+}
+
 /// Returns the Linux implementation.
 pub(crate) fn native() -> std::sync::Arc<dyn super::Platform + Send + Sync> {
     std::sync::Arc::new(Linux)

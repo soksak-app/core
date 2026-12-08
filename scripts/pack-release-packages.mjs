@@ -7,10 +7,54 @@
 // dependency that a URL names (`blockExoticSubdeps`). A dependency that the source manifest names by an address, such as the
 // prebuilt release file of a fork, is held the same way: the release file holds its installed copy at `node_modules/<name>`.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { create, extract, list } from 'tar';
 import { temporaryFolder } from './temporary-folder.mjs';
+import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
+
+// The release files are read and written through the tar library, not the tar program: a shell can put another tar first in PATH,
+// such as GNU tar in Git Bash on Windows, which reads a path with a drive letter as a remote host (docs/spec/verification.md#release-files).
+
+/**
+ * Writes the gzip tar file `file` of the folder `package` under `folder` by the rule of `tar -czf <file> -C <folder> package`: each
+ * folder before its contents in the order that the file system lists them, and each entry with the permission bits and the modification
+ * time, to the second, of the file system. The library visits the entries of all folders of one depth before the next depth, so the
+ * folder is listed here depth first and the library adds each path without descending into a folder.
+ */
+export function writeReleaseFile(folder, file) {
+  const paths = [];
+  const visit = (path) => {
+    paths.push(path);
+    if (lstatSync(join(folder, path)).isDirectory()) for (const name of readdirSync(join(folder, path))) visit(`${path}/${name}`);
+  };
+  visit('package');
+  create({ gzip: true, file, cwd: folder, sync: true, noDirRecurse: true }, paths);
+}
+
+/** Extracts the gzip tar file `file` into the existing folder `folder`. */
+export function extractReleaseFile(file, folder) {
+  extract({ file, cwd: folder, sync: true });
+}
+
+/** The paths of the entries of the gzip tar file `file` in their order, as `tar -tzf` lists them, without reading their bytes. */
+export function archivePaths(file) {
+  const paths = [];
+  list({ file, sync: true, onReadEntry: (entry) => paths.push(entry.path) });
+  return paths;
+}
+
+/** The entries of the gzip tar file `file` in their order: the path, the type, the permission bits, the modification time and, for a file, its bytes. */
+export function archiveEntries(file) {
+  const entries = [];
+  list({ file, sync: true, onReadEntry: (entry) => {
+    const chunks = [];
+    entry.on('data', (chunk) => chunks.push(chunk));
+    entry.on('end', () => entries.push({ path: entry.path, type: entry.type, mode: entry.mode, mtime: entry.mtime, data: Buffer.concat(chunks) }));
+  } });
+  return entries;
+}
 
 /** The folders of the packages that a core release publishes, in the order they are packed. */
 export const RELEASE_PACKAGES = Object.freeze([
@@ -81,7 +125,7 @@ function holdDependency(destination, work, name, version) {
   mkdirSync(extracted, { recursive: true });
   const file = join(destination, releaseFileName(name, version));
   if (!existsSync(file)) throw new Error(`${file}: the release file of ${name} is not packed before the package that holds it`);
-  execFileSync('tar', ['-xzf', file, '-C', extracted]);
+  extractReleaseFile(file, extracted);
   mkdirSync(dirname(target), { recursive: true });
   renameSync(join(extracted, 'package'), target);
 }
@@ -119,7 +163,7 @@ export function releaseClosure(root, folder) {
 }
 
 /** Packs each folder of `folders` into `destination` and returns the paths of the release files. */
-export function packReleasePackages({ root, destination, folders = RELEASE_PACKAGES, pnpm = 'pnpm' }) {
+export function packReleasePackages({ root, destination, folders = RELEASE_PACKAGES }) {
   const published = new Map(RELEASE_PACKAGES.map((folder) => readJson(join(root, folder, 'package.json'))).map((manifest) => [manifest.name, manifest]));
   mkdirSync(destination, { recursive: true });
   const files = [];
@@ -128,9 +172,10 @@ export function packReleasePackages({ root, destination, folders = RELEASE_PACKA
     const name = releaseFileName(source.name, source.version);
     const work = temporaryFolder('soksak-release-pack-');
     try {
-      execFileSync(pnpm, ['-C', join(root, folder), 'pack', '--pack-destination', work.path], { stdio: ['ignore', 'ignore', 'inherit'] });
+      const pnpm = nodeProgramCommand('pnpm', ['-C', join(root, folder), 'pack', '--pack-destination', work.path]);
+      execFileSync(pnpm.file, pnpm.args, { stdio: ['ignore', 'ignore', 'inherit'] });
       const packed = join(work.path, name);
-      execFileSync('tar', ['-xzf', packed, '-C', work.path]);
+      extractReleaseFile(packed, work.path);
       const manifestPath = join(work.path, 'package', 'package.json');
       const before = readJson(manifestPath);
       const installed = installedAddressed(root, folder, source);
@@ -147,8 +192,8 @@ export function packReleasePackages({ root, destination, folders = RELEASE_PACKA
           }
         }
         // `pnpm pack` refuses `bundleDependencies` with the isolated linker of this workspace (ERR_PNPM_BUNDLED_DEPENDENCIES_WITHOUT_HOISTED),
-        // so the release file is the `tar` file of the folder that `pnpm pack` packed, with the held packages added.
-        execFileSync('tar', ['-czf', join(destination, name), '-C', work.path, 'package'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, COPYFILE_DISABLE: '1' } });
+        // so the release file is the tar file of the folder that `pnpm pack` packed, with the held packages added.
+        writeReleaseFile(work.path, join(destination, name));
       }
       files.push(join(destination, name));
     } finally {

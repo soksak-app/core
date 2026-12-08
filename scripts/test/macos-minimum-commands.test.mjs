@@ -4,7 +4,8 @@
 // and a minimum given on the command line replaces the declared one, so a command that writes a version of its own is found.
 // Go's selected CGO0 profile needs its public internal-linker -macos minimum;
 // a cgo profile needs CGO_CFLAGS and -extldflags. Mixed host runs need both.
-// Rust reads MACOSX_DEPLOYMENT_TARGET for its link and its cc crate compiles.
+// Rust reads MACOSX_DEPLOYMENT_TARGET for its link and its cc crate compiles; the Makefile exports it to every recipe, because the make
+// of Windows runs a recipe through cmd.exe, which runs no variable assignment of sh before a command (docs/operations/examples.md).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -72,12 +73,28 @@ function toolchains(line) {
   };
 }
 
-/** The missing settings of a command line for the minimum `version`. */
-function missing(line, version) {
+/**
+ * The value of MACOSX_DEPLOYMENT_TARGET in the environment of a recipe of the Makefile with the make variables `variables`, while the
+ * caller's environment holds 10.9; `undefined` when the recipe receives none.
+ */
+function recipeDeployment(variables) {
+  const probe = "print-deployment: ; @node -p process.env.MACOSX_DEPLOYMENT_TARGET";
+  const result = spawnSync("make", ["-s", "--no-print-directory", "--eval", probe, "SYSTEM=Darwin", ...variables, "print-deployment"],
+    { cwd: root, encoding: "utf8", timeout: 30000, env: { ...process.env, MACOSX_DEPLOYMENT_TARGET: "10.9" } });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
+}
+
+/**
+ * The missing settings of a command line for the minimum `version`. `exported` is the deployment target that the Makefile exports to
+ * the environment of every recipe, which a command line then does not set itself.
+ */
+function missing(line, version, { exported } = {}) {
   const uses = toolchains(line);
   const absent = [];
   const deployment = `MACOSX_DEPLOYMENT_TARGET=${version} `;
-  if ((uses.go || uses.rust) && !line.includes(deployment)) absent.push(deployment.trim());
+  if ((uses.go || uses.rust) && exported !== version && !line.includes(deployment)) absent.push(deployment.trim());
   if (uses.goCgo && !new RegExp(`CGO_CFLAGS="[^"]*-mmacosx-version-min=${version.replace(".", "\\.")}[ "]`).test(line)) {
     absent.push(`CGO_CFLAGS with -mmacosx-version-min=${version}`);
   }
@@ -90,12 +107,17 @@ test("every Go and Rust command of a make target compiles and links for the decl
   const targets = makeTargets();
   const failures = [];
   const seen = new Set();
+  const exported = recipeDeployment([`MACOS_MINIMUM=${PROBE}`]);
   for (const target of targets) {
     for (const line of commandsOf(target, targets, [`MACOS_MINIMUM=${PROBE}`])) {
-      const { uses, absent } = missing(line, PROBE);
+      const { uses, absent } = missing(line, PROBE, { exported });
       if (uses.go) seen.add(`${target} go`);
       if (uses.rust) seen.add(`${target} rust`);
       if (absent.length > 0) failures.push(`${target}: ${line.trim()}\n    lacks ${absent.join(", ")}`);
+      // A Cargo command takes the exported deployment target and sets no variable before itself, which cmd.exe would not run.
+      if (uses.rust && !uses.go && /(?:^|[\s;&|(@])MACOSX_DEPLOYMENT_TARGET=/.test(line)) {
+        failures.push(`${target}: ${line.trim()}\n    sets MACOSX_DEPLOYMENT_TARGET before its command`);
+      }
     }
   }
   // The expansion reads the commands: the application builds, the host contract run and the language cases run Go and Rust.
@@ -103,6 +125,16 @@ test("every Go and Rust command of a make target compiles and links for the decl
     assert.ok(seen.has(entry), `the expansion found no command of ${entry}: ${[...seen].join(", ")}`);
   }
   assert.deepEqual(failures, [], `commands that do not apply MACOS_MINIMUM=${PROBE}:\n${failures.join("\n")}`);
+});
+
+test("the Makefile exports the declared macOS minimum to the environment of every recipe over the caller's value", { timeout: 60000 }, () => {
+  assert.equal(recipeDeployment([]), macosMinimum());
+  assert.equal(recipeDeployment([`MACOS_MINIMUM=${PROBE}`]), PROBE);
+});
+
+test("a command needs no deployment assignment of its own when the Makefile exports the minimum", () => {
+  assert.deepEqual(missing("cargo build --locked -p soksak-sok", PROBE, { exported: PROBE }).absent, []);
+  assert.ok(missing("cargo build --locked -p soksak-sok", PROBE, { exported: "14.4" }).absent.includes(`MACOSX_DEPLOYMENT_TARGET=${PROBE}`));
 });
 
 test("a Go build whose GOOS names another system than macOS needs no macOS minimum", () => {

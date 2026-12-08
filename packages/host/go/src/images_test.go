@@ -1638,3 +1638,9 @@ func TestAFrameIsRefusedWhenTheTokenKindOfThePlatformIsUnknown(t *testing.T) {
 		}
 	}
 }
+
+// testImageSupplier is a supplier of transfer images for the decision tests: the decision passes it to the platform and does not
+// use it itself.
+type testImageSupplier struct{}
+
+func (testImageSupplier) Close() error { return nil }

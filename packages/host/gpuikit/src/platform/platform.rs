@@ -33,6 +33,9 @@ pub(crate) trait Platform: Send + Sync {
     fn start_main_context(&self, cx: &mut gpui::App) -> Result<(), String>;
     /// Tells the main loop of the toolkit that the main thread ran host work outside it, which may have added sources to it.
     fn wake_main_context(&self);
+    /// Ends what the closed web views of the application held outside the process, after the quit closed every web view and before
+    /// GPUI ends the application.
+    fn end_application(&self);
     /// The native window of a GPUI window, which holds the natives of the host.
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String>;
     /// The main page of the system, whose main web view shows the page workbench in each window, or `None` where a window holds

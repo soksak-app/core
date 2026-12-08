@@ -309,3 +309,38 @@ impl Read for ExitOutput {
         }
     }
 }
+
+/// Starts a declared program with the declared name as its first argument, in a new process group, with its standard input
+/// on the null device and its output in two pipes.
+pub fn spawn_program(
+    program: super::super::ProgramStart<'_>,
+) -> Result<super::super::StartedProgram, String> {
+    use std::os::unix::process::CommandExt;
+    let mut command = std::process::Command::new(program.path);
+    set_program_name(&mut command, program.name);
+    let mut child = command
+        .args(program.args)
+        .current_dir(program.directory)
+        .env_clear()
+        .envs(program.environment.iter().map(|(key, value)| (key, value)))
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .process_group(0)
+        .spawn()
+        .map_err(|error| error.to_string())?;
+    let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
+        // A piped stream is always present; a child without one is ended and reaped before the failure returns.
+        let ended = child.kill().and_then(|()| child.wait().map(|_| ()));
+        return Err(match ended {
+            Ok(()) => "the output pipes are missing".to_string(),
+            Err(error) => format!("the output pipes are missing; end failed: {error}"),
+        });
+    };
+    Ok(super::super::StartedProgram {
+        id: child.id(),
+        stdout: Box::new(stdout),
+        stderr: Box::new(stderr),
+        wait: Box::new(move || child.wait()),
+    })
+}

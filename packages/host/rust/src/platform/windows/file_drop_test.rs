@@ -13,7 +13,7 @@ use ::windows::core::w;
 
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
-use crate::platform::windows::window::tests::TestWindow;
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 
 /// Starts OLE on the test thread, as the framework starts it on its UI thread.
 fn start_ole() {
@@ -131,6 +131,7 @@ fn receiver() -> (Rc<Box<Receive>>, Received) {
 // contract: platform.windows.file-drop.drop-delivers-file-urls
 #[test]
 fn a_drop_of_files_delivers_their_urls_at_the_page_point() {
+    let _desktop = hold_desktop();
     start_ole();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
@@ -177,6 +178,7 @@ fn a_drop_of_files_delivers_their_urls_at_the_page_point() {
 // contract: platform.windows.file-drop.drag-without-files-is-refused
 #[test]
 fn a_drag_without_files_is_refused() {
+    let _desktop = hold_desktop();
     start_ole();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
@@ -207,6 +209,7 @@ fn a_drag_without_files_is_refused() {
 // contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
 #[test]
 fn the_file_drop_takes_the_drops_of_the_main_web_view_window() {
+    let _desktop = hold_desktop();
     start_ole();
     let window = TestWindow::new();
     let child = unsafe {
@@ -254,6 +257,7 @@ fn the_file_drop_takes_the_drops_of_the_main_web_view_window() {
 // contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
 #[test]
 fn a_web_view_that_is_no_main_web_view_takes_no_file_drop() {
+    let _desktop = hold_desktop();
     start_ole();
     let window = TestWindow::new();
     let view = TestWebview::new(&window);
@@ -263,5 +267,163 @@ fn a_web_view_that_is_no_main_web_view_takes_no_file_drop() {
             "file drop: the web view {:#x} is no registered main web view",
             view.id()
         ))
+    );
+}
+
+/// The variable that names the process of the_file_drop_starts_ole_in_a_process_with_only_com that registers the file drop.
+const OLE_CHILD: &str = "SOKSAK_TEST_FILE_DROP_OLE_CHILD";
+
+// contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
+#[test]
+fn the_file_drop_starts_ole_in_a_process_with_only_com() {
+    if std::env::var_os(OLE_CHILD).is_some() {
+        let _desktop = hold_desktop();
+        // The test web view starts COM on the thread of the test, and no thread of this process started OLE.
+        let window = TestWindow::new();
+        let main = TestWebview::new(&window);
+        set_main(window.handle(), main.id()).expect("the main web view was not registered");
+        assert_eq!(file_drop(main.id(), Box::new(|_| {})), Ok(()));
+        return;
+    }
+    // The child holds the desktop lock while it shows its web view, so this process, which waits for the child, does not hold it.
+    // OLE that a thread of the process started lets RegisterDragDrop succeed on the other threads, so the drop runs in a process of its
+    // own, as in a framework that starts only the apartment that WebView2 requires.
+    let output = std::process::Command::new(std::env::current_exe().expect("no test program"))
+        .args([
+            "--exact",
+            "platform::windows::file_drop::tests::the_file_drop_starts_ole_in_a_process_with_only_com",
+            "--test-threads=1",
+        ])
+        .env(OLE_CHILD, "1")
+        .output()
+        .expect("the child did not run");
+    assert!(
+        output.status.success(),
+        "the file drop of the child failed: {}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+// contract: platform.windows.file-drop.drop-delivers-file-urls
+#[test]
+fn a_drop_of_a_path_of_260_characters_or_more_delivers_the_path() {
+    let _desktop = hold_desktop();
+    use ::windows::Win32::UI::Shell::Common::ITEMIDLIST;
+    use ::windows::Win32::UI::Shell::{
+        ILClone, ILFindLastID, ILFree, ILRemoveLastID, SHParseDisplayName,
+    };
+    use ::windows::core::HSTRING;
+    start_ole();
+    let dropped = Dropped::new("long");
+    // A folder of a name of 200 characters in a folder of another 200 holds a path longer than 260 characters.
+    let long = dropped.root.join("d".repeat(200)).join("e".repeat(200));
+    std::fs::create_dir_all(&long).expect("the long test folder was not made");
+    assert!(long.as_os_str().len() > 260);
+    let name = HSTRING::from(long.as_os_str());
+    let mut item: *mut ITEMIDLIST = std::ptr::null_mut();
+    unsafe { SHParseDisplayName(&name, None, &mut item, 0, None) }
+        .expect("the shell did not parse the long path");
+    // The shell names the items of a data object relative to their folder, as File Explorer does; a data object of a list relative
+    // to the desktop offers no shell item list (DV_E_FORMATETC).
+    let folder = unsafe { ILClone(item.cast_const()) };
+    assert!(!folder.is_null(), "ILClone answered no list");
+    assert!(
+        unsafe { ILRemoveLastID(Some(folder)) }.as_bool(),
+        "ILRemoveLastID removed no item"
+    );
+    let child = unsafe { ILFindLastID(item.cast_const()) };
+    let data: IDataObject =
+        unsafe { SHCreateDataObject(Some(folder.cast_const()), Some(&[child.cast_const()]), None) }
+            .expect("the test data object was not made");
+    unsafe { ILFree(Some(folder.cast_const())) };
+    unsafe { ILFree(Some(item.cast_const())) };
+    // The shell items of the data hold the path whatever its length.
+    assert_eq!(
+        shell_item_paths(&data),
+        Ok(Some(vec![long.clone().into_os_string()]))
+    );
+    assert_eq!(dropped_paths(&data), Ok(Some(vec![long])));
+}
+
+// contract: platform.windows.file-drop.drop-delivers-file-urls
+#[test]
+fn a_short_or_verbatim_name_of_a_dropped_path_is_read_as_its_long_path() {
+    let _desktop = hold_desktop();
+    use ::windows::Win32::Storage::FileSystem::GetShortPathNameW;
+    use std::os::windows::ffi::OsStrExt;
+    let dropped = Dropped::new("names");
+    let long = dropped.root.join("d".repeat(200)).join("e".repeat(200));
+    std::fs::create_dir_all(&long).expect("the long test folder was not made");
+    let wide: Vec<u16> = long.as_os_str().encode_wide().collect();
+    let verbatim: Vec<u16> = r"\\?\".encode_utf16().chain(wide.iter().copied()).collect();
+    // The shell gives a process that is not long-path aware the path with the short (8.3) names of its folders where the volume keeps
+    // short names, the form that GetShortPathNameW gives, which is the long path on a volume that keeps none.
+    let name: Vec<u16> = verbatim.iter().copied().chain([0]).collect();
+    let mut short = vec![0u16; 32768];
+    let length = unsafe { GetShortPathNameW(PCWSTR(name.as_ptr()), Some(&mut short)) } as usize;
+    assert!(
+        length > 0 && length < short.len(),
+        "GetShortPathNameW failed: {}",
+        ::windows::core::Error::from_thread()
+    );
+    let short = without_verbatim_prefix(&short[..length]);
+    assert_eq!(long_path(&short), Ok(wide.clone()));
+    // On a volume that keeps no short names the shell gives the path after the prefix \\?\.
+    assert_eq!(without_verbatim_prefix(&verbatim), wide);
+    assert_eq!(
+        long_path(&without_verbatim_prefix(&verbatim)),
+        Ok(wide.clone())
+    );
+    // A path of a share after the prefix \\?\UNC\ is the path that starts with \\.
+    assert_eq!(
+        without_verbatim_prefix(
+            &r"\\?\UNC\server\share\file"
+                .encode_utf16()
+                .collect::<Vec<_>>()
+        ),
+        r"\\server\share\file".encode_utf16().collect::<Vec<_>>()
+    );
+    // A path that names no file is an error.
+    let missing: Vec<u16> = long.join("missing").as_os_str().encode_wide().collect();
+    let missing = long_path(&missing).expect_err("the long path of a missing file was read");
+    assert!(missing.contains("GetLongPathNameW"), "{missing}");
+}
+
+// contract: platform.windows.file-drop.unpaired-surrogate-is-refused
+#[test]
+fn a_path_with_an_unpaired_surrogate_is_refused_and_not_changed() {
+    let _desktop = hold_desktop();
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    start_ole();
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    let (receive, received) = receiver();
+    let target: IDropTarget = Target::new(window.0, main.0.clone(), Rc::downgrade(&receive)).into();
+    // A name of Windows may hold a surrogate without its pair; no file is needed, because the drop reads the names that the data offers.
+    let mut name: Vec<u16> = r"C:\dropped-".encode_utf16().collect();
+    name.push(0xD800);
+    let path = PathBuf::from(OsString::from_wide(&name));
+    let data = files_data(&[&path]);
+    // The names are read without loss: the code unit is the one that the data holds.
+    let read = hdrop_paths(&data)
+        .expect("the read of the names")
+        .expect("no names");
+    assert_eq!(read[0].encode_wide().collect::<Vec<_>>(), name);
+    let refused = dropped_paths(&data).expect_err("a path with an unpaired surrogate was taken");
+    assert!(refused.contains("without its pair"), "{refused}");
+    let point = screen_point(&window, 5, 5);
+    let mut effect = DROPEFFECT_COPY;
+    unsafe { target.DragEnter(&data, MODIFIERKEYS_FLAGS(0), point, &mut effect) }
+        .expect("the drag did not enter");
+    assert_eq!(effect, DROPEFFECT_NONE);
+    unsafe { target.Drop(&data, MODIFIERKEYS_FLAGS(0), point, &mut effect) }
+        .expect("the drop failed");
+    assert_eq!(effect, DROPEFFECT_NONE);
+    assert!(
+        received
+            .lock()
+            .expect("the test receiver failed")
+            .is_empty()
     );
 }

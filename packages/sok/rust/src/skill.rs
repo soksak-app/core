@@ -35,7 +35,7 @@ fn is_directory(folder: &Path) -> Result<bool, String> {
 /// The canonical form of a path whose last components may not exist yet: the canonical path of its deepest existing folder
 /// followed by the remaining names.
 fn canonical(path: &Path) -> Result<PathBuf, String> {
-    match std::fs::canonicalize(path) {
+    match dunce::canonicalize(path) {
         Ok(path) => Ok(path),
         Err(error) if error.kind() == ErrorKind::NotFound => {
             match (path.parent(), path.file_name()) {
@@ -204,9 +204,26 @@ pub fn write_skill_file(file: &Path) -> Result<SkillState, SkillFailure> {
     if let Err(failure) = written {
         return Err(discard(temp, failure));
     }
-    if let Err(error) = temp.persist(file) {
-        let failure = SkillFailure::new(file, &error.error);
-        return Err(discard(error.file, failure));
+    let (handle, path) = temp.into_parts();
+    drop(handle);
+    // keep takes the temporary attribute of Windows off the file before the rename, as persist does; the replace of the platform
+    // then moves it over the skill file, also while a reader holds that file (docs/spec/cli.md#operating-systems).
+    let path = match path.keep() {
+        Ok(path) => path,
+        Err(error) => return Err(SkillFailure::new(file, &error.error)),
+    };
+    if let Err(error) = crate::platform::replace_file(&path, file) {
+        let mut failure = SkillFailure::new(file, &error);
+        if let Err(removed) = std::fs::remove_file(&path)
+            && removed.kind() != ErrorKind::NotFound
+        {
+            failure.reason = format!(
+                "{}; cleanup {}",
+                failure.reason,
+                file_error(path.display(), &removed)
+            );
+        }
+        return Err(failure);
     }
     Ok(SkillState::Written)
 }

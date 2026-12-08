@@ -9,10 +9,7 @@ use super::file_drop_text;
 #[test]
 fn the_text_of_a_drop_holds_the_file_urls_and_the_point() {
     let folder = tempfile::tempdir().expect("a test folder");
-    let folder = folder
-        .path()
-        .canonicalize()
-        .expect("the test folder resolves");
+    let folder = dunce::canonicalize(folder.path()).expect("the test folder resolves");
     let file = folder.join("a b.txt");
     std::fs::write(&file, b"").expect("the test file");
     let inner = folder.join("inner");

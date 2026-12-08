@@ -47,7 +47,7 @@ plugin 저장소는 한 core release의 `@soksak/plugin-api`로 빌드한다. �
 
 ## Sidecar release
 
-Sidecar version은 플랫폼마다 release 하나로 낸다. `<file name>-<version>-<platform>.tgz`다. 이것은 빌드한 sidecar 폴더에 대해 `npm pack`이 쓰는 파일이다. Entry는 `package/package.json`과 `package.json`의 `files`가 적는 각 파일의 `package/<path>`이며, 파일마다 mode를 담은 gzip tar다. `pnpm pack`은 파일의 실행 비트를 보존하지 않으므로, sidecar release는 `npm pack`으로 쓴다. 모든 entry가 `package/`로 시작하지 않는 release는 `<release>: entry <path> is outside package/`로 거부한다. `sidecar.json`이 지정한 `executable`이나 `replay.executable`을 담지 않은 release는 `<release>: sidecar.json: <field> <path> is not in the release`로 거부한다. Sidecar `@scope/name`의 file name은 `scope-name`이며, scope가 없는 이름은 그대로 쓴다. 플랫폼은 `darwin-arm64`, `darwin-x64`, `linux-arm64`, `linux-x64`, `windows-arm64`, `windows-x64` 가운데 하나다. 이 검사 밖에서 installer는 sidecar release를 풀고 실행하기 전에 registry 항목의 `sha256`으로만 검사한다. 제3자가 만든 것을 포함해, sidecar는 애플리케이션이 서명하거나 다른 방법으로 검토하지 않는다.
+Sidecar version은 플랫폼마다 release 하나로 낸다. `<file name>-<version>-<platform>.tgz`다. 이것은 빌드한 sidecar 폴더에 대해 `npm pack`이 쓰는 파일이다. Entry는 `package/package.json`과 `package.json`의 `files`가 적는 각 파일의 `package/<path>`이며, 파일마다 mode를 담은 gzip tar다. `pnpm pack`은 파일의 실행 비트를 보존하지 않으므로, sidecar release는 `npm pack`으로 쓴다. 모든 entry가 `package/`로 시작하지 않는 release는 `<release>: entry <path> is outside package/`로 거부한다. `sidecar.json`이 지정한 `executable`이나 `replay.executable`을 담지 않은 release는 `<release>: sidecar.json: <field> <path> is not in the release`로 거부한다. `windows-x64`나 `windows-arm64` release에서 경로의 file은 경로에 `.exe`를 붙인 것이고, 거부 text도 그 file을 적는다([실행 파일](sidecars.ko.md#실행-파일)). Sidecar `@scope/name`의 file name은 `scope-name`이며, scope가 없는 이름은 그대로 쓴다. 플랫폼은 `darwin-arm64`, `darwin-x64`, `linux-arm64`, `linux-x64`, `windows-arm64`, `windows-x64` 가운데 하나다. 이 검사 밖에서 installer는 sidecar release를 풀고 실행하기 전에 registry 항목의 `sha256`으로만 검사한다. 제3자가 만든 것을 포함해, sidecar는 애플리케이션이 서명하거나 다른 방법으로 검토하지 않는다.
 
 ## Registry index
 
@@ -90,6 +90,8 @@ Core release는 `<platform>-<host>` key마다 애플리케이션 하나이며, r
 | macOS | `Contents/Info.plist`, `Contents/MacOS/sok-<host>`, `Contents/MacOS/sok`과 bundle의 resource를 담은 bundle `soksak.app` | bundle의 zip `soksak-<version>-darwin-<arch>-<host>.zip`. `ditto -x -k`로 푼다 | `Contents/Info.plist`의 `CFBundleShortVersionString` | mode와 서명을 유지하는 `ditto` | `open -n`. 애플리케이션을 활성으로 만들지 않는 시작은 `open -g -n` |
 | Linux | application folder `soksak/` | folder의 gzip tar `soksak-<version>-linux-<arch>-<host>.tar.gz`. `sok`이 그 언어의 tar library로 푼다 | folder의 파일 `version` | folder의 파일을 mode와 함께, folder와 symbolic link를 함께 복사 | folder의 실행 파일 `sok-<host>`를 새 세션에서 시작 |
 
+Windows에서 애플리케이션의 release 파일은 application folder `soksak/`의 zip `soksak-<version>-windows-<arch>-<host>.zip`이며, Windows 파일 탐색기가 다른 프로그램 없이 연다. folder는 애플리케이션의 실행 파일 `sok-<host>.exe`와 command line `sok.exe`를 담는다. 압축 풀기는 Linux와 같이 일반 파일과 folder만 받는다: 절대 이름, `..`, backslash, `C:` 같은 volume 이름이나 Windows에서 파일의 stream을 가리키는 colon을 담은 이름은 `release entry <name> leaves the folder`로 실패하고, zip이 Unix 생성자의 Unix mode나 Windows 생성자의 reparse point 속성으로 symbolic link라 표시한 entry는 `release entry <name> is neither a regular file nor a folder`로, 암호화된 entry는 `release entry <name> is encrypted`로, zip의 UTF-8 flag 없이 ASCII 밖의 글자를 담은 이름은 그 이름의 code page가 기록되지 않으므로 `release entry <name> is named outside ASCII without the UTF-8 flag`로 실패한다. Windows는 파일 mode를 보관하지 않으므로 파일은 그 folder의 접근 권한을 받는다.
+
 이름이 `.app`으로 끝나고 일반 파일 `Contents/Info.plist`를 담은 folder가 macOS의 애플리케이션이며, 실행 중인 애플리케이션은 `Contents/MacOS`가 실행 중인 실행 파일을 담은 bundle이다. 일반 파일 `version`을 담은 folder가 Linux의 애플리케이션이며, 실행 중인 애플리케이션은 실행 중인 실행 파일을 담은 folder가 application folder일 때 그 folder다. 애플리케이션 밖의 실행 파일은 apply를 `application update: <executable> does not run from an application bundle`로 실패시킨다.
 
 Linux application folder는 애플리케이션이 실행 중에 읽는 것을 담으므로, 사람은 그것을 어느 folder에나 둘 수 있다:
@@ -119,6 +121,20 @@ Registry index와 release는 위치에서 읽는다. 위치는 `https:` URL, 절
 - Process는 index URL마다 마지막 200 응답의 본문을 그 `ETag`, `Last-Modified` header와 함께 memory에 둔다. 응답에 둘 중 하나가 있을 때다. 그 URL의 다음 요청은 이것을 `If-None-Match`, `If-Modified-Since`로 보낸다. 304 응답은 둔 본문을 주며, 이 본문은 index로 다시 검사한다. 200 응답은 둔 본문을 바꾸며, 두 header가 모두 없는 응답은 아무것도 두지 않는다. Validator를 보내지 않은 요청에 대한 304 응답은 `<url>: HTTP 304`로 실패한다.
 - 같은 URL의 읽기가 진행 중일 때 시작한 index URL 읽기는 그 읽기의 결과를 받으며 요청을 보내지 않는다. 그래서 창이 활성화될 때 읽는 plugin 상태와 애플리케이션 업데이트 상태는 요청 하나를 나눈다.
 - Release는 두지 않는다. Release는 설치마다 한 번 읽고 `sha256`과 비교하기 때문이다.
+
+### File URL
+
+절대 `file:` URL 은 `file://` 뒤에 `/` 로 시작하는 path 가 오며 host, query, fragment 가 없다. `%XX` 는 그 byte 로 읽고, escape 를 푼 path 는 UTF-8 text 여야 한다. `file://server/share/a` 처럼 host 가 있는 URL 은 절대 `file:` URL 이 아니다. Registry index 와 location 검사는 모든 system 에서 모든 절대 `file:` URL 을 받으므로 index 는 어디서나 똑같이 유효하거나 유효하지 않다. URL 은 command 가 그것을 읽을 때만 컴퓨터의 file 을 이름 짓고, `sok` 는 `sok registry use <path>` 에서만 path 의 URL 을 쓴다. 두 구현은 RFC 8089 가 각 system 의 file 을 쓰듯 URL 의 path 를 자기 platform(`sok` Go platform 의 `URLPath` 와 `LocalPath`, Rust platform 의 `url_path` 와 `local_path`)으로 옮긴다.
+
+- macOS 와 Linux 에서 URL 의 path 는 file 의 path 다. `file:///srv/a%20b/index.json` 은 `/srv/a b/index.json` 을 이름 짓는다.
+- Windows 에서 URL 의 path 는 `/` 와, 각 separator 를 `/` 로 쓴 drive letter 위의 path 다. `file:///C:/a%20b/index.json` 은 `C:\a b\index.json` 을 이름 짓고, `sok registry use` 는 그 path 에 그 URL 을 쓴다. Path 가 `/`, drive letter, `:`, `/` 로 시작하지 않는 URL 은 그곳에서 file 을 이름 짓지 않으며 그 읽기는 `<url>: url names no path on a drive letter` 로 실패한다. Share 의 path `\\server\share\a` 나 확장 path `\\?\C:\a` 처럼 drive letter 위에 있지 않은 path 는 `file:` URL 이 없고, `sok registry use` 는 그것에 `<path>: a file: URL names only a path on a drive letter` 로 실패한다.
+
+Location 은 두 글자 이상의 scheme 과 `:` 로 시작하면 URL 이고 그렇지 않으면 path 다. 따라서 drive letter 가 한 글자인 Windows path `C:\registry\index.json` 은 path 다.
+
+이유:
+
+- Windows 에서 program 은 share 를 연결한 drive letter 로 share 의 file 을 열며, host 가 있는 URL 은 한 system 에서만 `file:` 에 두 번째 형태를 줄 것이다. 다른 system 도 host 로 file 을 이름 짓지 않는다.
+- `file://C:\a` 처럼 `file://` 뒤에 쓴 Windows path 는 RFC 8089 의 URL 이 아니며, browser, Node 의 `fileURLToPath`, index 의 다른 reader 는 `file:///C:/a` 를 읽는다.
 
 ## Version 선택
 
@@ -170,7 +186,7 @@ Plugin은 설정 폴더의 저장 파일을 소유하지 않는다. Plugin이 �
 
 | 경로 | 내용 |
 | --- | --- |
-| `/installed-plugins.json` | `{ "plugins": [{ id, package, version, folder, manifest, sidecars?, diagnostics? }] }`. `installed.json`의 켜진 plugin을 id 순서로 담는다. `folder`는 설정 폴더 안의 기록된 `path`의 절대 경로이고, `manifest`는 설치된 `plugin.json`의 내용이다. `sidecars`는 plugin의 sidecar 의존마다, sidecar 이름 아래 그 sidecar의 `sidecar.json`의 `message` 필드를 담는다. Sidecar 의존이 없는 plugin에는 `sidecars`가 없다. 진단 build에서 `diagnostics`는 설치된 package가 `diagnostics.json`을 담을 때 그 내용이다. Release build는 이를 보내지 않는다. `installed.json`이 없으면 `{ "plugins": [] }`다. `installed.json`, `plugin.json`, `diagnostics.json`을 읽거나 검사할 수 없으면 문서는 `{ "error": "<message>" }`다 |
+| `/installed-plugins.json` | `{ "plugins": [{ id, package, version, folder, manifest, sidecars?, diagnostics? }] }`. `installed.json`의 켜진 plugin을 id 순서로 담는다. `folder`는 설정 폴더 안의 기록된 `path`의 절대 경로이며 host의 system 형식이고([절대 경로](hosts.ko.md#절대-경로)), `manifest`는 설치된 `plugin.json`의 내용이다. `sidecars`는 plugin의 sidecar 의존마다, sidecar 이름 아래 그 sidecar의 `sidecar.json`의 `message` 필드를 담는다. Sidecar 의존이 없는 plugin에는 `sidecars`가 없다. 진단 build에서 `diagnostics`는 설치된 package가 `diagnostics.json`을 담을 때 그 내용이다. Release build는 이를 보내지 않는다. `installed.json`이 없으면 `{ "plugins": [] }`다. `installed.json`, `plugin.json`, `diagnostics.json`을 읽거나 검사할 수 없으면 문서는 `{ "error": "<message>" }`다 |
 | `/modules/<package>/<path>` | 애플리케이션 frontend가 가진 파일은 frontend에서 온다. 그 밖에 켜진 설치 plugin의 package는 그 plugin의 기록된 `path` 안의 `<path>` 파일이다. 빈 segment, `.`, `..`가 있는 경로나 없는 파일은 찾을 수 없다. 다른 package는 애플리케이션 frontend에서 온다 |
 | `/shared/<plugin id>.<point>/<specifier>.js` | 켜진 설치 plugin `<plugin id>`의 `extends.<point>.modules`가 `<specifier>`에 대응시킨 파일로, 그 plugin의 기록된 `path` 안에 있다. 제공자는 연결된 contributor가 없어도 자기가 선언한 module을 읽을 수 있다. 다른 page는 item range가 provider point의 version을 포함해야 한다. `.js`로 끝나지 않는 경로, 켜진 plugin이 선언하지 않은 point, point가 대응시키지 않은 specifier, 없는 파일은 찾을 수 없다 |
 

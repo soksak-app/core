@@ -62,8 +62,7 @@ pub fn install_fixture(directory: &Path, executable: &str, control: &str) {
                 manifest.display()
             )
         });
-    let program = program
-        .canonicalize()
+    let program = dunce::canonicalize(&program)
         .unwrap_or_else(|error| panic!("cannot find {}: {error}", program.display()));
     crate::test_system::link(&program, &directory.join(executable))
         .unwrap_or_else(|error| panic!("cannot link {executable}: {error}"));

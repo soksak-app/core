@@ -557,7 +557,7 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 		revealed.Do(func() {
 			// The title bar keeps its initial height until the page requests the first row height. It is set before the window is visible.
 			var titled error
-			mainThreadStep(func() { titled = system.SetTitlebarHeight(win.NativeWindow(), initialTitlebarHeight) })
+			mainThreadStep(func() { titled = setTitlebarHeight(win, initialTitlebarHeight) })
 			if titled != nil {
 				LogError("window title bar", titled)
 			}
@@ -802,7 +802,7 @@ func (s *Surfaces) WindowChrome() (Chrome, error) {
 	}
 	var row float64
 	var rowErr error
-	mainThreadStep(func() { row, rowErr = system.TitlebarHeight(win.NativeWindow()) })
+	mainThreadStep(func() { row, rowErr = titlebarHeight(win) })
 	if rowErr != nil {
 		return Chrome{}, rowErr
 	}
@@ -828,8 +828,8 @@ func ValidateTitlebarHeight(height float64) error {
 // titlebarChrome sets the title bar of the window to height (pt) and returns the window button region and title bar height after that and the function that restores the previous height.
 // A surface preparation calls it on the UI thread inside the layout transaction of the window, so the new height goes to the screen together with the commit of that transaction.
 // A full screen window does not change the height, returns Row 0, and has nothing to restore.
-func titlebarChrome(window platform.Window, height float64) (Chrome, func() error, error) {
-	previous, err := system.TitlebarHeight(window)
+func titlebarChrome(window Frontend, height float64) (Chrome, func() error, error) {
+	previous, err := titlebarHeight(window)
 	if err != nil {
 		return Chrome{}, nil, err
 	}
@@ -837,20 +837,54 @@ func titlebarChrome(window platform.Window, height float64) (Chrome, func() erro
 		if previous <= 0 {
 			return nil
 		}
-		return system.SetTitlebarHeight(window, previous)
+		return setTitlebarHeight(window, previous)
 	}
-	if err := system.SetTitlebarHeight(window, height); err != nil {
+	if err := setTitlebarHeight(window, height); err != nil {
 		return Chrome{}, nil, err
 	}
-	controls, err := system.WindowControls(window)
+	controls, err := windowControls(window)
 	if err != nil {
 		return Chrome{}, restore, err
 	}
-	row, err := system.TitlebarHeight(window)
+	row, err := titlebarHeight(window)
 	if err != nil {
 		return Chrome{}, restore, err
 	}
-	return Chrome{Controls: Rect(controls), Row: row}, restore, nil
+	return Chrome{Controls: controls, Row: row}, restore, nil
+}
+
+// The title bar of a window is the title bar of its framework when the framework draws the window buttons itself, and the title bar of
+// the operating system layer otherwise, which leaves the buttons to the system (docs/spec/hosts.md#window-buttons). Each runs on the UI
+// thread.
+
+// titlebarHeight returns the title bar height (pt) of window.
+func titlebarHeight(window Frontend) (float64, error) {
+	if buttons := framework.WindowButtons(); buttons != nil {
+		return buttons.TitlebarHeight(window), nil
+	}
+	return system.TitlebarHeight(window.NativeWindow())
+}
+
+// setTitlebarHeight sets the title bar of window to height (pt). A framework that draws the buttons takes only a height that the
+// operating system layer would take, so both refuse the same heights.
+func setTitlebarHeight(window Frontend, height float64) error {
+	if buttons := framework.WindowButtons(); buttons != nil {
+		if err := ValidateTitlebarHeight(height); err != nil {
+			return err
+		}
+		buttons.SetTitlebarHeight(window, height)
+		return nil
+	}
+	return system.SetTitlebarHeight(window.NativeWindow(), height)
+}
+
+// windowControls returns the region that the window buttons of window occupy in page coordinates.
+func windowControls(window Frontend) (Rect, error) {
+	if buttons := framework.WindowButtons(); buttons != nil {
+		return buttons.WindowControls(window), nil
+	}
+	controls, err := system.WindowControls(window.NativeWindow())
+	return Rect(controls), err
 }
 
 // StartTitlebarHeight is the height (pt) of the first row that the first draw of the page will show. It is round(max(chrome-h, chrome-row-h ×
@@ -894,7 +928,7 @@ func (s *Surfaces) startTitlebar(common Record) error {
 				set = ErrNoStartWindow
 				return
 			}
-			set = system.SetTitlebarHeight(win.NativeWindow(), height)
+			set = setTitlebarHeight(win, height)
 		})
 		return set
 	}
@@ -935,9 +969,7 @@ func (s *Surfaces) WindowControls() (Rect, error) {
 	var at Rect
 	var err error
 	mainThreadStep(func() {
-		var got platformRect
-		got, err = system.WindowControls(win.NativeWindow())
-		at = Rect(got)
+		at, err = windowControls(win)
 	})
 	return at, err
 }

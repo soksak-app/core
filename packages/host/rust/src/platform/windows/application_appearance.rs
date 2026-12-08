@@ -16,8 +16,8 @@ use ::windows::Win32::System::Registry::{
 use ::windows::Win32::System::Threading::{CreateEventW, INFINITE, WaitForSingleObject};
 use ::windows::core::{PCWSTR, w};
 
+use super::application_log::log_error;
 use super::ui_thread::post;
-use crate::application_log::log_error;
 
 /// The personalization key of the current user that holds AppsUseLightTheme.
 const PERSONALIZE_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";

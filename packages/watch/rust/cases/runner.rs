@@ -235,7 +235,7 @@ fn run_case(
 ) -> Result<(), String> {
     // The real path, which no symbolic link of the system (/var, /tmp) precedes, so a path that a backend reports is the path
     // that the case names.
-    let root = std::fs::canonicalize(folder).map_err(|error| error.to_string())?;
+    let root = dunce::canonicalize(folder).map_err(|error| error.to_string())?;
     let shared = Arc::new(Shared {
         root,
         events: Mutex::new(Events::default()),
@@ -296,8 +296,12 @@ impl CaseRun<'_> {
         self.backend.as_deref().unwrap()
     }
 
+    /// The absolute path of a path of the case file, whose elements `/` separates: each element is joined with the separator of the
+    /// platform, so the path is clean on Windows too, where `/` in a path is no clean separator.
     fn path(&self, relative: &str, round: Option<usize>) -> PathBuf {
-        self.shared.root.join(text(relative, round))
+        text(relative, round)
+            .split('/')
+            .fold(self.shared.root.clone(), |path, element| path.join(element))
     }
 
     fn event_count(&self) -> usize {

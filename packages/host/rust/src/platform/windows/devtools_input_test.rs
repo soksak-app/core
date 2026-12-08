@@ -230,6 +230,88 @@ fn a_key_that_is_no_name_and_no_character_is_not_sent() {
     }
 }
 
+fn text_step(
+    phase: TextPhase,
+    text: &str,
+    selection: (i64, i64),
+    replacement: (i64, i64),
+) -> TextInput {
+    TextInput {
+        phase,
+        text: Some(text.to_string()),
+        selection_start: selection.0,
+        selection_length: selection.1,
+        replacement_start: replacement.0,
+        replacement_length: replacement.1,
+    }
+}
+
+/// The method and the parameters of each call of a step of `input.text`.
+fn steps(calls: &[Call]) -> Vec<(&'static str, Value)> {
+    calls
+        .iter()
+        .map(|call| (call.method, params(call)))
+        .collect()
+}
+
+// contract: platform.windows.input.text-step-becomes-composition-call
+#[test]
+fn a_step_of_a_composition_becomes_its_composition_call() {
+    let (calls, marked) =
+        text_calls(&text_step(TextPhase::Mark, "한", (0, 1), (-1, 0)), "").unwrap();
+    assert_eq!(
+        steps(&calls),
+        vec![(
+            "Input.imeSetComposition",
+            json!({"text": "한", "selectionStart": 0, "selectionEnd": 1})
+        )]
+    );
+    assert_eq!(marked, "한");
+    let (calls, marked) =
+        text_calls(&text_step(TextPhase::Insert, "한", (0, 0), (-1, 0)), "하").unwrap();
+    assert_eq!(
+        steps(&calls),
+        vec![("Input.insertText", json!({"text": "한"}))]
+    );
+    assert_eq!(marked, "");
+    let (calls, marked) =
+        text_calls(&text_step(TextPhase::Insert, "😀", (0, 0), (1, 2)), "").unwrap();
+    assert_eq!(
+        steps(&calls),
+        vec![
+            (
+                "Input.imeSetComposition",
+                json!({"text": "😀", "selectionStart": 2, "selectionEnd": 2, "replacementStart": 1, "replacementEnd": 3})
+            ),
+            ("Input.insertText", json!({"text": "😀"}))
+        ]
+    );
+    assert_eq!(marked, "");
+    let mut unmark = text_step(TextPhase::Unmark, "", (0, 0), (-1, 0));
+    unmark.text = None;
+    let (calls, marked) = text_calls(&unmark, "하").unwrap();
+    assert_eq!(
+        steps(&calls),
+        vec![("Input.insertText", json!({"text": "하"}))]
+    );
+    assert_eq!(marked, "");
+    assert_eq!(text_calls(&unmark, ""), Ok((Vec::new(), String::new())));
+}
+
+// contract: platform.windows.input.text-step-outside-its-text-is-not-sent
+#[test]
+fn a_step_of_a_composition_outside_its_text_is_not_sent() {
+    for (selection, replacement) in [((0, 2), (-1, 0)), ((-1, 0), (-1, 0)), ((0, 0), (0, -1))] {
+        assert_eq!(
+            text_calls(
+                &text_step(TextPhase::Mark, "한", selection, replacement),
+                "하"
+            ),
+            Err(Delivery::Rejected(String::new()))
+        );
+    }
+}
+
 /// Holds the calls of a queue, which end when the test completes them, and the waits of a queue.
 #[derive(Default)]
 struct Mock {
@@ -293,6 +375,80 @@ fn queue() -> (InputQueue, Rc<Mock>) {
         InputQueue::new(Box::new(MockTransport(mock.clone())), after),
         mock,
     )
+}
+
+/// A transport whose calls complete at once.
+struct CompletingTransport(Rc<Mock>);
+
+impl Transport for CompletingTransport {
+    fn send(&self, call: &Call, complete: Complete) -> Result<(), String> {
+        self.0.methods.borrow_mut().push(call.method);
+        self.0.params.borrow_mut().push(call.params.clone());
+        complete(Ok(()));
+        Ok(())
+    }
+}
+
+fn completing_queue() -> (InputQueue, Rc<Mock>) {
+    let mock = Rc::new(Mock::default());
+    let after = mock.after();
+    (
+        InputQueue::new(Box::new(CompletingTransport(mock.clone())), after),
+        mock,
+    )
+}
+
+/// The phase and the reason of each `native.input.virtual` record after the first from records.
+fn virtual_records(from: usize) -> Vec<(String, String)> {
+    crate::event_record::buffered_events()
+        .into_iter()
+        .skip(from)
+        .filter(|(name, _)| name == "native.input.virtual")
+        .map(|(_, fields)| {
+            (
+                fields["phase"].as_str().unwrap().to_string(),
+                fields["reason"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+// contract: platform.windows.input.protocol-focus-is-the-virtual-key-window
+#[test]
+fn the_focus_emulation_of_one_web_view_is_the_virtual_key_window() {
+    let from = crate::event_record::buffered_events().len();
+    let (first, first_calls) = completing_queue();
+    let (second, second_calls) = completing_queue();
+    push_input(&first, call("a"), WAIT, None).unwrap();
+    push_input(&first, call("b"), WAIT, None).unwrap();
+    push_input(&second, call("c"), WAIT, None).unwrap();
+    assert!(!first.emulates_focus() && second.emulates_focus());
+    assert_eq!(*first_calls.methods.borrow(), vec![FOCUS, "a", "b", FOCUS]);
+    assert_eq!(first_calls.params.borrow()[3], focus_end().params);
+    end_virtual_key("the check ended", WAIT).unwrap();
+    end_virtual_key("the check ended again", WAIT).unwrap();
+    assert_eq!(*second_calls.methods.borrow(), vec![FOCUS, "c", FOCUS]);
+    push_input(&first, call("d"), WAIT, None).unwrap();
+    assert_eq!(
+        *first_calls.methods.borrow(),
+        vec![FOCUS, "a", "b", FOCUS, FOCUS, "d"]
+    );
+    forget_virtual_key(&second);
+    forget_virtual_key(&first);
+    end_virtual_key("nothing is left", WAIT).unwrap();
+    let entered = "the DevTools protocol emulates the focus of the page";
+    let want: Vec<(String, String)> = [
+        ("entered", entered),
+        ("ended", "another window became the virtual key window"),
+        ("entered", entered),
+        ("ended", "the check ended"),
+        ("entered", entered),
+        ("ended", "the virtual key window closed"),
+    ]
+    .into_iter()
+    .map(|(phase, reason)| (phase.to_string(), reason.to_string()))
+    .collect();
+    assert_eq!(virtual_records(from), want);
 }
 
 /// A queue whose focus emulation already completed, so that the next call is the first one of the mock after its index 0.
@@ -422,58 +578,4 @@ fn an_answer_of_a_call_becomes_the_pointer_result() {
         pointer_delivery(&Err(InputFailure::Failed("refused".to_string()))),
         Delivery::Rejected(String::new())
     );
-}
-
-// contract: platform.windows.capture.view-that-does-not-draw-is-refused
-#[test]
-fn a_capture_of_a_view_that_does_not_draw_is_refused() {
-    assert_eq!(capture_refusal(false, true, true), Ok(()));
-    for (minimized, shown, visible, want) in [
-        (true, true, true, "minimized"),
-        (false, false, true, "not shown"),
-        (false, true, false, "hidden"),
-    ] {
-        let failure = capture_refusal(minimized, shown, visible).unwrap_err();
-        assert!(failure.contains(want), "{failure}");
-    }
-}
-
-type CaptureAnswers = Rc<RefCell<Vec<Result<(), String>>>>;
-
-fn capture_done() -> (CaptureAnswers, Complete) {
-    let got: CaptureAnswers = Rc::default();
-    let held = got.clone();
-    (got, Box::new(move |result| held.borrow_mut().push(result)))
-}
-
-// contract: platform.windows.capture.incomplete-capture-ends-its-wait
-#[test]
-fn a_capture_that_does_not_complete_ends_its_wait() {
-    let mock = Rc::new(Mock::default());
-    let (got, done) = capture_done();
-    let finish = capture_wait(&mock.after(), WAIT, done);
-    mock.fire(0);
-    let answered = got.borrow()[0].clone().unwrap_err();
-    assert!(answered.contains("covered"), "{answered}");
-    finish(Ok(()));
-    assert_eq!(got.borrow().len(), 1);
-}
-
-// contract: platform.windows.capture.completed-capture-answers-once
-#[test]
-fn a_completed_capture_answers_once() {
-    let mock = Rc::new(Mock::default());
-    let (got, done) = capture_done();
-    let finish = capture_wait(&mock.after(), WAIT, done);
-    finish(Ok(()));
-    assert_eq!(*got.borrow(), [Ok(())]);
-    assert!(mock.waits.borrow()[0].is_none());
-}
-
-// contract: platform.windows.capture.still-must-be-an-image
-#[test]
-fn a_still_must_be_an_image() {
-    assert!(check_still(b"\x89PNG\r\n\x1a\nrest").is_ok());
-    assert!(check_still(b"").is_err());
-    assert!(check_still(b"not an image").is_err());
 }

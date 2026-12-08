@@ -50,10 +50,11 @@ type Watch uint64
 // watcher, one call at a time; failed receives each error of the system watch that no call returns. changed and failed must not
 // call the watcher: Unwatch waits for a call of changed that is running.
 type Watcher struct {
-	changed func(Watch)
-	failed  func(error)
-	system  *fsnotify.Watcher
-	ended   chan struct{}
+	changed  func(Watch)
+	failed   func(error)
+	platform platform.Platform
+	system   *fsnotify.Watcher
+	ended    chan struct{}
 	// delivery is held during each call of changed, so Unwatch returns after a call that names its watch.
 	delivery sync.Mutex
 
@@ -95,13 +96,14 @@ func New(start func(name string, fn func()), changed func(Watch), failed func(er
 		return nil, fmt.Errorf("file watch: %w", err)
 	}
 	w := &Watcher{
-		changed: changed,
-		failed:  failed,
-		system:  system,
-		ended:   make(chan struct{}),
-		byKey:   map[string]*watch{},
-		byID:    map[Watch]*watch{},
-		held:    map[string]int{},
+		changed:  changed,
+		failed:   failed,
+		platform: current,
+		system:   system,
+		ended:    make(chan struct{}),
+		byKey:    map[string]*watch{},
+		byID:     map[Watch]*watch{},
+		held:     map[string]int{},
 	}
 	start("file-watch", w.run)
 	return w, nil
@@ -299,15 +301,8 @@ func (w *Watcher) handle(event fsnotify.Event) []Watch {
 // holdTree holds the system watch of each folder at and below path. Each folder is held before it is read, so a folder created in
 // it after the read gives an event, and one created before the read is read.
 func (w *Watcher) holdTree(each *watch, path string) error {
-	err := filepath.WalkDir(path, func(folder string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			// A path removed before it was read is no folder to hold.
-			if errors.Is(err, fs.ErrNotExist) {
-				return nil
-			}
-			return err
-		}
-		if !entry.IsDir() || each.holds[folder] {
+	err := w.walkFolders(path, func(folder string) error {
+		if each.holds[folder] {
 			return nil
 		}
 		if err := w.hold(each, folder); err != nil {
@@ -373,17 +368,8 @@ func (w *Watcher) wanted(each *watch) (map[string]bool, map[string]bool, error) 
 			present[root] = true
 			want[root] = true
 			if each.recursive {
-				err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-					if err != nil {
-						// A folder removed during the walk is read again at its event.
-						if errors.Is(err, fs.ErrNotExist) {
-							return nil
-						}
-						return err
-					}
-					if entry.IsDir() {
-						want[path] = true
-					}
+				err := w.walkFolders(root, func(folder string) error {
+					want[folder] = true
 					return nil
 				})
 				if err != nil {
@@ -400,6 +386,46 @@ func (w *Watcher) wanted(each *watch) (map[string]bool, map[string]bool, error) 
 		}
 	}
 	return want, present, nil
+}
+
+// walkFolders calls visit with path, when path is a folder and no symbolic link, and with each folder below it, each before its
+// entries are read, so a folder that visit holds and that gets an entry after the read reports it. visit returns fs.SkipDir to pass
+// over the folders below a folder. The platform reads each folder, so the read keeps no process from removing the folder; a folder
+// removed before its read has no folders to read, and its removal is read again at its event.
+func (w *Watcher) walkFolders(path string, visit func(folder string) error) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	if !info.IsDir() {
+		return nil
+	}
+	return w.walkFolder(path, visit)
+}
+
+func (w *Watcher) walkFolder(folder string, visit func(folder string) error) error {
+	if err := visit(folder); err != nil {
+		if errors.Is(err, fs.SkipDir) {
+			return nil
+		}
+		return err
+	}
+	names, err := w.platform.Folders(folder)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	for _, name := range names {
+		if err := w.walkFolder(filepath.Join(folder, name), visit); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // nearestFolder is the nearest ancestor of path that is an existing folder.

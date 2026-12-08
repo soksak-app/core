@@ -30,24 +30,41 @@ type MCPInstall struct {
 	Codex string `json:"codex,omitempty"`
 }
 
-// findOnPath is the first folder of the PATH text that holds an executable regular file of the name, as a canonical path, or ""
-// when none does. exec.LookPath reads the PATH of the process, and the setup operations read the PATH of the environment that the
+// findOnPath is the first folder of the PATH text that holds an executable regular file of the name, under one of the file names
+// of the program on this system, as a canonical path, or "" when none does. exec.LookPath reads the PATH of the process, and the setup operations read the PATH of the environment that the
 // host gives them, so the folders are searched here.
 func findOnPath(path, name string) (string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return "", err
+	}
 	for _, dir := range filepath.SplitList(path) {
 		if dir == "" {
 			continue
 		}
-		candidate := filepath.Join(dir, name)
-		info, err := os.Stat(candidate)
-		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
-			continue
-		}
-		resolved, err := filepath.EvalSymlinks(candidate)
+		files, err := system.ProgramFileNames(name)
 		if err != nil {
-			return "", fileError(candidate, err)
+			return "", err
 		}
-		return filepath.Abs(resolved)
+		for _, file := range files {
+			candidate := filepath.Join(dir, file)
+			info, err := os.Stat(candidate)
+			if err != nil {
+				continue
+			}
+			executable, err := system.ExecutableFile(candidate, info)
+			if err != nil {
+				return "", fileError(candidate, err)
+			}
+			if !executable {
+				continue
+			}
+			resolved, err := filepath.EvalSymlinks(candidate)
+			if err != nil {
+				return "", fileError(candidate, err)
+			}
+			return filepath.Abs(resolved)
+		}
 	}
 	return "", nil
 }

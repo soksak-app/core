@@ -34,9 +34,7 @@ pub fn folder(root: &str, home: &Path) -> Result<Folder, String> {
         PathBuf::from(root)
     };
     let requested = std::path::absolute(&path).map_err(|e| folder_error(&path, e))?;
-    let path = requested
-        .canonicalize()
-        .map_err(|e| folder_error(&requested, e))?;
+    let path = dunce::canonicalize(&requested).map_err(|e| folder_error(&requested, e))?;
     let metadata = path.metadata().map_err(|e| folder_error(&requested, e))?;
     if !metadata.is_dir() {
         return Err(format!("not a project directory: {}", path.display()));

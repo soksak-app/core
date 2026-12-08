@@ -23,6 +23,10 @@ func (f startFramework) reached(method string) {
 func (f startFramework) ApplicationName() string { f.reached("ApplicationName"); return "fixture" }
 func (f startFramework) DisplayName() string     { f.reached("DisplayName"); return "Fixture" }
 func (f startFramework) MainPage() bool          { f.reached("MainPage"); return true }
+func (f startFramework) WindowButtons() host.WindowButtons {
+	f.reached("WindowButtons")
+	return nil
+}
 func (startFramework) RecordSteps(func(host.StepRecord), func(uint64)) (func(), func(), error) {
 	return nil, nil, nil
 }

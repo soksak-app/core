@@ -155,10 +155,8 @@ fn the_working_directory_of_a_run_is_the_project_folder() {
     let project = folder::Folder::new();
     let runs = runs_with(declared("/bin/pwd", vec![]));
     let finished = runs.run(request(1, "run", &[], project.path())).unwrap();
-    let printed = Path::new(finished.stdout.text.trim_end())
-        .canonicalize()
-        .unwrap();
-    assert_eq!(printed, project.path().canonicalize().unwrap());
+    let printed = dunce::canonicalize(finished.stdout.text.trim_end()).unwrap();
+    assert_eq!(printed, dunce::canonicalize(project.path()).unwrap());
 }
 
 // contract: program.run.path-lookup-as-terminal
@@ -188,7 +186,7 @@ fn an_error_of_the_platform_while_a_candidate_is_tested_fails_the_lookup() {
     std::fs::write(tools.join("soksak-run-tool"), "").unwrap();
     let environment = vec![(OsString::from("PATH"), tools.into_os_string())];
     let refused =
-        |_: &std::fs::Metadata| Err("file mode is not implemented on this system".to_string());
+        |_: &std::path::Path| Err("file mode is not implemented on this system".to_string());
     assert_eq!(
         super::resolve_with("soksak-run-tool", project.path(), &environment, &refused),
         Err("program soksak-run-tool: file mode is not implemented on this system".to_string())
@@ -825,7 +823,7 @@ fn a_run_whose_arguments_match_its_slots_starts_the_program_with_them() {
     let finished = runs
         .run(request(1, "run", &["status", "-s"], project.path()))
         .unwrap();
-    let root = std::fs::canonicalize(project.path()).unwrap();
+    let root = dunce::canonicalize(project.path()).unwrap();
     assert_eq!(
         finished.stdout.text,
         format!("status -s\n{}\n", root.display())

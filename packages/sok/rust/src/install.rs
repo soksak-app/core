@@ -297,8 +297,15 @@ fn check_sidecar_ranges(at: &str, value: Option<&Value>) -> Result<(), String> {
     Ok(())
 }
 
-/// The local path of an absolute `file:` URL. %XX reads as that byte.
+/// The local path of an absolute `file:` URL: the path of the URL, with %XX read as that byte, that the platform maps to the path
+/// of a file (docs/spec/installation.md#file-urls).
 pub fn file_path(url: &str) -> Result<String, String> {
+    let url_path = file_url_path(url)?;
+    crate::platform::current()?.local_path(&url_path)
+}
+
+/// The path of an absolute `file:` URL with %XX read as that byte, which every system takes alike.
+pub(crate) fn file_url_path(url: &str) -> Result<String, String> {
     let rest = url
         .strip_prefix("file://")
         .filter(|rest| rest.starts_with('/'))

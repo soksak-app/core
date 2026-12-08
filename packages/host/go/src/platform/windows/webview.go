@@ -5,7 +5,6 @@ package windows
 import (
 	"errors"
 	"fmt"
-	"os"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -23,6 +22,8 @@ type nativeWebview struct {
 	main              bool
 	presses           pressState
 	queue             inputQueue
+	// marked is the marked text that the last step of input.text left in the page, empty without a composition.
+	marked string
 	// failed is the handler of ProcessFailed, and failedToken its subscription.
 	failed      uintptr
 	failedToken int64
@@ -32,6 +33,23 @@ type nativeWebview struct {
 	loadsToken    int64
 	loaded        bool
 	revealPending bool
+	// messages is the handler of WebMessageReceived, and messagesToken its subscription. drawn holds the tickets whose drawing notice
+	// arrived before their wait, and drawnWaits the waits of the tickets whose notice has not arrived; webviewsMu guards both.
+	messages      uintptr
+	messagesToken int64
+	drawn         map[uint64]bool
+	drawnWaits    map[uint64][]func(error)
+	// present waits for the presentation of the main page: afterPresentation of the web view.
+	present func(done func(error)) error
+	// environment is the ICoreWebView2Environment8 of the web view, processes the handler of its ProcessInfosChanged and
+	// processesToken its subscription. pageProcess is the renderer process that runs the main frame of the web view, 0 before one
+	// runs it, and pageReads counts the reads of it that started, so the answer of an earlier read does not replace the answer of a
+	// later one; webviewsMu guards both.
+	environment    uintptr
+	processes      uintptr
+	processesToken int64
+	pageProcess    uint32
+	pageReads      uint64
 }
 
 var (
@@ -53,6 +71,7 @@ func (implementation) SetWebview(window platform.Window, core, controller unsafe
 	}
 	view := &nativeWebview{window: uintptr(window), core: uintptr(core), controller: uintptr(controller), controllerPointer: controller}
 	view.queue = inputQueue{send: view.callDevTools, after: afterOnUIThread}
+	view.present = view.afterPresentation
 	comCall(view.core, slotAddRef)
 	comCall(view.controller, slotAddRef)
 	if err := view.watchProcessFailures(ended); err != nil {
@@ -65,11 +84,20 @@ func (implementation) SetWebview(window platform.Window, core, controller unsafe
 		view.release()
 		return err
 	}
+	if err := view.watchMessages(); err != nil {
+		view.release()
+		return err
+	}
+	if err := view.watchProcesses(); err != nil {
+		view.release()
+		return err
+	}
 	webviewsMu.Lock()
 	previous := webviews[view.window]
 	webviews[view.window] = view
 	webviewsMu.Unlock()
 	if previous != nil {
+		forgetVirtualKey(&previous.queue)
 		previous.release()
 	}
 	return nil
@@ -82,11 +110,26 @@ func (implementation) EndWebview(window platform.Window) {
 	delete(webviews, uintptr(window))
 	webviewsMu.Unlock()
 	if view != nil {
+		forgetVirtualKey(&view.queue)
 		view.release()
 	}
 }
 
 func (v *nativeWebview) release() {
+	v.endDrawnWaits()
+	if v.processes != 0 {
+		comCall(v.environment, environment8RemoveProcessInfosChanged, uintptr(v.processesToken))
+		comCall(v.processes, slotRelease)
+		v.processes = 0
+	}
+	if v.environment != 0 {
+		comCall(v.environment, slotRelease)
+		v.environment = 0
+	}
+	if v.messages != 0 {
+		comCall(v.core, webviewRemoveWebMessageReceived, uintptr(v.messagesToken))
+		comCall(v.messages, slotRelease)
+	}
 	if v.loads != 0 {
 		comCall(v.core, webviewRemoveNavigationCompleted, uintptr(v.loadsToken))
 		comCall(v.loads, slotRelease)
@@ -105,14 +148,14 @@ func (v *nativeWebview) watchProcessFailures(ended func()) error {
 	handler := newHandler(handlerVtables().valued, func(_, args uintptr) {
 		var kind int32
 		if result := comCall(args, processFailedArgsGetKind, uintptr(unsafe.Pointer(&kind))); failedResult(result) {
-			fmt.Fprintf(os.Stderr, "web view process: window %#x: %v\n", window, resultError("ProcessFailedKind", result))
+			logError("web view process", fmt.Sprintf("window %#x: %v", window, resultError("ProcessFailedKind", result)))
 			return
 		}
 		switch processFailureOf(kind) {
 		case pageEnded:
 			ended()
 		case pageStays:
-			fmt.Fprintf(os.Stderr, "web view process: window %#x: process failure %d\n", window, kind)
+			logInfo("web view process", fmt.Sprintf("window %#x: process failure %d", window, kind))
 		}
 	})
 	var token int64
@@ -127,7 +170,10 @@ func (v *nativeWebview) watchProcessFailures(ended func()) error {
 // watchLoads subscribes to the completed navigations of the web view, which WebView2 raises on the UI thread after a load ended, also
 // after a load that failed.
 func (v *nativeWebview) watchLoads() error {
-	handler := newHandler(handlerVtables().valued, func(_, _ uintptr) { v.loadEnded() })
+	handler := newHandler(handlerVtables().valued, func(_, _ uintptr) {
+		v.loadEnded()
+		v.readPageProcess()
+	})
 	var token int64
 	if result := comCall(v.core, webviewAddNavigationCompleted, handler, uintptr(unsafe.Pointer(&token))); failedResult(result) {
 		comCall(handler, slotRelease)
@@ -148,8 +194,214 @@ func (v *nativeWebview) loadEnded() {
 		return
 	}
 	if err := setCloaked(v.window, false); err != nil {
-		fmt.Fprintf(os.Stderr, "window reveal: window %#x: %v\n", v.window, err)
+		logError("window reveal", fmt.Sprintf("window %#x: %v", v.window, err))
 	}
+}
+
+// The interfaces that the page process of a web view asks for (WebView2.h).
+var (
+	iidWebview2      = sys.GUID{Data1: 0x9e8f0cf8, Data2: 0xe670, Data3: 0x4b5e, Data4: [8]byte{0xb2, 0xbc, 0x73, 0xe0, 0x61, 0xe3, 0x18, 0x4c}}
+	iidWebview20     = sys.GUID{Data1: 0xb4bc1926, Data2: 0x7305, Data3: 0x11ee, Data4: [8]byte{0xb9, 0x62, 0x02, 0x42, 0xac, 0x12, 0x00, 0x02}}
+	iidEnvironment8  = sys.GUID{Data1: 0xd6eb91dd, Data2: 0xc3d2, Data3: 0x45e5, Data4: [8]byte{0xbd, 0x29, 0x6d, 0xc2, 0xbc, 0x4d, 0xe9, 0xcf}}
+	iidEnvironment13 = sys.GUID{Data1: 0xaf641f58, Data2: 0x72b2, Data3: 0x11ee, Data4: [8]byte{0xb9, 0x62, 0x02, 0x42, 0xac, 0x12, 0x00, 0x02}}
+	iidFrameInfo2    = sys.GUID{Data1: 0x56f85cfa, Data2: 0x72c4, Data3: 0x11ee, Data4: [8]byte{0xb9, 0x62, 0x02, 0x42, 0xac, 0x12, 0x00, 0x02}}
+)
+
+// watchProcesses subscribes to the changes of the processes of the WebView2 environment of the web view, a process that starts or
+// ends, and reads the page process of the web view again at each change: the renderer of the main frame ends with a crash or is
+// replaced after a navigation to another site. WebView2 raises the event on the UI thread.
+func (v *nativeWebview) watchProcesses() error {
+	core, err := queryInterface(v.core, &iidWebview2, "ICoreWebView2_2")
+	if err != nil {
+		return err
+	}
+	var environment uintptr
+	result := comCall(core, webview2GetEnvironment, uintptr(unsafe.Pointer(&environment)))
+	comCall(core, slotRelease)
+	if failedResult(result) {
+		return resultError("get_Environment", result)
+	}
+	v.environment, err = queryInterface(environment, &iidEnvironment8, "ICoreWebView2Environment8")
+	comCall(environment, slotRelease)
+	if err != nil {
+		return err
+	}
+	handler := newHandler(handlerVtables().valued, func(_, _ uintptr) { v.readPageProcess() })
+	var token int64
+	if result := comCall(v.environment, environment8AddProcessInfosChanged, handler, uintptr(unsafe.Pointer(&token))); failedResult(result) {
+		comCall(handler, slotRelease)
+		return resultError("add_ProcessInfosChanged", result)
+	}
+	v.processes, v.processesToken = handler, token
+	return nil
+}
+
+// currentPageProcess is the page process of the web view: the renderer process that runs its main frame, 0 before one runs it.
+func (v *nativeWebview) currentPageProcess() uint32 {
+	webviewsMu.Lock()
+	defer webviewsMu.Unlock()
+	return v.pageProcess
+}
+
+// readPageProcess reads the page process of the web view again and records it when WebView2 answers. WebView2 names no renderer of a
+// web view: GetProcessExtendedInfos of the environment lists the frames that each renderer runs, and the renderer that runs the main
+// frame of the web view (ICoreWebView2_20::FrameId) is its page process. WebView2 answers on the UI thread in a later turn of the message
+// loop, so the facts of the window give the answer of the last read that completed. A failure is stored as a native record, as
+// the other failures of the events of the web view are.
+func (v *nativeWebview) readPageProcess() {
+	if err := v.requestPageProcess(); err != nil {
+		logError("web view process", fmt.Sprintf("window %#x: %v", v.window, err))
+	}
+}
+
+func (v *nativeWebview) requestPageProcess() error {
+	// A web view without its environment, whose watch failed or which was released, has no process list to read.
+	if v.environment == 0 {
+		return errors.New("the web view has no environment")
+	}
+	core, err := queryInterface(v.core, &iidWebview20, "ICoreWebView2_20")
+	if err != nil {
+		return err
+	}
+	var frame uint32
+	result := comCall(core, webview20GetFrameId, uintptr(unsafe.Pointer(&frame)))
+	comCall(core, slotRelease)
+	if uint32(result) == errorInvalidStateResult {
+		// WebView2 answers ERROR_INVALID_STATE for the main frame of a web view that closed, whose renderers end, or that has no page
+		// yet: no renderer runs its main frame, so it has no page process, and the answer of an earlier read is dropped.
+		webviewsMu.Lock()
+		v.pageReads++
+		v.pageProcess = 0
+		webviewsMu.Unlock()
+		return nil
+	}
+	if failedResult(result) {
+		return resultError("get_FrameId", result)
+	}
+	environment, err := queryInterface(v.environment, &iidEnvironment13, "ICoreWebView2Environment13")
+	if err != nil {
+		return err
+	}
+	defer comCall(environment, slotRelease)
+	webviewsMu.Lock()
+	v.pageReads++
+	read := v.pageReads
+	webviewsMu.Unlock()
+	handler := newHandler(handlerVtables().valued, func(result, infos uintptr) {
+		if failedResult(result) {
+			logError("web view process", fmt.Sprintf("window %#x: %v", v.window, resultError("GetProcessExtendedInfos", result)))
+			return
+		}
+		process, err := rendererOf(frame, infos)
+		if err != nil {
+			logError("web view process", fmt.Sprintf("window %#x: %v", v.window, err))
+			return
+		}
+		webviewsMu.Lock()
+		defer webviewsMu.Unlock()
+		// The answer of a later read replaces this one.
+		if v.pageReads == read {
+			v.pageProcess = process
+		}
+	})
+	defer comCall(handler, slotRelease)
+	if result := comCall(environment, environment13GetProcessExtendedInfos, handler); failedResult(result) {
+		return resultError("GetProcessExtendedInfos", result)
+	}
+	return nil
+}
+
+// rendererOf returns the renderer process among infos, an ICoreWebView2ProcessExtendedInfoCollection, that runs the frame whose
+// identifier is frame, 0 when no renderer runs it.
+func rendererOf(frame uint32, infos uintptr) (uint32, error) {
+	var count uint32
+	if result := comCall(infos, processInfosGetCount, uintptr(unsafe.Pointer(&count))); failedResult(result) {
+		return 0, resultError("get_Count", result)
+	}
+	for index := uint32(0); index < count; index++ {
+		process, found, err := rendererAt(frame, infos, index)
+		if err != nil || found {
+			return process, err
+		}
+	}
+	return 0, nil
+}
+
+// rendererAt tells whether the process at index of infos is a renderer that runs the frame whose identifier is frame, with its id.
+func rendererAt(frame uint32, infos uintptr, index uint32) (uint32, bool, error) {
+	var info uintptr
+	if result := comCall(infos, processInfosGetValueAtIndex, uintptr(index), uintptr(unsafe.Pointer(&info))); failedResult(result) {
+		return 0, false, resultError("GetValueAtIndex", result)
+	}
+	defer comCall(info, slotRelease)
+	var process uintptr
+	if result := comCall(info, processExtendedInfoGetProcessInfo, uintptr(unsafe.Pointer(&process))); failedResult(result) {
+		return 0, false, resultError("get_ProcessInfo", result)
+	}
+	defer comCall(process, slotRelease)
+	var kind int32
+	if result := comCall(process, processInfoGetKind, uintptr(unsafe.Pointer(&kind))); failedResult(result) {
+		return 0, false, resultError("get_Kind", result)
+	}
+	if kind != processKindRenderer {
+		return 0, false, nil
+	}
+	var frames uintptr
+	if result := comCall(info, processExtendedInfoGetAssociatedFrames, uintptr(unsafe.Pointer(&frames))); failedResult(result) {
+		return 0, false, resultError("get_AssociatedFrameInfos", result)
+	}
+	defer comCall(frames, slotRelease)
+	var iterator uintptr
+	if result := comCall(frames, frameInfosGetIterator, uintptr(unsafe.Pointer(&iterator))); failedResult(result) {
+		return 0, false, resultError("GetIterator", result)
+	}
+	defer comCall(iterator, slotRelease)
+	for {
+		var current int32
+		if result := comCall(iterator, frameIteratorHasCurrent, uintptr(unsafe.Pointer(&current))); failedResult(result) {
+			return 0, false, resultError("get_HasCurrentFrameInfo", result)
+		}
+		if current == 0 {
+			return 0, false, nil
+		}
+		id, err := currentFrameID(iterator)
+		if err != nil {
+			return 0, false, err
+		}
+		if id == frame {
+			var pid int32
+			if result := comCall(process, processInfoGetProcessId, uintptr(unsafe.Pointer(&pid))); failedResult(result) {
+				return 0, false, resultError("get_ProcessId", result)
+			}
+			if pid <= 0 {
+				return 0, false, fmt.Errorf("the renderer of the main frame has the process id %d", pid)
+			}
+			return uint32(pid), true, nil
+		}
+		var more int32
+		if result := comCall(iterator, frameIteratorMoveNext, uintptr(unsafe.Pointer(&more))); failedResult(result) {
+			return 0, false, resultError("MoveNext", result)
+		}
+	}
+}
+
+// currentFrameID returns the identifier of the frame at the place of iterator.
+func currentFrameID(iterator uintptr) (uint32, error) {
+	var each uintptr
+	if result := comCall(iterator, frameIteratorGetCurrent, uintptr(unsafe.Pointer(&each))); failedResult(result) {
+		return 0, resultError("GetCurrentFrameInfo", result)
+	}
+	defer comCall(each, slotRelease)
+	info, err := queryInterface(each, &iidFrameInfo2, "ICoreWebView2FrameInfo2")
+	if err != nil {
+		return 0, err
+	}
+	defer comCall(info, slotRelease)
+	var id uint32
+	if result := comCall(info, frameInfo2GetFrameId, uintptr(unsafe.Pointer(&id))); failedResult(result) {
+		return 0, resultError("get_FrameId", result)
+	}
+	return id, nil
 }
 
 // RevealAfterLoad cloaks the window until the first navigation of its main web view completed, and ends the cloak then; the window
@@ -232,7 +484,7 @@ func (implementation) MainWebview(window platform.Window) (unsafe.Pointer, error
 }
 
 // ConfigureMainWindow makes the background of the main web view of the window transparent and fits the window to the appearance: the
-// caption of the window through the desktop window manager, and prefers-color-scheme of its pages through the profile of the web view,
+// frame of the window through the desktop window manager, its window buttons, and prefers-color-scheme of its pages through the profile of the web view,
 // as the appearance of the window decides both on the other systems. Call it on the UI thread.
 func (implementation) ConfigureMainWindow(window platform.Window, dark bool) error {
 	view, err := mainWebviewOf(window)
@@ -243,6 +495,9 @@ func (implementation) ConfigureMainWindow(window platform.Window, dark bool) err
 		return err
 	}
 	if err := setDarkCaption(uintptr(window), dark); err != nil {
+		return err
+	}
+	if err := setButtonsDark(uintptr(window), dark); err != nil {
 		return err
 	}
 	scheme := uintptr(colorSchemeLight)
@@ -366,12 +621,12 @@ func nativeViewProc(window, message, wParam, lParam uintptr) uintptr {
 
 // NativeView returns the native view of window, a hidden child window of it that the framework moves into its content and shows.
 // Each call for one window returns the same view while the view is a window inside window, also after the framework moved it into
-// a child window of window. A view that cannot be made is written to standard error with its cause and answered as nil, which the
+// a child window of window. A view that cannot be made is recorded with its cause and answered as nil, which the
 // framework refuses. Call it on the UI thread, whose message loop runs the window.
 func (implementation) NativeView(window platform.Window) unsafe.Pointer {
 	view, err := nativeViewOf(uintptr(window))
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "native view: window %#x: %v\n", uintptr(window), err)
+		logError("native view", fmt.Sprintf("window %#x: %v", uintptr(window), err))
 		return nil
 	}
 	// A window handle is an integer that the system gives, not an address, and the interface carries it as a pointer. It passes
@@ -386,17 +641,8 @@ func nativeViewOf(window uintptr) (uintptr, error) {
 	}
 	nativeViews.Lock()
 	defer nativeViews.Unlock()
-	if view := nativeViews.of[window]; view != 0 {
-		// A view that was destroyed with its window, or a handle that the system gave again to a window inside another window, is
-		// not the view of window.
-		// default: IsWindow and GetAncestor set no error that GetLastError reads, so their values are the whole answer.
-		if valid, _, _ := procIsWindow.Call(view); valid != 0 {
-			// default: GetAncestor of a window answers its root, and its error holds nothing.
-			if root, _, _ := procGetAncestor.Call(view, gaRoot); root == window {
-				return view, nil
-			}
-		}
-		delete(nativeViews.of, window)
+	if view := knownNativeView(window); view != 0 {
+		return view, nil
 	}
 	if err := registerNativeViewClass(); err != nil {
 		return 0, err
@@ -416,4 +662,23 @@ func nativeViewOf(window uintptr) (uintptr, error) {
 	}
 	nativeViews.of[window] = view
 	return view, nil
+}
+
+// knownNativeView returns the native view that window has, or 0 when it has none: a view that was destroyed with its window, or a
+// handle that the system gave again to a window inside another window, is not the view of window and is forgotten. Call it with
+// nativeViews locked.
+func knownNativeView(window uintptr) uintptr {
+	view := nativeViews.of[window]
+	if view == 0 {
+		return 0
+	}
+	// default: IsWindow and GetAncestor set no error that GetLastError reads, so their values are the whole answer.
+	if valid, _, _ := procIsWindow.Call(view); valid != 0 {
+		// default: GetAncestor of a window answers its root, and its error holds nothing.
+		if root, _, _ := procGetAncestor.Call(view, gaRoot); root == window {
+			return view
+		}
+	}
+	delete(nativeViews.of, window)
+	return 0
 }

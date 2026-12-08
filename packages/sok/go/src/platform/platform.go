@@ -6,6 +6,8 @@ package platform
 
 import (
 	"errors"
+	"io"
+	"net"
 	"os"
 	"time"
 )
@@ -14,6 +16,12 @@ import (
 type Platform interface {
 	// ProcessRunning returns nil when the process pid is running.
 	ProcessRunning(pid int) error
+	// EndpointTransport is the transport of endpoint.json that this system connects to, and the name of its connections in a
+	// refusal of another transport: unix and unix sockets on Unix, pipe and named pipes on Windows
+	// (docs/spec/endpoint.md#transport).
+	EndpointTransport() (transport, connections string)
+	// DialEndpoint connects to the address of endpoint.json.
+	DialEndpoint(address string) (net.Conn, error)
 	// ServiceProcessExists checks whether pid is the live sidecar service process that published the endpoint whose modification
 	// time is published: a process that started later received the pid after the publisher ended
 	// (docs/spec/persistent-services.md#endpoint-publisher). The hosts read it before they reuse an endpoint, and the installer
@@ -38,6 +46,30 @@ type Platform interface {
 	// IsBundle reports whether the folder at the path is an application of this platform: a bundle on macOS, an application
 	// folder on Linux. A path that does not exist is no application; another error of reading the path is an error.
 	IsBundle(path string) (bool, error)
+	// ProgramFileNames are the file names under which a folder of PATH holds the program name, in the order of the search: the
+	// name on Unix; on Windows the name itself when it has a program extension of PATHEXT, and otherwise the name with each
+	// extension of PATHEXT in order, as the command processor searches.
+	// A PATHEXT that is no Unicode text is an error.
+	ProgramFileNames(name string) ([]string, error)
+	// ProgramFile is the file that the system starts for a declared executable path of a sidecar: the path itself on macOS and
+	// Linux, and the path with ".exe" appended on Windows (docs/spec/sidecars.md#executable-file). The hosts start a sidecar and
+	// sok debug replay starts a replay executable through it.
+	ProgramFile(declared string) string
+	// URLPath is the path of the file: URL of the absolute path, before its escapes: the path itself on macOS and Linux, and on
+	// Windows "/" and the path on a drive letter with "/" for each separator, as RFC 8089 writes it
+	// (docs/spec/installation.md#file-urls). On Windows a path that is not on a drive letter is an error.
+	URLPath(path string) (string, error)
+	// LocalPath is the path of the file that the path of a file: URL names, with its escapes read: the inverse of URLPath. On
+	// Windows a URL path that does not begin with "/", a drive letter, ":" and "/" is an error.
+	LocalPath(urlPath string) (string, error)
+	// ProgramName is the name of the program file at path: its base name, on Windows without a program extension of PATHEXT, so
+	// sok.exe is named sok there.
+	// A PATHEXT that is no Unicode text is an error.
+	ProgramName(path string) (string, error)
+	// ExecutableFile reports whether the file at path, which info describes, is a regular file that the system runs as a program:
+	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows. A PATHEXT that is no
+	// Unicode text is an error, because no list of extensions can be read from it.
+	ExecutableFile(path string, info os.FileInfo) (bool, error)
 	// ExecutableBundle is the application that holds the executable at the path, or "" when the executable runs outside an
 	// application.
 	ExecutableBundle(executable string) (string, error)
@@ -67,6 +99,12 @@ type Platform interface {
 	// CreateReplacementFile creates a new file with a unique name beside path with private access (mode 0600 on Unix): a
 	// replacement of path writes it and renames it over path (docs/spec/cli.md#operating-systems). A failure names path.
 	CreateReplacementFile(path string) (*os.File, error)
+	// ReplaceFile moves the file at from over the file at to in one step, so a reader of to finds the earlier file or the new one and
+	// an open of the earlier file keeps reading it (docs/spec/cli.md#operating-systems). A failure is an *os.LinkError.
+	ReplaceFile(from, to string) error
+	// OpenSharedFile opens the file at path for reading and leaves it free to be replaced or removed while it is open, as a reader of a
+	// file that another process replaces needs (docs/spec/cli.md#operating-systems). A failure is an *os.PathError.
+	OpenSharedFile(path string) (*os.File, error)
 	// OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600 on Unix).
 	OpenProcessLockFile(path string) (*os.File, error)
 	// OpenAgentSetupLockFile opens or creates the user setup lock with mode 0600 and refuses symbolic links.
@@ -82,6 +120,34 @@ type Platform interface {
 }
 
 var current Platform
+
+// ReplaceFile moves the file at from over the file at to through ReplaceFile of the current platform
+// (docs/spec/cli.md#operating-systems). A failure is an *os.LinkError, as of os.Rename.
+func ReplaceFile(from, to string) error {
+	system, err := Current()
+	if err != nil {
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
+	}
+	return system.ReplaceFile(from, to)
+}
+
+// ReadSharedFile reads the whole file at path through OpenSharedFile of the current platform, so a replacement of the file by another
+// process does not fail while it is read (docs/spec/cli.md#operating-systems). A failure is an *os.PathError, as of os.ReadFile.
+func ReadSharedFile(path string) ([]byte, error) {
+	system, err := Current()
+	if err != nil {
+		return nil, &os.PathError{Op: "open", Path: path, Err: err}
+	}
+	file, err := system.OpenSharedFile(path)
+	if err != nil {
+		return nil, err
+	}
+	data, readErr := io.ReadAll(file)
+	if readErr != nil {
+		readErr = &os.PathError{Op: "read", Path: path, Err: readErr}
+	}
+	return data, errors.Join(readErr, file.Close())
+}
 
 // Register registers the implementation of the current operating system.
 func Register(platform Platform) { current = platform }

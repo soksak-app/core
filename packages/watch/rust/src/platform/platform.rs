@@ -1,13 +1,6 @@
 //! The operating system specific parts of the file watch library: the system watch of a folder and the raise of the descriptor
 //! limit. Each `platform/<os>/` module implements them for its operating system, and the build compiles only the module of its
 //! target.
-#![cfg_attr(
-    target_os = "windows",
-    expect(
-        dead_code,
-        reason = "Windows has no backend, so no event is made there"
-    )
-)]
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;

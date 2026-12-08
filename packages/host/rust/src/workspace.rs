@@ -28,8 +28,7 @@ pub fn prepare_config_directory(
         return Err("config directory is required".into());
     }
     create(path)?;
-    path.canonicalize()
-        .map_err(|error| format!("{}: {error}", path.display()))
+    dunce::canonicalize(path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
 /// The common settings that a project setting cannot override (docs/spec/projects.md#persistence). The host sets the
@@ -413,7 +412,7 @@ fn read_stored(path: &Path, name: &str, format: u64) -> Result<Option<Map<String
 
 /// Reads a stored file as JSON. A missing file reads as None.
 fn read_stored_value(path: &Path) -> Result<Option<Value>, String> {
-    let data = match fs::read(path) {
+    let data = match soksak_sok::platform::read_shared_file(path) {
         Ok(data) => data,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(format!("{}: {e}", path.display())),
@@ -455,7 +454,7 @@ pub(crate) fn write(path: &Path, value: &impl serde::Serialize) -> Result<(), St
     serde_json::to_writer_pretty(&mut file, value).map_err(|e| e.to_string())?;
     file.write_all(b"\n").map_err(|e| e.to_string())?;
     file.as_file().sync_all().map_err(|e| e.to_string())?;
-    file.persist(path).map_err(|e| e.to_string())?;
+    soksak_sok::platform::persist_file(file, path).map_err(|e| e.to_string())?;
     Ok(())
 }
 

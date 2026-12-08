@@ -489,7 +489,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key`, `rowControls`?(`"toggle"`과 `{"select": "sidebar-sets", "prefix": "<배치 접두어>"}`의 목록), `note`?(`focus`), `shortcuts`?(핵심 선언에서만 쓰는 불리언) | 네 방향, 각각 한 번. `toggle`은 변마다 스위치이며 키는 변 이름이다. `select`는 `<prefix><side>`의 연결 세트이며, 같은 변의 `toggle`이 꺼져 있는 동안 비활성이다. `note` `focus`는 각 창 행에 [플러그인 페이지](#플러그인-페이지)의 포커스 안내를 보인다. `shortcuts`가 `true`이면 상자 아래에 [작업 공간 묶음](#순서-행)의 단축키 줄과 초기화 버튼을 보인다 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}`; `select`는 `core.settings.link {place, plugin, set, scope}`를 실행 |
 | Theme | `key` | 카탈로그의 테마. 핵심 기본값 `{ "theme": token }`은 카탈로그의 모든 테마가 선언하는 토큰을 이름 붙인다 | `core.settings.theme {name, scope}` |
-| Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 UI mono 글꼴, `set-text-xs`, muted 색으로 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`). 저장된 값은 plugin-api의 환경 검사가 검사하며, sok은 저장된 값을 읽지 않는다 | 항목의 `command` |
+| Folder | `key`, `command` | POSIX system 또는 Windows의 절대 경로([절대 경로](hosts.ko.md#절대-경로)) 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 UI mono 글꼴, `set-text-xs`, muted 색으로 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`). 저장된 값은 plugin-api의 환경 검사가 검사하며, sok은 저장된 값을 읽지 않는다 | 항목의 `command` |
 | AccountList | `source`, `commands`(다섯 개, 위치가 역할을 정한다: 1 추가, 2 제거, 3 로그인, 4 로그인 취소, 5 로그아웃) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 다섯 개 |
 | Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point. `sm`은 `set-text-sm` 라벨의 양쪽에 padding `set-btn-sm-pad`를 둔다), `icon`?(`workbench.json` 아이콘 맵의 이름), `iconOnly`?(불리언), `disabled`? | 모든 버튼의 라벨은 굵기 `set-btn-weight`를 가진다. `disabled`가 참이 아니면 `command`가 필요하다. `iconOnly`가 참인 버튼은 정사각형 아이콘 버튼이다. `icon`을 그리고 보이는 라벨이 없으며, `label`은 제목이자 접근 가능한 이름이다 | 항목의 `command` |
 | Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`) | 행이 이름 붙인 명령 |
@@ -722,7 +722,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 | 키 | 형식 |
 | --- | --- |
-| `projectsFolder` | 절대 경로, 또는 `~/`로 시작하는 경로. 전역 범위, 기본값 `~/Projects`: 새 프로젝트와 Git 가져오기의 기본 폴더([프로젝트 폴더](projects.ko.md#프로젝트-폴더)). 다른 값은 `Invalid setting projectsFolder: <value>`로 거부된다 |
+| `projectsFolder` | POSIX system 또는 Windows의 절대 경로([절대 경로](hosts.ko.md#절대-경로)), 또는 `~/`로 시작하는 경로. 전역 범위, 기본값 `~/Projects`: 새 프로젝트와 Git 가져오기의 기본 폴더([프로젝트 폴더](projects.ko.md#프로젝트-폴더)). 다른 값은 `Invalid setting projectsFolder: <value>`로 거부된다 |
 | `projectOpening` | `windows`, `tabs` 또는 `replace`, 전역 범위 |
 | `theme` | `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand`, `paper` |
 | `mode` | `dark`, `light` 또는 `system`(실제 모드는 시스템 외형을 따른다) |

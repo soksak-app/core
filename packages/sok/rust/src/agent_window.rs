@@ -426,14 +426,14 @@ pub fn window_names(windows: &[WindowEntry]) -> Vec<String> {
 
 /// The window whose open project folder is the directory project, both resolved to canonical paths.
 pub fn project_window(windows: &[WindowEntry], project: &str) -> Result<String, Failure> {
-    let target = std::fs::canonicalize(project)
+    let target = dunce::canonicalize(project)
         .map_err(|error| Failure::Other(format!("project directory {project}: {error}")))?;
     for entry in windows {
         let Some(open) = &entry.project else {
             continue;
         };
         // default: a window whose project path cannot be resolved cannot be the target; no match returns the error that lists the windows.
-        if std::fs::canonicalize(open).ok().as_deref() == Some(target.as_path()) {
+        if dunce::canonicalize(open).ok().as_deref() == Some(target.as_path()) {
             return Ok(entry.window.clone());
         }
     }

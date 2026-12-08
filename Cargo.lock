@@ -5254,6 +5254,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lz4_flex"
+version = "0.11.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13591d77a9b6d941f7e6fcade7f9dfd9e801308752bde50c0a9bb5852778c22c"
+
+[[package]]
 name = "mac"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8402,13 +8408,16 @@ dependencies = [
  "caps",
  "core-foundation 0.10.1",
  "crc32fast",
+ "dunce",
  "flate2",
  "getrandom 0.4.3",
  "hex",
  "http",
  "libc",
+ "lz4_flex",
  "percent-encoding",
  "pkg-config",
+ "png",
  "regex",
  "serde",
  "serde_json",
@@ -8432,10 +8441,12 @@ version = "0.0.77"
 dependencies = [
  "block2 0.6.2",
  "dirs 6.0.0",
+ "dunce",
  "futures",
  "gpui-kit",
  "gpui-pre-windows",
  "http",
+ "muda",
  "objc2 0.6.4",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
@@ -8481,6 +8492,7 @@ version = "0.0.77"
 dependencies = [
  "caps",
  "core-foundation 0.10.1",
+ "dunce",
  "flate2",
  "hex",
  "libc",
@@ -8504,6 +8516,7 @@ dependencies = [
 name = "soksak-sok"
 version = "0.0.77"
 dependencies = [
+ "dunce",
  "flate2",
  "hex",
  "jsonxf",
@@ -8535,6 +8548,7 @@ dependencies = [
 name = "soksak-watch"
 version = "0.0.77"
 dependencies = [
+ "dunce",
  "libc",
  "notify",
  "serde",

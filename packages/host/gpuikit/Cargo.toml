@@ -68,30 +68,46 @@ serde = { version = "1", features = ["derive"] }
 raw-window-handle = "0.6"
 
 # gpui-pre-windows is the Windows backend of GPUI at the version that gpui-kit pins, so the adapter receives the error of its start
-# instead of the panic of gpui_kit::platform::application. windows is the major version that wry 0.58 and webview2-com name
-# their types with, and webview2-com is the WebView2 interface library of wry.
+# instead of the panic of gpui_kit::platform::application. The main page of Windows builds its web views with wry, answers its
+# schemes with http and decodes the calls of its page runtime with serde, as the main page of macOS does. windows is the major
+# version that wry 0.58 and webview2-com name their types with, and webview2-com is the WebView2 interface library of wry. muda is
+# the menu library of tao and Tauri.
 [target.'cfg(windows)'.dependencies]
 gpui-pre-windows = { version = "=0.3.15", default-features = false }
+muda = "0.22"
 webview2-com = "0.39"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_System_Com",
     "Win32_System_DataExchange",
     "Win32_System_LibraryLoader",
     "Win32_System_Registry",
+    "Win32_System_Threading",
     "Win32_UI_HiDpi",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
 raw-window-handle = "0.6"
+wry = "0.58"
+http = "1"
+serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 tempfile = "3"
+# The window tests compare a chosen path with the real path of a folder in the form that the host resolves
+# (docs/spec/hosts.md#real-paths).
+dunce = "1.0.5"
 soksak-host = { path = "../rust", features = ["test-seam"] }
 
-# The Windows window test reads the drawing of a window through PrintWindow.
+# The Windows window test reads the drawing of a window through PrintWindow and sets the key state of the thread for a key
+# message.
 [target.'cfg(windows)'.dev-dependencies]
-windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_Storage_Xps"] }
+windows = { version = "0.62", features = [
+    "Win32_Graphics_Gdi",
+    "Win32_Storage_Xps",
+    "Win32_UI_Input_KeyboardAndMouse",
+] }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSApplication"] }

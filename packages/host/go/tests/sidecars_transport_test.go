@@ -613,23 +613,19 @@ func TestPersistentTransportReplacesTheEndpointOfAReusedPID(t *testing.T) {
 }
 
 // An endpoint whose pid names a live process of another user is stale, although that process started before the publication:
-// the service runs as the user of the host. A check that root does not run uses process 1, the first process of the system,
-// which root runs; a check that root runs starts a process of the user nobody (65534).
+// the service runs as the user of the host. The test platform gives that process (ProcessOfAnotherUser): process 1 or a process
+// of the user nobody on Linux and macOS, and the System process on Windows. The publication time of the endpoint lies after the
+// start of that process, as an endpoint that a service publishes does.
 // contract: sidecars-transport.endpoint.foreign-process-is-not-the-publisher
 func TestPersistentTransportReplacesTheEndpointOfAProcessOfAnotherUser(t *testing.T) {
-	if os.Geteuid() != 0 {
-		replacesTheEndpointOfAnotherProcess(t, 1, time.Now())
-		return
-	}
-	other := exec.Command("sleep", "30")
-	if err := testplatform.RunAsNobody(other); err != nil {
+	pid, other, err := testplatform.ProcessOfAnotherUser()
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := other.Start(); err != nil {
-		t.Fatal(err)
+	if other != nil {
+		defer func() { other.Process.Kill(); other.Wait() }()
 	}
-	defer func() { other.Process.Kill(); other.Wait() }()
-	replacesTheEndpointOfAnotherProcess(t, other.Process.Pid, time.Now().Add(time.Minute))
+	replacesTheEndpointOfAnotherProcess(t, pid, time.Now().Add(time.Minute))
 }
 
 // contract: sidecars-transport.endpoint.live-unreachable-reported-without-replacement

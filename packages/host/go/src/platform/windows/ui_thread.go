@@ -4,7 +4,6 @@ package windows
 
 import (
 	"fmt"
-	"os"
 	"sync"
 	"syscall"
 	"time"
@@ -18,17 +17,16 @@ var (
 	kernel32 = sys.NewLazySystemDLL("kernel32.dll")
 	ole32    = sys.NewLazySystemDLL("ole32.dll")
 
-	procRegisterClassExW      = user32.NewProc("RegisterClassExW")
-	procCreateWindowExW       = user32.NewProc("CreateWindowExW")
-	procDefWindowProcW        = user32.NewProc("DefWindowProcW")
-	procPostMessageW          = user32.NewProc("PostMessageW")
-	procIsIconic              = user32.NewProc("IsIconic")
-	procIsWindowVisible       = user32.NewProc("IsWindowVisible")
-	procIsWindow              = user32.NewProc("IsWindow")
-	procSetForegroundWindow   = user32.NewProc("SetForegroundWindow")
-	procGetForegroundWindow   = user32.NewProc("GetForegroundWindow")
-	procGetModuleHandleW      = kernel32.NewProc("GetModuleHandleW")
-	procCreateStreamOnHGlobal = ole32.NewProc("CreateStreamOnHGlobal")
+	procRegisterClassExW    = user32.NewProc("RegisterClassExW")
+	procCreateWindowExW     = user32.NewProc("CreateWindowExW")
+	procDefWindowProcW      = user32.NewProc("DefWindowProcW")
+	procPostMessageW        = user32.NewProc("PostMessageW")
+	procIsIconic            = user32.NewProc("IsIconic")
+	procIsWindowVisible     = user32.NewProc("IsWindowVisible")
+	procIsWindow            = user32.NewProc("IsWindow")
+	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
+	procGetForegroundWindow = user32.NewProc("GetForegroundWindow")
+	procGetModuleHandleW    = kernel32.NewProc("GetModuleHandleW")
 )
 
 const (
@@ -53,14 +51,10 @@ var uiThread struct {
 }
 
 // uiTasks is the queue of the UI thread.
-var uiTasks = uiQueue{
-	// timer port: the delay of the UI queue of Windows; each caller states the reason of its own wait.
-	after: func(wait time.Duration, fire func()) { time.AfterFunc(wait, fire) },
-	report: func(err error) {
-		// A delayed task has no caller to answer, and the queue tries again.
-		fmt.Fprintf(os.Stderr, "UI task: %v\n", err)
-	},
-}
+var uiTasks uiQueue
+
+// uiPostRetry is the wait before the task of a wait on the UI thread is posted again after the queue refused it.
+const uiPostRetry = 50 * time.Millisecond
 
 // createMessageWindow registers a window class of that name and creates a message-only window of it on this thread.
 func createMessageWindow(className string, proc uintptr) (uintptr, error) {
@@ -147,7 +141,7 @@ func afterOnUIThread(wait time.Duration, task func()) (cancel func()) {
 		})
 		if err != nil {
 			// A full message queue refuses the message, and a wait must still end.
-			fmt.Fprintf(os.Stderr, "UI task: %v\n", err)
+			logError("input wait", fmt.Sprint(err))
 			timer.Reset(uiPostRetry)
 		}
 	}

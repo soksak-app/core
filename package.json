@@ -10,7 +10,7 @@
   "scripts": {
     "build": "pnpm -F soksak build",
     "test": "node scripts/node-tests.mjs",
-    "test:scripts": "node --test scripts/test/*.test.mjs scripts/test/platform/darwin/*.test.mjs scripts/test/platform/darwin/system/*.test.mjs scripts/test/platform/linux/*.test.mjs",
+    "test:scripts": "node --test scripts/test/*.test.mjs scripts/test/platform/darwin/*.test.mjs scripts/test/platform/darwin/system/*.test.mjs scripts/test/platform/linux/*.test.mjs scripts/test/platform/windows/*.test.mjs",
     "fuzz": "pnpm -F soksak fuzz",
     "mutate": "pnpm -F soksak mutate",
     "check-breaks": "pnpm -F soksak check-breaks"
@@ -31,6 +31,8 @@
     "acorn": "8.18.0",
     "parse5": "8.0.1",
     "smol-toml": "1.9.1",
-    "yaml": "2.9.1"
+    "tar": "7.5.23",
+    "yaml": "2.9.1",
+    "yazl": "3.3.1"
   }
 }

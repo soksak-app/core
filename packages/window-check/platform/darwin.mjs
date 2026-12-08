@@ -1,6 +1,6 @@
 // The macOS implementation of the platform operations of platform/platform.mjs. The selector loads this module only when an operation runs
 // for the platform `darwin`. The published application zip holds the bundle `soksak.app` (docs/spec/hosts.md).
-import { join } from "node:path";
+import { join } from "node:path/posix";
 
 /** The Wails and the Tauri host show the workbench in a main page, and so does a gpuikit window on macOS (docs/spec/hosts.md#gpuikit-host). */
 export function mainPageApplications() {

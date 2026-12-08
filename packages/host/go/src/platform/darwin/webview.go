@@ -217,7 +217,7 @@ func surfaceOverlayValues(overlays []platform.DOMOverlay) []float64 {
 	return values
 }
 
-func (implementation) SetSurfaceOverlays(view unsafe.Pointer, overlays []platform.DOMOverlay) {
+func (implementation) SetSurfaceOverlays(view unsafe.Pointer, overlays []platform.DOMOverlay) error {
 	floats := surfaceOverlayValues(overlays)
 	values := make([]float64, len(floats))
 	for index, value := range floats {
@@ -228,6 +228,7 @@ func (implementation) SetSurfaceOverlays(view unsafe.Pointer, overlays []platfor
 		data = &values[0]
 	}
 	native.MainWebviewSetSurfaceOverlays(view, data, uint64(len(overlays)))
+	return nil
 }
 
 func (implementation) ConfigureModal(view unsafe.Pointer, title string, radius float64) {

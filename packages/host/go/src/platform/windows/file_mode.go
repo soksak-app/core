@@ -1,0 +1,26 @@
+//go:build windows
+
+package windows
+
+// The program files of Windows. Windows keeps no execute bit: a program is a file whose extension is one of PATHEXT, the
+// extensions that the command processor and the search of a program run. os.FileMode carries no access list, so the Go host judges
+// a program by its extension alone, through the platform of the Go sok, which holds the one reading of PATHEXT of Go; the Rust host
+// reads the permission bits from the access list (file_mode.rs).
+
+import (
+	"os"
+
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
+	// The Windows platform of the Go sok registers itself with the platform package when it is imported.
+	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
+)
+
+// ExecutableFile reports whether the file is a regular file whose extension is a program extension of PATHEXT, or the error of a PATHEXT
+// that is no Unicode text.
+func (implementation) ExecutableFile(path string, info os.FileInfo) (bool, error) {
+	system, err := sokplatform.Current()
+	if err != nil {
+		return false, err
+	}
+	return system.ExecutableFile(path, info)
+}

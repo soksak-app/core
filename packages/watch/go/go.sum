@@ -1,4 +1,4 @@
-github.com/min-0-max/fsnotify v1.10.1-soksak.2 h1:y2Rw56psZgY//+s3yW/NIOoIuOGecFXOlFSn2WJVTyM=
-github.com/min-0-max/fsnotify v1.10.1-soksak.2/go.mod h1:TLheqan6HD6GBK6PrDWyDPBaEV8LspOxvPSjC+bVfgo=
+github.com/min-0-max/fsnotify v1.10.1-soksak.3 h1:gGMBAg6/wuwfh8C+SCiOLfhM1/Ev1TL4aUJi7h/z1t0=
+github.com/min-0-max/fsnotify v1.10.1-soksak.3/go.mod h1:TLheqan6HD6GBK6PrDWyDPBaEV8LspOxvPSjC+bVfgo=
 golang.org/x/sys v0.13.0 h1:Af8nKPmuFypiUBjVoU9V20FiaFXOcuZI21p0ycVYYGE=
 golang.org/x/sys v0.13.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=

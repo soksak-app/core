@@ -167,6 +167,69 @@ func TestAKeyThatIsNoNameAndNoCharacterIsNotSent(t *testing.T) {
 	}
 }
 
+// textStep is one call of a step of input.text: its method and its parameters.
+type textStep struct {
+	method string
+	params map[string]any
+}
+
+// textSteps reads the calls of a step of input.text.
+func textSteps(t *testing.T, calls []devToolsCall) []textStep {
+	t.Helper()
+	steps := []textStep{}
+	for _, call := range calls {
+		steps = append(steps, textStep{call.method, params(t, call)})
+	}
+	return steps
+}
+
+// contract: platform.windows.input.text-step-becomes-composition-call
+func TestAStepOfACompositionBecomesItsCompositionCall(t *testing.T) {
+	calls, marked, result := textCalls(textMark, "한", 0, 1, -1, 0, "")
+	want := []textStep{{"Input.imeSetComposition", map[string]any{"text": "한", "selectionStart": 0.0, "selectionEnd": 1.0}}}
+	if result != platform.PointerDelivered || marked != "한" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("a mark gave %v %q %v, want %v", textSteps(t, calls), marked, result, want)
+	}
+	calls, marked, result = textCalls(textInsert, "한", 0, 0, -1, 0, "하")
+	want = []textStep{{"Input.insertText", map[string]any{"text": "한"}}}
+	if result != platform.PointerDelivered || marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("an insert gave %v %q %v, want %v", textSteps(t, calls), marked, result, want)
+	}
+	calls, marked, result = textCalls(textInsert, "😀", 0, 0, 1, 2, "")
+	want = []textStep{
+		{"Input.imeSetComposition", map[string]any{"text": "😀", "selectionStart": 2.0, "selectionEnd": 2.0, "replacementStart": 1.0, "replacementEnd": 3.0}},
+		{"Input.insertText", map[string]any{"text": "😀"}},
+	}
+	if result != platform.PointerDelivered || marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("an insert over a range gave %v %q %v, want %v", textSteps(t, calls), marked, result, want)
+	}
+	calls, marked, result = textCalls(textUnmark, "", 0, 0, -1, 0, "하")
+	want = []textStep{{"Input.insertText", map[string]any{"text": "하"}}}
+	if result != platform.PointerDelivered || marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("an unmark gave %v %q %v, want %v", textSteps(t, calls), marked, result, want)
+	}
+	if calls, marked, result := textCalls(textUnmark, "", 0, 0, -1, 0, ""); len(calls) != 0 || marked != "" || result != platform.PointerDelivered {
+		t.Fatalf("an unmark without marked text gave %v %q %v", calls, marked, result)
+	}
+}
+
+// contract: platform.windows.input.text-step-outside-its-text-is-not-sent
+func TestAStepOfACompositionOutsideItsTextIsNotSent(t *testing.T) {
+	for _, step := range []struct {
+		phase, start, length, replacementStart, replacementLength int
+	}{
+		{textMark, 0, 2, -1, 0},
+		{textMark, -1, 0, -1, 0},
+		{textMark, 0, 0, 0, -1},
+		{3, 0, 0, -1, 0},
+	} {
+		calls, marked, result := textCalls(step.phase, "한", step.start, step.length, step.replacementStart, step.replacementLength, "하")
+		if result != platform.PointerRejected || len(calls) != 0 || marked != "하" {
+			t.Fatalf("%+v gave %v %q %v", step, calls, marked, result)
+		}
+	}
+}
+
 // mockProtocol holds the calls of a queue, which end when the test completes them, and the waits of a queue.
 type mockProtocol struct {
 	calls     []devToolsCall
@@ -232,6 +295,83 @@ func TestAQueueSendsOneCallAtATime(t *testing.T) {
 	f.completes[2](nil)
 	if want := []string{"a", "b"}; !reflect.DeepEqual(ended, want) {
 		t.Fatalf("ended %v, want %v", ended, want)
+	}
+}
+
+// completingQueue is a queue whose calls a fake protocol completes at once.
+func completingQueue() (*inputQueue, *mockProtocol) {
+	q, f := newMockQueue()
+	q.send = func(call devToolsCall, complete func(error)) error {
+		if err := f.send(call, complete); err != nil {
+			return err
+		}
+		complete(nil)
+		return nil
+	}
+	return q, f
+}
+
+// contract: platform.windows.input.protocol-focus-is-the-virtual-key-window
+func TestTheFocusEmulationOfOneWebViewIsTheVirtualKeyWindow(t *testing.T) {
+	saved := platform.RecordNative
+	var records [][2]string
+	platform.RecordNative = func(_, event string, fields map[string]any) {
+		if event == "native.input.virtual" {
+			records = append(records, [2]string{fields["phase"].(string), fields["reason"].(string)})
+		}
+	}
+	t.Cleanup(func() { platform.RecordNative, virtualKey = saved, nil })
+	first, firstCalls := completingQueue()
+	second, secondCalls := completingQueue()
+	for _, step := range []struct {
+		q      *inputQueue
+		method string
+	}{{first, "a"}, {first, "b"}, {second, "c"}} {
+		if err := pushInput(step.q, devToolsCall{method: step.method}, time.Second, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if virtualKey != second {
+		t.Fatal("the protocol input of the second web view did not make it the virtual key window")
+	}
+	emulate, end := focusEmulation.method, focusEnd.method
+	if want := []string{emulate, "a", "b", end}; !reflect.DeepEqual(firstCalls.methods(), want) || first.focused {
+		t.Fatalf("the first web view received %v and is focused %v, want %v", firstCalls.methods(), first.focused, want)
+	}
+	if !reflect.DeepEqual(firstCalls.calls[3], focusEnd) {
+		t.Fatalf("the first web view ended with %v", firstCalls.calls[3])
+	}
+	if err := endVirtualKey("the check ended", time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := endVirtualKey("the check ended again", time.Second); err != nil || virtualKey != nil {
+		t.Fatalf("a second end answered %v with the virtual key window %v", err, virtualKey)
+	}
+	if want := []string{emulate, "c", end}; !reflect.DeepEqual(secondCalls.methods(), want) {
+		t.Fatalf("the second web view received %v, want %v", secondCalls.methods(), want)
+	}
+	if err := pushInput(first, devToolsCall{method: "d"}, time.Second, nil); err != nil || virtualKey != first {
+		t.Fatalf("the next input of the ended web view answered %v with the virtual key window %v", err, virtualKey)
+	}
+	if want := []string{emulate, "a", "b", end, emulate, "d"}; !reflect.DeepEqual(firstCalls.methods(), want) {
+		t.Fatalf("the first web view received %v, want %v", firstCalls.methods(), want)
+	}
+	forgetVirtualKey(second)
+	if virtualKey != first {
+		t.Fatal("the close of a web view that is not the virtual key window ended it")
+	}
+	forgetVirtualKey(first)
+	entered, ended := "the DevTools protocol emulates the focus of the page", "ended"
+	want := [][2]string{
+		{"entered", entered},
+		{ended, "another window became the virtual key window"},
+		{"entered", entered},
+		{ended, "the check ended"},
+		{"entered", entered},
+		{ended, "the virtual key window closed"},
+	}
+	if virtualKey != nil || !reflect.DeepEqual(records, want) {
+		t.Fatalf("the virtual key window %v and the records %v, want the records %v", virtualKey, records, want)
 	}
 }
 
@@ -364,76 +504,6 @@ func TestAnAnswerOfACallBecomesThePointerResult(t *testing.T) {
 	} {
 		if got := pointerResult(test.err); got != test.want {
 			t.Fatalf("%v gives %v, want %v", test.err, got, test.want)
-		}
-	}
-}
-
-// A hidden or minimized web view is reported never to complete a capture, so that state is the answer before the capture starts.
-// contract: platform.windows.capture.view-that-does-not-draw-is-refused
-func TestACaptureOfAViewThatDoesNotDrawIsRefused(t *testing.T) {
-	for _, test := range []struct {
-		name                      string
-		minimized, shown, visible bool
-		want                      string
-	}{
-		{"a shown window", false, true, true, ""},
-		{"a minimized window", true, true, true, "minimized"},
-		{"a window that is not shown", false, false, true, "not shown"},
-		{"a hidden web view", false, true, false, "hidden"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			err := captureRefusal(test.minimized, test.shown, test.visible)
-			if test.want == "" {
-				if err != nil {
-					t.Fatal(err)
-				}
-				return
-			}
-			if err == nil || !strings.Contains(err.Error(), test.want) {
-				t.Fatalf("got %v, want %q", err, test.want)
-			}
-		})
-	}
-}
-
-// A capture of a covered window may never complete. The wait names that state, and a late completion answers nothing.
-// contract: platform.windows.capture.incomplete-capture-ends-its-wait
-func TestACaptureThatDoesNotCompleteEndsItsWait(t *testing.T) {
-	f := &mockProtocol{}
-	var got []error
-	finish := captureWait(f.after, time.Second, func(err error) { got = append(got, err) })
-	f.timers[0]()
-	if len(got) != 1 || got[0] == nil || !strings.Contains(got[0].Error(), "covered") {
-		t.Fatalf("got %v", got)
-	}
-	finish(nil)
-	if len(got) != 1 {
-		t.Fatalf("a late completion answered again: %v", got)
-	}
-}
-
-// contract: platform.windows.capture.completed-capture-answers-once
-func TestACompletedCaptureAnswersOnce(t *testing.T) {
-	f := &mockProtocol{}
-	var got []error
-	finish := captureWait(f.after, time.Second, func(err error) { got = append(got, err) })
-	finish(nil)
-	if len(got) != 1 || got[0] != nil {
-		t.Fatalf("got %v", got)
-	}
-	if f.timers[0] != nil {
-		t.Fatal("the wait of a completed capture goes on")
-	}
-}
-
-// contract: platform.windows.capture.still-must-be-an-image
-func TestAStillMustBeAnImage(t *testing.T) {
-	if err := checkStill([]byte("\x89PNG\r\n\x1a\nrest")); err != nil {
-		t.Fatal(err)
-	}
-	for _, data := range [][]byte{nil, []byte("not an image")} {
-		if err := checkStill(data); err == nil {
-			t.Fatalf("%q was accepted", data)
 		}
 	}
 }

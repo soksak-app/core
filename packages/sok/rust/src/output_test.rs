@@ -38,17 +38,17 @@ fn a_replacement_writes_the_whole_file_and_leaves_no_temporary_file() {
     assert_eq!(names, vec![std::ffi::OsString::from("state.json")]);
 }
 
-// A replacement in a folder that does not exist fails with the path of the file and leaves nothing.
+// A replacement in a folder that does not exist fails with the path of the file and leaves nothing. The reason is the text of the
+// error of the system for a missing folder, which a creation of the file in that folder gives on the same system.
 // contract: cli.output.replacement-in-a-missing-folder-is-refused
 #[test]
 fn a_replacement_in_a_missing_folder_is_refused() {
     let folder = tempfile::tempdir().expect("temporary folder");
     let path = folder.path().join("missing").join("state.json");
+    let missing = std::fs::File::create(&path).expect_err("the folder is missing");
+    assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
     let error = replace_file(&path, b"{}").expect_err("the folder is missing");
-    assert_eq!(
-        error,
-        format!("{}: no such file or directory", path.display())
-    );
+    assert_eq!(error, crate::files::file_error(path.display(), &missing));
     assert!(!folder.path().join("missing").exists());
 }
 
@@ -121,13 +121,10 @@ fn a_json_file_is_read_or_refused_with_its_path() {
         "read_json_file error {broken:?}"
     );
     let missing = read_json_file(folder.path(), "missing.json").expect_err("missing file");
-    assert_eq!(
-        missing,
-        format!(
-            "{}: no such file or directory",
-            folder.path().join("missing.json").display()
-        )
-    );
+    // The refusal is the file error of the read, with the reason that the system gives for the missing file.
+    let path = folder.path().join("missing.json");
+    let error = std::fs::read(&path).expect_err("the file is missing");
+    assert_eq!(missing, crate::files::file_error(path.display(), &error));
 }
 
 // A result is written with two-space indentation and a final line feed, and &, < and > of a path are written unchanged.

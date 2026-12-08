@@ -20,29 +20,34 @@ fn the_endpoint_file_names_a_running_application_or_is_refused() {
         _ => panic!("a missing endpoint.json does not name an application that is not running"),
     }
     let pid = std::process::id();
+    // The transport of this system: unix on Unix, pipe on Windows.
+    let transport = crate::test_system::ENDPOINT_TRANSPORT;
+    let (_, connections) = platform::current()
+        .expect("the platform")
+        .endpoint_transport();
     write_endpoint_file(
         dir,
-        &format!(r#"{{"transport":"unix","address":"/tmp/app.sock","pid":{pid}}}"#),
+        &format!(r#"{{"transport":"{transport}","address":"/tmp/app.sock","pid":{pid}}}"#),
     );
     let endpoint = read_endpoint(dir).expect("the endpoint of a running process");
     assert_eq!(endpoint.address, "/tmp/app.sock");
     assert_eq!(endpoint.pid as u32, pid);
     let cases = [
         (
-            r#"{"transport":"unix","pid":12}"#,
+            format!(r#"{{"transport":"{transport}","pid":12}}"#),
             format!("{file} has no address or pid"),
         ),
         (
-            r#"{"transport":"unix","address":"/tmp/app.sock","pid":0}"#,
+            format!(r#"{{"transport":"{transport}","address":"/tmp/app.sock","pid":0}}"#),
             format!("{file} has no address or pid"),
         ),
         (
-            r#"{"transport":"tcp","address":"127.0.0.1:1","pid":12}"#,
-            format!("{file} has transport tcp; this command line connects to unix sockets"),
+            r#"{"transport":"tcp","address":"127.0.0.1:1","pid":12}"#.to_string(),
+            format!("{file} has transport tcp; this command line connects to {connections}"),
         ),
     ];
     for (text, want) in cases {
-        write_endpoint_file(dir, text);
+        write_endpoint_file(dir, &text);
         match read_running_endpoint(dir) {
             Err(error) => assert_eq!(error, want, "{text}"),
             Ok(_) => panic!("{text} is not refused"),
@@ -63,9 +68,8 @@ fn frame_server(
     dir: &Path,
     answer: impl Fn(&Value, &mut dyn FnMut(&str)) -> bool + Send + 'static,
 ) -> (String, std::thread::JoinHandle<Result<(), String>>) {
-    use std::os::unix::net::UnixListener;
     let address = dir.join("e.sock");
-    let listener = UnixListener::bind(&address).expect("socket");
+    let listener = crate::test_system::LocalListener::bind(&address).expect("socket");
     let server = std::thread::spawn(move || -> Result<(), String> {
         let (mut conn, _) = listener.accept().map_err(|error| error.to_string())?;
         drop(listener);
@@ -93,7 +97,7 @@ fn frame_server(
         }
         failure.map_or(Ok(()), Err)
     });
-    (address.display().to_string(), server)
+    (crate::test_system::endpoint_address(&address), server)
 }
 
 // A request is written as one frame; the notifications before its answer go to notify, the answer gives the result as the

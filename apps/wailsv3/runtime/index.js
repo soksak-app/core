@@ -11,7 +11,7 @@
 // loaded with import, not with a script tag. The import is asynchronous, so the two interfaces below call after it completes.
 import { HostWorkspaceStore } from "@soksak/workbench/host-store.js";
 import { hostWindows } from "@soksak/workbench/host-windows.js";
-import { settlingCalls } from "@soksak/workbench/host-calls.js";
+import { postDrawingNotice, settlingCalls } from "@soksak/workbench/host-calls.js";
 import { surfaceCalls } from "@soksak/workbench/surface-calls.js";
 import { createClipboardBridge } from "@soksak/plugin-api";
 import { platformClock } from "@soksak/plugin-api/log-batch.js";
@@ -163,23 +163,8 @@ export const host = {
   // Reloads this page after every sent call has received a reply. Calls after that are not sent.
   reload: () => mainCalls.settle().then(() => location.reload()),
   on: listen,
-  // The drawing notice: names the preparation ticket, whose drawing is in the document, in the animation frame of the next rendering
-  // update, which shows that drawing, and ends when the notice is posted. The native layer of the window registers the handler and
-  // presents the layout of the ticket at the presentation of that update (docs/spec/native-surfaces.md#drawing-presentation).
-  drawn(ticket) {
-    const handler = globalThis.webkit?.messageHandlers?.surfaceDrawn;
-    if (!handler) throw new Error("the main page has no handler of the drawing notice");
-    return new Promise((resolve, reject) => {
-      requestAnimationFrame(() => {
-        try {
-          handler.postMessage(ticket);
-          resolve();
-        } catch (error) {
-          reject(error);
-        }
-      });
-    });
-  },
+  // The drawing notice goes through the channel of the engine in force (postDrawingNotice of host-calls.js).
+  drawn: (ticket) => postDrawingNotice(ticket),
   // The title bar is transparent and the content extends under it, so this document
   // specifies the drag area.
   draggable(el) {

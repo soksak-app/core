@@ -10,6 +10,9 @@ type Platform interface {
 	// RaiseDescriptorLimit raises the soft limit of open descriptors of the process to its hard limit: the kqueue backend holds a
 	// descriptor for each watched folder and file.
 	RaiseDescriptorLimit() error
+	// Folders answers the names of the folders directly in path, without symbolic links, through a read that keeps no process from
+	// removing path or its entries meanwhile.
+	Folders(path string) ([]string, error)
 }
 
 var current Platform

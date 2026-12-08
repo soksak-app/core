@@ -11,7 +11,7 @@ use soksak_host::platform;
 fn mode(path: &Path) -> u32 {
     platform::current()
         .unwrap()
-        .file_mode(&std::fs::metadata(path).unwrap())
+        .file_mode(std::path::Path::new(&path))
         .unwrap()
         & 0o777
 }

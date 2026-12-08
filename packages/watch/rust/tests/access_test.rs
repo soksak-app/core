@@ -17,7 +17,7 @@ const EVENT_BOUND: Duration = Duration::from_millis(2000);
 #[test]
 fn a_read_of_a_watched_file_and_a_listing_of_a_watched_folder_are_no_change() {
     let temporary = tempfile::tempdir().expect("temporary folder");
-    let root: PathBuf = temporary.path().canonicalize().expect("canonical folder");
+    let root: PathBuf = dunce::canonicalize(temporary.path()).expect("canonical folder");
     let watched = root.join("watched");
     let file = watched.join("policy.json");
     let marker = root.join("marker");

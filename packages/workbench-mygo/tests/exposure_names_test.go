@@ -115,6 +115,10 @@ func init() { runtime.LockOSThread() }
 // SOKSAK_TEST_RECORDS each test process writes the names that its test read into a file of that folder, and the check, with
 // SOKSAK_TEST_PACKAGE_CHECK, judges the names of every file there.
 func TestMain(m *testing.M) {
+	// The test executable started as the status program of a test runs that program and no test (accounts_status_run_test.go).
+	if os.Getenv(statusProgramVariable) != "" {
+		os.Exit(runStatusProgram(os.Args[1:]))
+	}
 	testplatform.InstallMainThread()
 	code := m.Run()
 	records := os.Getenv("SOKSAK_TEST_RECORDS")

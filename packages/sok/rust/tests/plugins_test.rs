@@ -1,11 +1,13 @@
 //! Checks that plugin installation (docs/spec/cli.md) verifies and unpacks a release and changes installed.json once.
 
 use std::collections::BTreeMap;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+
+#[path = "support/platform/system.rs"]
+mod system;
 
 #[path = "support/access_denied.rs"]
 mod access_denied;
@@ -49,7 +51,7 @@ fn write_tree(dir: &Path, files: &[(&str, &str)]) {
         let path = dir.join(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, content).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+        crate::system::set_mode(&path, mode).unwrap();
     }
 }
 
@@ -194,10 +196,7 @@ fn plugin_install_extracts_checked_releases_and_records_the_state() {
         .join("sidecars/scope-sidecar-worker/0.1.0")
         .join(&platform)
         .join("build/worker");
-    assert_eq!(
-        std::fs::metadata(&worker).unwrap().permissions().mode() & 0o777,
-        0o755
-    );
+    assert_eq!(crate::system::mode(&worker).unwrap() & 0o777, 0o755);
     let installed = read_text(&config.path().join("plugins/installed.json"));
     let sidecar_path = format!(r#""path": "sidecars/scope-sidecar-worker/0.1.0/{platform}""#);
     assert!(installed.contains(&sidecar_path), "{installed}");
@@ -1039,7 +1038,6 @@ fn an_installed_file_of_the_released_format_2_is_rejected() {
 // contract: cli.plugin.install-modes-ignore-the-umask
 #[test]
 fn plugin_install_sets_the_modes_whatever_the_umask() {
-    use std::os::unix::fs::PermissionsExt;
     let platform = soksak_sok::current_platform().expect("platform");
     // The executable sok chooses plugins with the core version of this crate.
     let registry = plugin_versions_for(soksak_sok::version::CORE_VERSION, &["0.2.0"]);
@@ -1077,11 +1075,7 @@ fn plugin_install_sets_the_modes_whatever_the_umask() {
         ),
         (config.path().join("plugins/probe/0.2.0/ui/b.js"), 0o644),
     ] {
-        let mode = std::fs::metadata(&path)
-            .expect("installed file")
-            .permissions()
-            .mode()
-            & 0o777;
+        let mode = crate::system::mode(&path).expect("installed file") & 0o777;
         assert_eq!(mode, want, "{}", path.display());
     }
 }

@@ -5,7 +5,7 @@
 use std::ffi::CString;
 use std::os::unix::fs::DirBuilderExt;
 use std::os::unix::process::ExitStatusExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
 /// The local socket listener of the tests: a Unix socket.
@@ -34,6 +34,30 @@ pub fn make_fifo(path: &Path, mode: u32) -> std::io::Result<()> {
     } else {
         Err(std::io::Error::last_os_error())
     }
+}
+
+/// A FIFO of the tests: a reader that opens its path is held until the writer that `open_writer` gives closes it.
+pub struct Fifo {
+    path: PathBuf,
+}
+
+impl Fifo {
+    /// The path that a reader opens.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Opens the writer of the FIFO. The open returns once a reader opened the path.
+    pub fn open_writer(self) -> std::io::Result<std::fs::File> {
+        std::fs::OpenOptions::new().write(true).open(&self.path)
+    }
+}
+
+/// Makes the FIFO name in folder, which only the owner reads and writes.
+pub fn fifo(folder: &Path, name: &str) -> std::io::Result<Fifo> {
+    let path = folder.join(name);
+    make_fifo(&path, 0o600)?;
+    Ok(Fifo { path })
 }
 
 /// The identifier of the parent process of this process.

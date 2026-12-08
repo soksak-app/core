@@ -6,12 +6,13 @@ use std::sync::{Arc, Mutex};
 use soksak_host::assets::{Assets, ReportingAssets};
 use soksak_host_tauriv2::PageLookups;
 
-/// The page of the Tauri start document comes from the page origin of the adapter (docs/spec/native-host.md#page-start).
+/// The page of the Tauri start document comes from the page origin of the adapter, the origin that the web view of the system
+/// gives `tauri://localhost` (docs/spec/native-host.md#page-start).
 // contract: page.start.requires-window
 #[test]
 fn the_start_document_answers_the_page_origin_of_tauri() {
     let response = soksak_host::start::serve(
-        soksak_host_tauriv2::PAGE_ORIGIN,
+        soksak_host_tauriv2::page_origin(),
         soksak_host::start::CORE,
         soksak_host::start::START_DOCUMENT_PATH,
         "main",
@@ -19,7 +20,7 @@ fn the_start_document_answers_the_page_origin_of_tauri() {
     );
     assert_eq!(
         response.headers()["Access-Control-Allow-Origin"],
-        "tauri://localhost"
+        soksak_host_tauriv2::page_origin()
     );
 }
 

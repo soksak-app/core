@@ -32,7 +32,8 @@ fn replace_with(
         (Ok(()), closed) => closed,
     }
     .and_then(|()| {
-        std::fs::rename(&temp, path)
+        platform
+            .replace_file(&temp, path)
             .map_err(|error| crate::files::file_error(path.display(), &error))
     });
     result.map_err(|error| {
