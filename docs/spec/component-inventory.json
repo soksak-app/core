@@ -2268,6 +2268,22 @@
       ]
     },
     {
+      "name": "cardHeadBadge",
+      "family": "card",
+      "summary": "the badge that the owner of the group of a card puts on its head, at the end of the head after the tabs and the toggles and before the tools",
+      "spec": null,
+      "design": [
+        {
+          "file": "canvas/Terminals.dc.html",
+          "line": 1091,
+          "selector": ".chead .set-badge"
+        }
+      ],
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
       "name": "cardHeadButton",
       "family": "card",
       "summary": "an icon button of a card or group head: ≡ tab list, space apps, ⋯ tools, and each card tool (split, group, fullscreen, side, leader...)",
@@ -2701,13 +2717,7 @@
       "family": "card",
       "summary": "the status line (foot) of a content card: surface state, then the status text (the notice line inside it is the notice family's)",
       "spec": null,
-      "design": [
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 1052,
-          "selector": ".status"
-        }
-      ],
+      "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
@@ -4076,13 +4086,7 @@
       "family": "sidebar",
       "summary": "the status line at the bottom of a card sidebar: its status text (or, in place of it, the sidebar notice)",
       "spec": null,
-      "design": [
-        {
-          "file": "canvas/Main.dc.html",
-          "line": 1052,
-          "selector": ".status"
-        }
-      ],
+      "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
