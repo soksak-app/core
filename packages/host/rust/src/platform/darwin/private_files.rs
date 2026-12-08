@@ -124,3 +124,8 @@ pub fn link_sok(path: &Path, target: &Path) -> Result<(), String> {
 pub fn path_variable(name: &str) -> bool {
     name == "PATH"
 }
+
+/// The inode number of the file, from its stat record.
+pub fn file_index(_path: &Path, metadata: &std::fs::Metadata) -> Result<u64, String> {
+    Ok(std::os::unix::fs::MetadataExt::ino(metadata))
+}
