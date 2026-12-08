@@ -20,6 +20,7 @@ import (
 
 // The platform reads a folder with FindFirstFile and FindNextFile, which share the deletion of the folder, and answers the names of the folders in it: no file, no a junction to a folder, and
 // neither . nor ..; a folder that does not exist is an error of a missing file.
+// contract: platform.windows.watch.folders-of-a-folder-are-its-folders
 func TestFoldersAnswersTheFoldersOfAFolder(t *testing.T) {
 	system, err := platform.Current()
 	if err != nil {

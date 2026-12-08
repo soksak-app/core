@@ -19,6 +19,7 @@ import (
 
 // The platform reads a folder with os.ReadDir and answers the names of the folders in it: no file, no a symbolic link to a folder, and
 // neither . nor ..; a folder that does not exist is an error of a missing file.
+// contract: platform.darwin.watch.folders-of-a-folder-are-its-folders
 func TestFoldersAnswersTheFoldersOfAFolder(t *testing.T) {
 	system, err := platform.Current()
 	if err != nil {
