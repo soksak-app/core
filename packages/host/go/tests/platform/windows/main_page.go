@@ -447,6 +447,9 @@ func endWebview2(onMain func(func())) error {
 	if err != nil {
 		return err
 	}
+	// The wait runs once for each test process. On Windows 10 the browser process ended about 15 seconds after the last controller
+	// closed and the environment was released: 14.8 seconds after one main page and 25.8 seconds after three, also when the platform
+	// never held the web view, so the references of the platform are not the cause.
 	if process != 0 {
 		event, waitErr := sys.WaitForSingleObject(process, uint32(mainPageBound/time.Millisecond))
 		sys.CloseHandle(process)
