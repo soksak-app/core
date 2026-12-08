@@ -98,11 +98,34 @@ func (f FormControls) Select(c *ui.Context, binder *Binder, name, label string, 
 func (s *Shell) formControls() FormControls {
 	declared := s.options.Declared
 	metric := func(name string) float32 { return float32(declared.ChromeNumber(name, "px")) }
+	focus := s.fieldFocus()
 	return FormControls{Background: s.palette.Bg, Edge: s.palette.Edge, HoverEdge: mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")),
-		Rail: s.palette.Rail, AccSoft: s.palette.AccSoft, Fg: s.palette.Fg, Muted: s.palette.Muted, Card: s.palette.Card, Highlight: s.palette.AccSoft,
+		Rail: focus.Edge, AccSoft: focus.Ring, Fg: s.palette.Fg, Muted: s.palette.Muted, Card: s.palette.Card, Highlight: s.palette.AccSoft,
 		Font: s.settingsFont(), Text: s.settingsText("set-text"), TextXs: s.settingsText("set-text-xs"),
 		EdgeW: s.palette.BorderWidth, Height: metric("field-h"), PadX: metric("set-input-pad"), PadEnd: metric("u-4"), Gap: metric("u-4"),
-		Radius: metric("set-r"), Ring: metric("set-focus-ring"), MenuIcon: metric("set-menu-icon"), PopPad: metric("u-2"),
+		Radius: metric("set-r"), Ring: focus.Width, MenuIcon: metric("set-menu-icon"), PopPad: metric("u-2"),
 		PopRadius: metric("set-pop-r"), OptPadStart: metric("set-opt-pad-start"), OptRadius: metric("set-r-chip"),
 		Chevron: s.designIcon("settings-down"), Check: s.designIcon("settings-check")}
+}
+
+// Focus is the one focus of a field of the settings (docs/spec/cases/settings-focus.json): the edge of the focused field and the ring
+// Width wide outside it.
+type Focus struct {
+	Edge, Ring ui.Color
+	Width      float32
+}
+
+// FieldFocus is the focus of a settings field in palette: the edge rail and the ring acc-soft set-focus-ring wide, as .set-input:focus of
+// the page.
+func FieldFocus(palette Palette, declared *Declarations) Focus {
+	return Focus{Edge: palette.Rail, Ring: palette.AccSoft, Width: float32(declared.ChromeNumber("set-focus-ring", "px"))}
+}
+
+// fieldFocus is the focus of a settings field in the palette of the shell.
+func (s *Shell) fieldFocus() Focus { return FieldFocus(s.palette, s.options.Declared) }
+
+// stroke draws the ring of the focus outside box, whose corners have radius: a stroke lies inside its rectangle, as a border does.
+func (f Focus) stroke(painter *ui.Painter, box ui.Rect, radius float32) {
+	w := f.Width
+	painter.Stroke(ui.Rect{X: box.X - w, Y: box.Y - w, W: box.W + 2*w, H: box.H + 2*w}, f.Ring, radius+w, w)
 }

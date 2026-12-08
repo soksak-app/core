@@ -516,12 +516,19 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 	if selector.Trigger.Hovered() {
 		edge = s.palette.Rail
 	}
-	if selector.Trigger.Focused() {
-		edge = s.palette.Focus
+	// The focused or open select takes the focus of the settings (.set-select[aria-expanded="true"]): the edge of the focus and its ring
+	// outside the box. The select has the width of its column and no minimum (min-width:0), so the label of a long choice is cut at its
+	// end and does not widen it.
+	focus, focused := s.fieldFocus(), selector.Trigger.Focused()
+	if focused {
+		edge = focus.Edge
 	}
-	// .set-select:focus-visible: the focus color on the border, without an outline. The select has the width of its column
-	// and no minimum (min-width:0), so the label of a long choice is cut at its end and does not widen it.
-	trigger := selector.Trigger.ShowChildren().FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(0, s.metrics.space2, 0, pane.inputPadX).Gap(s.metrics.space2).Radius(pane.inputR).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label)
+	trigger := selector.Trigger.ShowChildren().FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(0, s.metrics.space2, 0, pane.inputPadX).Gap(s.metrics.space2).Radius(pane.inputR).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label).
+		DrawOver(func(painter *ui.Painter, box ui.Rect) {
+			if focused {
+				focus.stroke(painter, box, pane.inputR)
+			}
+		})
 	// A side select has the width of its widest option; the select of a setting fills its column and cuts a long label at its end.
 	if width > 0 {
 		trigger.Width(width).Shrink(0)
@@ -1269,13 +1276,13 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 		})
 		// A focused slider takes the focus of the settings (.set-range:focus-visible): the rail line around its track and the acc-soft
 		// ring set-focus-ring wide outside it.
-		ringed, w := slider.FocusVisible(), pane.focusRing
+		ringed, focus := slider.FocusVisible(), s.fieldFocus()
 		slider.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if ringed {
-				// A stroke lies inside its rectangle, as a border does: the line takes bw outside the track, the ring w outside the line.
-				out := func(d float32) ui.Rect { return ui.Rect{X: r.X - d, Y: r.Y - d, W: r.W + 2*d, H: r.H + 2*d} }
-				p.Stroke(out(bw), rail, pane.rangeR+bw, bw)
-				p.Stroke(out(bw+w), s.palette.AccSoft, pane.rangeR+bw+w, w)
+				// A stroke lies inside its rectangle, as a border does: the edge takes bw outside the track, the ring outside the edge.
+				line := ui.Rect{X: r.X - bw, Y: r.Y - bw, W: r.W + 2*bw, H: r.H + 2*bw}
+				p.Stroke(line, focus.Edge, pane.rangeR+bw, bw)
+				focus.stroke(p, line, pane.rangeR+bw)
 			}
 		})
 		s.drawSliderBox(c, control, shown, pane)
@@ -1549,11 +1556,11 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 		}
 		s.drawStepButton(c, control, "+", "up", value >= control.hi, up, pane)
 	})
-	// .set-stepper:focus-within: the rail border and the focus ring of chip-on around the box while its number has the focus.
+	// .set-stepper:focus-within: the focus of the settings around the box while its number has the focus.
 	if focused {
-		ring, w := faded(s.palette.Rail, s.metrics.chipOnMix), pane.focusRing
-		box.Border(s.palette.BorderWidth, s.palette.Rail).DrawOver(func(painter *ui.Painter, rect ui.Rect) {
-			painter.Stroke(ui.Rect{X: rect.X - w, Y: rect.Y - w, W: rect.W + 2*w, H: rect.H + 2*w}, ring, pane.inputR+w, w)
+		focus := s.fieldFocus()
+		box.Border(s.palette.BorderWidth, focus.Edge).DrawOver(func(painter *ui.Painter, rect ui.Rect) {
+			focus.stroke(painter, rect, pane.inputR)
 		})
 	}
 }
@@ -1705,20 +1712,19 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 	ui.Box(c).FillWidth().Height(pane.fieldH).Shrink(0).Children(func() {
 		s.binder.Control(c, control.Name, control.Command.Name, control.item())
 		field := s.binder.Bound(ui.TextInputBase(c, &value), control.Name).Label(control.item()).Placeholder(control.Label)
-		// .set-input:hover mixes the text color into the edge, and .set-input:focus has the rail border and the ring of chip-on.
-		edge, focused := s.palette.Edge, field.Focused()
+		// .set-input:hover mixes the text color into the edge, and .set-input:focus has the focus of the settings.
+		edge, focused, focus := s.palette.Edge, field.Focused(), s.fieldFocus()
 		if focused {
-			edge = s.palette.Rail
+			edge = focus.Edge
 		} else if field.Hovered() {
 			edge = mixed(s.palette.Fg, s.palette.Edge, pane.hoverEdgeMix)
 		}
-		radius, ring := pane.inputR, faded(s.palette.Rail, s.metrics.chipOnMix)
+		radius := pane.inputR
 		field.FocusRing(false).FillWidth().Height(pane.fieldH).Padding(0, pane.searchPadEnd, 0, pane.searchPadStart).Radius(radius).
 			Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).
 			Font(s.settingsFont()).FontSize(s.settingsText("set-text")).DrawOver(func(painter *ui.Painter, box ui.Rect) {
 			if focused {
-				w := pane.focusRing
-				painter.Stroke(ui.Rect{X: box.X - w, Y: box.Y - w, W: box.W + 2*w, H: box.H + 2*w}, ring, radius+w, w)
+				focus.stroke(painter, box, radius)
 			}
 		})
 		if field.Changed() {
