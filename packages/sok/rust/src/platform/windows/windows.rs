@@ -20,6 +20,8 @@ pub mod pipe;
 mod process;
 #[path = "unsupported.rs"]
 mod unsupported;
+#[path = "user_path.rs"]
+mod user_path;
 
 #[cfg(test)]
 #[path = "windows_test.rs"]

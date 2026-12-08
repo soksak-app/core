@@ -912,8 +912,11 @@ fn home_that_is_not_utf8_is_refused_with_its_bytes_escaped() {
             1,
             "",
             format!(
-                "sok: event log: the default configuration directory is unknown: {}\nsok: HOME is not UTF-8: {escaped_home}\n",
-                crate::system::config_folder_refusal(&escaped_home)
+                "sok: event log: the default configuration directory is unknown: {}\nsok: {} is not UTF-8: {escaped_home}\n",
+                crate::system::config_folder_refusal(&escaped_home),
+                soksak_sok::platform::current()
+                    .expect("platform")
+                    .home_variable()
             )
             .as_str()
         )

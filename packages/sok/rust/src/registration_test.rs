@@ -68,7 +68,12 @@ fn the_claude_configuration_file_follows_claude_config_dir() {
     }
     assert_eq!(
         config_file(&environment(None, None, None)).expect_err("no home"),
-        "HOME is not set"
+        format!(
+            "{} is not set",
+            crate::platform::current()
+                .expect("platform")
+                .home_variable()
+        )
     );
 }
 

@@ -589,6 +589,12 @@ impl Platform for WaitedPlatform {
     fn user_path(&self) -> Result<(), String> {
         self.system.user_path()
     }
+    fn home_variable(&self) -> &'static str {
+        self.system.home_variable()
+    }
+    fn user_path_variable(&self) -> Option<Box<dyn soksak_sok::platform::UserPathVariable>> {
+        self.system.user_path_variable()
+    }
     fn user_config_folder(
         &self,
         home: &std::path::Path,
