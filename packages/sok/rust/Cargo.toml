@@ -75,6 +75,10 @@ path = "tests/platform/windows/service_process_test.rs"
 name = "operations_windows"
 path = "tests/platform/windows/operations_test.rs"
 
+[[test]]
+name = "user_path_windows"
+path = "tests/platform/windows/user_path_test.rs"
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
@@ -125,6 +129,7 @@ windows = { version = "0.62", features = [
   "Win32_System_Diagnostics_Debug",
   "Win32_System_IO",
   "Win32_System_Pipes",
+  "Win32_System_Registry",
   "Win32_System_SystemServices",
   "Win32_System_Threading",
   "Win32_System_WindowsProgramming",
