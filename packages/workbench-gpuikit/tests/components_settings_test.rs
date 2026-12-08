@@ -1397,9 +1397,7 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
     let field = bounds(&tree, "name field");
     assert_eq!(
         field.origin.x,
-        cards[0].origin.x
-            + border
-            + px(metric("u-6") + metric("set-label-w") + metric("u-6"))
+        cards[0].origin.x + border + px(metric("u-6") + metric("set-label-w") + metric("u-6"))
     );
     assert!(field.origin.y > cards[0].origin.y + cards[0].size.height + px(metric("u-4")));
     let error = element(&tree, "core.settings-tab.text-error");
