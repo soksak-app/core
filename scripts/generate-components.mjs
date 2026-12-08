@@ -458,8 +458,10 @@ function goColor(component, value) {
 }
 
 /** The builder chain of a text of a look in mygo, after ui.Text. */
-/** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric. */
-const goLength = (value) => {
+/** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric, at the frame factor when frame. */
+const goLength = (value, frame = false) => {
+  // A length of the frame is the length times the frame factor of the shell.
+  if (frame) return `s.frameLength(${goLength(value)})`;
   if (typeof value === "object") return `${goLength(value.of)} * s.step(${JSON.stringify(value.ratio)})`;
   return isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`;
 };
@@ -514,7 +516,7 @@ function goRow(component) {
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   // A row of the frame reads each length at the frame factor of the shell.
-  const length = (value) => (look.frame === true ? `s.frameLength(${goLength(value)})` : goLength(value));
+  const length = (value) => goLength(value, look.frame === true);
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
