@@ -458,16 +458,20 @@ function goRow(component) {
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
   }
-  let chain = `ui.Row(s.binder.Name(c, ${component.element}, ""))`;
+  const bare = component.element === null;
+  let chain = bare ? "ui.Row(c)" : `ui.Row(s.binder.Name(c, ${component.element}, ""))`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   if (look.padX !== undefined) chain += `.Padding(0, ${goLength(look.padX)}, 0, ${goLength(look.padX)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${goLength(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
-  chain += `.Role(ui.RoleGroup).Label(${component.element}).Children(${component.parts.children})`;
+  if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  chain += `.Children(${component.parts.children})`;
+  const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
+    : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
   return [
-    ...commentLines("//", `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`),
+    ...commentLines("//", comment),
     `func (s *Shell) ${component.name}(${goParams(params)}) {`,
     `	${chain}`,
     "}",
