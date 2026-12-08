@@ -87,6 +87,10 @@ func TestATabDropResolvesIntoTheGroup(t *testing.T) {
 	if _, err := f.apply("core.group.create", `{"card": "main", "side": "right", "plugin": "plain"}`); err != nil {
 		t.Fatal(err)
 	}
+	// The head of the card in the group may fold t2 into the chip +N, which draws no tab to press, and it always draws its active tab
+	// (docs/spec/example-model.md#card-tabs).
+	f.run(t, "core.tab.select", `{"tab": "t2"}`)
+	f.settle()
 	// The point lies in the centre zone of card-3 and in the inner half of the group card, whose outer quarters are its sides.
 	box := f.box("core.card", "card-3")
 	x, y := box.X+box.W*0.35, box.Y+box.H/2
@@ -99,6 +103,8 @@ func TestATabDropResolvesIntoTheGroup(t *testing.T) {
 	if !f.holdsTab("card-3", "t2") {
 		t.Fatalf("card-3 holds %v", f.gridCards()["card-3"]["tabs"])
 	}
+	f.run(t, "core.tab.select", `{"tab": "t3"}`)
+	f.settle()
 	head := f.box("core.group.header", "card-2")
 	x, y = head.X+head.W/2, head.Y+head.H/2
 	drag = dragTab(t, f.shellFixture, "t3", x, y)

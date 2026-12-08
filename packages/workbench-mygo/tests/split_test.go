@@ -536,9 +536,14 @@ func TestACardHeadHoldsItsTabsBetweenItsListAndItsTools(t *testing.T) {
 	if closing.X+closing.W >= card.X+card.W-4 || add.X >= closing.X {
 		t.Fatalf("the tools are at %v and %v in the card %v", add, closing, card)
 	}
+	// The head draws the tabs that it keeps, and the chip +N holds the others (docs/spec/example-model.md#card-tabs).
+	kept, _ := f.gridCards()["main"]["acts"].(map[string]any)["kept"].([]any)
+	if len(kept) == 0 {
+		t.Fatalf("the head keeps no tab: %v", f.gridCards()["main"]["acts"])
+	}
 	right, painted := list.X+list.W, 0
-	for i := range 3 {
-		id := fmt.Sprintf("tab-%06d", i)
+	for i, held := range kept {
+		id := held.(string)
 		tab, x := f.box("core.card.tab", id), f.box("core.card.tab-close", id)
 		if tab.W > 200 {
 			t.Fatalf("tab %d is %v wide, want at most 200", i, tab.W)
@@ -589,40 +594,6 @@ func TestAHeadScrollsItsStripToTheActiveTab(t *testing.T) {
 	tab, list, add := f.box("core.card.tab", last), f.box("core.card.tab-list", "main"), f.box("core.card.add", "main")
 	if tab.X < list.X+list.W || tab.X+tab.W > add.X {
 		t.Fatalf("the active tab %v stands outside the strip between %v and %v", tab, list, add)
-	}
-}
-
-// The strip glides to a tab that the user chose, and a change of the layout moves it at once.
-func TestTheStripGlidesOnlyToAChosenTab(t *testing.T) {
-	f := narrowCard(t, 8, strings.Repeat("long-title-", 3))
-	first, last := "tab-000000", "tab-000007"
-	f.run("core.tab.select", map[string]string{"tab": last})
-	f.settle()
-	f.tester.Advance(2 * time.Second)
-	f.tester.Frame()
-	f.run("core.tab.select", map[string]string{"tab": first})
-	f.settle()
-	f.tester.Advance(50 * time.Millisecond)
-	f.tester.Frame()
-	moving := f.box("core.card.tab", first).X
-	f.tester.Advance(2 * time.Second)
-	f.tester.Frame()
-	landed := f.box("core.card.tab", first).X
-	if moving >= landed {
-		t.Fatalf("after 50 ms the chosen tab stands at %v, and it lands at %v", moving, landed)
-	}
-	f.run("core.tab.select", map[string]string{"tab": last})
-	f.settle()
-	f.tester.Advance(2 * time.Second)
-	f.tester.Frame()
-	before := f.box("core.card.tab", last)
-	f.tester.SetSize(1000, 800)
-	f.settle()
-	after := f.box("core.card.tab", last)
-	list, add := f.box("core.card.tab-list", "main"), f.box("core.card.add", "main")
-	centre := (list.X + list.W + add.X) / 2
-	if math.Abs(float64(after.X+after.W/2-centre)) > float64(before.W) {
-		t.Fatalf("after the resize the tab %v stands off the centre %v of the strip at once", after, centre)
 	}
 }
 

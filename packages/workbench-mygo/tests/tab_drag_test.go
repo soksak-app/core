@@ -323,10 +323,16 @@ func TestATabCommandRefusesATabThatNoCardHolds(t *testing.T) {
 	}
 }
 
-// The strip holds still under a press, so the tab stays under the pointer, and centres the tab after the release.
-func TestTheStripWaitsForTheReleaseOfAPress(t *testing.T) {
+// The strip never scrolls (docs/spec/example-model.md#card-tabs), so a pressed tab stays under the pointer and stays where it is after
+// the release.
+func TestTheStripHoldsStillUnderAPressAndAfterItsRelease(t *testing.T) {
 	f := narrowCard(t, 8, strings.Repeat("long-title-", 3))
-	tab := "tab-000001"
+	// A tab that the head draws: the chip +N holds the others.
+	kept, _ := f.gridCards()["main"]["acts"].(map[string]any)["kept"].([]any)
+	if len(kept) == 0 {
+		t.Fatalf("the head keeps no tab: %v", f.gridCards()["main"]["acts"])
+	}
+	tab := kept[len(kept)-1].(string)
 	box := f.box("core.card.tab", tab)
 	x, y := box.X+box.W/2, box.Y+box.H/2
 	f.tester.Move(x, y)
@@ -340,8 +346,8 @@ func TestTheStripWaitsForTheReleaseOfAPress(t *testing.T) {
 	f.tester.Release(x, y)
 	f.tester.Advance(2 * time.Second)
 	f.tester.Frame()
-	if landed := f.box("core.card.tab", tab); landed.X == box.X {
-		t.Fatalf("after the release the tab stays at %v", landed.X)
+	if landed := f.box("core.card.tab", tab); landed.X != box.X {
+		t.Fatalf("after the release the tab moved from %v to %v", box.X, landed.X)
 	}
 }
 
