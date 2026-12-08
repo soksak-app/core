@@ -476,6 +476,31 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2018",
+    implementation: [
+      { file: "packages/workbench/head-fit.js", symbol: "export function tabRow(tabs, active, fit, kept) {" },
+      { file: "packages/workbench/plane.js", symbol: "function fitChrome(chrome, strip, active) {" },
+      { file: "packages/workbench/components-card.js", symbol: "export function chromeMoreTabs() {" },
+      { file: "packages/workbench-mygo/src/layout/head.go", symbol: "func TabRow(tabs []HeadTab, active, fit string, kept int) TabsShown {" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) drawMoreTabs(c *ui.Context, card string, more layout.TabMore, size float32) {" },
+      { file: "packages/workbench-gpuikit/src/layout/head.rs", symbol: "pub fn tab_row(tabs: &[HeadTab], active: &str, fit: TabsFit, kept: usize) -> TabRow {" },
+      { file: "packages/workbench-gpuikit/src/components_cards.rs", symbol: "impl RenderOnce for MoreTabs {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layout-cases.test.mjs", id: "head row: ${kase.name}" },
+      { file: "packages/workbench/test/more-tabs-page.test.mjs", id: "a head too narrow for every tab keeps the first tabs and folds the others into the chip +N" },
+      { file: "packages/workbench/test/more-tabs-page.test.mjs", id: "an active tab past the kept tabs takes the place of the last one, and the stage stays" },
+      { file: "packages/workbench/test/more-tabs-page.test.mjs", id: "a folded tab that needs the person marks the chip, and a shown one does not" },
+      { file: "packages/workbench/test/more-tabs-page.test.mjs", id: "a press of the chip opens the tab list of the card" },
+      { file: "packages/workbench/test/more-tabs-page.test.mjs", id: "a head that holds every tab draws no chip and does not scroll" },
+      { file: "packages/workbench-mygo/tests/layout/cases_test.go", id: "TestHeadCases" },
+      { file: "packages/workbench-mygo/tests/more_tabs_test.go", id: "TestAHeadFoldsTheTabsThatDoNotFitIntoTheChip" },
+      { file: "packages/workbench-gpuikit/tests/components_cards_test.rs", id: "a_card_head_folds_by_the_widths_that_it_draws" },
+    ],
+    expected: "A card head too narrow for every tab keeps the widest tabs that fit with the chip +N, draws the first ones in their order or those but the last with the active one, folds the others into the chip, which marks a folded tab that needs the person with the warn outline and opens the tab list of the card, never scrolls its strip, and reports the kept tabs and the chip in core.grid, in the page, mygo and gpuikit workbenches alike.",
+    levels: ["unit"],
+  },
+  {
     id: "F2016",
     implementation: [
       { file: "scripts/check-fallbacks.mjs", symbol: "function dropsLeadingResult(line) {" },
@@ -5869,7 +5894,7 @@ const FEATURE_LINKS = [
   {
     id: "F985",
     implementation: [
-      { file: "packages/workbench/head-fit.js", symbol: "if (withMore >= Math.min(widest, head.grab)) return { fit: \"one\", tools: \"all\" };" },
+      { file: "packages/workbench/head-fit.js", symbol: "if (withMore >= Math.min(widest, head.grab)) return { fit: \"one\", tools: \"all\", kept: one };" },
       { file: "packages/workbench/plane.js", symbol: "const shownKept = (row, acts) =>" },
       { file: "packages/workbench-mygo/src/layout/head.go", symbol: "case withMore >= math.Min(widest, head.Grab):" },
       { file: "packages/workbench-mygo/src/cards.go", symbol: "func shownKept(fit layout.HeadFit, kept []headTool) []headTool" },
@@ -10258,7 +10283,7 @@ const FEATURE_LINKS = [
   {
     id: "F502-16",
     implementation: [
-      { file: "packages/workbench/workbench.json", symbol: "\"tab-peek-w\": \"56px\"" },
+      { file: "packages/workbench/workbench.json", symbol: "\"tab-min-w\": \"48px\"" },
       { file: "packages/workbench/plane.js", symbol: "const HEADER = parseFloat(CHROME[\"head-h\"]), FOOTER = parseFloat(CHROME[\"foot-h\"]);" },
       { file: "packages/workbench/head-fit.js", symbol: "export function fitHead(head)" },
       { file: "packages/workbench-mygo/src/layout/head.go", symbol: "func FitHead(head Head) HeadFit {" },

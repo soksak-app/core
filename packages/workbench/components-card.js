@@ -112,6 +112,20 @@ export function chromeTabs() {
   return element("div", "chrome__tabs");
 }
 
+/**
+ * The chip +N after the kept tabs of a head in the stage some: the number of the folded tabs in the look of a tab in the muted color.
+ * The press opens the tab list of the card (docs/spec/example-model.md#card-tabs).
+ */
+export function chromeMoreTabs() {
+  const chip = element("button", "chrome__more-tabs");
+  chip.dataset.expose = "core.card.more-tabs";
+  chip.type = "button";
+  chip.title = "접힌 탭";
+  chip.setAttribute("aria-label", chip.title);
+  chip.hidden = true;
+  return chip;
+}
+
 /** One tab of the strip: its name and its close button. The press selects the tab by its command. */
 export function chromeTab({ id, name }) {
   const tab = element("span", "tab");

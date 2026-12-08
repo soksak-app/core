@@ -265,7 +265,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	pad := m.cardHeadPad + s.palette.CardBorder()
 	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(pad), PaddingRight: float64(pad),
 		Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton), KeptWidth: float64(s.keptWidth(kept)),
-		TabWidths: []float64{float64(nameWidth)}, TabGap: float64(m.cardTabsGap), Peek: float64(m.tabPeekW), MinTab: float64(m.tabMinW),
+		TabWidths: []float64{float64(nameWidth)}, TabGap: float64(m.cardTabsGap), MinTab: float64(m.tabMinW),
 		Grab: float64(m.tabGrabW)})
 	s.heads[id] = fit
 	kept = shownKept(fit, kept)

@@ -167,9 +167,10 @@ func growRow(c *ui.Context, children func()) {
 	ui.Row(c).Grow(1).Children(children)
 }
 
-// tabStrip draws the horizontal strip of the card tabs in its size, which keeps the scroll state of the card and holds its tabs.
-func tabStrip(c *ui.Context, id string, width, height float32, state *ui.ScrollState, children func()) {
-	ui.ScrollHorizontal(c.Key("strip-"+id)).Size(width, height).Scrollbars(false).TrackScroll(state).Children(children)
+// tabStrip draws the horizontal strip of the card tabs in its size, which holds its tabs and never scrolls: the head folds the tabs that
+// do not fit (docs/spec/example-model.md#card-tabs).
+func tabStrip(c *ui.Context, id string, width, height float32, children func()) {
+	ui.Row(c.Key("strip-"+id)).Size(width, height).Clip().Children(children)
 }
 
 // tabRow draws the row of the tabs of a card head, with the gap between the tabs.
@@ -426,11 +427,6 @@ func (s *Shell) frameColor(id string) ui.Color {
 		return s.palette.Edge
 	}
 	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
-}
-
-// glideStrip scrolls the tab strip of a card to the left offset to in a smooth glide.
-func glideStrip(state *ui.ScrollState, to float32) {
-	state.ScrollTo(to, 0, ui.Smooth)
 }
 
 // groupNameLabel lays out the name button of a group header: it keeps the focus where it is, grows over the room that the head buttons

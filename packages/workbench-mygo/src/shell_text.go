@@ -181,18 +181,3 @@ func (s *Shell) textSmall() float32 {
 func (s *Shell) fontFamily() string {
 	return s.settings.Catalog.Stack(s.settings.Value("font").(string))
 }
-
-// stripPlace is the scroll of a tab strip and the target it was last given.
-type stripPlace struct {
-	state  *ui.ScrollState
-	target stripTarget
-	drawn  bool
-	// aim is whether the next frame takes the glide to the target again.
-	aim bool
-}
-
-// stripTarget is where a strip centres its active tab.
-type stripTarget struct {
-	tab string
-	to  float64
-}

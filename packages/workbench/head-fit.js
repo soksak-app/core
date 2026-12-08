@@ -4,17 +4,18 @@
 /**
  * The stage of the tabs, of the tools and of the overlay toggles of a card head, from its measured widths.
  *
- * The head folds in this order: the other tabs, the tools into the ⋯ menu beside the kept tools down to the minimum width of the title,
+ * The head folds in this order: the other tabs into the chip +N, then every other tab, the tools into the ⋯ menu beside the kept tools down to the minimum width of the title,
  * the kept tools into the menu down to the grab width of the title, the overlay toggles into the menu, then the title. The first stage
  * whose condition holds is used. head gives the width of the head, its paddingLeft and paddingRight, the width of the elements that lead
  * it (lead), the width of the row of the overlay toggles of the shown tab (overlaysWidth, 0 without one), the gap between its elements,
  * the width of its tools (toolsWidth), of its ⋯ button (moreWidth) and of the tools that the menu stage keeps beside ⋯ with their gaps,
- * the fullscreen toggle and the leader mark (keptWidth), the widths of its tabs (tabWidths) and the gap between them (tabGap), and the
- * chrome metrics tab-peek-w (peek: the spare width beside the widest tab that keeps every tab), tab-min-w (minTab: the width under which
- * the kept tools fold) and tab-grab-w (grab: the width under which the active tab drops). Each condition takes the widest tab in place of
- * the active tab, so the stage is the same whichever tab is active (docs/spec/example-model.md#card-tabs). Returns fit (strip: every tab,
- * one: the active tab, ham: no tab), tools (bar, menu: ⋯ with the kept tools, all: ⋯ alone) and overlays (bar: the toggles stand in the
- * head with the lead, menu: they fold into the ⋯ menu, which the head keeps).
+ * the fullscreen toggle and the leader mark (keptWidth), the widths of its tabs (tabWidths) and the gap between them (tabGap), the width of
+ * the chip +N at its widest text, + and the number of the tabs less one (tabMoreWidth), and the chrome metrics tab-min-w (minTab: the width
+ * under which the kept tools fold) and tab-grab-w (grab: the width under which the active tab drops). Each condition takes the widest tabs
+ * in place of the shown ones, so the stage is the same whichever tab is active (docs/spec/example-model.md#card-tabs). Returns fit (strip:
+ * every tab, some: the kept tabs and the chip of the others, one: the active tab, ham: no tab), tools (bar, menu: ⋯ with the kept tools,
+ * all: ⋯ alone), overlays (bar: the toggles stand in the head with the lead, menu: they fold into the ⋯ menu, which the head keeps) and
+ * kept, the number of the tabs that the head shows.
  */
 export function fitHead(head) {
   // The toggles stand with the lead and the head gap after them in every stage that holds them (docs/spec/plugins.md#tab-overlays).
@@ -23,7 +24,8 @@ export function fitHead(head) {
   if (toggles === 0 || stage.fit !== "ham") return { ...stage, overlays: "bar" };
   // The grab width of the tab and ⋯ do not fit beside the toggles, so the toggles fold into the menu before the tab drops.
   const { fit } = foldStage(head, head.lead);
-  return { fit: fit === "ham" ? "ham" : "one", tools: "all", overlays: "menu" };
+  if (fit === "ham") return { fit: "ham", tools: "all", overlays: "menu", kept: 0 };
+  return { fit: "one", tools: "all", overlays: "menu", kept: Math.min(1, head.tabWidths.length) };
 }
 
 /** The stage of the tabs and of the tools of a head whose elements before the tabs take lead. */
@@ -34,11 +36,35 @@ function foldStage(head, lead) {
   const withKept = inner - head.moreWidth - head.keptWidth - head.gap;
   const withMore = inner - head.moreWidth - head.gap;
   const widest = Math.max(0, ...head.tabWidths);
-  if (withTools >= Math.min(whole, widest + head.peek)) return { fit: "strip", tools: "bar" };
-  if (withTools >= widest) return { fit: "one", tools: "bar" };
-  if (withKept >= Math.min(widest, head.minTab)) return { fit: "one", tools: "menu" };
-  if (withMore >= Math.min(widest, head.grab)) return { fit: "one", tools: "all" };
-  return { fit: "ham", tools: "all" };
+  const count = head.tabWidths.length;
+  if (withTools >= whole) return { fit: "strip", tools: "bar", kept: count };
+  // The widest tabs stand for the kept ones, so the number is the same whichever tabs the head keeps: each kept tab takes a tab gap after
+  // it, the last one the gap before the chip.
+  const wide = [...head.tabWidths].sort((a, b) => b - a);
+  for (let kept = count - 1, sum = wide.slice(0, kept).reduce((n, w) => n + w, 0); kept >= 1; sum -= wide[kept - 1], kept -= 1) {
+    if (sum + kept * head.tabGap + head.tabMoreWidth <= withTools) return { fit: "some", tools: "bar", kept };
+  }
+  const one = Math.min(1, count);
+  if (withTools >= widest) return { fit: "one", tools: "bar", kept: one };
+  if (withKept >= Math.min(widest, head.minTab)) return { fit: "one", tools: "menu", kept: one };
+  if (withMore >= Math.min(widest, head.grab)) return { fit: "one", tools: "all", kept: one };
+  return { fit: "ham", tools: "all", kept: 0 };
+}
+
+/**
+ * The tabs that a head shows and its chip +N (docs/spec/example-model.md#card-tabs), from the tabs of the card in their order, each
+ * {id, activity}, the id of the active tab, and the stage fit and the number kept that fitHead returns. The head shows the first kept
+ * tabs, or, when the active tab is not among them, the first kept - 1 and the active tab, in their order. Returns shown, the ids of those
+ * tabs, and more, null outside the stage some and otherwise {count, alert}: the number of the other tabs and whether one of them has the
+ * activity attention, which marks the chip with the warn outline.
+ */
+export function tabRow(tabs, active, fit, kept) {
+  const at = tabs.findIndex((tab) => tab.id === active);
+  // A head of the stage ham shows no tab; an active tab among the first kept ones keeps them as they are.
+  const shown = kept === 0 ? [] : at < kept ? tabs.slice(0, kept) : [...tabs.slice(0, kept - 1), tabs[at]];
+  if (fit !== "some") return { shown: shown.map((tab) => tab.id), more: null };
+  const folded = tabs.filter((tab) => !shown.includes(tab));
+  return { shown: shown.map((tab) => tab.id), more: { count: folded.length, alert: folded.some((tab) => tab.activity === "attention") } };
 }
 
 /**

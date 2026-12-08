@@ -22,7 +22,7 @@ use crate::{
     components_controls::WorkbenchButton,
     components_rename::RenameField,
     declarations::declarations,
-    layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
+    layout::head::{HeadTab, HeadWidths, OverlaysFit, TabMore, TabsFit, ToolsFit, fold, tab_row},
     plane_drag::HeaderDrag,
     surfaces::{Slot, SurfaceSlots},
 };
@@ -283,13 +283,14 @@ pub struct HeadPresses {
 /// role `group`, with the side padding `card-head-pad`, the gap `card-head-gap` and the line of the theme border width in line under
 /// it (edge, and rule at the seam). It draws the accent dot of `card-head-dot` in the rail color, ≡ (`core.card.tab-list`), the tabs
 /// of the card, the toggles of the overlays of its shown tab and its tools, and folds them through the head fold by the widths that
-/// it draws: the widths of its tabs and of its toggles as they lay out, and the tool row, the kept tools and ⋯ of `card-button`
-/// ([card tabs](../../../docs/spec/example-model.md#card-tabs)). In the stage `bar` the tools stand in their row, the two group split
+/// it draws: the widths of its tabs and of its toggles as they lay out, the chip `+N` at its widest text, and the tool row, the kept
+/// tools and ⋯ of `card-button` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). In the stage `some` it draws the tabs
+/// that [`tab_row`] keeps and the chip of the others after them. In the stage `bar` the tools stand in their row, the two group split
 /// tools in one frame ([headers](../../../docs/spec/groups.md#headers)); in the stage `menu` ⋯ (`core.card.tools`) stands after the
 /// kept tools, and in the stage `all` alone. The toggles stand between the tabs and the tools while the overlays stage is `bar`
 /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)). The space apps button, which a fullscreen card shows in place of ≡,
 /// and each tab, toggle and tool that the stage does not show are recorded out of the layout. The head reports for its card its
-/// stage and the state of each tool, the `acts` of `core.grid`.
+/// stage, the tabs that it draws, its chip and the state of each tool, the `acts` of `core.grid`.
 #[derive(IntoElement)]
 pub struct CardHead {
     binder: Rc<Binder>,
@@ -372,7 +373,7 @@ impl CardHead {
             more_width: button,
             kept_width: kept_width(&self.tools),
             tab_gap: points("card-tabs-gap"),
-            peek: points("tab-peek-w"),
+            tab_more_width: more_tabs_width(&self.look, self.tabs.len().saturating_sub(1), window),
             min_tab: points("tab-min-w"),
             grab: points("tab-grab-w"),
             tab_widths: self.tabs.iter().map(|tab| tab.width(window)).collect(),
@@ -383,26 +384,63 @@ impl CardHead {
 impl RenderOnce for CardHead {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let (fit, tools_fit, overlays) = fold(&self.widths(window));
+        let folded = fold(&self.widths(window));
+        let (fit, tools_fit, overlays) = (folded.tabs, folded.tools, folded.overlays);
         let look = self.look;
+        let active = self
+            .tabs
+            .iter()
+            .find(|tab| tab.on)
+            .map(|tab| tab.key.to_string())
+            // default: a head without an active tab names the empty id, which no tab has, so it keeps the first tabs.
+            .unwrap_or_default();
+        let head_tabs: Vec<HeadTab> = self
+            .tabs
+            .iter()
+            .map(|tab| HeadTab {
+                id: tab.key.to_string(),
+                activity: tab.activity.as_ref().map(ToString::to_string),
+            })
+            .collect();
+        let row = tab_row(&head_tabs, &active, fit, folded.kept);
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("fit".into(), json!(fit.name()));
         acts.insert("tools".into(), json!(tools_fit.name()));
         acts.insert("overlays".into(), json!(overlays.name()));
+        // The tabs that the head draws in their order, and the chip of the folded ones in the stage some
+        // ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+        acts.insert("kept".into(), json!(row.shown));
+        acts.insert(
+            "more".into(),
+            json!(
+                row.more
+                    .map(|more| json!({"count": more.count, "alert": more.alert}))
+            ),
+        );
         let toggles: Vec<_> = self
             .overlays
             .into_iter()
             .map(|toggle| toggle.in_head(overlays == OverlaysFit::Bar))
             .collect();
-        let tabs = self.tabs.into_iter().map(|mut tab| {
-            tab.shown = match fit {
-                TabsFit::Strip => true,
-                TabsFit::One => tab.on,
-                TabsFit::Ham => false,
-            };
-            tab.shrinks = fit == TabsFit::One;
-            tab
-        });
+        let tabs: Vec<AnyElement> = self
+            .tabs
+            .into_iter()
+            .map(|mut tab| {
+                tab.shown = row.shown.iter().any(|id| *id == *tab.key);
+                tab.shrinks = fit == TabsFit::One;
+                tab.into_any_element()
+            })
+            .chain(row.more.map(|more| {
+                MoreTabs::new(
+                    &self.binder,
+                    self.key.clone(),
+                    more,
+                    look,
+                    self.presses.tab_list.clone(),
+                )
+                .into_any_element()
+            }))
+            .collect();
         let binder = self.binder.clone();
         let key = self.key.clone();
         let button = |names, icon, title: &'static str, press: Press| {
@@ -1068,7 +1106,8 @@ impl GroupHead {
             more_width: points("card-button"),
             kept_width: kept_width(&self.tools),
             tab_gap: points("card-tabs-gap"),
-            peek: points("tab-peek-w"),
+            // A group header has no tabs to fold, so it has no chip.
+            tab_more_width: 0.,
             min_tab: points("tab-min-w"),
             grab: points("tab-grab-w"),
             tab_widths: vec![name],
@@ -1079,7 +1118,7 @@ impl GroupHead {
 impl RenderOnce for GroupHead {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let (_, tools_fit, _) = fold(&self.widths(window));
+        let tools_fit = fold(&self.widths(window)).tools;
         let look = self.look;
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("tools".into(), json!(tools_fit.name()));
@@ -1426,6 +1465,101 @@ fn card_tabs(tabs: impl IntoIterator<Item = impl IntoElement>) -> impl IntoEleme
 
 /// The mark of the close control of a card tab.
 const TAB_CLOSE_MARK: &str = "✕";
+
+/// The title of the chip `+N` of a card head.
+const MORE_TABS: &str = "접힌 탭";
+
+/// more_tabs_width returns the width in points of the chip `+N` of count folded tabs: its text in the card tab text size inside the
+/// padding `tab-pad-x` on each side.
+fn more_tabs_width(look: &Look, count: usize, window: &Window) -> f64 {
+    let size = look.text("card-tab-at-base");
+    let text = format!("+{count}");
+    let run = window.text_style().to_run(text.len());
+    let line = window.text_system().layout_line(&text, size, &[run], None);
+    // A text element lays out at the whole points above the width of its line.
+    f64::from(f32::from(line.width.ceil())) + 2. * points("tab-pad-x")
+}
+
+/// MoreTabs is the chip `+N` after the kept tabs of a card head in the stage `some`, `core.card.more-tabs`: the number of the folded
+/// tabs in the look of a tab in the muted color, fg while the pointer stands on it, whose press opens the tab list of the card. While a
+/// folded tab needs the person it draws the warn outline of the folded status bar items, the border width of the theme in warn, inside
+/// its box, so the mark takes no room ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+#[derive(IntoElement)]
+struct MoreTabs {
+    binder: Rc<Binder>,
+    key: SharedString,
+    more: TabMore,
+    look: Look,
+    press: Press,
+}
+
+impl MoreTabs {
+    fn new(
+        binder: &Rc<Binder>,
+        key: SharedString,
+        more: TabMore,
+        look: Look,
+        press: Press,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            key,
+            more,
+            look,
+            press,
+        }
+    }
+}
+
+impl RenderOnce for MoreTabs {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let size = self.look.text("card-tab-at-base");
+        let (hover, on_hover) = hovered(
+            ElementId::Name(format!("core.card.more-tabs/{}/hover", self.key).into()),
+            window,
+            cx,
+        );
+        let radius = radius_xs(&self.look);
+        let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
+        let text = format!("+{}", self.more.count);
+        let press = self.press.clone();
+        let chip = div()
+            .id(ElementId::Name(
+                format!("core.card.more-tabs/{}", self.key).into(),
+            ))
+            .relative()
+            .flex_none()
+            .py(d.length("tab-pad-y"))
+            .px(d.length("tab-pad-x"))
+            .rounded(radius)
+            .text_size(size)
+            .line_height(line)
+            .text_color(if hover { p.fg } else { p.muted })
+            .on_hover(on_hover)
+            .tipped(MORE_TABS, self.look)
+            .on_click(move |_, window, cx| press(window, cx))
+            .child(text.clone())
+            .when(self.more.alert, |chip| {
+                chip.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .rounded(radius)
+                        .border(p.bw)
+                        .border_color(p.warn),
+                )
+            });
+        Bound::new(self.binder, "core.card.more-tabs", chip)
+            .role("button")
+            .text(text)
+            .disabled(false)
+            .on_press(self.press)
+    }
+}
 
 /// The tooltip of the close control of a card tab, the `title` of `.tab__x` of the page.
 const TAB_CLOSE_TIP: &str = "닫기";

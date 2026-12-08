@@ -144,7 +144,6 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 			s.drawDropPreview(c, inset)
 		})
 	})
-	s.forgetStrips()
 }
 
 // alignPlane puts the plane of the stage of width by height on the device pixel grid of the window, as alignPlane of
@@ -265,8 +264,9 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	chrome := 2*m.tabPadX + m.tabGap + mark + 2*m.tabXPad
 	widths := make([]float64, len(tabs))
 	tabActivities := s.shownActivities().tabs
-	activeWidth, activeLeft, left := 0.0, 0.0, 0.0
+	headTabs := make([]layout.HeadTab, len(tabs))
 	for i, tab := range tabs {
+		headTabs[i] = layout.HeadTab{ID: tab.ID, Activity: tabActivities[tab.ID]}
 		measured := textWidth(c, s.tabName(tab), size, family)
 		spare := chrome
 		if tabActivities[tab.ID] != "" {
@@ -274,11 +274,9 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			spare += icon + gap
 		}
 		widths[i] = float64(min(measured+spare, m.tabMaxW))
-		if active != nil && tab.ID == active.ID {
-			activeWidth, activeLeft = widths[i], left
-		}
-		left += widths[i] + float64(m.cardTabsGap)
 	}
+	// The chip +N is measured at its widest text, + and the number of the tabs less one, so the stage does not change with the count.
+	chipWidth := textWidth(c, moreTabsText(max(0, len(tabs)-1)), size, family) + 2*m.tabPadX
 	buttons := float32(len(s.headTools(id)) + len(sides.shown))
 	group := buttons*m.cardButton + (buttons-1)*m.cardActsGap + 2*m.cardActsPad + 2*s.palette.BorderWidth + s.pairWidth(s.headTools(id))
 	kept := keptTools(s.headTools(id))
@@ -293,9 +291,19 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	toggles := s.overlayTogglesWidth(c, overlays)
 	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(m.cardHeadPad), PaddingRight: float64(m.cardHeadPad),
 		Lead: float64(lead), OverlaysWidth: float64(toggles), Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton),
-		KeptWidth: float64(s.keptWidth(kept)), TabWidths: widths, TabGap: float64(m.cardTabsGap), Peek: float64(m.tabPeekW),
+		KeptWidth: float64(s.keptWidth(kept)), TabWidths: widths, TabGap: float64(m.cardTabsGap), TabMoreWidth: float64(chipWidth),
 		MinTab: float64(m.tabMinW), Grab: float64(m.tabGrabW)})
 	s.heads[id] = fit
+	activeID := ""
+	if active != nil {
+		activeID = active.ID
+	}
+	row := layout.TabRow(headTabs, activeID, fit.Fit, fit.Kept)
+	s.tabRows[id] = row
+	shown := make(map[string]bool, len(row.Shown))
+	for _, tab := range row.Shown {
+		shown[tab] = true
+	}
 	kept = shownKept(fit, kept)
 	tools := s.moreWidth(kept)
 	if fit.Tools == "bar" {
@@ -333,21 +341,22 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 		if fit.Fit == "ham" {
 			growRow(c, func() { s.drawAbsentTabs(c, tabs) })
 		} else {
-			state := s.stripState(id, active, activeLeft, activeWidth, left-float64(m.cardTabsGap), float64(strip), fit.Fit)
-			tabStrip(c, id, strip, height, state, func() {
-				// The tabs that the head does not show stand in the flow, which keeps their order, so a head of one tab has no gap.
-				gap := m.cardTabsGap
-				if fit.Fit != "strip" {
-					gap = 0
-				}
-				tabRow(c, gap, func() {
+			// The strip never scrolls: the tabs that do not fit fold into the chip +N after the kept ones
+			// (docs/spec/example-model.md#card-tabs).
+			tabStrip(c, id, strip, height, func() {
+				// The tabs that the head does not show stand out of the flow, where the gap of the row does not reach them, and keep their
+				// order among the tabs of the card.
+				tabRow(c, m.cardTabsGap, func() {
 					for _, tab := range tabs {
 						on := active != nil && tab.ID == active.ID
-						if fit.Fit == "strip" || on {
+						if shown[tab.ID] {
 							s.drawTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
 						} else {
-							s.drawAbsentTabs(c, []layout.Tab{tab})
+							absentSlots(c, func() { s.drawAbsentTabs(c, []layout.Tab{tab}) })
 						}
+					}
+					if row.More != nil {
+						s.drawMoreTabs(c, id, *row.More, size)
 					}
 				})
 			})
@@ -487,55 +496,6 @@ func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab) {
 	})
 }
 
-// stripState returns the scroll of the tab strip of a card. It centres the active tab when the tab or the place of its centre changes,
-// and otherwise leaves the strip where the wheel put it.
-func (s *Shell) stripState(id string, active *layout.Tab, left, width, whole, strip float64, fit string) *ui.ScrollState {
-	place, known := s.strips[id]
-	if !known {
-		place = &stripPlace{state: &ui.ScrollState{}}
-		s.strips[id] = place
-	}
-	target := stripTarget{}
-	if active != nil && fit == "strip" {
-		target = stripTarget{tab: active.ID, to: max(0, min(left+width/2-strip/2, whole-strip))}
-	}
-	place.drawn = true
-	if s.dragging != nil {
-		return place.state // The strip holds still under a press and centres its tab after the release.
-	}
-	to := float32(target.to)
-	switch {
-	case place.target == target:
-		if place.aim {
-			// The last frame laid out the content that this tab needs, so the glide can reach it now.
-			place.aim = false
-			glideStrip(place.state, to)
-		}
-	case known && place.target.tab != target.tab && target.tab != "":
-		// A chosen tab: the strip glides there. A new tab lengthens the content in this frame, so the glide takes its place again in the next.
-		glideStrip(place.state, to)
-		if place.aim = place.state.MaxX < to; place.aim {
-			s.options.Invalidate()
-		}
-	case place.state.Scrolling():
-		glideStrip(place.state, to)
-	default:
-		place.state.X = to
-	}
-	place.target = target
-	return place.state
-}
-
-// forgetStrips drops the scroll of the cards that this frame did not draw.
-func (s *Shell) forgetStrips() {
-	for id, place := range s.strips {
-		if !place.drawn {
-			delete(s.strips, id)
-		}
-		place.drawn = false
-	}
-}
-
 // tabText is the size and the font of the text of a tab: the mono font at the declared size of card-tab-at-base (docs/design/settings-projects-plugins.html, .card-h).
 func (s *Shell) tabText() (float32, string) {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.cardTabAtBase / s.metrics.textBase, s.metrics.cardTabFont
@@ -570,6 +530,33 @@ func (s *Shell) markedTab(tab layout.Tab) layout.Tab {
 	}
 	tab.Title = mark + " " + tab.Title
 	return tab
+}
+
+// moreTabsText is the text of the chip +N of count folded tabs.
+func moreTabsText(count int) string {
+	return fmt.Sprintf("+%d", count)
+}
+
+// drawMoreTabs draws the chip +N after the kept tabs of the head of card: the number of the folded tabs in the look of a tab in the muted
+// color, whose press opens the tab list of the card. While a folded tab needs the person it draws the warn outline of the folded status
+// bar items inside its edge, so the mark takes no room (docs/spec/example-model.md#card-tabs).
+func (s *Shell) drawMoreTabs(c *ui.Context, card string, more layout.TabMore, size float32) {
+	m := s.metrics
+	text := moreTabsText(more.Count)
+	chip := s.binder.Press(c, "core.card.more-tabs", "core.card.tab-list", card, cardParam{Card: card})
+	chip.KeepFocus()
+	tabPill(chip.PaddingX(m.tabPadX).PaddingY(m.tabPadY).Label("접힌 탭 "+text).Tooltip("접힌 탭"), tabPillLook(s.palette, false, m.chipSelMix, s.radiusSmall()))
+	s.anchored("core.card.more-tabs/"+card, chip)
+	color := s.palette.Muted
+	if chip.Hovered() {
+		color = s.palette.Fg
+	}
+	chip.Children(func() {
+		if more.Alert {
+			focusRing(c, s.radiusSmall(), s.palette.BorderWidth, s.palette.Warn)
+		}
+		ui.Text(c, text).SingleLine().LineHeight(m.lineHeight).FontSize(size).TextColor(color)
+	})
 }
 
 // drawTab draws a tab: a pill, filled only on the active tab, with its name cut to width and its close button.

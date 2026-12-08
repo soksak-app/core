@@ -61,7 +61,7 @@ func fullShellOf(b testing.TB) (*shellFixture, *surfaceHost) {
 		f.run("core.card.add-tab", map[string]string{"card": cards[added%len(cards)], "plugin": "boxprobe"})
 	}
 	f.run("core.card.tools", map[string]string{"card": cards[0]})
-	f.tester.Advance(2 * time.Second) // The strips glide to their new tabs.
+	f.tester.Advance(2 * time.Second) // The heads and the menu settle with the new tabs.
 	f.settle()
 	if !f.has("core.sidebar.section.name", "left/fieldprobe.tree") || !f.has("core.sidebar.section.name", "left/fieldprobe.bookmarks") {
 		b.Fatal("the window sidebar shows no two sections")

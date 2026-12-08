@@ -306,23 +306,22 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 var(--card-head-pad);overflow:hidden;
   border-bottom:var(--bw) solid var(--line)}
 .chrome__dot{flex:none;width:var(--card-head-dot);height:var(--card-head-dot);border-radius:var(--card-head-dot-radius);background:var(--rail)}
-/* The tab list scrolls horizontally when it overflows. Tabs are not removed or shrunk. The header height is
-   32px, so a scrollbar would be thicker than the tabs and is not shown. */
-.chrome__tabs{display:flex;align-items:center;gap:var(--card-tabs-gap);flex:1 1 auto;min-width:0;
-  overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-.chrome__tabs::-webkit-scrollbar{display:none}
+/* The tab list never scrolls: the tabs that do not fit beside the tools fold into the chip +N after the kept ones
+   (docs/spec/example-model.md#card-tabs). */
+.chrome__tabs{display:flex;align-items:center;gap:var(--card-tabs-gap);flex:1 1 auto;min-width:0;overflow:hidden}
+.chrome__tabs > .tab[data-folded=true]{display:none}
 /* ≡ stands at the start of every head and lists all tabs; a full-screen card shows the space app button in its place.
    Three levels by header width.
-     strip  shows all tabs. Scrolls horizontally when it overflows
+     strip  shows all tabs
+     some   shows the tabs that fit with the chip +N, the first ones in their order with the active one
      one    shows the one active tab
      ham    shows no tab
-   Tabs are not removed when the level goes down. */
+   Tabs are not removed when the level goes down; a folded one only hides. */
 .chrome__ham{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
   flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-xs);
   cursor:pointer}
 .chrome__ham svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round}
 .chrome__ham:hover{background:var(--inset);color:var(--fg)}
-.chrome[data-fit=one] .chrome__tabs .tab:not([data-active=true]){display:none}
 /* A full-screen card shows the space app button at the start of the head and does not show its own tab list button. The space list holds those tabs. */
 .chrome__apps{display:none;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;flex:0 0 auto;
   background:transparent;color:var(--muted);border-radius:var(--r-xs);cursor:pointer}
@@ -355,6 +354,14 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    tab show one focus. An inset shadow takes no room from the name (docs/spec/example-model.md#card-tabs). */
 .card[data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}
 .tab[data-dragging=true]{opacity:var(--tab-dragging-opacity)}
+/* The chip +N of the folded tabs has the look of a tab in the muted color. While a folded tab needs the person it draws the warn outline of
+   the folded status bar items inside its edge, so the mark takes no room (docs/spec/example-model.md#card-tabs). */
+.chrome__more-tabs{display:flex;align-items:center;padding:var(--tab-pad-y) var(--tab-pad-x);border:0;border-radius:var(--r-xs);
+  background:transparent;font-family:var(--card-tab-font-stack);font-size:var(--card-tab-font-size);color:var(--muted);cursor:pointer;
+  white-space:nowrap;flex:0 0 auto}
+.chrome__more-tabs:hover{color:var(--fg)}
+.chrome__more-tabs[hidden]{display:none}
+.chrome__more-tabs[data-alert=true]{box-shadow:inset 0 0 0 var(--bw) var(--warn)}
 .tab__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .chrome__ham{position:relative}
 /* The icon of an activity before the name of a tab, a group header, a space tab or a project tab (docs/spec/activity.md#drawing).

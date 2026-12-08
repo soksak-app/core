@@ -220,7 +220,15 @@ func (s *Shell) cardActs(id string) map[string]any {
 	if !ok {
 		return nil
 	}
-	acts := map[string]any{"fit": fit.Fit, "tools": fit.Tools, "overlays": fit.Overlays}
+	acts := map[string]any{"fit": fit.Fit, "tools": fit.Tools, "overlays": fit.Overlays, "kept": []string{}, "more": nil}
+	// The tabs that the head draws in their order, and the chip of the folded ones in the stage some (docs/spec/example-model.md#card-tabs);
+	// a group header has no tabs.
+	if row, drawn := s.tabRows[id]; drawn {
+		acts["kept"] = row.Shown
+		if row.More != nil {
+			acts["more"] = map[string]any{"count": row.More.Count, "alert": row.More.Alert}
+		}
+	}
 	tools := s.headTools(id)
 	if s.isGroup(id) {
 		tools = s.groupHeadTools(id)

@@ -145,7 +145,7 @@ type metrics struct {
 	markFg    string
 	setTextSm float32
 
-	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
+	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabMinW, tabGrabW float32
 	// The title bar keys of the design (title-bar-* of workbench.json): the settings chip, the tools and the separator, and the right padding.
 	titleChipH, titleChipPad, titleChipGap, titleGap, titleToolsGap, titleSepH, titleSepMx, titlePadR float32
 	// The close control of the settings chip (.tchip-x): its side, its space before the end of the group, its radius and its icon size.
@@ -366,7 +366,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("bar-tab-gap", &m.barTabGap)
 	read("bar-tab-max-w", &m.barTabMaxW)
 	read("tab-max-w", &m.tabMaxW)
-	read("tab-peek-w", &m.tabPeekW)
 	read("tab-min-w", &m.tabMinW)
 	read("tab-grab-w", &m.tabGrabW)
 	read("card-head-gap", &m.cardHeadGap)
@@ -635,10 +634,10 @@ type Shell struct {
 	columnsChanged bool
 	// fullscreen is the card that covers the plane, or "" while the cards stand in their arrangement.
 	fullscreen string
-	// strips holds the scroll of the tab strip of each card.
-	strips map[string]*stripPlace
 	// heads holds the fit of the head that the last frame drew for each card.
 	heads map[string]layout.HeadFit
+	// tabRows holds the tabs that the head of each content card drew and its chip +N (docs/spec/example-model.md#card-tabs).
+	tabRows map[string]layout.TabsShown
 	// tabsNamed is how many tabs the shown layout has named; a new tab takes the next number.
 	tabsNamed int
 	// renaming is the rename of a project or a space in progress.
@@ -805,7 +804,8 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		return nil, fmt.Errorf("environment declaration: %w", err)
 	}
 	s := &Shell{closedTabs: map[string]bool{}, overlaysOpen: map[string][]string{}, dissolved: map[string]bool{}, groupRequests: map[string]map[string]map[string]string{}, asked: map[string]bool{}, windowProjects: map[string]bool{}, savedGeometry: map[string]json.RawMessage{}, cardReads: map[string]cardRead{}, options: options, metrics: read, palette: palette, registry: NewRegistry(options.Declared), calls: options.Calls,
-		grid: environment.Workspace.Grid, focus: environment.Workspace.Focus, browsing: true, home: newHomeState(), strips: map[string]*stripPlace{}, icons: iconCache{}, heads: map[string]layout.HeadFit{}}
+		grid: environment.Workspace.Grid, focus: environment.Workspace.Focus, browsing: true, home: newHomeState(), icons: iconCache{}, heads: map[string]layout.HeadFit{},
+		tabRows: map[string]layout.TabsShown{}}
 	// Every frame that the shell asks for passes this count: a command answers after the frame that its run asked for.
 	invalidate := options.Invalidate
 	s.options.Invalidate = func() {
@@ -1348,6 +1348,7 @@ func (s *Shell) View(c *ui.Context) {
 	clear(s.surfaces.drawn)
 	clear(s.picker.drawn)
 	clear(s.heads)
+	clear(s.tabRows)
 	clear(s.surfaces.seated)
 	s.surfaces.drawnPlane, s.surfaces.drawnHome = nil, false
 	s.surfaces.row = s.chromeHeight()

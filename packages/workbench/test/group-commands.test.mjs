@@ -229,6 +229,11 @@ test("core.tab.move joins a tab at the index of a tab strip, and a point on a ta
   tabs.forEach((element, i) => {
     element.getBoundingClientRect = () => ({ left: first.x + 10 + 100 * i, top: first.y, width: 100, height: 30, right: first.x + 110 + 100 * i, bottom: first.y + 30 });
   });
+  // The head gets a width that holds the three tabs, so it draws every tab and folds none: a folded tab has no place on the strip
+  // (docs/spec/example-model.md#card-tabs).
+  Object.defineProperty(tabs[0].closest(".chrome"), "clientWidth", { value: 1000, configurable: true });
+  plane.redrawActivities();
+  assert.deepEqual(tabs.map((element) => element.dataset.folded), ["false", "false", "false"]);
   const band = plane.dropBands();
   const y = first.y + band.headerPx - 2;
   assert.deepEqual(plane.dropHit(first.x + 170, y, band), { card: "card-1", zone: "strip", index: 2 });

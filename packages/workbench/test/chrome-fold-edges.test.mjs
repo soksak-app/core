@@ -7,7 +7,7 @@ import { arrange } from "./support/group-page.mjs";
 import { CHROME } from "../chrome-metrics.js";
 import * as plane from "../plane.js";
 
-const measured = { width: 300, toolsWidth: 70, keptWidths: [20, 20], tabWidths: [80, 60], overlaysWidth: 0 };
+const measured = { width: 300, toolsWidth: 70, keptWidths: [20, 20], tabWidths: [80, 60], tabMoreWidth: 28, overlaysWidth: 0 };
 
 test("the fold edges follow the declared chrome metrics in a table", () => {
   const base = { button: "card-button", gap: "card-head-gap", pad: "card-head-pad", tabGap: "card-tabs-gap", dot: "card-head-dot" };
@@ -26,7 +26,7 @@ test("the fold edges follow the declared chrome metrics in a table", () => {
     lead: lead({}), moreWidth: parseFloat(CHROME[base.button]),
     paddingLeft: parseFloat(CHROME[base.pad]), paddingRight: parseFloat(CHROME[base.pad]),
     gap: parseFloat(CHROME[base.gap]), tabGap: parseFloat(CHROME[base.tabGap]),
-    keptWidth: 40 + 2 * parseFloat(CHROME[base.gap]), width: 300, toolsWidth: 70, tabWidths: [80, 60],
+    keptWidth: 40 + 2 * parseFloat(CHROME[base.gap]), width: 300, toolsWidth: 70, tabWidths: [80, 60], tabMoreWidth: 28,
   };
   const mismatches = [];
   for (const row of rows) {

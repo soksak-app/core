@@ -11,7 +11,7 @@ import { applyFrameText, chromeRow, measureAt } from "./frame-text.js";
 import { alignPlane, gridScale } from "./device-grid.js";
 import { CHROME, THEME_BORDER_WIDTHS, gripMetrics, placeFocusMark } from "./chrome-metrics.js";
 import { activeTab, appendTab, cardTextSize, noticeTargetIn, removeTab, settleActiveTab, tabDescription, tabsOf } from "./card-data.js";
-import { fitHead, headLead, minimumCardWidth } from "./head-fit.js";
+import { fitHead, headLead, minimumCardWidth, tabRow } from "./head-fit.js";
 import { hasPlugin, isPlace, overlay as registeredOverlay, plugin, plugins } from "./registry.js";
 import { sectionSurfaceShown } from "./section-surfaces.js";
 import { clearSet, drawSet, restoreSidebarChoices, setSidebarsHidden, sidebarChoices } from "./sidebar-sections.js";
@@ -403,6 +403,14 @@ function updateCard(el, card, rect) {
       bind(b.querySelector(".tab__x"), "core.tab.close", { tab: t.id });
       strip.appendChild(b);
     }
+    // The chip +N stands after the tabs that the head keeps, so it goes after the drawn tabs (docs/spec/example-model.md#card-tabs).
+    let chip = strip.querySelector(":scope > .chrome__more-tabs");
+    if (!chip) {
+      chip = parts.chromeMoreTabs();
+      chip.addEventListener("mousedown", (e) => e.preventDefault());
+      bind(chip, "core.card.tab-list", () => ({ card: el.dataset.cardId }));
+    }
+    strip.appendChild(chip);
   }
   for (const b of strip.querySelectorAll(".tab")) {
     b.dataset.active = String(b.dataset.tabId === card.data.activeId);
@@ -1164,16 +1172,21 @@ export function dragHit(anchor, x, y, band, tabId) {
 }
 
 /**
- * The index of a point x of the plane on the tab strip of the content card cardId: the number of the drawn tabs of the card whose middle
- * lies before x, the tab tabId of the drag left out (docs/spec/groups.md#target-search).
+ * The index of a point x of the plane on the tab strip of the content card cardId, the tab tabId of the drag left out
+ * (docs/spec/groups.md#target-search): the place of the first drawn tab whose middle lies at or after x among all the tabs of the card,
+ * or the place after the last drawn tab. A tab that the head folds has no place on the strip, so it decides nothing.
  */
 function stripIndex(cardId, x, tabId) {
   const host = plane.getBoundingClientRect();
   const tabs = [...cardElement(cardId).querySelectorAll(".chrome__tabs .tab[data-tab-id]")].filter((b) => b.dataset.tabId !== tabId);
-  return tabs.filter((b) => {
+  let after = 0;
+  for (const [index, b] of tabs.entries()) {
+    if (b.dataset.folded === "true") continue;
     const r = b.getBoundingClientRect();
-    return r.left - host.left + r.width / 2 < x;
-  }).length;
+    if (r.left - host.left + r.width / 2 >= x) return index;
+    after = index + 1;
+  }
+  return after;
 }
 
 /**
@@ -1423,9 +1436,6 @@ function settle() {
   syncBackgroundSessions();
 }
 
-/* The scrollend wait in progress. The next request cancels the previous wait. */
-const landing = new WeakMap();
-
 // A persistent surface actor is owned by the window sidecar and not by a native image surface.
 // So a hidden tab keeps its session without creating a WebView or an image region.
 const backgroundSessions = new Map();
@@ -1630,40 +1640,6 @@ export async function readBackgroundTab(tab) {
 export const holdsBackgroundSession = (tab) => backgroundSessions.has(tab) && !mountedSurface(tab);
 
 /**
- * Scrolls the active tab to the center of the tab list.
- *
- * Animation is used only when the user selected the tab. When a layout change recomputes the center, it moves
- * immediately. During a divider drag the width changes every frame, so starting a new animation each time never reaches the
- * target position.
- *
- * `behavior:"smooth"` is handled by the browser, and when the window is inactive the animation does not run and the
- * request is ignored. When the scroll ends, scrollend fires; then it checks whether the target was reached, and moves
- * immediately if it was not.
- */
-function centreTab(strip, activeId) {
-  const active = strip.querySelector(".tab[data-active=true]");
-  if (!active) { strip.scrollLeft = 0; return; }
-  const room = strip.scrollWidth - strip.clientWidth;
-  // It is computed from the difference of two rects. `offsetLeft` is relative to the offsetParent, and the tab list is
-  // static, so the reference becomes the card and an error of the left and right padding of the header arises.
-  const a = active.getBoundingClientRect(), box = strip.getBoundingClientRect();
-  const to = room <= 0 ? 0 : Math.max(0, Math.min(
-    strip.scrollLeft + (a.left + a.width / 2) - (box.left + box.width / 2), room));
-  const picked = strip.dataset.centred !== String(activeId);
-  // default: a card with no active tab has no centered tab (empty string).
-  strip.dataset.centred = String(activeId ?? "");
-  landing.get(strip)?.abort();                        // Cancel the previous wait
-  if (Math.abs(strip.scrollLeft - to) < 0.5) return;
-  if (!picked) { strip.scrollLeft = to; return; }
-  const wait = new AbortController();
-  landing.set(strip, wait);
-  strip.addEventListener("scrollend", () => {
-    if (Math.abs(strip.scrollLeft - to) > 0.5) strip.scrollLeft = to;
-  }, { once: true, signal: wait.signal });
-  strip.scrollTo({ left: to, behavior: "smooth" });
-}
-
-/**
  * Measures the header width and decides the display stage.
  *
  * Before measuring, it returns to the strip stage and the tool row so all tabs and tools are shown. Measuring in the
@@ -1673,18 +1649,18 @@ function centreTab(strip, activeId) {
  * If the tools do not fit with the current tab title, the tool row folds into the ⋯ menu (F81). The title stays longer
  * than the tools. fitHead decides the stage from the measured widths.
  */
-// PEEK    the spare width beside the widest tab that is needed to keep the strip stage: the chrome metric tab-peek-w
 // MIN_TAB the room of an active tab beside the kept tools under which the kept tools fold into the menu: the chrome metric tab-min-w
 // GRAB    the part of the active tab that a press grabs to drag it, under which the tab drops to the ham stage: the chrome metric
 //         tab-grab-w (docs/spec/example-model.md#card-tabs)
-const PEEK = parseFloat(CHROME["tab-peek-w"]), MIN_TAB = parseFloat(CHROME["tab-min-w"]), GRAB = parseFloat(CHROME["tab-grab-w"]);
+const MIN_TAB = parseFloat(CHROME["tab-min-w"]), GRAB = parseFloat(CHROME["tab-grab-w"]);
 
 /**
  * The inputs of fitHead for a chrome row from the declared chrome metrics and the widths that layout measured. The stylesheet sets the row's
  * padding and gap, the width of ⋯ and the lead (the accent dot, its gap and the leading button) from the metrics card-head-pad, card-head-gap, card-button, card-head-dot and
  * card-tabs-gap, so the fold reads those values from the declaration: a computed style in a runtime without layout gives "auto" and
  * "normal", which are not lengths. measured holds width (the row), toolsWidth (the tool row), keptWidths (the rects of the kept tools),
- * tabWidths (the rects of the tabs) and overlaysWidth (the row of the overlay toggles, 0 without one). A metric that is not a length is refused by name.
+ * tabWidths (the rects of the tabs), tabMoreWidth (the chip +N at its widest text, 0 on a head without one) and overlaysWidth (the row of
+ * the overlay toggles, 0 without one). A metric that is not a length is refused by name.
  */
 export function chromeEdges(metrics, measured) {
   const length = (name) => {
@@ -1695,6 +1671,7 @@ export function chromeEdges(metrics, measured) {
   const gap = length("card-head-gap");
   const pad = length("card-head-pad");
   if (!Number.isFinite(measured.overlaysWidth) || measured.overlaysWidth < 0) throw new Error(`measured overlaysWidth is not a width: ${measured.overlaysWidth}`);
+  if (!Number.isFinite(measured.tabMoreWidth) || measured.tabMoreWidth < 0) throw new Error(`measured tabMoreWidth is not a width: ${measured.tabMoreWidth}`);
   return {
     width: measured.width,
     paddingLeft: pad,
@@ -1709,13 +1686,18 @@ export function chromeEdges(metrics, measured) {
     keptWidth: measured.keptWidths.reduce((sum, width) => sum + width + gap, 0),
     tabWidths: measured.tabWidths,
     tabGap: length("card-tabs-gap"),
+    tabMoreWidth: measured.tabMoreWidth,
   };
 }
 
-/** The inputs of fitHead for the chrome row of a card: the declared metrics and the rects of its tool row and tabs. */
+/**
+ * The inputs of fitHead for the chrome row of a card: the declared metrics and the rects of its tool row, its tabs and its chip +N, which
+ * fitChrome shows with its widest text, + and the number of the tabs less one, while it measures.
+ */
 export function chromeFitEdges(chrome, strip) {
   const acts = chrome.querySelector(".chrome__acts");
   const overlays = chrome.querySelector(":scope > .chrome__overlays");
+  const chip = strip.querySelector(":scope > .chrome__more-tabs");
   return chromeEdges(CHROME, {
     width: chrome.clientWidth,
     // default: a head drawn before its toggle row, or whose shown tab has no overlay, measures no toggle.
@@ -1723,16 +1705,41 @@ export function chromeFitEdges(chrome, strip) {
     toolsWidth: acts.getBoundingClientRect().width,
     keptWidths: keptTools(acts).map((b) => b.getBoundingClientRect().width),
     tabWidths: [...strip.querySelectorAll(".tab")].map((tab) => tab.getBoundingClientRect().width),
+    // default: a head drawn before its chip measures none, and the strip stage of its tabs needs no chip.
+    tabMoreWidth: chip ? chip.getBoundingClientRect().width : 0,
   });
 }
 
-function fitChrome(chrome, strip) {
+/**
+ * Fits the head of a card and shows the tabs that the stage keeps: the first ones in their order, or those but the last and the active
+ * tab, and the chip +N of the others in the stage some, marked while a folded tab needs the person (docs/spec/example-model.md#card-tabs).
+ */
+function fitChrome(chrome, strip, active) {
   if (!chrome.querySelector(".chrome__acts")) return;
-  // To measure at every stage, it starts with all tabs, the overlay toggles and the tool row shown.
+  const tabs = [...strip.querySelectorAll(".tab")];
+  const chip = strip.querySelector(":scope > .chrome__more-tabs");
+  // To measure at every stage, it starts with all tabs, the chip at its widest text, the overlay toggles and the tool row shown.
   chrome.dataset.fit = "strip";
   chrome.dataset.tools = "bar";
   chrome.dataset.overlays = "bar";
-  foldHead(chrome, chromeFitEdges(chrome, strip));
+  for (const tab of tabs) delete tab.dataset.folded;
+  if (chip) {
+    chip.hidden = false;
+    chip.textContent = `+${Math.max(0, tabs.length - 1)}`;
+  }
+  const { fit, kept } = foldHead(chrome, chromeFitEdges(chrome, strip));
+  const activities = readActivities().tabs;
+  const row = tabRow(tabs.map((tab) => ({ id: tab.dataset.tabId,
+    // default: a tab without an activity needs nobody.
+    activity: Object.hasOwn(activities, tab.dataset.tabId) ? activities[tab.dataset.tabId] : null })), active, fit, kept);
+  for (const tab of tabs) tab.dataset.folded = String(!row.shown.includes(tab.dataset.tabId));
+  if (!chip) return;
+  chip.hidden = row.more === null;
+  // A head outside the stage some draws no chip, so it counts and marks nothing.
+  const { count, alert } = row.more === null ? { count: 0, alert: false } : row.more;
+  chip.textContent = row.more === null ? "" : `+${count}`;
+  chip.dataset.count = String(count);
+  chip.dataset.alert = String(alert);
 }
 
 /**
@@ -1755,6 +1762,8 @@ function fitGroupHead(head) {
     toolsWidth: acts.getBoundingClientRect().width,
     keptWidths: keptTools(acts).map((b) => b.getBoundingClientRect().width),
     tabWidths: [],
+    // A group header has no tabs to fold, so it has no chip.
+    tabMoreWidth: 0,
   });
   // The icon of an activity stands before the name, so the name takes its width and the gap of the header with it.
   const icon = head.querySelector(":scope > .activity");
@@ -1771,12 +1780,14 @@ function fitGroupHead(head) {
  */
 function foldHead(row, edges) {
   const mark = leaderMark(row.querySelector(".chrome__acts"));
-  const { fit, tools, overlays } = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
+  const stage = fitHead({ ...edges, minTab: MIN_TAB, grab: GRAB });
+  const { fit, tools, overlays } = stage;
   row.dataset.fit = fit;
   row.dataset.tools = tools;
   row.dataset.overlays = overlays;
   if (mark && tools === "menu") row.dataset.mark = "leader";
   else delete row.dataset.mark;
+  return stage;
 }
 
 /** The pressed leader button of the tool row acts, the leader mark, or null on a card that does not lead. */
@@ -1854,18 +1865,16 @@ export function redrawActivities() {
   if (!grid) return;
   storeOfferedOverlays();
   drawActivities();
-  centreTabs();
+  fitTabStrips();
 }
 
-/* It measures after the render completes. Measuring before the width is updated computes a wrong position.
-   It does not scroll during a tab drag. The coordinates of the dragged tab would be misaligned. */
-function centreTabs() {
+/* It measures after the render completes. Measuring before the width is updated computes a wrong stage. */
+function fitTabStrips() {
   for (const strip of plane.querySelectorAll(".chrome__tabs")) {
     const chrome = strip.parentElement;
     const card = grid.card(strip.closest(".card")?.dataset.cardId);
     if (!card?.data) continue;
-    fitChrome(chrome, strip);
-    if (!tabDrag) centreTab(strip, card.data.activeId);
+    fitChrome(chrome, strip, card.data.activeId);
   }
   for (const head of plane.querySelectorAll(".group:not([hidden]) > .group__head")) fitGroupHead(head);
 }
@@ -2182,7 +2191,7 @@ function build(kept) {
       placeholderErrorPlaces = new Set();
       // Clears the notification of a tab that became visible.
       clearVisibleNotices();
-      centreTabs();
+      fitTabStrips();
       railShape = drawRail();
       // When a tab moves to another card or the card scale changes, the actual scale of the surface changes.
       notifyTextSize();
@@ -3595,10 +3604,14 @@ export function cardActs(id) {
     { enabled: !b.disabled, hidden: (chrome.dataset.tools ?? "bar") !== "bar" && !kept.includes(b),
       title: b.title },
   ]));
+  const chip = chrome.querySelector(".chrome__tabs > .chrome__more-tabs");
   // default: the head of a card whose tab row is not yet fitted is an unfolded strip.
   // default: a card whose head is not yet fitted shows the tools in one row.
   // default: a head that has not folded its overlay toggles draws them in the head.
-  return { ...buttons, fit: chrome.dataset.fit ?? "strip", tools: chrome.dataset.tools ?? "bar", overlays: chrome.dataset.overlays ?? "bar" };
+  return { ...buttons, fit: chrome.dataset.fit ?? "strip", tools: chrome.dataset.tools ?? "bar", overlays: chrome.dataset.overlays ?? "bar",
+    // The tabs that the head draws in their order, and the chip of the folded ones in the stage some (docs/spec/example-model.md#card-tabs).
+    kept: [...chrome.querySelectorAll(".chrome__tabs > .tab:not([data-folded=true])")].map((tab) => tab.dataset.tabId),
+    more: chip && !chip.hidden ? { count: Number(chip.dataset.count), alert: chip.dataset.alert === "true" } : null };
 }
 
 /** The rail outline and the focus mark. */

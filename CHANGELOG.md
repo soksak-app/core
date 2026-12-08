@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2018: A card head too narrow for every tab keeps the tabs that fit and folds the others into the chip +N, which opens the tab list and marks a folded tab that needs you; the tab strip no longer scrolls.
 - F2016: The fallbacks check finds a Go assignment that drops a leading result and keeps a later one, and each place in product Go now uses the value or states why it is not needed.
 - F1983-2: A status entry declares the note of a tab with `note: true`, and the three workbenches give the note from one model.
 - F1983-3: The layer icons of the status bar have one model in the three workbenches, checked by shared cases.

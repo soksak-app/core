@@ -112,6 +112,17 @@ test("an active tab past the kept tabs takes the place of the last one, and the 
   assert.deepEqual(drawnTabs(), [TABS[0], TABS[4]], "the first tab and the active tab stand in their order");
   assert.equal(chip().textContent, "+3");
   assert.deepEqual(plane.cardActs("main").kept, [TABS[0], TABS[4]]);
+  // A folded tab has no place on the strip: a point before the middle of the first tab names index 0, and one after it the place of
+  // the active tab among all the tabs, as the drawn tabs stand (docs/spec/groups.md#target-search).
+  const card = plane.currentTree().rect("main");
+  const rect = (left, width) => () => ({ x: left, y: card.y, left, top: card.y, width, height: 24, right: left + width, bottom: card.y + 24 });
+  for (const tab of chrome().querySelectorAll(".tab")) tab.getBoundingClientRect = rect(0, 0);
+  chrome().querySelector(`.tab[data-tab-id="${TABS[0]}"]`).getBoundingClientRect = rect(card.x + 10, TAB);
+  chrome().querySelector(`.tab[data-tab-id="${TABS[4]}"]`).getBoundingClientRect = rect(card.x + 120, TAB);
+  const band = plane.dropBands();
+  const y = card.y + band.headerPx - 2;
+  assert.deepEqual(plane.dropHit(card.x + 50, y, band), { card: "main", zone: "strip", index: 0 });
+  assert.deepEqual(plane.dropHit(card.x + 150, y, band), { card: "main", zone: "strip", index: 4 });
 });
 
 test("a folded tab that needs the person marks the chip, and a shown one does not", { timeout: 5000 }, () => {
