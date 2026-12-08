@@ -3,6 +3,10 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-09
+- F1798-90-2-117: Windows에서 Rust input reference는 macOS와 Linux처럼 action이나 document의 NUL을 "input reference action and document cannot contain NUL"로 거부한다. 전에는 action을 action 목록으로 거부했고 NUL이 있는 document를 끝나지 않는 wait로 받았다.
+- F1798-90-2-117: process의 exit signal, group signal의 errno와 범위, native layout 기록과 그 commit 경로 code, resize edge 거부는 macOS와 Linux의 계약 케이스다. Windows에는 signal이 없고, group을 job object로 끝내며, layout transaction을 host에서 기록하고, 합성 press를 DevTools protocol로 page에 보내기 때문이다. 이제 Windows에서 Rust host는 일반 process 케이스, 연결이 끊긴 pipe 연결의 close, 파일의 watch, 열린 layout이 있는 window의 close를, gpuikit adapter는 window를 여는 main thread 단계를 테스트한다.
+
 ## 2026-12-08
 - F1798-90-2-128: Windows에서 Go host는 endpoint의 connection activity를 쥐고 놓을 때 macOS와 Linux처럼 `held`와 함께 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-128: Windows에서 파일인 Go host의 crash report 경로는 macOS와 Linux처럼 그 경로를 밝힌 오류다. 전에는 Windows가 그 나열을 없는 folder로 보고하여 lookup이 아무것도 알리지 않았다.

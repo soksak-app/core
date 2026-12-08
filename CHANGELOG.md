@@ -3,6 +3,10 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09
+- F1798-90-2-117: On Windows the Rust input reference refuses a NUL in its action or its document with "input reference action and document cannot contain NUL", as on macOS and Linux; before, it refused the action with the list of actions and took a document with a NUL into a wait that never ended.
+- F1798-90-2-117: The exit signal of a process, the errno and the range of a group signal, the native layout record and its commit path code and the resize edge refusal are contract cases of macOS and Linux, because Windows has no signals, ends a group through its job object, records its layout transactions in the host and sends a synthetic press through the DevTools protocol into the page. On Windows the Rust host now runs tests of the generic process cases, the close of a disconnected pipe connection, the watch of a file and the close of a window with an open layout, and the gpuikit adapter a test of a step of the main thread that opens a window.
+
 ## 2026-12-08
 - F1798-90-2-128: On Windows the Go host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux; before, no event recorded the hold on Windows.
 - F1798-90-2-128: On Windows a crash report path of the Go host that is a file is an error that names the path, as on macOS and Linux; before, Windows reported its listing as a missing folder and the lookup announced nothing.
