@@ -71,6 +71,38 @@ pub fn tab_activity(
     (found, error)
 }
 
+/// tab_note returns the note of the tab tab of plugin from the statuses of the plugin that declare note, each its name and the value
+/// that the surface of the tab reports, None while the surface has not registered it, in the order of their declaration: the first
+/// status whose value is not null gives it ([note](../../../docs/spec/activity.md#note)). The error is the text of a first value that
+/// is not a text of 1 to 16 characters, which gives no note.
+pub fn tab_note(
+    plugin: &str,
+    tab: &str,
+    statuses: &[(&str, Option<&Value>)],
+) -> (Option<String>, Option<String>) {
+    // A status that the surface has not registered, or that reports null, gives no note, so the next status may give it.
+    let Some((name, value)) = statuses.iter().find_map(|(name, value)| {
+        value
+            .filter(|value| !value.is_null())
+            .map(|value| (name, value))
+    }) else {
+        return (None, None);
+    };
+    if let Some(note) = value
+        .as_str()
+        .filter(|note| (1..=16).contains(&note.chars().count()))
+    {
+        return (Some(note.to_string()), None);
+    }
+    let error = value_text(value)
+        .map(|text| {
+            format!("{plugin} exposes {name} on tab {tab}: note value {text} is not a text of 1 to 16 characters")
+        })
+        // default: the error text of a value that has no text is itself the error of the note.
+        .unwrap_or_else(|error| error);
+    (None, Some(error))
+}
+
 /// background_activity returns the activity of the tab tab that holds a background session from value, the value of the event
 /// `activity` that the sidecar sidecar of the session sent: an activity gives it, and null gives none. The error is the text of any
 /// other value, which gives no activity ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).

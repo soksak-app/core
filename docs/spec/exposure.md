@@ -37,6 +37,7 @@ A name has the form `<owner>.<name>`. `owner` is `core`, `host`, or a plugin id.
 | status | `schema` | Value schema |
 | status | `summary` | Optional boolean. `true` marks the status as a tab summary: the value appears in the tab summary of each tab whose plugin declares it in the [window description](cli.md#window-description). A status without `summary` appears only in the full description (`--full`). Core copies the value and names no plugin. The default is `false`. |
 | status | `activity` | Optional `true` that marks a status whose value is the activity of its surface, one of `attention`, `failed`, `running` and `idle`, or `null` for none. Core derives the activity of each tab, card, group card, space and project from it and draws its icon ([activity](activity.md#declaration)), which defines the refusal of another form and of another value. Core names no plugin. |
+| status | `note` | Optional `true` that marks a status whose value is the note of its surface, a text of 1 to 16 characters, or `null` for none. The status bar draws it beside the icon of the layer of the tab ([note](activity.md#note)), which defines the refusal of another form and of another value. A status marks `activity` or `note`, not both. |
 | command | `name` | Entry name |
 | command | `description` | One-sentence description |
 | command | `params` | Parameter schema |

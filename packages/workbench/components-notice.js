@@ -1,6 +1,7 @@
 // The components of the notice view (F1290-13): each one builds or fills one object of the center, the toasts or the bell. notice-view.js
 // composes them and sets their state, so the view creates no element of its own.
 import { bind } from "./commands.js";
+import { formProgress } from "./components-form.js";
 import { icon } from "./icons.js";
 
 /** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
@@ -256,11 +257,12 @@ export function noticeCenterEntryText(document, text) {
   return node;
 }
 
-/** The progress bar of a progress entry of the notice center. */
-export function noticeCenterProgress(document) {
-  const node = document.createElement("progress");
-  node.className = "notice-center__progress";
-  return node;
+/**
+ * The progress bar of a progress entry of the notice center: the Progress of the component set with the fraction done, or no value while
+ * the amount is unknown, named by the title of the entry.
+ */
+export function noticeCenterProgress(document, { value, label }) {
+  return formProgress(document, { value, label, className: "notice-center__progress" });
 }
 
 /** The meta line of an entry of the notice center: its source chip. */

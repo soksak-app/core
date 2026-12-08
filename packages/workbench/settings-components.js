@@ -6,7 +6,7 @@ import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formButton, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, formToggle, formValue } from "./components-form.js";
+  formProgress, formSelect, formText, formToast, formToggle, formValue } from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
@@ -122,6 +122,11 @@ export function choiceRow({ text, current, label = "선택", description = null,
 /** Value: a read-only value of a row in one line in the text color, or in the mono font with mono; a long value ends in an ellipsis. */
 export function value({ text, mono = false }) {
   return formValue(document, { text, mono });
+}
+
+/** Progress: the bar of a count of work, value of max done, without a value while the amount is unknown, named by label. */
+export function progress({ value, max = 1, label }) {
+  return formProgress(document, { value, max, label });
 }
 
 /**

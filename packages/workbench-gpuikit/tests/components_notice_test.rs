@@ -13,8 +13,8 @@ use soksak_workbench_gpuikit::{
     components_notice::{
         FilterChoice, HeadButton, Section, notice_bar, notice_card_line, notice_chip,
         notice_column, notice_entry, notice_filters, notice_head_button, notice_heading,
-        notice_icon, notice_meta_row, notice_panel, notice_ring, notice_scroll, notice_text_button,
-        notice_title_text,
+        notice_icon, notice_meta_row, notice_panel, notice_progress_look, notice_ring,
+        notice_scroll, notice_text_button, notice_title_text,
     },
     declarations::declarations,
 };
@@ -295,4 +295,15 @@ fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
             "{name}"
         );
     }
+}
+
+/// The bar of a progress entry is the Progress of the page (`.set-progress` of `packages/workbench/settings.css`): the track in bg4 and
+/// the done part in the accent rail, the bar of the design, so the three workbenches draw one bar.
+#[test]
+fn the_bar_of_a_progress_entry_draws_the_progress_of_the_page() {
+    let look = look();
+    assert_eq!(
+        notice_progress_look(&look),
+        (look.palette.bg4, look.palette.rail)
+    );
 }

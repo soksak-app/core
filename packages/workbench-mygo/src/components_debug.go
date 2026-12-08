@@ -96,8 +96,19 @@ func drawDebugActionRow(c *ui.Context, st DebugStyle, children func()) {
 // drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
 func drawDebugProgress(c *ui.Context, binder *Binder, st DebugStyle, operation *DebugOperation) {
 	ui.Row(c).FillWidth().Gap(st.Space2).AlignItems(ui.Center).Margin(0, 0, st.Space2, 0).Children(func() {
-		ui.Progress(binder.Name(c, "core.debug.progress", ""), float64(operation.Written)/float64(max(1, operation.Total))).Grow(1)
+		drawDebugProgressBar(c, binder, st, float32(operation.Written)/float32(max(1, operation.Total)))
 		ui.Text(c, megabytes(operation.Written)+" / "+megabytes(operation.Total)+" MB").FontSize(st.TextSmall).TextColor(st.Muted)
+	})
+}
+
+// drawDebugProgressBar draws the bar of a save, the Progress of the page (.set-progress), as the bar of a notice entry: the track
+// with the done part of fraction, with the role and the range of a progress bar.
+func drawDebugProgressBar(c *ui.Context, binder *Binder, st DebugStyle, fraction float32) {
+	fraction = min(max(fraction, 0), 1)
+	ui.Row(binder.Name(c, "core.debug.progress", "")).Grow(1).Height(st.ProgressH).Background(st.ProgressTrack).Radius(st.ProgressRadius).Clip().
+		Role(ui.RoleProgress).Range(0, 1, float64(fraction)).Children(func() {
+		ui.Box(c).Grow(fraction).Height(st.ProgressH).Background(st.ProgressDone).Radius(st.ProgressRadius)
+		ui.Box(c).Grow(1 - fraction)
 	})
 }
 
@@ -251,6 +262,10 @@ type DebugStyle struct {
 	RowGap, RowH, ActW, BarGap, CaptionGap                       float32
 	ActionsGap, ActionsMargin, FieldPadY, Space1, Space2, Space3 float32
 	LineHeight, TextControl, TextSmall                           float32
-	Plain                                                        PlainControls
-	Close                                                        func(c *ui.Context, button ui.Element, title string)
+	// ProgressTrack, ProgressDone, ProgressH and ProgressRadius are the look of the bar of a save, the bar of a notice entry
+	// (NoticeProgressLook, notice-prog-h and notice-prog-radius).
+	ProgressTrack, ProgressDone ui.Color
+	ProgressH, ProgressRadius   float32
+	Plain                       PlainControls
+	Close                       func(c *ui.Context, button ui.Element, title string)
 }

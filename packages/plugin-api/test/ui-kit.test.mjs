@@ -181,6 +181,49 @@ test("Badge draws its tones, and Chip draws the missing form and the remove butt
   assert.equal(missing.title, "files 플러그인 필요");
 });
 
+// Progress is the bar of a count of work, such as the steps of a report of a room member: the progress element that the notice center of
+// core draws for a progress entry, with the length and the accent of that bar (docs/spec/plugins.md#view-component-kit).
+test("Progress draws the bar of the notice center with its done part, its whole and its name, and no value while the amount is unknown", () => {
+  const { ui } = kit();
+  const bar = ui.Progress({ value: 2, max: 4, label: "진행 2/4" });
+  assert.equal(bar.tagName, "PROGRESS");
+  assert.equal(bar.className, "set-progress");
+  assert.equal(bar.getAttribute("max"), "4");
+  assert.equal(bar.getAttribute("value"), "2");
+  assert.equal(bar.getAttribute("aria-label"), "진행 2/4");
+  const unknown = ui.Progress({ value: null, label: "준비 중" });
+  assert.equal(unknown.getAttribute("max"), "1", "the whole of a bar without max is 1, the fraction of a notice progress");
+  assert.equal(unknown.hasAttribute("value"), false, "a bar whose amount is unknown draws a value");
+  const refuses = (make, message) => assert.throws(make, (error) => error instanceof TypeError && error.message === message, `not refused: ${message}`);
+  const outside = "Progress requires value as a number from 0 to max, or null";
+  refuses(() => ui.Progress({ value: 5, max: 4, label: "p" }), outside);
+  refuses(() => ui.Progress({ value: -1, label: "p" }), outside);
+  refuses(() => ui.Progress({ value: "1", label: "p" }), outside);
+  refuses(() => ui.Progress({ value: Number.NaN, label: "p" }), outside);
+  refuses(() => ui.Progress({ value: 1, max: 0, label: "p" }), "Progress requires max as a positive number");
+  refuses(() => ui.Progress({ value: 1, max: Infinity, label: "p" }), "Progress requires max as a positive number");
+  refuses(() => ui.Progress({ value: 1 }), "Progress requires label as a non-empty text");
+  const at = UI_STYLE.indexOf("\n.set-progress {\n");
+  assert.ok(at >= 0, "the kit has no rule .set-progress");
+  const rule = UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
+  for (const declaration of ["width: var(--notice-prog-width);", "height: var(--notice-prog-h);", "border-radius: var(--notice-prog-radius);"]) {
+    assert.ok(rule.includes(declaration), `the rule .set-progress lacks ${declaration}`);
+  }
+  // The bar of the design (.bar of the room design): no look of the platform, the track in bg4 and the done part in the accent rail, so a
+  // view on every host draws the same bar.
+  for (const declaration of ["appearance: none;", "border: 0;", "background: var(--bg4);"]) {
+    assert.ok(rule.includes(declaration), `the rule .set-progress lacks ${declaration}`);
+  }
+  const part = (selector) => {
+    const from = UI_STYLE.indexOf(`\n${selector} {\n`);
+    assert.ok(from >= 0, `the kit has no rule ${selector}`);
+    return UI_STYLE.slice(from, UI_STYLE.indexOf("\n}", from));
+  };
+  assert.match(part(".set-progress::-webkit-progress-bar"), /background: var\(--bg4\);/);
+  assert.match(part(".set-progress::-webkit-progress-value"), /background: var\(--rail\);\n {2}border-radius: var\(--notice-prog-radius\);/);
+  assert.match(UI_STYLE, /--notice-prog-h: 4px;/, "the kit declares no length of the bar for a view");
+});
+
 test("Section draws the title and description outside the box and the rows in one box, and its fold toggles the box from the whole head", () => {
   const { window, ui, runs } = kit();
   const row = ui.Row({ label: "모델", description: "답하는 모델", control: ui.Badge({ text: "기본" }) });

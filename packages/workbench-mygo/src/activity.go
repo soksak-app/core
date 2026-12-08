@@ -65,6 +65,29 @@ func TabActivity(plugin, tab string, statuses []ActivityStatus) (string, error) 
 	return highest, failure
 }
 
+// TabNote is the note of the tab tab of plugin from the statuses of the plugin that declare note, in the order of their declaration
+// (docs/spec/activity.md#note): the first status whose value is not nil gives it, and "" stands for no note. The error names a first
+// value that is not a text of 1 to 16 characters, which gives no note.
+func TabNote(plugin, tab string, statuses []ActivityStatus) (string, error) {
+	for _, status := range statuses {
+		// A status that the surface has not registered, or that reports null, gives no note, so the next status may give it.
+		if status.Value == nil {
+			continue
+		}
+		if note, ok := status.Value.(string); ok {
+			if length := utf8.RuneCountInString(note); length >= 1 && length <= 16 {
+				return note, nil
+			}
+		}
+		text, err := statusValueText(status.Value)
+		if err != nil {
+			return "", fmt.Errorf("%s exposes %s on tab %s: note value: %w", plugin, status.Name, tab, err)
+		}
+		return "", fmt.Errorf("%s exposes %s on tab %s: note value %s is not a text of 1 to 16 characters", plugin, status.Name, tab, text)
+	}
+	return "", nil
+}
+
 // BackgroundActivity is the activity of the tab tab that holds a background session from the value of the event activity that its
 // sidecar sent: an activity gives it, and nil gives none. The error names the sidecar and any other value, which gives no activity
 // (docs/spec/activity.md#activity-of-a-tab).

@@ -602,6 +602,11 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .dbg-card{width:var(--dbg-card-w)}
 /* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
 /* The actions of the debug view, their own class: settings.css sets the gap of .set-actions for the agent page. */
+/* The bar of a save of the logs folder takes the room of its row, and its text follows it, as mygo and gpuikit draw them. */
+.dbg-card__progress{display:flex;align-items:center;gap:var(--space-2);margin:0 0 var(--space-2)}
+.dbg-card__progress[hidden]{display:none}
+.dbg-card__progress .set-progress{flex:1 1 0;min-width:0}
+.dbg-card__progress-text{flex:none;white-space:nowrap;color:var(--muted);font-size:var(--text-small)}
 .dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin)}
 .dbg-card__caption{margin:0 0 var(--set-caption-gap);font-size:var(--text-small);line-height:var(--line-height);color:var(--muted)}
 /* The pane has no padding above, so the sticky bar of a shown file stays at its top edge. */
@@ -737,7 +742,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .notice-center__entry:hover .notice-center__remove, .notice-center__remove:focus-visible { opacity: var(--notice-remove-shown-opacity); }
 .notice-center__remove svg { width: var(--notice-glyph); height: var(--notice-glyph); }
 .notice-center__actions { display: flex; gap: var(--notice-act-gap); margin-top: var(--notice-act-top); }
-.notice-center__progress { display: block; width: var(--notice-prog-width); height: var(--notice-prog-h); border-radius: var(--notice-prog-radius); margin-top: var(--notice-act-top); accent-color: var(--rail); }
+/* The bar is the Progress of the component set (.set-progress of settings.css); the center adds its distance from the text. */
+.notice-center__progress { margin-top: var(--notice-act-top); }
 .notice-center__empty { display: flex; flex-direction: column; align-items: center; gap: var(--toast-gap); padding: var(--notice-empty-pad); color: var(--muted); text-align: center; }
 .notice-center__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--toast-gap); padding: var(--notice-foot-pad); border-top: var(--bw) solid var(--rule); color: var(--muted); font-size: var(--text-caption); }
 .notice-center__foot button { border: 0; background: none; color: var(--rail); font: inherit; white-space: nowrap; cursor: pointer; padding: 0; }

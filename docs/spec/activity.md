@@ -25,6 +25,17 @@ A status entry of a plugin marks the status that reports the activity of a surfa
 
 The cases of `docs/spec/cases/manifest-validation.json` hold this text for the readers of `packages/plugin-api`, `packages/sok/go` and `packages/sok/rust`.
 
+### Note
+
+A status entry may instead mark with the member `note: true` the status that gives the note of a surface: a short text that the plugin shows beside the activity, such as the step `2/4` of a report or the role `리더`. The value of such a status is a text of 1 to 16 characters, or `null` for no note. A plugin that declares no note status shows no note. The manifest check of each reader refuses another form with these texts, where `<at>` is `<plugin> exposes <status>`:
+
+| Found | Text |
+| --- | --- |
+| `note` that is not `true` | `<at>: note must be true` |
+| `note` and `activity` on one entry | `<at>: a status is an activity or a note, not both` |
+
+The note of a tab is the value of the first status of its plugin in the order of its declaration that declares `note` and that the surface of the tab registered; the workbench follows it as it follows an activity status ([activity of a tab](#activity-of-a-tab)), and a value that is neither a text of 1 to 16 characters nor `null` gives no note and shows the text `<plugin> exposes <status> on tab <tab>: note value <value> is not a text of 1 to 16 characters` through the error display path with the source `note <tab>`. A status whose value is `null` gives no note, as one that the surface has not registered, so a later status gives the note; a first value of another form gives no note, and no later status replaces it. The shared cases of `docs/spec/cases/tab-notes.json` state the note of a tab, and the page, mygo and gpuikit workbenches meet them. `core.layers` lists the note of the tab of each layer as `note`, the text or `null`, and the status bar draws it ([layer icons](external-sidebars.md#layer-icons)).
+
 ## Activity of a tab
 
 The activity of a tab is the highest activity among the statuses of its plugin that declare `activity`, each read on the surface of the tab: a status whose value is an activity gives that activity, and a status whose value is `null` gives none. A status that the surface has not registered gives none, so a tab whose surface has not started, is unloaded ([memory saver](plugins.md#memory-saver)) or ended has no activity. A tab that no status gives an activity has none.
@@ -75,7 +86,7 @@ The icons are the declared icons `activity-attention`, `activity-failed`, `activ
 
 | Activity | Icon | Color | Name |
 | --- | --- | --- | --- |
-| `attention` | a ring with an exclamation mark | `focus` | 응답 대기 |
+| `attention` | a ring with an exclamation mark | `focus` | 확인 필요 |
 | `failed` | a ring with a cross | `fail` | 실패 |
 | `running` | a ring with a triangle | `rail` | 실행 중 |
 | `idle` | a ring | `muted` | 유휴 |

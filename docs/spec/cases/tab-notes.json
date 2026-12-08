@@ -1,0 +1,166 @@
+{
+ "description": "The note of a tab (docs/spec/activity.md#note). Each case gives a tab, its plugin and its statuses that declare note in the order of their declaration, each as {name, value} with the value that the surface of the tab reports (absent while the surface has not registered the status); returns is {note, error}: the note of the tab or null, and the text of the error that the tab reports or null. packages/workbench/activity.js, packages/workbench-mygo/src/activity.go and packages/workbench-gpuikit/src/activity.rs meet the same cases.",
+ "cases": [
+  {
+   "name": "a text gives the note",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.n",
+     "value": "2/4"
+    }
+   ],
+   "returns": {
+    "note": "2/4",
+    "error": null
+   }
+  },
+  {
+   "name": "null gives no note",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.n",
+     "value": null
+    }
+   ],
+   "returns": {
+    "note": null,
+    "error": null
+   }
+  },
+  {
+   "name": "a status that the surface has not registered gives no note",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.n"
+    }
+   ],
+   "returns": {
+    "note": null,
+    "error": null
+   }
+  },
+  {
+   "name": "the first status with a value gives the note",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.a",
+     "value": null
+    },
+    {
+     "name": "probe.b",
+     "value": "리더"
+    }
+   ],
+   "returns": {
+    "note": "리더",
+    "error": null
+   }
+  },
+  {
+   "name": "a later status does not replace the first note",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.a",
+     "value": "2/4"
+    },
+    {
+     "name": "probe.b",
+     "value": "리더"
+    }
+   ],
+   "returns": {
+    "note": "2/4",
+    "error": null
+   }
+  },
+  {
+   "name": "a text of 16 characters is a note",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.n",
+     "value": "가나다라마바사아자차카타파하가나"
+    }
+   ],
+   "returns": {
+    "note": "가나다라마바사아자차카타파하가나",
+    "error": null
+   }
+  },
+  {
+   "name": "a text of 17 characters gives no note and an error",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.n",
+     "value": "가나다라마바사아자차카타파하가나다"
+    }
+   ],
+   "returns": {
+    "note": null,
+    "error": "probe exposes probe.n on tab t1: note value \"가나다라마바사아자차카타파하가나다\" is not a text of 1 to 16 characters"
+   }
+  },
+  {
+   "name": "an empty text gives no note and an error",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.n",
+     "value": ""
+    }
+   ],
+   "returns": {
+    "note": null,
+    "error": "probe exposes probe.n on tab t1: note value \"\" is not a text of 1 to 16 characters"
+   }
+  },
+  {
+   "name": "a number gives no note and an error",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.n",
+     "value": 3
+    }
+   ],
+   "returns": {
+    "note": null,
+    "error": "probe exposes probe.n on tab t1: note value 3 is not a text of 1 to 16 characters"
+   }
+  },
+  {
+   "name": "an invalid first value hides a later note",
+   "plugin": "probe",
+   "tab": "t1",
+   "statuses": [
+    {
+     "name": "probe.a",
+     "value": true
+    },
+    {
+     "name": "probe.b",
+     "value": "리더"
+    }
+   ],
+   "returns": {
+    "note": null,
+    "error": "probe exposes probe.a on tab t1: note value true is not a text of 1 to 16 characters"
+   }
+  }
+ ]
+}

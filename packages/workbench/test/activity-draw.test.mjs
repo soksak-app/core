@@ -16,7 +16,7 @@ function header() {
 }
 
 test("each activity draws its declared icon as an image named by the activity before the name", () => {
-  for (const [activity, label] of Object.entries({ attention: "응답 대기", failed: "실패", running: "실행 중", idle: "유휴" })) {
+  for (const [activity, label] of Object.entries({ attention: "확인 필요", failed: "실패", running: "실행 중", idle: "유휴" })) {
     const { head, name } = header();
     drawActivity(head, name, activity, "core.activity.group");
     const icon = head.querySelector(".activity");

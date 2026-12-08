@@ -62,6 +62,17 @@ test("the center lists the entries in the groups progress, today and yesterday, 
   assert.ok(document.querySelector('.notice-center__foot [data-expose="core.notices.clear-all"]'));
 });
 
+test("the bar of a progress entry is the Progress of the component set, named by the title of the entry", (t) => {
+  const { store, entries } = fixture(t);
+  store.show({ kind: "progress", title: "copying", progress: 0.25 });
+  store.toggle();
+  const bar = entries().find((e) => e.querySelector(".notice-center__title").textContent === "copying").querySelector("progress");
+  assert.deepEqual([...bar.classList], ["set-progress", "notice-center__progress"]);
+  assert.equal(bar.getAttribute("max"), "1");
+  assert.equal(bar.getAttribute("value"), "0.25");
+  assert.equal(bar.getAttribute("aria-label"), "copying");
+});
+
 test("the filter shows only the entries of its filter and its segment counts them", (t) => {
   const { store, entries, document } = fixture(t);
   store.show({ kind: "info", title: "info" });

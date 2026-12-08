@@ -37,6 +37,22 @@ export function tabActivity(plugin, tab, statuses) {
 }
 
 /**
+ * The note of the tab tab of plugin from the statuses of the plugin that declare note, each {name, value} in the order of their
+ * declaration with the value that the surface of the tab reports, value absent while the surface has not registered the status
+ * (docs/spec/activity.md#note): the first status whose value is not null gives it. Returns {note, error}: note is a text of 1 to 16
+ * characters or null, and error is the text of a first value of another form, which gives no note, or null.
+ */
+export function tabNote(plugin, tab, statuses) {
+  // default: a status that the surface has not registered, or that reports null, gives no note, so the next status may give it.
+  const first = statuses.find(({ value }) => value !== undefined && value !== null);
+  if (first === undefined) return { note: null, error: null };
+  const { name, value } = first;
+  const length = typeof value === "string" ? [...value].length : 0;
+  if (length >= 1 && length <= 16) return { note: value, error: null };
+  return { note: null, error: `${plugin} exposes ${name} on tab ${tab}: note value ${jsonText(value)} is not a text of 1 to 16 characters` };
+}
+
+/**
  * The activity of the tab tab that holds a background session from the value of the event activity that its sidecar sent
  * (docs/spec/activity.md#activity-of-a-tab): an activity gives it, and null gives none. Returns {activity, error}: error is the text of
  * any other value, which gives no activity, or null.

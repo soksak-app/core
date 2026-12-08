@@ -1,0 +1,1771 @@
+{
+ "description": "The layer icons of the status bar (docs/spec/external-sidebars.md#layer-icons). Each case gives the layers of the shown space, each {tab, title, shown, activity, note, since, room}: the activity of its tab or null, its note or null, since the order in which the workbench received the change of its activity to running (a larger number is later), and room the name of the outermost group card that holds its home card or null; widths gives for each tab that has an icon the width of its forms full, short and icon, chips the width of each chip text, gap the distance between two items and width the room of the bar. It returns {stage, icons, more, idle}: stage is wide, short (step 1), fold (step 2) or one (step 3); icons are the expanded icons in order, each {tab, form}; more is the chip 진행 +N or 확인 A · 진행 +B with its alert (the warn border) and the tabs of its list, or null; idle is the chip 대기 N with the rooms of its list, each {room, tabs}, or null.",
+ "cases": [
+  {
+   "name": "a wide bar draws every icon of the room in full and folds the idle layers into 대기 8",
+   "layers": [
+    {
+     "tab": "spec",
+     "title": "manager-spec",
+     "shown": true,
+     "activity": "attention",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "design",
+     "title": "manager-design",
+     "shown": false,
+     "activity": "running",
+     "note": "2/4",
+     "since": 6,
+     "room": "moai"
+    },
+    {
+     "tab": "develop",
+     "title": "manager-develop",
+     "shown": false,
+     "activity": "running",
+     "note": "1/3",
+     "since": 5,
+     "room": "moai"
+    },
+    {
+     "tab": "advisor",
+     "title": "super-advisor",
+     "shown": false,
+     "activity": "running",
+     "note": "리더",
+     "since": 4,
+     "room": "moai"
+    },
+    {
+     "tab": "e2e",
+     "title": "e2e-tester · localhost:5175",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 3,
+     "room": "moai"
+    },
+    {
+     "tab": "battle",
+     "title": "battle-contract.md",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 2,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-git",
+     "title": "manager-git",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-lead",
+     "title": "manager-lead",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-docs",
+     "title": "manager-docs",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "plan-auditor",
+     "title": "plan-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "sync-auditor",
+     "title": "sync-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "builder-harness",
+     "title": "builder-harness",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "tool",
+     "title": "manager-develop · localhost:5175",
+     "shown": false,
+     "activity": null,
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "docs",
+     "title": "docs.md",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    }
+   ],
+   "widths": {
+    "spec": {
+     "full": 150,
+     "short": 150,
+     "icon": 30
+    },
+    "design": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "develop": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "advisor": {
+     "full": 120,
+     "short": 100,
+     "icon": 30
+    },
+    "e2e": {
+     "full": 170,
+     "short": 110,
+     "icon": 30
+    },
+    "battle": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    }
+   },
+   "chips": {
+    "대기 8": 50,
+    "진행 +1": 50,
+    "진행 +2": 50,
+    "진행 +3": 50,
+    "진행 +4": 50,
+    "진행 +5": 50,
+    "확인 1 · 진행 +4": 100,
+    "확인 1 · 진행 +5": 100
+   },
+   "gap": 6,
+   "width": 1000,
+   "returns": {
+    "stage": "wide",
+    "icons": [
+     {
+      "tab": "spec",
+      "form": "full"
+     },
+     {
+      "tab": "design",
+      "form": "full"
+     },
+     {
+      "tab": "develop",
+      "form": "full"
+     },
+     {
+      "tab": "advisor",
+      "form": "full"
+     },
+     {
+      "tab": "e2e",
+      "form": "full"
+     },
+     {
+      "tab": "battle",
+      "form": "full"
+     }
+    ],
+    "more": null,
+    "idle": {
+     "text": "대기 8",
+     "rooms": [
+      {
+       "room": "moai",
+       "tabs": [
+        "manager-git",
+        "manager-lead",
+        "manager-docs",
+        "plan-auditor",
+        "sync-auditor",
+        "builder-harness",
+        "tool",
+        "docs"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "step 1 ends the titles of the icons that are neither attention nor shown in an ellipsis",
+   "layers": [
+    {
+     "tab": "spec",
+     "title": "manager-spec",
+     "shown": true,
+     "activity": "attention",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "design",
+     "title": "manager-design",
+     "shown": false,
+     "activity": "running",
+     "note": "2/4",
+     "since": 6,
+     "room": "moai"
+    },
+    {
+     "tab": "develop",
+     "title": "manager-develop",
+     "shown": false,
+     "activity": "running",
+     "note": "1/3",
+     "since": 5,
+     "room": "moai"
+    },
+    {
+     "tab": "advisor",
+     "title": "super-advisor",
+     "shown": false,
+     "activity": "running",
+     "note": "리더",
+     "since": 4,
+     "room": "moai"
+    },
+    {
+     "tab": "e2e",
+     "title": "e2e-tester · localhost:5175",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 3,
+     "room": "moai"
+    },
+    {
+     "tab": "battle",
+     "title": "battle-contract.md",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 2,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-git",
+     "title": "manager-git",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-lead",
+     "title": "manager-lead",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-docs",
+     "title": "manager-docs",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "plan-auditor",
+     "title": "plan-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "sync-auditor",
+     "title": "sync-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "builder-harness",
+     "title": "builder-harness",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "tool",
+     "title": "manager-develop · localhost:5175",
+     "shown": false,
+     "activity": null,
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "docs",
+     "title": "docs.md",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    }
+   ],
+   "widths": {
+    "spec": {
+     "full": 150,
+     "short": 150,
+     "icon": 30
+    },
+    "design": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "develop": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "advisor": {
+     "full": 120,
+     "short": 100,
+     "icon": 30
+    },
+    "e2e": {
+     "full": 170,
+     "short": 110,
+     "icon": 30
+    },
+    "battle": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    }
+   },
+   "chips": {
+    "대기 8": 50,
+    "진행 +1": 50,
+    "진행 +2": 50,
+    "진행 +3": 50,
+    "진행 +4": 50,
+    "진행 +5": 50,
+    "확인 1 · 진행 +4": 100,
+    "확인 1 · 진행 +5": 100
+   },
+   "gap": 6,
+   "width": 800,
+   "returns": {
+    "stage": "short",
+    "icons": [
+     {
+      "tab": "spec",
+      "form": "full"
+     },
+     {
+      "tab": "design",
+      "form": "short"
+     },
+     {
+      "tab": "develop",
+      "form": "short"
+     },
+     {
+      "tab": "advisor",
+      "form": "short"
+     },
+     {
+      "tab": "e2e",
+      "form": "short"
+     },
+     {
+      "tab": "battle",
+      "form": "short"
+     }
+    ],
+    "more": null,
+    "idle": {
+     "text": "대기 8",
+     "rooms": [
+      {
+       "room": "moai",
+       "tabs": [
+        "manager-git",
+        "manager-lead",
+        "manager-docs",
+        "plan-auditor",
+        "sync-auditor",
+        "builder-harness",
+        "tool",
+        "docs"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "step 1 then drops the title of the lowest priority icon first",
+   "layers": [
+    {
+     "tab": "spec",
+     "title": "manager-spec",
+     "shown": true,
+     "activity": "attention",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "design",
+     "title": "manager-design",
+     "shown": false,
+     "activity": "running",
+     "note": "2/4",
+     "since": 6,
+     "room": "moai"
+    },
+    {
+     "tab": "develop",
+     "title": "manager-develop",
+     "shown": false,
+     "activity": "running",
+     "note": "1/3",
+     "since": 5,
+     "room": "moai"
+    },
+    {
+     "tab": "advisor",
+     "title": "super-advisor",
+     "shown": false,
+     "activity": "running",
+     "note": "리더",
+     "since": 4,
+     "room": "moai"
+    },
+    {
+     "tab": "e2e",
+     "title": "e2e-tester · localhost:5175",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 3,
+     "room": "moai"
+    },
+    {
+     "tab": "battle",
+     "title": "battle-contract.md",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 2,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-git",
+     "title": "manager-git",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-lead",
+     "title": "manager-lead",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-docs",
+     "title": "manager-docs",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "plan-auditor",
+     "title": "plan-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "sync-auditor",
+     "title": "sync-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "builder-harness",
+     "title": "builder-harness",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "tool",
+     "title": "manager-develop · localhost:5175",
+     "shown": false,
+     "activity": null,
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "docs",
+     "title": "docs.md",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    }
+   ],
+   "widths": {
+    "spec": {
+     "full": 150,
+     "short": 150,
+     "icon": 30
+    },
+    "design": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "develop": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "advisor": {
+     "full": 120,
+     "short": 100,
+     "icon": 30
+    },
+    "e2e": {
+     "full": 170,
+     "short": 110,
+     "icon": 30
+    },
+    "battle": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    }
+   },
+   "chips": {
+    "대기 8": 50,
+    "진행 +1": 50,
+    "진행 +2": 50,
+    "진행 +3": 50,
+    "진행 +4": 50,
+    "진행 +5": 50,
+    "확인 1 · 진행 +4": 100,
+    "확인 1 · 진행 +5": 100
+   },
+   "gap": 6,
+   "width": 700,
+   "returns": {
+    "stage": "short",
+    "icons": [
+     {
+      "tab": "spec",
+      "form": "full"
+     },
+     {
+      "tab": "design",
+      "form": "short"
+     },
+     {
+      "tab": "develop",
+      "form": "short"
+     },
+     {
+      "tab": "advisor",
+      "form": "short"
+     },
+     {
+      "tab": "e2e",
+      "form": "short"
+     },
+     {
+      "tab": "battle",
+      "form": "icon"
+     }
+    ],
+    "more": null,
+    "idle": {
+     "text": "대기 8",
+     "rooms": [
+      {
+       "room": "moai",
+       "tabs": [
+        "manager-git",
+        "manager-lead",
+        "manager-docs",
+        "plan-auditor",
+        "sync-auditor",
+        "builder-harness",
+        "tool",
+        "docs"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "step 1 drops titles from the lowest priority up until the icons fit",
+   "layers": [
+    {
+     "tab": "spec",
+     "title": "manager-spec",
+     "shown": true,
+     "activity": "attention",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "design",
+     "title": "manager-design",
+     "shown": false,
+     "activity": "running",
+     "note": "2/4",
+     "since": 6,
+     "room": "moai"
+    },
+    {
+     "tab": "develop",
+     "title": "manager-develop",
+     "shown": false,
+     "activity": "running",
+     "note": "1/3",
+     "since": 5,
+     "room": "moai"
+    },
+    {
+     "tab": "advisor",
+     "title": "super-advisor",
+     "shown": false,
+     "activity": "running",
+     "note": "리더",
+     "since": 4,
+     "room": "moai"
+    },
+    {
+     "tab": "e2e",
+     "title": "e2e-tester · localhost:5175",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 3,
+     "room": "moai"
+    },
+    {
+     "tab": "battle",
+     "title": "battle-contract.md",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 2,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-git",
+     "title": "manager-git",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-lead",
+     "title": "manager-lead",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-docs",
+     "title": "manager-docs",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "plan-auditor",
+     "title": "plan-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "sync-auditor",
+     "title": "sync-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "builder-harness",
+     "title": "builder-harness",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "tool",
+     "title": "manager-develop · localhost:5175",
+     "shown": false,
+     "activity": null,
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "docs",
+     "title": "docs.md",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    }
+   ],
+   "widths": {
+    "spec": {
+     "full": 150,
+     "short": 150,
+     "icon": 30
+    },
+    "design": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "develop": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "advisor": {
+     "full": 120,
+     "short": 100,
+     "icon": 30
+    },
+    "e2e": {
+     "full": 170,
+     "short": 110,
+     "icon": 30
+    },
+    "battle": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    }
+   },
+   "chips": {
+    "대기 8": 50,
+    "진행 +1": 50,
+    "진행 +2": 50,
+    "진행 +3": 50,
+    "진행 +4": 50,
+    "진행 +5": 50,
+    "확인 1 · 진행 +4": 100,
+    "확인 1 · 진행 +5": 100
+   },
+   "gap": 6,
+   "width": 560,
+   "returns": {
+    "stage": "short",
+    "icons": [
+     {
+      "tab": "spec",
+      "form": "full"
+     },
+     {
+      "tab": "design",
+      "form": "short"
+     },
+     {
+      "tab": "develop",
+      "form": "short"
+     },
+     {
+      "tab": "advisor",
+      "form": "icon"
+     },
+     {
+      "tab": "e2e",
+      "form": "icon"
+     },
+     {
+      "tab": "battle",
+      "form": "icon"
+     }
+    ],
+    "more": null,
+    "idle": {
+     "text": "대기 8",
+     "rooms": [
+      {
+       "room": "moai",
+       "tabs": [
+        "manager-git",
+        "manager-lead",
+        "manager-docs",
+        "plan-auditor",
+        "sync-auditor",
+        "builder-harness",
+        "tool",
+        "docs"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "step 1 keeps only the plugin icon and the dot of every running icon when that fits",
+   "layers": [
+    {
+     "tab": "spec",
+     "title": "manager-spec",
+     "shown": true,
+     "activity": "attention",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "design",
+     "title": "manager-design",
+     "shown": false,
+     "activity": "running",
+     "note": "2/4",
+     "since": 6,
+     "room": "moai"
+    },
+    {
+     "tab": "develop",
+     "title": "manager-develop",
+     "shown": false,
+     "activity": "running",
+     "note": "1/3",
+     "since": 5,
+     "room": "moai"
+    },
+    {
+     "tab": "advisor",
+     "title": "super-advisor",
+     "shown": false,
+     "activity": "running",
+     "note": "리더",
+     "since": 4,
+     "room": "moai"
+    },
+    {
+     "tab": "e2e",
+     "title": "e2e-tester · localhost:5175",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 3,
+     "room": "moai"
+    },
+    {
+     "tab": "battle",
+     "title": "battle-contract.md",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 2,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-git",
+     "title": "manager-git",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-lead",
+     "title": "manager-lead",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-docs",
+     "title": "manager-docs",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "plan-auditor",
+     "title": "plan-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "sync-auditor",
+     "title": "sync-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "builder-harness",
+     "title": "builder-harness",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "tool",
+     "title": "manager-develop · localhost:5175",
+     "shown": false,
+     "activity": null,
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "docs",
+     "title": "docs.md",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    }
+   ],
+   "widths": {
+    "spec": {
+     "full": 150,
+     "short": 150,
+     "icon": 30
+    },
+    "design": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "develop": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "advisor": {
+     "full": 120,
+     "short": 100,
+     "icon": 30
+    },
+    "e2e": {
+     "full": 170,
+     "short": 110,
+     "icon": 30
+    },
+    "battle": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    }
+   },
+   "chips": {
+    "대기 8": 50,
+    "진행 +1": 50,
+    "진행 +2": 50,
+    "진행 +3": 50,
+    "진행 +4": 50,
+    "진행 +5": 50,
+    "확인 1 · 진행 +4": 100,
+    "확인 1 · 진행 +5": 100
+   },
+   "gap": 6,
+   "width": 400,
+   "returns": {
+    "stage": "short",
+    "icons": [
+     {
+      "tab": "spec",
+      "form": "full"
+     },
+     {
+      "tab": "design",
+      "form": "icon"
+     },
+     {
+      "tab": "develop",
+      "form": "icon"
+     },
+     {
+      "tab": "advisor",
+      "form": "icon"
+     },
+     {
+      "tab": "e2e",
+      "form": "icon"
+     },
+     {
+      "tab": "battle",
+      "form": "icon"
+     }
+    ],
+    "more": null,
+    "idle": {
+     "text": "대기 8",
+     "rooms": [
+      {
+       "room": "moai",
+       "tabs": [
+        "manager-git",
+        "manager-lead",
+        "manager-docs",
+        "plan-auditor",
+        "sync-auditor",
+        "builder-harness",
+        "tool",
+        "docs"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "step 2 folds the lowest priority icons into 진행 +N and keeps the attention icon in full",
+   "layers": [
+    {
+     "tab": "spec",
+     "title": "manager-spec",
+     "shown": true,
+     "activity": "attention",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "design",
+     "title": "manager-design",
+     "shown": false,
+     "activity": "running",
+     "note": "2/4",
+     "since": 6,
+     "room": "moai"
+    },
+    {
+     "tab": "develop",
+     "title": "manager-develop",
+     "shown": false,
+     "activity": "running",
+     "note": "1/3",
+     "since": 5,
+     "room": "moai"
+    },
+    {
+     "tab": "advisor",
+     "title": "super-advisor",
+     "shown": false,
+     "activity": "running",
+     "note": "리더",
+     "since": 4,
+     "room": "moai"
+    },
+    {
+     "tab": "e2e",
+     "title": "e2e-tester · localhost:5175",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 3,
+     "room": "moai"
+    },
+    {
+     "tab": "battle",
+     "title": "battle-contract.md",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 2,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-git",
+     "title": "manager-git",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-lead",
+     "title": "manager-lead",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-docs",
+     "title": "manager-docs",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "plan-auditor",
+     "title": "plan-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "sync-auditor",
+     "title": "sync-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "builder-harness",
+     "title": "builder-harness",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "tool",
+     "title": "manager-develop · localhost:5175",
+     "shown": false,
+     "activity": null,
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "docs",
+     "title": "docs.md",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    }
+   ],
+   "widths": {
+    "spec": {
+     "full": 150,
+     "short": 150,
+     "icon": 30
+    },
+    "design": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "develop": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "advisor": {
+     "full": 120,
+     "short": 100,
+     "icon": 30
+    },
+    "e2e": {
+     "full": 170,
+     "short": 110,
+     "icon": 30
+    },
+    "battle": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    }
+   },
+   "chips": {
+    "대기 8": 50,
+    "진행 +1": 50,
+    "진행 +2": 50,
+    "진행 +3": 50,
+    "진행 +4": 50,
+    "진행 +5": 50,
+    "확인 1 · 진행 +4": 100,
+    "확인 1 · 진행 +5": 100
+   },
+   "gap": 6,
+   "width": 300,
+   "returns": {
+    "stage": "fold",
+    "icons": [
+     {
+      "tab": "spec",
+      "form": "full"
+     },
+     {
+      "tab": "design",
+      "form": "icon"
+     }
+    ],
+    "more": {
+     "text": "진행 +4",
+     "alert": false,
+     "tabs": [
+      "develop",
+      "advisor",
+      "e2e",
+      "battle"
+     ]
+    },
+    "idle": {
+     "text": "대기 8",
+     "rooms": [
+      {
+       "room": "moai",
+       "tabs": [
+        "manager-git",
+        "manager-lead",
+        "manager-docs",
+        "plan-auditor",
+        "sync-auditor",
+        "builder-harness",
+        "tool",
+        "docs"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "step 3 folds every icon into 확인 1 · 진행 +5 with the warn border when even the attention icon does not fit",
+   "layers": [
+    {
+     "tab": "spec",
+     "title": "manager-spec",
+     "shown": true,
+     "activity": "attention",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "design",
+     "title": "manager-design",
+     "shown": false,
+     "activity": "running",
+     "note": "2/4",
+     "since": 6,
+     "room": "moai"
+    },
+    {
+     "tab": "develop",
+     "title": "manager-develop",
+     "shown": false,
+     "activity": "running",
+     "note": "1/3",
+     "since": 5,
+     "room": "moai"
+    },
+    {
+     "tab": "advisor",
+     "title": "super-advisor",
+     "shown": false,
+     "activity": "running",
+     "note": "리더",
+     "since": 4,
+     "room": "moai"
+    },
+    {
+     "tab": "e2e",
+     "title": "e2e-tester · localhost:5175",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 3,
+     "room": "moai"
+    },
+    {
+     "tab": "battle",
+     "title": "battle-contract.md",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 2,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-git",
+     "title": "manager-git",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-lead",
+     "title": "manager-lead",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "manager-docs",
+     "title": "manager-docs",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "plan-auditor",
+     "title": "plan-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "sync-auditor",
+     "title": "sync-auditor",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "builder-harness",
+     "title": "builder-harness",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "tool",
+     "title": "manager-develop · localhost:5175",
+     "shown": false,
+     "activity": null,
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "docs",
+     "title": "docs.md",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    }
+   ],
+   "widths": {
+    "spec": {
+     "full": 150,
+     "short": 150,
+     "icon": 30
+    },
+    "design": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "develop": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    },
+    "advisor": {
+     "full": 120,
+     "short": 100,
+     "icon": 30
+    },
+    "e2e": {
+     "full": 170,
+     "short": 110,
+     "icon": 30
+    },
+    "battle": {
+     "full": 140,
+     "short": 110,
+     "icon": 30
+    }
+   },
+   "chips": {
+    "대기 8": 50,
+    "진행 +1": 50,
+    "진행 +2": 50,
+    "진행 +3": 50,
+    "진행 +4": 50,
+    "진행 +5": 50,
+    "확인 1 · 진행 +4": 100,
+    "확인 1 · 진행 +5": 100
+   },
+   "gap": 6,
+   "width": 200,
+   "returns": {
+    "stage": "one",
+    "icons": [],
+    "more": {
+     "text": "확인 1 · 진행 +5",
+     "alert": true,
+     "tabs": [
+      "spec",
+      "design",
+      "develop",
+      "advisor",
+      "e2e",
+      "battle"
+     ]
+    },
+    "idle": {
+     "text": "대기 8",
+     "rooms": [
+      {
+       "room": "moai",
+       "tabs": [
+        "manager-git",
+        "manager-lead",
+        "manager-docs",
+        "plan-auditor",
+        "sync-auditor",
+        "builder-harness",
+        "tool",
+        "docs"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "the icons stand by priority: attention, shown, running with the latest first, then failed; the rest fold by room in first appearance with no room last",
+   "layers": [
+    {
+     "tab": "f1",
+     "title": "failed one",
+     "shown": false,
+     "activity": "failed",
+     "note": null,
+     "since": 0,
+     "room": null
+    },
+    {
+     "tab": "r1",
+     "title": "running early",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 1,
+     "room": null
+    },
+    {
+     "tab": "i1",
+     "title": "idle shown",
+     "shown": true,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": null
+    },
+    {
+     "tab": "a1",
+     "title": "asks",
+     "shown": false,
+     "activity": "attention",
+     "note": null,
+     "since": 0,
+     "room": null
+    },
+    {
+     "tab": "r2",
+     "title": "running late",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 9,
+     "room": null
+    },
+    {
+     "tab": "n1",
+     "title": "unloaded",
+     "shown": false,
+     "activity": null,
+     "note": null,
+     "since": 0,
+     "room": "atlas"
+    },
+    {
+     "tab": "i2",
+     "title": "resting",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": "moai"
+    },
+    {
+     "tab": "i3",
+     "title": "resting too",
+     "shown": false,
+     "activity": "idle",
+     "note": null,
+     "since": 0,
+     "room": null
+    }
+   ],
+   "widths": {
+    "f1": {
+     "full": 100,
+     "short": 80,
+     "icon": 30
+    },
+    "r1": {
+     "full": 100,
+     "short": 80,
+     "icon": 30
+    },
+    "i1": {
+     "full": 100,
+     "short": 80,
+     "icon": 30
+    },
+    "a1": {
+     "full": 100,
+     "short": 80,
+     "icon": 30
+    },
+    "r2": {
+     "full": 100,
+     "short": 80,
+     "icon": 30
+    }
+   },
+   "chips": {
+    "대기 3": 50
+   },
+   "gap": 6,
+   "width": 2000,
+   "returns": {
+    "stage": "wide",
+    "icons": [
+     {
+      "tab": "a1",
+      "form": "full"
+     },
+     {
+      "tab": "i1",
+      "form": "full"
+     },
+     {
+      "tab": "r2",
+      "form": "full"
+     },
+     {
+      "tab": "r1",
+      "form": "full"
+     },
+     {
+      "tab": "f1",
+      "form": "full"
+     }
+    ],
+    "more": null,
+    "idle": {
+     "text": "대기 3",
+     "rooms": [
+      {
+       "room": "atlas",
+       "tabs": [
+        "n1"
+       ]
+      },
+      {
+       "room": "moai",
+       "tabs": [
+        "i2"
+       ]
+      },
+      {
+       "room": null,
+       "tabs": [
+        "i3"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "step 3 without an attention layer reads 진행 +N and has no warn border",
+   "layers": [
+    {
+     "tab": "r1",
+     "title": "running one",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 2,
+     "room": null
+    },
+    {
+     "tab": "r2",
+     "title": "running two",
+     "shown": false,
+     "activity": "running",
+     "note": null,
+     "since": 1,
+     "room": null
+    }
+   ],
+   "widths": {
+    "r1": {
+     "full": 100,
+     "short": 80,
+     "icon": 30
+    },
+    "r2": {
+     "full": 100,
+     "short": 80,
+     "icon": 30
+    }
+   },
+   "chips": {
+    "진행 +1": 50,
+    "진행 +2": 50
+   },
+   "gap": 6,
+   "width": 40,
+   "returns": {
+    "stage": "one",
+    "icons": [],
+    "more": {
+     "text": "진행 +2",
+     "alert": false,
+     "tabs": [
+      "r1",
+      "r2"
+     ]
+    },
+    "idle": null
+   }
+  },
+  {
+   "name": "a space without a layer draws no icon and no chip",
+   "layers": [],
+   "widths": {},
+   "chips": {},
+   "gap": 6,
+   "width": 100,
+   "returns": {
+    "stage": "wide",
+    "icons": [],
+    "more": null,
+    "idle": null
+   }
+  }
+ ]
+}

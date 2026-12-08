@@ -100,6 +100,11 @@ test("Badge and Chip of the kit draw the Badge and the Chip of core", () => {
   same(sc.chip({ text: "files", missing: "files 플러그인 필요" }), ui.Chip({ text: "files", missing: "files 플러그인 필요" }), "the missing Chip");
 });
 
+test("Progress of the kit draws the Progress of core, with a value and while the amount is unknown", () => {
+  same(sc.progress({ value: 2, max: 4, label: "진행 2/4" }), ui.Progress({ value: 2, max: 4, label: "진행 2/4" }), "the Progress");
+  same(sc.progress({ value: null, label: "준비 중" }), ui.Progress({ value: null, label: "준비 중" }), "the Progress of an unknown amount");
+});
+
 test("Choice of the kit draws the Choice of core, the current choice and another, with and without a description", () => {
   for (const current of [true, false]) {
     for (const description of [null, "설명"]) {

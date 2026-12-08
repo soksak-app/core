@@ -27,6 +27,7 @@ func debugEntries() []workbench.DebugEntry {
 func drawDebug(view *workbench.DebugView, errors *workbench.ShownErrors, binder *workbench.Binder) *ui.Tester {
 	view.CardWidth, view.CardMaxHeight = 640, 880
 	view.Style = workbench.DebugStyle{HeadH: 40, ActW: 56, RowH: 30, TextControl: 12, TextSmall: 11, LineHeight: 1.45,
+		ProgressTrack: progressTrack, ProgressDone: progressDone, ProgressH: 4, ProgressRadius: 2,
 		Plain: workbench.PlainControls{Size: 13, Figures: 20, PadX: 7, PadY: 6, SelectH: 23, SelectRoom: 34},
 		Close: func(_ *ui.Context, button ui.Element, title string) { button.Size(24, 24).Label(title) }}
 	return ui.NewTester(func(c *ui.Context) {
@@ -109,6 +110,39 @@ func TestASaveOfTheLogsFolderShowsItsProgressAndDisablesItsButton(t *testing.T) 
 	pressPositional(t, tt, "core.debug.save-all", 0)
 	if len(calls) != 0 {
 		t.Fatalf("a running save ran %+v", calls)
+	}
+}
+
+// The colors of the bar of a save in the style of drawDebug, apart from every other color of the view.
+var (
+	progressTrack = ui.Color{R: 20, G: 200, B: 40, A: 255}
+	progressDone  = ui.Color{R: 210, G: 30, B: 190, A: 255}
+)
+
+// The bar of a save of the logs folder is the Progress of the page (.set-progress of packages/workbench/settings.css), the bar of a
+// notice entry: ProgressH high, the done part of the written share in ProgressDone and the rest of the track in ProgressTrack, with
+// the role of a progress bar.
+func TestTheBarOfASaveOfTheLogsFolderIsTheProgressOfThePage(t *testing.T) {
+	view := workbench.DebugView{Operation: &workbench.DebugOperation{Action: "save-all", State: "running", Written: 1024 * 1024, Total: 4 * 1024 * 1024, Writing: true}}
+	tt := drawDebug(&view, noErrors(), recorder(t, new([]call), screenCommands...))
+	bar := positional(t, tt, "core.debug.progress", 0)
+	if bar.Role != ui.RoleProgress {
+		t.Errorf("the bar has the role %v, want a progress bar", bar.Role)
+	}
+	if bar.Bounds.H != 4 {
+		t.Errorf("the bar is %v points high, want ProgressH 4", bar.Bounds.H)
+	}
+	image := tt.Image()
+	scale := float32(image.Bounds().Dx()) / tt.ElementTree()[0].Bounds.W
+	at := func(share float32) ui.Color {
+		got := image.RGBAAt(int((bar.Bounds.X+bar.Bounds.W*share)*scale), int((bar.Bounds.Y+bar.Bounds.H/2)*scale))
+		return ui.Color{R: got.R, G: got.G, B: got.B, A: got.A}
+	}
+	if got := at(0.125); got != progressDone {
+		t.Errorf("the written quarter of the bar draws %v, want ProgressDone %v", got, progressDone)
+	}
+	if got := at(0.75); got != progressTrack {
+		t.Errorf("the rest of the bar draws %v, want ProgressTrack %v", got, progressTrack)
 	}
 }
 

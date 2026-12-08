@@ -113,16 +113,24 @@ func noticeDot(c *ui.Context, s *Shell, color ui.Color) {
 	ui.Box(c).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop).Size(m.noticeEntryDot, m.noticeEntryDot).Radius(m.noticeEntryDot / 2).Background(color)
 }
 
+// NoticeProgressLook is the look of the bar of a progress entry, the Progress of the page (.set-progress of
+// packages/workbench/settings.css): the track in bg4 and the done part in the accent rail.
+func NoticeProgressLook(p Palette) (track, done ui.Color) {
+	return p.Bg4, p.Rail
+}
+
 // noticeProgressBar draws the track of the bar of a progress entry.
 func noticeProgressBar(c *ui.Context, s *Shell) ui.Element {
 	m := s.metrics
-	return ui.Row(c).FillWidth().Height(m.noticeProgH).Background(s.palette.Edge).Radius(m.noticeProgRadius)
+	track, _ := NoticeProgressLook(s.palette)
+	return ui.Row(c).FillWidth().Height(m.noticeProgH).Background(track).Radius(m.noticeProgRadius)
 }
 
 // noticeProgressFill draws the done part of the bar of a progress entry.
 func noticeProgressFill(c *ui.Context, s *Shell, fraction float32) {
 	m := s.metrics
-	ui.Box(c).Grow(fraction).Height(m.noticeProgH).Background(s.palette.Focus).Radius(m.noticeProgRadius)
+	_, done := NoticeProgressLook(s.palette)
+	ui.Box(c).Grow(fraction).Height(m.noticeProgH).Background(done).Radius(m.noticeProgRadius)
 }
 
 // noticeProgressRest draws the part of the bar of a progress entry that is not done.

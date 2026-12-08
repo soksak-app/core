@@ -2770,7 +2770,7 @@ func checkExposes(owner string, raw any) error {
 				allowed = append(allowed, "many")
 			}
 			if kind == "status" {
-				allowed = append(allowed, "summary", "activity")
+				allowed = append(allowed, "summary", "activity", "note")
 			}
 			if err := only(at, entry, allowed...); err != nil {
 				return err
@@ -2807,6 +2807,15 @@ func checkExposes(owner string, raw any) error {
 			// A status with activity true reports the activity of its surface as its value (docs/spec/activity.md#declaration).
 			if raw, has := entry["activity"]; has && raw != true {
 				return fmt.Errorf("%s: activity must be true", at)
+			}
+			// A status with note true reports the note of its surface as its value (docs/spec/activity.md#note).
+			if raw, has := entry["note"]; has && raw != true {
+				return fmt.Errorf("%s: note must be true", at)
+			}
+			if _, activity := entry["activity"]; activity {
+				if _, note := entry["note"]; note {
+					return fmt.Errorf("%s: a status is an activity or a note, not both", at)
+				}
 			}
 		}
 	}

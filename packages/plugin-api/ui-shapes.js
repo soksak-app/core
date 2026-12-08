@@ -277,6 +277,18 @@ export function formValue(doc, { text, mono = false }) {
   return el;
 }
 
+/**
+ * Progress: the bar of a count of work, the progress element of the notice center: value of max done (max 1 by default, a fraction), no
+ * value while the amount is unknown, and label as its accessible name; className adds the class of the place that shows it.
+ */
+export function formProgress(doc, { value, max = 1, label, className = null }) {
+  const el = part(doc, "progress", className === null ? "set-progress" : `set-progress ${className}`);
+  el.setAttribute("max", String(max));
+  if (value !== null) el.setAttribute("value", String(value));
+  el.setAttribute("aria-label", label);
+  return el;
+}
+
 /** Path: a path in one line that elides its front, so the end of the path stays; the whole path is its title. */
 export function formPath(doc, text) {
   const el = part(doc, "span", "set-path set-path--elide");

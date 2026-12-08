@@ -42,7 +42,7 @@ export const KIT_CLASSES = Object.freeze([
   "set-text-w", "set-select-w", "set-select", "set-select__v", "set-pop", "set-opt", "set-opt--hi", "set-opt__check", "set-opt__hint", "set-help",
   "set-help--err", "set-help--warn", "set-toast", "set-toast__text", "set-keys", "set-path", "set-path--elide", "set-value", "set-value--mono",
   "set-choice", "set-choice__body", "set-choice__text",
-  "set-link",
+  "set-link", "set-progress",
 ]);
 
 /** The chrome metrics that the Select of the kit reads in script: the distances of its list from the box and from the edge of the window. */

@@ -1,6 +1,7 @@
 // The components of the debug view (F1290-15): each one builds one object of the view. debug-ui.js composes them and sets the
 // state of each one, so the view draws no element of its own.
 import { mark } from "./commands.js";
+import { formProgress } from "./components-form.js";
 import { icon } from "./icons.js";
 
 /** A button of the view that runs the command of its control with the parameters. */
@@ -106,7 +107,7 @@ export function debugCard(name) {
     '<div class="dbg-card__pane">' +
       '<p class="dbg-card__caption">애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.</p>' +
       '<div class="dbg-card__actions"></div>' +
-      '<div class="dbg-card__progress" hidden><progress data-expose="core.debug.progress" value="0" max="1"></progress><span class="dbg-card__progress-text"></span></div>' +
+      '<div class="dbg-card__progress" hidden><span class="dbg-card__progress-text"></span></div>' +
       '<div class="dbg-card__list"></div>' +
       '<div class="dbg-card__view" hidden>' +
         '<div class="dbg-card__bar"><span class="dbg-card__path"></span><span class="dbg-card__cut" hidden>앞부분 생략</span></div>' +
@@ -126,5 +127,9 @@ export function debugCard(name) {
         '<div class="dbg-card__rows" data-expose="core.debug.timeline.rows"></div>' +
       '</div>' +
     '</div>';
+  // The bar of a save of the logs folder is the Progress of the form components, the bar of the notice center.
+  const bar = formProgress(document, { value: 0, label: "로그 폴더 저장" });
+  bar.dataset.expose = "core.debug.progress";
+  el.querySelector(".dbg-card__progress").prepend(bar);
   return el;
 }

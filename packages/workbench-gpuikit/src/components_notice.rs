@@ -325,9 +325,16 @@ pub fn notice_entry(
         .on_press(press)
 }
 
-/// notice_progress draws the bar of a progress entry, `notice-prog-h` high with the radius `notice-prog-radius`: the track in the
-/// edge color with the done part of fraction, between 0 and 1, in the focus color.
+/// notice_progress_look is the look of the bar of a progress entry, the Progress of the page (`.set-progress` of
+/// `packages/workbench/settings.css`): the track in bg4 and the done part in the accent rail.
+pub fn notice_progress_look(look: &Look) -> (Rgba, Rgba) {
+    (look.palette.bg4, look.palette.rail)
+}
+
+/// notice_progress draws the bar of a progress entry, `notice-prog-h` high with the radius `notice-prog-radius`: the track with the
+/// done part of fraction, between 0 and 1, in the colors of [`notice_progress_look`].
 pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
+    let (track, done) = notice_progress_look(look);
     let declared = declarations();
     let (height, radius) = (
         declared.length("notice-prog-h"),
@@ -338,13 +345,13 @@ pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
         .h(height)
         .flex()
         .flex_row()
-        .bg(look.palette.edge)
+        .bg(track)
         .rounded(radius)
         .child(
             div()
                 .w(relative(fraction.clamp(0., 1.)))
                 .h_full()
-                .bg(look.palette.focus)
+                .bg(done)
                 .rounded(radius),
         )
 }

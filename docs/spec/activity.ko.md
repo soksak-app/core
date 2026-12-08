@@ -25,6 +25,17 @@ plugin의 status 항목은 surface의 activity를 보고하는 status를 멤버 
 
 `docs/spec/cases/manifest-validation.json`의 case가 `packages/plugin-api`, `packages/sok/go`, `packages/sok/rust`의 reader에 대해 이 문구를 담는다.
 
+### Note
+
+status 항목은 그 대신 멤버 `note: true`로 surface의 note를 주는 status를 표시할 수 있다. note는 plugin이 activity 옆에 보이는 짧은 글로, 보고의 단계 `2/4`나 역할 `리더` 같은 것이다. 그런 status의 값은 1자에서 16자의 text이거나 note가 없음을 뜻하는 `null`이다. note status를 선언하지 않은 plugin은 note를 보이지 않는다. 각 reader의 manifest check는 다른 형태를 다음 문구로 거절하며, `<at>`은 `<plugin> exposes <status>`다.
+
+| 찾은 것 | 문구 |
+| --- | --- |
+| `true`가 아닌 `note` | `<at>: note must be true` |
+| 한 항목의 `note`와 `activity` | `<at>: a status is an activity or a note, not both` |
+
+tab의 note는 그 plugin의 status 중 선언 순서로 `note`를 선언하고 tab의 surface가 등록한 첫 status의 값이다. workbench는 activity status처럼 이것을 따르며([tab의 activity](#tab의-activity)), 1자에서 16자의 text도 `null`도 아닌 값은 note를 주지 않고 error display path로 source `note <tab>`과 함께 `<plugin> exposes <status> on tab <tab>: note value <value> is not a text of 1 to 16 characters`를 보인다. 값이 `null`인 status는 surface가 등록하지 않은 status처럼 note를 주지 않으므로 뒤의 status가 note를 준다. 다른 형태의 첫 값은 note를 주지 않으며 뒤의 status가 그것을 대신하지 않는다. `docs/spec/cases/tab-notes.json`의 공유 case가 tab의 note를 정하고, page, mygo, gpuikit workbench가 그것을 지킨다. `core.layers`는 각 layer의 tab의 note를 `note`(text 또는 `null`)로 나열하고, 상태줄이 이것을 그린다([레이어 아이콘](external-sidebars.ko.md#레이어-아이콘)).
+
 ## Tab의 activity
 
 tab의 activity는 그 plugin의 status 가운데 `activity`를 선언한 것들을 각각 그 tab의 surface에서 읽어 얻은 activity 중 가장 높은 것이다. 값이 activity인 status는 그 activity를 주고, 값이 `null`인 status는 아무것도 주지 않는다. surface가 등록하지 않은 status는 아무것도 주지 않으므로, surface가 시작하지 않았거나, unload되었거나([메모리 절약](plugins.ko.md#메모리-절약)) 끝난 tab은 activity가 없다. 어떤 status도 activity를 주지 않는 tab은 activity가 없다.
@@ -75,7 +86,7 @@ icon은 `packages/workbench/workbench.json`의 선언된 icon `activity-attentio
 
 | Activity | Icon | 색 | 이름 |
 | --- | --- | --- | --- |
-| `attention` | 느낌표가 든 고리 | `focus` | 응답 대기 |
+| `attention` | 느낌표가 든 고리 | `focus` | 확인 필요 |
 | `failed` | 가위표가 든 고리 | `fail` | 실패 |
 | `running` | 삼각형이 든 고리 | `rail` | 실행 중 |
 | `idle` | 고리 | `muted` | 유휴 |

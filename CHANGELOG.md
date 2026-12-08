@@ -8,6 +8,12 @@
 - F1995: `@soksak/plugin-api` draws the head of a layer in its view: the tab chip with grip, plugin icon and title, the badge of the declared activity, the move area, `카드로 돌려놓기`, `닫기` and `끄기`, and eight edges that resize the layer, each running its core command.
 - F1995: The view of a tab starts with the start value `icon`, the icon of its plugin, which the head of a layer draws; the hosts refuse a start value `icon` that is not a text.
 - F1979: A plugin may declare `layer` in `surface.presentations`: the readers of `@soksak/plugin-api`, the Go `sok` and the Rust `sok` take a list of 1 to 3 values among `tab`, `modal` and `layer` that holds `tab`, and refuse an unknown value with `<value> is not tab, modal or layer`. A plugin that declares `layer` declares `engines.soksak` `>=0.0.78`.
+- F1983-2: A status entry declares the note of a tab with `note: true`, and the three workbenches give the note from one model.
+- F1983-3: The layer icons of the status bar have one model in the three workbenches, checked by shared cases.
+- F1983-1: The activity `attention` is named `확인 필요` in the three workbenches.
+- F2010-1: The bar of a save of the logs folder on the page is the Progress of the form components.
+- F2010: The bar of a count of work and the notice bar draw the bar of the room design, the track in `bg4` and the done part in `rail`, in the page, mygo and gpuikit workbenches.
+- F1985: `Progress` of the view component kit draws the bar of a count of work, the bar of the notice center, which now draws its bar through the same component.
 
 ## 2026-12-08
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.

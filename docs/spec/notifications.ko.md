@@ -77,7 +77,7 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 
 - 머리에는 `알림`, 모두 읽음 아이콘 버튼(`core.notices.read-all`, 라벨 `모두 읽음으로`, 읽지 않은 항목이 없으면 비활성), 버튼 ⚙(제목줄 ⚙와 같은 크기와 굵기의 설정 icon), 닫기 control(element `core.notices.toggle`, `core.notices.toggle`을 실행)이 있다. ⚙은 `core.settings-tab.nav {page: "behavior", group: "notices"}`를 실행해 동작 페이지의 알림 묶음이 보이는 설정 탭을 연다.
 - 필터 세그먼트는 radio group이며 `전체 <n>`, `오류·경고 <n>`, `진행 중 <n>`을 보이며(`core.notices.filter {filter}`, 값은 `all`, `problems`, `progress`), 오른쪽 끝에 스위치 조용히가 있다(element `core.notices.quiet`, `core.settings.set {patch: {quietToasts}}`를 실행한다).
-- 목록은 항목을 묶는다. `진행 중`이 먼저 오며 각 항목에 진행 막대가 있다. 그다음 `오늘`, `어제`, 그리고 그 이전의 날마다 묶음이 온다. 각 묶음에는 버튼 `지우기`(`core.notices.clear {group}`)가 있다.
+- 목록은 항목을 묶는다. `진행 중`이 먼저 오며 각 항목에 진행 막대가 있다. 이 막대는 항목 제목을 이름으로 가진 [form component](settings.ko.md#form-component의-모양)의 Progress다. 그다음 `오늘`, `어제`, 그리고 그 이전의 날마다 묶음이 온다. 각 묶음에는 버튼 `지우기`(`core.notices.clear {group}`)가 있다.
 - 항목은 아이콘, 수가 붙은 title, text, source chip(항목이 보관한 tab 이름, plugin 이름, `설정` 또는 `soksak`), action을 보인다. 항목의 side column은 시간과, notice가 toast나 status line에 보이는 동안 닫기 control(`core.notices.close {id}`)을 보인다. 그 command는 보이는 notice만 닫기 때문이다. Progress 항목에는 닫기 control이 없다. 읽지 않은 항목은 왼쪽에 점이 있으며, error의 점은 error token이다. Card notice 항목을 누르면 `core.card.focus {card}`를 실행한다.
 - 거르기에 맞는 항목이 없으면 목록은 종 아이콘과 `알림이 없다`(거르기가 all이 아니면 `해당하는 알림이 없다`)를 보인다.
 - 바닥글은 `오류는 지울 때까지, 나머지는 7일 동안 남는다`와 버튼 `모두 지우기`(`core.notices.clear-all`)를 보인다.

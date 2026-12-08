@@ -10,7 +10,7 @@
 
 import {
   BUTTON_SIZES, BUTTON_VARIANTS, TONES, contextIconMarkup, designIconMarkup, formBadge, formButton, formCaption, formChip, formField, formHelp,
-  formHelpText, formIcon, formKeyLine, formLink, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
+  formHelpText, formIcon, formKeyLine, formLink, formPath, formProgress, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
 } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { CONTEXT_ICONS, DESIGN_ICONS } from "./ui-icons.js";
@@ -275,6 +275,19 @@ export function createUi({ root, binder, report }) {
   }
 
   /**
+   * Progress: the bar of a count of work, the bar of the notice center of core: value of max done (max 1 by default), or null while the
+   * amount is unknown, and label as its accessible name, such as 진행 2/4 for the second of four steps.
+   */
+  function Progress({ value, max = 1, label }) {
+    if (typeof max !== "number" || !Number.isFinite(max) || max <= 0) throw new TypeError("Progress requires max as a positive number");
+    if (value !== null && !(typeof value === "number" && value >= 0 && value <= max)) {
+      throw new TypeError("Progress requires value as a number from 0 to max, or null");
+    }
+    requireText("Progress", "label", label);
+    return formProgress(doc, { value, max, label });
+  }
+
+  /**
    * Chip: a text, the missing form with its reason, and the remove button × of a removable chip: remove is {command, params, expose, label},
    * and its press runs command with params.
    */
@@ -412,6 +425,6 @@ export function createUi({ root, binder, report }) {
   }
 
   return Object.freeze({
-    Surface, Section, setFolded, Row, Choice, Caption, Value, Button, IconButton, Link, Toggle, Segmented, Select, Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon,
+    Surface, Section, setFolded, Row, Choice, Caption, Value, Button, IconButton, Link, Toggle, Segmented, Select, Text, Badge, Progress, Chip, Toast, KeyLine, Path, Icon, DesignIcon,
   });
 }
