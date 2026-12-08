@@ -12,7 +12,10 @@ use soksak_workbench_gpuikit::{
 };
 
 fn cases() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/spec/cases/text-lengths.json");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/spec/cases/text-lengths.json"
+    );
     let text = std::fs::read_to_string(path).expect("read text-lengths.json");
     serde_json::from_str(&text).expect("text-lengths.json is JSON")
 }
@@ -34,7 +37,9 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
     match name {
         "tab.title" | "tab.footer" => None,
         "tab.error" => Some(tab_errors::reported(&json!(text)).is_ok()),
-        "notice.title" | "notice.text" | "notice.action.label" => Some(Notice::read(&stored(name, text)).is_ok()),
+        "notice.title" | "notice.text" | "notice.action.label" => {
+            Some(Notice::read(&stored(name, text)).is_ok())
+        }
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
 }
@@ -47,17 +52,37 @@ fn each_limit_of_a_tab_report_and_of_a_notice_counts_unicode_scalar_values() {
     for limit in cases["limits"].as_array().expect("limits") {
         // default: each limit names itself and its bounds.
         let name = limit["name"].as_str().unwrap_or_default();
-        let (min, max) = (limit["min"].as_u64().unwrap_or_default() as usize, limit["max"].as_u64().unwrap_or_default() as usize);
+        let (min, max) = (
+            limit["min"].as_u64().unwrap_or_default() as usize,
+            limit["max"].as_u64().unwrap_or_default() as usize,
+        );
         if accepted(name, "a").is_none() {
-            assert!(matches!(route(name), Route::Refused(_)), "{name} is served without a check of its length");
+            assert!(
+                matches!(route(name), Route::Refused(_)),
+                "{name} is served without a check of its length"
+            );
             continue;
         }
         for character in ["a", wide] {
-            assert_eq!(accepted(name, &character.repeat(max)), Some(true), "{name} refuses {max} of {character}");
-            assert_eq!(accepted(name, &character.repeat(max + 1)), Some(false), "{name} accepts {} of {character}", max + 1);
+            assert_eq!(
+                accepted(name, &character.repeat(max)),
+                Some(true),
+                "{name} refuses {max} of {character}"
+            );
+            assert_eq!(
+                accepted(name, &character.repeat(max + 1)),
+                Some(false),
+                "{name} accepts {} of {character}",
+                max + 1
+            );
         }
         if min > 0 {
-            assert_eq!(accepted(name, &"a".repeat(min - 1)), Some(false), "{name} accepts {} characters", min - 1);
+            assert_eq!(
+                accepted(name, &"a".repeat(min - 1)),
+                Some(false),
+                "{name} accepts {} characters",
+                min - 1
+            );
         }
     }
 }
@@ -70,11 +95,21 @@ fn the_cut_of_a_refused_save_keeps_whole_scalar_values() {
     for refusal in cases["refusals"].as_array().expect("refusals") {
         // default: each refusal names its prefix, its count and the characters it keeps.
         let prefix = refusal["prefix"].as_str().unwrap_or_default();
-        let (count, keep) = (refusal["count"].as_u64().unwrap_or_default() as usize, refusal["keep"].as_u64().unwrap_or_default() as usize);
-        assert_eq!(prefix, "저장하지 못했습니다 · save: ", "the save refusal of the workbench names the command save");
+        let (count, keep) = (
+            refusal["count"].as_u64().unwrap_or_default() as usize,
+            refusal["keep"].as_u64().unwrap_or_default() as usize,
+        );
+        assert_eq!(
+            prefix, "저장하지 못했습니다 · save: ",
+            "the save refusal of the workbench names the command save"
+        );
         let shown = tab_errors::save_failed("save", &wide.repeat(count));
         let ellipsis = if keep < count { "…" } else { "" };
-        assert_eq!(shown.text, format!("{prefix}{}{ellipsis}", wide.repeat(keep)), "a cause of {count} characters");
+        assert_eq!(
+            shown.text,
+            format!("{prefix}{}{ellipsis}", wide.repeat(keep)),
+            "a cause of {count} characters"
+        );
     }
 }
 
@@ -85,7 +120,12 @@ fn the_title_and_the_text_of_an_error_line_count_scalar_values() {
     let wide = cases["character"].as_str().unwrap_or_default();
     for line in cases["errorLines"].as_array().expect("errorLines") {
         // default: each line names its count, its title and its text in characters.
-        let [count, title, text] = ["count", "title", "text"].map(|key| line[key].as_u64().unwrap_or_default() as usize);
-        assert_eq!(notice_line(&wide.repeat(count)), (wide.repeat(title), wide.repeat(text)), "a line of {count} characters");
+        let [count, title, text] =
+            ["count", "title", "text"].map(|key| line[key].as_u64().unwrap_or_default() as usize);
+        assert_eq!(
+            notice_line(&wide.repeat(count)),
+            (wide.repeat(title), wide.repeat(text)),
+            "a line of {count} characters"
+        );
     }
 }

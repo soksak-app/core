@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"time"
 )
@@ -31,25 +32,62 @@ func (e *ShownErrors) recordOf(id string) *errorToast {
 	return e.toasts[at]
 }
 
+// digitRuns matches each run of the digits 0 to 9 of a title, which the key of a notice takes as one run.
+var digitRuns = regexp.MustCompile(`[0-9]+`)
+
+// noticeKey is the key of a notice: its kind, its title with each run of digits as one run, and its card or sidebar. The occurrences of
+// one key are one entry, so a number that changes between occurrences makes no other entry (docs/spec/notifications.md#notices).
+func noticeKey(kind, title string, source NoticeSource) string {
+	return kind + "\x00" + digitRuns.ReplaceAllString(title, "0") + "\x00" + noticeCardOf(source)
+}
+
+// entryOf returns the index of the entry of key, shown or not, or -1; a progress notice is the entry of no key.
+func (e *ShownErrors) entryOf(key string) int {
+	return slices.IndexFunc(e.toasts, func(toast *errorToast) bool {
+		return toast.kind != "progress" && noticeKey(toast.kind, toast.title, toast.source) == key
+	})
+}
+
+// toNewest moves the record at index at to the end of the records, the newest, and returns it.
+func (e *ShownErrors) toNewest(at int) *errorToast {
+	toast := e.toasts[at]
+	e.toasts = append(slices.Delete(e.toasts, at, at+1), toast)
+	return toast
+}
+
+// reopen shows again a record that no longer shows, under a new id, so a control drawn for its earlier showing does not act on it.
+func (e *ShownErrors) reopen(toast *errorToast) {
+	e.seq++
+	toast.id = fmt.Sprintf("notice-%d", e.seq)
+	toast.closed = false
+	toast.quiet = e.quietFor(toast.source)
+}
+
 // NoticeFields are the fields of a notice of the store, checked as tab.notify checks them (docs/spec/notifications.md#commands-and-statuses).
 type NoticeFields = noticeFields
 
-// NotifyFrom shows a notice of fields from source for origin: a shown notice of the same origin with the same kind and title takes the new text
-// and actions and adds no count (docs/spec/notifications.md#notices).
+// NotifyFrom shows a notice of fields from source for origin: a shown notice of the same origin and key takes the new content and adds
+// no count; a redraw of the same content of a closed occurrence leaves it closed; a new content of a closed occurrence merges into its
+// entry as Notify does (docs/spec/notifications.md#notices).
 func (e *ShownErrors) NotifyFrom(origin string, fields NoticeFields, source NoticeSource) string {
 	if origin != "" && fields.Kind != "progress" {
-		for _, toast := range e.toasts {
+		key := noticeKey(fields.Kind, fields.Title, source)
+		for at, toast := range e.toasts {
 			if toast.origin != origin {
 				continue
 			}
-			if toast.kind == fields.Kind && toast.title == fields.Title && noticeCardOf(toast.source) == noticeCardOf(source) {
-				// A closed occurrence stays closed: its entry is rewritten and no toast opens (docs/spec/notifications.md#notices).
-				toast.text, toast.source, toast.actions, toast.at, toast.read = fields.Text, source, actionsOf(fields), e.now(), false
-				if !toast.closed {
-					e.scheduleNotice(toast)
+			if noticeKey(toast.kind, toast.title, toast.source) == key {
+				if toast.closed && toast.title == fields.Title && toast.text == fields.Text {
+					return toast.id
 				}
-				e.logNotice(toast)
-				return toast.id
+				if !toast.closed {
+					toast = e.toNewest(at)
+					toast.title, toast.text, toast.source, toast.actions, toast.at, toast.read = fields.Title, fields.Text, source, actionsOf(fields), e.now(), false
+					e.scheduleNotice(toast)
+					e.logNotice(toast)
+					return toast.id
+				}
+				break
 			}
 			toast.origin = ""
 		}
@@ -61,18 +99,21 @@ func (e *ShownErrors) NotifyFrom(origin string, fields NoticeFields, source Noti
 	return id
 }
 
-// Notify shows a notice of fields from source and returns its id. A shown notice of the same kind and title takes the occurrence: its
-// count grows and its fields take the new values. Progress notices never merge.
+// Notify shows a notice of fields from source and returns its id. The entry of the same key, shown or not, takes the occurrence: its
+// count grows, its fields take the new values, it becomes unread and the newest, and an entry that no longer shows shows again under a
+// new id. Progress notices never merge (docs/spec/notifications.md#notices).
 func (e *ShownErrors) Notify(fields noticeFields, source NoticeSource) string {
 	if fields.Kind != "progress" {
-		for _, toast := range e.toasts {
-			if !toast.closed && toast.kind == fields.Kind && toast.title == fields.Title && noticeCardOf(toast.source) == noticeCardOf(source) {
-				toast.count++
-				toast.text, toast.source, toast.actions, toast.at, toast.read = fields.Text, source, actionsOf(fields), e.now(), false
-				e.scheduleNotice(toast)
-				e.logNotice(toast)
-				return toast.id
+		if at := e.entryOf(noticeKey(fields.Kind, fields.Title, source)); at != -1 {
+			toast := e.toNewest(at)
+			if toast.closed {
+				e.reopen(toast)
 			}
+			toast.count++
+			toast.title, toast.text, toast.source, toast.actions, toast.at, toast.read = fields.Title, fields.Text, source, actionsOf(fields), e.now(), false
+			e.scheduleNotice(toast)
+			e.logNotice(toast)
+			return toast.id
 		}
 	}
 	e.seq++
@@ -331,12 +372,40 @@ func (e *ShownErrors) RestoreNotices(document any) error {
 		if notice.Source.Kind == "card" && notice.Source.Label == "" {
 			return fmt.Errorf("notices.json: notice %s is a card notice without its tab label", notice.ID)
 		}
-		e.seq++
-		restored = append(restored, &errorToast{id: fmt.Sprintf("notice-%d", e.seq), kind: notice.Kind, title: notice.Title, text: notice.Text,
-			count: notice.Count, origins: map[errorOrigin]struct{}{}, source: notice.Source, actions: notice.Actions, at: at, read: notice.Read,
-			closed: true})
+		restored = append(restored, &errorToast{kind: notice.Kind, title: notice.Title, text: notice.Text, count: notice.Count,
+			origins: map[errorOrigin]struct{}{}, source: notice.Source, actions: notice.Actions, at: at, read: notice.Read, closed: true})
 	}
-	e.toasts = append(restored, e.toasts...)
+	// An entry of a key that an earlier entry holds, stored or of this window, merges into it: the counts add up, the newest gives the
+	// content, and the merged entry is read only when both were (docs/spec/notifications.md#notices). The stored entries that stay come
+	// before the entries of this window, which arrived after them.
+	live := e.toasts
+	kept := []*errorToast{}
+	for _, entry := range restored {
+		var same *errorToast
+		if entry.kind != "progress" {
+			key := noticeKey(entry.kind, entry.title, entry.source)
+			for _, list := range [][]*errorToast{kept, live} {
+				if at := slices.IndexFunc(list, func(toast *errorToast) bool {
+					return toast.kind != "progress" && noticeKey(toast.kind, toast.title, toast.source) == key
+				}); at != -1 {
+					same = list[at]
+					break
+				}
+			}
+		}
+		if same == nil {
+			e.seq++
+			entry.id = fmt.Sprintf("notice-%d", e.seq)
+			kept = append(kept, entry)
+			continue
+		}
+		same.count += entry.count
+		same.read = same.read && entry.read
+		if !entry.at.Before(same.at) {
+			same.title, same.text, same.source, same.actions, same.at = entry.title, entry.text, entry.source, entry.actions, entry.at
+		}
+	}
+	e.toasts = append(kept, live...)
 	e.ExpireNotices()
 	return nil
 }

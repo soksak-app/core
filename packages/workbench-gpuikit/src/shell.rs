@@ -1652,6 +1652,12 @@ impl Model {
             return;
         }
         self.failures.retain(|failure| !gone(failure));
+        // A notice that another error of the window still shows stays shown and unread; it is withdrawn with its last error.
+        let failures = &self.failures;
+        let withdrawn: Vec<String> = withdrawn
+            .into_iter()
+            .filter(|id| !failures.iter().any(|failure| &failure.notice == id))
+            .collect();
         self.notices
             .mark_read(|entry| withdrawn.contains(&entry.id));
     }

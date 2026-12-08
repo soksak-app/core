@@ -62,9 +62,13 @@ fn run(model: &mut Model, command: &str, params: Value) -> Value {
 
 #[test]
 fn each_notice_merge_case_gives_its_entries() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/spec/cases/notice-merges.json");
-    let file: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("read notice-merges.json"))
-        .expect("notice-merges.json is JSON");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/spec/cases/notice-merges.json"
+    );
+    let file: Value =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("read notice-merges.json"))
+            .expect("notice-merges.json is JSON");
     for each in file["cases"].as_array().expect("cases") {
         let mut model = model();
         let mut ids: Vec<Value> = Vec::new();

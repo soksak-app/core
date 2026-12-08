@@ -14,6 +14,48 @@ use crate::{
     toasts::notice_line,
 };
 
+/// notice_key returns the key of a notice: its kind, its title with each run of the digits 0 to 9 as one run, and its card or its
+/// sidebar. The occurrences of one key are one entry, so a number that changes between occurrences makes no other entry
+/// ([notices](../../../docs/spec/notifications.md#notices)).
+pub fn notice_key(kind: &str, title: &str, source: &Value) -> String {
+    let mut title_key = String::with_capacity(title.len());
+    let mut in_run = false;
+    for character in title.chars() {
+        let digit = character.is_ascii_digit();
+        if !(digit && in_run) {
+            title_key.push(if digit { '0' } else { character });
+        }
+        in_run = digit;
+    }
+    // default: a source without a card or a sidebar text belongs to no card, as an app notice.
+    let text = |key: &str| source[key].as_str().unwrap_or_default().to_string();
+    let card = match source["kind"].as_str() {
+        Some("card") => format!("card:{}", text("card")),
+        Some("sidebar") => format!("sidebar:{}", text("sidebar")),
+        _ => String::new(),
+    };
+    format!("{kind}\u{0}{title_key}\u{0}{card}")
+}
+
+/// key returns the key of the notice of entry, or None for a progress notice, which merges with no other.
+fn key(entry: &Notice) -> Option<String> {
+    (entry.kind != "progress").then(|| notice_key(&entry.kind, &entry.title, &entry.source))
+}
+
+/// merge_stored merges the stored entry into same, an entry of its key: the counts add up, the newer of the two gives the title, the
+/// text, the source, the actions and the time, and the merged entry is read only when both were.
+fn merge_stored(same: &mut Notice, entry: Notice) {
+    same.count += entry.count;
+    same.read = same.read && entry.read;
+    if entry.instant() >= same.instant() {
+        same.title = entry.title;
+        same.text = entry.text;
+        same.source = entry.source;
+        same.actions = entry.actions;
+        same.at = entry.at;
+    }
+}
+
 /// KINDS are the kinds of a notice.
 pub const KINDS: [&str; 5] = ["success", "info", "warning", "error", "progress"];
 
@@ -338,6 +380,38 @@ impl Notices {
         self.changed();
     }
 
+    /// occur gives the occurrence notice, whose id is not drawn yet, and returns the id of its entry. The entry of its key, shown or
+    /// not, takes the occurrence: its count grows, its title, its text, its source, its actions and its time take the new values, it
+    /// is unread and the newest entry, and an entry that shown does not name takes a new id, so a control drawn for its earlier showing
+    /// does not act on it. Otherwise the notice is a new entry with a new id ([notices](../../../docs/spec/notifications.md#notices)).
+    fn occur(&mut self, mut notice: Notice, shown: &[String]) -> String {
+        let at = key(&notice).and_then(|wanted| {
+            self.entries
+                .iter()
+                .position(|entry| key(entry).as_ref() == Some(&wanted))
+        });
+        let Some(at) = at else {
+            notice.id = self.next_id();
+            let id = notice.id.clone();
+            self.add(notice);
+            return id;
+        };
+        let mut entry = self.entries.remove(at);
+        if !shown.contains(&entry.id) {
+            entry.id = self.next_id();
+        }
+        entry.count += 1;
+        entry.title = notice.title;
+        entry.text = notice.text;
+        entry.source = notice.source;
+        entry.actions = notice.actions;
+        entry.at = notice.at;
+        entry.read = false;
+        let id = entry.id.clone();
+        self.add(entry);
+        id
+    }
+
     /// remove removes the entries that gone names, the status lines of their notices, and the mark of the shown entry when it is
     /// removed.
     fn remove(&mut self, gone: impl Fn(&Notice) -> bool) {
@@ -405,9 +479,26 @@ impl Notices {
             Value::Null => Vec::new(),
             document => read_document(document).inspect_err(|_| self.store = Store::Refused)?,
         };
-        let given = std::mem::take(&mut self.entries);
+        let mut given = std::mem::take(&mut self.entries);
         self.unwritten = !given.is_empty();
-        self.entries = stored;
+        // A stored entry of a key that an earlier entry holds, stored or given by the window, merges into it, so the window writes the
+        // merged list ([notices](../../../docs/spec/notifications.md#notices)).
+        let mut kept: Vec<Notice> = Vec::new();
+        for entry in stored {
+            let wanted = key(&entry);
+            let same = kept
+                .iter_mut()
+                .chain(given.iter_mut())
+                .find(|earlier| wanted.is_some() && key(earlier) == wanted);
+            match same {
+                Some(same) => {
+                    merge_stored(same, entry);
+                    self.unwritten = true;
+                }
+                None => kept.push(entry),
+            }
+        }
+        self.entries = kept;
         self.entries.extend(given);
         self.store = Store::Read;
         self.expire(now);
@@ -560,7 +651,7 @@ impl Model {
     pub(crate) fn note_error(&mut self, text: &str) -> String {
         let (title, text) = notice_line(text);
         let notice = Notice {
-            id: self.notices.next_id(),
+            id: String::new(),
             kind: "error".to_string(),
             title,
             text,
@@ -571,9 +662,17 @@ impl Model {
             count: 1,
             read: false,
         };
-        let id = notice.id.clone();
-        self.notices.add(notice);
-        id
+        let shown = self.shown_notices();
+        self.notices.occur(notice, &shown)
+    }
+
+    /// shown_notices returns the ids of the notices that the window shows, as toasts of its errors or on the status lines of the cards.
+    fn shown_notices(&self) -> Vec<String> {
+        self.failures
+            .iter()
+            .map(|failure| failure.notice.clone())
+            .chain(self.notices.lines.iter().map(|line| line.id.clone()))
+            .collect()
     }
 
     /// notices_status returns the value of `core.notices`.
@@ -798,7 +897,7 @@ impl Model {
                 .map_err(invalid);
         }
         let notice = Notice {
-            id: self.notices.next_id(),
+            id: String::new(),
             kind,
             title,
             text,
@@ -809,9 +908,11 @@ impl Model {
             count: 1,
             read: false,
         };
-        self.record_occurrence(&format!("plugin {plugin}"), &notice);
-        let id = notice.id.clone();
-        self.notices.add(notice);
+        let shown = self.shown_notices();
+        let id = self.notices.occur(notice, &shown);
+        if let Some(entry) = self.notices.entry(&id).cloned() {
+            self.record_occurrence(&format!("plugin {plugin}"), &entry);
+        }
         Ok(id)
     }
 
@@ -832,9 +933,8 @@ impl Model {
     }
 
     /// give_card_notice shows notice on the status line of its card and keeps it in the center, and returns the id of its entry. An
-    /// occurrence with the kind and the title of a notice that the status line of the same card still shows merges into it: its count
-    /// grows, its `at`, its text, its source and its actions take the new values, its entry is unread again, and it becomes the newest
-    /// notice of the card. Each occurrence writes its log line. A card or a tab that no project of the window holds, and a field that
+    /// occurrence of the key of an entry of the same card, shown or not, merges into it: its count grows, its title, its `at`, its
+    /// text, its source and its actions take the new values, its entry is unread again, and it becomes the newest notice of the card. Each occurrence writes its log line. A card or a tab that no project of the window holds, and a field that
     /// `tab.notify` refuses, are refused ([notices](../../../docs/spec/notifications.md#notices),
     /// [card status line](../../../docs/spec/notifications.md#card-status-line)).
     pub fn give_card_notice(&mut self, notice: CardNotice) -> Result<String, String> {
@@ -853,53 +953,39 @@ impl Model {
         let source = self.tab_source(&notice.card, &notice.tab)?;
         let at = self.stamp();
         let after = self.next_failure;
-        let center = &self.notices;
-        let merged = center.lines.iter().position(|line| {
-            line.card == notice.card
-                && center
-                    .entry(&line.id)
-                    .is_some_and(|entry| entry.kind == notice.kind && entry.title == notice.title)
-        });
-        let id = match merged {
+        // The entry of the key of the notice takes the occurrence, shown or not; its status line becomes the newest line of the card,
+        // and an entry that no line shows shows again on a new line ([notices](../../../docs/spec/notifications.md#notices)).
+        let shown = self.shown_notices();
+        let id = self.notices.occur(
+            Notice {
+                id: String::new(),
+                kind: notice.kind.clone(),
+                title: notice.title.clone(),
+                text: notice.text.clone(),
+                source,
+                actions: notice.actions.clone(),
+                progress: None,
+                at,
+                count: 1,
+                read: false,
+            },
+            &shown,
+        );
+        let line = match self.notices.lines.iter().position(|line| line.id == id) {
             Some(place) => {
                 let mut line = self.notices.lines.remove(place);
                 line.tab = notice.tab.clone();
                 line.after = after;
-                let id = line.id.clone();
-                self.notices.lines.push(line);
-                self.update_entry(&id, |entry| {
-                    entry.count += 1;
-                    entry.at = at;
-                    entry.text = notice.text.clone();
-                    entry.source = source;
-                    entry.actions = notice.actions.clone();
-                    entry.read = false;
-                });
-                id
+                line
             }
-            None => {
-                let id = self.notices.next_id();
-                self.notices.add(Notice {
-                    id: id.clone(),
-                    kind: notice.kind.clone(),
-                    title: notice.title.clone(),
-                    text: notice.text.clone(),
-                    source,
-                    actions: notice.actions.clone(),
-                    progress: None,
-                    at,
-                    count: 1,
-                    read: false,
-                });
-                self.notices.lines.push(Line {
-                    id: id.clone(),
-                    card: notice.card.clone(),
-                    tab: notice.tab.clone(),
-                    after,
-                });
-                id
-            }
+            None => Line {
+                id: id.clone(),
+                card: notice.card.clone(),
+                tab: notice.tab.clone(),
+                after,
+            },
         };
+        self.notices.lines.push(line);
         if let Some(entry) = self.notices.entry(&id).cloned() {
             self.record_occurrence(&format!("card {}", notice.card), &entry);
         }

@@ -47,9 +47,17 @@ impl Model {
         }
         // Each toast sorts by the number of errors shown before it: an error by its own number, and a card notice right after the
         // error that the window showed last before it arrived.
+        // The errors of one notice are one toast, at the place of the newest of them, with the count of the notice
+        // ([notices](../../../docs/spec/notifications.md#notices)).
         let mut toasts: Vec<(u64, u8, Toast)> = self
             .failures
             .iter()
+            .filter(|failure| {
+                !self
+                    .failures
+                    .iter()
+                    .any(|later| later.notice == failure.notice && later.id > failure.id)
+            })
             .map(|failure| {
                 let (title, text) = notice_line(&failure.text);
                 let toast = Toast {
@@ -57,7 +65,11 @@ impl Model {
                     kind: "error".to_string(),
                     title,
                     text,
-                    count: 1,
+                    // default: an error whose entry left the center counts its one occurrence.
+                    count: self
+                        .notices
+                        .entry(&failure.notice)
+                        .map_or(1, |entry| entry.count),
                     card: None,
                 };
                 (failure.id, 0, toast)

@@ -168,15 +168,17 @@ func (e *ShownErrors) ShowToast(where, text, detail string) {
 
 func (e *ShownErrors) showToast(origin errorOrigin, text, detail string) {
 	title, body := splitNotice(text)
+	key := noticeKey("error", title, NoticeSource{Kind: "core"})
 	if previous, ok := e.occurrences[origin]; ok {
 		if previous == text {
 			return
 		}
-		// The same origin with a new text of the same title merges into its notice.
-		if at := e.toastIndex(title); at != -1 && slices.Contains(e.originsOf(e.toasts[at]), origin) {
+		// A new text of the same key from the origin of a shown notice is the same occurrence with new content: it adds no count
+		// (docs/spec/notifications.md#notices).
+		if at := e.entryOf(key); at != -1 && !e.toasts[at].closed && slices.Contains(e.originsOf(e.toasts[at]), origin) {
 			e.occurrences[origin] = text
-			e.toasts[at].text = body
-			e.toasts[at].count++
+			toast := e.toNewest(at)
+			toast.title, toast.text, toast.at, toast.read = title, body, e.now(), false
 			e.report(origin.where + ": " + text + detail)
 			return
 		}
@@ -185,17 +187,22 @@ func (e *ShownErrors) showToast(origin errorOrigin, text, detail string) {
 		}
 	}
 	e.occurrences[origin] = text
-	at := e.toastIndex(title)
-	if at == -1 {
+	// The entry of the same key, shown or not, takes the occurrence; an entry that no longer shows shows again under a new id.
+	if at := e.entryOf(key); at != -1 {
+		toast := e.toNewest(at)
+		if toast.closed {
+			e.reopen(toast)
+			e.scheduleToast(toast)
+		}
+		toast.title, toast.text, toast.at, toast.read = title, body, e.now(), false
+		toast.count++
+		toast.origins[origin] = struct{}{}
+	} else {
 		e.seq++
 		toast := &errorToast{id: fmt.Sprintf("notice-%d", e.seq), kind: "error", title: title, text: body, count: 1,
 			origins: map[errorOrigin]struct{}{origin: {}}, source: NoticeSource{Kind: "core"}, actions: []NoticeAction{}, at: e.now()}
 		e.toasts = append(e.toasts, toast)
 		e.scheduleToast(toast)
-	} else {
-		e.toasts[at].text = body
-		e.toasts[at].count++
-		e.toasts[at].origins[origin] = struct{}{}
 	}
 	e.report(origin.where + ": " + text + detail)
 }
@@ -209,12 +216,8 @@ func (e *ShownErrors) originsOf(toast *errorToast) []errorOrigin {
 	return origins
 }
 
-func (e *ShownErrors) toastIndex(title string) int {
-	return slices.IndexFunc(e.toasts, func(toast *errorToast) bool { return !toast.closed && toast.kind == "error" && toast.title == title })
-}
-
 // CloseNotice closes the toast with the id and reports whether it was shown. Its occurrences stay active, so a redraw of the same
-// text does not show it again; a new text of its origin shows a new toast.
+// text does not show it again; a new text of its origin shows its entry again under a new id (docs/spec/notifications.md#notices).
 func (e *ShownErrors) CloseNotice(id string) bool {
 	at := slices.IndexFunc(e.toasts, func(toast *errorToast) bool { return !toast.closed && toast.id == id })
 	if at == -1 {
