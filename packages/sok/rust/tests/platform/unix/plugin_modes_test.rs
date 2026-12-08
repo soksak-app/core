@@ -1,6 +1,6 @@
 #![cfg(unix)]
-//! Checks that a plugin installation sets the Unix modes of the installed files whatever the umask of sok is (docs/spec/cli.md).
-//! Windows keeps no Unix mode of a file, and a process there has no umask.
+//! The umask of a process and the Unix mode of a file exist only on macOS and Linux, so the install of a plugin under a umask is
+//! checked there (docs/spec/cli.md).
 
 #[path = "../../support/platform/system.rs"]
 mod system;

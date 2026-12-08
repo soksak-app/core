@@ -18,15 +18,21 @@ use file_url::file_url;
 mod folder;
 #[path = "support/package_release.rs"]
 mod package_release;
+#[path = "support/plugin_registry.rs"]
+mod plugin_registry;
+
+use plugin_registry::{Registry, plugin_versions_for, run, run_json, write_tree};
 
 use folder::Folder;
 use soksak_sok::release_server;
 
-#[path = "support/plugin_registry.rs"]
-mod plugin_registry;
-use plugin_registry::{
-    Registry, plugin_versions, plugin_versions_for, read_text, run, run_json, write_tree,
-};
+fn plugin_versions(versions: &[&str]) -> Registry {
+    plugin_versions_for("0.0.2", versions)
+}
+
+fn read_text(path: &Path) -> String {
+    std::fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
 
 // contract: cli.plugin.install-extracts-and-records
 #[test]

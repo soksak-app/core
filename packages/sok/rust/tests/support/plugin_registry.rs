@@ -1,16 +1,12 @@
-//! The sok runs and the plugin registry of the plugin installation checks (docs/spec/cli.md): a registry of plugin probe with the
-//! release of sidecar 0.1.0. A test crate that includes it declares the modules system, folder, file_url and package_release.
+//! The plugin registry of the checks (docs/spec/cli.md): the run of a command of sok in the test process, a tree of files, and a
+//! registry of plugin versions that the command registry build builds. A test that includes it declares the modules system,
+//! folder, file_url and package_release of the support.
 
 #![allow(dead_code)]
 
 use std::path::Path;
 
 use serde_json::Value;
-
-use crate::file_url::file_url;
-use crate::folder::Folder;
-use crate::package_release;
-use soksak_sok::release_server;
 
 pub fn run(args: &[&str]) -> (i32, String, String) {
     let args: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
@@ -48,14 +44,10 @@ pub fn write_tree(dir: &Path, files: &[(&str, &str)]) {
     }
 }
 
-pub fn read_text(path: &Path) -> String {
-    std::fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
-}
-
 /// Builds a registry for each version of plugin probe from its packed release and the release of sidecar 0.1.0.
 pub struct Registry {
-    pub dir: Folder,
-    pub _work: Vec<Folder>,
+    pub dir: crate::folder::Folder,
+    pub _work: Vec<crate::folder::Folder>,
 }
 
 impl Registry {
@@ -69,18 +61,14 @@ impl Registry {
     }
 }
 
-pub fn plugin_versions(versions: &[&str]) -> Registry {
-    plugin_versions_for("0.0.2", versions)
-}
-
 /// A registry whose plugin requires core version core.
 pub fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
     let platform = soksak_sok::current_platform().expect("platform");
-    let releases = Folder::new("plugins");
+    let releases = crate::folder::Folder::new("plugins");
     let mut work = vec![];
     let mut entries = vec![];
     for version in versions {
-        let dir = Folder::new("plugins");
+        let dir = crate::folder::Folder::new("plugins");
         let package = format!(
             r#"{{"name": "@scope/plugin-probe", "version": "{version}", "engines": {{"soksak": "^{core}"}},
             "files": ["plugin.json", "ui"]}}"#
@@ -97,16 +85,16 @@ pub fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
                 ("ui/b.js", &content),
             ],
         );
-        let result = package_release::pack(dir.path(), releases.path());
+        let result = crate::package_release::pack(dir.path(), releases.path());
         entries.push(format!(
             r#"{{"version": "{version}", "release": {{"url": "{}", "sha256": "{}"}},
             "engines": {{"soksak": "^{core}"}}, "sidecars": {{"@scope/sidecar-worker": "^0.1.0"}}}}"#,
-            file_url(result["release"].as_str().unwrap()),
+            crate::file_url::file_url(result["release"].as_str().unwrap()),
             result["sha256"].as_str().unwrap()
         ));
         work.push(dir);
     }
-    let sidecar = Folder::new("plugins");
+    let sidecar = crate::folder::Folder::new("plugins");
     write_tree(
         sidecar.path(),
         &[
@@ -127,11 +115,11 @@ pub fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
             ),
         ],
     );
-    let released = package_release::pack(sidecar.path(), releases.path());
-    let dir = Folder::new("plugins");
-    let owner = release_server::register(dir.path());
+    let released = crate::package_release::pack(sidecar.path(), releases.path());
+    let dir = crate::folder::Folder::new("plugins");
+    let owner = soksak_sok::release_server::register(dir.path());
     let plugin_entry = format!(
-        r#"{{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
+        r#"{{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "寃?ъ슜 plugin.",
         "license": "MIT", "repository": "https://github.com/{owner}/probe", "versions": [{}]}}"#,
         entries.join(",")
     );
@@ -139,7 +127,7 @@ pub fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
         r#"{{"name": "@scope/sidecar-worker", "repository": "https://github.com/{owner}/worker",
         "versions": [{{"version": "0.1.0", "protocol": 1, "releases": {{"{platform}":
         {{"url": "{}", "sha256": "{}"}}}}}}]}}"#,
-        file_url(released["release"].as_str().unwrap()),
+        crate::file_url::file_url(released["release"].as_str().unwrap()),
         released["sha256"].as_str().unwrap()
     );
     write_tree(

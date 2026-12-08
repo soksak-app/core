@@ -29,9 +29,9 @@ func registryTree(t *testing.T) (dir, pluginSum, sidecarSum string) {
 	}
 	releases := t.TempDir()
 	results := map[string]map[string]string{"plugin": support.PackRelease(t, pluginTree(t), releases)}
-	results["sidecar"] = support.PackRelease(t, sidecarTree(t, "0.1.0"), releases)
+	results["sidecar"] = support.PackRelease(t, support.SidecarTree(t, "0.1.0"), releases)
 	dir = t.TempDir()
-	writeTree(t, dir, map[string]string{
+	support.WriteTree(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [{"version": "0.2.0",
 			"release": {"url": "` + support.FileURL(results["plugin"]["release"]) + `", "sha256": "` + results["plugin"]["sha256"] + `"},
@@ -276,7 +276,7 @@ func coreTree(t *testing.T) (dir, release, sum string) {
 	}
 	hash := sha256.Sum256([]byte("the zip of an application bundle"))
 	sum = hex.EncodeToString(hash[:])
-	writeTree(t, dir, map[string]string{
+	support.WriteTree(t, dir, map[string]string{
 		"core.json": `{"versions": [{"version": "0.0.9", "releases": {"darwin-arm64-wailsv3": {"url": "` + support.FileURL(release) + `", "sha256": "` + sum + `"}}}]}`,
 	})
 	return dir, release, sum
@@ -391,7 +391,7 @@ func TestRegistryBuildCarriesUnchangedReleasesWithTheHashOfThePreviousIndex(t *t
 	}
 	releases := t.TempDir()
 	plugin := support.PackRelease(t, pluginTree(t), releases)
-	sidecar := support.PackRelease(t, sidecarTree(t, "0.1.0"), releases)
+	sidecar := support.PackRelease(t, support.SidecarTree(t, "0.1.0"), releases)
 	served := map[string]string{
 		"/plugin-0.2.0.tgz":        plugin["release"],
 		"/sidecar-0.1.0.tgz":       sidecar["release"],
@@ -438,7 +438,7 @@ func TestRegistryBuildCarriesUnchangedReleasesWithTheHashOfThePreviousIndex(t *t
 
 	dir := t.TempDir()
 	support.ServeGitHubReleases(t, dir)
-	writeTree(t, dir, map[string]string{
+	support.WriteTree(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [{"version": "0.2.0",
 			"release": {"url": "` + server.URL + `/plugin-0.2.0.tgz", "sha256": "` + plugin["sha256"] + `"},
@@ -604,16 +604,16 @@ func registryWithPluginJSON(t *testing.T, plugin string) string {
 		t.Fatal(err)
 	}
 	pluginDir := t.TempDir()
-	writeTree(t, pluginDir, map[string]string{
+	support.WriteTree(t, pluginDir, map[string]string{
 		"package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json", "ui"]}`,
 		"plugin.json":  plugin,
 		"ui/b.js":      "b",
 	})
 	releases := t.TempDir()
 	results := map[string]map[string]string{"plugin": support.PackRelease(t, pluginDir, releases)}
-	results["sidecar"] = support.PackRelease(t, sidecarTree(t, "0.1.0"), releases)
+	results["sidecar"] = support.PackRelease(t, support.SidecarTree(t, "0.1.0"), releases)
 	dir := t.TempDir()
-	writeTree(t, dir, map[string]string{
+	support.WriteTree(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [{"version": "0.2.0",
 			"release": {"url": "` + support.FileURL(results["plugin"]["release"]) + `", "sha256": "` + results["plugin"]["sha256"] + `"},
