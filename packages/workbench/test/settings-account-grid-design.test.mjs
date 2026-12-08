@@ -88,3 +88,40 @@ test("the new account line holds the field, the kind select and the button ì¶”ê°
   const named = (el) => (el.dataset.expose ? el.dataset.expose : el.querySelector("[data-expose]")?.dataset.expose);
   assert.deepEqual([...fresh.children].map(named), ["core.settings-tab.account-id", "core.settings-tab.account-kind", "core.settings-tab.account-add"]);
 });
+
+/** The specificity of one selector as [ids, classes, types], counting attributes and pseudo-classes as classes. */
+function specificity(selector) {
+  const bare = selector.replace(/::[\w-]+/g, " ");
+  const ids = (bare.match(/#[\w-]+/g) ?? []).length;
+  const classes = (bare.match(/\.[\w-]+|\[[^\]]*\]|:(?!not\b|is\b|where\b|has\b)[\w-]+/g) ?? []).length;
+  const types = (bare.replace(/\[[^\]]*\]|\.[\w-]+|#[\w-]+|:[\w-]+(\([^)]*\))?/g, " ").match(/[a-z][\w-]*/gi) ?? []).length;
+  return [ids, classes, types];
+}
+
+/** The value of property that the cascade of settings.css gives el: the declaration of the most specific matching selector, the later on a tie. */
+function cascaded(el, property) {
+  let best = null;
+  RULES.forEach((rule, order) => {
+    const pattern = new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+?)\\s*(?:;|$)`);
+    const value = rule.body.match(pattern)?.[1];
+    if (value === undefined) return;
+    for (const selector of rule.list) {
+      let hit = false;
+      try { hit = selector !== "" && el.matches(selector); } catch { hit = false; }
+      if (!hit) continue;
+      const rank = [...specificity(selector), order];
+      const first = best === null ? -1 : rank.findIndex((n, i) => n !== best.rank[i]);
+      if (best === null || (first >= 0 && rank[first] > best.rank[first])) best = { rank, value };
+    }
+  });
+  return best?.value ?? null;
+}
+
+test("in the new account line the kind select keeps the 110 of the design and the field takes the rest, against the full width of a field and a select", (t) => {
+  const { fresh } = list(t, []);
+  const [field, kind, add] = fresh.children;
+  assert.equal(cascaded(kind, "width"), "var(--set-account-kind-w)", "the kind select is as wide as the select of .acct-add");
+  assert.equal(cascaded(kind, "flex"), "none", "the kind select neither grows nor shrinks");
+  assert.equal(cascaded(field, "flex"), "1 1 0", "the field takes the rest of the line");
+  assert.notEqual(cascaded(add, "flex"), "1 1 0");
+});
