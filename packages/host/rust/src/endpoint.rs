@@ -1175,23 +1175,25 @@ impl Notifier {
 }
 
 /// An open local endpoint and its endpoint.json.
-/// Accept faults that a test injects. A fault names a sockets directory and the error text; the next accept of a listener whose
-/// address lies under that directory returns the error instead of a connection. No ordinary input makes an accept fail, so the
+/// Accept faults that a test injects. A fault names a sockets directory and the error text; the next accept of the endpoint
+/// that listens with that sockets directory returns the error instead of a connection. The directory and not the address
+/// names the endpoint, because the address of a named pipe on Windows is no path under the directory
+/// (docs/spec/endpoint.md#transport). No ordinary input makes an accept fail, so the
 /// owning test of the accept error record uses this seam.
 static ACCEPT_FAULTS: Mutex<Vec<(PathBuf, String)>> = Mutex::new(Vec::new());
 
-/// Accepts one connection of listener, or returns the injected fault of its address.
+/// Accepts one connection of listener, or returns the injected fault of its sockets directory.
 fn accept_connection(
     listener: &dyn Listener,
+    sockets: &Path,
 ) -> Result<Box<dyn crate::platform::Connection>, String> {
-    let address = PathBuf::from(listener.address());
     let fault = {
         // default: a lock that a panicking thread poisoned still holds the accept faults, which only a test sets; the
         // panic hook records the panic.
         let mut faults = ACCEPT_FAULTS.lock().unwrap_or_else(PoisonError::into_inner);
         faults
             .iter()
-            .position(|(directory, _)| address.starts_with(directory))
+            .position(|(directory, _)| directory == sockets)
             .map(|index| faults.remove(index).1)
     };
     match fault {
@@ -1486,9 +1488,10 @@ impl Endpoint {
         let listener = endpoint.listener.clone();
         let shared = endpoint.shared.clone();
         let stopped = endpoint.stopped.clone();
+        let sockets = sockets.to_path_buf();
         crate::routine::spawn_named("endpoint-accept", move || {
             loop {
-                match accept_connection(&*listener) {
+                match accept_connection(&*listener, &sockets) {
                     Ok(connection) => {
                         let shared = shared.clone();
                         crate::routine::spawn_named("endpoint-serve", move || {
