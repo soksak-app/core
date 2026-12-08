@@ -242,8 +242,10 @@ impl Platform for Windows {
     }
     fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String> {
         // The Rust host has no preparation of its own: the registration of the main web view is the step of each new window before its
-        // first show, so it prepares the window.
-        webview::set_main(window, main)?;
+        // first show, so it prepares the window. A failed registration names its cause (docs/spec/host-contract.md,
+        // application.window.main-web-view-failure-names-its-cause).
+        webview::set_main(window, main)
+            .map_err(|cause| format!("the main web view was not registered: {cause}"))?;
         window::prepare(window)
     }
     fn reveal_after_load(&self, window: Handle) -> Result<(), String> {
@@ -736,13 +738,8 @@ impl Platform for Windows {
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         layout::main_presentation(view)
     }
-    /// Each window of a Windows host holds a main web view, whose presentation main_presentation makes, so no framework draws a
-    /// window without one.
-    fn function_presentation(&self, _present: crate::platform::Present) -> Result<Handle, String> {
-        Err(
-            "a window of a Windows host holds a main web view, so it has no function presentation"
-                .into(),
-        )
+    fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
+        layout::function_presentation(present)
     }
     fn after_settled(
         &self,
@@ -760,7 +757,8 @@ impl Platform for Windows {
         layout::after_refresh(window, done)
     }
     fn inject_settled_failure(&self) -> Result<(), String> {
-        unsupported::inject_settled_failure()
+        layout::inject_settled_failure();
+        Ok(())
     }
     fn after_presentation(
         &self,

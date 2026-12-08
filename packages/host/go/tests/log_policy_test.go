@@ -18,6 +18,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // policyApplyLimit bounds the wait of one policy change for its application by the watch of the policy file.
@@ -322,14 +323,15 @@ func TestAWriteInPlacePutsTheWholeFileInForceAtItsEnd(t *testing.T) {
 }
 
 // A writer that replaces the file through a rename gives every read the whole previous or the whole new file
-// (docs/spec/logging.md#policy).
+// (docs/spec/logging.md#policy). The rename is the one of the platform, which renames with POSIX semantics on Windows, where a
+// rename of os.Rename fails while a read holds the file.
 // contract: log.policy.file-is-watched
 func TestAReplacementThroughARenameIsNeverRefused(t *testing.T) {
 	loads := writePolicies(t, func(path, policy string) error {
 		if err := os.WriteFile(path+".new", []byte(policy), 0o600); err != nil {
 			return err
 		}
-		return os.Rename(path+".new", path)
+		return sokplatform.ReplaceFile(path+".new", path)
 	})
 	for _, load := range loads {
 		if load[0] == "error" {

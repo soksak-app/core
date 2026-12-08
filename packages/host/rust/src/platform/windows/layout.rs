@@ -7,7 +7,7 @@
 //! (F1798-90-8-1, F1798-90-8-3), so no view joins a transaction, a commit ends its transaction at once, and no hold of the input of a
 //! window stands that a press or a key down would end. Call every function on the UI thread, which owns the windows.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -21,7 +21,7 @@ use ::windows::Win32::Graphics::Dxgi::{
 use ::windows::Win32::Graphics::Gdi::{HMONITOR, MONITOR_DEFAULTTONULL, MonitorFromWindow};
 use ::windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    IsWindowVisible, PostMessageW, RegisterWindowMessageW, WM_DESTROY,
+    IsWindow, IsWindowVisible, PostMessageW, RegisterWindowMessageW, WM_DESTROY,
 };
 use ::windows::core::{HSTRING, PCWSTR, w};
 use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
@@ -228,6 +228,7 @@ fn finish(window: Handle, path: &'static str) {
         }
     });
     start_waiting(window, layout.waiting);
+    settle_window(window);
 }
 
 /// Queues requests to start in the next turn of the message queue of window, behind the preparations that already wait for it.
@@ -264,6 +265,7 @@ fn start_queued(window: Handle) {
     for request in next.into_iter().flatten() {
         begin_request(window, request);
     }
+    settle_window(window);
 }
 
 /// Refuses the preparations of window that wait for the next turn and those that wait for the end of its transaction; with
@@ -366,8 +368,8 @@ unsafe extern "system" fn subclass(
 }
 
 /// The settle state of the layout transactions as JSON (docs/spec/endpoint.md): Windows holds no change of the screen for all
-/// windows, each open transaction with its window, its preparation and its waiting preparations, and no settled wait, because the
-/// platform has none yet (F1798-90-8-10).
+/// windows, each open transaction with its window, its preparation and its waiting preparations, and each settled wait that has not
+/// answered with its window, its stage and the time (ms) since its request.
 #[cfg(feature = "diagnostics")]
 pub fn settle_state() -> String {
     let layouts: Vec<serde_json::Value> = LAYOUTS.with(|layouts| {
@@ -386,7 +388,17 @@ pub fn settle_state() -> String {
             })
             .collect()
     });
-    serde_json::json!({"holdOpen": false, "layouts": layouts, "waits": []}).to_string()
+    let now = layout_clock();
+    let waits: Vec<serde_json::Value> = SETTLING.with(|settling| {
+        settling
+            .borrow()
+            .iter()
+            .map(|wait| {
+                serde_json::json!({"window": wait.window, "stage": wait.stage.get(), "ms": now - wait.started})
+            })
+            .collect()
+    });
+    serde_json::json!({"holdOpen": false, "layouts": layouts, "waits": waits}).to_string()
 }
 
 /// The layout trace: the record of each transaction while a trace runs, in the order of its first value. The times are ms on the
@@ -575,37 +587,213 @@ pub fn after_drawn(
     )
 }
 
-/// The presentation of the main page of a window that main_presentation made: its wait is the presentation wait of the main web view of
-/// the window at the time that the wait runs.
-struct Presentation {
-    _window: Handle,
+/// The presentation that main_presentation or function_presentation made: the presentation wait of the main web view of its window
+/// at the time that the wait runs, or the function of a window without a main web view.
+enum Presentation {
+    Main(Handle),
+    Function(crate::platform::Present),
 }
 
 thread_local! {
     /// Each presentation until the settled wait that takes it releases it, because its owner holds only its address.
     static PRESENTATIONS: RefCell<HashMap<Handle, Box<Presentation>>> = RefCell::default();
+    /// Every settled wait that has not answered, in the order of the requests.
+    static SETTLING: RefCell<Vec<Rc<SettledWait>>> = RefCell::default();
+    /// Whether the next settled wait fails with the injected failure.
+    static INJECTED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Holds made until a settled wait takes it and returns its address.
+fn keep_presentation(made: Box<Presentation>) -> Handle {
+    let address = &raw const *made as Handle;
+    PRESENTATIONS.with(|presentations| presentations.borrow_mut().insert(address, made));
+    address
 }
 
 /// Makes the presentation of the main page view, which the caller owns until it passes it to after_settled. Call it on the UI thread.
 pub fn main_presentation(view: &PlatformWebview) -> Result<Handle, String> {
     let main =
         main_view(super::webview::id(view)?).map_err(|e| format!("native presentation: {e}"))?;
-    let made = Box::new(Presentation {
-        _window: main.window.0 as Handle,
-    });
-    let address = &raw const *made as Handle;
-    PRESENTATIONS.with(|presentations| presentations.borrow_mut().insert(address, made));
-    Ok(address)
+    Ok(keep_presentation(Box::new(Presentation::Main(
+        main.window.0 as Handle,
+    ))))
 }
 
-/// Takes the presentation present, which main_presentation made, and releases it: the platform has no settled wait yet.
+/// Makes the presentation of a window without a main web view: the settled wait calls present on the UI thread each time that it asks
+/// for the presentation, and present answers once through its argument or returns its failure. The caller owns the presentation until
+/// it passes it to after_settled.
+pub fn function_presentation(present: crate::platform::Present) -> Result<Handle, String> {
+    Ok(keep_presentation(Box::new(Presentation::Function(present))))
+}
+
+/// The stages of a settled wait, which the settle state names: the wait for the end of the transaction of the window, for the
+/// presentation, and for the reveal of a window that waits for the first load of its main page.
+const SETTLE_TRANSACTION: &str = "transaction";
+const SETTLE_PRESENTATION: &str = "presentation";
+const SETTLE_REVEAL: &str = "reveal";
+
+/// A settled wait from its request to its answer.
+struct SettledWait {
+    window: Handle,
+    present: Box<Presentation>,
+    done: Box<dyn Fn(Result<f64, String>)>,
+    stage: Cell<&'static str>,
+    /// The time of the request on the clock of the capture, which only the settle state of a diagnostic build reads.
+    #[cfg(feature = "diagnostics")]
+    started: f64,
+}
+
+/// The time (ms) on the clock of the capture, NaN when the clock cannot be read.
+fn layout_clock() -> f64 {
+    match super::events::monotonic_ns() {
+        Ok(now) => now as f64 / 1e6,
+        Err(failure) => {
+            crate::application_log::log_error("surface layout trace", failure);
+            f64::NAN
+        }
+    }
+}
+
+/// Makes the next settled wait fail with the injected failure of the presentation, for the checks of that failure. Call it on the UI
+/// thread.
+pub fn inject_settled_failure() {
+    INJECTED.with(|injected| injected.set(true));
+}
+
+/// Takes the presentation present and calls done on the UI thread after the window settled and the presentation showed it: the wait
+/// waits while the window has an open transaction or preparations that wait for the next turn, asks the presentation, starts again
+/// when a transaction opened meanwhile, and waits for the reveal of a window whose reveal waits for the first load of its main page,
+/// because a cloaked window shows nothing. The answer is the time of the clock of the capture (ms) at the end of the presentation: the
+/// second animation frame of the page starts at the display refresh after the compositor took the update that the presentation asked
+/// for (FRAMES), so its answer is the judgement that the screen shows the content. Windows creates no modal web view yet (F1798-90-8-8),
+/// so the wait waits for none. Call it on the UI thread.
 pub fn after_settled(
-    _window: Handle,
+    window: Handle,
     present: Handle,
-    _done: Box<dyn Fn(Result<f64, String>)>,
+    done: Box<dyn Fn(Result<f64, String>)>,
 ) -> Result<(), String> {
-    PRESENTATIONS.with(|presentations| presentations.borrow_mut().remove(&present));
-    Err("native presentation is not implemented on windows".into())
+    let made = PRESENTATIONS.with(|presentations| presentations.borrow_mut().remove(&present));
+    let injected = INJECTED.with(|injected| injected.replace(false));
+    let made = match made {
+        _ if injected => Err("injected native presentation failure"),
+        None => Err("the settled wait has no presentation"),
+        // SAFETY: IsWindow reads whether the handle names a window, of any thread.
+        Some(_) if !unsafe { IsWindow(Some(hwnd(window))) }.as_bool() => {
+            Err("the settled wait has no window")
+        }
+        Some(made) => Ok(made),
+    };
+    let made = match made {
+        Ok(made) => made,
+        Err(failure) => {
+            done(Err(failure.into()));
+            return Ok(());
+        }
+    };
+    let wait = Rc::new(SettledWait {
+        window,
+        present: made,
+        done,
+        stage: Cell::new(SETTLE_TRANSACTION),
+        #[cfg(feature = "diagnostics")]
+        started: layout_clock(),
+    });
+    SETTLING.with(|settling| settling.borrow_mut().push(wait.clone()));
+    settle(&wait);
+    Ok(())
+}
+
+/// Whether window has no open transaction and no preparation that waits for the next turn.
+fn layout_idle(window: Handle) -> bool {
+    !LAYOUTS.with(|layouts| layouts.borrow().contains_key(&window))
+        && !STARTING.with(|starting| starting.borrow().contains_key(&window))
+}
+
+/// Runs the wait from its first stage: it waits for the end of the transactions of the window, which settle_window resumes, or asks
+/// the presentation.
+fn settle(wait: &Rc<SettledWait>) {
+    if !layout_idle(wait.window) {
+        wait.stage.set(SETTLE_TRANSACTION);
+        return;
+    }
+    wait.stage.set(SETTLE_PRESENTATION);
+    let answered = Cell::new(false);
+    let waiting = wait.clone();
+    let answer_once: Rc<dyn Fn(Result<(), String>)> = Rc::new(move |result| {
+        if !answered.replace(true) {
+            presented(&waiting, result);
+        }
+    });
+    let started = match &*wait.present {
+        // The answer of the function is not Send, so it comes on the UI thread, within the call or in a later step.
+        Presentation::Function(present) => {
+            let answer = answer_once.clone();
+            present(Box::new(move |result| answer(result)))
+        }
+        Presentation::Main(window) => super::webview::view_of(*window).and_then(|view| {
+            let answer = answer_once.clone();
+            presentation_wait(
+                &view,
+                Box::new(move |result| {
+                    answer(result.map_err(|e| format!("native presentation: {e}")))
+                }),
+            )
+            .map_err(|e| format!("native presentation: {e}"))
+        }),
+    };
+    if let Err(failure) = started {
+        answer_once(Err(failure));
+    }
+}
+
+/// Goes on after the presentation: a failure ends the wait, a transaction that opened meanwhile is settled first and the presentation
+/// asked again, and a reveal that waits is waited for.
+fn presented(wait: &Rc<SettledWait>, result: Result<(), String>) {
+    if let Err(failure) = result {
+        return answer(wait, Err(failure));
+    }
+    if !layout_idle(wait.window) {
+        wait.stage.set(SETTLE_TRANSACTION);
+        return;
+    }
+    wait.stage.set(SETTLE_REVEAL);
+    let revealing = wait.clone();
+    let waits = super::webview::after_reveal(
+        wait.window,
+        Box::new(move |result| answer(&revealing, result.map(|()| layout_clock()))),
+    );
+    if !waits {
+        answer(wait, Ok(layout_clock()));
+    }
+}
+
+/// Ends the wait with its answer.
+fn answer(wait: &Rc<SettledWait>, result: Result<f64, String>) {
+    SETTLING.with(|settling| {
+        settling
+            .borrow_mut()
+            .retain(|other| !Rc::ptr_eq(other, wait))
+    });
+    (wait.done)(result);
+}
+
+/// Resumes the settled waits of window that wait for the end of its transactions once it has none. It runs on the UI thread after a
+/// transaction of the window ended and after its waiting preparations started.
+fn settle_window(window: Handle) {
+    if !layout_idle(window) {
+        return;
+    }
+    let resumed: Vec<Rc<SettledWait>> = SETTLING.with(|settling| {
+        settling
+            .borrow()
+            .iter()
+            .filter(|wait| wait.window == window && wait.stage.get() == SETTLE_TRANSACTION)
+            .cloned()
+            .collect()
+    });
+    for wait in resumed {
+        settle(&wait);
+    }
 }
 
 /// The answer of a refresh wait of a window that is not shown or on no monitor.
@@ -707,6 +895,17 @@ fn monitor_output(monitor: HMONITOR) -> Result<IDXGIOutput, String> {
 #[cfg(test)]
 pub(super) fn holds_presentation(present: Handle) -> bool {
     PRESENTATIONS.with(|presentations| presentations.borrow().contains_key(&present))
+}
+
+#[cfg(test)]
+pub(super) fn settled_stages() -> Vec<(Handle, &'static str)> {
+    SETTLING.with(|settling| {
+        settling
+            .borrow()
+            .iter()
+            .map(|wait| (wait.window, wait.stage.get()))
+            .collect()
+    })
 }
 
 #[cfg(test)]

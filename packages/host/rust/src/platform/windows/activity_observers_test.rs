@@ -216,9 +216,9 @@ fn bring_to_front(window: usize) {
     }
     let mut cursor = POINT::default();
     unsafe { GetCursorPos(&mut cursor) }.expect("the place of the cursor");
-    send_person(true, point);
+    send_person(true, point, 0);
     // The cursor goes back where it was, so the press leaves the desktop as it found it.
-    send_person(false, cursor);
+    send_person(false, cursor, 0);
     wait_record(
         from,
         "key of the pressed window",
@@ -229,7 +229,7 @@ fn bring_to_front(window: usize) {
 
 /// Places window first among the windows of its band: HWND_TOPMOST above every window that is not topmost, so a press reaches it,
 /// and HWND_NOTOPMOST back among them.
-fn raise(window: HWND, band: HWND) {
+pub(in crate::platform) fn raise(window: HWND, band: HWND) {
     unsafe {
         SetWindowPos(
             window,
@@ -245,7 +245,7 @@ fn raise(window: HWND, band: HWND) {
 }
 
 /// The centre of the client area of window on the screen.
-fn window_center(window: HWND) -> POINT {
+pub(in crate::platform) fn window_center(window: HWND) -> POINT {
     let mut client = RECT::default();
     unsafe { GetClientRect(window, &mut client) }.expect("the client area of the window");
     let mut point = POINT {
@@ -262,8 +262,10 @@ fn window_center(window: HWND) -> POINT {
 
 /// Sends the press or the move of a person at point through the input of the system: a move of the pointer to the point in absolute
 /// coordinates of the virtual desktop and, for a press, the down and the up of the left button there, as diagnostics.input.person
-/// sends them. The person input is a module of the diagnostic builds, and this test runs in every build, so it builds the inputs.
-fn send_person(press: bool, point: POINT) {
+/// sends them, with extra as the extra information of each input: PERSON_MARK, the mark of diagnostics.input.person, makes an
+/// injected input the input of a person, and any other value an input that another program sends. The person input is a module of
+/// the diagnostic builds, and the tests that send a person's input run in every build, so this builds the inputs.
+pub(in crate::platform) fn send_person(press: bool, point: POINT, extra: usize) {
     let (left, top, width, height) = unsafe {
         (
             GetSystemMetrics(SM_XVIRTUALSCREEN),
@@ -295,7 +297,7 @@ fn send_person(press: bool, point: POINT) {
                     mouseData: 0,
                     dwFlags: flags,
                     time: 0,
-                    dwExtraInfo: 0,
+                    dwExtraInfo: extra,
                 },
             },
         })

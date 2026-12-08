@@ -167,6 +167,7 @@ unsafe extern "system" fn destroyed(
 ) -> LRESULT {
     if message == WM_DESTROY {
         end_waits(window.0 as Handle);
+        super::webview::end_reveal_waits(window.0 as Handle);
         super::webview::end_process_watch(window.0 as Handle);
         // The removal of a subclass that the system already removed fails, and the window leaves either way.
         let _removed = unsafe { RemoveWindowSubclass(window, Some(destroyed), SUBCLASS) };

@@ -15,7 +15,7 @@ mod implementation;
 pub use implementation::*;
 
 /// The windows of the surface tests (tests/surface_fixture_test.rs, tests/surfaces_sync_close_test.rs): a real window with its main
-/// web view from the host test library of the system, the turns of its main loop and the end of its data stores. The test files
+/// web view from the host test library of the system, or on Windows from the test windows of the support, the turns of its main loop and the end of its data stores. The test files
 /// name the module here, so the operating system condition stays in the platform directory.
 #[cfg(target_os = "macos")]
 #[allow(dead_code)]
@@ -24,6 +24,10 @@ pub mod surface_drawing;
 
 #[cfg(target_os = "linux")]
 #[path = "linux/surface_drawing.rs"]
+pub mod surface_drawing;
+
+#[cfg(windows)]
+#[path = "windows/surface_drawing.rs"]
 pub mod surface_drawing;
 
 /// The operating system key of the sidecar folders of the installation (docs/spec/installation.md).
@@ -86,6 +90,10 @@ pub mod stall_watch;
 #[path = "linux/stall_watch.rs"]
 pub mod stall_watch;
 
+#[cfg(windows)]
+#[path = "windows/stall_watch.rs"]
+pub mod stall_watch;
+
 /// The tests of the binary store of a view (tests/view_binary_test.rs).
 #[cfg(target_os = "macos")]
 #[path = "darwin/view_binary.rs"]
@@ -109,8 +117,8 @@ pub mod window_close_layout;
 pub mod window_close_layout;
 
 /// The child whose crash the test handles, so the system records no crash of it (tests/fatal_exception_test.rs,
-/// tests/fatal_signal_test.rs): on macOS the host test library services its crash exception port, and on Linux it starts with no
-/// core dump. Windows takes it from its unsupported module.
+/// tests/platform/unix/fatal_signal_test.rs, tests/platform/windows/abort_test.rs): on macOS the host test library services its crash
+/// exception port, on Linux it starts with no core dump, and on Windows the test is its debugger.
 #[cfg(target_os = "macos")]
 #[path = "darwin/crash_child.rs"]
 pub mod crash_child;
@@ -119,14 +127,14 @@ pub mod crash_child;
 #[path = "linux/crash_child.rs"]
 pub mod crash_child;
 
-/// The same main-thread targets on Windows, which hold no test.
+#[cfg(windows)]
+#[path = "windows/crash_child.rs"]
+pub mod crash_child;
+
+/// The main-thread target of the binary store of a view on Windows, which holds no test.
 #[cfg(windows)]
 #[path = "windows/main_thread_targets.rs"]
 pub mod main_thread_targets;
 
 #[cfg(windows)]
-pub use main_thread_targets as stall_watch;
-
-#[cfg(windows)]
 pub use main_thread_targets as view_binary;
-

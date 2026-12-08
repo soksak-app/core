@@ -223,10 +223,6 @@ pub fn close_document(_document: Handle) -> Result<(), String> {
     missing("document removal")
 }
 
-pub fn inject_settled_failure() -> Result<(), String> {
-    missing("native presentation")
-}
-
 pub fn create_shape(_window: Handle, _frame: Frame) -> Result<Handle, String> {
     missing("native shapes")
 }

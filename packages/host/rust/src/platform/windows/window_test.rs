@@ -7,6 +7,10 @@ use ::windows::Win32::Graphics::Dwm::{
     DWM_CLOAKED_APP, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DwmGetWindowAttribute,
 };
+use ::windows::Win32::System::Power::{
+    ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, EXECUTION_STATE,
+    SetThreadExecutionState,
+};
 use ::windows::Win32::System::Threading::{CreateMutexW, GetCurrentThreadId, ReleaseMutex};
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateWindowExW, DestroyWindow, DispatchMessageW, IsWindow, IsWindowVisible,
@@ -40,7 +44,9 @@ static HOLDER: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// system belong to the one desktop of the session, so a test that shows a window, moves the foreground or the focus, sends input or
 /// captures a window on the screen changes what another such test reads; each of them holds the lock, so they run one at a time in a
 /// process and across the test processes of the Go and the Rust host. The lock is a mutex, which only the thread that took it
-/// releases, so the hold is not Send: its drop runs on that thread, and a release that fails fails the test.
+/// releases, so the hold is not Send: its drop runs on that thread, and a release that fails fails the test. The thread requires the
+/// display and the system from the hold to the release (AWAKE), so neither the screen saver nor the lock of an idle session starts
+/// during a run (docs/spec/verification.md#windows-desktop-lock).
 pub(in crate::platform) struct DesktopHold {
     lock: HANDLE,
     thread: u32,
@@ -56,6 +62,13 @@ impl Drop for DesktopHold {
             failures.push(format!(
                 "the desktop lock that thread {} took is released on thread {thread}",
                 self.thread
+            ));
+        }
+        // SetThreadExecutionState answers 0 when it fails and the previous state otherwise.
+        if unsafe { SetThreadExecutionState(ES_CONTINUOUS) }.0 == 0 {
+            failures.push(format!(
+                "the execution state of the holder of the desktop lock was not cleared: {}",
+                ::windows::core::Error::from_thread()
             ));
         }
         if let Err(failure) = unsafe { ReleaseMutex(self.lock) } {
@@ -137,11 +150,19 @@ pub(in crate::platform) fn hold_desktop() -> DesktopHold {
         .expect("the line of a long wait for the desktop lock was not written");
     }
     *lock_holder() = Some(test);
-    DesktopHold {
+    let hold = DesktopHold {
         lock,
         thread: unsafe { GetCurrentThreadId() },
         _owner_thread: PhantomData,
-    }
+    };
+    // A failed set fails the test, whose unwind drops the hold and so releases the lock.
+    assert_ne!(
+        unsafe { SetThreadExecutionState(AWAKE) }.0,
+        0,
+        "the holder of the desktop lock did not require the display and the system: {}",
+        ::windows::core::Error::from_thread()
+    );
+    hold
 }
 
 /// A hidden top-level window that a test creates on its thread and that ends with the test.
@@ -204,6 +225,29 @@ impl Drop for TestWindow {
             unsafe { DestroyWindow(self.0) }.expect("the test window was not destroyed");
         }
     }
+}
+
+/// The execution state that the holder of the desktop lock requires (docs/spec/verification.md#windows-desktop-lock).
+const AWAKE: EXECUTION_STATE =
+    EXECUTION_STATE(ES_CONTINUOUS.0 | ES_DISPLAY_REQUIRED.0 | ES_SYSTEM_REQUIRED.0);
+
+// The holder of the desktop lock requires the display and the system until its release, so neither the screen saver nor the lock of
+// an idle session starts during a run. SetThreadExecutionState answers the state of the thread before the call, so a call with the
+// state that the test expects reads that state and leaves it.
+#[test]
+fn the_holder_of_the_desktop_lock_keeps_the_display_and_the_system_awake() {
+    let desktop = hold_desktop();
+    let held = unsafe { SetThreadExecutionState(AWAKE) };
+    assert_eq!(
+        held, AWAKE,
+        "the execution state while the desktop lock is held"
+    );
+    drop(desktop);
+    let released = unsafe { SetThreadExecutionState(ES_CONTINUOUS) };
+    assert_eq!(
+        released, ES_CONTINUOUS,
+        "the execution state after the desktop lock was released"
+    );
 }
 
 // contract: platform.windows.window.resize-animation-needs-no-process-setting

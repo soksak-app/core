@@ -116,10 +116,26 @@ pub fn release_pool<T>(work: impl FnOnce() -> T) -> T {
     work()
 }
 
+/// The folder that a test watches while it waits for a file of the folder. The support of macOS reads no change notification of a
+/// folder, so its wait runs the turns of pump_run_loop and the test reads the file again after each turn.
+pub struct FolderWatch(());
+
+/// Watches folder for a file of a test.
+pub fn watch_folder(_folder: &std::path::Path) -> Result<FolderWatch, String> {
+    Ok(FolderWatch(()))
+}
+
+impl FolderWatch {
+    /// Runs one turn of pump_run_loop.
+    pub fn pump_run_loop(&self) {
+        pump_run_loop();
+    }
+}
+
 /// Runs the run loop of the main thread for one short turn, so the work that the platform delivers there, such as the
 /// presentation of a window, is handled while a test waits. The turn has its own autorelease pool, as the event loop of
 /// the application has one per event.
-pub fn pump_run_loop() {
+fn pump_run_loop() {
     release_pool(|| {
         CFRunLoop::run_in_mode(
             unsafe { kCFRunLoopDefaultMode },
@@ -221,4 +237,27 @@ pub fn end_document_store(directory: &str) -> Result<(), String> {
 /// has nothing left to end.
 pub fn end_native_test() -> Result<(), String> {
     Ok(())
+}
+
+/// The platform web view of the main web view main of a window of create_main_window, as the framework of this system gives it to
+/// the host: the native web view, without a controller.
+pub fn platform_webview(
+    window: &MainWindow,
+    main: *mut c_void,
+) -> soksak_host::framework::PlatformWebview {
+    soksak_host::framework::PlatformWebview {
+        webview: main,
+        controller: std::ptr::null_mut(),
+        window: window.address() as *mut c_void,
+    }
+}
+
+/// The cause with which the platform refuses to register main, the main web view of the window owner, for the window window: the
+/// native library names a web view that is missing or belongs to another window.
+pub fn another_window_cause(
+    _main: *mut c_void,
+    _owner: &MainWindow,
+    _window: &MainWindow,
+) -> String {
+    "the main web view to register is missing or belongs to another window".to_string()
 }
