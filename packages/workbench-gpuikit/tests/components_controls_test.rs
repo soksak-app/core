@@ -21,7 +21,7 @@ use soksak_workbench_gpuikit::{
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
         Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton, button_look,
-        segment_ink,
+        segment_fill, segment_ink,
     },
     declarations::declarations,
 };
@@ -267,6 +267,13 @@ fn the_label_of_a_segment_is_fg2_and_fg_while_chosen() {
         look.palette.fg,
         "the chosen segment"
     );
+}
+
+/// The chosen segment fills with acc-soft, as `.set-segmented__b[data-on="true"]` of the page and of the design canvas.
+#[test]
+fn the_chosen_segment_fills_with_acc_soft() {
+    let look = look();
+    assert_eq!(segment_fill(&look), look.palette.acc_soft);
 }
 
 #[test]
