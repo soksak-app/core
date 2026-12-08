@@ -13,6 +13,7 @@
   // The plugin is the host of a soksak: origin, or the owner of an http://soksak.<owner>.localhost origin
   // (docs/spec/native-host.md#application-addresses).
   const plugin = window.location.protocol === "http:"
+    // default: a page at an http host of another form names that host in its reports.
     ? /^soksak\.([^.]+)\.localhost$/.exec(window.location.host)?.[1] ?? window.location.host
     : window.location.host;
   const handler = window.webkit.messageHandlers["sok-view"];

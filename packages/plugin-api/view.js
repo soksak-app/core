@@ -52,6 +52,7 @@ const LOCAL_HOST = /^soksak\.([^.]+)\.localhost$/;
 /** The plugin id of the view: the host of the soksak:// origin of the page, or the owner of its http://soksak.<owner>.localhost origin. */
 function pluginOfView() {
   const { protocol, host } = window.location;
+  // default: an http host of another form names no plugin, which the check below refuses.
   const plugin = protocol === "soksak:" ? host : protocol === "http:" ? LOCAL_HOST.exec(host)?.[1] ?? "" : "";
   if (!PLUGIN.test(plugin)) throw new Error(`view channel requires a view page on soksak://<plugin id>, got ${window.location.href}`);
   return plugin;

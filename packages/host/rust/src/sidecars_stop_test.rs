@@ -1,6 +1,7 @@
 //! Checks that a stop of the sidecars waits for no image present that waits for the main thread, and the close of the
 //! owner of a replacement (docs/spec/sidecars.md#declaration-and-startup, docs/spec/persistent-services.md#updates).
 
+use std::io::Read;
 use std::process::{Command, Stdio};
 use std::thread;
 
@@ -92,29 +93,44 @@ fn a_stop_ends_the_wait_of_a_replacement() {
 #[test]
 fn a_group_ends_before_its_leader_is_reaped() {
     let platform = crate::platform::current().unwrap();
-    let mut leader = platform
+    // The leader is this test binary in a program child role that exits at once (program_child_test.rs).
+    let program = crate::program_child_test::child_program();
+    let crate::platform::StartedProgram {
+        process: mut leader,
+        mut stdout,
+        ..
+    } = platform
         .start_process_group(crate::platform::ProgramStart {
-            path: std::path::Path::new("/usr/bin/true"),
-            name: std::ffi::OsStr::new("true"),
+            path: &program,
+            name: program.as_os_str(),
             args: &[],
             directory: None,
-            environment: &[],
+            environment: &crate::program_child_test::child_environment(
+                "say:ended",
+                std::env::vars_os().collect(),
+            ),
             input: crate::platform::ProgramInput::Null,
         })
-        .unwrap()
-        .process;
+        .unwrap();
     let pid = leader.id();
-    // The signal 0 reaches a process that exists, and a zombie that no one reaped exists; after the reap the pid names no
-    // process.
-    let exists = || {
-        crate::test_system::process_probe(i32::try_from(pid).unwrap())
-            .unwrap_or_else(|error| panic!("signal 0 to {pid}: {error}"))
-    };
+    // The test system judges the reap: on macOS and Linux the signal 0 reaches a zombie that no one reaped, and on Windows the
+    // host holds the handle of the process until the wait closes it; after the reap the pid names no process of the host.
+    let exists = || !crate::test_system::process_reaped(i32::try_from(pid).unwrap());
     let exit = ProcessExit::new();
     let status = thread::scope(|scope| {
         // The reap waits for the end of the group.
         let reap = scope.spawn(|| exit.reap(&mut leader));
         platform.wait_process_exit(pid).unwrap();
+        // The test reads the line of the leader to the end of its output and closes it: on Windows the pipe of an output holds
+        // the process that writes it until its read end closes, which no reap of the host ends.
+        let mut line = String::new();
+        stdout.read_to_string(&mut line).unwrap();
+        assert_eq!(
+            line,
+            "ended
+"
+        );
+        drop(stdout);
         let mut ended = false;
         exit.end_group(|| {
             ended = true;

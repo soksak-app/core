@@ -159,6 +159,11 @@ path = "tests/platform/darwin/system/folder_identity_test.rs"
 name = "process_group_unix"
 path = "tests/platform/unix/process_group_test.rs"
 
+# Windows keeps no execute bit, so the lookup of a bare name over a regular file without one sits under platform/unix.
+[[test]]
+name = "program_run_unix"
+path = "tests/platform/unix/program_run_test.rs"
+
 # Windows has no socket folder of the endpoint, whose transport there is a named pipe (docs/spec/endpoint.md#transport), so the tests
 # of the socket folder sit under platform/unix.
 [[test]]
@@ -364,6 +369,9 @@ soksak-sok = { path = "../../sok/rust", features = ["release-server-fixture"] }
 hex = "0.4"
 # The sha256 of the release that the application update tests write.
 sha2 = "0.10"
+# The program child roles of the unit tests run before the main function of the test harness, which writes to standard output
+# (src/program_child_test.rs).
+ctor = "1.0.13"
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The stall watch test runs the main run loop of its child process on the main thread (tests/stall_watch_test.rs).

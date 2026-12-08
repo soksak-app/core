@@ -803,23 +803,31 @@ pub fn start_process_group(
     let stdin =
         stdin_write.map(|write| unsafe { std::fs::File::from_raw_handle(write.into_raw_handle()) });
     Ok(super::super::StartedProgram {
-        process: super::super::GroupProcess::new(
-            pid,
+        process: super::super::GroupProcess::new(pid, {
+            // The host holds the handle of the leader until the first wait that sees its end: the close of that handle is the
+            // reap of Windows, which keeps the process id from naming another process until then
+            // (docs/spec/sidecars.md#declaration-and-startup).
+            let mut leader = Leader::Running(handle);
             Box::new(move || {
                 use std::os::windows::process::ExitStatusExt;
+                let process = match &leader {
+                    Leader::Running(handle) => HANDLE(handle.as_raw_handle()),
+                    Leader::Reaped(status) => return Ok(*status),
+                };
                 // SAFETY: the process handle is open and has the right to wait.
-                if unsafe { WaitForSingleObject(HANDLE(handle.as_raw_handle()), INFINITE) }
-                    != WAIT_OBJECT_0
-                {
+                if unsafe { WaitForSingleObject(process, INFINITE) } != WAIT_OBJECT_0 {
                     return Err(std::io::Error::last_os_error());
                 }
                 let mut code = 0u32;
                 // SAFETY: the process ended, so its exit code is final.
-                unsafe { GetExitCodeProcess(HANDLE(handle.as_raw_handle()), &mut code) }
+                unsafe { GetExitCodeProcess(process, &mut code) }
                     .map_err(|error| std::io::Error::other(error.to_string()))?;
-                Ok(std::process::ExitStatus::from_raw(code))
-            }),
-        ),
+                let status = std::process::ExitStatus::from_raw(code);
+                // The replacement closes the handle, which reaps the leader; a later wait repeats its status.
+                leader = Leader::Reaped(status);
+                Ok(status)
+            })
+        }),
         stdin,
         stdout: Box::new(stdout),
         stderr: Box::new(stderr),
@@ -828,6 +836,12 @@ pub fn start_process_group(
             end_stderr.end();
         }),
     })
+}
+
+/// The leader of a group that the host started: its open handle until the first wait that sees its end, and then its status.
+enum Leader {
+    Running(OwnedHandle),
+    Reaped(std::process::ExitStatus),
 }
 
 #[cfg(test)]

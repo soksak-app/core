@@ -99,6 +99,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | native library의 menu bar가 Linux의 GPUI host에서 선택된 item의 id를 UTF-8이 아닌 text로 전달한다 | `error host menu bar: the item <id> has an id that is not UTF-8`. item은 아무것도 실행하지 않는다 |
 | Windows의 Tauri나 GPUI host가 application menu를 읽지 못하거나, 아직 기다리는 caller를 위해 창의 menu bar를 숨기지 못하거나, 닫힌 창의 menu property를 지우지 못한다 | `error host application menu: <error>` |
 | Windows의 GPUI host가 application 종료가 기다린 WebView2 browser process의 handle을 닫지 못한다 | `error host browser process: close process <pid>: <error>` |
+| Windows에서 host의 platform layer가 사람의 input을 system에 다시 보내지 못하거나, low-level mouse hook thread가 끝나거나, 사람이 끝낸 synthetic gesture의 press를 놓지 못한다([named pointers](exposure.ko.md#named-pointers)) | `error host input inject: <text>`. `<text>`는 action, pointer 또는 원인을 밝힌다 |
 | Windows에서 GPUI host의 닫힌 web view의 WebView2 browser process가 application 종료가 기다림을 멈출 때 아직 실행 중이다 | `error host application end: <error>` |
 | Windows의 Rust host가 창의 activity를 위해 창의 focus window나 그 focus의 class를 읽지 못한다 | `error host activity: <error>` |
 | Windows의 Rust host가 다른 thread의 호출자를 위해 UI thread에서 activity observers를 설치하는데, 그 호출자가 설치의 끝을 더 이상 기다리지 않거나, UI thread가 설치 task를 실행하기 전에 버린다 | `error host the end of the installation of the activity observers: <error>`; 버려진 task는 `error host startup: log policy: the UI thread dropped the installation of the activity observers`로 시작을 끝낸다 |

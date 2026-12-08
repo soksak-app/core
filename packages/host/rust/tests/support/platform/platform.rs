@@ -58,7 +58,7 @@ pub mod application;
 #[path = "windows/application.rs"]
 pub mod application;
 
-/// The user variables and the folder access of the setup tests (tests/setup_test.rs).
+/// The user variables and the unwritable folder of the setup tests (tests/setup_test.rs).
 #[cfg(target_os = "macos")]
 #[path = "darwin/system.rs"]
 pub mod system;
