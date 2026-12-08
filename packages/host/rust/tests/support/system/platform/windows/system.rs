@@ -27,10 +27,13 @@ use windows::core::PCWSTR;
 
 #[path = "local_socket.rs"]
 mod local_socket;
+#[path = "processes.rs"]
+mod processes;
 #[path = "unsupported.rs"]
 mod unsupported;
 
 pub use local_socket::*;
+pub use processes::*;
 pub use unsupported::*;
 
 /// The flag of a process that leads a process group of its own (CREATE_NEW_PROCESS_GROUP).

@@ -122,19 +122,14 @@ pub fn process_reaped(pid: i32) -> bool {
         && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
 }
 
-/// The session of the process pid.
-pub fn session_of(pid: i32) -> std::io::Result<i32> {
+/// Whether the process pid leads a session of its own: its session is the session that it leads.
+pub fn leads_own_session(pid: i32) -> std::io::Result<bool> {
     let session = unsafe { libc::getsid(pid) };
     if session == -1 {
         Err(std::io::Error::last_os_error())
     } else {
-        Ok(session)
+        Ok(session == pid)
     }
-}
-
-/// The session of this process.
-pub fn own_session() -> i32 {
-    unsafe { libc::getsid(0) }
 }
 
 /// The current local time in the strftime format `format`. The standard library has no local time, so libc formats it.

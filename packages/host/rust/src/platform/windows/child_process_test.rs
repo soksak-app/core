@@ -215,6 +215,18 @@ fn a_group_without_a_running_process_has_ended() {
     assert!(leader.wait().unwrap().success());
 }
 
+// A group of Windows is a job object, whose processes leave no zombie: the end and the termination of a group whose processes
+// have all ended, also after its leader was reaped, are no error.
+// contract: sidecars.end.a-group-of-ended-processes-has-ended
+#[test]
+fn the_end_of_a_group_whose_leader_was_reaped_is_no_error() {
+    let mut leader = start_in_group(&cmd(), &["/c", "exit 0"], &[]).process;
+    let pid = leader.id();
+    assert!(leader.wait().unwrap().success());
+    assert_eq!(end_process_group(pid), Ok(()), "end");
+    assert_eq!(terminate_process_group(pid), Ok(()), "terminate");
+}
+
 // contract: platform.windows.process-group.wait-leaves-the-exit-to-its-owner
 #[test]
 fn waiting_for_the_exit_of_a_child_leaves_it_to_its_owner() {

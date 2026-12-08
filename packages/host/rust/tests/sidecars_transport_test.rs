@@ -2302,13 +2302,11 @@ fn persistent_service_starts_in_a_new_session() {
         .parse()
         .unwrap();
     let _end = EndService(pid);
-    let session = test_system::session_of(pid)
+    let own = test_system::leads_own_session(pid)
         .unwrap_or_else(|error| panic!("session of the service {pid}: {error}"));
-    assert_eq!(
-        session,
-        pid,
-        "the service {pid} is in session {session} (the test is in session {}), want its own session",
-        test_system::own_session()
+    assert!(
+        own,
+        "the service {pid} runs in the session of the test, want its own session"
     );
     sidecars.stop();
     server.join().unwrap();

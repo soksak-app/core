@@ -106,6 +106,12 @@ harness = false
 name = "folder_identity_darwin"
 path = "tests/platform/darwin/system/folder_identity_test.rs"
 
+# A process group whose processes have all ended holds a zombie member only on macOS and Linux, so the test of its end sits under
+# platform/unix.
+[[test]]
+name = "process_group_unix"
+path = "tests/platform/unix/process_group_test.rs"
+
 # Windows has no socket folder of the endpoint, whose transport there is a named pipe (docs/spec/endpoint.md#transport), so the tests
 # of the socket folder sit under platform/unix.
 [[test]]
