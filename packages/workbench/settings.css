@@ -1195,14 +1195,28 @@
   --tone: var(--fg2);
 }
 
-/* Progress: the bar of a count of work, the bar of the notice center, its length and radius from notice-prog-* and its done part in the
-   accent (docs/spec/settings.md#shapes-of-the-form-components). */
+/* Progress: the bar of a count of work and the bar of the notice center, the .bar of the room design: no look of the platform, the
+   track in bg4 and the done part in the accent rail, with the length and radius of notice-prog-* (docs/spec/settings.md#shapes-of-the-form-components).
+   WebKit and WebView2 draw the track and the done part of a progress element as these two pseudo-elements. */
 .set-progress {
   display: block;
   width: var(--notice-prog-width);
   height: var(--notice-prog-h);
+  border: 0;
   border-radius: var(--notice-prog-radius);
-  accent-color: var(--rail);
+  background: var(--bg4);
+  overflow: hidden;
+  appearance: none;
+}
+
+.set-progress::-webkit-progress-bar {
+  background: var(--bg4);
+  border-radius: var(--notice-prog-radius);
+}
+
+.set-progress::-webkit-progress-value {
+  background: var(--rail);
+  border-radius: var(--notice-prog-radius);
 }
 
 .set-chip {
