@@ -5361,8 +5361,10 @@ impl Shell {
         record: &mut Value,
     ) -> Result<(String, String, Vec<Value>), String> {
         let invalid = || "the application sent an invalid file drop".to_string();
-        let dropped: Value = serde_json::from_str(payload.as_str().ok_or_else(invalid)?)
-            .map_err(|error| format!("{}: {error}", invalid()))?;
+        // The refusal is the one text of every workbench (docs/spec/cases/page-wire/file-drop-records.json), so the parse error of
+        // the payload stays out of it.
+        let dropped: Value =
+            serde_json::from_str(payload.as_str().ok_or_else(invalid)?).map_err(|_| invalid())?;
         let urls = dropped["urls"]
             .as_array()
             .filter(|urls| urls.iter().all(Value::is_string))
