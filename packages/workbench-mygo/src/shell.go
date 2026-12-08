@@ -964,6 +964,8 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		}
 	}
 	if s.tabs != nil {
+		// The remaining time of a notice is measured on the clock of the timers that end it.
+		s.errors.UseTimerClock(s.tabs.ports.Now)
 		s.errors.StartToastExpiry(func(ms int64, expire func()) func() {
 			// timer port: the toast schedule of the shown errors, which states the reason of each toast timer at its call.
 			return s.tabs.after(ms, expire)
@@ -1344,6 +1346,9 @@ func (s *Shell) View(c *ui.Context) {
 	s.statusesAfterFrame()
 	s.exposedFocus.Frame(c)
 	s.binder.Frame()
+	// The drawn places of the notices report their holds during the frame; a place that the frame does not draw releases its hold.
+	s.errors.BeginHolds()
+	defer s.errors.EndHolds()
 	s.sidebars.Begin()
 	clear(s.surfaces.drawn)
 	clear(s.picker.drawn)

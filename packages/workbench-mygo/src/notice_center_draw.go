@@ -346,6 +346,8 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 		title += " · " + toast.text
 	}
 	line := noticeCardLine(c, s, card, title, color, toast.kind == "warning" || toast.kind == "error")
+	// The pointer over the line and the keyboard focus in it hold the timer of its notice (docs/spec/notifications.md#places).
+	s.errors.HoldAt(toast.id, "line", line.Hovered() || line.FocusWithin())
 	line.Children(func() {
 		s.noticeIcon(c, toast.kind, m.noticeGlyph, color)
 		noticeCardTitle(c, s, title)
