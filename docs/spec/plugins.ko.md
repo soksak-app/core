@@ -466,6 +466,8 @@ background session은 page 없이 숨은 tab의 program을 실행하므로, 그 
 
 표면 컨텍스트에는 `tab.title(text)`, `tab.footer(text)`, `tab.directory(path)`, `tab.notify({kind, title, text, action, system})`, `tab.modified(value)`, `tab.error(text)`, 고정된 `origin` 객체, 고정된 `project` 객체가 있다.
 
+tab report의 글자 수와 말줄임표로 자르는 길이는 Unicode scalar value로 센다. 이모지처럼 기본 다국어 평면 밖의 글자는 사람이 읽는 대로 하나로 세고, 자르기는 그것을 쪼개지 않는다. page, mygo와 gpuikit 워크벤치, plugin SDK가 같은 방식으로 세며, [글 길이](cases/text-lengths.json)가 한도마다 그것을 밝힌다.
+
 `tab.modified(value)`는 표면이 저장하지 않은 변경을 가졌는지를 `true`나 `false`로 알린다. 다른 값은 예외를 던진다. 탭이 수정된 동안 탭은 이름 앞에 점을 보이고, `core.grid`는 탭마다 `modified`를 보고하며, 이 상태는 layout에 저장하지 않는다. `surface.save`가 있으면 표면의 변경을 저장하는 `exposes`의 명령을 가리킨다. `core.tab.close`와 `core.card.close`는 수정된 탭을 닫지 않는다. workbench는 탭에 `<이름> 탭에 저장하지 않은 변경이 있습니다` 선택 레이어를 저장하고 닫기(`surface.save`가 있을 때만), 저장하지 않고 닫기, 닫지 않기와 함께 열고, 명령은 `{closed: false}`로 답한다. 저장하고 닫기는 표면에서 저장 명령을 실행하고, 명령이 성공하고 탭이 더는 수정되지 않았으면 탭을 닫는다. 실패한 저장은 `저장하지 못했습니다 · <command>: <error>`를 탭의 오류로 알리고 탭을 둔다. 저장하지 않고 닫기는 탭을 닫고 변경을 버리며, 닫지 않기와 레이어 닫기는 탭을 둔다. 창 닫기, 애플리케이션 끝내기, space 제거, project 제거는 진행하기 전에 수정된 탭마다 같은 방식으로 묻는다. 한 번에 탭 하나씩 묻고, 보이는 space의 탭을 먼저 묻는다. 창이 가졌지만 보이지 않는 space나 project의 view는 창의 view로 남아 변경을 가질 수 있으므로, 창은 그 탭을 묻기 전에 그 project와 space를 보인다. 저장하고 닫기와 저장하지 않고 닫기는 다음 수정된 탭으로 넘어가고, 작업은 마지막 탭 뒤에 진행한다. 닫지 않기와 레이어 닫기는 작업을 끝내며, 모든 탭을 둔다. 그런 작업의 명령은 질문이 끝날 때 답하며, 탭을 두면 `{closed: false}`로 답한다.
 
 실패한 save는 같은 modified tab의 다음 close 요청에서 save를 선택하는 것을 막지 않는다. Retry는 그 tab에 새 save command를 실행하고 clean 보고 뒤에도 응답이 대기 중이면 tab을 열린 상태로 유지한다. 성공 응답과 clean 상태가 모두 충족되어야 닫으며, 앞서 실패한 시도가 나중에 해당 tab이나 다른 tab을 닫을 수 없다. Retry 시작은 이전 error를 지우지 않는다. 새 error 보고는 이를 교체할 수 있고 표면은 이를 지울 수 있다.

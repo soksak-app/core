@@ -1,0 +1,20 @@
+{
+  "description": "The length in characters of the texts of a tab report and of a notice counts Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices). For each limit a host accepts a text of max characters and refuses one of max + 1, both of the letter a and of the character 😀, which is one scalar value and two UTF-16 units, and refuses a text of min - 1 characters when min is above 0. Each cut keeps whole scalar values: a refused operation of a tab is shown as prefix and the first keep characters of the cause, given as count times the character, followed by an ellipsis when keep is less than count; an error line, given as count times the character with no space and no colon, gives a title of the first title characters and a text of the rest.",
+  "character": "😀",
+  "limits": [
+    {"name": "tab.title", "min": 1, "max": 256},
+    {"name": "tab.footer", "min": 1, "max": 1024},
+    {"name": "tab.error", "min": 1, "max": 1024},
+    {"name": "notice.title", "min": 1, "max": 120},
+    {"name": "notice.text", "min": 0, "max": 1024},
+    {"name": "notice.action.label", "min": 1, "max": 24}
+  ],
+  "refusals": [
+    {"prefix": "저장하지 못했습니다 · save: ", "count": 1100, "keep": 1004},
+    {"prefix": "저장하지 못했습니다 · save: ", "count": 1005, "keep": 1005}
+  ],
+  "errorLines": [
+    {"count": 130, "title": 120, "text": 10},
+    {"count": 120, "title": 120, "text": 0}
+  ]
+}

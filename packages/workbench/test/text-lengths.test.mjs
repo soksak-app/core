@@ -1,0 +1,65 @@
+// The length in characters of a tab report and of a notice counts Unicode scalar values (docs/spec/plugins.md#tab-reports,
+// docs/spec/notifications.md#notices): each limit and each cut of docs/spec/cases/text-lengths.json, on the checks of the page and of
+// the plugin SDK.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { JSDOM } from "jsdom";
+import { checkNotice } from "@soksak/plugin-api";
+import { installExposure } from "../exposure.js";
+import { createNotices } from "../notices.js";
+import { beginSettings } from "../settings.js";
+import { createErrorDisplay } from "../shown-errors.js";
+import { refusalText, reportError, reportFooter, reportTitle } from "../tab-reports.js";
+
+installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
+const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/text-lengths.json", import.meta.url), "utf8"));
+const wide = cases.character;
+
+// The check of each limit: it returns normally for an accepted text and throws for a refused one.
+const store = createNotices({ settings: () => false, view: globalThis, log: () => {} });
+const checks = {
+  "tab.title": [(text) => reportTitle("tab-lengths", text)],
+  "tab.footer": [(text) => reportFooter("tab-lengths", text)],
+  "tab.error": [(text) => reportError("tab-lengths", text)],
+  "notice.title": [(text) => checkNotice({ kind: "info", title: text }), (text) => store.show({ kind: "info", title: text })],
+  "notice.text": [(text) => checkNotice({ kind: "info", title: "t", text }), (text) => store.show({ kind: "info", title: "t", text })],
+  "notice.action.label": [(text) => checkNotice({ kind: "info", title: "t", action: { label: text, command: "core.app.quit" } })],
+};
+
+test("each limit of a tab report and of a notice counts Unicode scalar values", () => {
+  assert.deepEqual(cases.limits.map((limit) => limit.name).sort(), Object.keys(checks).sort(), "a limit of the case has no check here");
+  for (const { name, min, max } of cases.limits) {
+    for (const [index, check] of checks[name].entries()) {
+      const where = `${name} check ${index}`;
+      for (const character of ["a", wide]) {
+        assert.doesNotThrow(() => check(character.repeat(max)), `${where} refuses ${max} of ${character}`);
+        assert.throws(() => check(character.repeat(max + 1)), `${where} accepts ${max + 1} of ${character}`);
+      }
+      if (min > 0) assert.throws(() => check("a".repeat(min - 1)), `${where} accepts ${min - 1} characters`);
+    }
+  }
+});
+
+test("the cut of a refused operation of a tab keeps whole scalar values", () => {
+  for (const { prefix, count, keep } of cases.refusals) {
+    const shown = refusalText(prefix, wide.repeat(count));
+    assert.equal(shown, `${prefix}${wide.repeat(keep)}${keep < count ? "…" : ""}`, `a cause of ${count} characters`);
+  }
+});
+
+test("the title and the text of an error line count scalar values", (t) => {
+  const dom = new JSDOM("<body></body>");
+  t.after(() => dom.window.close());
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document });
+  beginSettings({ common: {}, projects: [] }, null);
+  for (const { count, title, text } of cases.errorLines) {
+    const notices = createNotices({ settings: () => false, view: globalThis, log: () => {} });
+    const display = createErrorDisplay(dom.window.document, notices);
+    display.show(wide.repeat(count), "", "lengths");
+    const [entry] = notices.status().entries;
+    assert.equal(entry.title, wide.repeat(title), `the title of a line of ${count} characters`);
+    assert.equal(entry.text, wide.repeat(text), `the text of a line of ${count} characters`);
+    display.withdraw("lengths");
+  }
+});

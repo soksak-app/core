@@ -21,6 +21,8 @@ A notice is a record:
 | `count` | The number of occurrences that the notice merged |
 | `read` | Whether the person has seen it: in the center, or in its card while the card has the focus |
 
+A length in characters of these fields, and of the cut of an error line below, counts Unicode scalar values: a character outside the basic multilingual plane, such as an emoji, counts as one, as a person reads it, and a cut never splits it. Every workbench and the plugin SDK count the same way, as [text lengths](cases/text-lengths.json) states for each limit.
+
 An error notice takes its title and its text from the error line, as both workbenches do: the control characters of the line, its line breaks included, become ` · `; the title is the text before the first `: ` when that text has 1 to 120 characters, and otherwise the words of the line that fit in 120 characters, or the first 120 characters when the first word is longer; the text is the rest of the line after the title and its `: ` or space, up to 1024 characters. A title therefore ends at a word, and an error `<where>: <reason>` shows its place as the title and its reason as the text. The application log keeps the line as it was reported.
 
 Each kind has its own icon shape and color token: success a check in the success token, info an `i` in the accent, warning a triangle in the warning token, error a cross in the error token, and progress a turning ring, which becomes the success or error icon when its work ends. The color is never the only mark. A request for a confirmation, such as an agent that waits for the person, is a `warning` notice whose action answers it.

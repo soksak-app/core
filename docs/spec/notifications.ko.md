@@ -21,6 +21,8 @@ Notice는 다음 필드를 가진 기록이다.
 | `count` | 합친 발생 횟수 |
 | `read` | 사용자가 보았는지. 알림 센터에서 보았거나, 카드가 focus를 가진 동안 그 카드에서 보았을 때 |
 
+이 field들과 아래의 오류 줄 자르기에서 글자 수는 Unicode scalar value로 센다. 이모지처럼 기본 다국어 평면 밖의 글자는 사람이 읽는 대로 하나로 세고, 자르기는 그것을 쪼개지 않는다. 모든 워크벤치와 plugin SDK가 같은 방식으로 세며, [글 길이](cases/text-lengths.json)가 한도마다 그것을 밝힌다.
+
 error notice는 두 workbench 모두 error line에서 title과 text를 얻는다. line의 control character는 줄바꿈을 포함해 ` · `가 된다. title은 첫 `: ` 앞의 text가 1에서 120 character이면 그 text이고, 아니면 120 character 안에 들어가는 line의 단어들이며, 첫 단어가 더 길면 처음 120 character다. text는 title과 그 뒤의 `: ` 또는 공백 다음의 나머지 line이고 1024 character까지다. 그래서 title은 단어에서 끝나고, `<where>: <reason>` error는 자리를 title로, 이유를 text로 보인다. application log는 보고된 line을 그대로 둔다.
 
 각 kind는 자기 아이콘 모양과 색 token을 가진다. `success`는 success token의 체크, `info`는 accent의 `i`, `warning`은 warning token의 삼각형, `error`는 error token의 ×, `progress`는 도는 고리이며 작업이 끝나면 success 또는 error 아이콘이 된다. 색만으로 표시하지 않는다. 사용자의 확인을 기다리는 요청, 예컨대 사용자를 기다리는 agent는 그 답을 실행하는 action을 가진 `warning` notice다.
