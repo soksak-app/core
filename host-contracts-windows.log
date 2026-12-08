@@ -1,0 +1,128 @@
+commit:    bd02b6c1a7 (origin/main, bd02b6c1a7fbd59cfea91a6448e8f019d823793c)
+system:    Microsoft Windows NT 10.0.19045.0
+tools:     node v26.11.1, go version go1.27.3 windows/amd64
+folder:    a clean worktree of bd02b6c1a7 after pnpm install --frozen-lockfile
+command:   node scripts/test-hosts.mjs --static
+exit code: 1
+result:    Host contract declarations failed: 58 issue(s)
+
+----- full output (stdout and stderr) -----
+RUN  go list test-source inventory wailsv3-tests (darwin/current GOARCH, tags default; limit 120s)
+PASS go list test-source inventory wailsv3-tests: 303 files in 13.982s
+RUN  go list test-source inventory wailsv3-diagnostics-tests (darwin/current GOARCH, tags diagnostics; limit 120s)
+PASS go list test-source inventory wailsv3-diagnostics-tests: 349 files in 7.747s
+RUN  go list test-source inventory wailsv3-sok-tests (darwin/current GOARCH, tags default; limit 120s)
+PASS go list test-source inventory wailsv3-sok-tests: 86 files in 4.163s
+RUN  go list test-source inventory wailsv3-sok-diagnostics-tests (darwin/current GOARCH, tags diagnostics; limit 120s)
+PASS go list test-source inventory wailsv3-sok-diagnostics-tests: 86 files in 1.402s
+RUN  go list test-source inventory wailsv3-sok-dev-tests (darwin/current GOARCH, tags diagnostics dev; limit 120s)
+PASS go list test-source inventory wailsv3-sok-dev-tests: 86 files in 1.803s
+RUN  go list test-source inventory wailsv3-watch-tests (darwin/current GOARCH, tags default; limit 120s)
+PASS go list test-source inventory wailsv3-watch-tests: 3 files in 1.381s
+RUN  go list test-source inventory wailsv3-tests (windows/current GOARCH, tags default; limit 120s)
+PASS go list test-source inventory wailsv3-tests: 292 files in 4.803s
+RUN  go list test-source inventory wailsv3-diagnostics-tests (windows/current GOARCH, tags diagnostics; limit 120s)
+PASS go list test-source inventory wailsv3-diagnostics-tests: 329 files in 3.170s
+RUN  go list test-source inventory wailsv3-sok-tests (windows/current GOARCH, tags default; limit 120s)
+PASS go list test-source inventory wailsv3-sok-tests: 89 files in 3.162s
+RUN  go list test-source inventory wailsv3-sok-diagnostics-tests (windows/current GOARCH, tags diagnostics; limit 120s)
+PASS go list test-source inventory wailsv3-sok-diagnostics-tests: 89 files in 7.834s
+RUN  go list test-source inventory wailsv3-sok-dev-tests (windows/current GOARCH, tags diagnostics dev; limit 120s)
+PASS go list test-source inventory wailsv3-sok-dev-tests: 89 files in 8.104s
+RUN  go list test-source inventory wailsv3-watch-tests (windows/current GOARCH, tags default; limit 120s)
+PASS go list test-source inventory wailsv3-watch-tests: 3 files in 3.052s
+RUN  go list test-source inventory mygo-workbench-tests (darwin/current GOARCH, tags mygo; limit 120s)
+PASS go list test-source inventory mygo-workbench-tests: 71 files in 22.880s
+RUN  go list test-source inventory mygo-tests (darwin/current GOARCH, tags mygo; limit 120s)
+PASS go list test-source inventory mygo-tests: 303 files in 11.892s
+RUN  go list test-source inventory mygo-diagnostics-tests (darwin/current GOARCH, tags diagnostics mygo; limit 120s)
+PASS go list test-source inventory mygo-diagnostics-tests: 350 files in 11.881s
+RUN  go list test-source inventory mygo-sok-tests (darwin/current GOARCH, tags mygo; limit 120s)
+PASS go list test-source inventory mygo-sok-tests: 86 files in 2.050s
+RUN  go list test-source inventory mygo-sok-diagnostics-tests (darwin/current GOARCH, tags diagnostics mygo; limit 120s)
+PASS go list test-source inventory mygo-sok-diagnostics-tests: 86 files in 2.406s
+RUN  go list test-source inventory mygo-sok-dev-tests (darwin/current GOARCH, tags diagnostics dev mygo; limit 120s)
+PASS go list test-source inventory mygo-sok-dev-tests: 86 files in 1.666s
+RUN  go list test-source inventory mygo-watch-tests (darwin/current GOARCH, tags mygo; limit 120s)
+PASS go list test-source inventory mygo-watch-tests: 3 files in 1.513s
+RUN  go list test-source inventory mygo-workbench-tests (windows/current GOARCH, tags mygo; limit 120s)
+PASS go list test-source inventory mygo-workbench-tests: 71 files in 3.157s
+RUN  go list test-source inventory mygo-tests (windows/current GOARCH, tags mygo; limit 120s)
+PASS go list test-source inventory mygo-tests: 289 files in 3.064s
+RUN  go list test-source inventory mygo-diagnostics-tests (windows/current GOARCH, tags diagnostics mygo; limit 120s)
+PASS go list test-source inventory mygo-diagnostics-tests: 326 files in 2.991s
+RUN  go list test-source inventory mygo-sok-tests (windows/current GOARCH, tags mygo; limit 120s)
+PASS go list test-source inventory mygo-sok-tests: 89 files in 1.932s
+RUN  go list test-source inventory mygo-sok-diagnostics-tests (windows/current GOARCH, tags diagnostics mygo; limit 120s)
+PASS go list test-source inventory mygo-sok-diagnostics-tests: 89 files in 1.511s
+RUN  go list test-source inventory mygo-sok-dev-tests (windows/current GOARCH, tags diagnostics dev mygo; limit 120s)
+PASS go list test-source inventory mygo-sok-dev-tests: 89 files in 1.679s
+RUN  go list test-source inventory mygo-watch-tests (windows/current GOARCH, tags mygo; limit 120s)
+PASS go list test-source inventory mygo-watch-tests: 3 files in 0.921s
+wailsv3: 1902 of 1903 contract cases declared; 2348 tests
+
+tauriv2: 1841 of 1867 contract cases declared; 2561 tests
+
+mygo: 1897 of 1898 contract cases declared; 2398 tests
+
+gpuikit: 1814 of 1840 contract cases declared; 2611 tests
+
+Host contract declarations failed: 58 issue(s)
+- wailsv3: packages/host/go/src/platform/windows/child_process_test.go:23 TestGroupChild declares no contract case
+- wailsv3: packages/host/go/src/platform/windows/surface_test.go:441 TestTheTestExecutableMakesLayeredChildWindows declares no contract case
+- mygo: packages/host/go/src/platform/windows/child_process_test.go:23 TestGroupChild declares no contract case
+- mygo: packages/host/go/src/platform/windows/surface_test.go:441 TestTheTestExecutableMakesLayeredChildWindows declares no contract case
+- tauriv2 declares no test for contract case clipboard.view.read-png-puts-binary
+- gpuikit declares no test for contract case clipboard.view.read-png-puts-binary
+- tauriv2 declares no test for contract case clipboard.view.persist-png-takes-binary
+- gpuikit declares no test for contract case clipboard.view.persist-png-takes-binary
+- tauriv2 declares no test for contract case diagnostics.input-reference.rejects-nul
+- gpuikit declares no test for contract case diagnostics.input-reference.rejects-nul
+- tauriv2 declares no test for contract case diagnostics.layout-trace.native-record-names-its-commit
+- gpuikit declares no test for contract case diagnostics.layout-trace.native-record-names-its-commit
+- tauriv2 declares no test for contract case diagnostics.layout-trace.unknown-commit-path-fails
+- gpuikit declares no test for contract case diagnostics.layout-trace.unknown-commit-path-fails
+- tauriv2 declares no test for contract case documents.binary.view-take-releases-id
+- gpuikit declares no test for contract case documents.binary.view-take-releases-id
+- tauriv2 declares no test for contract case documents.binary.view-put-mints-id
+- gpuikit declares no test for contract case documents.binary.view-put-mints-id
+- tauriv2 declares no test for contract case documents.binary.view-errors
+- gpuikit declares no test for contract case documents.binary.view-errors
+- tauriv2 declares no test for contract case view.overlays.native-mask-values
+- gpuikit declares no test for contract case view.overlays.native-mask-values
+- tauriv2 declares no test for contract case endpoint.transport.closing-a-disconnected-connection-succeeds
+- tauriv2 declares no test for contract case endpoint.input.resize-edge-refusal
+- gpuikit declares no test for contract case endpoint.input.resize-edge-refusal
+- tauriv2 declares no test for contract case endpoint.input.interruption
+- gpuikit declares no test for contract case endpoint.input.interruption
+- wailsv3 declares no test for contract case platform.windows.file-mode.access-list-mapping
+- mygo declares no test for contract case platform.windows.file-mode.access-list-mapping
+- tauriv2 declares no test for contract case platform.windows.watch.change-creation-removal-is-delivered
+- gpuikit declares no test for contract case platform.windows.watch.change-creation-removal-is-delivered
+- tauriv2 declares no test for contract case platform.process.started-program-receives-its-name
+- gpuikit declares no test for contract case platform.process.started-program-receives-its-name
+- tauriv2 declares no test for contract case platform.process.exit-signal-names-the-signal
+- gpuikit declares no test for contract case platform.process.exit-signal-names-the-signal
+- tauriv2 declares no test for contract case platform.process.output-end-ends-the-reads
+- gpuikit declares no test for contract case platform.process.output-end-ends-the-reads
+- gpuikit declares no test for contract case application.framework.window-events-are-port-events
+- gpuikit declares no test for contract case gpuikit.service.main-thread-step-opens-a-window
+- tauriv2 declares no test for contract case host.document.creation-error-states-the-cause
+- gpuikit declares no test for contract case host.document.creation-error-states-the-cause
+- tauriv2 declares no test for contract case input.pointer.attributes-the-press-to-the-view-it-reached
+- gpuikit declares no test for contract case input.pointer.attributes-the-press-to-the-view-it-reached
+- tauriv2 declares no test for contract case window-close.layout.cancelled-in-close-step
+- gpuikit declares no test for contract case window-close.layout.cancelled-in-close-step
+- tauriv2 declares no test for contract case host.stall.recorded-without-a-check
+- gpuikit declares no test for contract case host.stall.recorded-without-a-check
+- tauriv2 declares no test for contract case host.stall.waiting-run-loop-takes-no-heartbeat
+- gpuikit declares no test for contract case host.stall.waiting-run-loop-takes-no-heartbeat
+- tauriv2 declares no test for contract case sidecars.end.names-the-system-error-by-its-number
+- gpuikit declares no test for contract case sidecars.end.names-the-system-error-by-its-number
+- tauriv2 declares no test for contract case sidecars.end.refuses-a-group-id-out-of-range
+- gpuikit declares no test for contract case sidecars.end.refuses-a-group-id-out-of-range
+- tauriv2 declares no test for contract case cli.setup.refuses-a-read-only-volume
+- gpuikit declares no test for contract case cli.setup.refuses-a-read-only-volume
+- tauriv2 declares no test for contract case cli.process-wait.signal-ends-the-wait
+- gpuikit declares no test for contract case cli.process-wait.signal-ends-the-wait
+- tauriv2 declares no test for contract case document-callback.retirement-keeps-active-callback-alive
