@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-122: CI workflow test는 job이 cargo를 시작하는 Node test를 고를 때에만 그 job의 Node test 앞에 Rust를 요구하므로, `build-native`의 process identity test는 Rust 없이 실행된다.
 - F1798-90-2-122: Operations examples의 Windows build 문단은 Makefile의 build target을 이름해, 이름한 target의 test가 통과한다.
 - F1798-90-2-122: Boundary audit은 `docs/`나 `package.json`이 `files`로 publish하는 folder의 manifest를 core package로 만들지 않아, Go fixture program의 contract case를 읽는 test가 다시 통과한다. Host test support는 workspace dependencies로 `soksak-sok`을 이름한다. Window-source audit은 `scripts/check-timers.mjs`가 읽는 대로 `timer bound <event>: <reason>`로 한도를 밝힌 sleep을 받아들인다. `make create-published-cases`는 `scripts/create-published-cases.mjs`를 실행하고, published case test는 folder를 재귀적으로 비교한다.
 - F1798-90-2-122: Sidecar fixture program은 control line의 첫 단어를 읽을 때 `strings.Cut`의 rest와 found 결과를 무시하는 이유를 적어, published copy의 fallback check가 통과한다.
