@@ -91,12 +91,21 @@ test("Tauri app and bundled CLI Cargo commands use the declared deployment targe
       encoding: "utf8",
       env: { ...process.env, MACOSX_DEPLOYMENT_TARGET: "13.0" },
     });
-    const cargo = output.split(/\r?\n/).filter((line) => /\bcargo build\b.*-p (?:sok-tauriv2|soksak-sok)(?:\s|$)/.test(line));
+    const cargo = output.split(/\r?\n/).filter((line) => /\bcargo(?:\.exe)? build\b.*-p (?:sok-tauriv2|soksak-sok)(?:\s|$)/.test(line));
     assert.equal(cargo.length, 2, `${target} must expand to one app build and one bundled CLI build:\n${output}`);
-    assert.match(cargo[0], /^MACOSX_DEPLOYMENT_TARGET=14\.4 (?:\S*\/)?cargo build\b.*-p sok-tauriv2(?:\s|$)/, `${target} app build: ${cargo[0]}`);
-    assert.match(cargo[1], /^MACOSX_DEPLOYMENT_TARGET=14\.4 (?:\S*\/)?cargo build\b.*-p soksak-sok(?:\s|$)/, `${target} bundled CLI build: ${cargo[1]}`);
+    // Each Cargo command takes the deployment target that the Makefile exports and sets no variable before itself
+    // (docs/operations/examples.md).
+    assert.match(cargo[0], /^(?:\S*\/)?cargo(?:\.exe)? build\b.*-p sok-tauriv2(?:\s|$)/, `${target} app build: ${cargo[0]}`);
+    assert.match(cargo[1], /^(?:\S*\/)?cargo(?:\.exe)? build\b.*-p soksak-sok(?:\s|$)/, `${target} bundled CLI build: ${cargo[1]}`);
     for (const command of cargo) assert.match(command, /--locked/, `${target} does not preserve the Cargo.lock: ${command}`);
   }
+  const probe = "print-deployment: ; @node -p process.env.MACOSX_DEPLOYMENT_TARGET";
+  const exported = execFileSync("make", ["-s", "--no-print-directory", "--eval", probe, "SYSTEM=Darwin", "print-deployment"], {
+    cwd: workspace,
+    encoding: "utf8",
+    env: { ...process.env, MACOSX_DEPLOYMENT_TARGET: "13.0" },
+  });
+  assert.equal(exported.trim(), "14.4", "the Makefile exports no declared deployment target to its recipes");
 });
 
 test("the sok build and workspace lint targets use the tracked Cargo lockfile", { timeout: 10000 }, () => {
