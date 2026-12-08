@@ -1738,7 +1738,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 // drawAccountList draws the AccountList of a wide row as the design's .acct, space-2 apart: the list .acct-list, a box of the rule border
 // and set-status-r corner whose account rows stand on the background with a rule line between two rows, then the new-account line
 // .acct-add, set-account-add-gap apart: the identifier field takes the room that the kind select of set-account-kind-w and the button
-// 추가 leave. The error line of the identifier stands under it, with the warn icon before its text in the error token, as the design's
+// Add leave. The error line of the identifier stands under it, with the warn icon before its text in the error token, as the design's
 // .c-help.err (docs/spec/settings.md#plugin-page, docs/spec/settings.md#controls). A plugin without accounts draws no list, since an
 // empty box is a line that the design does not show.
 func (s *Shell) drawAccountList(c *ui.Context, row settingsRow, pane settingsPane) {
@@ -1786,8 +1786,8 @@ type accountListItem struct{ id string }
 // drawAccountRow draws an account as one line of the design's grid .acct-row on the background: the columns set-account-id-w,
 // set-account-cli-w, the rest and the end, set-slider-gap apart, in the padding set-account-pad-y, set-account-pad-end and
 // set-input-pad at its start. The identifier is set-text in the mono font; the CLI is the .c-desc in the mono font; the third column is the
-// .acct-st line of the login badge, the caption <until>까지 and the button 로그인, with the source, the error and the usage lines under
-// it; the end column holds the button 로그아웃 or 취소 and the remove button (docs/spec/settings.md#plugin-page).
+// .acct-st line of the login badge with its captions and the button Log in; the end column holds the button Log out or Cancel and the remove
+// button (docs/spec/settings.md#plugin-page).
 func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	row := control.account
 	var login *SettingsControl
@@ -1807,25 +1807,25 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 		ui.Text(c, row.id).SingleLine().Ellipsis("…").MinWidth(0).Font(s.settingsMono()).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg).Tooltip(row.id)
 		// The CLI is the .c-desc of the design in the mono font: set-text-help in the foreground 3 color.
 		ui.Text(c, row.kind).SingleLine().Ellipsis("…").MinWidth(0).Font(s.settingsMono()).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg3).Tooltip(accountKindTip(row))
-		ui.Column(c).MinWidth(0).Gap(pane.nameGap).Children(func() {
-			ui.Row(c).FillWidth().Wrap().Gap(pane.accountAddGap).AlignItems(ui.Center).Children(func() {
-				s.drawControl(c, row.login, pane)
-				for _, line := range row.detail {
-					ui.Text(c, line).Wrap().MinWidth(0).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
-				}
-				if login != nil {
-					s.drawControl(c, login, pane)
-				}
-			})
+		// The state cell is the .acct-st of the design, one wrapping line set-account-add-gap apart: the badge, the caption until <day>,
+		// the source, the error of the last status run, drawn by the error component of the error display, the usage lines and the button
+		// Log in, in the order of the text of the row.
+		ui.Row(c).MinWidth(0).Wrap().Gap(pane.accountAddGap).AlignItems(ui.Center).Children(func() {
+			s.drawControl(c, row.login, pane)
+			for _, line := range row.detail {
+				ui.Text(c, line).Wrap().MinWidth(0).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+			}
 			if row.source != nil {
 				s.drawControl(c, row.source, pane)
 			}
-			// The failure of the last status run is the error line of the row, drawn by the error component of the error display.
 			if row.error != "" {
-				drawErrorText(c, row.error)
+				drawErrorText(c, row.error).MinWidth(0)
 			}
 			for _, line := range row.usage {
-				ui.Text(c, line).Wrap().FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+				ui.Text(c, line).Wrap().MinWidth(0).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+			}
+			if login != nil {
+				s.drawControl(c, login, pane)
 			}
 		})
 		ui.Row(c).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {

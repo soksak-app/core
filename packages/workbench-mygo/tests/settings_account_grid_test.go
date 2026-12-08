@@ -12,10 +12,10 @@ func nearLength(a, b float32) bool {
 	return math.Abs(float64(a-b)) <= 0.5
 }
 
-// The group 계정 of a plugin page is one wide row, as the design's .acct (wide:['accounts']): the account list across the whole row,
+// The group Accounts of a plugin page is one wide row, as the design's .acct (wide:['accounts']): the account list across the whole row,
 // each account one line of the grid .acct-row (110px 70px minmax(0,1fr) auto, gap 10, padding 6 6 6 10) with the identifier, the CLI,
 // the login state and the remove button, and under the list the line .acct-add: the identifier field takes the room that the select of
-// 110 px and the button 추가 leave, 6 apart (docs/spec/settings.md#plugin-page).
+// 110 px and the button Add leave, 6 apart (docs/spec/settings.md#plugin-page).
 func TestTheAccountGroupDrawsTheDesignGridAcrossTheRow(t *testing.T) {
 	const until = `{"login":true,"source":null,"until":"2026-12-01T09:00:00+09:00","usage":[]}`
 	host := &accountsHost{runs: []accountAnswer{{stdout: until}}}
