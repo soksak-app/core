@@ -297,6 +297,7 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 
 - Command `core.layer.place {tab, frame?, shown?}`은 보이는 space의 content card의 탭 `tab`을 `frame`에, 없으면 `{x: 80, y: 80, width: 640, height: 420}`에 보이는 레이어로, `shown`이 `false`면 닫힌 레이어로 바꾸며 `home`은 떠난 카드다. 레이어에 대해서는 틀과 `shown`만 바꾼다. 답은 `{tab, frame}`이다. presentation `layer`가 없는 plugin은 `plugin <plugin> does not declare the presentation layer`로, 200×120보다 작거나 좌표가 유한한 수가 아닌 틀은 `frame needs finite x and y and a size of at least 200 by 120`로 거부된다.
 - Command `core.layer.show {tab}`와 `core.layer.hide {tab}`은 레이어 `tab`을 보이고 숨기며 `{tab, shown}`으로 답한다. `core.layer.off {tab}`은 레이어와 그 탭을 끝내고 `{closed: true}`로 답하며, 저장하지 않은 변경이 있는 탭은 `tab <tab> holds changes that are not saved`로 거부한다. 보이는 space의 레이어가 아닌 `tab`은 `tab <tab> is no layer of window <name>`으로 거부된다.
+- Command `core.layer.drag {tab, x, y, phase}`는 `phase` `start`, `move`, `drop`, `cancel`과 창 내용 좌표의 점으로 레이어 칩의 끌기를 하고 `{tab, card}`로 답한다. 끄는 동안 `core.drag`는 `layer` `true`로 그것을 보고한다. content card 위의 `drop`은 탭을 그 카드로 옮기고, 그 밖의 `drop`과 `cancel`은 레이어를 남긴다.
 - Status `core.layers`: `[{tab, plugin, title, frame, shown, home, activity, note}]`. 보이는 space의 레이어를 놓은 순서로 나열하며 없으면 `[]`이다.
 
 ## Plugin processes
