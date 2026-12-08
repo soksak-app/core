@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117-7: The Rust `sok` checks on Windows that it refuses a `sok` on a read-only volume, through its Windows platform with a query of the volume flags that answers `FILE_READ_ONLY_VOLUME`, since only an administrator mounts a read-only volume; the platform of the product still reads the flags with `GetVolumeInformationW`.
 - F1798-90-2-117-7: On Windows the Rust `sok` reports a SIGTERM for the close, logoff or shutdown event of its console and exits, because its handler of these events no longer returns, as the Go runtime blocks its handler; before, the handler returned at once and the system ended `sok process wait` with `0xc000013a` before the report.
 - F1798-90-2-117-7: The static check of the host tests counts the declaration of a Go test only on the platforms of its file, its folder `platform/<os>/` or else its build constraint; before, a Go test of `src/platform/darwin/` counted as declared on Windows, which hid the Windows gaps of the Go hosts.
 - F1798-90-2-117: On Windows the Rust host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux and as the Go host does; before, no event recorded the hold on Windows.
