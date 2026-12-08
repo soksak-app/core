@@ -1201,6 +1201,33 @@ test("owner true on a group of the person takes a tree of one card and records t
   assert.equal(await parentOfTab("tab-aaaaa2"), room);
 });
 
+// contract: layout.apply.owned-one-card.new-group
+test("owner true makes a new group card of one card in the place of the card", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  const one = { group: { name: "Room", card: "b" }, tree: { tabs: [{ tab: "tab-aaaaa2" }] } };
+  const before = plane.currentGrid().toJSON();
+  await refuses(asTab("tab-aaaaa1", "core.layout.apply", one), "a group of the tree holds at least two cards");
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  const plan = await asTab("tab-aaaaa1", "core.layout.plan", { ...one, owner: true });
+  assert.equal(plan.feasible, true, plan.reason);
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  const applied = await asTab("tab-aaaaa1", "core.layout.apply", { ...one, owner: true });
+  const room = applied.group;
+  assert.equal(typeof room, "string");
+  assert.equal(oneCardFirst(applied.tree), "tab-aaaaa2", JSON.stringify(applied.tree));
+  assert.deepEqual(boxData(room), { name: "Room", leader: boxData(room).leader, owner: "tab-aaaaa1" });
+  assert.equal(await parentOfTab("tab-aaaaa2"), room);
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  assert.equal(grid.cards.filter((card) => card.parent === room).length, 1, "the group holds one card");
+  // A repeat with the group card changes nothing.
+  const after = plane.currentGrid().toJSON();
+  await asTab("tab-aaaaa1", "core.layout.apply", { group: room, tree: applied.tree, owner: true });
+  assert.deepEqual(plane.currentGrid().toJSON(), after, "a repeat changed the layout");
+});
+
 // contract: layout.group-owner.release-one-card
 test("a stored owned group of one card opens as its member when its owner is absent", { timeout: 5000 }, async () => {
   const stored = (owner) => {

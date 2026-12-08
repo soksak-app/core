@@ -1637,6 +1637,59 @@ fn owner_true_on_a_group_of_the_person_takes_a_tree_of_one_card_and_records_the_
     assert_eq!(parent_of_tab(&shell, cx, "tab-aaaaa2"), json!(room));
 }
 
+// contract: layout.apply.owned-one-card.new-group
+#[test]
+fn owner_true_makes_a_new_group_card_of_one_card_in_the_place_of_the_card() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, uneven());
+    let one = json!({"group": {"name": "Room", "card": "b"}, "tree": {"tabs": [{"tab": "tab-aaaaa2"}, {"tab": "tab-aaaaa3"}]}});
+    let mut owned = one.clone();
+    owned["owner"] = json!(true);
+    let before = layout(&shell, cx);
+    assert_eq!(
+        run_as(&shell, cx, "tab-aaaaa1", "core.layout.apply", one),
+        Err("a group of the tree holds at least two cards".to_string())
+    );
+    assert_eq!(layout(&shell, cx), before);
+    let plan = run_as(&shell, cx, "tab-aaaaa1", "core.layout.plan", owned.clone())
+        .expect("the plan with owner");
+    assert_eq!(plan["feasible"], true, "{plan}");
+    assert_eq!(layout(&shell, cx), before);
+    let applied =
+        run_as(&shell, cx, "tab-aaaaa1", "core.layout.apply", owned).expect("the apply with owner");
+    let room = applied["group"]
+        .as_str()
+        .expect("the new group")
+        .to_string();
+    assert_eq!(
+        one_card_first(&applied["tree"]),
+        Some("tab-aaaaa2"),
+        "{applied}"
+    );
+    let data = box_data(&layout(&shell, cx)["state"]["root"], &room);
+    assert_eq!(data["name"], "Room");
+    assert_eq!(data["owner"], "tab-aaaaa1");
+    assert_eq!(parent_of_tab(&shell, cx, "tab-aaaaa2"), json!(room));
+    let members = grid_status(&shell, cx)["cards"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|card| card["parent"] == room.as_str())
+        .count();
+    assert_eq!(members, 1, "the group holds one card");
+    // A repeat with the group card changes nothing.
+    let after = layout(&shell, cx);
+    run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.layout.apply",
+        json!({"group": room, "tree": applied["tree"], "owner": true}),
+    )
+    .expect("the repeat");
+    assert_eq!(layout(&shell, cx), after, "a repeat changed the layout");
+}
+
 /// owned_one returns the model whose space holds the card c beside the group grp-aaaaaa owned by owner around the one card d.
 fn owned_one(owner: &str) -> Model {
     model(

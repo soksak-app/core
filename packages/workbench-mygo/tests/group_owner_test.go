@@ -373,6 +373,56 @@ func TestOwnerTrueOnAGroupOfThePersonTakesATreeOfOneCardAndRecordsTheOwner(t *te
 	}
 }
 
+// contract: layout.apply.owned-one-card.new-group
+func TestOwnerTrueMakesANewGroupCardOfOneCardInThePlaceOfTheCard(t *testing.T) {
+	f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
+		kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"))))))
+	one := `{"group":{"name":"Room","card":"b"},"tree":{"tabs":[{"tab":"tab-bbbbbb"}]}`
+	before := f.storedLayout()
+	if _, err := f.applyAs("tab-aaaaaa", "core.layout.apply", one+`}`); err == nil || err.Error() != "a group of the tree holds at least two cards" ||
+		!reflect.DeepEqual(f.storedLayout(), before) {
+		t.Fatalf("a new group of the person took one card: %v", err)
+	}
+	if plan, err := f.applyAs("tab-aaaaaa", "core.layout.plan", one+`,"owner":true}`); err != nil || plan["feasible"] != true ||
+		!reflect.DeepEqual(f.storedLayout(), before) {
+		t.Fatalf("the plan with owner answered %v, %v or changed the layout", plan, err)
+	}
+	applied, err := f.applyAs("tab-aaaaaa", "core.layout.apply", one+`,"owner":true}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, _ := applied["group"].(string)
+	if room == "" || oneCardFirst(applied["tree"]) != "tab-bbbbbb" {
+		t.Fatalf("the apply answered %v", applied)
+	}
+	if got := f.boxData(room); got["name"] != "Room" || got["owner"] != "tab-aaaaaa" {
+		t.Fatalf("the new group card holds %v", got)
+	}
+	if got := f.parentOfTab("tab-bbbbbb"); got != room {
+		t.Fatalf("the card of tab-bbbbbb stands in %v", got)
+	}
+	members := 0
+	cards, _ := f.read("core.grid")["cards"].([]any)
+	for _, entry := range cards {
+		if entry.(map[string]any)["parent"] == room {
+			members++
+		}
+	}
+	if members != 1 {
+		t.Fatalf("the group holds %d cards", members)
+	}
+	// A repeat with the group card changes nothing.
+	after := f.storedLayout()
+	tree, err := json.Marshal(applied["tree"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.applyAs("tab-aaaaaa", "core.layout.apply", `{"group":"`+room+`","tree":`+string(tree)+`,"owner":true}`); err != nil ||
+		!reflect.DeepEqual(f.storedLayout(), after) {
+		t.Fatalf("a repeat answered %v or changed the layout", err)
+	}
+}
+
 // contract: layout.group-owner.release-one-card
 func TestAStoredOwnedGroupOfOneCardOpensAsItsMemberWhenItsOwnerIsAbsent(t *testing.T) {
 	space := func(owner string) map[string]any {

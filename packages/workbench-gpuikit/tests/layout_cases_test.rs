@@ -722,6 +722,16 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
             )
             .map(|_| None)
         }
+        "wrap" => {
+            let init = arg(1);
+            grid.wrap(
+                &id(0),
+                init.get("box").and_then(Value::as_str).unwrap_or_default(),
+                init.get("data").cloned(),
+                init.get("head").and_then(Value::as_f64).unwrap_or(f64::NAN),
+            )
+            .map(|_| None)
+        }
         "unwrap" => grid.unwrap(&id(0)).map(|_| None),
         "vacates" => some(json!(grid.vacates(
             &id(0),
