@@ -1,28 +1,65 @@
 package platform
 
-// Windows has no application form of the application update, so the checks that build one fail with the reason.
+// The application folder of Windows and its zip release (docs/spec/installation.md#application-forms).
 
-import "errors"
+import (
+	"archive/zip"
+	"bytes"
+	"path/filepath"
+	"slices"
+)
 
+// Application is the name of the application in a release, and OtherApplication the name of another application beside it.
 const (
 	Application      = "soksak"
 	OtherApplication = "other"
 )
 
-const notImplemented = "the application form is not implemented on windows"
+// ApplicationName is the name of an application of the platform: the name itself.
+func ApplicationName(name string) string { return name }
 
-func ApplicationName(string) string { panic(notImplemented) }
+// Declaration is the file of an application that declares it: the file version, as on Linux.
+func Declaration(application string) string { return filepath.Join(application, "version") }
 
-func Declaration(string) string { panic(notImplemented) }
+// ExecutableFolder is the folder that holds the executables of an application: the application folder itself.
+func ExecutableFolder(application string) string { return application }
 
-func ExecutableFolder(string) string { panic(notImplemented) }
+// VersionDeclaration is the text of a version file that declares the version.
+func VersionDeclaration(version string) string { return version + "\n" }
 
-func VersionDeclaration(string) string { panic(notImplemented) }
-
+// ReleaseExtension is the extension of the release file.
 const ReleaseExtension = "zip"
 
-func Release(map[string]string) ([]byte, error) { return nil, errors.New(notImplemented) }
+// DeclarationPath is the slash-separated path of the declaration inside an application.
+const DeclarationPath = "version"
 
-const DeclarationPath = ""
+// ExecutablePath is the slash-separated path of the executable `sok-<host>.exe` inside an application.
+func ExecutablePath(host string) string { return "sok-" + host + ".exe" }
 
-func ExecutablePath(string) string { panic(notImplemented) }
+// Release is the zip of an application whose files are the bodies by their slash-separated path inside the application, with the
+// entry `soksak/`; Windows keeps no file modes, so the entries carry none.
+func Release(files map[string]string) ([]byte, error) {
+	var buffer bytes.Buffer
+	writer := zip.NewWriter(&buffer)
+	if _, err := writer.Create(Application + "/"); err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		entry, err := writer.Create(Application + "/" + name)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := entry.Write([]byte(files[name])); err != nil {
+			return nil, err
+		}
+	}
+	if err := writer.Close(); err != nil {
+		return nil, err
+	}
+	return buffer.Bytes(), nil
+}
