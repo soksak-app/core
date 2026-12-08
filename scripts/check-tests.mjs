@@ -70,7 +70,8 @@ const MATRIX = [
     "scripts/generate-components.mjs",
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+    "scripts/mygo-path.mjs",
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -620,6 +621,21 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-text.test.mjs", id: "the reader takes the wrap ellipsis of a text and refuses it on a box" },
     ],
     expected: "A text of the look wrap ellipsis is one line that takes no width of its own and ends in an ellipsis where its row cuts it: min-width 0, overflow hidden and text-overflow ellipsis on the page, Ellipsis, MinWidth(0) and Shrink(1) in mygo, and min_w_0, overflow_hidden and text_ellipsis in gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.6",
+    implementation: [
+      { file: "scripts/mygo-path.mjs", symbol: "export function mygoWork(" },
+      { file: "Makefile", symbol: "create-mygo-path:" },
+    ],
+    tests: [
+      { file: "scripts/test/mygo-path.test.mjs", id: "the workspace of MYGO_PATH uses the modules of go.work by their absolute folders and replaces mygo with the checkout" },
+      { file: "scripts/test/mygo-path.test.mjs", id: "the workspace of MYGO_PATH refuses a folder that holds no module of mygo" },
+      { file: "scripts/test/mygo-path.test.mjs", id: "make gives go the workspace of MYGO_PATH, which create-mygo-path shows" },
+      { file: "scripts/test/mygo-path.test.mjs", id: "every release target refuses MYGO_PATH before it builds" },
+    ],
+    expected: "MYGO_PATH builds the Go modules against a local checkout of the mygo fork through a workspace file under target/ that make gives go as GOWORK, without a change of a go.mod file; make create-mygo-path shows it, and every release target refuses MYGO_PATH.",
     levels: ["unit"],
   },
   {

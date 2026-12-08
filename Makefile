@@ -25,6 +25,11 @@ check-host-callbacks:
 create-host-callbacks:
 	@node scripts/check-host-callbacks.mjs --write
 
+# Writes and shows the workspace file that go reads (GOWORK) and the local checkout of the mygo fork (MYGO_PATH) that make builds with.
+.PHONY: create-mygo-path
+create-mygo-path:
+	@printf 'GOWORK=%s\nMYGO_PATH=%s\n' '$(GOWORK)' '$(MYGO_PATH)'
+
 # Checks the names of the executables and make targets of this repository (AGENTS.md Implementation).
 check-commands:
 	@pnpm exec sok-check commands
