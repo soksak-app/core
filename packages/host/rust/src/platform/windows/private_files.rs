@@ -315,13 +315,7 @@ fn identity(handle: HANDLE) -> std::io::Result<(u32, u64)> {
 pub fn is_named_file(file: &File, path: &Path) -> Result<bool, String> {
     let opened = identity(HANDLE(file.as_raw_handle()))
         .map_err(|error| format!("{}: {error}", path.display()))?;
-    // The attributes are enough to read the identity, and backup semantics open a directory as well.
-    let named = match std::fs::OpenOptions::new()
-        .access_mode(FILE_READ_ATTRIBUTES.0)
-        .share_mode(private_share().0)
-        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
-        .open(path)
-    {
+    let named = match open_attributes(path) {
         Ok(named) => named,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(false),
         Err(error) => return Err(format!("{}: {error}", path.display())),
@@ -329,6 +323,25 @@ pub fn is_named_file(file: &File, path: &Path) -> Result<bool, String> {
     let named = identity(HANDLE(named.as_raw_handle()))
         .map_err(|error| format!("{}: {error}", path.display()))?;
     Ok(opened == named)
+}
+
+/// Opens path to read its identity. The attributes are enough to read the identity, the open shares the file with every
+/// other open, and backup semantics open a directory as well.
+fn open_attributes(path: &Path) -> std::io::Result<File> {
+    std::fs::OpenOptions::new()
+        .access_mode(FILE_READ_ATTRIBUTES.0)
+        .share_mode(private_share().0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
+        .open(path)
+}
+
+/// The file index of the file in its volume, which GetFileInformationByHandle reads from the path again.
+pub fn file_index(path: &Path, _metadata: &std::fs::Metadata) -> Result<u64, String> {
+    let file = open_attributes(path)
+        .map_err(|error| format!("file index of {}: {error}", path.display()))?;
+    let (_, index) = identity(HANDLE(file.as_raw_handle()))
+        .map_err(|error| format!("file index of {}: {error}", path.display()))?;
+    Ok(index)
 }
 
 /// The offset of the one byte that try_lock_file locks, the largest offset below the end of the signed 64-bit range. A

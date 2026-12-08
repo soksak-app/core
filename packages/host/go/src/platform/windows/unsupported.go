@@ -238,7 +238,3 @@ func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.Fil
 	read, err := conn.Read(buffer)
 	return read, nil, err
 }
-
-func (implementation) FileIndex(string, os.FileInfo) (uint64, error) {
-	return 0, unsupported("file index")
-}

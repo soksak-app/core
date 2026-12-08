@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-133-6: Windows에서 Go와 Rust host는 crash report의 seen state에 파일의 index를 적는다. 이 index는 다른 모든 open과 파일을 공유하는 handle에서 `GetFileInformationByHandle`이 읽는 file index다. 전에는 platform이 `file index is not implemented on windows`를 돌려주어 crash report의 lookup이 모두 실패했다.
 - F1798-90-8-8-3: Windows에서 Go host의 주입된 input은 사람의 input을 받을 native web view로 간다: press는 그 점 아래의 가장 위에 보이는 native web view로 가서 그것을 답하고, 그 drag와 release는 press의 web view로, key, 기다린 key, composition step은 focus를 가진 native web view로 간다. virtual key window의 focus emulation은 input을 받은 그 창의 각 web view를 덮는다. 전에는 주입된 모든 input이 main web view로 갔다. Go host test의 native test interface는 main page의 message를 읽는다.
 - F1798-90-8-8-2: Windows에서 Go host의 modal은 title과 둥근 모서리를 갖고, 자신을 올리고 keyboard를 가지며, 다른 modal이 가지지 않는 한 그것을 workbench에 돌려주고, fault point `SOKSAK_FAULT_VIEW_PRESENTATION=hold`와 함께 presentation 대기에 답한다. 창의 settled wait는 보이는 modal을 기다린다. 전에는 `ConfigureModal`과 `FocusModal`이 process를 멈췄고 `AfterViewPresentation`은 false를 답했다.
 - F1798-90-2-117: Rust host setup test는 cargo가 test 전에 soksak-sok의 main으로 build하는 soksak-host의 binary `workspace-sok`을 실행한다. 이전에는 첫 test가 test runner의 limit 안에서 cargo로 sok을 build했다.
