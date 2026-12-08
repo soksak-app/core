@@ -162,14 +162,19 @@ func jsonNumber(id watch.Watch) string {
 func TestAFileWatchRefusesThePathsThatTheLibraryRefuses(t *testing.T) {
 	files, _ := newTestFileWatches(t)
 	view := fileWatchView{surface: "s1", generation: 1}
+	// The paths that are not clean are absolute paths of the system, under a folder of the test, with a .. segment or a final
+	// separator of the system.
+	notes := filepath.Join(t.TempDir(), "notes")
+	separator := string(filepath.Separator)
+	dotted := notes + separator + ".." + separator + "a.md"
 	for _, each := range []struct {
 		paths []string
 		want  string
 	}{
 		{nil, "file watch: no paths"},
 		{[]string{"notes/a.md"}, "file watch: notes/a.md is not an absolute path"},
-		{[]string{"/notes/../a.md"}, "file watch: /notes/../a.md is not a clean path"},
-		{[]string{"/notes/"}, "file watch: /notes/ is not a clean path"},
+		{[]string{dotted}, "file watch: " + dotted + " is not a clean path"},
+		{[]string{notes + separator}, "file watch: " + notes + separator + " is not a clean path"},
 	} {
 		if _, err := files.watch(view, each.paths, false); err == nil || err.Error() != each.want {
 			t.Fatalf("watch of %q: %v, want %s", each.paths, err, each.want)

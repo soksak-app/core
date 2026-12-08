@@ -79,6 +79,10 @@ func (mainThreadFramework) Step(task func()) { runOnMainThread(task) }
 // that they start run the darwin layer without a framework adapter and a call of a function that is not installed ends the
 // process (main_thread.h). The tests run on a goroutine while the main goroutine runs the main run loop.
 func TestMain(m *testing.M) {
+	// The test binary started in a program child role is the program of a program run (program_child_test.go).
+	if role := os.Getenv(programChildRole); role != "" {
+		os.Exit(runProgramChild(role))
+	}
 	testplatform.InstallMainThread()
 	loop, err := testplatform.StartMainLoop(runMainThreadSteps)
 	if err != nil {

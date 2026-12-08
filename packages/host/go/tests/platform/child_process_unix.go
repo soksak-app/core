@@ -48,3 +48,16 @@ func EndedByKill(state *os.ProcessState) bool {
 	status, ok := state.Sys().(syscall.WaitStatus)
 	return ok && status.Signaled() && status.Signal() == syscall.SIGKILL
 }
+
+// Unreaped answers whether the ended child process is not reaped yet: the signal 0 reaches a process that exists, a zombie that
+// no one reaped among them, and after the reap the process is done.
+func Unreaped(process *os.Process) (bool, error) {
+	switch err := process.Signal(syscall.Signal(0)); {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, os.ErrProcessDone):
+		return false, nil
+	default:
+		return false, err
+	}
+}

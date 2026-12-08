@@ -43,6 +43,9 @@ func TestMain(m *testing.M) {
 	if builtSokDir != "" {
 		os.RemoveAll(builtSokDir)
 	}
+	if replayProgramDir != "" {
+		os.RemoveAll(replayProgramDir)
+	}
 	os.Exit(code)
 }
 

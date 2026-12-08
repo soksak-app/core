@@ -68,3 +68,7 @@ func startGTK() error {
 	}
 	return nil
 }
+
+// OnHostStartThread runs task on the thread that starts a host and waits for it: the calling thread, because the start of a host on
+// this system requires the main-thread functions of its framework and not a thread.
+func OnHostStartThread(task func()) { task() }

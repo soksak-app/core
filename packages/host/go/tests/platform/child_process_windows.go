@@ -35,3 +35,20 @@ func StartEnded(executable string, args, env []string) (pid int, release func() 
 func EndedByKill(state *os.ProcessState) bool {
 	return state.ExitCode() == 1
 }
+
+// Unreaped answers whether the ended child process is not reaped yet: the host still holds the handle of the process, which keeps
+// its process id from naming another process, and the wait that reaps it closes the handle. A process whose handle is held answers
+// every signal but the kill with EWINDOWS, a process whose handle the wait closed is done, and a process whose handle a release
+// closed answers EINVAL.
+func Unreaped(process *os.Process) (bool, error) {
+	switch err := process.Signal(syscall.Signal(0)); {
+	case errors.Is(err, syscall.EWINDOWS):
+		return true, nil
+	case errors.Is(err, os.ErrProcessDone), errors.Is(err, syscall.EINVAL):
+		return false, nil
+	case err == nil:
+		return false, errors.New("the signal 0 reached a process of Windows")
+	default:
+		return false, err
+	}
+}

@@ -1,7 +1,6 @@
 package host
 
 import (
-	"os"
 	"runtime"
 	"testing"
 	"time"
@@ -17,30 +16,43 @@ type pipeWake struct {
 
 func (p pipeWake) NativeEventWake() (int, error) { return p.descriptor, nil }
 
-// libraryPipe makes a pipe as the native library makes its wake pipe and closes its write end at the end of the test.
-func libraryPipe(t *testing.T) (int, *os.File) {
+// libraryWake makes the wake of a native ring as the native layer of the system makes it, a pipe on macOS and Linux and an event
+// object on Windows, and releases it at the end of the test. It answers the wake and its set.
+func libraryWake(t *testing.T) (pipeWake, func() error) {
 	t.Helper()
-	descriptor, writer, err := testplatform.LibraryWakePipe()
+	system, err := platform.Current()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { writer.Close() })
-	return descriptor, writer
+	wake, set, release, err := testplatform.LibraryWake()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := release(); err != nil {
+			t.Error(err)
+		}
+	})
+	return pipeWake{Platform: system, descriptor: wake}, set
 }
 
-// A byte in the pipe of the native ring reaches the Wake of the writer, again after the first.
+// A set of the wake of the native ring reaches the Wake of the writer, again after the first.
 // contract: log.native.wake-stores-a-record-at-once
 func TestNativeWakeTurnsThePipeIntoTheWakeOfTheWriter(t *testing.T) {
-	descriptor, writer := libraryPipe(t)
-	wake, err := nativeWake(pipeWake{descriptor: descriptor})
+	library, set := libraryWake(t)
+	wake, err := nativeWake(library)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for range 2 {
-		if _, err := writer.Write([]byte{0}); err != nil {
+	for round := range 2 {
+		if err := set(); err != nil {
 			t.Fatal(err)
 		}
-		<-wake
+		select {
+		case <-wake:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("round %d: the set did not reach the wake of the writer", round)
+		}
 	}
 }
 
@@ -49,26 +61,26 @@ func TestNativeWakeTurnsThePipeIntoTheWakeOfTheWriter(t *testing.T) {
 // a pipe without its read end refuses the byte that each record writes.
 // contract: log.native.wake-stores-a-record-at-once
 func TestNativeWakeKeepsTheDescriptorOfTheLibraryOpenForASecondWriter(t *testing.T) {
-	descriptor, writer := libraryPipe(t)
-	if _, err := nativeWake(pipeWake{descriptor: descriptor}); err != nil {
+	library, set := libraryWake(t)
+	if _, err := nativeWake(library); err != nil {
 		t.Fatal(err)
 	}
-	wake, err := nativeWake(pipeWake{descriptor: descriptor})
+	wake, err := nativeWake(library)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for round := range 100 {
 		runtime.GC()
-		if _, err := writer.Write([]byte{0}); err != nil {
-			t.Fatalf("round %d: the wake pipe refuses a byte: %v", round, err)
+		if err := set(); err != nil {
+			t.Fatalf("round %d: the wake refuses a set: %v", round, err)
 		}
 		select {
 		case <-wake:
 		case <-time.After(10 * time.Second):
-			t.Fatalf("round %d: the byte did not reach the wake of the second writer", round)
+			t.Fatalf("round %d: the set did not reach the wake of the second writer", round)
 		}
 	}
-	if err := testplatform.DescriptorOpen(descriptor); err != nil {
-		t.Fatalf("the descriptor of the library is closed: %v", err)
+	if err := testplatform.WakeOpen(library.descriptor); err != nil {
+		t.Fatalf("the wake of the library is closed: %v", err)
 	}
 }

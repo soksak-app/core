@@ -2608,27 +2608,51 @@ func (c *Sidecars) environment() ([]string, error) {
 			base = append(base, name+"="+value)
 		}
 	}
+	system, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
 	environment := []string{}
-	path := c.sokFolder
 	for _, entry := range base {
-		name, value, _ := strings.Cut(entry, "=") // silent: an entry of the environment has the form name=value.
-		switch name {
-		case sok.ConfigDirVariable:
-		case "PATH":
-			for _, folder := range filepath.SplitList(value) {
-				if folder != c.sokFolder {
-					path += string(filepath.ListSeparator) + folder
-				}
-			}
-		default:
+		if name, _, _ := strings.Cut(entry, "="); name != sok.ConfigDirVariable { // silent: an entry has the form name=value.
 			environment = append(environment, entry)
 		}
 	}
-	environment = append(environment, "PATH="+path)
+	environment = sidecarPath(environment, c.sokFolder, system.PathVariable)
 	if c.configDir != "" {
 		environment = append(environment, sok.ConfigDirVariable+"="+c.configDir)
 	}
 	return environment, nil
+}
+
+// sidecarPath answers the environment with the folder of sok first on the one PATH entry, followed by the folders of that entry
+// without it: the first entry whose name the name rule of the platform takes for PATH keeps its name and its place, every later
+// such entry is dropped, and an environment without one gains PATH at its end (docs/spec/sidecars.md#processes-of-a-surface).
+func sidecarPath(environment []string, sokFolder string, isPath func(name string) bool) []string {
+	merged := make([]string, 0, len(environment)+1)
+	found := false
+	for _, entry := range environment {
+		name, value, _ := strings.Cut(entry, "=") // silent: an entry of the environment has the form name=value.
+		if !isPath(name) {
+			merged = append(merged, entry)
+			continue
+		}
+		if found {
+			continue
+		}
+		found = true
+		path := sokFolder
+		for _, folder := range filepath.SplitList(value) {
+			if folder != sokFolder {
+				path += string(filepath.ListSeparator) + folder
+			}
+		}
+		merged = append(merged, name+"="+path)
+	}
+	if !found {
+		merged = append(merged, "PATH="+sokFolder)
+	}
+	return merged
 }
 
 // readEndpointFile reads the endpoint file at path and its modification time through one descriptor, so the time is the time of

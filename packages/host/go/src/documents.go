@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -629,7 +628,13 @@ func PluginDataFolder(configDir, plugin string) (string, error) {
 		return "", fmt.Errorf("plugin data folder of %s: configuration directory %q is not absolute", plugin, configDir)
 	}
 	folder := filepath.Join(configDir, pluginData, plugin)
-	if err := os.MkdirAll(folder, 0o700); err != nil {
+	// The platform creates the missing folders private to the user: mode 0700 on macOS and Linux, and on Windows the protected
+	// access list of the user alone (docs/spec/cli.md#operating-systems).
+	system, err := platform.Current()
+	if err != nil {
+		return "", fmt.Errorf("plugin data folder of %s: %w", plugin, err)
+	}
+	if err := system.CreatePrivateDirectories(folder); err != nil {
 		return "", fmt.Errorf("plugin data folder of %s: %w", plugin, err)
 	}
 	return folder, nil

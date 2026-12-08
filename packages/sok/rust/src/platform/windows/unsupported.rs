@@ -9,14 +9,6 @@ pub fn create_symlink(_target: &Path, _link: &Path) -> std::io::Result<()> {
     ))
 }
 
-pub fn open_application(
-    _bundle: &Path,
-    _arguments: &[String],
-    _activate: bool,
-) -> Result<(), String> {
-    Err("application bundles are not implemented on windows".into())
-}
-
 pub fn exec(_program: &Path, _arguments: &[String]) -> String {
     "process replacement is not implemented on windows".into()
 }

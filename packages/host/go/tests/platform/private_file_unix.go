@@ -46,3 +46,12 @@ func AccessOf(path string) (string, error) {
 // DirectoryOpenReason is the reason text of the system error of an open for writing of a directory, as the host names it when a
 // directory stands at the path of a private file: EISDIR, "is a directory".
 func DirectoryOpenReason() string { return syscall.EISDIR.Error() }
+
+// DenyFolder takes from the user every access to the folder at path, its search included: mode 0000. The answer gives the
+// access back with mode 0755.
+func DenyFolder(path string) (allow func() error, err error) {
+	if err := os.Chmod(path, 0o000); err != nil {
+		return nil, err
+	}
+	return func() error { return os.Chmod(path, 0o755) }, nil
+}
