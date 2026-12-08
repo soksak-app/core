@@ -806,7 +806,7 @@
       "target": "card-1",
       "side": "right"
      },
-     "throws": "card card-2 cannot move to right of card-1: card card-1 would be 65x200, below its minimum 96x96"
+     "throws": "card card-2 cannot move to right of card-1: card card-1 would be 64x200, below its minimum 96x96"
     },
     {
      "call": "move",
@@ -815,7 +815,7 @@
       "target": "card-1",
       "side": "top"
      },
-     "throws": "card card-5 cannot move to top of card-1: card card-5 would be 366x88, below its minimum 96x96"
+     "throws": "card card-5 cannot move to top of card-1: card card-5 would be 365x88, below its minimum 96x96"
     },
     {
      "call": "move",
@@ -833,7 +833,7 @@
       "target": "card-4",
       "side": "centre"
      },
-     "throws": "card card-1 cannot move to centre of card-4: card card-2 would be 91x120, below its minimum 96x96"
+     "throws": "card card-1 cannot move to centre of card-4: card card-2 would be 90x120, below its minimum 96x96"
     },
     {
      "call": "add",
@@ -10155,7 +10155,7 @@
       "card": "card-2",
       "side": "left"
      },
-     "throws": "card card-2 cannot hold a group toward left: card card-4 would be 76x520, below its minimum 96x96"
+     "throws": "card card-2 cannot hold a group toward left: card card-4 would be 75x520, below its minimum 96x96"
     },
     {
      "call": "grid",

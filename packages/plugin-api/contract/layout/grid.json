@@ -630,7 +630,7 @@
   {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"card":"a","fixed":false}},{"share":0.125,"node":{"card":"b","fixed":false}},{"share":0.125,"node":{"card":"c","fixed":false}},{"share":0.5,"node":{"card":"n","fixed":false}}]}}}
  ]},
  {"name":"an add that would draw a card below its minimum is refused, names the card, its size and its minimum, and changes nothing","options":{"width":500,"height":600,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"x","kids":[{"share":0.238,"node":{"card":"a"}},{"share":0.262,"node":{"card":"b"}},{"share":0.262,"node":{"card":"c"}},{"share":0.238,"node":{"card":"d"}}]}},"steps":[
-  {"call":"insert","args":["b","right",{"card":"n"}],"throws":"card b would be 53x600, below its minimum 96x96"},
+  {"call":"insert","args":["b","right",{"card":"n"}],"throws":"card b would be 52x600, below its minimum 96x96"},
   {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.238,"node":{"card":"a","fixed":false}},{"share":0.262,"node":{"card":"b","fixed":false}},{"share":0.262,"node":{"card":"c","fixed":false}},{"share":0.238,"node":{"card":"d","fixed":false}}]}}}
  ]},
  {"name":"an add that would draw a card inside a box below its minimum names that card at the size of its content, under the head of the box","options":{"width":400,"height":300,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"box":"g","inner":{"cut":"y","kids":[{"share":0.5,"node":{"card":"b"}},{"share":0.5,"node":{"card":"c"}}]}}}]}},"steps":[
@@ -753,6 +753,10 @@
  ]},
  {"name":"a split of a card inside a cut across whose halves would be drawn below the minimum is refused","state":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.75,"node":{"card":"b","fixed":false}}]}},"options":{"width":1068,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
   {"call":"rects","returns":{"a":{"x":0,"y":0,"w":264,"h":294},"c":{"x":0,"y":306,"w":264,"h":294},"b":{"x":276,"y":0,"w":792,"h":600}}},
+  {"call":"split","args":["a","x"],"throws":"card a would be 126x294, below its minimum 127x80"}
+ ]},
+ {"name":"a split whose halves would be drawn half a point below the minimum is refused, with the size written whole points down","state":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.75,"node":{"card":"b","fixed":false}}]}},"options":{"width":1072,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":265,"h":294},"c":{"x":0,"y":306,"w":265,"h":294},"b":{"x":277,"y":0,"w":795,"h":600}}},
   {"call":"split","args":["a","x"],"throws":"card a would be 126x294, below its minimum 127x80"}
  ]}
 ]
