@@ -532,6 +532,10 @@ fn run_stored(file: &CaseFile, case: &Case) -> Result<(), String> {
         Some("storedLayout") => {
             stored::check_stored_layout(&case.fields["layout"], &plugins).map(|_| None)
         }
+        Some("storedLayers") => {
+            stored::check_stored_layers(&case.fields["layers"], &case.fields["layout"], &plugins)
+                .map(|_| None)
+        }
         Some("windowSidebars") => stored::window_sidebar_records(&case.fields["records"]).map(Some),
         other => return Err(format!("unknown check {other:?}")),
     };
