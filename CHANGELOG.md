@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-122: The boundary audit makes no core package of a manifest in `docs/` or in a folder that a `package.json` publishes in `files`, so the tests that read the contract cases of the Go fixture programs pass it again; the host test support names `soksak-sok` through the workspace dependencies; the window-source audit accepts a sleep that states its bound as `timer bound <event>: <reason>`, read as `scripts/check-timers.mjs` reads it; `make create-published-cases` runs `scripts/create-published-cases.mjs`, and the published case test compares folders recursively.
 - F1798-90-2-122: The sidecar fixture program states why it ignores the rest and the found result of `strings.Cut` when it reads the first word of a control line, so the fallback check passes for its published copy.
 - F1798-90-2-122: The failure table of the diagnostics lists the record `error host the end of the installation of the activity observers` of the Rust host on Windows and the startup failure of a dropped installation task, which `make check-docs` required on every system.
 - F1798-90-2-117: On Windows the event writer of the Rust host waits for the wake of the native ring on one auto-reset event object of the process, without a timer, as the Go host does; before, each wake was a new event of its own that nothing set.
