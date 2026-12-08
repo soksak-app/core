@@ -7,6 +7,7 @@
 //
 //   page   packages/workbench/components-<family>.js   the factory <name>Element
 //          packages/workbench/app.css                  the rules of its class
+//   mygo   packages/workbench-mygo/src/components_<family>.go   the draw method <name> of the Shell
 //
 // A block starts with a line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file. The
 // text outside the blocks stays hand-written. scripts/check-generated-copies.mjs compares each block with what the writer gives now and
@@ -178,6 +179,91 @@ function pageRules(component) {
   return rules.join("\n");
 }
 
+// ---- mygo ----------------------------------------------------------------------------------------------------------------------------
+
+/** The Go name of a declared name: statusbar-text is statusbarText, and fg2 with upper is Fg2. */
+const goName = (name, upper = false) => {
+  const camel = name.replace(/-(\w)/g, (_, ch) => ch.toUpperCase());
+  return upper ? camel[0].toUpperCase() + camel.slice(1) : camel;
+};
+
+/** Wraps a comment text into lines of at most 140 columns that start with prefix. */
+function commentLines(prefix, text) {
+  const lines = [];
+  let line = prefix;
+  for (const word of text.split(" ")) {
+    if (line !== prefix && `${line} ${word}`.length > 140) {
+      lines.push(line);
+      line = prefix;
+    }
+    line = line === prefix ? `${prefix} ${word}` : `${line} ${word}`;
+  }
+  lines.push(line);
+  return lines;
+}
+
+/** The Go color of a look: a color parameter by its name, a theme token from the palette of the shell. */
+function goColor(component, value) {
+  return component.params.some((param) => param.name === value && param.kind === "color") ? value : `s.palette.${goName(value, true)}`;
+}
+
+/** The builder chain of a text of a look in mygo, after ui.Text. */
+function goText(component, look) {
+  let chain = "";
+  if (look.wrap === "none") chain += ".SingleLine()";
+  if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
+  if (look.size !== undefined) chain += `.FontSize(s.metrics.${goName(look.size)})`;
+  if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(s.metrics.${goName(look.size)}, s.metrics.${goName(look.line)}))`;
+  return chain;
+}
+
+/** The draw method of a component on the Shell of mygo: the element name, the command of a press, the texts, then the colors. */
+function goMethod(component) {
+  const element = component.params.find((param) => param.name === component.element);
+  const text = component.params.find((param) => param.name === component.parts.text);
+  const press = component.behaviors.includes("press");
+  const strings = [element.name, ...(press ? ["command"] : []), ...paramsOf(component, "text").map((param) => param.name)];
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const look = lookOf(component, "mygo");
+  const hover = component.states.find((state) => state.state === "hover");
+  const exposed = element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
+    : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
+  const lines = [
+    ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${look.color}. ${exposed}`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${strings.join(", ")} string, ${colors.join(", ")} ui.Color) {`,
+  ];
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goText(component, look)}.TextColor(${goColor(component, look.color)})`;
+  if (press) {
+    const role = component.role === "button" ? `.Role(ui.RoleButton).Label(${text.name})` : "";
+    lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}`);
+    if (hover === undefined) {
+      lines.push(`\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
+    } else {
+      lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)} (${hover.design}).`));
+      lines.push("\thovered := button.Hovered()");
+      if (hover.look.color !== undefined) lines.push("\tif hovered {", `\t\t${look.color} = ${goColor(component, hover.look.color)}`, "\t}");
+      lines.push("\tbutton.Children(func() {");
+      if (hover.look.underline === true) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
+      else lines.push(`\t\t${textLine("c")}`);
+      lines.push("\t})");
+    }
+  } else if (element.optional) {
+    lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}", `\t${textLine("at")}`);
+  } else {
+    lines.push(`\t${textLine(`s.binder.Name(c, ${element.name}, "")`)}`);
+  }
+  lines.push("}");
+  return lines.join("\n");
+}
+
+/** What the hover of a component draws, in words. */
+function hoverText(hover) {
+  const parts = [];
+  if (hover.look.color !== undefined) parts.push(`the label in the token ${hover.look.color}`);
+  if (hover.look.underline === true) parts.push("underlines it");
+  return parts.join(" and ");
+}
+
 // ---- targets -------------------------------------------------------------------------------------------------------------------------
 
 /** A comment line in the syntax of a file. */
@@ -190,6 +276,7 @@ const commentLine = (style, text) => (style === "css" ? `/* ${text} */` : `// ${
 export const TARGETS = Object.freeze([
   { target: "page", file: (family) => `packages/workbench/components-${family}.js`, comment: "js", write: pageFactory },
   { target: "page", file: () => "packages/workbench/app.css", comment: "css", write: pageRules },
+  { target: "mygo", file: (family) => `packages/workbench-mygo/src/components_${family}.go`, comment: "go", pad: true, write: goMethod },
 ]);
 
 const BEGIN = "generated:begin";
@@ -236,13 +323,13 @@ export function componentOutputs(components, root = ROOT) {
   for (const target of TARGETS) {
     for (const component of components) {
       const path = target.file(component.family);
-      if (!byFile.has(path)) byFile.set(path, { comment: target.comment, components: [] });
+      if (!byFile.has(path)) byFile.set(path, { comment: target.comment, pad: target.pad === true, components: [] });
       byFile.get(path).components.push({ component, text: target.write(component) });
     }
   }
   const files = {};
   const findings = [];
-  for (const [path, { comment, components: wanted }] of byFile) {
+  for (const [path, { comment, pad, components: wanted }] of byFile) {
     let text;
     try {
       text = readFileSync(join(root, path), "utf8");
@@ -263,7 +350,9 @@ export function componentOutputs(components, root = ROOT) {
       if (!wanted.some(({ component }) => component.name === name)) findings.push(`${path}: the generated block ${name} names no component of ${SPEC}`);
     }
     for (const { component, text: body, block } of order.filter((entry) => entry.block !== undefined).sort((a, b) => b.block.start - a.block.start)) {
-      const written = [beginLine(comment, component.name), ...body.split("\n"), endLine(comment, component.name)];
+      // A block of Go or Rust keeps a blank line inside each marker, so the formatter keeps it and no marker joins a documentation comment.
+      const inner = pad ? ["", ...body.split("\n"), ""] : body.split("\n");
+      const written = [beginLine(comment, component.name), ...inner, endLine(comment, component.name)];
       const tracked = replaced.slice(block.start, block.end + 1);
       if (tracked.join("\n") !== written.join("\n")) {
         findings.push(`${path}: the generated block ${component.name} differs from ${SPEC}; node scripts/generate-components.mjs writes it`);

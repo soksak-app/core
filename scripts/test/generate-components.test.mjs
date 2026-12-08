@@ -133,3 +133,41 @@ test("a block that differs from the spec, a missing block and a block of no comp
   });
   assert.throws(() => blocksOf("// generated:begin a\n", "x.js"), /x\.js:1: the block a has no end/);
 });
+
+/** The statements of a Go function of a text, without its comments and the indentation of its lines. */
+const goStatements = (text) => text.split("\n").map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("//"));
+
+test("the mygo writer draws statusText and statusButton with the builder chains of the hand-written components", () => {
+  const { files } = componentOutputs(repositorySpec());
+  const go = files["packages/workbench-mygo/src/components_bars.go"];
+  const mono = 's.options.Declared.ChromeValue("ui-mono-font")';
+  const line = "lineBox(s.metrics.statusbarText, s.metrics.lineHeight)";
+  // The statements of the hand-written components of components_bars.go before F1988, with settingsMono() and statusLine() written
+  // out as the two helpers returned them.
+  const hand = {
+    statusText: `func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
+}`,
+    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
+	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label)
+	hovered := button.Hovered()
+	if hovered {
+		color = s.palette.Fg
+	}
+	button.Children(func() {
+		text := ui.Text(c, label).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
+		if hovered {
+			text = text.Underline()
+		}
+	})
+}`,
+  };
+  for (const [name, text] of Object.entries(hand)) {
+    const { start, end } = blocksOf(go, "components_bars.go").get(name);
+    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")), goStatements(text), `${name} draws another chain`);
+  }
+});

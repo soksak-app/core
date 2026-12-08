@@ -404,6 +404,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1988",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goMethod(component) {" },
+      { file: "packages/workbench-mygo/src/components_bars.go", symbol: "func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what docs/spec/components.json gives" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws statusText and statusButton with the builder chains of the hand-written components" },
+    ],
+    expected: "statusText and statusButton of the mygo workbench are generated blocks of components_bars.go with the builder chains of the hand-written components.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
