@@ -102,7 +102,7 @@ lane("test evidence", "js-ts", ["scripts/test-evidence.mjs", "scripts/platform/p
   "scripts/platform/linux/linux.mjs", "scripts/platform/linux/process-executable.mjs", "scripts/platform/darwin/darwin.mjs", "scripts/platform/darwin/artifacts.mjs", "scripts/platform/darwin/commands.mjs",
   "scripts/platform/darwin/end-to-end.mjs", "scripts/platform/windows/windows.mjs", "scripts/platform/endpoint-quit.mjs", "scripts/platform/linux/artifacts.mjs", "scripts/platform/unix/program-file.mjs",
   "scripts/platform/linux/end-to-end.mjs", "scripts/platform/windows/artifacts.mjs", "scripts/platform/windows/end-to-end.mjs",
-  "scripts/platform/windows/session.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs",
+  "scripts/platform/windows/session.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs", "scripts/test/platform/unix/platform.test.mjs",
   "scripts/test/platform/darwin/process-evidence.test.mjs", "scripts/test/platform/darwin/end-to-end.test.mjs", "scripts/test/platform/linux/end-to-end.test.mjs",
   "scripts/test/fixtures/test-evidence/**/*"], { sharedTests: true }),
 lane("Linux display run", "js-ts", ["scripts/platform/linux/display-run.mjs"], ["scripts/test/platform/linux/display-run.test.mjs"]),
