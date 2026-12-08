@@ -51,6 +51,13 @@ test("the focused input has the rail border and the 3 px ring of the design focu
   assert.equal(valueOf(".set-input:focus", "box-shadow"), "0 0 0 var(--set-focus-ring) var(--acc-soft)");
 });
 
+// A focused Slider takes the focus of the settings, not the ring of the browser, so the three hosts draw one ring: the rail line around
+// its track and the acc-soft ring set-focus-ring wide outside it (docs/spec/settings.md#controls).
+test("the focused slider has the rail line and the acc-soft ring of the settings focus", () => {
+  assert.equal(valueOf(".set-range:focus-visible", "outline"), "var(--bw) solid var(--rail)");
+  assert.equal(valueOf(".set-range:focus-visible", "box-shadow"), "0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)");
+});
+
 test("the shortcut hint is the 18 px mono key box 6 px from the end, with 4 px side padding and a 4 px corner", () => {
   assert.equal(valueOf(".set-kbd", "right"), "var(--set-kbd-x)");
   assert.equal(valueOf(".set-kbd", "height"), "var(--set-kbd-h)");
