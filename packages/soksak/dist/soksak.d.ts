@@ -449,8 +449,9 @@ export declare class Soksak {
      * Returns the position to cut a card at.
      *
      * Prefers the unreferenced line nearest the card's centre that leaves both
-     * halves at the minimum. Otherwise returns a new line at the centre, clamped to
-     * the range where both halves fit. `newLine` takes no existing line.
+     * halves at the minimum and is drawn within the snap distance of the centre,
+     * or line -1, a new line that divides the card at its middle. `newLine` takes
+     * no existing line.
      */
     private cutAt;
     /** The smallest drawn side of every card, by id. Used to compare before and after a change. */

@@ -1560,8 +1560,9 @@ export class Soksak {
      * Returns the position to cut a card at.
      *
      * Prefers the unreferenced line nearest the card's centre that leaves both
-     * halves at the minimum, or line -1, a new line that divides the card at its
-     * middle. `newLine` takes no existing line.
+     * halves at the minimum and is drawn within the snap distance of the centre,
+     * or line -1, a new line that divides the card at its middle. `newLine` takes
+     * no existing line.
      */
     cutAt(card, axis, newLine = false) {
         if (card.fixed)
