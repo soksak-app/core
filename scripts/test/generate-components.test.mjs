@@ -948,3 +948,30 @@ test("the mygo writer draws a text of no element name as a ui.Text of the contex
 	ui.Text(c, text).FontSize(s.textCaption()).TextColor(s.palette.Muted)
 }`));
 });
+
+test("the gpuikit writer draws a text of no element name as a div of its look, with no binder, no name and no Bound", () => {
+  const [text] = readSpec({ components: [bareText()] }, DECLARATION);
+  assert.equal(rustTokens(writerOf("gpuikit")(text)), rustTokens(`#[derive(IntoElement)]
+pub struct SampleNote {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SampleNote {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look,
+        }
+    }
+}
+
+impl RenderOnce for SampleNote {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}`));
+});
