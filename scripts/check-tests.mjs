@@ -6848,10 +6848,12 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/log_policy.go", symbol: "func StartLogPolicy(" },
     ],
     tests: [
-      { file: "packages/host/rust/tests/log_policy_test.rs", id: "a_write_in_place_is_never_refused_as_a_partial_file" },
-      { file: "packages/host/go/tests/log_policy_test.go", id: "TestAWriteInPlaceIsNeverRefusedAsAPartialFile" },
+      { file: "packages/host/rust/tests/log_policy_test.rs", id: "a_write_in_place_puts_the_whole_file_in_force_at_its_end" },
+      { file: "packages/host/go/tests/log_policy_test.go", id: "TestAWriteInPlacePutsTheWholeFileInForceAtItsEnd" },
+      { file: "packages/host/rust/tests/log_policy_test.rs", id: "a_replacement_through_a_rename_is_never_refused" },
+      { file: "packages/host/go/tests/log_policy_test.go", id: "TestAReplacementThroughARenameIsNeverRefused" },
     ],
-    expected: "A load of the log policy that overlaps a write in place waits for the next notification and refuses no partial file.",
+    expected: "A load of the log policy that overlaps a write in place is refused as a file that is not JSON and the end of the write puts the whole file in force; a replacement through a rename is never refused.",
     levels: ["unit"],
   },
   {
