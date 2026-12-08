@@ -43,7 +43,7 @@ const lane = (capability, language, implementation, tests, options = {}) => ({
 
 // The connections of existing components are also kept as a file list. They are not interpreted as behavior evidence.
 const MATRIX = [
-  lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/platform/unix/macos-minimum-commands.test.mjs", "scripts/test/support/macos-minimum-commands.mjs", "scripts/test/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/platform/unix/macos-minimum-commands.test.mjs", "scripts/test/support/macos-minimum-commands.mjs", "scripts/test/makefile-recipes.test.mjs", "scripts/test/platform/unix/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("macOS application bundle preparation", "js-ts", ["scripts/platform/darwin/prepare-app-bundle.mjs"], ["scripts/test/platform/darwin/bundle-preparation.test.mjs", "scripts/test/platform/darwin/system/bundle-installation.test.mjs", "scripts/test/platform/darwin/system/app-icon.test.mjs"], { sharedTests: true }),
   lane("Linux application folder preparation", "js-ts", ["scripts/platform/linux/prepare-app-folder.mjs"], ["scripts/test/platform/linux/folder-preparation.test.mjs"]),
   lane("Windows application folder preparation", "js-ts", ["scripts/platform/windows/prepare-app-folder.mjs"], ["scripts/test/platform/windows/folder-preparation.test.mjs"]),
@@ -8596,7 +8596,7 @@ const FEATURE_LINKS = [
   {
     id: "F708",
     implementation: [{ file: "make/platform/linux/linux.mk", symbol: "export CARGO := $(shell PATH=\"$(PATH)\" command -v cargo)" }],
-    tests: [{ file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" }],
+    tests: [{ file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" }],
     expected: "The Makefile runs the cargo of the cargo folder of HOME when its PATH holds no cargo folder, which the real cargo of the toolchain linked there shows.",
     levels: ["unit"],
   },
@@ -9118,8 +9118,8 @@ const FEATURE_LINKS = [
       { file: "make/platform/darwin/darwin.mk", symbol: "export PATH := $(CARGO_HOME)/bin:$(PATH)" }, { file: "make/platform/linux/linux.mk", symbol: "export PATH := $(CARGO_HOME)/bin:$(PATH)" },
     ],
     tests: [
-      { file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line runs the cargo of CARGO_HOME when CARGO_HOME is not the cargo folder of HOME" },
-      { file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" },
+      { file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "a recipe line runs the cargo of CARGO_HOME when CARGO_HOME is not the cargo folder of HOME" },
+      { file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" },
     ],
     expected: "The Makefile puts $(CARGO_HOME)/bin, ~/.cargo/bin unless the environment sets CARGO_HOME, before the PATH of make and resolves CARGO there, so it finds the cargo that rustup installs on a hosted runner.",
     levels: ["unit"],
@@ -9192,10 +9192,10 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "check-cargo:" },
     ],
     tests: [
-      { file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" },
+      { file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" },
       { file: "scripts/test/makefile-recipes.test.mjs", id: "no recipe or variable of the Makefile runs cargo other than through CARGO" },
       { file: "scripts/test/makefile-recipes.test.mjs", id: "each target whose recipe runs CARGO requires check-cargo" },
-      { file: "scripts/test/makefile-recipes.test.mjs", id: "check-cargo stops with a message when neither the PATH of make nor the cargo folder of HOME holds cargo" },
+      { file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "check-cargo stops with a message when neither the PATH of make nor the cargo folder of HOME holds cargo" },
     ],
     expected: "Every recipe of the Makefile runs cargo through CARGO, which the exported PATH resolves, so GNU Make 3.81 finds cargo when it starts without the cargo folder of rustup, and check-cargo stops a target that runs cargo when none is found.",
     levels: ["unit"],
