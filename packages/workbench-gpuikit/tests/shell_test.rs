@@ -5798,7 +5798,7 @@ fn the_start_and_the_close_of_a_tab_remove_its_tab_files() {
 
 /// The entry of a tab in the tab state store lives as long as its tab ([persistence](../../../docs/spec/projects.md#persistence),
 /// [overlay state](../../../docs/spec/plugins.md#overlay-state)): the start removes the entries that the layouts do not keep, and the
-/// close of a tab removes the entries of the tab and of its tab overlays after the layout write, as the page and mygo do (F2047).
+/// close of a tab removes the entries of the tab and of its tab overlays after the layout write, as the page and mygo do (F2049).
 #[test]
 fn the_start_and_the_close_of_a_tab_remove_its_tab_state() {
     let host = Host::default();
