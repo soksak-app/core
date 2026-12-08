@@ -618,7 +618,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-1-2",
     implementation: [
-      { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },
+      { file: "scripts/component-coverage.mjs", symbol: "export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ size: 13, radius: 10 })))) {" },
     ],
     tests: [
       { file: "scripts/test/component-coverage.test.mjs", id: "a value of a look that is no step of the scale is a finding by its component, its place and its field" },
