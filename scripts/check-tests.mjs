@@ -644,6 +644,7 @@ const FEATURE_LINKS = [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
     ],
     tests: [
+      { file: "scripts/test/generate-text.test.mjs", id: "a text that elides its start shows the end of its text after an ellipsis in the three hosts" },
       { file: "scripts/test/generate-text.test.mjs", id: "the reader takes the wrap elide-start of a text and refuses it on a box" },
     ],
     expected: "A text of the look wrap elide-start is one line that takes no width of its own and shows the end of its text after an ellipsis: on the page the box runs right to left with its text left aligned in a run of its own left to right and the whole text as its title, EllipsisStart of the mygo fork in mygo, and text_ellipsis_start in gpuikit; the reader refuses it on a box.",

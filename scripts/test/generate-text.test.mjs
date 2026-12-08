@@ -136,6 +136,26 @@ test("the reader takes the wrap ellipsis of a text and refuses it on a box", () 
   assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or ellipsis/);
 });
 
+// F1987-6.7: a text that elides its start shows the end of its text after an ellipsis, as the Path of the settings form keeps the file
+// of a path: on the page the box runs right to left with its text left aligned and the text in a run of its own left to right
+// (.set-path--elide), with the whole text as its title; mygo cuts the start of the text (EllipsisStart of the fork) and gpuikit
+// text_ellipsis_start.
+test("a text that elides its start shows the end of its text after an ellipsis in the three hosts", () => {
+  const [component] = readSpec({ components: [elided({ wrap: "elide-start" })] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(component),
+    ".sample-text{font-size:var(--size-small);line-height:var(--line-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left;color:var(--muted)}");
+  const factory = writerOf("page", 0)(component);
+  for (const line of ['el.title = text;', 'const run = doc.createElement("bdi");', 'run.dir = "ltr";', "run.textContent = text;", "el.append(run);"]) {
+    assert.ok(factory.includes(line), factory);
+  }
+  assert.ok(!factory.includes("el.textContent = text;"), factory);
+  assert.ok(writerOf("mygo")(component).includes(
+    'ui.Text(at, text).SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).TextColor(s.palette.Muted)'));
+  const rust = writerOf("gpuikit")(component);
+  const calls = rust.slice(rust.indexOf("let text = div()"), rust.indexOf(".child(self.text.clone())")).split("\n").map((line) => line.trim()).filter(Boolean);
+  assert.deepEqual(calls.slice(1, 5), [".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()"], rust);
+});
+
 // F1987-6.7: the reader takes a text that elides its start, one line cut at its start so the end of its text stays after an
 // ellipsis, and refuses it on a box as it refuses a text that elides its end.
 test("the reader takes the wrap elide-start of a text and refuses it on a box", () => {
