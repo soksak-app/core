@@ -144,6 +144,7 @@
     "settings-toast.js",
     "settings.css",
     "sidebar-edges.js",
+    "status-layers.js",
     "statusbar.js",
     "tab-menu.js",
     "tab-params.js",

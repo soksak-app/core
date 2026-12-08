@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1983-3: 상태줄 레이어 아이콘은 세 workbench에서 공유 case로 확인하는 하나의 model을 가진다.
 - F1983-1: activity `attention`의 이름은 세 workbench에서 `확인 필요`다.
 - F2010-1: page의 로그 폴더 저장 막대는 form component의 Progress다.
 - F2010: 작업 수의 막대와 알림 막대는 page, mygo, gpuikit workbench에서 트랙 `bg4`, 끝난 부분 `rail`인 방 디자인의 막대를 그린다.

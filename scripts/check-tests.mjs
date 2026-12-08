@@ -403,6 +403,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1983-3",
+    implementation: [
+      { file: "packages/workbench/status-layers.js", symbol: "export function layerIcons({ layers, measure, gap, width }) {" },
+      { file: "packages/workbench-mygo/src/status_layers.go", symbol: "func LayerIcons(layers []StatusLayer, icon func(tab, form string) float32, chip func(text string) float32, gap, width float32) LayerIconsResult {" },
+      { file: "packages/workbench-gpuikit/src/status_layers.rs", symbol: "pub fn layer_icons(" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/status-layers.test.mjs", id: "layer icons: ${kase.name}" },
+      { file: "packages/workbench-mygo/tests/status_layers_test.go", id: "TestTheLayerIconsMeetTheSharedCases" },
+      { file: "packages/workbench-gpuikit/tests/status_layers_cases_test.rs", id: "let path = \"status-layers.json\";" },
+    ],
+    expected: "The page, mygo and gpuikit workbenches give the stage, the icons and their forms, the chip of the folded icons and the chip 대기 N with its rooms of every case of docs/spec/cases/status-layers.json.",
+    levels: ["unit"],
+  },
+  {
     id: "F2010-1",
     implementation: [
       { file: "packages/workbench/components-debug.js", symbol: "const bar = formProgress(document, { value: 0, label: \"로그 폴더 저장\" });" },
