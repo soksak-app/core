@@ -1,16 +1,18 @@
-//go:build !darwin && !linux
-
 package platform
 
-import (
-	"fmt"
-	"runtime"
-)
+import "errors"
 
-// ActivitySources are the sources of the activity observers, which this operating system does not register.
-var ActivitySources = []string{}
+// ActivitySources are the sources of the activity observers that the platform code of Windows registers at the start of a host
+// (packages/host/go/src/platform/windows/activity_observers.go): the foreground window, the minimize of the windows of the process,
+// the screen and the input source.
+var ActivitySources = []string{
+	"activity.window_focus",
+	"activity.window_state",
+	"activity.screen",
+	"activity.input_source",
+}
 
-// RunHostStart answers that the start of a host is not implemented on this operating system.
+// RunHostStart answers that the start of a host is not implemented on Windows.
 func RunHostStart(func() int) (int, error) {
-	return 0, fmt.Errorf("the start of a host is not implemented on %s", runtime.GOOS)
+	return 0, errors.New("the start of a host is not implemented on windows")
 }
