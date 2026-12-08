@@ -8536,7 +8536,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/tests/platform/darwin/system/sidecars_outside_group_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
       { file: "packages/host/go/tests/sidecars_test.go", id: "TestAStopEndsBySidecarExitWhileItsChildKeepsTheOutput" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_sidecar_that_exits_fails_while_its_child_keeps_the_output" },
-      { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_sidecar_that_exits_fails_while_a_process_outside_its_group_keeps_the_output" },
+      { file: "packages/host/rust/tests/platform/unix/sidecars_outside_group_test.rs", id: "a_sidecar_that_exits_fails_while_a_process_outside_its_group_keeps_the_output" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_stop_ends_by_the_sidecar_exit_and_ends_its_process_group" },
       { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestAnUnansweredRetainEndsWithItsConnection" },
       { file: "packages/host/rust/tests/sidecars_transport_test.rs", id: "an_unanswered_retain_ends_with_its_connection" },
