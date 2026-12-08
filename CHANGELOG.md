@@ -5,6 +5,9 @@
 
 ## 2026-12-08
 - F1967-1: Declare version 0.0.77.
+- F1798-90: The Windows line is merged into main, and the checks of every system pass on macOS again: the Windows modules state the reasons of their defaults, discarded results and timers and start their goroutines through the routine package, a Windows release folder is extracted with the paths of the system that runs the extraction, the start check recipes name the e2e script that they run, muda counts as a binding of a framework only on macOS and Linux, the Linux tests take the crash child that main implements again, and the tests that run on every system no longer call `make --eval`, which the make of macOS lacks.
+- F1967-2: The host contract check matches a Rust test that a module of the folder of another system declares once, as the Windows modules that the unit tests of every system include, so the macOS runs of tauriv2 and gpuikit find their declarations again; the macOS test of the activity of the system with a virtual key window declares its case.
+- F1967-2: The endpoint tests of the Rust host end the event writer before they remove their configuration folder, so a batch that the writer wrote during the removal no longer fails a test with `Directory not empty`.
 - F1136-3-1: A release publishes the macOS gpuikit application as `soksak-<version>-darwin-arm64-gpuikit.zip`, built and audited by `make check-release-gpuikit`; the audit compares the folder `frontend` of the bundle with the staged view root file by file. The Linux gpuikit application is not released yet (F1798-1-25).
 - Native tests: a native test that exceeds its time limit while a process waits in flock(2) names the file, the process that holds its lock and its state, and that holder is sampled too.
 - Linux test support: the stall watch scenarios set the `moment` option, so the Rust host tests compile on Linux again.

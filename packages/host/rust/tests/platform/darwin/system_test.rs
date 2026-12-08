@@ -13,6 +13,7 @@ unsafe extern "C" {
 // While a window of the application is the virtual key window, NSApplication isActive answers YES inside the application, but the
 // application is not the active application of the system, and the host reports the activity of the system, as the Go host of
 // macOS reports it.
+// contract: platform.darwin.virtual-key-window-leaves-the-application-inactive
 pub fn the_virtual_key_window_leaves_the_application_inactive() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TitledWindow::new()?;

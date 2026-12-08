@@ -2,7 +2,7 @@
 // and that the file is not rewritten when the content is the same.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -99,12 +99,20 @@ test("Tauri app and bundled CLI Cargo commands use the declared deployment targe
     assert.match(cargo[1], /^(?:\S*\/)?cargo(?:\.exe)? build\b.*-p soksak-sok(?:\s|$)/, `${target} bundled CLI build: ${cargo[1]}`);
     for (const command of cargo) assert.match(command, /--locked/, `${target} does not preserve the Cargo.lock: ${command}`);
   }
-  const probe = "print-deployment: ; @node -p process.env.MACOSX_DEPLOYMENT_TARGET";
-  const exported = execFileSync("make", ["-s", "--no-print-directory", "--eval", probe, "SYSTEM=Darwin", "print-deployment"], {
-    cwd: workspace,
-    encoding: "utf8",
-    env: { ...process.env, MACOSX_DEPLOYMENT_TARGET: "13.0" },
-  });
+  // The probe is a makefile read after the Makefile, because the make of macOS, GNU Make 3.81, takes no --eval; the Makefile stays
+  // the first makefile, whose folder make/platform/platform.mk reads.
+  const probe = mkdtempSync(join(tmpdir(), "native-pkgconfig-probe-"));
+  writeFileSync(join(probe, "probe.mk"), "print-deployment: ; @node -p process.env.MACOSX_DEPLOYMENT_TARGET\n");
+  let exported;
+  try {
+    exported = execFileSync("make", ["-s", "--no-print-directory", "-f", "Makefile", "-f", join(probe, "probe.mk"), "SYSTEM=Darwin", "print-deployment"], {
+      cwd: workspace,
+      encoding: "utf8",
+      env: { ...process.env, MACOSX_DEPLOYMENT_TARGET: "13.0" },
+    });
+  } finally {
+    rmSync(probe, { recursive: true, force: true });
+  }
   assert.equal(exported.trim(), "14.4", "the Makefile exports no declared deployment target to its recipes");
 });
 

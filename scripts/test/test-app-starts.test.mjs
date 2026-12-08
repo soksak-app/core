@@ -2,7 +2,7 @@
 // are named.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runStartChecks } from '../test-app-starts.mjs';
+import { runStartChecks, startArguments } from '../test-app-starts.mjs';
 
 test('every start check runs in order, also after a failed one, and the failed applications are returned and named', () => {
   const ran = [];
@@ -16,5 +16,12 @@ test('every start check runs in order, also after a failed one, and the failed a
 });
 
 test('the start checks need at least one application', () => {
-  assert.throws(() => runStartChecks([], { run: () => 0 }), /^Error: usage: node scripts\/test-app-starts\.mjs <application>\.\.\.$/);
+  assert.throws(() => runStartChecks([], { run: () => 0 }), /^Error: usage: node scripts\/test-app-starts\.mjs --script <script> <application>\.\.\.$/);
+});
+
+test('the arguments name the script of the e2e package before the applications', () => {
+  assert.deepEqual(startArguments(['--script', 'test-app:start', 'tauriv2', 'wailsv3']), { script: 'test-app:start', applications: ['tauriv2', 'wailsv3'] });
+  for (const argv of [[], ['tauriv2'], ['--script', 'test-app:start'], ['--script', '--application', 'tauriv2']]) {
+    assert.throws(() => startArguments(argv), /^Error: usage: node scripts\/test-app-starts\.mjs --script <script> <application>\.\.\.$/);
+  }
 });

@@ -2066,7 +2066,6 @@ export const PENDING_FINDINGS = [
     reason: "The Linux tests of the framework adapters and the file drop of gpuikit get their counterparts or their allowed-difference rows after the merge of the gpuikit round.",
     findings: [
       "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/tauriv2",
-      "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/mygo",
       "packages/host/mygo/tests/platform/linux/system/system_test: no counterpart in packages/host/wailsv3",
       "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/gpuikit",
       "packages/host/gpuikit/src/file_drop: no counterpart in packages/host/wailsv3",
@@ -2113,7 +2112,6 @@ export const PENDING_FINDINGS = [
     feature: "F1798-10-2-2",
     reason: "The Windows modules and test support of the host libraries that the Windows line brought at its merge into the gpuikit line get their tests and counterparts in the Windows work, which runs them on Windows.",
     findings: [
-      "packages/host/rust/tests/support/platform/linux/unsupported: no counterpart in packages/host/go",
       "packages/host/go/src/platform/windows/file_mode_test.go: runs the contract case platform.windows.file-mode.program-extensions, which packages/host/rust runs in no file",
       "packages/host/rust/src/platform/windows/file_mode_test.rs: runs the contract case platform.windows.file-mode.access-list-mapping, which packages/host/go runs in no file",
     ],
@@ -2156,6 +2154,28 @@ export const PENDING_FINDINGS = [
       "packages/host/gpuikit/src/platform/windows/menu.rs: no test file menu_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/menu/",
       "packages/host/gpuikit/src/platform/windows/menu_bar.rs: no test file menu_bar_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/menu_bar/",
       "packages/host/gpuikit/src/platform/windows/panels.rs: no test file panels_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/panels/",
+    ],
+  },
+  {
+    feature: "F1798-10-2-4",
+    reason: "The window buttons and the occlusion of the Wails and mygo adapters, the Windows system tests of mygo and the locale test of the mygo application that the Windows line brought at its merge into main get their tests and counterparts in the Windows work, which runs them on Windows.",
+    findings: [
+      "packages/host/mygo/src/platform/windows/window_buttons: no counterpart in packages/host/wailsv3",
+      "packages/host/mygo/src/window_buttons: no counterpart in packages/host/wailsv3",
+      "packages/host/mygo/tests/platform/windows/system/system_test: no counterpart in packages/host/wailsv3",
+      "apps/mygo/src/locales_test: no counterpart in apps/wailsv3",
+      "packages/host/wailsv3/src/platform/windows/occlusion.go: no test file occlusion_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/occlusion/",
+      "packages/host/mygo/src/platform/windows/window_buttons.go: no test file window_buttons_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/window_buttons/",
+      "packages/host/mygo/src/window_buttons.go: no test file window_buttons_test.go in src/, tests/ or tests/window_buttons/",
+    ],
+  },
+  {
+    feature: "F1798-10-2-8",
+    reason: "The folder modules of the Go file watch library that the Windows line brought at its merge into main are tested through cases_test on each system, and get test files of their names in a later step.",
+    findings: [
+      "packages/watch/go/src/platform/darwin/folders.go: no test file folders_test.go in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/folders/",
+      "packages/watch/go/src/platform/linux/folders.go: no test file folders_test.go in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/folders/",
+      "packages/watch/go/src/platform/windows/folders.go: no test file folders_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/folders/",
     ],
   },
 ];

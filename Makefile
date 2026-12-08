@@ -871,7 +871,7 @@ test-app-capture-input-close: check-docs check-app-tests check-exposure $(E2E_BU
 # (docs/spec/installation.md#application-forms).
 test-app-start-linux: build-tauriv2 build-wailsv3
 	@$(call linux-host,test-app-start-linux starts the Linux applications on a Linux host)
-	@node scripts/test-app-starts.mjs tauriv2 wailsv3
+	@node scripts/test-app-starts.mjs --script test-app:start tauriv2 wailsv3
 
 # The start check on Windows: builds the four applications, each with the sok.exe of its application folder, and scripts/test-app.mjs
 # starts each in a run of its own, with a configuration folder of its own and without plugins, on the desktop of the logon. The window
@@ -882,7 +882,7 @@ test-app-start-linux: build-tauriv2 build-wailsv3
 # and the target fails when any fails. The recipe runs under cmd.exe, so make runs it on a Windows host without sh.
 test-app-start-windows: build-tauriv2 build-wailsv3 build-mygo build-gpuikit
 	@$(call windows-host,test-app-start-windows starts the Windows applications on a Windows host)
-	@node scripts/test-app-starts.mjs tauriv2 wailsv3 mygo gpuikit
+	@node scripts/test-app-starts.mjs --script test-app:start tauriv2 wailsv3 mygo gpuikit
 
 test-app-activation: $(E2E_BUILD)
 	@node scripts/test-app.mjs --script test-app:activation --native test-app-activation

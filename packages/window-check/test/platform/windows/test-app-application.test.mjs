@@ -44,7 +44,7 @@ function writeRelease(file, entries) {
   const locals = [];
   const centrals = [];
   let offset = 0;
-  for (const { path, text = "", unixMode, attributes = path.endsWith("/") ? 0x10 : 0x20, flags = 0x800 } of entries) {
+  for (const { path, text = "", unixMode, attributes = String(path).endsWith("/") ? 0x10 : 0x20, flags = 0x800 } of entries) {
     const name = Buffer.isBuffer(path) ? path : Buffer.from(path);
     const data = Buffer.from(text);
     const local = Buffer.alloc(30);

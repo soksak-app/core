@@ -143,18 +143,21 @@ test("the processes of the run are the applications of the root that hold an end
 // module that imports app.mjs keeps working there.
 test("app.mjs imports on a platform without the main page operation, and only mainPageApps fails there", () => {
   const app = JSON.stringify(new URL("../app.mjs", import.meta.url).href);
-  // The file watcher loads its native binding for the platform of the computer, which this run does not change, before the platform
-  // becomes win32 for the selector of the platform operations.
+  // The file watcher loads its native binding and the client, as app.mjs imports it, selects its endpoint transport for the platform
+  // of the computer, which this run does not change, before the platform becomes freebsd, a platform without operations, for the
+  // selector of the platform operations.
   const watcher = JSON.stringify(new URL("../folder-wait.mjs", import.meta.url).href);
+  const transport = JSON.stringify(import.meta.resolve("@soksak/client"));
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", `
     await import(${watcher});
-    Object.defineProperty(process, "platform", { value: "win32" });
+    await import(${transport});
+    Object.defineProperty(process, "platform", { value: "freebsd" });
     const harness = await import(${app});
     process.stdout.write(JSON.stringify(Object.keys(harness.APPS)));
     try { await harness.mainPageApps(); process.stdout.write(" resolved"); } catch (error) { process.stdout.write(" " + error.message); }
   `], { encoding: "utf8", env: { ...process.env, SOKSAK_APP: "" } });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, `${JSON.stringify(harness.APP_NAMES)} mainPageApplications is not implemented on win32`);
+  assert.equal(result.stdout, `${JSON.stringify(harness.APP_NAMES)} mainPageApplications is not implemented on freebsd`);
 });
 
 test("the sok of an application is the sok beside its executable, with the suffix of that executable", () => {

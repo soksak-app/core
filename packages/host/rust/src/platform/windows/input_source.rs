@@ -104,10 +104,14 @@ fn parse_guid(text: &str) -> Option<GUID> {
     {
         return None;
     }
+    // default: the parts were checked as hexadecimal digits of their lengths, so a part that does not parse is no GUID.
     let tail = u64::from_str_radix(&format!("{}{}", parts[3], parts[4]), 16).ok()?;
     Some(GUID {
+        // default: the parts were checked as hexadecimal digits of their lengths, so a part that does not parse is no GUID.
         data1: u32::from_str_radix(parts[0], 16).ok()?,
+        // default: the parts were checked as hexadecimal digits of their lengths, so a part that does not parse is no GUID.
         data2: u16::from_str_radix(parts[1], 16).ok()?,
+        // default: the parts were checked as hexadecimal digits of their lengths, so a part that does not parse is no GUID.
         data3: u16::from_str_radix(parts[2], 16).ok()?,
         data4: tail.to_be_bytes(),
     })
@@ -118,6 +122,7 @@ pub fn parse_identifier(identifier: &str) -> Result<SourceProfile, String> {
     let refused = || format!("{identifier:?} is no input profile of windows");
     let hex = |text: &str, digits: usize| {
         (text.len() == digits && text.bytes().all(|b| b.is_ascii_hexdigit()))
+            // default: a text that is no hexadecimal number of its digits is no part of a profile, which the caller refuses.
             .then(|| u32::from_str_radix(text, 16).ok())
             .flatten()
     };

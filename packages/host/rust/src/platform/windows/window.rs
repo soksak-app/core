@@ -558,10 +558,10 @@ fn desktop_name(desktop: HDESK) -> Result<String, String> {
         )
     }
     .map_err(|e| format!("GetUserObjectInformationW: {e}"))?;
-    // default: a name that fills the buffer has no NUL, and the whole buffer is the name.
     let end = name
         .iter()
         .position(|&unit| unit == 0)
+        // default: a name that fills the buffer has no NUL, and the whole buffer is the name.
         .unwrap_or(name.len());
     Ok(String::from_utf16_lossy(&name[..end]))
 }

@@ -451,6 +451,13 @@ test('Rust declarations follow compiler-listed tests and reject ambiguous crate 
     assert.deepEqual(compiled.errors, []);
     assert.deepEqual(compiled.tests.map((item) => item.file), [file]);
   }
+  // A module of the Windows folder that the unit tests of every system include through #[path] keeps its one declaration.
+  const windowsFile = `${owner}/src/platform/windows/mouse_watch.rs`;
+  const included = selectRustDeclarations([
+    { run: 'host', target: 'lib', testName: 'platform::mouse_watch::tests::drag', owner, sourcePath: join(root, lib) },
+  ], [{ file: windowsFile, owner, source: '// contract: area.shared\n#[test]\nfn drag() {}\n' }], 'darwin');
+  assert.deepEqual(included.errors, []);
+  assert.deepEqual(included.tests.map((item) => item.file), [windowsFile]);
 
   const missing = selectRustDeclarations([
     { run: 'host', target: 'active', testName: 'not_declared', owner, sourcePath: join(root, activeFile) },

@@ -684,8 +684,8 @@ function rustSourceFiles(root) {
 
 /**
  * Matches only tests listed by the compiler-selected executables to their source declarations. The test leaf must have one
- * declaration in its crate among the files that the build of `platform` compiles: a file in a folder `platform/<os>/` of another
- * system is not compiled there, so its declarations are no candidates. A target source file disambiguates an integration-test
+ * declaration in its crate. When files of several folders declare the leaf, the files in a folder `platform/<os>/` of another system
+ * than `platform` are no candidates: a module of such a folder can still compile on `platform`, so a single declaration stays. A target source file disambiguates an integration-test
  * leaf when possible. Leaves that stay ambiguous fail explicitly instead of assigning an annotation by directory name.
  */
 export function selectRustDeclarations(items, sourceFiles, platform = CURRENT_PLATFORM) {
@@ -701,10 +701,14 @@ export function selectRustDeclarations(items, sourceFiles, platform = CURRENT_PL
   const errors = [];
   for (const item of items) {
     const leaf = item.testName.split('::').pop();
-    const candidates = (byOwnerAndName.get(`${item.owner}\n${leaf}`) ?? []).filter((candidate) => {
+    const named = byOwnerAndName.get(`${item.owner}\n${leaf}`) ?? [];
+    // A module of platform/<os>/ can compile on every system, as the Windows modules of the Rust host that its unit tests include
+    // through #[path], so the folder only decides between declarations of the same leaf.
+    const ofThisSystem = named.filter((candidate) => {
       const system = platformOfFile(candidate.file);
       return system === null || system === platform;
     });
+    const candidates = named.length > 1 ? ofThisSystem : named;
     if (typeof item.sourcePath !== 'string' || !isAbsolute(item.sourcePath)) {
       errors.push(`${item.run} ${item.target}::${item.testName} has no absolute Cargo target source path`);
       continue;
