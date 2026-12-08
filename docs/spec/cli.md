@@ -248,6 +248,8 @@ The plane of a group is the drawn rectangle of the group card, or of the card in
 
 The apply replaces the members of that group card only. The group card keeps its identifier and name, and every cut outside it keeps its shares, so no card outside the group moves or changes size; the cuts inside it are even, or in the ratio of the weights of their children. `{name, card}` makes the group card with the share of the card, which becomes its first member, and a group card made in the place of the leader of a level leads that level. When a group card named `name` already holds `card` at any depth, the nearest such group card is the group, so an apply of the same request again keeps it and changes nothing. The workbench cases `layout.apply.group-scope` and `layout.apply.group-create` test these rules.
 
+`owner: true` with `group` records the calling tab as the owner of the group card, as [owned groups](groups.md#owned-groups) states with its refusals; the owner ends with its tab or its plugin, and the group is then released.
+
 `core.layout.balance` gives every child of every cut an equal share ([groups](groups.md#card-commands-on-a-group-card)), so it resets the weights of an apply; the stored layout keeps only the shares, and an apply of the tree again gives the weights back. The workbench case `layout.apply.weights` tests the weights.
 
 The workbench cases `layout.plan.*` and `layout.apply.*` ([workbench cases](host-contract.md#workbench-cases)) test these rules in the page and in the workbench of the mygo host.

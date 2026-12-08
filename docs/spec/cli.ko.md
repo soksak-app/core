@@ -248,6 +248,8 @@ group의 평면은 group card, 또는 그 자리에 만들 카드의 그려진 �
 
 apply는 그 group card의 member만 바꾼다. group card는 식별자와 이름을 유지하고 그 밖의 모든 cut은 share를 유지하므로, group 밖의 카드는 움직이거나 크기가 바뀌지 않는다. 그 안의 cut은 고르거나 자식 weight의 비율을 따른다. `{name, card}`는 카드의 share로 group card를 만들고 그 카드가 첫 member가 되며, 어느 level의 leader 자리에 만든 group card는 그 level을 이끈다. `name`인 group card가 이미 어느 깊이에서든 `card`를 담고 있으면 가장 가까운 그 group card가 group이므로, 같은 요청의 apply를 되풀이해도 그것을 유지하고 아무것도 바꾸지 않는다. Workbench case `layout.apply.group-scope`와 `layout.apply.group-create`가 이 규칙을 검사한다.
 
+`group`과 함께인 `owner: true`는 부른 tab을 group card의 소유자로 기록하며, 그 거부는 [소유된 그룹](groups.ko.md#소유된-그룹)이 적는다. 소유는 그 tab이나 plugin과 함께 끝나고, 그러면 group은 풀려난다.
+
 `core.layout.balance`는 모든 cut의 모든 자식에 같은 몫을 주므로([groups](groups.ko.md#group-card에-대한-card-command)) apply의 weight를 초기화한다. 저장된 layout은 몫만 가지며, 그 tree를 다시 apply하면 weight가 돌아온다. Workbench case `layout.apply.weights`가 weight를 검사한다.
 
 Workbench case `layout.plan.*`, `layout.apply.*`([workbench cases](host-contract.ko.md#workbench-cases))는 이 규칙을 page와 mygo host의 workbench에서 검사한다.
