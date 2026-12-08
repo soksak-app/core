@@ -799,3 +799,10 @@ test("a row of the look frame zooms by the frame text factor on the page", () =>
     ":root[data-frame-text] .sample-tools{zoom:var(--frame-text)}"].join("\n"));
   assert.throws(() => readSpec({ components: [bareRow({ gap: "title-bar-tools-gap", frame: false })] }, DECLARATION), /the look frame is not true/);
 });
+
+test("the mygo writer reads the lengths of a row of the look frame at the frame factor", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
+  assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Padding(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
+}`));
+});
