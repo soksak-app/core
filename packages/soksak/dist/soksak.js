@@ -18,7 +18,7 @@
  */
 import { SIDES, SPAN, axisOf, fixedSize, isAhead, measure, other, valueText } from './card.js';
 import { cardInset, crossing, dividers, frameOf, linesRead, halfCorridor, heldSizes, holdsSizes, inset, linePositions, rectIn, rectOf, rules, sharePerSpan, zoneAt, } from './geometry.js';
-import { evenCuts, exchangeNodes, groupNode, insertBeside, insertNode, unwrapNode, vacatedSlotOf, vacatesNode, withdrawNode } from './cuts.js';
+import { evenCuts, exchangeNodes, groupNode, insertBeside, insertNode, unwrapNode, vacatedSlotOf, vacatesNode, weighNode, withdrawNode } from './cuts.js';
 import { EPS, cardsOf, checkState, cloneNode, isBox, isCard, isCut } from './tree.js';
 export { checkState } from './tree.js';
 /** Refuses a value that is no frame mode, naming it. */
@@ -1294,6 +1294,14 @@ export class Soksak {
     /** Gives the kids of every cut that take a fraction equal fractions (packages/soksak/docs/layout.md#cuts). */
     even() {
         this.run(() => this.byCuts((input) => evenCuts(input)));
+    }
+    /**
+     * WEIGH (packages/soksak/docs/layout.md#weights): the kids of one cut that hold the ids of `weights`, one id each, share the fractions
+     * they had in the ratio of their weights, and every other kid keeps its fraction. Throws its refusal, a result below a minimum
+     * included, and changes nothing.
+     */
+    weigh(weights) {
+        this.run(() => this.byCuts((input) => weighNode(input, weights)));
     }
     /** Whether a node keeps its size on an axis whatever its fraction: a fixed card, or a node drawn at a px size there. */
     keeps(node, axis) {

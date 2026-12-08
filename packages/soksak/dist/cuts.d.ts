@@ -84,4 +84,10 @@ export declare function vacatedSlotOf(input: Input, id: string): {
 export declare function exchangeNodes(input: Input, a: string, b: string): TreeNode;
 /** Even: the stored tree with equal fractions for the kids of every cut that take one. */
 export declare function evenCuts(input: Input): TreeNode;
+/**
+ * WEIGH (packages/soksak/docs/layout.md#weights): the stored tree with the kids of one cut that hold the ids of `weights`, one id each,
+ * sharing the fractions they had in the ratio of their weights; every other kid keeps its fraction. Two or more ids, each with a finite
+ * weight above 0, are named; a kid that keeps its size takes no weight.
+ */
+export declare function weighNode(input: Input, weights: Readonly<Record<string, unknown>>): TreeNode;
 export type { CardNode };
