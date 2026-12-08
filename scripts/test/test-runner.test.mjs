@@ -13,7 +13,7 @@ import { groupKind, groupStartOptions, joinGroup, killGroup, processRuns, proces
 import { processFolderRoot } from "../platform/platform.js";
 import { pathInside } from "../temporary-folder.mjs";
 import { eventWatchdog, runTests } from "../test-runner.mjs";
-import { unlockFolder } from "./fixtures/read-only-folder.mjs";
+import { unlockFolder } from "./fixtures/platform/read-only-folder.mjs";
 
 // The program of the test process whose temporary folder holds a read-only folder that the runner cannot remove.
 const LOCKED_TEMPORARY = fileURLToPath(new URL("./fixtures/test-runner/locked-temporary.mjs", import.meta.url));
@@ -237,6 +237,37 @@ test("a group at its limit is ended with the descendants that run in a group of 
   assert.equal(result.status, "timeout", result.detail);
   const escaped = readFileSync(pidFile, "utf8");
   assert.match(result.detail, new RegExp(`^exceeded 2\\.000s and was killed; left running: .*pid ${escaped} .*escaped`), result.detail);
+});
+
+test("a process outside the group that the process table lists as a child of the test process is ended with the group only in a process group", { timeout: 20000 }, async (t) => {
+  // The table that the runner reads names a process of this test as a child of the test process, outside its group. In a process group
+  // that process left the group, and the runner ends and names it. A job object holds every descendant of its members, and Windows keeps
+  // the parent pid of a process after that parent ended and gives the pid to a new process, so there such a process is no descendant of
+  // the test, and the runner neither stops nor ends it (docs/spec/verification.md#process-groups).
+  const folder = mkdtempSync(join(tmpdir(), "runner-outsider-"));
+  const pidFile = join(folder, "pid");
+  const outsider = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", "outsider"], { stdio: "ignore" });
+  const outsiderEnd = new Promise((resolve) => outsider.once("exit", (code, signal) => resolve(signal ?? code)));
+  t.after(() => {
+    outsider.kill("SIGKILL");
+    endRecordedGroup(pidFile);
+    rmSync(folder, { recursive: true, force: true });
+  });
+  const readTable = () => {
+    const leader = Number(readFileSync(pidFile, "utf8"));
+    return processTable().map((row) => (row.pid === outsider.pid ? { ...row, ppid: leader } : row));
+  };
+  const source = `require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000);`;
+  const { results } = await run([{ ...node("outsider", source), timeoutMs: 2000 }], { concurrency: 1, processTable: readTable });
+  const result = results.get("outsider");
+  assert.equal(result.status, "timeout", result.detail);
+  if (groupKind() === "job object") {
+    assert.equal(result.detail, "exceeded 2.000s and was killed");
+    assert.ok(processRuns(outsider.pid), "the runner ended a process outside the job of the test");
+  } else {
+    assert.match(result.detail, new RegExp(`^exceeded 2\\.000s and was killed; left running: pid ${outsider.pid} .*outsider`), result.detail);
+    assert.equal(await outsiderEnd, "SIGKILL");
+  }
 });
 
 // Node on Windows puts each child that it starts without detached into a job of its own that ends the child when Node exits, so there no
@@ -803,7 +834,8 @@ test("a temporary folder that the runner cannot remove fails the test and names 
   const reported = lines.find((line) => line.startsWith("FAIL locked "));
   assert.match(reported ?? "", /could not remove its temporary folder: .*; it holds /, JSON.stringify(lines));
   const made = readFileSync(join(out, "made"), "utf8");
-  assert.ok(reported.includes(`${basename(made)}/entry`), reported);
+  // The runner lists the entries with the separator of the system.
+  assert.ok(reported.includes(join(basename(made), "entry")), reported);
   assert.ok(rejected?.message.includes(dirname(dirname(made))), `the run rejected with ${rejected?.message}`);
 });
 
@@ -856,7 +888,7 @@ const kernelLines = (pid) => [
   `kernel: process ${pid}[node] was killed`,
 ];
 
-test("a test process that another process kills with SIGKILL is recorded with the signal, the sender, its usage, the memory, the processes and the kernel lines", async () => {
+test("a test process that another process kills with SIGKILL is recorded with the signal, the sender, its usage, the memory, the processes and the kernel lines, and on Windows ends with the exit code of the kill and no record", async () => {
   const folder = mkdtempSync(join(tmpdir(), "signal-end-"));
   const signalLog = join(folder, "signal-ends.log");
   const token = `outside-kill-${process.pid}-${Date.now()}`;
@@ -882,6 +914,16 @@ test("a test process that another process kills with SIGKILL is recorded with th
     });
     const result = results.get("outside");
     assert.equal(result.status, "fail", result.output);
+    if (groupKind() === "job object") {
+      // Windows has no signals: process.kill ends the process through TerminateProcess with the exit code 1, and no interface of the
+      // system tells that end from an exit of the process with that code or names the process that sent it
+      // (docs/operations/examples.md#signal-ends), so the result is the exit code and the runner writes no record.
+      assert.ok(killed !== null, "no sample found the process");
+      assert.equal(result.detail, "exit 1");
+      assert.deepEqual(lines.filter((line) => /^(KILL|SIGNAL) /.test(line)), []);
+      assert.equal(existsSync(signalLog), false);
+      return;
+    }
     assert.equal(result.detail, "signal SIGKILL");
     const start = lines.findIndex((line) => line.startsWith("SIGNAL outside: "));
     assert.ok(start >= 0, JSON.stringify(lines));

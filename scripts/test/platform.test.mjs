@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { applicationArtifact, applicationExecutables, crashReports, currentSystem, listProcesses, openApplication, openDisplaySession, PlatformOperationNotImplemented,
   processExecutable, processFolderRoot, processServices, processStacks, quitApplication, releaseKey, releasePlatform, removeEndedDisplaySession, runNativeTests,
-  systemCommand, waitForLockRelease } from '../platform/platform.js';
+  systemCommand, temporaryFolderVariables, waitForLockRelease } from '../platform/platform.js';
 import { processExecutable as linuxProcessExecutable } from '../platform/linux/process-executable.mjs';
 
 const notImplemented = (operation, platform) => ({ name: 'PlatformOperationNotImplemented', message: `${operation} is not implemented on ${platform}` });
@@ -237,6 +237,17 @@ test('the temporary folders of a test run lie in /tmp on a unix system and in th
   for (const platform of ['darwin', 'linux']) assert.equal(await processFolderRoot({ platform }), realpathSync('/tmp'), platform);
   assert.equal(await processFolderRoot({ platform: 'win32' }), tmpdir());
   await assert.rejects(() => processFolderRoot({ platform: 'unknown' }), notImplemented('processFolderRoot', 'unknown'));
+});
+
+test('a test process gets its temporary folder in the variables that the libraries of its system read', { timeout: 10000 }, async () => {
+  // Node reads TMPDIR on macOS and Linux; on Windows Node reads TEMP and then TMP, and GetTempPath2W, which Go and Rust call, reads TMP
+  // and then TEMP (docs/operations/examples.md#temporary-folders).
+  for (const platform of ['darwin', 'linux']) {
+    assert.deepEqual(await temporaryFolderVariables('/tmp/soksak-a/1', { platform }), { TMPDIR: '/tmp/soksak-a/1/' }, platform);
+  }
+  const windows = 'C:\\Temp\\soksak-a\\1';
+  assert.deepEqual(await temporaryFolderVariables(windows, { platform: 'win32' }), { TMPDIR: `${windows}\\`, TEMP: windows, TMP: windows });
+  await assert.rejects(() => temporaryFolderVariables('/tmp/a', { platform: 'unknown' }), notImplemented('temporaryFolderVariables', 'unknown'));
 });
 
 test('the common platform modules name no macOS mechanism', { timeout: 10000 }, () => {

@@ -21,7 +21,7 @@ import { currentSystem, releasePlatform } from "../platform/platform.js";
 import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 import { startGithubStub } from "@soksak/kit/github-stub";
-import { lockFolder, unlockFolder } from "./fixtures/read-only-folder.mjs";
+import { lockFolder, unlockFolder } from "./fixtures/platform/read-only-folder.mjs";
 
 const SHA = "a".repeat(64);
 const MODULE = fileURLToPath(new URL("../fixture-registry.mjs", import.meta.url));

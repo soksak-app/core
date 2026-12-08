@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { lockFolder } from "../read-only-folder.mjs";
+import { lockFolder } from "../platform/read-only-folder.mjs";
 
 const made = mkdtempSync(join(tmpdir(), "locked-"));
 writeFileSync(join(made, "entry"), "");
