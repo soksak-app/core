@@ -2123,7 +2123,6 @@ export const PENDING_FINDINGS = [
     reason: "The Windows modules and test support of the host libraries that the Windows line brought at its merge into the gpuikit line get their tests and counterparts in the Windows work, which runs them on Windows.",
     findings: [
       "packages/host/go/src/platform/windows/file_mode_test.go: runs the contract case platform.windows.file-mode.program-extensions, which packages/host/rust runs in no file",
-      "packages/host/rust/src/platform/windows/file_mode_test.rs: runs the contract case platform.windows.file-mode.access-list-mapping, which packages/host/go runs in no file",
     ],
   },
   {
