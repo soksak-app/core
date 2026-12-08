@@ -259,9 +259,13 @@ test("a package whose test script names no file, or whose script cannot be read,
 
 test("the native process identity package exposes its owning tests through Node discovery", { timeout: 120_000 }, () => {
   const root = fileURLToPath(new URL("../..", import.meta.url));
-  const { tests, before } = discoverNodeTests({ root, packages: ["packages/process-identity"] });
-  assert.deepEqual(tests.map((item) => item.name), ["packages/process-identity/tests/package.test.mjs"]);
-  assert.deepEqual(before, []);
+  // The native tests of each system are system owners of that system, which a run on another system leaves out.
+  const native = (os) => `packages/process-identity/tests/platform/${os}/system/native-tests.test.mjs`;
+  for (const [system, owned] of [["darwin", [native("darwin")]], ["linux", [native("linux")]], ["win32", []]]) {
+    const { tests, before } = discoverNodeTests({ root, packages: ["packages/process-identity"], system });
+    assert.deepEqual(tests.map((item) => item.name), ["packages/process-identity/tests/package.test.mjs", ...owned], system);
+    assert.deepEqual(before, []);
+  }
 });
 
 test("the discovered files run through the runner, each in the folder of its package", async (t) => {

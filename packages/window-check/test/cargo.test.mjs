@@ -6,35 +6,32 @@ import { delimiter, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import test, { after } from "node:test";
 import { cargoCommand } from "../cargo.mjs";
+import { executableName } from "../platform/platform.mjs";
 
-const WINDOWS = process.platform === "win32";
-// The file name of the cargo that rustup installs, an executable with the suffix .exe on Windows.
-const CARGO = WINDOWS ? "cargo.exe" : "cargo";
-
-// The tracked folder holds a cargo program, which prints its own folder name, in each folder that the cases name; the folder
-// `first` holds none, and `empty` is a home folder without a cargo folder of rustup.
-const tracked = fileURLToPath(new URL("../fixtures/cargo-command/", import.meta.url));
+// The file name of the cargo that rustup installs: the executable name of the system, with the suffix .exe on Windows.
+const CARGO = executableName("cargo");
 
 /**
- * The folders of the tracked tree in a new folder, with the fixture program test/fixtures/cargo-program built as cargo.exe in place of each
- * shell program: Windows starts no shell program.
+ * A new folder that holds a cargo in each folder that the cases name: the fixture program test/fixtures/cargo-program, built by
+ * `go build` under the name CARGO, which prints its own folder. The folder `first` holds none, and `empty` is a home folder without
+ * a cargo folder of rustup.
  */
-function windowsTree() {
+function cargoTree() {
   const folder = mkdtempSync(join(tmpdir(), "window-check-cargo-"));
   after(() => rmSync(folder, { recursive: true, force: true }));
-  const program = join(folder, "cargo-program.exe");
+  const program = join(folder, executableName("cargo-program"));
   execFileSync("go", ["build", "-o", program, "."], { cwd: fileURLToPath(new URL("fixtures/cargo-program/", import.meta.url)),
-    env: { ...process.env, GOWORK: "off" }, stdio: ["ignore", "ignore", "inherit"] });
+    env: { ...process.env, GOWORK: "off", CGO_ENABLED: "0" }, stdio: ["ignore", "ignore", "inherit"] });
   const tree = join(folder, "tree");
-  for (const entry of readdirSync(tracked, { recursive: true, withFileTypes: true })) {
-    const path = join(tree, relative(tracked, entry.parentPath));
-    mkdirSync(path, { recursive: true });
-    if (entry.name === "cargo") copyFileSync(program, join(path, CARGO));
+  for (const path of ["empty", "first"]) mkdirSync(join(tree, path), { recursive: true });
+  for (const path of ["cargo-home/bin", "given", "home/.cargo/bin", "path", "second"]) {
+    mkdirSync(join(tree, path), { recursive: true });
+    copyFileSync(program, join(tree, path, CARGO));
   }
   return tree;
 }
 
-const root = WINDOWS ? windowsTree() : tracked;
+const root = cargoTree();
 
 /** The resolved cargo is the real program of that folder: it runs and prints the name of its folder. */
 function runs(command, folder) {

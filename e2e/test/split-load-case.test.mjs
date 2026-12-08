@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { posix } from "node:path";
 import test from "node:test";
 
 import { B3_MEASUREMENTS, B3_SETTINGS } from "../benchmark/measurements.mjs";
@@ -19,12 +19,12 @@ test("the split load limit is the bound of SPLIT_LOAD_GROWTH_BOUND_KB in the per
       new Error(`host RSS grew ${bound} KB during split/WebView stress; the bound is ${bound} KB`));
   });
 
-// The rows of the process table: the host of a release bundle of the mygo application, its sidecar, a WebKit process and the host of
-// another configuration folder.
+// The rows of the process table of macOS, whose paths are POSIX paths on every system that runs the test: the host of a release bundle
+// of the mygo application, its sidecar, a WebKit process and the host of another configuration folder.
 const row = (pid, residentKb, command) => ({ pid, residentKb, command });
 const TABLE = [
   row(4242, 51200, "/Applications/sok-mygo.app/Contents/MacOS/sok-mygo --config-dir /tmp/b3/mygo"),
-  row(4243, 9000, `${join("/tmp/b3/mygo", "sidecars", "alacritty", "bin", "alacritty")} --config-dir /tmp/b3/mygo`),
+  row(4243, 9000, `${posix.join("/tmp/b3/mygo", "sidecars", "alacritty", "bin", "alacritty")} --config-dir /tmp/b3/mygo`),
   row(4244, 70000, "/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"),
   row(4245, 61000, "/Applications/sok-wailsv3.app/Contents/MacOS/sok-wailsv3 --config-dir /tmp/b3/wailsv3"),
 ];

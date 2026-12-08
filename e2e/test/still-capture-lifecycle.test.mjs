@@ -56,6 +56,8 @@ test("probe acquires a still", async t => {
   const path = join(dir, "logs", "captures", "still-main-1", "window.png");
   if (failed) {
     assert.equal(readFileSync(path, "utf8"), "original PNG bytes");
-    assert.match(result.stdout, /kept recording: .*captures\/still-main-1/);
+    // The TAP reporter writes a backslash of a diagnostic, the separator of a Windows path, as two.
+    const kept = join(dir, "logs", "captures", "still-main-1").replaceAll("\\", "\\\\");
+    assert.ok(result.stdout.includes(`kept recording: ${kept}\n`), result.stdout);
   } else assert.deepEqual(readdirSync(join(dir, "logs", "captures")), []);
 });

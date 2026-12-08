@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { chmodSync, cpSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import test from "node:test";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { STAGED } from "../staged.js";
+import { lockFile, SYSTEM, UNREADABLE_CODE, unlockFile } from "./support/platform/platform.mjs";
 
 const testFile = fileURLToPath(import.meta.url);
 const testDir = dirname(testFile);
@@ -192,8 +193,12 @@ function isInBuildOutputDir(resolvedPath, packageDir, buildOutputDirs) {
   return false;
 }
 
-/** Scans all published files. A file that does not exist is included in the result with missing: true */
-function collectPublishedImports(name, packageDir, filesArray) {
+/**
+ * Scans all published files. A file that does not exist is included in the result with missing: true. `systems` is the `os` field of
+ * the package: a package for other systems is neither installed nor built on this one, so a listed file that does not exist here is a
+ * build output of its systems.
+ */
+function collectPublishedImports(name, packageDir, filesArray, systems = undefined) {
   const results = [];
   const checkedFiles = new Set();
   const buildOutputDirs = getBuildOutputDirs(packageDir, filesArray);
@@ -254,7 +259,9 @@ function collectPublishedImports(name, packageDir, filesArray) {
     const fullPath = join(packageDir, fileEntry);
     const stat = statOrNull(fullPath);
     if (!stat) {
-      if (!isInBuildOutputDir(fileEntry, packageDir, buildOutputDirs)) {
+      if (Array.isArray(systems) && !systems.includes(SYSTEM)) {
+        results.push({ file: "package.json", importPath: fileEntry, resolvedPath: fileEntry, inPublished: true, isBuildOutput: true });
+      } else if (!isInBuildOutputDir(fileEntry, packageDir, buildOutputDirs)) {
         results.push({ file: "package.json", importPath: fileEntry, resolvedPath: fileEntry, inPublished: false, missing: true });
       }
       continue;
@@ -282,7 +289,7 @@ test("every import of a published file is listed in its package files", () => {
         continue;
       }
 
-      const imports = collectPublishedImports(name, packageDir, pkg.files);
+      const imports = collectPublishedImports(name, packageDir, pkg.files, pkg.os);
 
       for (const imp of imports) {
         // Files that staging creates are allowed (copy-frontend.mjs creates them at publish time)
@@ -429,10 +436,10 @@ test("an unreadable listed file fails the published import check with its path",
   mkdirSync(dir, { recursive: true });
   try {
     cpSync(fileURLToPath(new URL("fixtures/stage-unreadable/", import.meta.url)), dir, { recursive: true });
-    chmodSync(join(dir, "app.js"), 0o000);
-    assert.throws(() => collectPublishedImports("test-fixture-unreadable", dir, ["app.js"]), /EACCES.*app\.js/);
+    lockFile(join(dir, "app.js"));
+    assert.throws(() => collectPublishedImports("test-fixture-unreadable", dir, ["app.js"]), (error) => error.message.includes(UNREADABLE_CODE) && error.message.includes(join(dir, "app.js")));
   } finally {
-    chmodSync(join(dir, "app.js"), 0o644);
+    unlockFile(join(dir, "app.js"));
     rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -443,7 +450,7 @@ test("an unparsable package.json fails the package discovery with its path", () 
   mkdirSync(join(base, "plugins"), { recursive: true });
   try {
     writeFileSync(join(base, "packages", "broken", "package.json"), "{");
-    assert.throws(() => getSourceFolders(base), /packages\/broken\/package\.json/);
+    assert.throws(() => getSourceFolders(base), (error) => error.message.includes(join("packages", "broken", "package.json")));
   } finally {
     rmSync(base, { recursive: true, force: true });
   }

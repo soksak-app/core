@@ -91,7 +91,8 @@ lane("temporary folder audit", "js-ts", ["scripts/check-temp-files.mjs"], ["scri
 lane("event source check", "declaration", ["scripts/event-sources.json"], ["scripts/test/event-sources.test.mjs"], { testLanguage: "js-ts" }),
 lane("performance goals", "declaration", ["docs/spec/performance-goals.json"], ["scripts/test/performance-goals.test.mjs"], { testLanguage: "js-ts" }),
 lane("three-host benchmark judge", "js-ts", ["scripts/b3-judge.mjs"], ["scripts/test/b3-judge.test.mjs"]),
-lane("three-host benchmark", "js-ts", ["scripts/benchmark-b3.mjs"], ["scripts/test/benchmark-b3.test.mjs", "scripts/test/fixtures/b3/application.mjs", "scripts/test/fixtures/b3/sok.mjs"]),
+// .go: the fixture sok of the B3 run tests (scripts/test/fixtures/b3/sok/main.go) is a program that the test builds for its system.
+lane("three-host benchmark", "js-ts", ["scripts/benchmark-b3.mjs"], ["scripts/test/benchmark-b3.test.mjs", "scripts/test/fixtures/b3/application.mjs", "scripts/test/fixtures/b3/sok/main.go"], { testExtensions: new Set([".mjs", ".go"]) }),
 lane("process identity build", "build", ["packages/process-identity/Makefile"], ["scripts/test/process-identity-build.test.mjs", "scripts/test/platform/darwin/system/process-identity-build.test.mjs", "scripts/test/platform/linux/system/process-identity-build.test.mjs"], { testLanguage: "js-ts" }),
 lane("package bin audit", "js-ts", ["scripts/check-package-bins.mjs"], ["scripts/test/package-bins.test.mjs"]),
 lane("failure table", "js-ts", ["scripts/check-failure-table.mjs"], ["scripts/test/check-failure-table.test.mjs"]),
@@ -152,6 +153,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/plugin-api/contract/sidecars/platform/windows/system.go",
   ], ["packages/host/go/tests/flush_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("native setup fixture program", "go", ["docs/spec/cases/setup/fixture.go"], ["packages/host/go/tests/setup_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("setup fixture program", "shell", ["docs/spec/cases/setup/fixture.sh"], ["packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/platform/darwin/setup_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("build environment audit", "shell", ["scripts/check-tools.sh"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-tools.sh"], {
     testLanguage: "js-ts", testExtensions: new Set([".mjs", ".sh"]), sharedTests: true,
@@ -240,7 +242,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/absolute_path_test.rs", "packages/sok/rust/src/platform/windows/windows_test.rs", "packages/sok/rust/src/ownership_lock_test.rs", "packages/sok/rust/src/manifest_values_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_grants_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/event_log_placed_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/registry_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs", "packages/sok/rust/src/platform/linux/application_test.rs", "packages/sok/rust/src/platform/windows/process_test.rs", "packages/sok/rust/src/platform/linux/linux_test.rs", "packages/sok/rust/src/files_test.rs", "packages/sok/rust/src/output_test.rs", "packages/sok/rust/src/routine_test.rs", "packages/sok/rust/src/event_bounds_test.rs", "packages/sok/rust/src/process_test.rs", "packages/sok/rust/src/command_test.rs", "packages/sok/rust/src/endpoint_test.rs", "packages/sok/rust/src/logged_test.rs", "packages/sok/rust/src/registration_test.rs", "packages/sok/rust/src/manifest_test.rs", "packages/sok/rust/src/identity_test.rs", "packages/sok/rust/src/diagnostics_test.rs", "packages/sok/rust/src/release_server_test.rs", "packages/sok/rust/src/platform/platform_test.rs"]),
   lane("Go file watch library and its case runner", "go", ["packages/watch/go/src/**/*.go", "packages/watch/go/cases/**/*.go"], ["packages/watch/go/tests/**/*.go", "packages/watch/candidates/go/**/*.go"]),
   lane("Rust file watch library and its case runner", "rust", ["packages/watch/rust/src/**/*.rs", "packages/watch/rust/cases/**/*.rs"], ["packages/watch/rust/tests/**/*.rs", "packages/watch/candidates/rust/tests/**/*.rs"]),
-  lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["apps/wailsv3/tests/**/*.go", "apps/wailsv3/src/main_test.go", "e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs", "e2e/fixtures/sidecars/*/src/platform/**/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
+  lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["apps/wailsv3/tests/**/*.go", "apps/wailsv3/src/main_test.go", "e2e/**/*.mjs", "e2e/fixtures/programs/*/*.go", "e2e/fixtures/programs/*/platform/**/*.go", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs", "e2e/fixtures/sidecars/*/src/platform/**/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("grant probe sidecar", "go", ["e2e/fixtures/sidecars/grantprobe/main.go"], ["e2e/grant-folder.test.mjs", "e2e/fixtures/sidecars/grantprobe/main.go", "e2e/fixtures/sidecars/grantprobe/resolve_test.go"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go", "apps/mygo/src/main_test.go", "apps/mygo/src/locales_test.go"], { sharedTests: true }),
 
@@ -371,7 +373,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Darwin memory pressure", "objective-c", ["packages/native/src/platform/darwin/memory_pressure.m"], ["packages/native/tests/platform/darwin/memory_pressure_test.m", "packages/native/tests/platform/darwin/document_backforward_test.m"], { sharedTests: true }),
   lane("Darwin process identity", "objective-c", ["packages/process-identity/src/platform/darwin/process_identity.m"], ["packages/process-identity/tests/platform/darwin/**/*.m", "packages/process-identity/tests/platform/darwin/**/*.sh"], { testExtensions: new Set([".m", ".sh"]) }),
   lane("Linux process identity", "c", ["packages/process-identity/src/platform/linux/process_identity.c"], ["packages/process-identity/tests/platform/linux/**/*.c"]),
-  lane("Darwin process identity Node test entrypoint", "js-ts", ["packages/process-identity/tests/package.test.mjs"], ["packages/process-identity/tests/package.test.mjs"]),
+  lane("Darwin process identity Node test entrypoint", "js-ts", ["packages/process-identity/tests/package.test.mjs"], ["packages/process-identity/tests/package.test.mjs", "packages/process-identity/tests/platform/darwin/system/*.test.mjs", "packages/process-identity/tests/platform/linux/system/*.test.mjs"]),
   lane("Darwin webview navigation", "objective-c", ["packages/native/src/platform/darwin/webview_navigation.m"], ["packages/native/tests/platform/darwin/webview_navigation_test.m"], { sharedTests: true }),
   lane("Darwin webview dialogs", "objective-c", ["packages/native/src/platform/darwin/webview_dialogs.m"], ["packages/native/tests/platform/darwin/webview_dialogs_test.m"], { sharedTests: true }),
   lane("Darwin capture", "objective-c", ["packages/native/src/platform/darwin/capture.m"], ["packages/native/tests/platform/darwin/capture_test.m", "packages/native/tests/platform/darwin/capture_covered_test.m", "packages/native/tests/platform/darwin/capture_pressure_test.m", "packages/native/tests/platform/darwin/capture_metadata_test.m", "packages/native/tests/platform/darwin/capture_resize_test.m", "packages/native/tests/platform/darwin/capture_checker_test.m", "packages/native/tests/platform/darwin/capture_file_checker_test.m", "packages/native/tests/platform/darwin/capture_storage_test.m", "packages/native/tests/platform/darwin/capture_frame_test.m", "packages/native/tests/platform/darwin/capture_preparation_test.m", "packages/native/tests/platform/darwin/capture_cleanup_test.m"], { sharedTests: true }),
@@ -5217,7 +5219,8 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestTheQuitStopKeepsTheSessionsOfAPersistentService" },
       { file: "packages/host/rust/tests/sidecars_transport_test.rs", id: "the_quit_stop_keeps_the_sessions_of_a_persistent_service" },
-      { file: "e2e/test/normal-shutdown-audit.test.mjs", id: "service shutdown passes when the quit keeps the service and the check ends it" },
+      { file: "e2e/test/platform/darwin/system/normal-shutdown-service.test.mjs", id: "service shutdown passes when the quit keeps the service and the check ends it" },
+      { file: "e2e/test/platform/linux/system/normal-shutdown-service.test.mjs", id: "service shutdown passes when the quit keeps the service and the check ends it" },
     ],
     expected: "The quit stop ends the connection of each persistent service without close-owner and shutdown, so the service and its owned sessions outlive the quit on Wails, mygo and Tauri.",
     levels: ["unit"],
@@ -8968,7 +8971,8 @@ const FEATURE_LINKS = [
       { file: "packages/window-check/process-group.mjs", symbol: "export function killGroup(pgid, send = sendToGroup, members = groupMembers) {" },
     ],
     tests: [
-      { file: "packages/soksak/test/mutation-runner.test.mjs", id: "a command group whose last member has ended but is not reaped ends without an error" },
+      { file: "packages/soksak/test/platform/darwin/system/mutation-runner.test.mjs", id: "a command group whose last member has ended but is not reaped ends without an error" },
+      { file: "packages/soksak/test/platform/linux/system/mutation-runner.test.mjs", id: "a command group whose last member has ended but is not reaped ends without an error" },
       { file: "packages/soksak/test/mutation-runner.test.mjs", id: "a mutant deadline is distinguished from cancellation of the experiment" },
     ],
     expected: "A bounded command whose process group holds only members that ended but are not reaped ends without an execution error, because its group is ended through terminateGroup, whose group signals fail only while a member runs; a mutant deadline is therefore classified as mutant-timeout whenever its test processes are reaped.",
@@ -18691,10 +18695,14 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-57",
-    implementation: [{ file: "packages/process-identity/tests/package.test.mjs", symbol: "function runNativeTarget" }],
+    implementation: [
+      { file: "packages/process-identity/tests/platform/darwin/system/native-tests.test.mjs", symbol: "const child = spawn(\"make\", [\"test\"], { cwd: packageRoot, stdio: \"inherit\" });" },
+      { file: "packages/process-identity/tests/platform/linux/system/native-tests.test.mjs", symbol: "const child = spawn(\"make\", [\"test\"], { cwd: packageRoot, stdio: \"inherit\" });" },
+    ],
     tests: [
       { file: "scripts/test/node-tests.test.mjs", id: "the native process identity package exposes its owning tests through Node discovery" },
-      { file: "packages/process-identity/tests/package.test.mjs", id: "the native test target of the system that runs it passes" },
+      { file: "packages/process-identity/tests/platform/darwin/system/native-tests.test.mjs", id: "the native test target of macOS passes" },
+      { file: "packages/process-identity/tests/platform/linux/system/native-tests.test.mjs", id: "the native test target of Linux passes" },
     ],
     expected: "The workspace discovers a Node test entrypoint that delegates the native process identity tests to the test target of the Makefile, which names the tests of the system that runs it, and preserves the result of that target.",
     levels: ["unit", "native"],
