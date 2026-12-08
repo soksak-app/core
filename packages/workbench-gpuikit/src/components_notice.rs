@@ -519,7 +519,6 @@ impl NoticeSource {
 
 impl RenderOnce for NoticeSource {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let [top, right, bottom, left] = declarations().lengths("notice-chip-pad");
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -528,10 +527,8 @@ impl RenderOnce for NoticeSource {
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg2)
-            .pt(top)
-            .pr(right)
-            .pb(bottom)
-            .pl(left)
+            .pr(self.look.step("u-3"))
+            .pl(self.look.step("u-3"))
             .rounded(declarations().length("notice-radius-xs"))
             .bg(self.look.palette.bg4)
             .child(self.text.clone());

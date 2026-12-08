@@ -122,7 +122,7 @@ export function families(states) {
 }
 
 /** The fields of a look that take a step of the scale, by the kind of the step (docs/spec/host-parity.md#the-scale). */
-const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight", pad: "u", padX: "u", gap: "u", radius: "r" });
+const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight", padX: "u", gap: "u", radius: "r" });
 
 /**
  * Each value of a look of components that is no step of the scale of its field, as "<family> <name>: <place> <field> <value>": a chrome
@@ -138,11 +138,6 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
   const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of}` : value);
   const check = (component, place, look) => {
     for (const field of Object.keys(STEP_FIELDS)) {
-      // A pad of sides is found side by side, and u-0 is no space.
-      if (Array.isArray(look[field])) {
-        for (const side of look[field]) if (side !== "u-0" && !onScale(field, side)) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(side)}`);
-        continue;
-      }
       if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(look[field])}`);
     }
     if (typeof look.height === "string") findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);

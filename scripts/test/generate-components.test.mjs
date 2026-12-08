@@ -477,7 +477,7 @@ const noticeLike = (look, page = { class: "sample-chip" }) => ({
   behaviors: [],
   targets: { page },
 });
-const CHIP_LOOK = { mono: true, size: "notice-src-size", weight: 650, wrap: "none", color: "fg2", fill: "bg4", pad: "notice-chip-pad", radius: "notice-radius-xs" };
+const CHIP_LOOK = { mono: true, size: "notice-src-size", weight: 650, wrap: "none", color: "fg2", fill: "bg4", padding: ["u-0", "u-3"], radius: "notice-radius-xs" };
 
 test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, and refuses their wrong values", () => {
   const read = (look, page) => readSpec({ components: [noticeLike(look, page)] }, DECLARATION);
@@ -490,8 +490,8 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
     [{ ...CHIP_LOOK, mono: false }, undefined, /the look mono is not true/],
     [{ ...CHIP_LOOK, weight: "bold" }, undefined, /the look weight bold is no font weight/],
     [{ ...CHIP_LOOK, wrap: "clip" }, undefined, /the look wrap clip is not none or wrap/],
-    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, pad and radius/],
-    [{ ...CHIP_LOOK, pad: "chip-pad" }, undefined, /look pad names chip-pad, which is no chrome metric/],
+    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, padding and radius/],
+    [{ ...CHIP_LOOK, pad: "u-2" }, undefined, /the look pad is no field: a box names its sides in padding/],
     [{ ...CHIP_LOOK, fill: "bg9" }, undefined, /the look fill bg9 is no theme token/],
     [{ ...CHIP_LOOK, size: undefined, scale: "caption", line: "line-height" }, undefined, /the look line needs a size/],
     [CHIP_LOOK, { class: "sample-chip", tag: "p" }, /the target page has the tag p/],
@@ -508,7 +508,7 @@ const NOTICE_PIECES = [
   ["noticeEntryText", "div", "notice-center__text", { "font-size": "var(--text-small)", color: "var(--fg2)" }],
   ["noticeTime", "time", "notice-center__time", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg3)", "white-space": "nowrap" }],
   ["noticeSource", "span", "notice-center__source", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg2)",
-    padding: "var(--notice-chip-pad)", "border-radius": "var(--notice-radius-xs)", background: "var(--bg4)" }],
+    padding: "0 var(--u-3)", "border-radius": "var(--notice-radius-xs)", background: "var(--bg4)" }],
   ["noticeFootText", "span", "notice-center__foot-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeEmptyText", "span", "notice-center__empty-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeQuietLabel", "span", "notice-center__quiet-label", { "font-size": "var(--text-caption)", color: "var(--fg2)" }],
@@ -564,7 +564,7 @@ ${statements}
     noticeEntryTitle: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg)",
     noticeEntryText: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)",
     noticeTime: `\tui.Text(at, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)`,
-    noticeSource: `\tpad := s.metrics.noticeChipPad
+    noticeSource: `\tpad := [4]float32{0, s.step("u-3"), 0, s.step("u-3")}
 	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
 		ui.Text(c, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg2)
 	})`,
@@ -628,8 +628,8 @@ impl RenderOnce for ${type} {
     noticeEntryTitle: ["NoticeEntryTitle", "", [small, ".font_weight(FontWeight(600.))", color("fg")]],
     noticeEntryText: ["NoticeEntryText", "", [small, color("fg2")]],
     noticeTime: ["NoticeTime", "", [...line, src, mono, color("fg3")]],
-    noticeSource: ["NoticeSource", 'let [top, right, bottom, left] = declarations().lengths("notice-chip-pad");\n        ',
-      [...line, src, mono, color("fg2"), ".pt(top)", ".pr(right)", ".pb(bottom)", ".pl(left)", '.rounded(declarations().length("notice-radius-xs"))',
+    noticeSource: ["NoticeSource", "",
+      [...line, src, mono, color("fg2"), '.pr(self.look.step("u-3"))', '.pl(self.look.step("u-3"))', '.rounded(declarations().length("notice-radius-xs"))',
         ".bg(self.look.palette.bg4)"]],
     noticeFootText: ["NoticeFootText", "", [caption, color("muted")]],
     noticeEmptyText: ["NoticeEmptyText", "", [...line, caption, color("muted")]],
@@ -660,7 +660,7 @@ function scaleBar() {
     text: { font: "ui-mono-font", size: "size-small", line: "line-small", weight: "weight-strong", color: "fg3" } } };
 }
 const SCALE_CHIP_LOOK = { mono: true, size: "size-caption", line: "line-caption", weight: "weight-strong", wrap: "none", color: "fg2", fill: "bg4",
-  pad: "u-2", radius: "r-3" };
+  padding: ["u-2"], radius: "r-3" };
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 
 test("a look that names steps of the scale draws them at the page from the custom properties of the root", () => {
@@ -682,7 +682,7 @@ test("a look that names steps of the scale draws them in mygo and gpuikit from t
   const [chip] = readSpec({ components: [noticeLike(SCALE_CHIP_LOOK)] }, DECLARATION);
   const go = `${writerOf("mygo")(bar)}\n${writerOf("mygo")(chip)}`;
   for (const call of ['.Padding(0, s.step("u-3"), 0, s.step("u-3"))', '.Gap(s.step("u-4"))', '.FontSize(s.step("size-caption"))',
-    '.FixedLineHeight(s.step("line-caption"))', '.FontWeight(s.weight("weight-strong"))', 'pad := s.stepBox("u-2")', '.Radius(s.step("r-3"))']) {
+    '.FixedLineHeight(s.step("line-caption"))', '.FontWeight(s.weight("weight-strong"))', 'pad := [4]float32{s.step("u-2"), s.step("u-2"), s.step("u-2"), s.step("u-2")}', '.Radius(s.step("r-3"))']) {
     assert.ok(go.includes(call), `${call} in mygo`);
   }
   const rust = `${writerOf("gpuikit")(bar)}\n${writerOf("gpuikit")(chip)}`;
@@ -696,7 +696,7 @@ test("the spec reader takes a step only of the kind of its field and refuses a s
   const read = (look) => readSpec({ components: [noticeLike(look)] }, DECLARATION);
   assert.equal(read(SCALE_CHIP_LOOK).length, 1);
   for (const [look, refusal] of [
-    [{ ...SCALE_CHIP_LOOK, pad: "size-small" }, /the look pad size-small is no step u- of the scale/],
+    [{ ...SCALE_CHIP_LOOK, padding: ["size-small"] }, /the look padding size-small is no step u- of the scale/],
     [{ ...SCALE_CHIP_LOOK, radius: "u-2" }, /the look radius u-2 is no step r- of the scale/],
     [{ ...SCALE_CHIP_LOOK, size: "size-huge" }, /the look size size-huge is no step size- of the scale/],
     [{ ...SCALE_CHIP_LOOK, line: "line-height" }, /the look line line-height of a size of the scale is no step line- of the scale/],
