@@ -603,6 +603,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-1-3",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "export function nearestStep(steps, kind, value) {" },
+      { file: "packages/workbench/scale.js", symbol: "if (space === \"u-0\") return line;" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "a value goes to the nearer step of its kind, and a value halfway between two steps goes to the larger" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "a height may take no space step, so a line alone is a height" },
+    ],
+    expected: "nearestStep names the nearer step of a kind and the larger of two steps for a value halfway between them, and heightOf takes u-0 for the line alone.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1",
     implementation: [
       { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },

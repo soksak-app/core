@@ -105,11 +105,11 @@ component의 모든 값의 기준은 canvas, design 파일, page가 아니라 �
 | 모서리 `r-0` … `r-4` | 모서리에서 `k`단위를 뺀 값이고 0 아래로 가지 않는다. 부품 안의 부품은 바깥 모서리에서 inset을 뺀다 | 10, 8, 6, 4, 2 |
 | 글자 `size-caption` … `size-heading` | 글자 크기 × 1.08의 -3, -2, -1, 0, 1, 2, 4제곱(caption, small, control, base, lead, title, heading)을 반 픽셀로 반올림 | 10.5, 11, 12, 13, 14, 15, 17.5 |
 | 줄 `line-<글자>` | 글자 단계 × 줄 비율 1.45(chrome metric `line-height`)를 단위로 올림 | 16, 16, 18, 20, 22, 22, 26 |
-| 높이 | `heightOf`: 글자 단계의 줄 + 간격 단계 두 배 | status bar와 작은 button 24(`small`, `u-2`), field 28(`base`, `u-2`), settings row 36(`base`, `u-4`) |
+| 높이 | `heightOf`: 글자 단계의 줄 + 간격 단계 두 배, 또는 줄만(`u-0`) | status bar와 작은 button 24(`small`, `u-2`), field 28(`base`, `u-2`), settings row 36(`base`, `u-4`) |
 | mix `mix-1` … `mix-5` | 테마 색 둘의 `color-mix` 퍼센트 | 8, 15, 25, 40, 55 |
 | alpha `alpha-1` … `alpha-3` | 아래에 겹치는 테마 색의 alpha | .25, .45, .7 |
 
-색은 테마 색, mix 단계로 섞은 테마 색, alpha 단계의 테마 색 중 하나다. scrim은 테마와 mode의 색에 alpha 단계를 쓰고, 고정된 검정을 쓰지 않는다. 통로는 card 사이의 거리일 뿐이다. look은 단계 이름(`u-4`, `r-1`, `size-small`, `line-base`)을 쓰고, 글자 크기는 모든 target에서 글자 단계라서 page, mygo, gpuikit의 모든 글자가 똑같이 글자 크기를 따른다. target이 두 단계 사이 값을 그리면 부품의 역할에 따라 가장 가까운 단계로 정규화하고, 정규화 표(부품, 이전 값, 단계)가 바뀐 값마다 남는다. `scripts/component-coverage.mjs`는 component 값 중 scale 밖 값을 모두 찾는다.
+색은 테마 색, mix 단계로 섞은 테마 색, alpha 단계의 테마 색 중 하나다. scrim은 테마와 mode의 색에 alpha 단계를 쓰고, 고정된 검정을 쓰지 않는다. 통로는 card 사이의 거리일 뿐이다. look은 단계 이름(`u-4`, `r-1`, `size-small`, `line-base`)을 쓰고, 글자 크기는 모든 target에서 글자 단계라서 page, mygo, gpuikit의 모든 글자가 똑같이 글자 크기를 따른다. target이 두 단계 사이 값을 그리면 모든 종류에 같은 규칙 하나, `nearestStep`으로 정규화한다: 더 가까운 단계로 가고, 두 단계의 정가운데 값은 큰 쪽으로 간다(5는 `u-3`, 10은 `u-6`, 모서리 10에서 모서리 5는 `r-2`, 글자 12.5는 `size-base`). 맨 위 단계보다 큰 값은 맨 위 단계로 간다(mix 70은 `mix-5`). 맨 위 mix 단계보다 진해야 하는 부품은 mix 대신 테마 색을 쓴다. 줄과 간격 단계로 닿지 않는 높이는 같은 규칙으로 가까운 높이로 가고, 정규화 표(부품, 이전 값, 단계)가 바뀐 값마다 남는다. `scripts/component-coverage.mjs`는 component 값 중 scale 밖 값을 모두 찾는다.
 
 성능. 생성은 build 때 한 번 돈다. page는 생성기가 쓴 정적 class와 token이 바뀔 때 core가 root에 두는 custom property로 부품을 그리고, 그리는 동안 따로 style을 쓰지 않는다. mygo와 gpuikit은 token이 바뀔 때 단계를 한 번 계산해 두고, frame마다 계산하지 않는다. plugin binding의 custom element는 adopted stylesheet 하나를 함께 쓴다. scale로 옮기는 묶음마다 같은 기계에서 application별로 `make benchmark-input-latency`, `make benchmark-layout-redraw`, `make benchmark-idle-tab`, `make benchmark-split-load`(각각 `B3_OUT`과 함께)를 전후로 재고, 커진 수치는 그 변경의 결함이다.
 

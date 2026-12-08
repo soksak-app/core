@@ -27,10 +27,32 @@ export function scaleOf({ size, radius }, scale = SCALE) {
   return steps;
 }
 
-/** The height of a part: the line of the text step and the space step above and below it. An unknown step is refused by name. */
+/**
+ * The height of a part: the line of the text step and the space step above and below it, where u-0 is no space. An unknown step is
+ * refused by name.
+ */
 export function heightOf(steps, text, space) {
   const line = steps[`line-${text}`];
   if (line === undefined) throw new Error(`the scale has no text step ${text}`);
+  if (space === "u-0") return line;
   if (!/^u-\d+$/.test(space) || steps[space] === undefined) throw new Error(`the scale has no space step ${space}`);
   return line + 2 * steps[space];
+}
+
+/** The kinds of steps whose values nearestStep compares: space, radius, text, line, mix and alpha. */
+const KINDS = new Set(["u", "r", "size", "line", "mix", "alpha"]);
+
+/**
+ * The name of the step of kind nearest to value: a value goes to the nearer step, and a value halfway between two steps goes to the
+ * larger one (docs/spec/host-parity.md#the-scale). An unknown kind is refused by name.
+ */
+export function nearestStep(steps, kind, value) {
+  if (!KINDS.has(kind)) throw new Error(`the scale has no kind of step ${kind}`);
+  let best = null;
+  for (const [name, step] of Object.entries(steps)) {
+    if (!name.startsWith(`${kind}-`)) continue;
+    const distance = Number(Math.abs(step - value).toFixed(9));
+    if (best === null || distance < best.distance || (distance === best.distance && step > best.step)) best = { name, step, distance };
+  }
+  return best.name;
 }
