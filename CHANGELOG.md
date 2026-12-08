@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-121: The Go host writes `endpoint.json`, the settings files and `log-policy.json` on Windows through a new file with the private access of a replacement, where the new file took the access list of its folder; the Go host tests of private files judge the access of each system.
 - F1798-90-2-118: Closed: the group tests of both hosts pass on Windows, with the test of a host that ends right after a group start. The specification names Windows 10 as the supported floor on Windows.
 - F1798-90-2-118: On Windows both hosts create the process of each process group (a sidecar on standard input and output, `sok setup environment` and a program run) inside its job with `CreateProcessW` and `PROC_THREAD_ATTRIBUTE_JOB_LIST`, so a host that ends at any moment, also between the start and the first instruction of the process, leaves no process behind; no process starts suspended any more. The Go platform starts a group with `StartProcessGroup` and the Rust platform with `start_process_group`, in place of a start followed by a join.
 - F1798-90-3-3-10: The Windows run part is closed: the menu tests of the mygo application and of the Windows platform of the Go host pass on Windows. The MenuTitle of the mygo workbench and `pageMenu` of the Go host wait with F1798-90-16.

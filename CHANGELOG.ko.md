@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-121: Go host는 Windows에서 `endpoint.json`, 설정 파일, `log-policy.json`을 교체의 private 접근을 가진 새 파일로 쓴다. 전에는 새 파일이 폴더의 access list를 가졌다. private file의 Go host test는 각 system의 접근을 판정한다.
 - F1798-90-2-118: 닫았다: 두 host의 group test가 Windows에서 통과하며, group 시작 직후 끝나는 host의 test도 통과한다. 명세는 Windows 10을 Windows에서 지원하는 가장 낮은 버전으로 정한다.
 - F1798-90-2-118: Windows에서 두 host는 각 process group의 process(표준 입출력의 sidecar, `sok setup environment`, program 실행)를 `CreateProcessW`와 `PROC_THREAD_ATTRIBUTE_JOB_LIST`로 job 안에 만든다. 그래서 어느 순간에, process의 시작과 첫 명령 사이에도 끝나는 host는 process를 남기지 않으며, 어떤 process도 더는 suspended로 시작하지 않는다. Go platform은 `StartProcessGroup`으로, Rust platform은 `start_process_group`으로 group을 시작하며, 시작 뒤 join을 대신한다.
 - F1798-90-3-3-10: Windows 실행 부분을 닫았다: mygo application과 Go host Windows platform의 menu test가 Windows에서 통과한다. mygo workbench의 MenuTitle과 Go host의 `pageMenu`는 F1798-90-16과 함께 기다린다.
