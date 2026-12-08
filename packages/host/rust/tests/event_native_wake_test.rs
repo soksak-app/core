@@ -11,7 +11,10 @@ fn a_native_event_ends_the_wait_of_the_platform() {
     let system = platform::current().unwrap();
     let mut wait = system.native_event_wake().unwrap();
     let mut buffer = [0u8; 4096];
-    assert_eq!(system.pull_native_events(&mut buffer).unwrap(), 0);
+    // The ring holds what the library stored before this test: the load of the library records the registration of its hooks,
+    // which the default policy counts, and the first drain stores that count (docs/spec/logging.md#policy). The drain takes
+    // every such record and wakes no writer for the count that it stores itself.
+    while system.pull_native_events(&mut buffer).unwrap() > 0 {}
     // The wait ends exactly when the pipe of the wake is readable, so a pipe that is not readable with an empty ring is a wait that
     // does not end.
     assert!(

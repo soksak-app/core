@@ -1,9 +1,9 @@
-//go:build darwin && diagnostics
+//go:build unix && diagnostics
 
 // The pull of the native ring against the real ring of the process (docs/spec/logging.md#writers): the scheduling of the writer
 // that pulls the ring and the loss of a ring that overflows. The ring and its loss counts belong to the process, so each test runs
 // in a child process of this test binary that no other test used. The records come from the real producer function of the native
-// library (sampler.EmitNativeEvent). The decoder, the refused records and the stored form of the decoded events
+// library (emitNativeEvent, native_event_<system>_test.go). The decoder, the refused records and the stored form of the decoded events
 // are data tests of packages/host/go/src/event_native_test.go.
 package system_test
 
@@ -18,7 +18,6 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	sampler "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
@@ -68,7 +67,7 @@ func nativeRing(t *testing.T) platform.Platform {
 		t.Fatal(err)
 	}
 	// The process may hold records, counts of the gate or a pending wake from before the test: a refused producer call or a drain that
-	// leaves a record sets the pending wake, and the pipe of the ring opens readable when a wake is pending (event_ring.m,
+	// leaves a record sets the pending wake, and the pipe of the ring opens readable when a wake is pending (event_ring.c and event_ring.m,
 	// sp_event_wake_fd), which gives the writer a wake that no record of the test caused. The test starts from an empty ring and a
 	// pending wake that is cleared, by taking what the ring holds and its loss.
 	buffer := make([]byte, 256<<10)
@@ -180,7 +179,7 @@ func ringOptions(t *testing.T, system platform.Platform, interval time.Duration)
 // emitRecord stores a record of the class call in the real ring.
 func emitRecord(t *testing.T, level uint8, name, fields string) {
 	t.Helper()
-	if err := sampler.EmitNativeEvent(nativeClassCall, level, name, fields); err != nil {
+	if err := emitNativeEvent(nativeClassCall, level, name, fields); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -276,7 +275,7 @@ func TestTheLossOfAFullRingIsCountedAsDroppedByChannel(t *testing.T) {
 	const name = "native.test.fill"
 	const limit = 256
 	stored, refusedOther, refusedDebug := 0, 0, 0
-	for sampler.EmitNativeEvent(nativeClassCall, nativeLevelInfo, name, fields) == nil {
+	for emitNativeEvent(nativeClassCall, nativeLevelInfo, name, fields) == nil {
 		if stored++; stored > limit {
 			t.Fatalf("the ring held %d records without a writer", stored)
 		}
@@ -284,13 +283,13 @@ func TestTheLossOfAFullRingIsCountedAsDroppedByChannel(t *testing.T) {
 	refusedOther++
 	// The records that follow have the size of the refused one, so a full ring refuses each, in the channel of its level.
 	for range 2 {
-		if err := sampler.EmitNativeEvent(nativeClassCall, nativeLevelInfo, name, fields); err == nil {
+		if err := emitNativeEvent(nativeClassCall, nativeLevelInfo, name, fields); err == nil {
 			t.Fatal("a record was stored in the full ring")
 		}
 		refusedOther++
 	}
 	for range 2 {
-		if err := sampler.EmitNativeEvent(nativeClassCall, nativeLevelDebug, name, fields); err == nil {
+		if err := emitNativeEvent(nativeClassCall, nativeLevelDebug, name, fields); err == nil {
 			t.Fatal("a record of the channel debug was stored in the full ring")
 		}
 		refusedDebug++

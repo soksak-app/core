@@ -81,3 +81,6 @@ func folderValue(root registry.Key, path string) (string, bool, error) {
 	}
 	return value, true, nil
 }
+
+// CrashRunMarks are none: the run ledger of Windows keeps the process identifier and the moment of a run.
+func (implementation) CrashRunMarks() ([]string, error) { return []string{}, nil }

@@ -154,7 +154,8 @@ func WriteLogPolicy(path string, policy LogPolicy) error {
 // StartLogPolicy applies the policy file of the writer and watches the file: a creation, a write, a replacement or a removal puts the
 // policy of the file (or the default policy, when there is no file) in force. The watch is a file system event of the platform, and no
 // timer reads the file. A file that breaks the format is reported as an error record of the place `log policy` and the policy in force stays.
-// applied, when it is not nil, is called after each load with `default`, `file` or `error`. The result stops the watch.
+// applied, when it is not nil, is called after each load with `default`, `file` or `error`. The result stops the watch and returns
+// after the last load that a notification started.
 func StartLogPolicy(log *EventLog, applied func(source, detail string)) (stop func(), err error) {
 	if log.PolicyPath() == "" {
 		return nil, errors.New("the event writer has no policy file")
@@ -170,14 +171,7 @@ func StartLogPolicy(log *EventLog, applied func(source, detail string)) (stop fu
 		mu.Lock()
 		defer mu.Unlock()
 		source := "file"
-		// silent: the size and the modification time around the read tell whether a write in place overlapped it; such a read
-		// holds a part of the file, and the completion of the write gives the next notification (F1130).
-		before, beforeErr := os.Stat(log.PolicyPath())
-		data, readErr := sokplatform.ReadSharedFile(log.PolicyPath())
-		after, afterErr := os.Stat(log.PolicyPath())
-		if beforeErr == nil && afterErr == nil && (before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime())) {
-			return
-		}
+		data, readErr := readPolicyFile(log.PolicyPath())
 		var policy LogPolicy
 		var failure string
 		switch {
@@ -186,7 +180,8 @@ func StartLogPolicy(log *EventLog, applied func(source, detail string)) (stop fu
 		case readErr != nil:
 			source, failure = "error", fmt.Sprintf("%s: %v", log.PolicyPath(), readErr)
 		case len(bytes.TrimSpace(data)) == 0:
-			// silent: an empty file is a file that a writer truncated and is writing; its completion is the next notification.
+			// silent: an empty file is a file that a writer truncated and is writing, or a file that a writer left empty; the reader
+			// cannot tell the two apart, and the completion of a write gives the next notification.
 			return
 		default:
 			parsed, parseErr := ParseLogPolicy(log.PolicyPath(), data)
@@ -222,13 +217,26 @@ func StartLogPolicy(log *EventLog, applied func(source, detail string)) (stop fu
 			applied(source, state[len(source)+1:])
 		}
 	}
+	// running holds the loads that a notification started and that have not ended; the stop waits until none runs, so no load
+	// applies a policy or calls applied after the stop.
+	var running sync.WaitGroup
 	// The watch is installed before the first load, so a change between the two is not missed.
-	stopWatch, err := watchPolicyFile(log.PolicyPath(), func() { routine.Go("log-policy-load", load) })
+	stopWatch, err := watchPolicyFile(log.PolicyPath(), func() {
+		running.Add(1)
+		routine.Go("log-policy-load", func() {
+			defer running.Done()
+			load()
+		})
+	})
 	if err != nil {
 		return nil, err
 	}
 	load()
-	return stopWatch, nil
+	return func() {
+		// The watch makes no call after its stop returns, so no load starts after the wait begins.
+		stopWatch()
+		running.Wait()
+	}, nil
 }
 
 // LogPolicyAnnouncer is the applied function of StartLogPolicy that sends every policy put in force (a load of the source `default`
@@ -241,6 +249,29 @@ func LogPolicyAnnouncer(log *EventLog, emit func(name string, payload any)) func
 		}
 		emit("log-policy", map[string]any{"classes": log.Policy().Classes()})
 	}
+}
+
+// policyReadSize is the size of the first read of the policy file. A policy file is smaller, so one read takes the whole file;
+// io.ReadAll would start with a read of 512 bytes.
+const policyReadSize = 64 * 1024
+
+// readPolicyFile reads the whole policy file through OpenSharedFile of the platform (docs/spec/cli.md#operating-systems), first into a
+// buffer of policyReadSize bytes. A failure is an *os.PathError, as of os.ReadFile.
+func readPolicyFile(path string) ([]byte, error) {
+	system, err := sokplatform.Current()
+	if err != nil {
+		return nil, &os.PathError{Op: "open", Path: path, Err: err}
+	}
+	file, err := system.OpenSharedFile(path)
+	if err != nil {
+		return nil, err
+	}
+	data := bytes.NewBuffer(make([]byte, 0, policyReadSize))
+	_, readErr := data.ReadFrom(file)
+	if readErr != nil {
+		readErr = &os.PathError{Op: "read", Path: path, Err: readErr}
+	}
+	return data.Bytes(), errors.Join(readErr, file.Close())
 }
 
 // logPolicyWatchHook is the function that SetLogPolicyWatchHook of a diagnostic build declares; a release build has no setter.
