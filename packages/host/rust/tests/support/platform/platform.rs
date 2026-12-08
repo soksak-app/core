@@ -86,6 +86,10 @@ pub mod stall_watch;
 #[path = "linux/stall_watch.rs"]
 pub mod stall_watch;
 
+#[cfg(windows)]
+#[path = "windows/stall_watch.rs"]
+pub mod stall_watch;
+
 /// The tests of the binary store of a view (tests/view_binary_test.rs).
 #[cfg(target_os = "macos")]
 #[path = "darwin/view_binary.rs"]
@@ -119,13 +123,11 @@ pub mod crash_child;
 #[path = "linux/crash_child.rs"]
 pub mod crash_child;
 
-/// The same main-thread targets on Windows, which hold no test.
+/// The main-thread target of the binary store of a view on Windows, which holds no test.
 #[cfg(windows)]
 #[path = "windows/main_thread_targets.rs"]
 pub mod main_thread_targets;
 
-#[cfg(windows)]
-pub use main_thread_targets as stall_watch;
 
 #[cfg(windows)]
 pub use main_thread_targets as view_binary;
