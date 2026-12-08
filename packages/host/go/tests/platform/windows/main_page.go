@@ -42,9 +42,6 @@ const (
 	navigationCompletedArgsGetWebError  = 4
 )
 
-// mainPageBound bounds the wait for the load of a main page, so a WebView2 that never answers fails the test with its reason.
-const mainPageBound = 30 * time.Second
-
 // controllerCompletion is ICoreWebView2CreateCoreWebView2ControllerCompletedHandler.
 type controllerCompletion interface {
 	combridge.IUnknown
@@ -139,13 +136,10 @@ func mainPage(t testing.TB, onMain func(func()), window platform.Window, fixture
 			t.Errorf("the main web view of the native test window was not closed: %v", err)
 		}
 	})
-	select {
-	case err := <-view.loaded:
-		if err != nil {
-			t.Fatalf("the main page %s of the native test window did not load: %v", fixture, err)
-		}
-	case <-time.After(mainPageBound):
-		t.Fatalf("the main page %s of the native test window did not load within %s", fixture, mainPageBound)
+	// NavigationCompleted of the page, or a failure of its creation, ends the wait; the time limit of the test runner bounds a WebView2
+	// that never answers.
+	if err := <-view.loaded; err != nil {
+		t.Fatalf("the main page %s of the native test window did not load: %v", fixture, err)
 	}
 	system, err := platform.Current()
 	if err != nil {
@@ -333,6 +327,8 @@ func (v *mainPageView) start() error {
 	window := v.window
 	if err := holder.SetWebview(platform.Window(window), core, v.controller, func() {
 		fmt.Fprintf(os.Stderr, "the process of the main page of the native test window %#x ended\n", window)
+		// A page whose process ended before NavigationCompleted never loads, so its end ends the wait for the load.
+		v.finish(fmt.Errorf("the process of the main page of the native test window %#x ended", window))
 	}); err != nil {
 		return err
 	}
