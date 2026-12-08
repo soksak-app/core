@@ -631,7 +631,7 @@ impl GroupTree {
 
     /// How far one header moves the boxes below it down: the header and the corridor below it, and the header alone
     /// at the seam, where its bottom line is the line between them.
-    fn head_step(&self) -> f64 {
+    pub(crate) fn head_step(&self) -> f64 {
         if self.seam {
             self.head
         } else {
