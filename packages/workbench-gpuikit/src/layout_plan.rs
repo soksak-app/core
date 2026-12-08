@@ -225,7 +225,8 @@ fn even_rows(count: usize, r: usize) -> Vec<usize> {
 }
 
 /// Space is the plane of the shown space that a plan reads: its stored layout and tree, the drawn plane, its content cards in
-/// reading order with their tabs, and the sizes of its grid.
+/// reading order with their tabs, and the sizes of its grid. A plan of one group card reads that group card as its plane: its cards
+/// are those inside it, and `scope` names it.
 struct Space {
     layout: Value,
     tree: GroupTree,
@@ -233,6 +234,20 @@ struct Space {
     gap: f32,
     plane: gpui_kit::Size<Pixels>,
     cards: Vec<(String, Vec<Value>)>,
+    scope: Option<Scope>,
+    /// every holds the ids of the tabs of every content card of the space.
+    every: HashSet<String>,
+}
+
+/// Scope is the group card of a request with `group` ([a group of the plane](../../../docs/spec/cli.md#a-group-of-the-plane)):
+/// `group`, a group card of the shown space, or None for a new group card in the place of the content card `place`; `name`, its
+/// name; and `size`, the drawn size of that group card or card, the plane of the plan.
+#[derive(Clone)]
+struct Scope {
+    group: Option<String>,
+    place: Option<String>,
+    name: String,
+    size: (f64, f64),
 }
 
 impl Space {
@@ -249,7 +264,40 @@ impl Space {
     }
 
     fn size(&self) -> (f64, f64) {
-        (self.tree.grid().width(), self.tree.grid().height())
+        match &self.scope {
+            Some(scope) => scope.size,
+            None => (self.tree.grid().width(), self.tree.grid().height()),
+        }
+    }
+
+    /// inside returns the part of the group path of a card that lies inside the group card of the scope: the whole path without a
+    /// scope, the groups strictly inside the group card of the scope, and none for a new group card, which holds no group card yet.
+    fn inside(&self, path: Vec<String>) -> Vec<String> {
+        match &self.scope {
+            None => path,
+            Some(Scope {
+                group: Some(group), ..
+            }) => match path.iter().position(|held| held == group) {
+                Some(at) => path[at + 1..].to_vec(),
+                None => Vec::new(),
+            },
+            Some(_) => Vec::new(),
+        }
+    }
+
+    /// outside returns the refusal of an entry {tab} that names no tab of the plane.
+    fn outside(&self, id: &str) -> String {
+        match &self.scope {
+            Some(scope) if self.every.contains(id) => match (&scope.group, &scope.place) {
+                (Some(group), _) => format!("tab {id} is not a tab of the group {group}"),
+                // default: a scope without a group card names the card of its new group card.
+                (None, place) => format!(
+                    "tab {id} is not a tab of card {}",
+                    place.as_deref().unwrap_or_default()
+                ),
+            },
+            _ => format!("tab {id} is not a tab of the active space"),
+        }
     }
 }
 
@@ -258,6 +306,8 @@ impl Space {
 struct Built {
     tree: GroupTree,
     cards: Vec<String>,
+    /// groups holds the ids of the group cards of the shape in the order of the tree, the group card of a scope first.
+    groups: Vec<String>,
 }
 
 impl Built {
@@ -357,7 +407,7 @@ impl Model {
     ) -> Result<Value, String> {
         // default: a plan without the member close runs as close false.
         let close = params["close"].as_bool().unwrap_or(false);
-        let space = self.plan_space(plane)?;
+        let space = self.plan_space(plane, params.get("group"))?;
         match command {
             "core.layout.plan" => {
                 let shape = request_shape(self, &space, params);
@@ -393,8 +443,13 @@ impl Model {
         }
     }
 
-    /// plan_space reads the shown space on the plane of the bounds plane, and refuses a window that shows no plane.
-    fn plan_space(&self, plane: Option<Bounds<Pixels>>) -> Result<Space, String> {
+    /// plan_space reads the shown space on the plane of the bounds plane, and refuses a window that shows no plane. With group, the
+    /// member `group` of a request, the plane is that group card, or the card in whose place a new group card is made.
+    fn plan_space(
+        &self,
+        plane: Option<Bounds<Pixels>>,
+        group: Option<&Value>,
+    ) -> Result<Space, String> {
         let bounds = plane.ok_or("no project is shown")?;
         let tree = self.plane_tree(Some(bounds.size))?;
         let layout = self
@@ -403,10 +458,27 @@ impl Model {
             .map(|space| space["layout"].clone())
             .ok_or("no project is shown")?;
         let gap = self.look()?.ok_or("no project is shown")?.gap;
+        let scope = self.plan_scope(&tree, group)?;
+        let every: HashSet<String> = tree
+            .cards()
+            .iter()
+            .filter(|id| !tree.is_group(id) && !is_place(id))
+            .flat_map(|id| card_data::tabs_of(&card_data_of(&tree, id)))
+            .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+            .collect();
+        let held = |id: &str| match &scope {
+            None => true,
+            Some(Scope {
+                group: Some(group), ..
+            }) => tree
+                .groups(id)
+                .is_some_and(|path| path.iter().any(|held| held == group)),
+            Some(scope) => scope.place.as_deref() == Some(id),
+        };
         let content: Vec<String> = tree
             .cards()
             .into_iter()
-            .filter(|id| !tree.is_group(id) && !is_place(id))
+            .filter(|id| !tree.is_group(id) && !is_place(id) && held(id))
             .collect();
         let rects: Vec<Rect> = content
             .iter()
@@ -438,7 +510,88 @@ impl Model {
             gap,
             plane: bounds.size,
             cards,
+            scope,
+            every,
         })
+    }
+
+    /// plan_scope reads the member `group` of a request: the identifier of a group card of tree, or {name, card} for a new group card
+    /// in the place of the content card `card`; None without it. A card that a group card of that name holds at any depth names the
+    /// nearest such group card, so a repeated request makes no second group card.
+    fn plan_scope(&self, tree: &GroupTree, group: Option<&Value>) -> Result<Option<Scope>, String> {
+        let Some(group) = group else {
+            return Ok(None);
+        };
+        // default: a card or a group card that the tree does not draw has no size.
+        let size = |id: &str| tree.rect(id).map_or((0., 0.), |rect| (rect.w, rect.h));
+        if let Some(id) = group.as_str() {
+            if !tree.is_group(id) {
+                return Err(format!(
+                    "group {id} is not a group card of the active space"
+                ));
+            }
+            // default: a group card stores its name.
+            let name = tree.name(id).unwrap_or_default();
+            return Ok(Some(Scope {
+                group: Some(id.to_string()),
+                place: None,
+                name,
+                size: size(id),
+            }));
+        }
+        let form = || "group must be a group card identifier or {name, card}".to_string();
+        let object = group.as_object().ok_or_else(form)?;
+        let mut unknown: Vec<&String> = object
+            .keys()
+            .filter(|key| key.as_str() != "name" && key.as_str() != "card")
+            .collect();
+        unknown.sort();
+        if let Some(key) = unknown.first() {
+            return Err(format!("group has the unknown member {key}"));
+        }
+        let (Some(given), Some(card)) = (
+            object.get("name"),
+            object.get("card").and_then(Value::as_str),
+        ) else {
+            return Err(form());
+        };
+        let trimmed = given.as_str().map(str::trim);
+        let name = trimmed
+            .filter(|name| (1..=40).contains(&name.chars().count()))
+            .ok_or_else(|| {
+                format!(
+                    "group name must be 1 to 40 characters: {}",
+                    // default: a name that is no text has no characters.
+                    trimmed.unwrap_or_default()
+                )
+            })?
+            .to_string();
+        if tree.is_group(card) {
+            return Err(format!(
+                "card {card} is a group card; a new group card takes the place of a content card"
+            ));
+        }
+        let place = self.layout_card(tree, card)?;
+        // default: a card of the tree has a group path.
+        let path = tree.groups(&place).unwrap_or_default();
+        if let Some(held) = path
+            .iter()
+            .rev()
+            .find(|held| tree.name(held).as_deref() == Some(name.as_str()))
+        {
+            return Ok(Some(Scope {
+                group: Some(held.clone()),
+                place: None,
+                name,
+                size: size(held),
+            }));
+        }
+        Ok(Some(Scope {
+            group: None,
+            size: size(&place),
+            place: Some(place),
+            name,
+        }))
     }
 
     /// checked_shape reads the tree of a request and checks its entries against the plane and the plugins: a refusal is the reason
@@ -446,6 +599,10 @@ impl Model {
     fn checked_shape(&self, space: &Space, tree: &Value) -> Result<Shape, String> {
         if let Some(reason) = self.fullscreen_reason(space) {
             return Err(reason);
+        }
+        // The tree of a group holds its members, so it is a split.
+        if space.scope.is_some() && tree.get("direction").is_none() {
+            return Err("a group of the tree holds at least two cards".to_string());
         }
         let mut shape = read_shape(tree)?;
         let held: HashSet<&str> = space
@@ -459,7 +616,7 @@ impl Model {
                 match entry {
                     Entry::Tab(id) => {
                         if !held.contains(id.as_str()) {
-                            return Err(format!("tab {id} is not a tab of the active space"));
+                            return Err(space.outside(id));
                         }
                         if !named.insert(id.clone()) {
                             return Err(format!("tab {id} stands twice in the tree"));
@@ -566,14 +723,19 @@ impl Model {
         // silent: a count that the space cannot hold evenly has no fitting rows.
         let fitting = |count: usize| most_even(space, count, true).ok().flatten();
         let total = entries.len();
+        // The members of a group card are at least two cards, so a proposal of a group holds two cards or more.
+        let floor = match space.scope {
+            Some(_) => 2,
+            None => 1,
+        };
         let (count, rows) = match fitting(total) {
             Some(rows) => (total, rows),
             None => {
-                let Some(rows) = fitting(1) else {
+                let Some(rows) = fitting(floor) else {
                     return Value::Null;
                 };
                 // A grid of one card fewer in the same rows has cards at least as large, so the counts that fit end at one count.
-                let (mut low, mut high, mut found) = (1, total, rows);
+                let (mut low, mut high, mut found) = (floor, total, rows);
                 while high - low > 1 {
                     let middle = (low + high) / 2;
                     match fitting(middle) {
@@ -685,11 +847,12 @@ impl Model {
             &datas,
             &resolved.names,
         )?;
+        // The focus takes the first content card of the tree in workbench order.
         let focused = built
             .tree
             .cards()
             .into_iter()
-            .find(|id| !built.tree.is_group(id) && !is_place(id));
+            .find(|id| built.cards.contains(id));
         let layout = self.shown_layout_mut()?;
         let stored = built.tree.stored();
         for key in ["state", "leader", "lastCard"] {
@@ -701,17 +864,23 @@ impl Model {
             self.overlays_open.remove(tab);
             self.closed_tabs.insert(tab.clone());
         }
-        let after = self.plan_space(plane)?;
+        // A request of one group card answers the group card that it built, a new group card by its new identifier.
+        let group = space.scope.as_ref().map(|_| json!(built.groups.first()));
+        let after = self.plan_space(plane, group.as_ref())?;
         let tree = tree_value(&resolved_with(&resolved, &tabs));
         let shape = self.checked_shape(&after, &tree)?;
         let plan = self.plan(&after, shape, false, false);
         let applied = plan.resolved.ok_or("an applied tree resolves")?;
-        Ok(json!({
+        let mut answer = json!({
             "tree": tree_value(&applied),
             "cards": cards_value(&after, &applied, plan.rects.as_deref()),
             "kept": resolved.kept,
             "closed": resolved.closed,
-        }))
+        });
+        if let Some(group) = group {
+            answer["group"] = group;
+        }
+        Ok(answer)
     }
 }
 
@@ -729,6 +898,11 @@ fn request_shape(model: &Model, space: &Space, params: &Value) -> Result<Shape, 
     let counted = ["count", "plugin", "params"]
         .iter()
         .any(|key| params.get(*key).is_some());
+    if params.get("group").is_some() && counted {
+        return Err(Refusal::Command(
+            "core.layout.plan takes group with tree, not count".to_string(),
+        ));
+    }
     match (tree, counted) {
         (Some(_), true) => {
             return Err(Refusal::Command(
@@ -997,11 +1171,13 @@ fn resolve(space: &Space, mut shape: Shape, order: Vec<usize>, close: bool) -> R
         let Some(first) = members.iter().copied().min_by_key(|&card| rank(card)) else {
             continue;
         };
-        let path = kept_cards[first]
-            .as_ref()
-            .and_then(|card| space.tree.groups(card))
-            // default: a card outside every group has no group.
-            .unwrap_or_default();
+        let path = space.inside(
+            kept_cards[first]
+                .as_ref()
+                .and_then(|card| space.tree.groups(card))
+                // default: a card outside every group has no group.
+                .unwrap_or_default(),
+        );
         let candidate = path.get(*depth).or(path.last()).cloned();
         if let Some(candidate) =
             candidate.filter(|candidate| !groups.contains(&Some(candidate.clone())))
@@ -1166,13 +1342,17 @@ fn cards_value(space: &Space, resolved: &Resolved, rects: Option<&[Rect]>) -> Va
                     (None, Entry::Tab(id)) => json!({"tab": id, "plugin": null, "params": null}),
                 })
                 .collect();
-            // The innermost group of the tree that holds the card names its group card.
-            let group = groups
+            // The innermost group of the tree that holds the card names its group card; a card of the tree of a group card that no
+            // group of that tree holds is a member of the group card of the request.
+            let innermost = groups
                 .iter()
                 .enumerate()
                 .filter(|(_, (members, _))| members.contains(&at))
-                .max_by_key(|(_, (_, depth))| *depth)
-                .and_then(|(group, _)| resolved.groups[group].clone());
+                .max_by_key(|(_, (_, depth))| *depth);
+            let group = match innermost {
+                Some((group, _)) => resolved.groups[group].clone(),
+                None => space.scope.as_ref().and_then(|scope| scope.group.clone()),
+            };
             let rect = rects[at];
             json!({
                 "card": resolved.cards[at],
@@ -1208,6 +1388,10 @@ fn plan_answer(space: &Space, plan: &Plan) -> Value {
         answer["kept"] = json!(resolved.kept);
         answer["closed"] = json!(resolved.closed);
     }
+    // A plan of one group card names it, null for a new group card.
+    if let Some(scope) = &space.scope {
+        answer["group"] = json!(scope.group);
+    }
     answer
 }
 
@@ -1226,7 +1410,9 @@ fn refused_answer(space: &Space, reason: &str) -> Value {
 }
 
 /// build builds shape on the plane of space: the content cards of the stored layout are replaced by the tree of shape, whose cards
-/// and group cards take the ids of ids or new ids, the data datas and the names names, and every cut is evened.
+/// and group cards take the ids of ids or new ids, the data datas and the names names, and every cut is evened. With a scope, only
+/// the group card of the scope is replaced, by a box of shape that keeps its id or takes a new one, and every other node keeps its
+/// place and its share; the cuts of shape are of equal shares, so no cut is evened.
 fn build(
     space: &Space,
     shape: &Shape,
@@ -1237,9 +1423,39 @@ fn build(
     let mut last = ids.last;
     let mut cards = Vec::new();
     let mut groups = Vec::new();
-    let content = node_of(shape, ids, datas, names, &mut last, &mut cards, &mut groups)?;
     let root = read_state(&space.layout["state"])?;
-    let root = canonical(replace_content(&root, &content)?);
+    let root = match &space.scope {
+        None => {
+            let content = node_of(shape, ids, datas, names, &mut last, &mut cards, &mut groups)?;
+            canonical(replace_content(&root, &content)?)
+        }
+        Some(scope) => {
+            let wrapped = Shape::Group {
+                name: Some(scope.name.clone()),
+                tree: Box::new(shape.clone()),
+            };
+            let ids = Ids {
+                cards: ids.cards.clone(),
+                groups: std::iter::once(scope.group.clone())
+                    .chain(ids.groups.iter().cloned())
+                    .collect(),
+                last: ids.last,
+            };
+            let names: Vec<String> = std::iter::once(scope.name.clone())
+                .chain(names.iter().cloned())
+                .collect();
+            let content = node_of(
+                &wrapped,
+                &ids,
+                datas,
+                &names,
+                &mut last,
+                &mut cards,
+                &mut groups,
+            )?;
+            replace_scope(&root, scope, &canonical(content))?
+        }
+    };
     let members = level_ids(&root);
     let stored_leader = space.layout["leader"]
         .as_str()
@@ -1265,8 +1481,66 @@ fn build(
         .unwrap_or_default();
     layout["lastCard"] = json!(last.max(highest).max(1));
     let mut tree = layout_tree(&layout, space.gap, space.plane)?;
-    tree.balance(false)?;
-    Ok(Built { tree, cards })
+    if space.scope.is_none() {
+        tree.balance(false)?;
+    }
+    Ok(Built {
+        tree,
+        cards,
+        groups,
+    })
+}
+
+/// replace_scope returns root with the node of scope, the box of its group card or the card in whose place a new group card is made,
+/// replaced by content, the box of the group card; every other node keeps its place and its share, and a box that the replaced card
+/// led is led by the new box ([leader](../../../docs/spec/groups.md#leader)).
+fn replace_scope(root: &Node, scope: &Scope, content: &Node) -> Result<Node, String> {
+    fn visit(node: &Node, target: &str, made: &str, content: &Node, found: &mut bool) -> Node {
+        match node {
+            Node::Card(card) if card.id == target => {
+                *found = true;
+                content.clone()
+            }
+            Node::Box { id, .. } if id == target => {
+                *found = true;
+                content.clone()
+            }
+            Node::Box { id, data, inner } => {
+                let inner = visit(inner, target, made, content, found);
+                let mut data = data.clone();
+                if let Some(data) = data.as_mut().filter(|data| data["leader"] == target) {
+                    data["leader"] = json!(made);
+                }
+                Node::Box {
+                    id: id.clone(),
+                    data,
+                    inner: Box::new(inner),
+                }
+            }
+            Node::Cut { axis, kids } => Node::Cut {
+                axis: *axis,
+                kids: kids
+                    .iter()
+                    .map(|(share, kid)| (*share, visit(kid, target, made, content, found)))
+                    .collect(),
+            },
+            Node::Card(card) => Node::Card(card.clone()),
+        }
+    }
+    let target = scope
+        .group
+        .as_deref()
+        .or(scope.place.as_deref())
+        .ok_or("a scope names a group card or a card")?;
+    let Node::Box { id: made, .. } = content else {
+        return Err("the group card of a scope is a box".to_string());
+    };
+    let mut found = false;
+    let out = visit(root, target, made, content, &mut found);
+    if !found {
+        return Err(format!("card {target} is not in the layout"));
+    }
+    Ok(out)
 }
 
 /// node_holds returns whether the box member of root holds the card id.

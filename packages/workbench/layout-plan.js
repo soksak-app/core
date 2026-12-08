@@ -50,7 +50,7 @@ export function readTree(value, path = "") {
 }
 
 /** Reads the name of a group card: its white space at both ends is removed, and it holds 1 to 40 Unicode scalar values. */
-function readGroupName(name) {
+export function readGroupName(name) {
   if (typeof name !== "string") throw new Error(`group name must be 1 to 40 characters: ${String(name)}`);
   const trimmed = name.trim();
   const count = [...trimmed].length;
@@ -141,19 +141,22 @@ export function evenGrid(count, entry, measure, fits, low) {
   return grid;
 }
 
+/** The refusal of an entry {tab} that names no tab of the plane of a whole arrangement. */
+const notInSpace = (tab) => `tab ${tab} is not a tab of the active space`;
+
 /**
  * Resolves the cards of a tree, in reading order, against the tabs of the plane, in reading order `[{tab, card, plugin, params}]`
  * (docs/spec/cli.md#planning-an-arrangement). It answers each card with its kept card or null and its tabs `{tab, plugin, params}`,
  * `tab` null for a new tab, and the tabs that no entry names or takes, kept at the end of the first card or closed with `close`.
- * It throws for an entry {tab} that names no tab of the plane or a tab that an earlier entry names.
+ * It throws for an entry {tab} that names no tab of the plane, with the text of `outside`, or a tab that an earlier entry names.
  */
-export function resolveCards(cards, planeTabs, { close = false } = {}) {
+export function resolveCards(cards, planeTabs, { close = false, outside = notInSpace } = {}) {
   const byId = new Map(planeTabs.map((tab) => [tab.tab, tab]));
   const named = new Set();
   for (const card of cards) {
     for (const entry of card.tabs) {
       if (entry.tab === undefined) continue;
-      if (!byId.has(entry.tab)) throw new Error(`tab ${entry.tab} is not a tab of the active space`);
+      if (!byId.has(entry.tab)) throw new Error(outside(entry.tab));
       if (named.has(entry.tab)) throw new Error(`tab ${entry.tab} stands twice in the tree`);
       named.add(entry.tab);
     }
@@ -206,8 +209,13 @@ export function resolveCards(cards, planeTabs, { close = false } = {}) {
  * first card of its tree. The first card of the tree stays where the plane has it, and each split inserts its other children beside the
  * first unit of the child before, toward right or bottom, from the root inward; every cut is made even. It returns {frames, leader}: the
  * frames of the cards in tree order and the leader of the root level, which is the first unit of the tree.
+ *
+ * With `scope`, the tree is one group whose box is `groupIds[0]`, and only the members of that box change (docs/spec/cli.md#a-group-of-the-plane):
+ * the group cards inside the box that no group keeps are unwrapped, the box is built as a kept group card, and no cut outside it changes.
+ * `scope.card` is the content card in whose place a new box is made first, around that card and another card of the tree. The cuts inside
+ * the box are even because they are built from one card by inserts, so no `even` runs.
  */
-export function buildTree(ops, tree, ids, groupIds) {
+export function buildTree(ops, tree, ids, groupIds, scope = null) {
   const leaves = treeCards(tree);
   const groups = treeGroups(tree);
   if (ids.length !== leaves.length) throw new Error(`the tree holds ${leaves.length} cards and ${ids.length} identifiers were given`);
@@ -217,7 +225,9 @@ export function buildTree(ops, tree, ids, groupIds) {
   const boxes = ops.boxes();
   const kept = new Set(groupIds.filter((id) => boxes.includes(id)));
   const planned = new Set([...ids, ...groupIds]);
-  for (const box of boxes) if (!kept.has(box)) ops.unwrap(box);
+  // The group cards inside the box `box`, at every depth.
+  const within = (box) => ops.members(box).filter((id) => boxes.includes(id)).flatMap((id) => [id, ...within(id)]);
+  if (scope === null) for (const box of boxes) if (!kept.has(box)) ops.unwrap(box);
   // The units that the withdrawn nodes leave behind; an identifier that no withdrawn node holds is a card that arrives new.
   const left = new Map();
   // default: an identifier that no withdrawn node holds is a card that arrives new, as the comment above states.
@@ -235,15 +245,6 @@ export function buildTree(ops, tree, ids, groupIds) {
     return leafId.get(node);
   };
   const side = (split) => (split.direction === "row" ? "right" : "bottom");
-  const first = unitOf(tree);
-  const rootMembers = ops.members(null);
-  // default: the first unit of the tree stays in its place when the plane holds it, else another member of the plane stays.
-  const stay = rootMembers.includes(first) ? first : (rootMembers.find((id) => planned.has(id)) ?? rootMembers[0]);
-  for (const id of rootMembers) if (id !== stay) left.set(id, ops.withdraw(id));
-  if (first !== stay) {
-    ops.insert(stay, "left", arriving(first));
-    left.set(stay, ops.withdraw(stay));
-  }
   // The other children of a split go beside the unit of the child before them, from index `from` on.
   const chain = (split, from, prev) => {
     let target = prev;
@@ -285,6 +286,27 @@ export function buildTree(ops, tree, ids, groupIds) {
     }
     return inner.children.forEach(realize);
   };
+  if (scope !== null) {
+    const box = groupIds[0];
+    if (scope.card !== undefined) {
+      // default: a tree of a group holds at least two cards, so another card than the one of the place exists.
+      const other = ids.find((id) => id !== scope.card);
+      ops.group(scope.card, side(tree.tree), arriving(other), { box, data: { name: tree.group.name, leader: scope.card }, head: ops.head() });
+      kept.add(box);
+    }
+    for (const inner of within(box)) if (!kept.has(inner)) ops.unwrap(inner);
+    realizeGroup(tree);
+    return { frames: ids.map((id) => ops.frame(id)), leader: leaderOf(tree) };
+  }
+  const first = unitOf(tree);
+  const rootMembers = ops.members(null);
+  // default: the first unit of the tree stays in its place when the plane holds it, else another member of the plane stays.
+  const stay = rootMembers.includes(first) ? first : (rootMembers.find((id) => planned.has(id)) ?? rootMembers[0]);
+  for (const id of rootMembers) if (id !== stay) left.set(id, ops.withdraw(id));
+  if (first !== stay) {
+    ops.insert(stay, "left", arriving(first));
+    left.set(stay, ops.withdraw(stay));
+  }
   realize(tree);
   ops.even();
   return { frames: ids.map((id) => ops.frame(id)), leader: leaderOf(tree) };
@@ -330,13 +352,21 @@ const requestEntry = ({ tab, plugin, params }) => (tab !== null ? { tab } : { pl
  * copy of the plane without the minimum, or the error of the layout library, which the plan states as its reason. The result holds the
  * answer of the plan, `ids`, the kept card of each card of the tree in tree order or null, and `groupIds`, the kept group card of each
  * group in pre-order or null, which an apply builds.
+ *
+ * A request with `group` plans the members of one group card (docs/spec/cli.md#a-group-of-the-plane): the space then describes that group
+ * card as its plane, and `space.scope` is `{group}`, the identifier of the group card or null for a new group card, and `outside(tab)`, the
+ * refusal of an entry {tab} that names no tab of the group. Its tree is a split, and the answer holds `group`.
  */
 export function planArrangement(request, space) {
+  const scope = space.scope ?? null;
   const refused = (reason) => ({
     feasible: false, tree: null, cards: [], plane: space.plane, minimum: space.minimum, kept: [], closed: [], reason, needed: null, proposal: null,
-    ids: [], groupIds: [],
+    ...(scope ? { group: scope.group } : {}), ids: [], groupIds: [],
   });
   const { tree: asked, count, plugin } = request;
+  if (request.group !== undefined && (count !== undefined || plugin !== undefined || request.params !== undefined)) {
+    throw new Error("core.layout.plan takes group with tree, not count");
+  }
   if (asked !== undefined && (count !== undefined || plugin !== undefined || request.params !== undefined)) {
     throw new Error("core.layout.plan takes tree or count with plugin, not both");
   }
@@ -347,6 +377,8 @@ export function planArrangement(request, space) {
   let tree, frames;
   try {
     if (asked !== undefined) {
+      // The tree of a group holds its members, so it is a split.
+      if (scope && (!asked || typeof asked !== "object" || !("direction" in asked))) throw new Error("a group of the tree holds at least two cards");
       tree = readTree(asked);
       frames = tools.measure(tree);
     // default: a request without params opens its tabs with the params null.
@@ -361,6 +393,9 @@ export function planArrangement(request, space) {
   }
   return judged(tree, frames, request.close === true, space, tools);
 }
+
+/** The answer of a plan with the member `group` of a plan of one group card. */
+const withScope = (answer, space) => (space.scope ? { ...answer, group: space.scope.group } : answer);
 
 /**
  * The size refusal of the layout library (packages/soksak/docs/layout.md), the one error that a measure takes for a tree that does not
@@ -378,6 +413,8 @@ function sizing(space) {
     // or is drawn with an empty card; the plan states the plane for both. Every other error of the measure is thrown, so a fault of the
     // operations is not taken for a plane that is too small.
     measure: (tree) => {
+      // The members of a group card are at least two cards, so a grid of one card does not hold them.
+      if (space.scope && !tree.direction) return null;
       let frames;
       try {
         frames = space.measure(tree);
@@ -438,6 +475,7 @@ function resolveGroups(tree, order, resolved, space) {
     groups,
     keep: (group) => keep.get(group),
     name: (group) => name.get(group),
+    held: (leaf) => innermost.get(leaf) !== null,
     groupOf: (leaf) => (innermost.get(leaf) ? keep.get(innermost.get(leaf)) : null),
   };
 }
@@ -448,10 +486,10 @@ function judged(tree, frames, close, space, tools) {
   const leaves = treeCards(tree);
   let resolved;
   try {
-    resolved = resolveCards(order.map((index) => leaves[index]), space.tabs, { close });
+    resolved = resolveCards(order.map((index) => leaves[index]), space.tabs, { close, ...(space.scope ? { outside: space.scope.outside } : {}) });
   } catch (error) {
-    return { feasible: false, tree: null, cards: [], plane: space.plane, minimum: space.minimum, kept: [], closed: [], reason: error.message,
-      needed: null, proposal: null, ids: [], groupIds: [] };
+    return withScope({ feasible: false, tree: null, cards: [], plane: space.plane, minimum: space.minimum, kept: [], closed: [], reason: error.message,
+      needed: null, proposal: null, ids: [], groupIds: [] }, space);
   }
   // resolved.cards[n] is the card of the tree at the place order[n] of tree order.
   const inTreeOrder = [];
@@ -459,15 +497,17 @@ function judged(tree, frames, close, space, tools) {
   const groups = resolveGroups(tree, order, resolved, space);
   const requestTree = withCards(tree, inTreeOrder.map(({ tabs, active }) => ({ tabs: tabs.map(requestEntry), active })),
     groups.groups.map((group) => groups.name(group)));
+  // default: a card of the tree of a group that no group of that tree holds is a member of the group card of the request.
+  const outer = space.scope?.group ?? null;
   const cards = frames === null ? [] : order.map((index, n) => ({
     card: resolved.cards[n].card, frame: frames[index], tabs: resolved.cards[n].tabs, active: resolved.cards[n].active,
-    group: groups.groupOf(leaves[index]),
+    group: groups.held(leaves[index]) ? groups.groupOf(leaves[index]) : outer,
   }));
-  const result = {
+  const result = withScope({
     feasible: true, tree: requestTree, cards, plane: space.plane, minimum: space.minimum, kept: resolved.kept, closed: resolved.closed,
     reason: null, needed: null, proposal: null, ids: inTreeOrder.map(({ card }) => card),
     groupIds: groups.groups.map((group) => groups.keep(group)),
-  };
+  }, space);
   const unsaved = resolved.closed.find((tab) => space.unsaved(tab));
   if (unsaved !== undefined) return { ...result, feasible: false, reason: `tab ${unsaved} has unsaved changes; core.layout.close asks the person` };
   const round = Math.round;

@@ -1,11 +1,14 @@
 package workbench
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"slices"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -16,7 +19,69 @@ import (
 // layoutApplyParam is the parameters of core.layout.apply.
 type layoutApplyParam struct {
 	Tree  json.RawMessage `json:"tree"`
+	Group json.RawMessage `json:"group,omitempty"`
 	Close bool            `json:"close,omitempty"`
+}
+
+// planScope is the group card of a request with group (docs/spec/cli.md#a-group-of-the-plane): Box, a group card of the shown space, or
+// Place, the content card in whose place a new group card named Name is made.
+type planScope struct {
+	Box   string
+	Place string
+	Name  string
+}
+
+// readPlanScope reads group of a request: the identifier of a group card of the shown space, or {name, card} for a new group card in the
+// place of the content card card, nil without group. A place that a group card of that name holds at any depth names the nearest such
+// group card, so a repeated request makes no second group card.
+func (s *Shell) readPlanScope(raw json.RawMessage) (*planScope, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err != nil {
+		return nil, fmt.Errorf("group: %w", err)
+	}
+	form := errors.New("group must be a group card identifier or {name, card}")
+	if id, ok := value.(string); ok {
+		if s.plane == nil || s.planes == nil || !s.planes.IsGroup(id) {
+			return nil, fmt.Errorf("group %s is not a group card of the active space", id)
+		}
+		return &planScope{Box: id, Name: s.planes.GroupName(id)}, nil
+	}
+	object, ok := value.(map[string]any)
+	if !ok {
+		return nil, form
+	}
+	if extra := unknownMember(object, "name", "card"); extra != "" {
+		return nil, fmt.Errorf("group has the unknown member %s", extra)
+	}
+	given, named := object["name"]
+	card, isCard := object["card"].(string)
+	if !named || !isCard {
+		return nil, form
+	}
+	text, isText := given.(string)
+	name := strings.TrimSpace(text)
+	if count := utf8.RuneCountInString(name); !isText || count < 1 || count > 40 {
+		return nil, fmt.Errorf("group name must be 1 to 40 characters: %s", name)
+	}
+	if s.planes != nil && s.planes.IsGroup(card) {
+		return nil, fmt.Errorf("card %s is a group card; a new group card takes the place of a content card", card)
+	}
+	place, err := s.layoutCard(card)
+	if err != nil {
+		return nil, err
+	}
+	path := s.planes.Groups(place)
+	for k := len(path) - 1; k >= 0; k-- {
+		if s.planes.GroupName(path[k]) == name {
+			return &planScope{Box: path[k], Name: name}, nil
+		}
+	}
+	return &planScope{Place: place, Name: name}, nil
 }
 
 func (s *Shell) registerLayoutPlan() {
@@ -73,11 +138,56 @@ func (s *Shell) planOperations() planOperations {
 		group: func(target, side string, node *layout.Node, box string) error {
 			return s.plane.Group(target, side, node, layout.GroupInit{Box: box, Head: head})
 		},
+		inside: func(id string) ([]string, []string) {
+			return planBoxInside(s.plane.ToJSON().Root, id)
+		},
 	}
 }
 
-// planSpace is the active space as planArrangement reads it.
-func (s *Shell) planSpace() (planSpace, error) {
+// planBoxInside is the content cards and the boxes inside the box id of the stored tree n at every depth, each box before the boxes
+// inside it, or none when n holds no box id.
+func planBoxInside(n *layout.Node, id string) (cards, boxes []string) {
+	var box func(n *layout.Node) *layout.Node
+	box = func(n *layout.Node) *layout.Node {
+		if n == nil {
+			return nil
+		}
+		if n.Box == id {
+			return n
+		}
+		if n.Box != "" {
+			return box(n.Inner)
+		}
+		for _, kid := range n.Kids {
+			if found := box(kid.Node); found != nil {
+				return found
+			}
+		}
+		return nil
+	}
+	var walk func(n *layout.Node)
+	walk = func(n *layout.Node) {
+		switch {
+		case n.Box != "":
+			boxes = append(boxes, n.Box)
+			walk(n.Inner)
+		case len(n.Kids) > 0:
+			for _, kid := range n.Kids {
+				walk(kid.Node)
+			}
+		case !isPlace(n.Card):
+			cards = append(cards, n.Card)
+		}
+	}
+	if found := box(n); found != nil {
+		walk(found.Inner)
+	}
+	return cards, boxes
+}
+
+// planSpace is the active space as planArrangement reads it. With scope, the plane is the group card of the scope, or the card in whose
+// place a new group card is made, and its tabs, cards and group cards are those inside it.
+func (s *Shell) planSpace(scope *planScope) (planSpace, error) {
 	if s.plane == nil || s.opened() == nil || s.browsing {
 		return planSpace{refusal: fmt.Sprintf("window %s shows no space", s.options.Name)}, nil
 	}
@@ -86,10 +196,26 @@ func (s *Shell) planSpace() (planSpace, error) {
 		card layout.Card
 		rect layout.Rect
 	}
+	var inside map[string]bool
+	if scope != nil {
+		inside = map[string]bool{scope.Place: scope.Place != ""}
+		for _, id := range s.planes.ContentInside(scope.Box) {
+			inside[id] = scope.Box != ""
+		}
+	}
 	var content []placed
+	everyTab := map[string]bool{}
 	left, top, right, bottom := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
 	for _, card := range s.plane.Cards() {
 		if isPlace(card.ID) {
+			continue
+		}
+		if data, err := layout.DecodeCardData(card.Data); err == nil && data != nil {
+			for _, tab := range data.TabList() {
+				everyTab[tab.ID] = true
+			}
+		}
+		if inside != nil && !inside[card.ID] {
 			continue
 		}
 		rect, _ := s.plane.Rect(card.ID) // silent: a card of the grid has a rectangle.
@@ -97,8 +223,35 @@ func (s *Shell) planSpace() (planSpace, error) {
 		left, top = min(left, rect.X), min(top, rect.Y)
 		right, bottom = max(right, rect.X+rect.W), max(bottom, rect.Y+rect.H)
 	}
-	space := planSpace{plane: &planSize{Width: right - left, Height: bottom - top}, minimum: minimum, tabs: []planTab{},
-		parent: s.planes.Parent, groupName: s.planes.GroupName}
+	size := &planSize{Width: right - left, Height: bottom - top}
+	parent := s.planes.Parent
+	if scope != nil {
+		whole := scope.Box
+		if whole == "" {
+			whole = scope.Place
+		}
+		rect, _ := s.cardRect(whole) // silent: the group card or the card of a scope is in the layout.
+		size = &planSize{Width: rect.W, Height: rect.H}
+		// A group of a scope keeps only a group card inside the group card of the scope.
+		parent = func(card string) string {
+			if holder := s.planes.Parent(card); scope.Box != "" && holder != scope.Box {
+				return holder
+			}
+			return ""
+		}
+	}
+	space := planSpace{plane: size, minimum: minimum, tabs: []planTab{}, parent: parent, groupName: s.planes.GroupName}
+	if scope != nil {
+		space.scope = &planScopeSpace{group: scope.Box, outside: func(tab string) string {
+			switch {
+			case !everyTab[tab]:
+				return fmt.Sprintf("tab %s is not a tab of the active space", tab)
+			case scope.Box != "":
+				return fmt.Sprintf("tab %s is not a tab of the group %s", tab, scope.Box)
+			}
+			return fmt.Sprintf("tab %s is not a tab of card %s", tab, scope.Place)
+		}}
+	}
 	for _, id := range s.planes.Cards() {
 		if s.planes.IsGroup(id) {
 			space.taken = append(space.taken, s.planes.GroupName(id))
@@ -147,14 +300,23 @@ func (s *Shell) planSpace() (planSpace, error) {
 			return s.planes.Arrange(func(issue func() string) error {
 				leaves := planLeaves(tree)
 				ids := make([]string, len(leaves))
+				first := s.planContent()[0]
+				if scope != nil {
+					first = content[0].card.ID
+				}
 				for k := range leaves {
 					if k == 0 {
-						ids[k] = s.planContent()[0]
+						ids[k] = first
 					} else {
 						ids[k] = issue()
 					}
 				}
 				assignBoxes(tree, issue)
+				if scope != nil {
+					built, err := buildGroupPlanTree(s.planOperations(), scopeTree(scope, tree, issue), ids, scope.Place)
+					frames = built
+					return err
+				}
 				built, err := buildPlanTree(s.planOperations(), tree, ids)
 				frames = built
 				return err
@@ -163,6 +325,16 @@ func (s *Shell) planSpace() (planSpace, error) {
 		return frames, err
 	}
 	return space, nil
+}
+
+// scopeTree is tree, the members of the group card of scope, inside a group node of that group card: its box is the kept group card, or a
+// new identifier of issue for a new group card.
+func scopeTree(scope *planScope, tree *planNode, issue func() string) *planNode {
+	box := scope.Box
+	if box == "" {
+		box = issue()
+	}
+	return &planNode{Group: &planGroup{Name: scope.Name, Card: scope.Box, Box: box, Tree: tree}}
 }
 
 // cmpFloat orders two numbers.
@@ -178,7 +350,11 @@ func cmpFloat(a, b float64) int {
 
 // planLayout is core.layout.plan: whether the arrangement can be built in the plane of the active space and what it would be.
 func (s *Shell) planLayout(request planRequest) (planAnswer, error) {
-	space, err := s.planSpace()
+	scope, err := s.readPlanScope(request.Group)
+	if err != nil {
+		return planAnswer{}, err
+	}
+	space, err := s.planSpace(scope)
 	if err != nil {
 		return planAnswer{}, err
 	}
@@ -189,11 +365,15 @@ func (s *Shell) planLayout(request planRequest) (planAnswer, error) {
 // existing tabs into their cards, opens the new tabs, closes the tabs of closed, builds the group cards of the tree and focuses the first
 // content card in workbench order. A plan that is not feasible changes nothing and fails with its reason.
 func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
-	space, err := s.planSpace()
+	scope, err := s.readPlanScope(value.Group)
 	if err != nil {
 		return nil, err
 	}
-	planned, err := planArrangement(planRequest{Tree: value.Tree, Close: value.Close}, space)
+	space, err := s.planSpace(scope)
+	if err != nil {
+		return nil, err
+	}
+	planned, err := planArrangement(planRequest{Tree: value.Tree, Group: value.Group, Close: value.Close}, space)
 	if err != nil {
 		return nil, err
 	}
@@ -227,8 +407,22 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 	}
 	// silent: a root level without a leader yields the empty string, which groupLeaders reads as no leader.
 	rootLeader, _ := s.planes.Leader("")
+	// A new group card takes the place of its card, and the level that the card led is led by the new group card
+	// (docs/spec/groups.md#leader).
+	placeLevel, placeLed, placeName := "", false, ""
+	if scope != nil && scope.Place != "" {
+		placeLevel = s.planes.Parent(scope.Place)
+		lead, _ := s.planes.Leader(placeLevel) // silent: a level without a leader is led by no card.
+		placeLed, placeName = lead == scope.Place, s.planes.GroupName(placeLevel)
+	}
+	if scope != nil && scope.Box != "" {
+		if leader, ok := s.planes.Leader(scope.Box); ok {
+			oldLeaders[scope.Box] = leader
+		}
+	}
 	before := s.planContent()
 	var named *planNode
+	built := planned.Tree
 	ids := slices.Clone(planned.ids)
 	err = s.planes.Arrange(func(issue func() string) error {
 		for k, id := range ids {
@@ -237,7 +431,13 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 			}
 		}
 		assignBoxes(planned.Tree, issue)
-		if _, err := buildPlanTree(s.planOperations(), planned.Tree, ids); err != nil {
+		if scope != nil {
+			// A request with group builds the group card of its scope around its tree and changes nothing outside it.
+			built = scopeTree(scope, planned.Tree, issue)
+			if _, err := buildGroupPlanTree(s.planOperations(), built, ids, scope.Place); err != nil {
+				return err
+			}
+		} else if _, err := buildPlanTree(s.planOperations(), planned.Tree, ids); err != nil {
 			return err
 		}
 		k := 0
@@ -320,8 +520,23 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 		return nil, err
 	}
 	// The boxes take their names and leaders, and the group tree is read from the grid as the stored layout is.
-	leaders, rootNext := groupLeaders(planned.Tree, ids, oldLeaders, rootLeader)
-	for _, group := range collectGroups(planned.Tree) {
+	leaders, rootNext := groupLeaders(built, ids, oldLeaders, rootLeader)
+	if scope != nil {
+		rootNext = rootLeader
+		if placeLed && placeLevel == "" {
+			rootNext = built.Group.Box
+		}
+		if placeLed && placeLevel != "" {
+			data, err := groupData(placeName, built.Group.Box)
+			if err != nil {
+				return nil, err
+			}
+			if !s.plane.SetData(placeLevel, data) {
+				return nil, fmt.Errorf("group %s is not in the layout", placeLevel)
+			}
+		}
+	}
+	for _, group := range collectGroups(built) {
 		data, err := groupData(group.Group.Name, leaders[group.Group.Box])
 		if err != nil {
 			return nil, err
@@ -353,9 +568,9 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 			}
 		})
 	}
-	// The focus takes the first content card in workbench order, which is no window sidebar.
+	// The focus takes the first content card of the tree in workbench order, which is no window sidebar.
 	for _, card := range s.contentCards() {
-		if !isPlace(card.ID) {
+		if !isPlace(card.ID) && slices.Contains(ids, card.ID) {
 			s.focusCard(card.ID)
 			break
 		}
@@ -366,7 +581,15 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 		}
 	}
 	s.settleThen(s.droppedTabs(planned.Closed))
-	space, err = s.planSpace()
+	var after *planScope
+	var group json.RawMessage
+	if scope != nil {
+		after = &planScope{Box: built.Group.Box, Name: built.Group.Name}
+		if group, err = json.Marshal(built.Group.Box); err != nil {
+			return nil, err
+		}
+	}
+	space, err = s.planSpace(after)
 	if err != nil {
 		return nil, err
 	}
@@ -374,11 +597,15 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	applied, err := planArrangement(planRequest{Tree: tree2}, space)
+	applied, err := planArrangement(planRequest{Tree: tree2, Group: group}, space)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"tree": applied.Tree, "cards": applied.Cards, "kept": planned.Kept, "closed": planned.Closed}, nil
+	answer := map[string]any{"tree": applied.Tree, "cards": applied.Cards, "kept": planned.Kept, "closed": planned.Closed}
+	if scope != nil {
+		answer["group"] = built.Group.Box
+	}
+	return answer, nil
 }
 
 // checkPlannedSessions refuses a tree whose new tab names a session in its params that is not open.
