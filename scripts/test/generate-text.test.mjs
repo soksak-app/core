@@ -135,3 +135,12 @@ test("the reader takes the wrap ellipsis of a text and refuses it on a box", () 
   assert.throws(() => read(elided({ fill: "bg4", pad: "u-2", radius: "r-3" })), /a text that elides draws no box/);
   assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or ellipsis/);
 });
+
+// F1987-6.7: the reader takes a text that elides its start, one line cut at its start so the end of its text stays after an
+// ellipsis, and refuses it on a box as it refuses a text that elides its end.
+test("the reader takes the wrap elide-start of a text and refuses it on a box", () => {
+  const read = (component) => readSpec({ components: [component] }, DECLARATION);
+  assert.equal(read(elided({ wrap: "elide-start" })).length, 1);
+  assert.throws(() => read(elided({ wrap: "elide-start", fill: "bg4", pad: "u-2", radius: "r-3" })), /a text that elides draws no box/);
+  assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or ellipsis or elide-start/);
+});

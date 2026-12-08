@@ -76,6 +76,10 @@ export const DECLARATION = "packages/workbench/workbench.json";
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag"]);
 const PART_KINDS = Object.freeze(["text", "button", "row", "space"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono"]);
+/** The wraps of a text look: one line that does not shrink, lines that wrap, and one line cut at its end or at its start. */
+const WRAPS = Object.freeze(["none", "wrap", "ellipsis", "elide-start"]);
+/** The wraps that cut a text to one line that shrinks. */
+const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
 // shorthand) and its radius (a chrome metric), the three together.
 const BOX_KEYS = Object.freeze(["fill", "pad", "radius"]);
@@ -171,9 +175,10 @@ export function readSpec(spec, declaration) {
         refuse(name, `${where} line ${value.line} of a size of the scale is no step line- of the scale`);
       }
       if (steps.has(value.line) && !steps.has(value.size)) refuse(name, `${where} line ${value.line} of the scale needs a size of the scale`);
-      // ellipsis is one line that takes no width of its own and ends in … where its row cuts it (F1987-6.5).
-      if (value.wrap !== undefined && !["none", "wrap", "ellipsis"].includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not none or wrap or ellipsis`);
-      if (value.wrap === "ellipsis" && value.fill !== undefined) refuse(name, `${where}: a text that elides draws no box`);
+      // ellipsis is one line that takes no width of its own and ends in … where its row cuts it (F1987-6.5); elide-start is that line
+      // cut at its start, so the end of the text stays after … (F1987-6.7).
+      if (value.wrap !== undefined && !WRAPS.includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not ${WRAPS.join(" or ")}`);
+      if (ELIDES.includes(value.wrap) && value.fill !== undefined) refuse(name, `${where}: a text that elides draws no box`);
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
       if (value.weight !== undefined && !(Number.isInteger(value.weight) && value.weight >= 1 && value.weight <= 1000)
