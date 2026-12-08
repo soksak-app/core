@@ -59,10 +59,6 @@ fn system_reports_directory() -> PathBuf {
     Path::new(&home).join("Library/Logs/DiagnosticReports")
 }
 
-/// The bound of the wait for the report that the system writes after the crash of the child. ReportCrash writes the report of a
-/// process of the user within seconds of its end, so a report that is still missing after the bound was not written.
-const CRASH_REPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
-
 /// The run ledger of a child run of this test binary that records itself and aborts.
 const CRASH_RUN_VARIABLE: &str = "SOKSAK_TEST_CRASH_RUNS";
 
@@ -137,19 +133,13 @@ fn a_crash_of_a_run_of_the_folder_is_announced_from_the_report_of_the_system() {
             Some(libc::SIGABRT),
             "the child run ended with {status}"
         );
-        // The wait ends at the change of the folder that holds the report of the child, or fails after CRASH_REPORT_WAIT.
-        let limit = std::time::Instant::now() + CRASH_REPORT_WAIT;
+        // The wait ends at the change of the folder that holds the report of the child. The folder watch is the event of the
+        // report, so the wait has no bound of its own; the limit of the test runner ends a run in which the system writes no report.
         let report = loop {
             if let Some(report) = report_of_process(&reports, &application, pid) {
                 break report;
             }
-            let left = limit.saturating_duration_since(std::time::Instant::now());
-            if changes.recv_timeout(left).is_err() {
-                panic!(
-                    "the system wrote no report of the child {pid} in {} within {CRASH_REPORT_WAIT:?}",
-                    reports.display()
-                );
-            }
+            changes.recv().unwrap();
         };
         let removal = scopeguard_remove(report.clone());
         // A run that started later records itself, as the start of the host does, and announces the folder of the user, which

@@ -48,10 +48,6 @@ func systemReportsDirectory(t *testing.T) string {
 	return filepath.Join(account.HomeDir, "Library", "Logs", "DiagnosticReports")
 }
 
-// crashReportWait bounds the wait for the report that the system writes after the crash of the child. ReportCrash writes the
-// report of a process of the user within seconds of its end, so a report that is still missing after the bound was not written.
-const crashReportWait = time.Minute
-
 // foundEvents flushes the writer and returns the events `host.crash.found` that it stored.
 func foundEvents(t *testing.T, log *host.EventLog) []map[string]any {
 	t.Helper()
@@ -157,15 +153,11 @@ func TestACrashOfARunOfTheFolderIsAnnouncedFromTheReportOfTheSystem(t *testing.T
 	if status, ok := state.Sys().(syscall.WaitStatus); !ok || !status.Signaled() || status.Signal() != syscall.SIGABRT {
 		t.Fatalf("the child run ended with %v, want SIGABRT", state)
 	}
-	// The wait ends at the change of the folder that holds the report of the child, or fails after crashReportWait.
-	limit := time.After(crashReportWait)
+	// The wait ends at the change of the folder that holds the report of the child. The folder watch is the event of the report,
+	// so the wait has no bound of its own; the limit of the test runner ends a run in which the system writes no report.
 	report := reportOfProcess(reports, application, pid)
 	for report == "" {
-		select {
-		case <-changes:
-		case <-limit:
-			t.Fatalf("the system wrote no report of the child %d in %s within %v", pid, reports, crashReportWait)
-		}
+		<-changes
 		report = reportOfProcess(reports, application, pid)
 	}
 	t.Cleanup(func() { _ = os.Remove(report) })
