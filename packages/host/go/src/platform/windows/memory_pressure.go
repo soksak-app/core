@@ -139,7 +139,7 @@ var memoryPressure = memoryPressureSource{level: "normal"}
 // start keeps report for the source. A second source is refused.
 func (s *memoryPressureSource) start(report func(level string, seq uint64)) error {
 	if s.report != nil {
-		return errors.New("the memory pressure source is already started")
+		return errors.New("failed to start the memory pressure source")
 	}
 	s.report = report
 	return nil
