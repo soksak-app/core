@@ -21,6 +21,12 @@ func (darwin) MakeUnreadable(path string) error { return os.Chmod(path, 0o000) }
 // MakeReadable gives the file at path the mode 0600.
 func (darwin) MakeReadable(path string) error { return os.Chmod(path, 0o600) }
 
+// MakeUnwritable gives the folder at path the mode 0555.
+func (darwin) MakeUnwritable(path string) error { return os.Chmod(path, 0o555) }
+
+// MakeWritable gives the folder at path the mode 0755.
+func (darwin) MakeWritable(path string) error { return os.Chmod(path, 0o755) }
+
 // DeniedRead is EACCES.
 func (darwin) DeniedRead() error { return syscall.EACCES }
 
@@ -35,6 +41,15 @@ func (darwin) FolderCaseForm() string { return "" }
 
 // AgentFixtures is nil: the system starts the scripts of sh and registers the running sok of an application.
 func (darwin) AgentFixtures() error { return nil }
+
+// HookShell is nil: the system runs /bin/sh.
+func (darwin) HookShell() error { return nil }
+
+// ExecutablePath is path itself.
+func (darwin) ExecutablePath(path string) string { return path }
+
+// UnixModes is nil: the system keeps the mode of a file, and a process has a umask.
+func (darwin) UnixModes() error { return nil }
 
 // ListenEndpoint listens on the Unix socket at path.
 func (darwin) ListenEndpoint(path string) (net.Listener, string, error) {

@@ -60,14 +60,18 @@ func UnlockFile(file string) error {
 	return system.MakeReadable(file)
 }
 
-// LockFolders gives each folder the mode 0555 and returns the command that starts program as a writer whom the mode stops: program
+// LockFolders makes each folder refuse a new entry, the mode 0555 on macOS and Linux, and returns the command that starts program as a writer whom the mode stops: program
 // itself when the mode stops this process, which a file created in the first folder tells, and otherwise program through setpriv.
 func LockFolders(program string, folders ...string) (*exec.Cmd, error) {
 	if len(folders) == 0 {
 		return nil, errors.New("LockFolders needs at least one folder")
 	}
+	system, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
 	for _, folder := range folders {
-		if err := os.Chmod(folder, 0o555); err != nil {
+		if err := system.MakeUnwritable(folder); err != nil {
 			return nil, err
 		}
 	}
@@ -85,9 +89,14 @@ func LockFolders(program string, folders ...string) (*exec.Cmd, error) {
 	return withoutOverride(folders[0], program)
 }
 
-// UnlockFolder gives folder the mode 0755 again, so the folder of the test can be removed.
+// UnlockFolder gives folder the access of its user again, the mode 0755 on macOS and Linux, so the folder of the test can be
+// removed.
 func UnlockFolder(folder string) error {
-	return os.Chmod(folder, 0o755)
+	system, err := platform.Current()
+	if err != nil {
+		return err
+	}
+	return system.MakeWritable(folder)
 }
 
 // setpriv is the setpriv that PATH of the test process finds at its start, and setprivErr the failure to find it. A test may change

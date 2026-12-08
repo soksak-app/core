@@ -33,6 +33,19 @@ func (windows) MakeReadable(path string) error {
 	return setAccessList(path, "D:P(A;;FA;;;%[1]s)")
 }
 
+// MakeUnwritable gives the folder at path a protected access list whose first entry denies the user of this process
+// FILE_ADD_FILE and FILE_ADD_SUBDIRECTORY and whose second gives that user full access. It is the meaning of the mode 0555 of a
+// folder that the tests of a write that fails use on the other systems; the read-only attribute that os.Chmod sets on Windows
+// stops no file from being created in a folder.
+func (windows) MakeUnwritable(path string) error {
+	return setAccessList(path, "D:P(D;;0x6;;;%[1]s)(A;;FA;;;%[1]s)")
+}
+
+// MakeWritable gives the folder at path a protected access list that gives the user of this process alone full access.
+func (windows) MakeWritable(path string) error {
+	return setAccessList(path, "D:P(A;;FA;;;%[1]s)")
+}
+
 // ListenEndpoint listens on the named pipe whose name is path under `\\.\pipe\` with each backslash written as a slash, the one
 // character that a pipe name cannot hold, through ListenPipe of the Windows platform of the sok, the listener of the host.
 func (windows) ListenEndpoint(path string) (net.Listener, string, error) {
@@ -55,6 +68,20 @@ func (windows) FolderCaseForm() string { return "windows" }
 // the running sok of an application is not implemented on Windows (docs/spec/cli.md#mcp-registration).
 func (windows) AgentFixtures() error {
 	return errors.New("the fixture agents are scripts of sh and the registration of the running sok is not implemented on windows")
+}
+
+// HookShell is the reason that the tests do not run the command of the hook: it is a command of sh, and a plain Windows has no
+// /bin/sh.
+func (windows) HookShell() error {
+	return errors.New("the command of the hook is a command of sh, and a plain windows has no /bin/sh")
+}
+
+// ExecutablePath is path with .exe, the file that the hosts and the sok start for a path that names a program without it.
+func (windows) ExecutablePath(path string) string { return path + ".exe" }
+
+// UnixModes is the reason that the tests read no Unix mode: Windows keeps no Unix mode of a file, and a process has no umask.
+func (windows) UnixModes() error {
+	return errors.New("windows keeps no unix mode of a file, and a process has no umask")
 }
 
 // DeniedRead is ERROR_ACCESS_DENIED.

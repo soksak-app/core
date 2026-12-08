@@ -15,6 +15,11 @@ type System interface {
 	MakeUnreadable(path string) error
 	// MakeReadable gives the file at path the private access of its user again, so the folder of the test can be removed.
 	MakeReadable(path string) error
+	// MakeUnwritable makes the folder at path refuse a new file and a new folder in it to each user that its permissions bind, this
+	// user included.
+	MakeUnwritable(path string) error
+	// MakeWritable gives the folder at path the access of its user again, so the folder of the test can be removed.
+	MakeWritable(path string) error
 	// DeniedRead is the error of the system for a read that the permissions of a file refuse.
 	DeniedRead() error
 	// SokEnvironment is the whole environment of a sok that a test starts with the home folder home: the variables through which
@@ -33,6 +38,16 @@ type System interface {
 	// AgentFixtures is nil where the tests of the agent setup run, and otherwise the reason that they do not: they start the fixture
 	// agents of docs/spec/cases/setup/fixture.sh, scripts of sh, and register the running sok of an application.
 	AgentFixtures() error
+	// HookShell is nil where the tests run the command of the hook, a command of sh (docs/spec/cases/setup/hook-files.json), through
+	// /bin/sh, and otherwise the reason that they do not.
+	HookShell() error
+	// ExecutablePath is the program file of a path that names a program without the extension of Windows, such as the executable
+	// path of a sidecar.json (docs/spec/sidecars.md) or a built sok: the path itself on macOS and Linux, and the path with .exe on
+	// Windows.
+	ExecutablePath(path string) string
+	// UnixModes is nil where the system keeps the Unix mode of a file and a process has a umask, and otherwise the reason that it
+	// does not.
+	UnixModes() error
 	// ProgramFile writes a program file named name in folder, executable or not for this system, and returns its path: a file with an
 	// execute bit on Unix, and on Windows a file whose extension PATHEXT names when it is executable and a file without one otherwise.
 	ProgramFile(folder, name string, executable bool) (string, error)

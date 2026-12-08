@@ -21,6 +21,12 @@ func (linux) MakeUnreadable(path string) error { return os.Chmod(path, 0o000) }
 // MakeReadable gives the file at path the mode 0600.
 func (linux) MakeReadable(path string) error { return os.Chmod(path, 0o600) }
 
+// MakeUnwritable gives the folder at path the mode 0555.
+func (linux) MakeUnwritable(path string) error { return os.Chmod(path, 0o555) }
+
+// MakeWritable gives the folder at path the mode 0755.
+func (linux) MakeWritable(path string) error { return os.Chmod(path, 0o755) }
+
 // DeniedRead is EACCES.
 func (linux) DeniedRead() error { return syscall.EACCES }
 
@@ -35,6 +41,15 @@ func (linux) FolderCaseForm() string { return "" }
 
 // AgentFixtures is nil: the system starts the scripts of sh and registers the running sok of an application.
 func (linux) AgentFixtures() error { return nil }
+
+// HookShell is nil: the system runs /bin/sh.
+func (linux) HookShell() error { return nil }
+
+// ExecutablePath is path itself.
+func (linux) ExecutablePath(path string) string { return path }
+
+// UnixModes is nil: the system keeps the mode of a file, and a process has a umask.
+func (linux) UnixModes() error { return nil }
 
 // ListenEndpoint listens on the Unix socket at path.
 func (linux) ListenEndpoint(path string) (net.Listener, string, error) {

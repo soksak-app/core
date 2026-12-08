@@ -22,6 +22,16 @@ func SessionFolder(folder string) string { return system().SessionFolder(folder)
 // AgentFixtures is nil where the tests of the agent setup run, and otherwise the reason that they do not.
 func AgentFixtures() error { return system().AgentFixtures() }
 
+// HookShell is nil where the tests run the command of the hook through /bin/sh, and otherwise the reason that they do not.
+func HookShell() error { return system().HookShell() }
+
+// ExecutablePath is the program file of a path that names a program without the extension of Windows: path, and on Windows
+// path with .exe.
+func ExecutablePath(path string) string { return system().ExecutablePath(path) }
+
+// UnixModes is nil where the system keeps the Unix mode of a file and a process has a umask, and otherwise the reason.
+func UnixModes() error { return system().UnixModes() }
+
 // ProgramFile writes a program file named name in folder, executable or not for this system, and returns its path.
 func ProgramFile(folder, name string, executable bool) (string, error) {
 	return system().ProgramFile(folder, name, executable)
