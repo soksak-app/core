@@ -1,6 +1,6 @@
-//go:build linux
+//go:build unix
 
-package linux
+package unix
 
 import (
 	"testing"

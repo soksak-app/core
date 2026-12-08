@@ -13,6 +13,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
+	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
 // defineEntry is the definition that core.role.define receives, as the request carries it.
@@ -147,10 +148,7 @@ func TestRoleDefineChangesEachTabThatHoldsTheRole(t *testing.T) {
 		t.Fatalf("tab seq is %v and %v, want 2 for the tab that holds the role and 0 for the other", role["seq"], other["seq"])
 	}
 	// A write of roles.json that fails stops the define before any tab changes.
-	if err := os.Chmod(config, 0o500); err != nil {
-		t.Fatal(err)
-	}
-	defer os.Chmod(config, 0o700)
+	support.UnwritableFolder(t, config)
 	before := readFileOrFatal(t, filepath.Join(config, "roles.json"))
 	// A process of uid 0 passes the mode, so the define runs bound by the file permission bits.
 	var failure string

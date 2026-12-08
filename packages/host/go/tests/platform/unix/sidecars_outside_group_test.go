@@ -1,8 +1,8 @@
-//go:build linux
+//go:build unix
 
-package system_test
+package unix
 
-// Checks that a process outside the group of a sidecar does not hold its end on Linux (CheckASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput of tests/support/sidecars_outside_group.go).
+// Checks that a process outside the group of a sidecar does not hold its end on macOS and Linux (CheckASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput of tests/support/sidecars_outside_group.go).
 
 import (
 	"testing"

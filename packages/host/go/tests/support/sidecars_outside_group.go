@@ -15,8 +15,8 @@ import (
 // The first process of the fixture exits only after the second one left the group: it reads its end of a pipe whose write end
 // the second process closes after setsid. Without that order the fixture could read the request and exit while the second
 // process was still in the group, the end of the group killed it before it wrote its process id, and the check waited for that
-// id. A process of a group cannot leave the job of its group on Windows, so the tests of macOS and Linux call it from
-// platform/<os>/system.
+// id. A process of a group cannot leave the job of its group on Windows, so the test of macOS and Linux calls it from
+// platform/unix.
 func CheckASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput(t *testing.T) {
 	t.Helper()
 	directory := t.TempDir()

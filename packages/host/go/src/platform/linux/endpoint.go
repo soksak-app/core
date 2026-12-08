@@ -375,3 +375,9 @@ func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.Fil
 
 // errMessageDescriptors is the violation of a message of a service that carried more than one descriptor.
 var errMessageDescriptors = platform.ErrTransportViolation("a message of the service carried more than one descriptor")
+
+// PeerClosedWrite answers true for EPIPE, the write to a socket whose peer closed it, and ECONNRESET, the write to a socket that
+// its peer reset.
+func (implementation) PeerClosedWrite(err error) bool {
+	return errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET)
+}

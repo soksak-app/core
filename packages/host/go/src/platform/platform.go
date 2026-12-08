@@ -900,6 +900,9 @@ type Platform interface {
 	// PeerProcess is the process that made the connection conn of the endpoint listener, read from the socket and not from a
 	// value of the peer (docs/spec/sidecars.md#process-identity).
 	PeerProcess(conn net.Conn) (int, error)
+	// PeerClosedWrite answers whether err, the failure of a write to a connection of the endpoint, is the end of the connection by
+	// its peer, which the endpoint records as a peer close (docs/spec/endpoint.md#closing).
+	PeerClosedWrite(err error) bool
 	// ProcessEntry reads the parent and the start time of pid from the process table; found is false when the table does not
 	// list pid. It describes the processes of every user (docs/spec/sidecars.md#process-identity).
 	ProcessEntry(pid int) (entry ProcessEntry, found bool, err error)

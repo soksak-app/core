@@ -16,6 +16,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
+	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
 // recordingCases is the case table of the decisions of the recording state.
@@ -128,16 +129,7 @@ func blockedFolder(t *testing.T) (string, func()) {
 	if err := records.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chmod(folder, 0); err != nil {
-		t.Fatal(err)
-	}
-	unblock := func() {
-		if err := os.Chmod(folder, 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Cleanup(func() { os.Chmod(folder, 0o700) })
-	return folder, unblock
+	return folder, support.UnreadableFolder(t, folder)
 }
 
 // blockedRemoval answers the removal error of the real filesystem for a folder that blockedFolder made. A process of uid 0

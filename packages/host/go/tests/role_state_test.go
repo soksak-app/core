@@ -14,6 +14,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
+	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
 // roleFixture is a configuration directory whose projects.json holds one project with one space of the fixed sidebar cards left and right around one card of two tabs, and
@@ -313,18 +314,14 @@ func TestTheOrderedChangeFailsAtItsStepsAndKeepsTheEarlierState(t *testing.T) {
 	// stored role keeps its earlier value.
 	config, w, _ = roleFixture(t)
 	roleAsk(t, w, host.WorkspaceRequest{Kind: "rolePut", Tab: "tab-aaaaaa", Role: "a"})
-	if err := os.Chmod(config, 0o500); err != nil {
-		t.Fatal(err)
-	}
+	restore := support.UnwritableFolder(t, config)
 	// A process of uid 0 passes the mode, so the change runs bound by the file permission bits.
 	if err := testplatform.WithFilePermissions(func() {
 		text = roleRefusal(t, w, host.WorkspaceRequest{Kind: "rolePut", Tab: "tab-aaaaaa", Role: "b"})
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chmod(config, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	restore()
 	if !strings.HasPrefix(text, "role file "+filepath.Join(config, "projects.json")+": write failed: ") {
 		t.Fatalf("the failed step 2 answered %q", text)
 	}

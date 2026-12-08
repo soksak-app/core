@@ -53,6 +53,9 @@ func runProcessChild(role string) int {
 	case "sleeper":
 		time.Sleep(600 * time.Second)
 		return 0
+	case "ended":
+		// The process of endedProcess (endpoint_test.go) ends at once.
+		return 0
 	}
 	fmt.Fprintf(os.Stderr, "unknown process child role %s\n", role)
 	return 2

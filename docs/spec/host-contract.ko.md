@@ -555,14 +555,14 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `endpoint.discovery.written-after-first-window` | 엔드포인트를 시작할 때 endpoint.json을 쓰지 않는다. 없는 창으로 게시하면 실패하고 파일을 쓰지 않으며, 있는 창으로 게시한 뒤에는 그 창의 요청에 응답한다. | all |
 | `endpoint.discovery.endpoint-json-mode-0600` | endpoint.json의 모드는 0600이다. | all |
 | `endpoint.discovery.removes-endpoint-json-on-close` | 엔드포인트를 닫으면 endpoint.json을 제거한다. | all |
-| `endpoint.discovery.removes-socket-on-close` | 소켓은 서비스 중에 존재하고 엔드포인트를 닫으면 제거된다. | all |
+| `endpoint.discovery.removes-socket-on-close` | 엔드포인트의 주소, 곧 소켓이나 Windows에서는 named pipe는 서비스 중에 존재하고 엔드포인트를 닫은 뒤에는 존재하지 않는다. | all |
 | `endpoint.discovery.close-keeps-replacement` | 닫을 때 다른 프로세스가 쓴 endpoint.json은 제거하지 않는다. | all |
-| `endpoint.socket.private-modes` | 소켓 디렉터리의 모드는 0700이고 소켓의 모드는 0600이다. | all |
-| `endpoint.socket.sweeps-ended-process-sockets` | 수신을 시작하면 이 애플리케이션의 끝난 프로세스 소켓을 제거하고, 살아 있는 소켓과 다른 애플리케이션의 소켓은 유지한다. | all |
-| `endpoint.socket.refuses-open-directory` | 다른 사용자에게 열린 소켓 디렉터리를 오류에 모드를 적어 거부한다. | all |
-| `endpoint.socket.refuses-foreign-owner` | 다른 사용자가 소유한 소켓 디렉터리를 "belongs to another user"로 거부한다. | all |
-| `endpoint.socket.refuses-non-directory` | 심볼릭 링크인 소켓 경로를 "is not a directory"로 거부한다. | all |
-| `endpoint.socket.path-over-limit` | 103바이트를 넘는 소켓 경로는 macOS unix socket 주소의 한계(`sun_path`는 종료 NUL을 포함해 104바이트이다)이므로, 소켓 디렉터리를 바꾸기 전에 `endpoint socket path <path> is <n> bytes, over the limit of 103 bytes of a unix socket address`로 거부한다. | all |
+| `endpoint.socket.private-modes` | 소켓 디렉터리의 모드는 0700이고 소켓의 모드는 0600이다. | all on darwin, linux: Windows의 endpoint는 named pipe이며, 이것은 folder의 파일이 아니고 server process와 함께 끝나며, 그 접근은 `platform.windows.endpoint.pipe-allows-only-the-current-user`가 정한다 |
+| `endpoint.socket.sweeps-ended-process-sockets` | 수신을 시작하면 이 애플리케이션의 끝난 프로세스 소켓을 제거하고, 살아 있는 소켓과 다른 애플리케이션의 소켓은 유지한다. | all on darwin, linux: Windows의 endpoint는 named pipe이며, 이것은 folder의 파일이 아니고 server process와 함께 끝나며, 그 접근은 `platform.windows.endpoint.pipe-allows-only-the-current-user`가 정한다 |
+| `endpoint.socket.refuses-open-directory` | 다른 사용자에게 열린 소켓 디렉터리를 오류에 모드를 적어 거부한다. | all on darwin, linux: Windows의 endpoint는 named pipe이며, 이것은 folder의 파일이 아니고 server process와 함께 끝나며, 그 접근은 `platform.windows.endpoint.pipe-allows-only-the-current-user`가 정한다 |
+| `endpoint.socket.refuses-foreign-owner` | 다른 사용자가 소유한 소켓 디렉터리를 "belongs to another user"로 거부한다. | all on darwin, linux: Windows의 endpoint는 named pipe이며, 이것은 folder의 파일이 아니고 server process와 함께 끝나며, 그 접근은 `platform.windows.endpoint.pipe-allows-only-the-current-user`가 정한다 |
+| `endpoint.socket.refuses-non-directory` | 심볼릭 링크인 소켓 경로를 "is not a directory"로 거부한다. | all on darwin, linux: Windows의 endpoint는 named pipe이며, 이것은 folder의 파일이 아니고 server process와 함께 끝나며, 그 접근은 `platform.windows.endpoint.pipe-allows-only-the-current-user`가 정한다 |
+| `endpoint.socket.path-over-limit` | 103바이트를 넘는 소켓 경로는 macOS unix socket 주소의 한계(`sun_path`는 종료 NUL을 포함해 104바이트이다)이므로, 소켓 디렉터리를 바꾸기 전에 `endpoint socket path <path> is <n> bytes, over the limit of 103 bytes of a unix socket address`로 거부한다. | all on darwin, linux: Windows의 endpoint는 named pipe이며, 이것은 folder의 파일이 아니고 server process와 함께 끝나며, 그 접근은 `platform.windows.endpoint.pipe-allows-only-the-current-user`가 정한다 |
 | `endpoint.watch.notifies-watching-connection` | status.watch 뒤의 변경은 window, name, value를 가진 status.changed 알림으로 그 연결에 도착한다. | all |
 | `endpoint.watch.non-watching-connection-not-notified` | 구독하지 않은 연결은 알림을 받지 않는다. | all |
 | `endpoint.watch.unwatch-is-per-connection` | 한 연결의 구독 해제는 같은 상태를 구독한 다른 연결의 알림을 유지한다. | all |
@@ -1458,7 +1458,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `sidecars.reply.error-text-cut-is-marked` | 1,024바이트 한도에서 잘린 오류 글을 가진 `host.sidecar.reply`는 `truncated: true`를 가지며, 잘리지 않은 오류 글은 `truncated` member가 없다. | all |
 | `debug.rows.out-of-range-number-is-refused` | float64 범위 밖의 수를 가진 debug 로그 줄은 파일, 줄, 원문과 함께 `not JSON`으로 거부되며, 어떤 행도 그 수에 `undefined`를 보이지 않는다. | all |
 | `endpoint.accept.error-is-recorded` | endpoint가 서비스하는 동안 실패한 accept는 `error host endpoint accept: <reason>`을 쓰며, endpoint가 listener를 스스로 닫은 뒤 실패한 accept는 기록을 쓰지 않는다. | all |
-| `endpoint.close.reply-after-peer-close` | 상대가 닫은 연결을 만난 답이나 알림은, 닫힘을 먼저 읽었든 쓰기가 broken pipe나 reset으로 실패했든 오류가 아니다. 호스트는 `info host endpoint: reply to <id> not sent: peer closed` 또는 `info host endpoint: notification <method> not sent: peer closed`를 쓰고, 연결은 `peer closed`로 닫힌다. | all |
+| `endpoint.close.reply-after-peer-close` | 상대가 닫은 연결을 만난 답이나 알림은, 닫힘을 먼저 읽었든 쓰기가 broken pipe나 reset으로 실패했든(Windows에서 pipe는 끝을 닫은 client에 `ERROR_NO_DATA`나 `ERROR_BROKEN_PIPE`를 답한다) 오류가 아니다. 호스트는 `info host endpoint: reply to <id> not sent: peer closed` 또는 `info host endpoint: notification <method> not sent: peer closed`를 쓰고, 연결은 `peer closed`로 닫힌다. | all |
 | `endpoint.close.reason-of-read-error` | 프레임 중간에 끝난 연결은 `connection closed inside a length prefix` 또는 `connection closed inside a frame body`로 닫히고, 그 밖의 읽기 오류는 I/O 글로 닫히며, 프레임 경계에서의 끝이나 reset은 `peer closed`로 닫힌다. | all |
 | `host.document.creation-error-states-the-cause` | native layer가 만들지 못한 document region은 생성 오류 뒤에 `: <native cause>`를 붙인 오류로 실패한다. native 생성의 모든 실패는 원인을 밝히며, 원인이 없는 실패는 원인 `the native layer stated no cause`로 실패하므로 오류가 원인이 빠졌다는 사실을 숨기지 않는다. | all |
 | `sidecars.stop.forgets-running-sidecars` | 중지는 입력을 끝내기 전에 모든 사이드카를 실행 목록에서 빼고 답하지 않은 닫기를 지우므로, 그 뒤 표면이나 소유 창을 닫아도 아무것도 보내지 않고 닫는 중인 표면을 알리지 않는다. | all |

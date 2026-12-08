@@ -1103,10 +1103,10 @@ func (c *endpointConn) write() {
 					c.unsent(frame)
 					continue
 				}
-				if errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET) {
+				if peerClosed, failure := peerClosedWrite(err); peerClosed {
 					c.close("peer closed")
 				} else {
-					LogError("endpoint connection write", err)
+					LogError("endpoint connection write", failure)
 					c.close("write failed")
 				}
 				// The answer keeps the error of the write; the log line keeps the close reason.
@@ -1117,6 +1117,17 @@ func (c *endpointConn) write() {
 			frame.answer.finish(ReplyOutcome{Kind: ReplyWritten})
 		}
 	}
+}
+
+// peerClosedWrite answers whether the failed write err is the end of the connection by its peer, which the error of the system
+// for the transport states (platform.System.PeerClosedWrite), and otherwise the failure to record: err, joined with the error of a
+// platform that cannot be read.
+func peerClosedWrite(err error) (bool, error) {
+	current, platformErr := platform.Current()
+	if platformErr != nil {
+		return false, errors.Join(err, platformErr)
+	}
+	return current.PeerClosedWrite(err), err
 }
 
 // request is the received JSON-RPC object. A request without id is a notification, so it gets no reply.
