@@ -243,3 +243,43 @@ fn the_appearance_of_the_main_web_view_draws_the_caption_of_its_window() {
         assert_eq!(dark_caption(window.0), i32::from(dark));
     }
 }
+
+// The Rust host fits each surface itself at the backing scale of the window, which is the DPI of the window over 96 on Windows: each
+// edge moves inward to the nearest device pixel, so a region narrower than one device pixel has no size instead of a device pixel
+// outside the region.
+// contract: platform.windows.region-fit.moves-each-edge-inward-to-a-device-pixel
+#[test]
+fn the_fit_of_a_region_moves_each_edge_inward_to_a_device_pixel() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let dpi = unsafe { ::windows::Win32::UI::HiDpi::GetDpiForWindow(window.0) };
+    assert_ne!(dpi, 0, "the test window has no DPI");
+    for scale in [f64::from(dpi) / 96.0, 1.0, 1.25, 1.5, 2.0] {
+        let inward = |value: f64, up: bool| {
+            if up {
+                (value * scale).ceil() / scale
+            } else {
+                (value * scale).floor() / scale
+            }
+        };
+        let (x, y, w, h) = (10.3, 5.1, 100.6, 40.45);
+        let (left, top) = (inward(x, true), inward(y, true));
+        assert_eq!(
+            crate::surfaces::aligned(x, y, w, h, scale),
+            (
+                left,
+                top,
+                inward(x + w, false) - left,
+                inward(y + h, false) - top
+            ),
+            "the fit of ({x}, {y}, {w}, {h}) at the scale {scale}"
+        );
+        let narrow = 0.2 / scale;
+        let (_, _, width, height) = crate::surfaces::aligned(3.1, 3.1, narrow, narrow, scale);
+        assert_eq!(
+            (width, height),
+            (0.0, 0.0),
+            "the fit of a region narrower than a device pixel at the scale {scale}"
+        );
+    }
+}
