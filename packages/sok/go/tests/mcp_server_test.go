@@ -687,11 +687,15 @@ func TestTheMCPServerBringsTheSkillCurrentAtStart(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	denied, err := support.DeniedReadReason()
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, file := range files {
-		session.stderrLine("sok: skill: " + file.(string) + ": permission denied")
+		session.stderrLine("sok: skill: " + file.(string) + ": " + denied)
 	}
 	events := storedEvents(t, config, "sok.skill")
-	if len(events) != 2 || events[0]["file"] != files[0] || events[1]["file"] != files[1] || events[0]["reason"] != "permission denied" || events[1]["reason"] != "permission denied" {
+	if len(events) != 2 || events[0]["file"] != files[0] || events[1]["file"] != files[1] || events[0]["reason"] != denied || events[1]["reason"] != denied {
 		t.Fatalf("sok.skill events %v", events)
 	}
 }

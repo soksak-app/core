@@ -88,7 +88,7 @@ func TestSkillInstallWritesOnlyExistingAgentFolders(t *testing.T) {
 	}
 	for _, file := range []string{want[0].File, filepath.Join(h.home, "agents-real", "skills", "soksak", "SKILL.md")} {
 		info, err := os.Stat(file)
-		if err != nil || info.Mode().Perm() != 0o644 || fileText(t, file) != skillSource(t) {
+		if err != nil || (support.UnixModes() == nil && info.Mode().Perm() != 0o644) || fileText(t, file) != skillSource(t) {
 			t.Fatalf("%s: %v %v", file, info, err)
 		}
 	}
@@ -154,13 +154,13 @@ func TestSkillInstallRewritesOnlyADifferingFile(t *testing.T) {
 func TestSkillInstallFailsWithoutAnAgentFolder(t *testing.T) {
 	h := newAgentHome(t)
 	code, stdout, stderr := run("skill", "install")
-	want := fmt.Sprintf("sok: no agent folder: neither %s/.claude nor %s/.agents is a directory; sok skill print writes the skill to standard output\n", h.home, h.home)
+	want := fmt.Sprintf("sok: no agent folder: neither %s nor %s is a directory; sok skill print writes the skill to standard output\n", filepath.Join(h.home, ".claude"), filepath.Join(h.home, ".agents"))
 	if code != 1 || stdout != "" || stderr != want {
 		t.Fatalf("code %d stdout %q stderr %q", code, stdout, stderr)
 	}
 	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(h.home, "config"))
 	code, _, stderr = run("skill", "install")
-	want = fmt.Sprintf("sok: no agent folder: neither %s/.claude nor %s/config nor %s/.agents is a directory; sok skill print writes the skill to standard output\n", h.home, h.home, h.home)
+	want = fmt.Sprintf("sok: no agent folder: neither %s nor %s nor %s is a directory; sok skill print writes the skill to standard output\n", filepath.Join(h.home, ".claude"), filepath.Join(h.home, "config"), filepath.Join(h.home, ".agents"))
 	if code != 1 || stderr != want {
 		t.Fatalf("code %d stderr %q", code, stderr)
 	}
@@ -202,7 +202,11 @@ func TestSkillInstallReportsAFailedWrite(t *testing.T) {
 	var out struct {
 		Skills []skillFile `json:"skills"`
 	}
-	wantStderr := "sok: " + filepath.Join(locked, "SKILL.md") + ": permission denied; " + filepath.Join(lockedSkills, "soksak", "SKILL.md") + ": permission denied\n"
+	denied, err := support.DeniedReadReason()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantStderr := "sok: " + filepath.Join(locked, "SKILL.md") + ": " + denied + "; " + filepath.Join(lockedSkills, "soksak", "SKILL.md") + ": " + denied + "\n"
 	if err := json.Unmarshal([]byte(stdout), &out); code != 1 || err != nil || fmt.Sprint(out.Skills) != fmt.Sprint([]skillFile{{written, "written"}}) || stderr != wantStderr {
 		t.Fatalf("code %d stdout %q stderr %q", code, stdout, stderr)
 	}
