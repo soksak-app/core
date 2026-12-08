@@ -2,28 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-pub fn user_path() -> Result<(), String> {
-    Err("user PATH registration is not implemented on windows".into())
-}
-
-pub fn user_config_folder(
-    _home: &Path,
-    _variables: &std::collections::BTreeMap<String, String>,
-) -> Result<PathBuf, String> {
-    Err("user PATH registration is not implemented on windows".into())
-}
-
 pub fn create_symlink(_target: &Path, _link: &Path) -> std::io::Result<()> {
     Err(std::io::Error::new(
         std::io::ErrorKind::Unsupported,
         "symbolic links are not implemented on windows",
-    ))
-}
-
-pub fn owns_folder(path: &Path) -> Result<bool, String> {
-    Err(format!(
-        "the owner of {} is not implemented on windows",
-        path.display()
     ))
 }
 
@@ -52,10 +34,6 @@ pub fn is_bundle(_path: &Path) -> Result<bool, String> {
 }
 
 pub fn executable_bundle(_executable: &Path) -> Result<Option<PathBuf>, String> {
-    Err("application bundles are not implemented on windows".into())
-}
-
-pub fn registrable_sok(_sok: &Path) -> Result<bool, String> {
     Err("application bundles are not implemented on windows".into())
 }
 

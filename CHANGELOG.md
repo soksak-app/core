@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-128: The Go host tests create their native test windows on Windows through the Windows API and read the image regions and the key wait of a window from the platform, where every window of the native test interface failed with `the native test interface is not implemented on windows`; `make build-native-tests` builds nothing on Windows, and the cause of a failed registration of the main web view on Windows is the same text for each window.
 - F1798-90-2-121: The Go host records a reply that meets a named pipe whose client closed its end as not sent for the peer close on Windows, where the write failed with `ERROR_NO_DATA` and the host recorded an error and closed the connection as `write failed`; the endpoint checks of the Go host run on the named pipe of Windows.
 - F1798-90-2-50: The Go host checks that need a folder that the user cannot read or write run on Windows: the test support gives such a folder a protected access list on Windows and the mode 0 or 0500 on macOS and Linux, and `WithFilePermissions` runs the operation as it is on Windows, where it answered that file permission bits are not implemented.
 - F1798-90-2-126: The job `build-native` of CI runs the Node tests of `packages/process-identity` through the test runner, so the native tests of macOS run on its macOS runner and those of Linux do not.

@@ -9,8 +9,9 @@ use serde_json::json;
 
 use crate::{Error, Options, indent, platform, registration, skill};
 
-/// `HOME`, `PATH` and `CLAUDE_CONFIG_DIR` of the environment that the setup operations read, where `None` is a variable that is not
-/// set, and every variable of that environment, from which the host builds the environment of its sidecars
+/// The home, `PATH` and `CLAUDE_CONFIG_DIR` of the environment that the setup operations read, the home being the value of `HOME`,
+/// on Windows of `USERPROFILE` (docs/spec/cli.md#operating-systems), where `None` is a variable that is not set, and every variable
+/// of that environment, from which the host builds the environment of its sidecars
 /// (docs/spec/cli.md#agents-in-the-application).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Environment {
@@ -39,7 +40,7 @@ impl Environment {
             variables.insert(name, value);
         }
         Ok(Environment {
-            home: read("HOME")?,
+            home: read(platform::current()?.home_variable())?,
             path: read("PATH")?,
             claude_config_dir: read("CLAUDE_CONFIG_DIR")?,
             variables,
@@ -91,12 +92,16 @@ impl Environment {
         })
     }
 
-    /// The value of `HOME`; a variable that is not set or empty fails with `HOME is not set`.
+    /// The home; a variable that is not set or empty fails with `<variable> is not set`, the variable being the variable of the
+    /// home of the system.
     pub fn home(&self) -> Result<&str, String> {
-        self.home
-            .as_deref()
-            .filter(|home| !home.is_empty())
-            .ok_or_else(|| "HOME is not set".to_string())
+        match self.home.as_deref().filter(|home| !home.is_empty()) {
+            Some(home) => Ok(home),
+            None => Err(format!(
+                "{} is not set",
+                platform::current()?.home_variable()
+            )),
+        }
     }
 
     /// The value of `CLAUDE_CONFIG_DIR` when it is set and not empty.
@@ -106,10 +111,11 @@ impl Environment {
             .filter(|folder| !folder.is_empty())
     }
 
-    /// Sets the three variables on a command that a setup operation starts, and removes a variable that is not set.
-    pub(crate) fn apply(&self, command: &mut std::process::Command) {
+    /// Sets the three variables on a command that a setup operation starts, the home in the variable of the home of the system,
+    /// and removes a variable that is not set.
+    pub(crate) fn apply(&self, command: &mut std::process::Command) -> Result<(), String> {
         for (name, value) in [
-            ("HOME", &self.home),
+            (platform::current()?.home_variable(), &self.home),
             ("PATH", &self.path),
             ("CLAUDE_CONFIG_DIR", &self.claude_config_dir),
         ] {
@@ -118,6 +124,7 @@ impl Environment {
                 None => command.env_remove(name),
             };
         }
+        Ok(())
     }
 }
 

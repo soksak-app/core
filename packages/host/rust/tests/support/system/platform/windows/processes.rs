@@ -162,3 +162,26 @@ pub fn leads_own_session(pid: i32) -> std::io::Result<bool> {
         processes.resize(count, 0);
     }
 }
+
+/// A process held by a handle from the read of its identifier, so that a later check sees the end of that process: the
+/// system gives a freed identifier to a new process soon, and a check by the identifier alone would see that process.
+pub struct HeldProcess(Process);
+
+/// Holds the running process pid; an identifier that no process has is an error.
+pub fn hold_process(pid: i32) -> std::io::Result<HeldProcess> {
+    match open(pid, PROCESS_SYNCHRONIZE)? {
+        Some(process) => Ok(HeldProcess(process)),
+        None => Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("no process has the identifier {pid}"),
+        )),
+    }
+}
+
+impl HeldProcess {
+    /// Whether the held process has ended: its handle is signaled. The handle of the check keeps the process object, so its
+    /// end stands for its reap.
+    pub fn reaped(&self) -> bool {
+        !runs(&self.0).unwrap_or_else(|error| panic!("cannot check a held process: {error}"))
+    }
+}

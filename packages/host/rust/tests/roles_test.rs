@@ -13,9 +13,12 @@ const CASES: &str = concat!(
     "/../../../docs/spec/cases/agent-roles/roles.json"
 );
 
-fn load_cases() -> Value {
-    let data = fs::read(CASES).unwrap();
-    serde_json::from_slice(&data).unwrap()
+/// The cases, with each <root> replaced by root: <root> stands for an absolute folder of the system, which the cases write
+/// as a JSON string holds it.
+fn load_cases(root: &Path) -> Value {
+    let data = fs::read_to_string(CASES).unwrap();
+    let inner = serde_json::to_string(&root.display().to_string()).unwrap();
+    serde_json::from_str(&data.replace("<root>", &inner[1..inner.len() - 1])).unwrap()
 }
 
 fn config_directory(name: &str) -> PathBuf {
@@ -39,7 +42,8 @@ fn refusal(case: &Value, path: &Path) -> String {
 // contract: roles.reads-shared-cases
 #[test]
 fn roles_read_cases_match_shared_file() {
-    for case in load_cases()["reads"].as_array().unwrap() {
+    let root = config_directory("reads-root");
+    for case in load_cases(&root)["reads"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let directory = config_directory(name);
         let path = directory.join("roles.json");
@@ -57,12 +61,14 @@ fn roles_read_cases_match_shared_file() {
         }
         let _ = fs::remove_dir_all(&directory);
     }
+    let _ = fs::remove_dir_all(&root);
 }
 
 // contract: roles.writes-shared-cases
 #[test]
 fn roles_write_cases_match_shared_file() {
-    for case in load_cases()["writes"].as_array().unwrap() {
+    let root = config_directory("writes-root");
+    for case in load_cases(&root)["writes"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let directory = config_directory(name);
         let path = directory.join("roles.json");
@@ -84,6 +90,7 @@ fn roles_write_cases_match_shared_file() {
         }
         let _ = fs::remove_dir_all(&directory);
     }
+    let _ = fs::remove_dir_all(&root);
 }
 
 // contract: roles.reads-absent-file-without-creating
@@ -162,6 +169,10 @@ fn format_two_roles_are_refused_by_the_reader_and_by_a_tab_assignment() {
 // contract: roles.files-reader-refusals
 #[test]
 fn the_reader_refuses_definition_files_that_are_absent_relative_or_hold_control_characters() {
+    // An absolute path of the system with a tab in its last name.
+    let root = config_directory("files-root");
+    let controlled = root.join("a\tb").display().to_string();
+    let control_reason = format!("role reviewer file {controlled} holds a control character");
     let cases = [
         (
             json!({"text": "x", "ko": "x"}),
@@ -180,8 +191,8 @@ fn the_reader_refuses_definition_files_that_are_absent_relative_or_hold_control_
             "role reviewer file checklist.md is not absolute",
         ),
         (
-            json!({"text": "x", "ko": "x", "files": ["/a\tb"]}),
-            "role reviewer file /a\tb holds a control character",
+            json!({"text": "x", "ko": "x", "files": [controlled]}),
+            control_reason.as_str(),
         ),
     ];
     for (index, (definition, reason)) in cases.into_iter().enumerate() {
@@ -196,7 +207,13 @@ fn the_reader_refuses_definition_files_that_are_absent_relative_or_hold_control_
         let _ = fs::remove_dir_all(&directory);
     }
     // The reader does not check that an absolute path exists.
-    let stored = json!({"format": 3, "roles": {"reviewer": {"text": "x", "ko": "x", "files": ["/soksak-no-such-file/checklist.md"]}}});
+    let missing = root
+        .join("soksak-no-such-file")
+        .join("checklist.md")
+        .display()
+        .to_string();
+    let stored =
+        json!({"format": 3, "roles": {"reviewer": {"text": "x", "ko": "x", "files": [missing]}}});
     let (directory, store) = tab_directory("files-absent-path", &stored);
     assert!(
         store
@@ -205,4 +222,5 @@ fn the_reader_refuses_definition_files_that_are_absent_relative_or_hold_control_
         "the reader refused an absolute path that does not exist"
     );
     let _ = fs::remove_dir_all(&directory);
+    let _ = fs::remove_dir_all(&root);
 }

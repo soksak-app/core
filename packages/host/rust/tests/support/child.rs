@@ -82,3 +82,66 @@ pub fn logs(config: &Path) -> String {
     }
     text
 }
+
+/// The identifier of a process that ran and ended: this test binary, which lists no test and exits. The check that needs an
+/// identifier that no running process has starts the same program on every system.
+pub fn ended_pid() -> u32 {
+    let mut ended = Command::new(std::env::current_exe().unwrap())
+        .args(["--list", "--exact", "soksak-no-such-test"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let pid = ended.id();
+    let status = ended.wait().unwrap();
+    assert!(status.success(), "the ended process exited with {status}");
+    pid
+}
+
+/// A process that reads its standard input, whose write end it holds, until its end: the sidecar fixture program with an
+/// empty control file (docs/spec/cases/sidecars/fixture.go) in a folder of its own, so the same program runs on every system.
+/// The reader ends in drop before its folder, whose program file a running process keeps on Windows.
+pub struct InputReader {
+    child: std::process::Child,
+    _folder: crate::folder::Folder,
+}
+
+impl InputReader {
+    /// Starts the reader with its output and error output closed to the test.
+    pub fn start() -> Self {
+        let folder = crate::folder::Folder::new();
+        folder.fixture("reader", "");
+        let platform = soksak_sok::platform::current().unwrap_or_else(|error| panic!("{error}"));
+        let child = Command::new(platform.program_file(&folder.path().join("reader")))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        InputReader {
+            child,
+            _folder: folder,
+        }
+    }
+
+    pub fn id(&self) -> u32 {
+        self.child.id()
+    }
+
+    pub fn kill(&mut self) -> std::io::Result<()> {
+        self.child.kill()
+    }
+
+    pub fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        self.child.wait()
+    }
+}
+
+impl Drop for InputReader {
+    fn drop(&mut self) {
+        // A reader that has ended already refuses the kill, and the wait returns its status.
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}

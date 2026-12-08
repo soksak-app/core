@@ -1,0 +1,292 @@
+//go:build windows
+
+// Package windows is the native test interface of the Go host tests on Windows (docs/spec/hosts.md#windows-state). Windows has no
+// native library, so the interface creates its test windows through the Windows API and reads the state that the tests read from the
+// Windows platform. Each function states the contract of the function of the same name of the darwin facade
+// (tests/platform/darwin/window.go).
+package windows
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"sync"
+	"syscall"
+	"testing"
+	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
+	windowsplatform "github.com/soksak-app/core/packages/host/go/src/platform/windows"
+	sys "golang.org/x/sys/windows"
+)
+
+var (
+	user32   = sys.NewLazySystemDLL("user32.dll")
+	kernel32 = sys.NewLazySystemDLL("kernel32.dll")
+
+	procRegisterClassExW         = user32.NewProc("RegisterClassExW")
+	procCreateWindowExW          = user32.NewProc("CreateWindowExW")
+	procDestroyWindow            = user32.NewProc("DestroyWindow")
+	procDefWindowProcW           = user32.NewProc("DefWindowProcW")
+	procIsWindow                 = user32.NewProc("IsWindow")
+	procSetWindowPos             = user32.NewProc("SetWindowPos")
+	procGetDpiForWindow          = user32.NewProc("GetDpiForWindow")
+	procAdjustWindowRectExForDpi = user32.NewProc("AdjustWindowRectExForDpi")
+	procGetSystemMetrics         = user32.NewProc("GetSystemMetrics")
+	procEnumChildWindows         = user32.NewProc("EnumChildWindows")
+	procGetClassNameW            = user32.NewProc("GetClassNameW")
+	procGetModuleHandleW         = kernel32.NewProc("GetModuleHandleW")
+)
+
+// The values of the windows of the interface (winuser.h).
+const (
+	wsPopup            = 0x80000000
+	wsOverlappedWindow = 0x00CF0000
+	wsClipChildren     = 0x02000000
+	swpNoZOrder        = 0x0004
+	swpNoActivate      = 0x0010
+	swpShowWindow      = 0x0040
+	smXVirtualScreen   = 76
+	smCxVirtualScreen  = 78
+	smYVirtualScreen   = 77
+	// testWindowClass is the class of the test windows, whose window procedure is DefWindowProcW.
+	testWindowClass = "soksak-test-window"
+	// imageRegionClass is the class of the views of the image regions of the platform (docs/spec/native-surfaces.md#image-regions-on-windows).
+	imageRegionClass = "soksak-image-region"
+)
+
+// windowClassEx is WNDCLASSEXW.
+type windowClassEx struct {
+	size, style                        uint32
+	proc                               uintptr
+	classExtra, windowExtra            int32
+	instance, icon, cursor, background uintptr
+	menuName, className                *uint16
+	iconSmall                          uintptr
+}
+
+// rect is RECT.
+type rect struct{ left, top, right, bottom int32 }
+
+// registerTestWindowClass registers the class of the test windows once.
+var registerTestWindowClass = sync.OnceValue(func() error {
+	name, err := sys.UTF16PtrFromString(testWindowClass)
+	if err != nil {
+		return err
+	}
+	instance, _, err := procGetModuleHandleW.Call(0)
+	if instance == 0 {
+		return fmt.Errorf("the module of the test windows: %w", err)
+	}
+	class := windowClassEx{proc: procDefWindowProcW.Addr(), instance: instance, className: name}
+	class.size = uint32(unsafe.Sizeof(class))
+	if atom, _, err := procRegisterClassExW.Call(uintptr(unsafe.Pointer(&class))); atom == 0 {
+		return fmt.Errorf("the class %s: %w", testWindowClass, err)
+	}
+	return nil
+})
+
+// Window creates a borderless popup window with a client area of the given size in points at the scale of the window, shown without
+// activation where no part of it lies on a display, and destroys it when the test ends. The windows of the platform belong to its UI
+// thread, which the main thread of the test process runs (testplatform.InstallMainThread), so onMain is the function of the test that
+// runs a task on the main thread and returns when it returned; creation and the destruction at the end of the test run through it.
+// The returned handle is the HWND, the platform.Window of the Windows layer.
+func Window(t testing.TB, onMain func(func()), width, height float64) platform.Window {
+	t.Helper()
+	return window(t, onMain, width, height, wsPopup|wsClipChildren, true)
+}
+
+// TitledWindow creates the window of Window as an overlapped window with a caption and a sizing frame, as a framework creates its
+// window, so the operations of the platform on the title bar and the window controls run on it. The window has no main web view.
+func TitledWindow(t testing.TB, onMain func(func()), width, height float64) platform.Window {
+	t.Helper()
+	return window(t, onMain, width, height, wsOverlappedWindow|wsClipChildren, true)
+}
+
+// UnshownWindow creates the window of Window that nothing shows, so it is not visible and an operation that needs a shown window
+// refuses it.
+func UnshownWindow(t testing.TB, onMain func(func()), width, height float64) platform.Window {
+	t.Helper()
+	return window(t, onMain, width, height, wsPopup|wsClipChildren, false)
+}
+
+func window(t testing.TB, onMain func(func()), width, height float64, style uintptr, shown bool) platform.Window {
+	t.Helper()
+	var handle uintptr
+	var err error
+	onMain(func() { handle, err = createWindow(width, height, style, shown) })
+	if err != nil {
+		t.Fatalf("the native test window of size %gx%g was not created: %v", width, height, err)
+	}
+	t.Cleanup(func() {
+		var err error
+		onMain(func() { err = destroyWindow(handle) })
+		if err != nil {
+			t.Errorf("the native test window was not closed: %v", err)
+		}
+	})
+	return platform.Window(handle)
+}
+
+// createWindow creates a test window of the style on the calling thread, which is the main thread.
+func createWindow(width, height float64, style uintptr, shown bool) (uintptr, error) {
+	if math.IsNaN(width) || math.IsInf(width, 0) || width <= 0 || math.IsNaN(height) || math.IsInf(height, 0) || height <= 0 {
+		return 0, errors.New("the size of a test window must be positive and finite")
+	}
+	if err := registerTestWindowClass(); err != nil {
+		return 0, err
+	}
+	class, err := sys.UTF16PtrFromString(testWindowClass)
+	if err != nil {
+		return 0, err
+	}
+	title, err := sys.UTF16PtrFromString("soksak native test window")
+	if err != nil {
+		return 0, err
+	}
+	instance, _, err := procGetModuleHandleW.Call(0)
+	if instance == 0 {
+		return 0, fmt.Errorf("the module of the test windows: %w", err)
+	}
+	// The window starts to the right of the virtual screen, the bounding rectangle of every display, so no part of it lies on a
+	// display.
+	// default: GetSystemMetrics answers 0 for an unknown index and sets no error; these indices exist on every Windows.
+	left, _, _ := procGetSystemMetrics.Call(smXVirtualScreen)
+	span, _, _ := procGetSystemMetrics.Call(smCxVirtualScreen)
+	top, _, _ := procGetSystemMetrics.Call(smYVirtualScreen)
+	x, y := int32(left)+int32(span)+100, int32(top)
+	created, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)), style,
+		uintptr(x), uintptr(y), 1, 1, 0, 0, instance, 0)
+	if created == 0 {
+		return 0, fmt.Errorf("CreateWindowExW: %w", err)
+	}
+	// default: GetDpiForWindow answers 0 for a handle that names no window and sets no error; the window was just created.
+	dpi, _, _ := procGetDpiForWindow.Call(created)
+	if dpi == 0 {
+		return 0, errors.Join(fmt.Errorf("the window %#x has no DPI", created), destroyWindow(created))
+	}
+	scale := float64(dpi) / 96
+	frame := rect{right: int32(math.Round(width * scale)), bottom: int32(math.Round(height * scale))}
+	if adjusted, _, err := procAdjustWindowRectExForDpi.Call(uintptr(unsafe.Pointer(&frame)), style, 0, 0, dpi); adjusted == 0 {
+		return 0, errors.Join(fmt.Errorf("AdjustWindowRectExForDpi: %w", err), destroyWindow(created))
+	}
+	flags := uintptr(swpNoZOrder | swpNoActivate)
+	if shown {
+		flags |= swpShowWindow
+	}
+	if placed, _, err := procSetWindowPos.Call(created, 0, uintptr(x), uintptr(y), uintptr(frame.right-frame.left),
+		uintptr(frame.bottom-frame.top), flags); placed == 0 {
+		return 0, errors.Join(fmt.Errorf("SetWindowPos: %w", err), destroyWindow(created))
+	}
+	return created, nil
+}
+
+// destroyWindow destroys a test window on the calling thread, which created it. A window that a test destroyed already, such as a
+// test of the close of a window, is gone and needs nothing.
+func destroyWindow(window uintptr) error {
+	// default: IsWindow answers whether the handle names a window and sets no error.
+	if exists, _, _ := procIsWindow.Call(window); exists == 0 {
+		return nil
+	}
+	if destroyed, _, err := procDestroyWindow.Call(window); destroyed == 0 {
+		return fmt.Errorf("DestroyWindow %#x: %w", window, err)
+	}
+	return nil
+}
+
+// WindowWithMainPage fails the test: the interface creates no WebView2, so it gives no window a main page.
+func WindowWithMainPage(t testing.TB, _ func(func()), _, _ float64, _ string) platform.Window {
+	t.Helper()
+	t.Fatal("the main page of a native test window is not implemented on windows: the native test interface creates no WebView2")
+	return 0
+}
+
+// TitledWindowWithMainPage fails the test as WindowWithMainPage does.
+func TitledWindowWithMainPage(t testing.TB, onMain func(func()), width, height float64, fixture string) platform.Window {
+	t.Helper()
+	return WindowWithMainPage(t, onMain, width, height, fixture)
+}
+
+// ReleaseHeldPresentations fails the test: the platform of Windows has no fault point SOKSAK_FAULT_VIEW_PRESENTATION, because it
+// creates no modal web view whose presentation the point holds.
+func ReleaseHeldPresentations(t testing.TB) {
+	t.Helper()
+	t.Fatal("the release of the held presentations is not implemented on windows: the platform creates no modal web view")
+}
+
+// ImageRegions returns the number of image region views that the window holds: the windows of the class of the image regions under
+// it, read on the main thread.
+func ImageRegions(t testing.TB, onMain func(func()), window platform.Window) uint64 {
+	t.Helper()
+	var count uint64
+	var err error
+	onMain(func() { count, err = imageRegions(uintptr(window)) })
+	if err != nil {
+		t.Fatalf("the image regions of the window were not read: %v", err)
+	}
+	return count
+}
+
+// regionCount is the count of the enumeration of imageRegions, which runs on the main thread alone.
+var regionCount struct {
+	count uint64
+	err   error
+}
+
+// countRegion is the callback of EnumChildWindows of imageRegions: it counts each window of the class of the image regions.
+var countRegion = sync.OnceValue(func() uintptr {
+	return syscall.NewCallback(func(window, _ uintptr) uintptr {
+		name := make([]uint16, len(imageRegionClass)+2)
+		length, _, err := procGetClassNameW.Call(window, uintptr(unsafe.Pointer(&name[0])), uintptr(len(name)))
+		if length == 0 {
+			regionCount.err = fmt.Errorf("the class of the window %#x: %w", window, err)
+			return 0
+		}
+		if sys.UTF16ToString(name[:length]) == imageRegionClass {
+			regionCount.count++
+		}
+		return 1
+	})
+})
+
+func imageRegions(window uintptr) (uint64, error) {
+	// default: IsWindow answers whether the handle names a window and sets no error.
+	if exists, _, _ := procIsWindow.Call(window); exists == 0 {
+		return 0, fmt.Errorf("the handle %#x names no window", window)
+	}
+	regionCount.count, regionCount.err = 0, nil
+	// default: the result of EnumChildWindows is not used, and the callback records its own failure.
+	procEnumChildWindows.Call(window, countRegion(), 0)
+	return regionCount.count, regionCount.err
+}
+
+// KeysWait returns the key wait of the window: whether its keys wait, whether they wait for the decision of the workbench and whether
+// they wait for a modal, read from the platform on the main thread.
+func KeysWait(t testing.TB, onMain func(func()), window platform.Window) (waiting, decision, modal bool) {
+	t.Helper()
+	var err error
+	onMain(func() { waiting, decision, modal, err = windowsplatform.KeysWaitState(window) })
+	if err != nil {
+		t.Fatalf("the key wait of the window was not read: %v", err)
+	}
+	return waiting, decision, modal
+}
+
+// PresentLeaseFrame fails the test: the platform of Windows presents no image into an image region.
+func PresentLeaseFrame(t testing.TB, _ func(func()), _ unsafe.Pointer, _, _ uint64, _ int32) {
+	t.Helper()
+	t.Fatal("the frame of a lease image region is not implemented on windows: the platform presents no image")
+}
+
+// EndNativeTest has nothing to end: the interface starts no web view and no process, and the windows of a test close with the test.
+func EndNativeTest(func(func())) error { return nil }
+
+// EndDocumentStore answers that the data store of documents is not implemented: the platform of Windows creates no document region.
+func EndDocumentStore(string) error {
+	return errors.New("the data store of documents is not implemented on windows: the platform creates no document region")
+}
+
+// DocumentStoreIsOpen answers as EndDocumentStore does.
+func DocumentStoreIsOpen(directory string) (bool, error) {
+	return false, EndDocumentStore(directory)
+}

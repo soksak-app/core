@@ -1,6 +1,6 @@
-//! Reconciles the user PATH registration of the login shell, shared by the macOS and Linux hosts
-//! (docs/spec/cli.md#user-path-registration). The platform gives the folder of the setup record and the file operations that
-//! the standard library offers only per operating system.
+//! Reconciles the user PATH registration of the login shell, shared by the hosts (docs/spec/cli.md#user-path-registration). The
+//! platform gives the folder of the setup record and the file operations that the standard library offers only per operating
+//! system, and on a system with a user PATH variable the registration is an entry of that variable (user_path_variable.rs).
 
 use std::collections::BTreeSet;
 use std::fs::{self, Permissions};
@@ -23,16 +23,19 @@ const FISH: &str = "fish_add_path --path --append \"$HOME/.local/bin\"\n";
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Registration {
+pub(crate) struct Registration {
     format: u32,
-    path: Preference,
+    pub(crate) path: Preference,
 }
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Preference {
+pub(crate) struct Preference {
     enabled: bool,
     profiles: Vec<PathBuf>,
+    /// The entries that the registration added to the user PATH variable, on a system that has one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) entries: Vec<PathBuf>,
 }
 
 impl Registration {
@@ -44,6 +47,7 @@ impl Registration {
                     path: Preference {
                         enabled: true,
                         profiles: Vec::new(),
+                        entries: Vec::new(),
                     },
                 },
                 false,
@@ -60,16 +64,24 @@ impl Registration {
         if record.format != 1 {
             return Err(invalid());
         }
-        let mut profiles = BTreeSet::new();
-        if record.path.profiles.iter().any(|profile| {
-            !profile.is_absolute() || !is_profile(profile) || !profiles.insert(profile)
-        }) {
+        let mut seen = BTreeSet::new();
+        if record
+            .path
+            .profiles
+            .iter()
+            .any(|profile| !profile.is_absolute() || !is_profile(profile) || !seen.insert(profile))
+            || record
+                .path
+                .entries
+                .iter()
+                .any(|entry| !entry.is_absolute() || !seen.insert(entry))
+        {
             return Err(invalid());
         }
         Ok((record, true))
     }
 
-    fn write(&self, file: &Path) -> Result<(), String> {
+    pub(crate) fn write(&self, file: &Path) -> Result<(), String> {
         let mut bytes =
             serde_json::to_vec(self).map_err(|error| format!("{}: {error}", file.display()))?;
         bytes.push(b'\n');
@@ -77,24 +89,32 @@ impl Registration {
     }
 }
 
-struct Paths {
+pub(crate) struct Paths {
     home: PathBuf,
     public: PathBuf,
     private: PathBuf,
-    settings: PathBuf,
+    pub(crate) settings: PathBuf,
+    /// The user PATH variable of the system, or None where the registration is a link and startup files.
+    variable: Option<Box<dyn platform::UserPathVariable>>,
 }
 
 impl Paths {
     fn new(environment: &Environment) -> Result<Self, String> {
         let home = PathBuf::from(environment.home()?);
         if !home.is_absolute() {
-            return Err(format!("HOME is not an absolute path: {}", home.display()));
+            return Err(format!(
+                "{} is not an absolute path: {}",
+                platform::current()?.home_variable(),
+                home.display()
+            ));
         }
-        let config = platform::current()?.user_config_folder(&home, &environment.variables)?;
+        let system = platform::current()?;
+        let config = system.user_config_folder(&home, &environment.variables)?;
         Ok(Self {
             public: home.join(".local/bin/sok"),
             private: home.join(".local/share/soksak/sok"),
-            settings: config.join("app.soksak/agent-setup.json"),
+            settings: config.join("app.soksak").join("agent-setup.json"),
+            variable: system.user_path_variable(),
             home,
         })
     }
@@ -326,6 +346,10 @@ pub(crate) fn state(environment: &Environment) -> Result<Part, String> {
         changed: None,
         enabled: Some(record.path.enabled),
     };
+    if paths.variable.is_some() {
+        // default: the registration of a user PATH variable has no file but its record.
+        part.file = paths.settings.display().to_string();
+    }
     if record.path.enabled {
         match path_command(environment) {
             Ok(Some(path)) => part.file = path.display().to_string(),
@@ -339,7 +363,13 @@ pub(crate) fn state(environment: &Environment) -> Result<Part, String> {
             }
         }
     } else {
-        match registration_remains(&paths, &record.path.profiles) {
+        let remains = match &paths.variable {
+            Some(variable) => {
+                crate::user_path_variable::remains(variable.as_ref(), &record.path.entries)
+            }
+            None => registration_remains(&paths, &record.path.profiles),
+        };
+        match remains {
             Ok(false) => {}
             Ok(true) => {
                 part.state = State::Missing;
@@ -354,7 +384,7 @@ pub(crate) fn state(environment: &Environment) -> Result<Part, String> {
     Ok(part)
 }
 
-fn path_command(environment: &Environment) -> Result<Option<PathBuf>, String> {
+pub(crate) fn path_command(environment: &Environment) -> Result<Option<PathBuf>, String> {
     let command = find_on_path(environment, "sok")?;
     if let Some(path) = &command
         && !is_sok(path)?
@@ -600,7 +630,19 @@ pub(crate) fn configure(
             record.write(&paths.settings)?;
             changed = true;
         }
-        if record.path.enabled {
+        if let Some(variable) = &paths.variable {
+            changed |= if record.path.enabled {
+                crate::user_path_variable::enable(
+                    variable.as_ref(),
+                    &paths,
+                    &mut record,
+                    environment,
+                    executable,
+                )?
+            } else {
+                crate::user_path_variable::disable(variable.as_ref(), &paths, &mut record)?
+            };
+        } else if record.path.enabled {
             changed |= enable(&paths, &mut record, environment, shell, executable)?;
         } else {
             changed |= disable(&paths, &mut record)?;

@@ -3,7 +3,6 @@
 package windows
 
 import (
-	"fmt"
 	"testing"
 	"unsafe"
 
@@ -50,7 +49,7 @@ func TestTheMainWebViewIsTheWebViewThatTheFrameworkSet(t *testing.T) {
 func TestAWindowWithoutAWebViewHasNoMainWebView(t *testing.T) {
 	holdDesktop(t)
 	window := platform.Window(0x7002)
-	want := fmt.Sprintf("the main web view was not registered: the framework set no web view of the window %#x", uintptr(window))
+	want := "the main web view was not registered: the framework set no web view of the window"
 	if err := (implementation{}).SetMainWebview(window); err == nil || err.Error() != want {
 		t.Fatalf("error %v, want %q", err, want)
 	}

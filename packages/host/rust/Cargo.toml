@@ -118,6 +118,12 @@ path = "tests/platform/unix/process_group_test.rs"
 name = "endpoint_socket_unix"
 path = "tests/platform/unix/endpoint_socket_test.rs"
 
+# A process of a sidecar leaves its process group with setsid only on macOS and Linux; on Windows it cannot leave the job of
+# its group, so the check of a process outside the group sits under platform/unix.
+[[test]]
+name = "sidecars_outside_group_unix"
+path = "tests/platform/unix/sidecars_outside_group_test.rs"
+
 # Only macOS writes the crash report of a real crash of a run, so the case of that report sits under platform/darwin.
 [[test]]
 name = "crash_report_darwin"

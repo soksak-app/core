@@ -1,5 +1,6 @@
 //! Sidecar persistent transport tests. They use a recorder of the sidecar messages as the window and a service endpoint harness.
 
+use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
 use soksak_host_test_support::test_system;
 
@@ -607,9 +608,7 @@ fn persistent_transport_replaces_endpoint_left_by_a_dead_service() {
         "socket": test_system::endpoint_address(&socket_path),
         "token": token
     });
-    let stale_child = Command::new("/usr/bin/true").spawn().unwrap();
-    let stale_pid = stale_child.id();
-    let _ = stale_child.wait_with_output().unwrap();
+    let stale_pid = child::ended_pid();
     std::fs::write(
         service_directory.join("endpoint.json"),
         serde_json::to_vec(&serde_json::json!({
@@ -762,10 +761,7 @@ fn persistent_transport_replaces_the_endpoint_of_a_reused_pid() {
     // publication precedes the start by a second, more than the clock tick in which Linux records a start time
     // (docs/spec/persistent-services.md#endpoint-publisher).
     let published = std::time::SystemTime::now() - Duration::from_secs(1);
-    let mut other = Command::new("cat")
-        .stdin(std::process::Stdio::piped())
-        .spawn()
-        .unwrap();
+    let mut other = child::InputReader::start();
     let pid = other.id();
     let checked =
         std::panic::catch_unwind(|| replaces_the_endpoint_of_another_process(pid, published));
@@ -2108,7 +2104,7 @@ fn a_stop_ends_a_start_whose_service_prints_no_endpoint() {
     )
     .unwrap();
     let (window, _events) = owner("startup", "/projects/startup");
-    let (error, pid) = thread::scope(|scope| {
+    let (error, pid, held) = thread::scope(|scope| {
         let sent = scope.spawn(|| send_open(&sidecars, &window));
         // The read ends when the service wrote its pid.
         let pid: i32 = String::from_utf8(started.read_all().unwrap())
@@ -2116,20 +2112,19 @@ fn a_stop_ends_a_start_whose_service_prints_no_endpoint() {
             .trim()
             .parse()
             .unwrap();
+        // The service runs until the stop, so the hold sees the end of this process and no later process of its identifier.
+        let held = test_system::hold_process(pid).unwrap();
         assert!(
             !sent.is_finished(),
             "the start ended while the service ran without an endpoint"
         );
         // A stop that waits for the endpoint does not return, and the check stops at the limit of its runner.
         sidecars.stop();
-        (sent.join().unwrap().unwrap_err(), pid)
+        (sent.join().unwrap().unwrap_err(), pid, held)
     });
     assert_eq!(error, "sidecars are stopped");
     // The start reaped the service before it failed, so no process has its pid.
-    assert!(
-        test_system::process_reaped(pid),
-        "the service {pid} is not reaped"
-    );
+    assert!(held.reaped(), "the service {pid} is not reaped");
 }
 
 // contract: sidecars.protocol.reply-cids-reach-the-owner
@@ -2488,7 +2483,7 @@ struct ReplaceService {
     /// The identifier of the endpoint process that stands for the service.
     process_id: u32,
     /// The endpoint process, which ends with the fixture when the fixture is dropped.
-    process: Arc<Mutex<std::process::Child>>,
+    process: Arc<Mutex<child::InputReader>>,
     /// The file where the installed service writes its process identifier.
     installed_pid_path: std::path::PathBuf,
 }
@@ -2542,12 +2537,7 @@ fn serve_replace_service(
     // whose write end the Child holds, so it runs until the fixture ends it and ends with the test process also when the
     // check is killed. Its output is not inherited: a process that holds the output of the test keeps the runner waiting
     // after the test ends.
-    let process = std::process::Command::new("cat")
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .expect("spawn sleep");
+    let process = child::InputReader::start();
     let process_id = process.id();
     let process = Arc::new(Mutex::new(process));
     // The executable that the host starts for the installed service announces the endpoint of this service.
@@ -3712,9 +3702,7 @@ fn a_persistent_service_end_stops_the_restarts_before_the_spawn() {
 
         // The service process ends: its endpoint names a process that no longer exists. The revival counts the fourth
         // failure and stops before it spawns the service.
-        let mut ended = Command::new("/usr/bin/true").spawn().unwrap();
-        let dead = ended.id();
-        ended.wait().unwrap();
+        let dead = child::ended_pid();
         write_restart_endpoint(&service_directory, &socket_path, dead);
         clock.set(Duration::from_secs(40));
         cut.send(()).unwrap();

@@ -75,3 +75,26 @@ pub fn process_probe(pid: i32) -> std::io::Result<bool> {
         Err(error)
     }
 }
+
+/// A process held from the read of its identifier. The system does not give the identifier of a process to another process
+/// before the process is reaped, so the identifier holds it.
+pub struct HeldProcess(i32);
+
+/// Holds the running process pid; an identifier that no process has is an error.
+pub fn hold_process(pid: i32) -> std::io::Result<HeldProcess> {
+    if process_exists(pid) {
+        Ok(HeldProcess(pid))
+    } else {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("no process has the identifier {pid}"),
+        ))
+    }
+}
+
+impl HeldProcess {
+    /// Whether the held process has been reaped: no process has its identifier.
+    pub fn reaped(&self) -> bool {
+        process_reaped(self.0)
+    }
+}

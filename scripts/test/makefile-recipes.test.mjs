@@ -93,7 +93,8 @@ test("managed mygo verification prepares declared native fixtures and selects CG
 
 // The native library and the native test libraries that the host tests load are those of the system that runs make: the static
 // library, the dynamic library of mygo and the callback fixtures on macOS, and the shared object and its host test library on
-// Linux, where packages/native builds no macOS object. SYSTEM selects the commands of a system on any system, and MAKE=true prints
+// Linux, where packages/native builds no macOS object, and none on Windows, whose hosts and host tests call the system from their
+// languages and load no native library. SYSTEM selects the commands of a system on any system, and MAKE=true prints
 // each make of packages/native without running it; a make of the default goal build prints as "build".
 test("the native build targets select the native library of the system", () => {
   // The make of Windows writes its output in text mode, which ends each line with CR LF.
@@ -104,6 +105,8 @@ test("the native build targets select the native library of the system", () => {
   assert.deepEqual(commands("Darwin", "build-native-mygo"), ["build-mygo"]);
   assert.deepEqual(commands("Linux", "build-native-tests"), ["build", "build-host-test"]);
   assert.deepEqual(commands("Linux", "build-native-mygo"), ["build"]);
+  assert.deepEqual(commands("Windows_NT", "build-native-tests"), []);
+  assert.deepEqual(commands("Windows_NT", "build-native-mygo"), []);
 });
 
 // The release check reads the macOS application bundles that the macOS release publishes, so it runs on macOS, and on Linux each

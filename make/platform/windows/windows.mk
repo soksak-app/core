@@ -17,11 +17,12 @@ export PATH := $(CARGO_HOME)/bin;$(PATH)
 export CARGO := $(shell node -e "const { existsSync } = require('fs'), path = require('path'); const found = process.env.PATH.split(path.delimiter).map((folder) => path.join(folder, 'cargo.exe')).find((file) => existsSync(file)); if (found) console.log(found.split(path.sep).join('/'))")
 
 # The Windows hosts call the system through the Windows API of their languages and load no library of packages/native, so mygo
-# needs no native library (packages/native/make/platform/windows/windows.mk).
+# needs no native library (packages/native/make/platform/windows/windows.mk), and the native test interface of the Go host tests
+# calls the Windows API from Go, so no native test library exists to build (docs/spec/hosts.md#windows-state).
 NATIVE_MYGO_PREREQUISITES =
 build-native-mygo-recipe =
 NATIVE_TESTS_PREREQUISITES =
-build-native-tests-recipe = $(error $@ is not implemented on windows)
+build-native-tests-recipe =
 
 # Windows runs each debug application from its application folder <folder>/<host>/soksak (docs/spec/installation.md#application-forms),
 # which holds sok-<host>.exe, sok.exe and the pages of gpuikit.
