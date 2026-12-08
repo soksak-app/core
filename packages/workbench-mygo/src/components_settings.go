@@ -1268,11 +1268,10 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 			circle(pane.thumb-2*pane.thumbRing, rail)
 		})
 		// The browser rings the range around its track and the thumb that stands out of it.
-		plain, ringed := s.settingsPlain(), slider.FocusVisible()
-		ring := plain.ringColor(c)
+		ringed, ring, w := slider.FocusVisible(), s.systemRing(c), pane.focusRing
 		slider.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if ringed {
-				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: pane.thumb}, pane.thumb/2, ring)
+				p.Stroke(ui.Rect{X: r.X - w, Y: r.Y - reach - w, W: r.W + 2*w, H: pane.thumb + 2*w}, ring, pane.thumb/2+w, w)
 			}
 		})
 		s.drawSliderBox(c, control, shown, pane)
@@ -1290,7 +1289,7 @@ func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown str
 	}
 	ui.Box(c).Shrink(0).Width(pane.numBoxW).Height(pane.fieldH).Children(func() {
 		s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, key)
-		field := s.settingsInput(s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value")), pane).Label(control.Label).
+		field := s.formControls().Field(s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value")).Label(control.Label).
 			Basis(pane.numBoxW).Width(pane.numBoxW).Height(pane.fieldH).Padding(0, pane.numBoxPadEnd, 0, pane.numBoxPadStart).
 			Font(s.settingsMono()).FontSize(pane.textSm).TextAlign(ui.End)
 		if field.Changed() {
@@ -1647,7 +1646,7 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		// column the field takes the input height as its basis, and a long maximum length does not make it tall.
 		pane := s.readSettingsPane()
 		height := pane.fieldH
-		field := s.settingsInput(s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)), pane).Label(key).Placeholder(control.Label).FillWidth().Basis(height).Height(height)
+		field := s.formControls().Field(s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).FillWidth().Basis(height).Height(height)
 		// The padding and the text size of .set-input: set-input-pad at each side and set-text (docs/spec/settings.md#controls).
 		field.Padding(0, pane.inputPadX, 0, pane.inputPadX).FontSize(s.settingsText("set-text"))
 		if control.mono {
@@ -1666,7 +1665,7 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		// .set-help--err of the design do (docs/spec/settings.md#controls).
 		if control.validate != nil {
 			if message := control.validate(value); message != "" {
-				field.Border(s.settingsPlain().EdgeW, s.fieldErrorColor())
+				field.Border(s.palette.BorderWidth, s.fieldErrorColor())
 				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.fieldErrorColor())
 			}
 		}
@@ -1942,13 +1941,6 @@ func (s *Shell) drawBadge(c *ui.Context, box ui.Element, label, tone, icon strin
 			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
 		})
 	})
-}
-
-// settingsInput gives a settings input the look of .set-input: the page background and the edge of the theme, and the set-r corner. The
-// padding and the text size are the caller's, from its own metrics (docs/spec/settings.md#controls).
-func (s *Shell) settingsInput(field ui.Element, pane settingsPane) ui.Element {
-	return field.Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg).TextColor(s.palette.Fg).
-		PlaceholderColor(s.palette.Muted)
 }
 
 // designIcon is the declared settings icon of name on the 16 viewBox with the stroke of the settings design, the designIcon of

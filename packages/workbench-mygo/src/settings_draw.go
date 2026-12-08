@@ -278,13 +278,6 @@ func (s *Shell) settingsFont() string { return s.options.Declared.ChromeValue("u
 // addresses (docs/spec/settings.md#controls).
 func (s *Shell) settingsMono() string { return s.options.Declared.ChromeValue("ui-mono-font") }
 
-// settingsPlain are the plain controls of the settings tab, which draw their text in the UI font as the fields of the web tab inherit it.
-func (s *Shell) settingsPlain() PlainControls {
-	plain := s.plainControls()
-	plain.Font = s.settingsFont()
-	return plain
-}
-
 // settingsText is the size of the settings text metric name at the size setting, as the text of the design grows with the page.
 func (s *Shell) settingsText(name string) float32 {
 	return float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber(name, "px")) / s.metrics.textBase
