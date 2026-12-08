@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-134-10-5: The Rust Windows tests that send the input of the system or read the screen hold the desktop lock through `hold_input_desktop` and fail first with the input desktop that they found, where the activity tests failed at the cursor position with 0x80070005.
 - F1798-90-2-134-10-4: The clippy run of the Rust host with `host-test` builds `surfaces_sync_close_test` on Windows on the merged stack, which holds the Windows surface drawing of the test support.
 - F1798-90-2-134-10-6: On Windows the Go and Rust hosts enter the COM apartment of the UI thread before the input source observer creates the TSF thread manager, so a host whose framework starts it before that apartment registers the observer, where the start stored `native.observe.failed` with 0x800401F0.
 - F1798-90-2-134-10-3: The Rust host standard error and agent variable tests start the test binary in a child role, where they started `/bin/sh` and `/usr/bin/printenv`, and the Windows test support starts a host with the message loop of the main thread, so these tests and the activity observer start test run on Windows.

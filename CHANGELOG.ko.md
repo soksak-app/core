@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-134-10-5: 시스템 입력을 보내거나 화면을 읽는 Rust Windows test는 `hold_input_desktop`으로 desktop lock을 쥐고 찾은 input desktop으로 먼저 실패한다. 이전에는 activity test가 cursor 위치에서 0x80070005로 실패했다.
 - F1798-90-2-134-10-4: `host-test`의 Rust host clippy 실행은 test support의 Windows surface drawing을 가진 merge된 stack에서 Windows의 `surfaces_sync_close_test`를 build한다.
 - F1798-90-2-134-10-6: Windows에서 Go와 Rust host는 input source observer가 TSF thread manager를 만들기 전에 UI thread의 COM apartment에 들어가므로, framework가 그 apartment 전에 시작한 host도 observer를 등록한다. 이전에는 start가 0x800401F0의 `native.observe.failed`를 저장했다.
 - F1798-90-2-134-10-3: Rust host의 standard error test와 agent variable test는 `/bin/sh`와 `/usr/bin/printenv` 대신 child role의 test binary를 시작하고, Windows test support는 main thread의 message loop로 host를 시작하므로, 이 test들과 activity observer start test가 Windows에서 실행된다.
