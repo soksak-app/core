@@ -25,7 +25,7 @@ NATIVE_TESTS_PREREQUISITES =
 build-native-tests-recipe =
 
 # Windows runs each debug application from its application folder <folder>/<host>/soksak (docs/spec/installation.md#application-forms),
-# which holds sok-<host>.exe, sok.exe and the pages of gpuikit.
+# which holds sok-<host>.exe, sok.exe, the pages of gpuikit and the file version.
 TAURI_DEBUG_BUNDLE   = target/debug/tauriv2/soksak
 WAILS_DEBUG_BUNDLE   = target/debug/wailsv3/soksak
 MYGO_DEBUG_BUNDLE    = target/debug/mygo/soksak
