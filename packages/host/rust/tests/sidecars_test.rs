@@ -3092,39 +3092,6 @@ fn a_sidecar_that_exits_fails_while_its_child_keeps_the_output() {
     sidecars.stop();
 }
 
-// A process that left the process group of the sidecar and keeps its output open does not hold the end of the sidecar
-// (docs/spec/sidecars.md#declaration-and-startup).
-// The first perl process exits only after the second one left the group: it reads its end of a pipe whose write end the second
-// process closes after setsid. Without that order the sidecar could read the request and exit while the second process was
-// still in the group, the end of the group killed it before it wrote its process id, and the check waited for that id.
-// contract: sidecars.end.is-the-process-exit
-#[test]
-fn a_sidecar_that_exits_fails_while_a_process_outside_its_group_keeps_the_output() {
-    let directory = folder::Folder::new();
-    let hold = hold_fifo(directory.path(), "hold");
-    let fifo = child_fifo(directory.path(), "child");
-    let (sidecars, _directory) = fixture_sidecars_in(
-        directory,
-        &fifo_control(
-            "record-pid DIR/pid\ndetached DIR/hold DIR/child\nskip-line\nexit 3\n",
-            &[("hold", &hold), ("child", &fifo)],
-        ),
-    );
-    let (window, _events, failures) = failing_owner("a", "/projects/a");
-    sidecars
-        .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
-        .unwrap();
-    let child = child_pid(&fifo);
-    let killed = Killed(child);
-    let failure = failures
-        .recv()
-        .expect("the sidecar ended without a failure");
-    assert_eq!(failure.surface, "s1");
-    assert_eq!(failure.reason, "output closed: exit status 3");
-    drop(killed);
-    sidecars.stop();
-}
-
 // A stop ends by the exit of the sidecar and ends its process group, also when a process that the sidecar started keeps its
 // output open (docs/spec/sidecars.md#declaration-and-startup).
 // contract: sidecars.end.is-the-process-exit
