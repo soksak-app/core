@@ -1180,3 +1180,38 @@ fn the_values_of_code_take_the_ui_mono_font() {
     }
     assert!(findings.is_empty(), "{}", findings.join("\n"));
 }
+
+/// A mono Text field draws the value that a person types in the UI mono font, and its placeholder, a hint and no code, in the font of
+/// the window at the size of the field (docs/spec/settings.md#controls), as the identifier field of the new account row shows
+/// 새 계정 식별자.
+#[test]
+fn a_mono_text_field_draws_its_placeholder_in_the_ui_font() {
+    let (mut app, fonts) = fonts::app(&["D2Coding", "JetBrains Mono", "Menlo"]);
+    let (binder, _, cx) = draw_fields(&mut app, 1, |binder, inputs| {
+        vec![
+            Text::new(binder, "core.settings-tab.account-id", &inputs[0], look())
+                .key("account-id:agents")
+                .placeholder("새 계정 식별자")
+                .mono()
+                .into_any_element(),
+        ]
+    });
+    redraw(cx);
+    let mono = fonts.chosen(&mono_font());
+    assert_ne!(
+        fonts.line("새 계정 식별자"),
+        mono,
+        "the placeholder of a mono field is in the mono font"
+    );
+    enter(
+        cx,
+        &named(&binder, "core.settings-tab.account-id")[0],
+        "probe",
+    );
+    redraw(cx);
+    assert_eq!(
+        fonts.line("probe"),
+        mono,
+        "the typed value is not in the mono font"
+    );
+}
