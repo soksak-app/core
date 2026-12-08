@@ -56,6 +56,7 @@ const MATRIX = [
   lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI toolchain setup actions", "workflow", [".github/actions/setup-*/action.yml"], ["scripts/test/workflow-setup.test.mjs"], { testLanguage: "js-ts" }),
+  lane("Windows Rust linker", "build", [".cargo/config.toml"], ["scripts/test/platform/windows/rust-linker.test.mjs"], { testLanguage: "js-ts" }),
   lane("Rust workspace release profile", "build", ["Cargo.toml"], ["scripts/test/rust-release-profile.test.mjs"], { testLanguage: "js-ts" }),
   // frame_clock_presentation_test measures the after-paint signal of GTK 3 and WebKitGTK 4.1 and tests no source of this
   // repository: the Makefile of the package builds it and runs it with the Linux tests under Xvfb, and its result decides how the

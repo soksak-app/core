@@ -15,11 +15,15 @@ const programEnding = RegExp.escape((await programFile("program")).slice("progra
 /**
  * A folder for a Rust package of a test. rustup selects the toolchain of a folder by its rust-toolchain.toml and else takes the
  * default toolchain of the machine, so the folder holds the toolchain file of the repository and its cargo is the cargo of the
- * workspace, which reads the lock file version 4 of the packages.
+ * workspace, which reads the lock file version 4 of the packages. cargo reads the configuration of the folders above its package,
+ * so the folder also holds the cargo configuration of the repository, which names the linker of Windows
+ * (docs/spec/verification.md#ci-and-release-ownership).
  */
 function rustFolder() {
   const root = folder();
   copyFileSync(join(import.meta.dirname, "../../rust-toolchain.toml"), join(root, "rust-toolchain.toml"));
+  mkdirSync(join(root, ".cargo"));
+  copyFileSync(join(import.meta.dirname, "../../.cargo/config.toml"), join(root, ".cargo", "config.toml"));
   return root;
 }
 
