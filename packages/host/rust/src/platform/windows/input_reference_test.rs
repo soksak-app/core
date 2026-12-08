@@ -102,6 +102,30 @@ fn a_request_of_the_reference_is_judged_before_the_window() {
     );
 }
 
+// An action or a document with a NUL is refused before any other judgement and answers once: the edit control holds its text as a
+// NUL-terminated string, so a document with a NUL is a text that no control can hold.
+// contract: diagnostics.input-reference.rejects-nul
+#[test]
+fn input_reference_rejects_nul() {
+    for (action, document) in [("a\0b", None), ("wait", Some("a\0b")), ("read\0", None)] {
+        let answers: Rc<RefCell<Vec<Result<Value, String>>>> = Rc::default();
+        let kept = answers.clone();
+        call(
+            0,
+            action,
+            document,
+            Box::new(move |value| kept.borrow_mut().push(value)),
+        );
+        assert_eq!(
+            *answers.borrow(),
+            vec![Err(
+                "input reference action and document cannot contain NUL".to_string()
+            )],
+            "{action:?} {document:?}"
+        );
+    }
+}
+
 // The control of the reference stands above the other child windows of its window and below its window buttons.
 // contract: platform.windows.titlebar.top-windows-stay-below-the-buttons
 #[test]

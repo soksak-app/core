@@ -10,7 +10,6 @@ import (
 	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 	"github.com/soksak-app/core/packages/sok/go/tests/support"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -19,27 +18,9 @@ import (
 	"testing"
 )
 
-// writeTree writes the content of each path. A name that ends with * gets the executable bit.
-func writeTree(t *testing.T, dir string, files map[string]string) {
-	t.Helper()
-	for name, content := range files {
-		mode := os.FileMode(0o644)
-		if strings.HasSuffix(name, "*") {
-			name, mode = strings.TrimSuffix(name, "*"), 0o755
-		}
-		path := filepath.Join(dir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(content), mode); err != nil {
-			t.Fatal(err)
-		}
-	}
-}
-
 func pluginTree(t *testing.T) string {
 	dir := t.TempDir()
-	writeTree(t, dir, map[string]string{
+	support.WriteTree(t, dir, map[string]string{
 		"package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"},
 			"files": ["plugin.json", "ui"]}`,
 		"plugin.json":   `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}`,
@@ -50,75 +31,11 @@ func pluginTree(t *testing.T) string {
 	return dir
 }
 
-func sidecarTree(t *testing.T, version string) string {
-	dir := t.TempDir()
-	writeTree(t, dir, map[string]string{
-		"package.json": `{"name": "@scope/sidecar-worker", "version": "` + version + `", "files": ["sidecar.json", "` + support.ExecutablePath("build/worker") + `"]}`,
-		"sidecar.json": `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe"}`,
-		support.ExecutablePath("build/worker") + "*": "binary " + version,
-		"build/intermediate":                         "not listed",
-	})
-	return dir
-}
-
 // pluginVersions builds a registry from one packed release for each version of the plugin probe and a release of
 // sidecar 0.1.0, and returns the path of index.json after the build.
 func pluginVersions(t *testing.T, versions ...string) string {
 	t.Helper()
-	return pluginVersionsFor(t, "0.0.2", versions...)
-}
-
-// pluginVersionsFor builds a registry in which the plugin requires core version core.
-func pluginVersionsFor(t *testing.T, core string, versions ...string) string {
-	t.Helper()
-	platform, err := sok.CurrentPlatform()
-	if err != nil {
-		t.Fatal(err)
-	}
-	releases := t.TempDir()
-	var entries []string
-	for _, version := range versions {
-		dir := t.TempDir()
-		writeTree(t, dir, map[string]string{
-			"package.json": `{"name": "@scope/plugin-probe", "version": "` + version + `", "engines": {"soksak": "^` + core + `"},
-				"files": ["plugin.json", "ui"]}`,
-			"plugin.json": `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}`,
-			"ui/b.js":     "b " + version,
-		})
-		result := support.PackRelease(t, dir, releases)
-		entries = append(entries, `{"version": "`+version+`", "release": {"url": "`+support.FileURL(result["release"])+`", "sha256": "`+result["sha256"]+`"},
-			"engines": {"soksak": "^`+core+`"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}}`)
-	}
-	sidecar := support.PackRelease(t, sidecarTree(t, "0.1.0"), releases)
-	registry := t.TempDir()
-	support.ServeGitHubReleases(t, registry)
-	writeTree(t, registry, map[string]string{
-		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [` + strings.Join(entries, ",") + `]}`,
-		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker",
-			"versions": [{"version": "0.1.0", "protocol": 1, "releases": {"` + platform + `":
-			{"url": "` + support.FileURL(sidecar["release"]) + `", "sha256": "` + sidecar["sha256"] + `"}}}]}`,
-		"revoked.json": `{"plugins": [], "sidecars": []}`,
-	})
-	runJSON(t, "registry", "build", registry)
-	return filepath.Join(registry, "index.json")
-}
-
-func runJSON(t *testing.T, args ...string) map[string]string {
-	t.Helper()
-	code, stdout, stderr := run(args...)
-	if code != 0 {
-		t.Fatalf("%v: code %d stderr %q", args, code, stderr)
-	}
-	var value map[string]any
-	if err := json.Unmarshal([]byte(stdout), &value); err != nil {
-		t.Fatalf("%v: %v", args, err)
-	}
-	result := map[string]string{}
-	for key, item := range value {
-		result[key] = fmt.Sprint(item)
-	}
-	return result
+	return support.PluginVersionsFor(t, "0.0.2", versions...)
 }
 
 func readText(t *testing.T, path string) string {
@@ -141,9 +58,9 @@ func TestPluginInstallExtractsCheckedReleasesAndRecordsTheState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	index := pluginVersionsFor(t, "0.0.2", "0.2.0")
+	index := support.PluginVersionsFor(t, "0.0.2", "0.2.0")
 	config := t.TempDir()
-	if result := runJSON(t, "registry", "use", index, "--config-dir", config); result["index"] != support.FileURL(index) {
+	if result := support.RunJSON(t, "registry", "use", index, "--config-dir", config); result["index"] != support.FileURL(index) {
 		t.Fatalf("registry use %v", result)
 	}
 	if text := readText(t, filepath.Join(config, "plugins/registry.json")); text != `{"format":1,"index":"`+support.FileURL(index)+`"}`+"\n" {
@@ -209,7 +126,7 @@ func TestPluginInstallFailureKeepsThePreviousState(t *testing.T) {
 	}
 	// When the release changes after index was written, the hash comparison stops the installation.
 	index := pluginVersions(t, "0.2.0")
-	runJSON(t, "registry", "use", index, "--config-dir", config)
+	support.RunJSON(t, "registry", "use", index, "--config-dir", config)
 	var registry map[string]any
 	if err := json.Unmarshal([]byte(readText(t, index)), &registry); err != nil {
 		t.Fatal(err)
@@ -236,7 +153,7 @@ func TestPluginInstallFailureKeepsThePreviousState(t *testing.T) {
 	text := readText(t, filepath.Join(registryDir, "plugins/probe.json"))
 	old := strings.Split(strings.Split(text, `"sha256": "`)[1], `"`)[0]
 	replaceIn(t, filepath.Join(registryDir, "plugins/probe.json"), old, sum, 1)
-	runJSON(t, "registry", "build", registryDir)
+	support.RunJSON(t, "registry", "build", registryDir)
 	code, _, stderr = run("plugin", "install", "probe", "--config-dir", config)
 	if code != 1 || stderr != "sok: plugin probe 0.2.0 package: release entry ../escape.txt leaves the folder\n" {
 		t.Fatalf("code %d stderr %q", code, stderr)
@@ -261,9 +178,9 @@ func installRelease(t *testing.T, entries []support.ReleaseEntry) (string, int, 
 	replaceIn(t, entry, url, support.FileURL(release), 1)
 	old := strings.Split(strings.Split(text, `"sha256": "`)[1], `"`)[0]
 	replaceIn(t, entry, old, sum, 1)
-	runJSON(t, "registry", "build", registryDir)
+	support.RunJSON(t, "registry", "build", registryDir)
 	config := t.TempDir()
-	runJSON(t, "registry", "use", filepath.Join(registryDir, "index.json"), "--config-dir", config)
+	support.RunJSON(t, "registry", "use", filepath.Join(registryDir, "index.json"), "--config-dir", config)
 	code, _, stderr := run("plugin", "install", "probe", "--config-dir", config)
 	return config, code, stderr
 }
@@ -351,9 +268,9 @@ func TestPluginInstallRefusesASidecarReleaseWithoutItsExecutable(t *testing.T) {
 	text := readText(t, entry)
 	replaceIn(t, entry, strings.Split(strings.Split(text, `"url": "`)[1], `"`)[0], support.FileURL(release), 1)
 	replaceIn(t, entry, strings.Split(strings.Split(text, `"sha256": "`)[1], `"`)[0], sum, 1)
-	runJSON(t, "registry", "build", registryDir)
+	support.RunJSON(t, "registry", "build", registryDir)
 	config := t.TempDir()
-	runJSON(t, "registry", "use", filepath.Join(registryDir, "index.json"), "--config-dir", config)
+	support.RunJSON(t, "registry", "use", filepath.Join(registryDir, "index.json"), "--config-dir", config)
 	code, _, stderr := run("plugin", "install", "probe", "--config-dir", config)
 	want := "sok: sidecar @scope/sidecar-worker 0.1.0 " + platform + ": sidecar.json: executable " + support.ExecutablePath("build/worker") + " is not in the release\n"
 	if code != 1 || stderr != want {
@@ -380,7 +297,7 @@ func TestPluginInstallRefusesAReleaseWithABinaryPath(t *testing.T) {
 // contract: cli.plugin.update-remove-enable-list
 func TestPluginUpdateKeepsOnlyTheVersionInUseAndRemoveDeletesTheFolders(t *testing.T) {
 	config := t.TempDir()
-	runJSON(t, "registry", "use", pluginVersions(t, "0.2.0"), "--config-dir", config)
+	support.RunJSON(t, "registry", "use", pluginVersions(t, "0.2.0"), "--config-dir", config)
 	code, _, stderr := run("plugin", "update", "probe", "--config-dir", config)
 	if code != 1 || stderr != "sok: plugin probe is not installed\n" {
 		t.Fatalf("code %d stderr %q", code, stderr)
@@ -391,7 +308,7 @@ func TestPluginUpdateKeepsOnlyTheVersionInUseAndRemoveDeletesTheFolders(t *testi
 		t.Fatalf("disable %d %q", code, stdout)
 	}
 	for _, version := range []string{"0.3.0", "0.4.0"} {
-		runJSON(t, "registry", "use", pluginVersions(t, "0.2.0", version), "--config-dir", config)
+		support.RunJSON(t, "registry", "use", pluginVersions(t, "0.2.0", version), "--config-dir", config)
 		code, stdout, stderr := run("plugin", "update", "probe", "--config-dir", config)
 		if code != 0 || !strings.Contains(stdout, `"version": "`+version+`"`) || strings.Contains(stdout, `"previous"`) ||
 			!strings.Contains(stdout, `"enabled": false`) {
@@ -454,7 +371,7 @@ func TestPluginsStateReportsTheRegistryAndTheInstallation(t *testing.T) {
 		t.Fatalf("state without a registry = %s", text)
 	}
 	index := pluginVersions(t, "0.2.0")
-	runJSON(t, "registry", "use", index, "--config-dir", config)
+	support.RunJSON(t, "registry", "use", index, "--config-dir", config)
 	if _, err := sok.RunPluginAction(config, "install", "probe", "0.0.2", mustPlatform(t), sok.Running{}); err != nil {
 		t.Fatal(err)
 	}
@@ -523,8 +440,8 @@ func TestPluginsStateReadsAndRejectsInvalidStarterJob(t *testing.T) {
 // contract: cli.plugin.starter-job-transitions-are-bound-to-snapshot
 func TestStarterJobTransitionsAreDurableAndBoundToTheSnapshot(t *testing.T) {
 	config := t.TempDir()
-	index := pluginVersionsFor(t, sok.CoreVersion, "0.2.0")
-	runJSON(t, "registry", "use", index, "--config-dir", config)
+	index := support.PluginVersionsFor(t, sok.CoreVersion, "0.2.0")
+	support.RunJSON(t, "registry", "use", index, "--config-dir", config)
 	request := sok.StarterJobRequest{State: "pending", Pack: "starter", Registry: support.FileURL(index), Plugins: []string{"probe"}}
 	job, err := sok.WriteStarterJob(config, request)
 	if err != nil {
@@ -594,7 +511,7 @@ func TestStarterJobTransitionsAreDurableAndBoundToTheSnapshot(t *testing.T) {
 // contract: cli.plugin.action-runs-the-command
 func TestRunPluginActionMatchesThePluginCommands(t *testing.T) {
 	config := t.TempDir()
-	runJSON(t, "registry", "use", pluginVersions(t, "0.2.0"), "--config-dir", config)
+	support.RunJSON(t, "registry", "use", pluginVersions(t, "0.2.0"), "--config-dir", config)
 	if _, err := sok.RunPluginAction(config, "install", "probe", "0.0.2", mustPlatform(t), sok.Running{}); err != nil {
 		t.Fatal(err)
 	}
@@ -667,38 +584,6 @@ func TestFileErrorsNameThePathAndTheReason(t *testing.T) {
 	}
 }
 
-// contract: cli.plugin.install-modes-ignore-the-umask
-func TestPluginInstallSetsTheModesWhateverTheUmask(t *testing.T) {
-	if reason := support.UnixModes(); reason != nil {
-		t.Skip(reason)
-	}
-	platform, err := sok.CurrentPlatform()
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The built sok chooses plugins with the CoreVersion of this Go package.
-	index := pluginVersionsFor(t, sok.CoreVersion, "0.2.0")
-	config := t.TempDir()
-	runJSON(t, "registry", "use", index, "--config-dir", config)
-	// The umask belongs to the executable process, so the check builds sok and runs it in a shell with umask 077.
-	binary := filepath.Join(t.TempDir(), "sok")
-	if output, err := exec.Command("go", "build", "-o", binary, "github.com/soksak-app/core/packages/sok/go/src/cmd/sok").CombinedOutput(); err != nil {
-		t.Fatalf("go build: %v\n%s", err, output)
-	}
-	install := exec.Command("sh", "-c", `umask 077 && exec "$0" "$@"`, binary, "plugin", "install", "probe", "--config-dir", config)
-	if output, err := install.CombinedOutput(); err != nil {
-		t.Fatalf("plugin install: %v\n%s", err, output)
-	}
-	for path, want := range map[string]os.FileMode{
-		filepath.Join(config, "sidecars/scope-sidecar-worker/0.1.0", platform, "build/worker"): 0o755,
-		filepath.Join(config, "plugins/probe/0.2.0/ui/b.js"):                                   0o644,
-	} {
-		if info, err := os.Stat(path); err != nil || info.Mode().Perm() != want {
-			t.Fatalf("%s: mode %v err %v, want %v", path, info.Mode().Perm(), err, want)
-		}
-	}
-}
-
 // dependent is a test plugin version with plugin.json dependencies. Its package is @scope/plugin-<id>.
 type dependent struct {
 	id, version  string
@@ -729,7 +614,7 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 	var ids []string
 	for _, item := range versions {
 		dir := t.TempDir()
-		writeTree(t, dir, map[string]string{
+		support.WriteTree(t, dir, map[string]string{
 			"package.json": `{"name": "@scope/plugin-` + item.id + `", "version": "` + item.version + `", "engines": {"soksak": "^0.0.2"},
 				"files": ["plugin.json"]}`,
 			"plugin.json": jsonText(t, entry{"id": item.id, "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": entry{"lib.point": []any{entry{"range": "^1.0.0", "module": "ui/b.js"}}}, "dependencies": item.dependencies}),
@@ -756,7 +641,7 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 		}
 		pluginDeps[item.id+" "+item.version] = deps
 	}
-	sidecar := support.PackRelease(t, sidecarTree(t, "0.1.0"), releases)
+	sidecar := support.PackRelease(t, support.SidecarTree(t, "0.1.0"), releases)
 	worker := entry{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker", "versions": []any{entry{"version": "0.1.0",
 		"protocol": 1, "releases": entry{platform: entry{"url": support.FileURL(sidecar["release"]), "sha256": sidecar["sha256"]}}}}}
 	revoked := entry{"plugins": []any{}, "sidecars": []any{}}
@@ -789,7 +674,7 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 	files["index.json"] = jsonText(t, entry{"format": 4, "plugins": list, "sidecars": []any{worker}, "packs": []any{}, "revoked": revoked})
 	registry := t.TempDir()
 	support.ServeGitHubReleases(t, registry)
-	writeTree(t, registry, files)
+	support.WriteTree(t, registry, files)
 	return registry
 }
 
@@ -804,7 +689,7 @@ func ext(rng string) dependent {
 // useRegistry makes the configuration directory use the index.json of the registry folder.
 func useRegistry(t *testing.T, config, registry string) {
 	t.Helper()
-	runJSON(t, "registry", "use", filepath.Join(registry, "index.json"), "--config-dir", config)
+	support.RunJSON(t, "registry", "use", filepath.Join(registry, "index.json"), "--config-dir", config)
 }
 
 func installedOf(t *testing.T, config string) *sok.InstalledState {
@@ -1057,14 +942,14 @@ func TestReadInstalledRefusesAPackageField(t *testing.T) {
 func mismatchedIndex(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	writeTree(t, dir, map[string]string{
+	support.WriteTree(t, dir, map[string]string{
 		"package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
 		"plugin.json":  `{"id": "other", "maker": "soksak", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`,
 	})
 	releases := t.TempDir()
 	result := support.PackRelease(t, dir, releases)
 	index := t.TempDir()
-	writeTree(t, index, map[string]string{
+	support.WriteTree(t, index, map[string]string{
 		"index.json": `{"format": 4, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7, "versions": [{"version": "0.2.0",
 			"release": {"url": "` + support.FileURL(result["release"]) + `", "sha256": "` + result["sha256"] + `"},
@@ -1078,7 +963,7 @@ func mismatchedIndex(t *testing.T) string {
 func TestPluginInstallRefusesAReleaseWhosePluginIDDiffers(t *testing.T) {
 	index := mismatchedIndex(t)
 	config := t.TempDir()
-	runJSON(t, "registry", "use", index, "--config-dir", config)
+	support.RunJSON(t, "registry", "use", index, "--config-dir", config)
 	_, err := sok.RunPluginAction(config, "install", "probe", "0.0.2", mustPlatform(t), sok.Running{})
 	rejects(t, err, "plugin.json id other differs from the installed plugin probe")
 	if exists(filepath.Join(config, "plugins", "installed.json")) || exists(filepath.Join(config, "plugins", "probe")) {
@@ -1089,7 +974,7 @@ func TestPluginInstallRefusesAReleaseWhosePluginIDDiffers(t *testing.T) {
 // contract: install.plugin-id.mismatch-refused
 func TestReadInstalledRefusesAPluginWhosePluginIDDiffers(t *testing.T) {
 	config := t.TempDir()
-	writeTree(t, config, map[string]string{
+	support.WriteTree(t, config, map[string]string{
 		"plugins/installed.json":           `{"format": 3, "plugins": {"probe": {"version": "0.2.0", "path": "plugins/probe/0.2.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}`,
 		"plugins/probe/0.2.0/package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
 		"plugins/probe/0.2.0/plugin.json":  `{"id": "other", "maker": "soksak", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`,
@@ -1103,7 +988,7 @@ func TestReadInstalledRefusesAPluginWhosePluginIDDiffers(t *testing.T) {
 func schemaOutsideSubsetIndex(t *testing.T) string {
 	t.Helper()
 	index := t.TempDir()
-	writeTree(t, index, map[string]string{
+	support.WriteTree(t, index, map[string]string{
 		"index.json": `{"format": 4, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7, "versions": [{"version": "0.2.0",
 			"release": {"url": "file:///nonexistent/probe-0.2.0.tgz", "sha256": "` + strings.Repeat("0", 64) + `"},
@@ -1117,8 +1002,8 @@ func schemaOutsideSubsetIndex(t *testing.T) string {
 func TestPluginInstallRefusesAManifestWithASchemaOutsideTheSubset(t *testing.T) {
 	index := schemaOutsideSubsetIndex(t)
 	config := t.TempDir()
-	runJSON(t, "registry", "use", index, "--config-dir", config)
-	writeTree(t, filepath.Join(config, "plugins/probe/0.2.0"), map[string]string{
+	support.RunJSON(t, "registry", "use", index, "--config-dir", config)
+	support.WriteTree(t, filepath.Join(config, "plugins/probe/0.2.0"), map[string]string{
 		"package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
 		"plugin.json":  `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "surface": {"params": {"type": "object", "additionalProperties": false}}}`,
 	})
@@ -1133,8 +1018,8 @@ func TestPluginInstallRefusesAManifestWithASchemaOutsideTheSubset(t *testing.T) 
 func TestManifestDeclaringMigrationsIsRefusedAsAnUnknownMember(t *testing.T) {
 	index := schemaOutsideSubsetIndex(t)
 	config := t.TempDir()
-	runJSON(t, "registry", "use", index, "--config-dir", config)
-	writeTree(t, filepath.Join(config, "plugins/probe/0.2.0"), map[string]string{
+	support.RunJSON(t, "registry", "use", index, "--config-dir", config)
+	support.WriteTree(t, filepath.Join(config, "plugins/probe/0.2.0"), map[string]string{
 		"package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
 		"plugin.json":  `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "migrations": [{"from": "0.1.0", "module": "ui/migrate.js"}]}`,
 	})
@@ -1171,7 +1056,7 @@ func stateIndexPlugins(t *testing.T, text string) []map[string]any {
 func TestPluginsStateCarriesTheMakerCategoriesAndUpdatedOfEachPlugin(t *testing.T) {
 	config := t.TempDir()
 	index := pluginVersions(t, "0.2.0")
-	runJSON(t, "registry", "use", index, "--config-dir", config)
+	support.RunJSON(t, "registry", "use", index, "--config-dir", config)
 	entries := stateIndexPlugins(t, stateJSON(t, config))
 	if len(entries) != 1 {
 		t.Fatalf("state index plugins = %v", entries)
@@ -1192,7 +1077,7 @@ func TestPluginsStateCarriesTheMakerCategoriesAndUpdatedOfEachPlugin(t *testing.
 func TestPluginsStateHoldsTheFormatErrorOfAnIndexOfAnotherFormat(t *testing.T) {
 	config := t.TempDir()
 	index := filepath.Join(config, "index.json")
-	writeTree(t, config, map[string]string{
+	support.WriteTree(t, config, map[string]string{
 		"index.json":            `{"format":2,"plugins":[],"sidecars":[],"packs":[],"revoked":{"plugins":[],"sidecars":[]}}`,
 		"plugins/registry.json": `{"format":1,"index":"` + support.FileURL(index) + `"}`,
 	})

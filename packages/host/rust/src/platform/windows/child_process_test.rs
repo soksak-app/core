@@ -266,11 +266,11 @@ fn waiting_for_the_exit_of_a_child_leaves_it_to_its_owner() {
     );
 }
 
-// contract: platform.windows.process-group.output-end-ends-the-reads
+// contract: platform.windows.process-group.output-end-ends-the-reads, platform.process.output-end-ends-the-reads
 #[test]
 fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
-    // The leader writes a line and waits; the read takes the line, and the end of the output ends the next read although the
-    // leader holds the pipe open.
+    // The leader writes a line and waits for ping, which it started and which inherited the pipe; the read takes the line, and
+    // the end of the output ends the next read although the leader and ping hold the pipe open.
     let StartedProgram {
         process: mut leader,
         stdout: mut reads,
@@ -338,7 +338,7 @@ fn the_command_line_quotes_an_argument_as_the_c_runtime_reads_it() {
     assert_eq!(command_line("my tool", &[]), r#""my tool""#);
 }
 
-// contract: program.run.first-argument-is-the-declared-name
+// contract: program.run.first-argument-is-the-declared-name, platform.process.started-program-receives-its-name
 #[test]
 fn a_declared_program_receives_its_declared_name_as_its_first_argument() {
     use std::io::Read;

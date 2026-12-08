@@ -1,5 +1,6 @@
 #!/bin/sh
-# Replay executable of the probe sidecar (docs/spec/replay.md#replay-executable) for the tests of the two command line tools.
+# Replay executable of the probe sidecar (docs/spec/replay.md#replay-executable) for the tests of the Rust command line tool;
+# engine.go beside it is the same program for every system, which the Go tests build.
 # It reads the sidecar events that the tool writes to its standard input. It counts the bytes of the output inputs it reads and
 # prints, for each frame record, the count as the hash of that record: 64 decimal digits. The bytes of an input direct it, as the
 # bytes of a program direct a real engine:

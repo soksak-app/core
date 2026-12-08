@@ -124,6 +124,11 @@ path = "tests/platform/unix/endpoint_socket_test.rs"
 name = "sidecars_outside_group_unix"
 path = "tests/platform/unix/sidecars_outside_group_test.rs"
 
+# The watch of a file on Windows goes through ReadDirectoryChangesW of its folder, whose notices the test of that system judges.
+[[test]]
+name = "file_watch_windows"
+path = "tests/platform/windows/file_watch_test.rs"
+
 # Only macOS writes the crash report of a real crash of a run, so the case of that report sits under platform/darwin.
 [[test]]
 name = "crash_report_darwin"

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"sync"
 	"testing"
 	"time"
@@ -40,6 +41,11 @@ func runOnMainThread(task func()) {
 			// A task that does not return ends the goroutine of the main run loop (testing.T.Fatal, FailNow and SkipNow do so), and
 			// then no step runs again, so each later runOnMainThread would wait forever. The process ends with the reason instead.
 			if !returned {
+				// A panic unwinds through this function before os.Exit ends the process, which would hide it, so its value and its
+				// stack are printed first.
+				if value := recover(); value != nil {
+					fmt.Fprintf(os.Stderr, "a task of runOnMainThread panicked: %v\n%s\n", value, debug.Stack())
+				}
 				fmt.Fprintln(os.Stderr, "a task of runOnMainThread ended without returning: a testing failure must not run on the main thread")
 				os.Exit(1)
 			}

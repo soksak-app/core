@@ -15,6 +15,7 @@ use serde_json::value::RawValue;
 use serde_json::{Map, Value, json};
 use soksak_host::endpoint::{self, Endpoint, Failure, Service, raw};
 use soksak_host::event_log::{self, EventLog};
+use soksak_host::event_record;
 use soksak_host::log_policy::{LogPolicy, start_log_policy};
 
 /// The state of the connection activity that the last `native.connection.activity` record of the event log states: `None`
@@ -112,6 +113,15 @@ fn next_up(ups: &Receiver<ActivityState>) -> ActivityState {
         .unwrap_or_else(|_| panic!("the window ended before the release of a press reached it"))
 }
 
+/// Detaches the event log of the test from the records of the host when the test ends, also after a failed assertion.
+struct DetachHostLog;
+
+impl Drop for DetachHostLog {
+    fn drop(&mut self) {
+        event_record::use_host_event_log(None);
+    }
+}
+
 /// Gives the native gate the default policy again when the test ends, because the gate belongs to the process.
 struct DefaultNativePolicy;
 
@@ -141,6 +151,10 @@ fn the_endpoint_holds_the_activity_while_a_connection_is_open() {
     )
     .unwrap();
     let log = Arc::new(event_log::start_host(config.path()).unwrap());
+    // The test attaches its event log to the records of the host before the policy, as the start of a host does, so the records
+    // of a system without a native library, which the platform code stores through the writer of the host, are stored in the log.
+    event_record::use_host_event_log(Some(Arc::clone(&log)));
+    let _detach = DetachHostLog;
     let _restore = DefaultNativePolicy;
     let _policy = start_log_policy(&log, None).unwrap();
     let (ups, received) = mpsc::channel();

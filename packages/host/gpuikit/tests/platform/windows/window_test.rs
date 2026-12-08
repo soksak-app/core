@@ -947,3 +947,58 @@ pub fn the_surface_hosts_stay_above_the_wry_web_view() -> Result<(), String> {
         None => Ok(()),
     }
 }
+
+// The library runs a command of a page or of the endpoint on the main thread in a step that a thread of its own posts through
+// the framework, and the command that opens a project in a new window or opens a new window opens the window inside that step.
+// contract: gpuikit.service.main-thread-step-opens-a-window
+pub fn a_step_of_the_main_thread_opens_a_window_at_once() -> Result<(), String> {
+    use soksak_host::framework::Framework as _;
+    use soksak_host_gpuikit::platform::windows;
+    use soksak_host_gpuikit::service;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = windows::application()?;
+    let shared = Rc::clone(&answer);
+    application.run(move |cx: &mut gpui::App| {
+        service::start(cx);
+        let (opened, mut openings) = futures::channel::mpsc::unbounded::<Result<(), String>>();
+        std::thread::spawn(move || {
+            let (stepped, steps) = std::sync::mpsc::channel();
+            let posted = soksak_host_gpuikit::Framework.post(Box::new(move || {
+                let window = service::update(|cx| {
+                    cx.open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+                        .map(drop)
+                        .map_err(|error| format!("open window: {error}"))
+                });
+                // default: the thread of the test waits for this answer until it ends.
+                let _ = stepped.send(window);
+            }));
+            let window = match posted {
+                Ok(()) => steps
+                    .recv()
+                    .map_err(|_| "the step ended without an answer".to_string())
+                    .and_then(|window| window.and_then(|window| window)),
+                Err(error) => Err(format!("post: {error}")),
+            };
+            // default: the application ended before the answer, which leaves the test without an answer and fails it.
+            let _ = opened.unbounded_send(window);
+        });
+        cx.spawn(async move |cx| {
+            let window = futures::StreamExt::next(&mut openings)
+                .await
+                .unwrap_or_else(|| {
+                    Err("the thread of the test ended without an answer".to_string())
+                });
+            *shared.borrow_mut() = Some(window);
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
+}

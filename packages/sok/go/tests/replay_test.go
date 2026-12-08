@@ -2,7 +2,7 @@ package tests
 
 // `sok debug replay` (docs/spec/replay.md#command): the events of a session are replayed by the replay executable that an
 // installed sidecar declares, and every stored hash of the sidecar and of the page is compared with the replayed one. The
-// replay executable of these tests is the tracked fixture program replayFixture: it counts the bytes of the inputs it reads and
+// replay executable of these tests is the tracked fixture program of replayProgram: it counts the bytes of the inputs it reads and
 // prints that count as the hash of each frame record.
 
 import (
@@ -11,42 +11,44 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
-	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 const logOpen = `{"ts_us":%d,"mono_ns":%d,"seq":1,"level":"info","layer":"%s","event":"log.open","fields":{"schema":3,"pid":1,"role":"%s","boot":"b1"}}`
 
-// replayFixture is the replay executable of the tests (docs/spec/cases/log-contract/replay/engine.sh): for each frame record it
-// reads, it prints the number of bytes of the inputs read so far as 64 decimal digits.
-var replayFixture = readReplayFixture()
+// The replay executable of the tests is the fixture program of docs/spec/cases/log-contract/replay/engine.go, built once for the
+// test process: for each frame record it reads, it prints the number of bytes of the inputs read so far as 64 decimal digits.
+var (
+	replayProgramOnce sync.Once
+	replayProgramDir  string
+	replayProgramErr  error
+)
 
-func readReplayFixture() string {
-	_, here, _, _ := runtime.Caller(0)
-	file := filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "docs", "spec", "cases", "log-contract", "replay", "engine.sh")
-	text, err := os.ReadFile(file)
-	if err != nil {
-		panic(fmt.Sprintf("the replay executable of the tests cannot be read: %v", err))
-	}
-	return string(text)
-}
-
-// requireReplayFixture skips a test that runs replayFixture where the system runs no script of sh.
-func requireReplayFixture(t *testing.T) {
+// replayProgram builds the replay executable once for the test process and returns its path, with the program extension of the
+// system.
+func replayProgram(t *testing.T) string {
 	t.Helper()
-	if reason := testplatform.ScriptFixtures(); reason != nil {
-		t.Skip(reason)
+	replayProgramOnce.Do(func() {
+		replayProgramDir, replayProgramErr = os.MkdirTemp("", "sok-replay")
+		if replayProgramErr == nil {
+			replayProgramErr = support.BuildCaseProgram("log-contract/replay", support.ExecutablePath(filepath.Join(replayProgramDir, "replay")))
+		}
+	})
+	if replayProgramErr != nil {
+		t.Fatal(replayProgramErr)
 	}
+	return support.ExecutablePath(filepath.Join(replayProgramDir, "replay"))
 }
 
 // replayInputs names the events of the probe sidecar of each kind of replay input.
 const replayInputs = `{"output":"sidecar.probe.input","write":"sidecar.probe.write","resize":"sidecar.probe.resize","selection":"sidecar.probe.selection","viewport":"sidecar.probe.viewport","theme":"sidecar.probe.theme"}`
 
-// digits is the hash that replayFixture prints for a count of bytes.
+// digits is the hash that the replay executable prints for a count of bytes.
 func digits(n int) string { return fmt.Sprintf("%064d", n) }
 
 // replayEvents holds the event lines of one session: two inputs, each followed by a frame record of the sidecar and of the page.
@@ -111,7 +113,7 @@ func writeReplayFile(t *testing.T, path, text string, mode os.FileMode) {
 
 // replayConfig writes the event files of the sidecar role "probe" and of the host, and installs a sidecar that declares the
 // replay executable with the given script and the given role.
-func replayConfig(t *testing.T, events replayEvents, script, role string) string {
+func replayConfig(t *testing.T, events replayEvents, role string) string {
 	t.Helper()
 	config := t.TempDir()
 	writeReplayFile(t, filepath.Join(config, "logs", "probe-b1.jsonl"), strings.Join(append([]string{fmt.Sprintf(logOpen, 1000, 1000, "sidecar", "probe")}, events.sidecar...), "\n")+"\n", 0o600)
@@ -119,8 +121,12 @@ func replayConfig(t *testing.T, events replayEvents, script, role string) string
 	folder := "sidecars/probe-worker/1.0.0/darwin-arm64"
 	writeReplayFile(t, filepath.Join(config, "plugins", "installed.json"), `{"format":3,"plugins":{"probe":{"version":"1.0.0","path":"plugins/probe/1.0.0","enabled":true,"sidecars":{"@probe/worker":"^1.0.0"}}},"sidecars":{"@probe/worker":{"version":"1.0.0","path":"`+folder+`"}}}`, 0o644)
 	writeReplayFile(t, filepath.Join(config, "plugins", "probe", "1.0.0", "plugin.json"), `{"id":"probe"}`, 0o644)
-	writeReplayFile(t, filepath.Join(config, folder, "sidecar.json"), `{"executable":"worker","displayName":"soksak://sidecar/probe","protocol":1,"replay":{"role":"`+role+`","executable":"replay.sh","inputs":`+replayInputs+`}}`, 0o644)
-	writeReplayFile(t, filepath.Join(config, folder, "replay.sh"), script, 0o755)
+	writeReplayFile(t, filepath.Join(config, folder, "sidecar.json"), `{"executable":"worker","displayName":"soksak://sidecar/probe","protocol":1,"replay":{"role":"`+role+`","executable":"replay","inputs":`+replayInputs+`}}`, 0o644)
+	program, err := os.ReadFile(replayProgram(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeReplayFile(t, support.ExecutablePath(filepath.Join(config, folder, "replay")), string(program), 0o755)
 	return config
 }
 
@@ -141,8 +147,7 @@ func runReplayWith(t *testing.T, run func([]string, io.Writer, io.Writer, sok.Op
 
 // contract: cli.debug.replay-equal
 func TestReplayReportsEqualWhenEveryStoredHashIsTheReplayedOne(t *testing.T) {
-	requireReplayFixture(t)
-	config := replayConfig(t, standardEvents(), replayFixture, "probe")
+	config := replayConfig(t, standardEvents(), "probe")
 	stdout, stderr, code := runReplay(t, config, "s1")
 	if code != 0 || stdout != "replay session s1: 2 sidecar frames and 2 page frames equal in 1 segments\n" || stderr != "" {
 		t.Errorf("code %d stdout %q stderr %q", code, stdout, stderr)
@@ -151,14 +156,13 @@ func TestReplayReportsEqualWhenEveryStoredHashIsTheReplayedOne(t *testing.T) {
 
 // contract: cli.debug.reports-a-rejected-file
 func TestReplayReportsARejectedFile(t *testing.T) {
-	requireReplayFixture(t)
-	config := replayConfig(t, standardEvents(), replayFixture, "probe")
+	config := replayConfig(t, standardEvents(), "probe")
 	writeFile(t, filepath.Join(config, "logs", "files-old.jsonl"), oldSchemaOpen)
 	stdout, stderr, code := runReplay(t, config, "s1")
 	if code != 0 || stdout != "replay session s1: 2 sidecar frames and 2 page frames equal in 1 segments\n" || stderr != "rejected: logs/files-old.jsonl: schema 2 is not 3\n" {
 		t.Errorf("code %d stdout %q stderr %q", code, stdout, stderr)
 	}
-	config = replayConfig(t, standardEvents(), replayFixture, "probe")
+	config = replayConfig(t, standardEvents(), "probe")
 	writeFile(t, filepath.Join(config, "logs", "probe-b1.jsonl"), oldSchemaOpen)
 	writeFile(t, filepath.Join(config, "logs", "host-b1.jsonl"), linesOf(1, 1))
 	if _, stderr, code := runReplay(t, config, "s1"); code != 1 || !strings.Contains(stderr, "rejected: logs/probe-b1.jsonl: schema 2 is not 3\n") || !strings.Contains(stderr, "hold no event of the layer sidecar") {
@@ -168,10 +172,9 @@ func TestReplayReportsARejectedFile(t *testing.T) {
 
 // contract: cli.debug.replay-until
 func TestReplayStopsAtTheSequenceOfUntil(t *testing.T) {
-	requireReplayFixture(t)
 	events := standardEvents()
 	events.sidecar[3] = input(1030, 4, 3, "s1", "0d0a0a")
-	config := replayConfig(t, events, replayFixture, "probe")
+	config := replayConfig(t, events, "probe")
 	stdout, stderr, code := runReplay(t, config, "s1", "--until", "2")
 	if code != 0 || stdout != "replay session s1: 1 sidecar frames and 1 page frames equal in 1 segments\n" || stderr != "" {
 		t.Errorf("code %d stdout %q stderr %q", code, stdout, stderr)
@@ -209,7 +212,6 @@ func divergence(t *testing.T, config string) string {
 
 // contract: cli.debug.replay-divergence
 func TestReplayReportsTheFirstDivergenceWithItsLayer(t *testing.T) {
-	requireReplayFixture(t)
 	cases := []struct {
 		name   string
 		change func(*replayEvents)
@@ -226,7 +228,7 @@ func TestReplayReportsTheFirstDivergenceWithItsLayer(t *testing.T) {
 	for _, c := range cases {
 		events := standardEvents()
 		c.change(&events)
-		config := replayConfig(t, events, replayFixture, "probe")
+		config := replayConfig(t, events, "probe")
 		stdout, stderr, code := runReplayWith(t, sok.Main, config, "s1")
 		message := fmt.Sprintf("replay divergence: session s1 segment b1 sequence %d layer %s expected %s found %s", c.seq, c.layer, c.want, c.found)
 		if code != 1 || stdout != "" || stderr != "sok: "+message+"\n" {
@@ -247,41 +249,28 @@ func TestReplayRefusesWhatItCannotCompare(t *testing.T) {
 	cases := []struct {
 		name   string
 		events replayEvents
-		script string
 		role   string
 		args   []string
 		want   string
 	}{
-		{"no session", standardEvents(), replayFixture, "probe", nil, "sok: session is required\n"},
-		{"unknown session", standardEvents(), replayFixture, "probe", []string{"s9"}, "sok: replay session s9: the event files hold no event of the layer sidecar for it\n"},
-		{"no sidecar declares the role", standardEvents(), replayFixture, "other", []string{"s1"}, "sok: replay session s1: no installed sidecar declares the replay role probe\n"},
-		{"no frame record", noFrame, replayFixture, "probe", []string{"s1"}, "sok: replay session s1: no frame record to compare\n"},
-		{"a stored hash is not a hash", badStored, replayFixture, "probe", []string{"s1"}, "sok: replay session s1: sequence 2 layer sidecar: the stored hash is not 64 lowercase hexadecimal characters: \"ABC\"\n"},
-		{"the executable fails", engineEvents("0bad"), replayFixture, "probe", []string{"s1"}, "sok: replay session s1: replay.sh exited with status 3: engine broke\n"},
-		{"the executable prints a line that is not a hash", engineEvents("0bee"), replayFixture, "probe", []string{"s1"}, "sok: replay session s1: replay output line 1 is not {\"sequence\": <integer>, \"hash\": <64 lowercase hexadecimal characters>}: nope\n"},
-		{"the executable prints no hash for a frame record", engineEvents("0ba0"), replayFixture, "probe", []string{"s1"}, "sok: replay session s1: the replay executable reported no hash for the frame record at sequence 2\n"},
-	}
-	// The other cases are refused before the executable starts.
-	runsTheExecutable := map[string]bool{
-		"the executable fails":                             true,
-		"the executable prints a line that is not a hash":  true,
-		"the executable prints no hash for a frame record": true,
+		{"no session", standardEvents(), "probe", nil, "sok: session is required\n"},
+		{"unknown session", standardEvents(), "probe", []string{"s9"}, "sok: replay session s9: the event files hold no event of the layer sidecar for it\n"},
+		{"no sidecar declares the role", standardEvents(), "other", []string{"s1"}, "sok: replay session s1: no installed sidecar declares the replay role probe\n"},
+		{"no frame record", noFrame, "probe", []string{"s1"}, "sok: replay session s1: no frame record to compare\n"},
+		{"a stored hash is not a hash", badStored, "probe", []string{"s1"}, "sok: replay session s1: sequence 2 layer sidecar: the stored hash is not 64 lowercase hexadecimal characters: \"ABC\"\n"},
+		{"the executable fails", engineEvents("0bad"), "probe", []string{"s1"}, "sok: replay session s1: replay exited with status 3: engine broke\n"},
+		{"the executable prints a line that is not a hash", engineEvents("0bee"), "probe", []string{"s1"}, "sok: replay session s1: replay output line 1 is not {\"sequence\": <integer>, \"hash\": <64 lowercase hexadecimal characters>}: nope\n"},
+		{"the executable prints no hash for a frame record", engineEvents("0ba0"), "probe", []string{"s1"}, "sok: replay session s1: the replay executable reported no hash for the frame record at sequence 2\n"},
 	}
 	for _, c := range cases {
-		if runsTheExecutable[c.name] {
-			if reason := testplatform.ScriptFixtures(); reason != nil {
-				t.Logf("%s: not run: %v", c.name, reason)
-				continue
-			}
-		}
-		config := replayConfig(t, c.events, c.script, c.role)
+		config := replayConfig(t, c.events, c.role)
 		_, stderr, code := runReplay(t, config, c.args...)
 		if code == 0 || !strings.HasPrefix(stderr, c.want) {
 			t.Errorf("%s: code %d stderr %q, want it to start with %q", c.name, code, stderr, c.want)
 		}
 	}
 	// A session whose sidecar events come from two roles has no single replay executable.
-	config := replayConfig(t, standardEvents(), replayFixture, "probe")
+	config := replayConfig(t, standardEvents(), "probe")
 	other := fmt.Sprintf(logOpen, 1002, 1002, "sidecar", "other") + "\n" + input(1050, 2, 4, "s1", "00") + "\n"
 	writeReplayFile(t, filepath.Join(config, "logs", "other-b1.jsonl"), other, 0o600)
 	want := "sok: replay session s1: sidecar events of more than one role: other, probe\n"
@@ -317,7 +306,7 @@ func segmentedConfig(t *testing.T, change func(first, second *replayEvents)) str
 	if change != nil {
 		change(&first, &second)
 	}
-	config := replayConfig(t, replayEvents{sidecar: first.sidecar, page: append(first.page, second.page...)}, replayFixture, "probe")
+	config := replayConfig(t, replayEvents{sidecar: first.sidecar, page: append(first.page, second.page...)}, "probe")
 	open := `{"ts_us":2000,"mono_ns":2000,"seq":1,"level":"info","layer":"sidecar","event":"log.open","fields":{"schema":3,"pid":2,"role":"probe","boot":"b2"}}`
 	writeReplayFile(t, filepath.Join(config, "logs", "probe-b2.jsonl"), strings.Join(append([]string{open}, second.sidecar...), "\n")+"\n", 0o600)
 	return config
@@ -325,7 +314,6 @@ func segmentedConfig(t *testing.T, change func(first, second *replayEvents)) str
 
 // contract: cli.debug.replay-segments
 func TestReplayComparesEachSegmentOfASessionWhoseSequenceRestarts(t *testing.T) {
-	requireReplayFixture(t)
 	config := segmentedConfig(t, nil)
 	stdout, stderr, code := runReplay(t, config, "s1")
 	if code != 0 || stdout != "replay session s1: 5 sidecar frames and 5 page frames equal in 2 segments\n" || stderr != "" {
@@ -353,7 +341,6 @@ func TestReplayComparesEachSegmentOfASessionWhoseSequenceRestarts(t *testing.T) 
 
 // contract: cli.debug.replay-holds-one-segment
 func TestReplayHoldsTheEventLinesOfOneSegmentAtATime(t *testing.T) {
-	requireReplayFixture(t)
 	config := segmentedConfig(t, nil)
 	result, err := sok.ReplayLogs(config, "s1", nil)
 	if err != nil {
@@ -392,7 +379,7 @@ func TestReplayRefusesAPageFrameThatNamesNoSegmentOfTheSession(t *testing.T) {
 	events := standardEvents()
 	events.page[0] = strings.Replace(events.page[0], `"segment":"b1",`, "", 1)
 	single := "sok: replay session s1: the page frame record at sequence 2 has no fields.segment\n"
-	if _, stderr, code := runReplay(t, replayConfig(t, events, replayFixture, "probe"), "s1"); code != 1 || stderr != single {
+	if _, stderr, code := runReplay(t, replayConfig(t, events, "probe"), "s1"); code != 1 || stderr != single {
 		t.Errorf("one segment: code %d stderr %q, want %q", code, stderr, single)
 	}
 	// The events of two runs of the sidecar that alternate in time are not segments.

@@ -1,11 +1,13 @@
-// Package platform gives the checks of sok the file lock and the signals of their operating system. Windows sends no signal to
-// a process.
+// Package platform gives the checks of sok the file lock and the interrupt of their operating system. Windows sends a console
+// control event to a process group, which the Go runtime delivers as SIGINT.
 package platform
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"os"
+	"os/exec"
 	"syscall"
 
 	sys "golang.org/x/sys/windows"
@@ -21,13 +23,23 @@ func HoldLock(file *os.File) error {
 	return sys.LockFileEx(sys.Handle(file.Fd()), sys.LOCKFILE_EXCLUSIVE_LOCK|sys.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &overlapped)
 }
 
-// SignalSelf fails: Windows sends no signal to a process.
-func SignalSelf(syscall.Signal) error {
-	return errors.New("a signal to a process is not supported on windows")
+// PrepareInterrupt makes command the leader of a new process group, the group to which Interrupt sends its event. A Ctrl+Break
+// event to the group of the test would end the test itself.
+func PrepareInterrupt(command *exec.Cmd) {
+	if command.SysProcAttr == nil {
+		command.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	command.SysProcAttr.CreationFlags |= sys.CREATE_NEW_PROCESS_GROUP
 }
 
-// Signals is the reason that a test sends no signal: Windows sends no signal to a process.
-func Signals() error { return errors.New("windows sends no signal to a process") }
+// Interrupt sends the interrupt of Windows to process, which PrepareInterrupt made the leader of its process group: a Ctrl+Break
+// event of the console to that group, which the Go runtime of the process delivers as SIGINT.
+func Interrupt(process *os.Process) error {
+	if err := sys.GenerateConsoleCtrlEvent(sys.CTRL_BREAK_EVENT, uint32(process.Pid)); err != nil {
+		return fmt.Errorf("the Ctrl+Break event to the process group %d: %w", process.Pid, err)
+	}
+	return nil
+}
 
 // ByteEnvironment is the reason that a test sets no value of the environment that is not UTF-8: Windows keeps the environment as
 // UTF-16 text, which holds no such value.
@@ -35,17 +47,11 @@ func ByteEnvironment() error {
 	return errors.New("windows keeps the environment as utf-16 text, which holds no value that is not utf-8")
 }
 
-// ScriptFixtures is the reason that a test runs no fixture program that is a script of sh: a plain Windows has no /bin/sh.
-func ScriptFixtures() error {
-	return errors.New("the fixture program is a script of sh, and a plain windows has no /bin/sh")
-}
-
 // ProcessReplacement is the reason that a test hands no command to another sok: the replacement of a process is not implemented on
 // windows (docs/spec/cli.md#operating-systems).
 func ProcessReplacement() error {
 	return errors.New("process replacement is not implemented on windows")
 }
-
 
 // ClosedFileError is ERROR_INVALID_HANDLE, the error of a call on a closed file.
 func ClosedFileError() error { return sys.ERROR_INVALID_HANDLE }

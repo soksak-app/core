@@ -32,7 +32,7 @@ func installProgramProbe(t *testing.T, written, executable bool) (int, string, b
 		"surface": map[string]any{"composition": map[string]any{"kind": "view", "page": "ui/page.html"}},
 		"mark":    "P", "icon": "<svg></svg>",
 		"programs": map[string]any{"run": map[string]any{"program": "plugin:" + program}}}
-	writeTree(t, dir, map[string]string{
+	support.WriteTree(t, dir, map[string]string{
 		"package.json": jsonText(t, map[string]any{"name": "@scope/plugin-probe", "version": "0.2.0",
 			"engines": map[string]any{"soksak": "^0.0.2"}, "files": append([]string{"plugin.json", "ui/page.html"}, files...)}),
 		"plugin.json":  jsonText(t, manifest),
@@ -40,7 +40,7 @@ func installProgramProbe(t *testing.T, written, executable bool) (int, string, b
 	})
 	release := support.PackRelease(t, dir, t.TempDir())
 	config := t.TempDir()
-	runJSON(t, "registry", "use", indexForRelease(t, release["release"], release["sha256"]), "--config-dir", config)
+	support.RunJSON(t, "registry", "use", indexForRelease(t, release["release"], release["sha256"]), "--config-dir", config)
 	code, _, stderr := run("plugin", "install", "probe", "--config-dir", config)
 	return code, stderr, exists(filepath.Join(config, "plugins", "installed.json")), config
 }
