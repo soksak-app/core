@@ -17,14 +17,24 @@ pub fn nonce() -> [u8; 16] {
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 }
 
-/// No transfer image: an IOSurface token names its surface, so no transfer image comes with its line.
-pub fn transfer_image() -> Option<TransferImage> {
-    None
+/// The body of an envelope as a supplier sends it: an IOSurface token names its surface, so the body comes as it is, with no
+/// transfer image and no supplier process.
+pub fn supply(body: &str) -> super::SuppliedFrame {
+    super::SuppliedFrame {
+        body: body.to_string(),
+        image: None,
+        supplier: None,
+        held: None,
+    }
 }
 
-/// The token identifier that the decision presents for a frame: the global identifier of the token.
-pub fn token_id(_image: Option<&TransferImage>) -> u32 {
-    TOKEN_ID
+/// Checks the image that the decision presents for a frame: the global identifier of the token, without a transfer image.
+pub fn check_presented(_sent: Option<u32>, id: u32, presented: Option<&TransferImage>) {
+    assert!(
+        id == TOKEN_ID && presented.is_none(),
+        "expected id {TOKEN_ID} without a transfer image, got {id} with {}",
+        presented.map_or("none".to_string(), |image| image.token_id().to_string())
+    );
 }
 
 /// The tokens of the platform kind that the host refuses with a recorded cause: a nonce that is not base64 and a nonce that does

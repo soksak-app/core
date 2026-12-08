@@ -60,6 +60,7 @@ pub fn web_address(address: &str) -> String {
     let Some(rest) = address.strip_prefix(SOKSAK_SCHEME) else {
         return address.to_string();
     };
+    // default: an address with no path, query or fragment holds its host up to its end.
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let (owner, tail) = rest.split_at(end);
     let slash = if tail.starts_with('/') { "" } else { "/" };
@@ -80,6 +81,7 @@ pub fn owner_of_request(address: &str) -> (String, String) {
     let Some(rest) = address.strip_prefix(LOCAL_HOST_SCHEME) else {
         return none();
     };
+    // default: an address with no path, query or fragment holds its host up to its end.
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let (host, tail) = rest.split_at(end);
     let Some(owner) = host
@@ -89,6 +91,7 @@ pub fn owner_of_request(address: &str) -> (String, String) {
     else {
         return none();
     };
+    // default: a tail with no query or fragment is its path whole.
     let path = &tail[..tail.find(['?', '#']).unwrap_or(tail.len())];
     let path = if path.is_empty() { "/" } else { path };
     (owner.to_string(), path.to_string())

@@ -18,14 +18,10 @@ use soksak_host_test_support::records;
 use drawing::{DrawingStep, attached_drawing_image, drawing_values, sent_drawing_changes};
 use soksak_host_test_support::drawing;
 
-/// The message body of an image envelope with the transfer image that the token of the platform names, when it names one, as the
-/// reader of a persistent connection gives it.
-fn frame_body(body: &str) -> MessageBody<'_> {
-    let message = MessageBody::read(body);
-    if let Some(image) = image_frame::transfer_image() {
-        message.give_transfer_image(image);
-    }
-    message
+/// An image envelope with what the token of the platform needs, as the readers of the transports give it: the transfer image that
+/// comes with its line, or the process of the supplier that holds the image (image_frame::supply).
+fn frame_body(body: &str) -> image_frame::SuppliedFrame {
+    image_frame::supply(body)
 }
 
 fn configured_envelope(configuration: &Configure, sequence: i32) -> String {
@@ -86,7 +82,7 @@ fn unattached_image_is_refused() {
     .to_string();
 
     // Since the image is not registered, a notAttached error must be returned.
-    match decide(&frame_body(&body), "sidecar-a", "tab-1", &images) {
+    match decide(&frame_body(&body).message(), "sidecar-a", "tab-1", &images) {
         Decision::Reply { name, json, .. } => {
             assert_eq!(name, "view");
             assert!(
@@ -117,7 +113,7 @@ fn image_from_another_sidecar_is_refused() {
         .unwrap()
         .unwrap();
     let body = configured_envelope(&configured, 1);
-    match decide(&frame_body(&body), "sidecar-b", "tab-1", &images) {
+    match decide(&frame_body(&body).message(), "sidecar-b", "tab-1", &images) {
         Decision::Reply { name, json, .. } => {
             assert_eq!(name, "view");
             assert_eq!(json["image"]["error"], "notAttached");
@@ -127,7 +123,7 @@ fn image_from_another_sidecar_is_refused() {
     // Contrast: the same envelope that the connected sidecar sent is displayed.
     assert!(
         matches!(
-            decide(&frame_body(&body), "sidecar-a", "tab-1", &images),
+            decide(&frame_body(&body).message(), "sidecar-a", "tab-1", &images),
             Decision::Present { .. }
         ),
         "the attaching sidecar's envelope for the configured raster was not presented"
@@ -166,14 +162,9 @@ fn attached_image_is_presented() {
     .to_string();
 
     // When the same sidecar sends the same image, Present must be returned.
-    let transfer_image = image_frame::transfer_image();
-    let token_id = image_frame::token_id(transfer_image.as_ref());
-    let transfer_image_id = transfer_image.as_ref().map(|image| image.token_id());
-    let message = MessageBody::read(&body);
-    if let Some(image) = transfer_image {
-        message.give_transfer_image(image);
-    }
-    match decide(&message, "sidecar-a", "tab-1", &images) {
+    let mut frame = frame_body(&body);
+    let sent = frame.sent();
+    match decide(&frame.message(), "sidecar-a", "tab-1", &images) {
         Decision::Present {
             id,
             nonce,
@@ -186,13 +177,8 @@ fn attached_image_is_presented() {
             raster,
             sequence,
         } => {
-            assert_eq!(id, token_id);
+            image_frame::check_presented(sent, id, image.as_ref());
             assert_eq!(nonce, image_frame::nonce());
-            assert_eq!(
-                image.as_ref().map(|image| image.token_id()),
-                transfer_image_id,
-                "the presentation holds the transfer image of its line"
-            );
             assert_eq!(width, 800);
             assert_eq!(height, 600);
             assert_eq!(scale, 2.0);
@@ -250,7 +236,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
     assert_eq!(first_raster.generation, first_generation);
     assert!(matches!(
         decide(
-            &frame_body(&configured_envelope(&first_raster, 1)),
+            &frame_body(&configured_envelope(&first_raster, 1)).message(),
             "sidecar-a",
             &key.0,
             &images
@@ -258,7 +244,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
         Decision::Present { .. }
     ));
     match decide(
-        &frame_body(&configured_envelope(&first_raster, 1)),
+        &frame_body(&configured_envelope(&first_raster, 1)).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -273,7 +259,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
         .unwrap();
     assert!(second_raster.raster > first_raster.raster);
     match decide(
-        &frame_body(&configured_envelope(&first_raster, 2)),
+        &frame_body(&configured_envelope(&first_raster, 2)).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -283,7 +269,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
     }
     assert!(matches!(
         decide(
-            &frame_body(&configured_envelope(&second_raster, 1)),
+            &frame_body(&configured_envelope(&second_raster, 1)).message(),
             "sidecar-a",
             &key.0,
             &images
@@ -302,7 +288,7 @@ fn only_the_current_generation_raster_and_sequence_can_be_presented() {
         .unwrap()
         .unwrap();
     match decide(
-        &frame_body(&configured_envelope(&first_raster, 3)),
+        &frame_body(&configured_envelope(&first_raster, 3)).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -327,7 +313,7 @@ fn beginning_a_new_generation_invalidates_a_queued_old_frame_before_image_close(
     assert_eq!(first_raster.generation, first_generation);
     assert!(matches!(
         decide(
-            &frame_body(&configured_envelope(&first_raster, 1)),
+            &frame_body(&configured_envelope(&first_raster, 1)).message(),
             "sidecar-a",
             &key.0,
             &images
@@ -338,7 +324,7 @@ fn beginning_a_new_generation_invalidates_a_queued_old_frame_before_image_close(
     let next_generation = images.begin_generation(&key.0);
     assert!(next_generation > first_generation);
     match decide(
-        &frame_body(&configured_envelope(&first_raster, 2)),
+        &frame_body(&configured_envelope(&first_raster, 2)).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -364,7 +350,7 @@ fn presentation_wait_tracks_the_visible_current_raster() {
     let response = Arc::new(Mutex::new(None));
     let received = Arc::clone(&response);
     assert!(handle_envelope(
-        &frame_body(&configured_envelope(&first, 1)),
+        &frame_body(&configured_envelope(&first, 1)).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -379,7 +365,7 @@ fn presentation_wait_tracks_the_visible_current_raster() {
 
     assert!(matches!(
         decide(
-            &frame_body(&configured_envelope(&first, 2)),
+            &frame_body(&configured_envelope(&first, 2)).message(),
             "sidecar-a",
             &key.0,
             &images,
@@ -540,7 +526,7 @@ fn frame_that_becomes_stale_before_main_thread_presentation_is_rejected() {
     let changed_key = key.clone();
 
     assert!(handle_envelope(
-        &frame_body(&configured_envelope(&first, 1)),
+        &frame_body(&configured_envelope(&first, 1)).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -577,7 +563,7 @@ fn frame_detached_before_main_thread_presentation_is_reported_as_stale() {
     let received = Arc::clone(&response);
 
     assert!(handle_envelope(
-        &frame_body(&configured_envelope(&configured, 1)),
+        &frame_body(&configured_envelope(&configured, 1)).message(),
         "sidecar-a",
         "tab-1",
         &images,
@@ -630,7 +616,7 @@ fn unsupported_image_is_refused() {
     .to_string();
 
     match decide(
-        &frame_body(&body_wrong_format),
+        &frame_body(&body_wrong_format).message(),
         "sidecar-a",
         "tab-1",
         &images,
@@ -784,7 +770,7 @@ fn reply_escapes_names() {
     .to_string();
 
     // The image is not registered, so Reply must be returned.
-    match decide(&frame_body(&body), "sidecar-a", "tab-1", &images) {
+    match decide(&frame_body(&body).message(), "sidecar-a", "tab-1", &images) {
         Decision::Reply { name, json, .. } => {
             assert_eq!(name, "a\"b");
             // Convert the response to a string and check that the JSON is valid.
@@ -870,7 +856,7 @@ fn presentation_failure_is_reported() {
 
     // Call handle_envelope, and onMain returns false (presentation failure).
     let handled = handle_envelope(
-        &frame_body(&body),
+        &frame_body(&body).message(),
         "sidecar-a",
         "tab-1",
         &images,
@@ -930,7 +916,7 @@ fn missing_native_surface_requests_a_fresh_raster_configuration() {
     let recovered_value = Arc::clone(&recovered);
 
     assert!(handle_envelope_with_recovery(
-        &frame_body(&body),
+        &frame_body(&body).message(),
         "sidecar-a",
         "tab-1",
         &images,
@@ -1047,7 +1033,7 @@ fn shown_surface_presents_from_its_new_raster() {
     assert!(images.set(&key, 100));
     let present = |raster: &Configure, sequence: i32| {
         assert!(handle_envelope(
-            &frame_body(&configured_envelope(raster, sequence)),
+            &frame_body(&configured_envelope(raster, sequence)).message(),
             "sidecar-a",
             &key.0,
             &images,
@@ -1219,7 +1205,7 @@ fn image_frame_refusals_are_recorded() {
         let on_main = |work: Box<dyn Fn() -> Result<(), String> + Send>| work();
         // A sidecar that does not own the region.
         handle_envelope(
-            &frame_body(&configured_envelope(&configured, 1)),
+            &frame_body(&configured_envelope(&configured, 1)).message(),
             "sidecar-b",
             "tab-1",
             &images,
@@ -1231,7 +1217,7 @@ fn image_frame_refusals_are_recorded() {
             serde_json::from_str(&configured_envelope(&configured, 2)).unwrap();
         unsupported["image"]["format"] = json!("rgba8");
         handle_envelope(
-            &frame_body(&unsupported.to_string()),
+            &frame_body(&unsupported.to_string()).message(),
             "sidecar-a",
             "tab-1",
             &images,
@@ -1299,7 +1285,7 @@ fn presented_frame_identity_is_reported() {
     let response = Arc::new(Mutex::new(None));
     let received = Arc::clone(&response);
     assert!(handle_envelope(
-        &frame_body(&configured_envelope(&raster, 2)),
+        &frame_body(&configured_envelope(&raster, 2)).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -1322,7 +1308,7 @@ fn presented_frame_identity_is_reported() {
     let during = images.clone();
     let during_key = key.clone();
     assert!(handle_envelope(
-        &frame_body(&configured_envelope(&raster, 3)),
+        &frame_body(&configured_envelope(&raster, 3)).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -1394,7 +1380,7 @@ fn a_frame_of_a_sidecar_that_no_plugin_declares_is_invalidated() {
     let answers = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&answers);
     assert!(handle_envelope_with_recovery(
-        &frame_body(&configured_envelope(&configured, 1)),
+        &frame_body(&configured_envelope(&configured, 1)).message(),
         "sidecar-a",
         "tab-1",
         &images,
@@ -1447,7 +1433,7 @@ fn image_frame_nonce_cause_is_recorded() {
                 serde_json::from_str(&configured_envelope(&configured, sequence)).unwrap();
             envelope["image"]["token"] = cause.token;
             handle_envelope(
-                &frame_body(&envelope.to_string()),
+                &frame_body(&envelope.to_string()).message(),
                 "sidecar-a",
                 "tab-1",
                 &images,
@@ -1710,7 +1696,7 @@ fn a_transfer_accepted_before_the_region_stopped_drawing_is_answered() {
         .unwrap()
         .expect("configure image");
     let accepted = decide(
-        &frame_body(&configured_envelope(&configuration, 1)),
+        &frame_body(&configured_envelope(&configuration, 1)).message(),
         "sidecar-a",
         &key.0,
         &images,
@@ -1843,7 +1829,7 @@ fn a_frame_of_an_older_native_raster_requests_the_current_raster_configuration()
     let answer_value = Arc::clone(&answer);
 
     assert!(handle_envelope_with_recovery(
-        &frame_body(&body),
+        &frame_body(&body).message(),
         "sidecar-a",
         "tab-1",
         &images,
