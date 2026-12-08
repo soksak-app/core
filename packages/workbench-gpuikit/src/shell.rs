@@ -363,6 +363,9 @@ pub struct Model {
     /// badges holds the badge that the owner of a group put on the head of each member card; the window stores none
     /// ([owned groups](../../../docs/spec/groups.md#owned-groups)).
     pub(crate) badges: HashMap<String, CardBadge>,
+    /// operated holds by content card the side of each axis, `width` and `height`, that a command of the card sidebars operated
+    /// last, which opens when only one side of the axis fits ([example model](../../../docs/spec/example-model.md#example-model)).
+    pub(crate) operated: HashMap<String, Map<String, Value>>,
     /// plugin_data holds the plugin keys of the workspace snapshot by plugin id, or the error with which the host refused
     /// `plugin-data.json` ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
     pub plugin_data: Result<Map<String, Value>, String>,
@@ -606,6 +609,7 @@ impl Model {
             activities: Activities::default(),
             fullscreen: None,
             badges: HashMap::new(),
+            operated: HashMap::new(),
             plugin_data: Ok(Map::new()),
             snapshot_errors: Vec::new(),
             accounts: Default::default(),
@@ -6432,6 +6436,7 @@ impl Shell {
                 }
                 Ok(Value::Null)
             }
+            Checked::Sidebar => self.model.sidebar_command(command, params, self.plane),
             Checked::Rename => self.model.rename_command(command, params, self.plane),
             Checked::AccountField => self.model.account_field(command, params),
             Checked::Notice => self

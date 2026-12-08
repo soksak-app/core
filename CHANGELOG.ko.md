@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-1-5: gpuikit workbench가 `core.card.sidebar.set`, `toggle`, `size`, `show`를 실행하고, `core.grid`는 각 card의 변을 `sidebars`로 보고한다.
 - F2020: 소유된 group card는 card 하나를 담는다. 요청 뒤에 group card가 소유되면 `core.layout.apply {group, tree}`는 card 하나의 `tree`를 받고(`owner: true`를 가진 새 group card `{name, card}`도 같으며, layout library의 새 `wrap`이 그 card를 감싼다), 사람의 group은 member 둘 이상을 유지하며, 소유된 group에 member 하나를 남기는 닫기는 group card를 유지하고, member 하나인 소유 group이 풀려나면 저장된 layout을 읽을 때도 그 member로 바뀐다.
 - F2013: `core.card.sidebar.show {card, side, shown}`은 card sidebar를 보일지 정한다. `true`는 그 변을 열고 `false`는 접으며 toggle처럼 저장하고, 요청된 상태가 이미 그렇다면 아무것도 바꾸지 않는다. page와 mygo가 실행하고, gpuikit은 아직 card sidebar를 그리지 않는다.
 - F2012: `core.card.badge {card, text, tone?}`로 소유된 group의 소유자 tab이 member card 머리줄 끝, tab 다음과 도구 앞에 badge(ok, warn, err, acc, neutral, 기본 acc, 1~12자)를 둔다. `null`은 badge를 지우고, `core.grid`는 각 content card에 `badge`로 알리며, window는 card가 group을 떠나거나 group이 풀리거나 소유자가 바뀔 때까지 badge를 들고 있다.

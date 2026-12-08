@@ -8,6 +8,7 @@ pub mod binder;
 pub mod card_badge;
 pub mod card_commands;
 pub mod card_moves;
+pub mod card_sidebars;
 pub mod cards;
 pub mod chrome;
 pub mod commands;

@@ -608,7 +608,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
             "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
             "focused": focused == Some(id.as_str()), "pane": shown, "tabs": tabs, "status": status, "notice": notice,
-            "active": active, "acts": acts, "sidebars": {}, "parent": parent, "leader": leader,
+            "active": active, "acts": acts, "sidebars": model.card_sides(&tree, &id)?, "parent": parent, "leader": leader,
             "badge": model.badge_value(&id),
         }));
     }
