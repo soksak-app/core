@@ -2391,13 +2391,13 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 	}
 	// The host holds the read ends of the outputs, so the exit of the sidecar ends their reads although another process keeps
 	// their write ends open.
-	stdout, stdoutWrite, err := os.Pipe()
+	stdout, stdoutWrite, err := current.OutputPipe()
 	if err != nil {
 		stdinRead.Close()
 		stdin.Close()
 		return nil, err
 	}
-	stderr, stderrWrite, err := os.Pipe()
+	stderr, stderrWrite, err := current.OutputPipe()
 	if err != nil {
 		stdinRead.Close()
 		stdin.Close()

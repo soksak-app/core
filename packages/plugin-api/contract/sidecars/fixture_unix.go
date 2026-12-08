@@ -11,6 +11,9 @@ import (
 	"time"
 )
 
+// maxExitCode is the largest exit code: the system keeps the low 8 bits of a code.
+const maxExitCode = 255
+
 // signals are the signals that "signal NAME" sends, by name without the SIG prefix.
 var signals = map[string]syscall.Signal{
 	"HUP": syscall.SIGHUP, "INT": syscall.SIGINT, "QUIT": syscall.SIGQUIT, "ILL": syscall.SIGILL, "TRAP": syscall.SIGTRAP,

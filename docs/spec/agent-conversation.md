@@ -29,7 +29,7 @@ The command has the [output and exit status](cli.md#output-and-exit-status) of e
 
 ## Session file locations
 
-`<home>` is the value of `HOME`. A command that needs it fails with `HOME is not set` when it is not set or empty ([agents](cli.md#agents)).
+`<home>` is the value of `HOME`, on Windows of `USERPROFILE`, where Claude Code keeps its folder. A command that needs it fails with `<variable> is not set`, `HOME is not set` or `USERPROFILE is not set`, when it is not set or empty ([agents](cli.md#agents)).
 
 ### Claude Code
 
@@ -64,8 +64,8 @@ Each refusal is an explicit error with exit status 1. Nothing is dropped silentl
 | --- | --- |
 | `--agent` is not `claude-code` or `codex` | `unknown agent <agent>` |
 | `--cwd` is not an absolute path | `cwd is not an absolute path: <cwd>` |
-| `HOME` is not set or empty | `HOME is not set` |
-| `HOME` holds bytes that are not UTF-8 | `HOME is not UTF-8: <escaped>` |
+| The variable of the home, `HOME` or on Windows `USERPROFILE`, is not set or empty | `<variable> is not set` |
+| The variable of the home holds bytes that are not UTF-8 | `<variable> is not UTF-8: <escaped>` |
 | The name of an entry of a folder that the reader lists holds bytes that are not UTF-8 | `<escaped>: the path is not UTF-8`, the whole path |
 | No candidate matches the working directory | `no <agent> session file has the working directory <cwd>` |
 | A candidate or the chosen file cannot be read | `<path>: <reason>`, the operating system reason in lower case |

@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
@@ -179,6 +180,16 @@ func (h agentHome) commands(t *testing.T) []string {
 }
 
 // unsetenv removes the variable for the test and restores it afterwards.
+// homeVariable is the variable that names the home of the person on the system of the test, HOME or on Windows USERPROFILE
+// (docs/spec/cli.md#operating-systems).
+func homeVariable() string {
+	system, err := platform.Current()
+	if err != nil {
+		panic(err)
+	}
+	return system.HomeVariable()
+}
+
 func unsetenv(t *testing.T, name string) {
 	t.Helper()
 	t.Setenv(name, "")
@@ -243,7 +254,7 @@ func runCommand(t *testing.T, cmd *exec.Cmd, env []string, args ...string) (int,
 // environment is the environment of a child sok: the variables of support.SokEnvironment for the HOME of the test, PATH and the
 // fixture variables of the test, and no agent variables.
 func environment(extra ...string) []string {
-	env, err := support.SokEnvironment(os.Getenv("HOME"))
+	env, err := support.SokEnvironment(os.Getenv(homeVariable()))
 	if err != nil {
 		panic(err)
 	}

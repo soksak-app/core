@@ -99,9 +99,13 @@ func ProcessPresent(pid int) error {
 	return nil
 }
 
-// SessionOf returns the session of the process pid, and of the calling process for 0.
-func SessionOf(pid int) (int, error) {
-	return unix.Getsid(pid)
+// LeadsOwnSession tells whether the process pid leads a session of its own: its session is its process id (setsid).
+func LeadsOwnSession(pid int) (bool, error) {
+	session, err := unix.Getsid(pid)
+	if err != nil {
+		return false, err
+	}
+	return session == pid, nil
 }
 
 // KillProcess sends SIGKILL to the process pid, which is not a child of the test, such as a process that a sidecar started; a

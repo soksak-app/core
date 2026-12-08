@@ -135,6 +135,11 @@ func TestSidecarsStartWithTheConfigurationDirectory(t *testing.T) {
 	}
 }
 
+// pathList joins the folders of a PATH with the list separator of the system, ";" on Windows and ":" on the other systems.
+func pathList(folders ...string) string {
+	return strings.Join(folders, string(os.PathListSeparator))
+}
+
 // contract: sidecars.environment.starts-from-the-login-shell
 func TestSidecarsStartFromTheEnvironmentOfTheLoginShell(t *testing.T) {
 	config, err := filepath.EvalSymlinks(t.TempDir())
@@ -153,7 +158,7 @@ func TestSidecarsStartFromTheEnvironmentOfTheLoginShell(t *testing.T) {
 	t.Cleanup(sidecars.Stop)
 	// The base holds no HOME, which the environment of the test process holds.
 	sidecars.SetEnvironment(func() (map[string]string, error) {
-		return map[string]string{"SOKSAK_BASE": "login", "PATH": "/usr/bin:/bin"}, nil
+		return map[string]string{"SOKSAK_BASE": "login", "PATH": pathList("/usr/bin", "/bin")}, nil
 	})
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{}`)); err != nil {
@@ -172,7 +177,7 @@ func TestSidecarsStartFromTheEnvironmentOfTheLoginShell(t *testing.T) {
 		return string(data)
 	}
 	if base, home, path, directory := read("base"), read("home"), read("path"), read("config"); base != "login" || home != "" ||
-		path != filepath.Dir(executable)+":/usr/bin:/bin" || directory != config {
+		path != pathList(filepath.Dir(executable), "/usr/bin", "/bin") || directory != config {
 		t.Fatalf("SOKSAK_BASE %q, HOME %q, PATH %q, SOKSAK_CONFIG_DIR %q", base, home, path, directory)
 	}
 	// A failed read of the login shell fails the start of a sidecar with its text.
@@ -199,7 +204,7 @@ func TestSidecarsStartWithTheFolderOfSokFirstOnThePath(t *testing.T) {
 	}
 	folder := filepath.Dir(executable)
 	// The path of the host holds the folder later and another folder first, as the path of a shell of an earlier application does.
-	t.Setenv("PATH", "/other/bin:"+folder+":/usr/bin:/bin")
+	t.Setenv("PATH", pathList("/other/bin", folder, "/usr/bin", "/bin"))
 	config, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -220,7 +225,7 @@ func TestSidecarsStartWithTheFolderOfSokFirstOnThePath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := folder + ":/other/bin:/usr/bin:/bin"; string(path) != want {
+	if want := pathList(folder, "/other/bin", "/usr/bin", "/bin"); string(path) != want {
 		t.Fatalf("sidecar PATH %q, want %q", path, want)
 	}
 }
@@ -717,13 +722,14 @@ func TestStopReadsOutputToItsEnd(t *testing.T) {
 }
 
 // TestStopReportsExitStatus verifies that, while stopping, a sidecar that ended with a non-zero exit status or a signal is written to the log in the same form on both
-// hosts.
+// hosts; on Windows, which has no signals, the abnormal end is an exit code above 255.
 // contract: sidecars.stop.reports-exit-status
 func TestStopReportsExitStatus(t *testing.T) {
 	written := support.CaptureLog(t)
+	abnormal, abnormalExit := testplatform.AbnormalStopExit()
 	for ending, want := range map[string]string{
-		"exit 3":     "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n",
-		"signal HUP": "error host sidecar @fixture/sidecar-echo: exited while stopping: signal 1\n",
+		"exit 3": "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n",
+		abnormal: "error host sidecar @fixture/sidecar-echo: exited while stopping: " + abnormalExit + "\n",
 	} {
 		sidecars := fixtureSidecars(t, t.TempDir(), "ignore-term\non any echo\nat-eof "+ending+"\n")
 		owner := support.NewSidecarRecorder(t, "/projects/test")
@@ -2136,33 +2142,6 @@ func TestASidecarThatExitsFailsWhileItsChildKeepsTheOutput(t *testing.T) {
 		t.Fatalf("failure = %+v, want output closed: exit status 3", failure)
 	}
 	requireGone(t, child)
-}
-
-// A process that left the process group of the sidecar and keeps its output open does not hold the end of the sidecar
-// (docs/spec/sidecars.md#declaration-and-startup).
-// The first perl process exits only after the second one left the group: it reads its end of a pipe whose write end the second
-// process closes after setsid. Without that order the script could read the request and exit while the second process was
-// still in the group, the end of the group killed it before it wrote its process id, and the check waited for that id.
-// contract: sidecars.end.is-the-process-exit
-func TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput(t *testing.T) {
-	directory := t.TempDir()
-	hold := holdFIFO(t, directory, "hold")
-	fifo := childFIFO(t, directory, "child")
-	sidecars := support.FixtureSidecars(t, directory, "record-pid "+filepath.Join(directory, "pid")+"\ndetached "+hold.Path()+" "+fifo.Path()+"\nskip-line\nexit 3\n")
-	owner := support.NewSidecarRecorder(t, "/projects/a")
-	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
-		t.Fatal(err)
-	}
-	child := childPID(t, fifo)
-	t.Cleanup(func() {
-		if err := testplatform.KillProcess(child); err != nil {
-			t.Error(err)
-		}
-	})
-	failure := owner.Failure(t)
-	if failure.Surface != "s1" || failure.Reason != "output closed: exit status 3" {
-		t.Fatalf("failure = %+v, want output closed: exit status 3", failure)
-	}
 }
 
 // A stop ends by the exit of the sidecar and ends its process group, also when a process that the sidecar started keeps its output

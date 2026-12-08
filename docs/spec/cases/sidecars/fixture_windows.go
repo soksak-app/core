@@ -10,6 +10,9 @@ import (
 	"unsafe"
 )
 
+// maxExitCode is the largest exit code: Windows keeps a code of 32 bits, such as the status of an exception that ended a process.
+const maxExitCode = 0xFFFFFFFF
+
 // ignoreTerm ignores the terminate signal of a host, which Windows delivers as a console break event, and the console interrupt.
 // The Go runtime handles a console event only for a signal that a channel takes, so a channel takes them and nothing reads them
 // after the first: signal.Ignore would leave the event to the default handler, which ends the process.
@@ -17,7 +20,7 @@ func ignoreTerm() {
 	signal.Notify(make(chan os.Signal, 1), os.Interrupt, syscall.SIGTERM)
 }
 
-// signalSelf ends the program with the exit code 1, with which a host ends a process on Windows, which has no signals; the
+// signalSelf ends the program with the exit code 1, with which a host force-kills a process on Windows, which has no signals; the
 // terminate signal TERM while ignore-term holds is ignored.
 func signalSelf(name string) error {
 	if name == "" {

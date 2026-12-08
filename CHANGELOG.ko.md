@@ -4,11 +4,14 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-40: Windows에서 Go `sok`은 Claude Code처럼 agent의 home을 `USERPROFILE`에서 얻고, `sok.exe`의 폴더를 사용자 변수 `Path`에 더해 사용자 PATH에 자신을 등록하며 `WM_SETTINGCHANGE`로 Explorer에 알린다. 전에는 모든 setup part가 `HOME is not set`으로 실패했고 등록은 구현되지 않았다.
+- F1798-90-2-121: Windows에서 Go host는 sidecar의 출력을 overlapped named pipe에서 읽고, termination이 요청할 수 없는 group을 `STATUS_CONTROL_C_EXIT`로 끝내며 그 종료를 termination에 의한 종료로 보고, process footprint를 private commit과 working set으로 읽으며, process 사슬 따라가기를 끝난 parent에서 끝낸다.
 - F1798-90-2-121: host test는 모든 system에서 `fixture.sh`의 control 언어를 말하는 native sidecar fixture `fixture.go`를 시작한다. Go host check의 FIFO는 Windows에서 named pipe다.
 - F1798-90-2-121: Go host는 Windows에서 `endpoint.json`, 설정 파일, `log-policy.json`을 교체의 private 접근을 가진 새 파일로 쓴다. 전에는 새 파일이 폴더의 access list를 가졌다. private file의 Go host test는 각 system의 접근을 판정한다.
 - F1798-90-2-118: 닫았다: 두 host의 group test가 Windows에서 통과하며, group 시작 직후 끝나는 host의 test도 통과한다. 명세는 Windows 10을 Windows에서 지원하는 가장 낮은 버전으로 정한다.
 - F1798-90-2-118: Windows에서 두 host는 각 process group의 process(표준 입출력의 sidecar, `sok setup environment`, program 실행)를 `CreateProcessW`와 `PROC_THREAD_ATTRIBUTE_JOB_LIST`로 job 안에 만든다. 그래서 어느 순간에, process의 시작과 첫 명령 사이에도 끝나는 host는 process를 남기지 않으며, 어떤 process도 더는 suspended로 시작하지 않는다. Go platform은 `StartProcessGroup`으로, Rust platform은 `start_process_group`으로 group을 시작하며, 시작 뒤 join을 대신한다.
 - F1798-90-3-3-10: Windows 실행 부분을 닫았다: mygo application과 Go host Windows platform의 menu test가 Windows에서 통과한다. mygo workbench의 MenuTitle과 Go host의 `pageMenu`는 F1798-90-16과 함께 기다린다.
+- F1798-90-2-99-6: Windows의 mygo 창 단추도 mygo fork `v0.7.4-244-g4abb83d-soksak.39`를 통해 UI Automation의 button element이다.
 - F1798-90-2-99-6: Windows에서 Go와 Rust host가 그리는 창 단추는 system의 caption 단추처럼 command 이름과 Invoke pattern을 가진 UI Automation의 button element이다.
 - F1798-90-2-120: Windows에서 `@soksak/window-check`의 `trusted`와 `readWindowElements`는 UI Automation으로 application 창의 element를 읽는다. 전에는 `automationScript is not implemented on win32`로 실패했다.
 - F1798-90-2-120: Windows에서 `@soksak/window-check`의 `frontmostApp`, `windowPlace`, `windowsBehind`는 user32, dwmapi, kernel32로 foreground 창과 보통의 top-level 창을 읽는다. 전에는 `automationScript is not implemented on win32`로 실패했다.

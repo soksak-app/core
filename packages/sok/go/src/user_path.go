@@ -1,7 +1,8 @@
 package sok
 
-// Reconciles the user PATH registration of the login shell, shared by the macOS and Linux hosts
-// (docs/spec/cli.md#user-path-registration). The platform gives the folder of the setup record.
+// Reconciles the user PATH registration of the login shell, shared by the hosts (docs/spec/cli.md#user-path-registration). The
+// platform gives the folder of the setup record, and on a system with a user PATH variable the registration is an entry of that
+// variable (user_path_variable.go).
 
 import (
 	"bytes"
@@ -34,6 +35,7 @@ type userPathRecord struct {
 	Path   struct {
 		Enabled  *bool    `json:"enabled"`
 		Profiles []string `json:"profiles"`
+		Entries  []string `json:"entries,omitempty"`
 	} `json:"path"`
 }
 
@@ -41,6 +43,8 @@ type userPathFiles struct {
 	record string
 	public string
 	target string
+	// variable is the user PATH variable of the system, or nil where the registration is a link and startup files.
+	variable platform.UserPathVariable
 }
 
 func pathsForUser(system platform.Platform, environment AgentEnvironment, home string) (userPathFiles, error) {
@@ -49,9 +53,10 @@ func pathsForUser(system platform.Platform, environment AgentEnvironment, home s
 		return userPathFiles{}, err
 	}
 	return userPathFiles{
-		record: filepath.Join(config, "app.soksak", "agent-setup.json"),
-		public: filepath.Join(home, ".local", "bin", "sok"),
-		target: filepath.Join(home, ".local", "share", "soksak", "sok"),
+		record:   filepath.Join(config, "app.soksak", "agent-setup.json"),
+		public:   filepath.Join(home, ".local", "bin", "sok"),
+		target:   filepath.Join(home, ".local", "share", "soksak", "sok"),
+		variable: system.UserPathVariable(),
 	}, nil
 }
 
@@ -60,8 +65,12 @@ func userPathHome(environment AgentEnvironment) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	system, err := platform.Current()
+	if err != nil {
+		return "", err
+	}
 	if !filepath.IsAbs(home) {
-		return "", fmt.Errorf("HOME is not an absolute path: %s", home)
+		return "", fmt.Errorf("%s is not an absolute path: %s", system.HomeVariable(), home)
 	}
 	return home, nil
 }
@@ -86,6 +95,10 @@ func readUserPathRecord(file string) (record userPathRecord, present bool, err e
 	for _, profile := range record.Path.Profiles {
 		valid = valid && filepath.IsAbs(profile) && !seen[profile] && isPathProfile(profile)
 		seen[profile] = true
+	}
+	for _, entry := range record.Path.Entries {
+		valid = valid && filepath.IsAbs(entry) && !seen[entry]
+		seen[entry] = true
 	}
 	if !valid {
 		return record, true, fmt.Errorf("%s: expected user PATH registration format 1, found %s", file, lockReport(data))
@@ -188,8 +201,15 @@ func UserPathState(environment AgentEnvironment) (SetupPart, error) {
 		return SetupPart{}, err
 	}
 	part := SetupPart{Part: "path", File: files.public, State: "ok", Enabled: record.Path.Enabled}
+	if files.variable != nil {
+		// default: the registration of a user PATH variable has no file but its record.
+		part.File = files.record
+	}
 	if !*record.Path.Enabled {
 		owned, err := userPathRemains(system, files, record.Path.Profiles)
+		if files.variable != nil {
+			owned, err = userPathVariableRemains(files.variable, record.Path.Entries)
+		}
 		if err != nil {
 			part.State, part.Error = "error", err.Error()
 		} else if owned {
@@ -444,6 +464,14 @@ func ConfigureUserPath(environment AgentEnvironment, shell, executable string, e
 			return false, err
 		}
 		changed = true
+	}
+	if files.variable != nil && !*record.Path.Enabled {
+		edited, err := disableUserPathVariable(files.variable, files, record)
+		return changed || edited, err
+	}
+	if files.variable != nil {
+		edited, err := enableUserPathVariable(system, files.variable, files, record, environment, executable)
+		return changed || edited, err
 	}
 	if !*record.Path.Enabled {
 		edited, err := disableUserPath(system, files, record)
