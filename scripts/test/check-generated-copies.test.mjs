@@ -113,6 +113,22 @@ test("the kit takes the selectors of a rule that name only kit classes, and the 
     /the kit reads --nowhere, which is no theme token, no chrome metric and no :root value of app.css/);
 });
 
+// A plugin draws the parts of the kit with the steps of the scale that the page reads, so the kit carries the CSS value of each step
+// that a rule reads, computed from the theme tokens --size and --r that every view receives (docs/spec/host-parity.md#the-scale).
+test("the kit carries the steps of the scale that its rules read, as the values that the page root sets", async () => {
+  const { scaleProperties } = await import("../../packages/workbench/scale.js");
+  const steps = scaleProperties();
+  const { properties } = kitStyle({
+    settingsCss: ".set-btn {\n  padding: var(--u-2);\n  font-size: var(--size-small);\n  line-height: var(--line-small);\n}\n",
+    appCss: "",
+    chrome: { "set-pop-gap": "4px", "set-pop-edge": "8px" },
+    tokens: new Set(["--size", "--r"]),
+  });
+  assert.deepEqual([...properties], [["--u-2", steps["u-2"]], ["--size-small", steps["size-small"]], ["--line-small", steps["line-small"]]]);
+  assert.throws(() => kitStyle({ settingsCss: ".set-btn {\n  color: var(--nowhere);\n}\n", appCss: "", chrome: { "set-pop-gap": "4px", "set-pop-edge": "8px" }, tokens: new Set() }),
+    /the kit reads --nowhere, which is no theme token, no chrome metric, no step of the scale and no :root value of app.css/);
+});
+
 test("the kit keeps a container query with the rules of the kit inside it and the values that they read, and leaves out another at-rule", () => {
   const { css, properties } = kitStyle({
     settingsCss: "@container (max-width: 479.98px) {\n  .set-row {\n    gap: var(--space-1);\n  }\n\n  .set-menu .set-row {\n    width: 0;\n  }\n}\n" +
