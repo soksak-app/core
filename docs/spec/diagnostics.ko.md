@@ -101,6 +101,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Windows의 GPUI host가 application 종료가 기다린 WebView2 browser process의 handle을 닫지 못한다 | `error host browser process: close process <pid>: <error>` |
 | Windows에서 GPUI host의 닫힌 web view의 WebView2 browser process가 application 종료가 기다림을 멈출 때 아직 실행 중이다 | `error host application end: <error>` |
 | Windows의 Rust host가 창의 activity를 위해 창의 focus window나 그 focus의 class를 읽지 못한다 | `error host activity: <error>` |
+| Windows의 Rust host가 다른 thread의 호출자를 위해 UI thread에서 activity observers를 설치하는데, 그 호출자가 설치의 끝을 더 이상 기다리지 않거나, UI thread가 설치 task를 실행하기 전에 버린다 | `error host the end of the installation of the activity observers: <error>`; 버려진 task는 `error host startup: log policy: the UI thread dropped the installation of the activity observers`로 시작을 끝낸다 |
 | Windows의 Rust host가 sidecar process의 output 읽기를 끝내지 못한다 | `error host sidecar output: output end: <error>` |
 | Windows에서 창의 drawing notice가 그 창의 main web view 없이 Rust host에 도착한다 | `error host drawing presentation: a drawing notice of the window <handle> arrived without its main web view` |
 | Windows의 Rust host가 기다린 key를 보내지 못하거나, 기다림이 끝날 때 그 창의 web view에 queue하지 못한다 | `error host input.key: <error>` |

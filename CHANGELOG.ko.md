@@ -7,6 +7,7 @@
 - F1798-90-2-117: Windows에서 Rust host는 macOS와 Linux에서처럼, 그리고 Go host처럼 endpoint의 connection activity를 잡고 놓을 때 `held`를 가진 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-121: process wait와 status watch를 끝내는 interrupt의 Go `sok` check는 명세가 이제 Windows에 대해 적는 대로 `sok`의 process group에 console의 Ctrl+Break event를 보내며 Windows에서 돈다. 전에는 Windows를 건너뛰었다.
 - F1798-90-2-121: umask 077에서 plugin install mode를 보는 Go와 Rust `sok` check는 contract 행이 이제 적는 대로 `tests/platform/unix/`에서 macOS와 Linux에서만 돈다. 전에는 Windows를 건너뛰었다.
+- F1798-90-2-122: Diagnostics의 failure table은 Windows에서 Rust host의 record `error host the end of the installation of the activity observers`와 버려진 설치 task의 startup failure를 적는다. `make check-docs`가 모든 system에서 이것을 요구했다.
 - F1798-90-2-117: Windows에서 Rust host의 event writer는 Go host처럼 timer 없이 프로세스의 auto-reset event object 하나에서 native ring의 wake를 기다린다. 전에는 각 wake가 아무것도 set하지 않는 자기만의 새 event였다.
 - F1798-90-2-117: Windows에서 Rust host는 secret 설정을 Go host처럼 target name `<service>/<account>`를 가진 현재 사용자의 generic credential로 두고, 2560 byte보다 긴 값을 거부한다. 전에는 secret store가 `secret store is not implemented on windows`로 답했다.
 - F1798-90-2-117: Windows에서 Rust input reference는 macOS와 Linux처럼 action이나 document의 NUL을 "input reference action and document cannot contain NUL"로 거부한다. 전에는 action을 action 목록으로 거부했고 NUL이 있는 document를 끝나지 않는 wait로 받았다.
