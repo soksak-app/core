@@ -1,7 +1,7 @@
 // Command fixture is the sidecar fixture program of the shared sidecar contract cases (README.md beside this file).
 //
-// A test builds this program, links it under the executable name of a declared sidecar and writes a control file in the folder
-// of the link. The program reads the control file beside its link, runs the startup operations in file order, then reads
+// A test builds this program, copies it under the executable name of a declared sidecar and writes a control file in the folder
+// of the copy. The program reads the control file beside its program file, runs the startup operations in file order, then reads
 // standard input line by line and applies the on-lines.
 //
 // Startup operations (before the first on-line; not allowed after it):
@@ -115,12 +115,14 @@ func main() {
 	case "detached":
 		os.Exit(runDetached(os.Getenv(holdVariable), os.Getenv(pidVariable)))
 	}
-	// The folder of the link comes from the name that started the program, as $0 of a script.
-	dir := "."
-	if strings.ContainsAny(os.Args[0], "/"+string(os.PathSeparator)) {
-		dir = filepath.Dir(os.Args[0])
+	// The control file lies beside the program file, which the system names: a host may start the program under another first
+	// argument, as a program run starts it under its declared name (docs/spec/native-surfaces.md#program-runs).
+	program, err := os.Executable()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "fixture: the program file: %v\n", err)
+		os.Exit(2)
 	}
-	control = filepath.Join(dir, "control")
+	control = filepath.Join(filepath.Dir(program), "control")
 	run()
 }
 

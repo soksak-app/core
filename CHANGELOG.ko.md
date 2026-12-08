@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117-5: endpoint의 connection activity에 대한 Rust host test가 platform code로 hold를 기록하는 Windows에서 통과한다. logging specification은 그 writer를 명시한다.
+- F1798-90-2-117-5: Go host의 window reload test는 plain Windows에 없는 `/bin/sleep` 대신 program child role sleeper의 test binary로 run을 잡는다.
+- F1798-90-2-117-4: Rust host process identity test의 process sidecar는 Windows가 시작하지 않는 test binary, `/bin/sh`, `/bin/sleep`을 실행하던 `#!/bin/sh` script 대신 cargo가 test 전에 host-test로 build하는 soksak-host의 binary `process-sidecar`다. test는 folder를 제거하기 전에 자기가 일으킨 process를 끝내고 기다린다.
+- F1798-90-2-117-4: sidecar fixture program은 program run이 program의 선언된 이름으로 정하는 첫 argument 옆이 아니라 자기 program file 옆에서 control file을 읽는다.
 - F1798-90-2-133-6: Windows에서 Go와 Rust host는 crash report의 seen state에 파일의 index를 적는다. 이 index는 다른 모든 open과 파일을 공유하는 handle에서 `GetFileInformationByHandle`이 읽는 file index다. 전에는 platform이 `file index is not implemented on windows`를 돌려주어 crash report의 lookup이 모두 실패했다.
 - F1798-90-2-117-7: system의 input이 필요한 Go와 Rust의 Windows test는 input desktop을 이름하는 한 text, `the input desktop is "Screen-saver"`, 또는 그 읽기가 준 error, `the input desktop is one that this user cannot open (<error>)`로 실패하며, 이는 facts의 unknown pointer가 이름하는 방식과 같다. 전에는 Go test가 `"Screen-saver" (<nil>)`를, Rust test가 `Ok("Screen-saver")`를 썼다.
 - F1798-90-2-117-9: Rust host library의 Windows test는 test thread의 message, signal된 handle, start buffer의 record, channel의 응답, process의 끝, capture의 frame을 자기 한도 없이 기다린다. 각 test는 test runner가 제한한다. test support의 message 대기 하나(`tests/support/platform/windows/messages.rs`)가 `MsgWaitForMultipleObjects`와 `INFINITE`로 기다리며 src test, test window의 main page, close layout과 stall watch가 그것을 쓰고, 마지막 test web view의 close와 native test의 끝도 그것으로 browser process를 기다린다. 전에는 keyboard, observation, drawing notice, window test의 message 대기가 5 또는 10 s 뒤에 끝났고, activity test는 start buffer를 5 s까지 10 ms마다 읽었고, capture test는 capture 대기를 30 s 뒤에 끝내고 90 s 뒤에 body를 실패시켰으며, UI thread의 task, process의 끝, channel을 기다리는 대기는 5에서 30 s 뒤에 끝났다. 변화를 알리지 않는 화면의 pixel이나 UI thread의 heartbeat를 읽는 대기는 이유를 밝힌 쉼 뒤에 다시 읽는다.
