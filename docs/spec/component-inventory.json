@@ -4375,12 +4375,24 @@
         {
           "file": "packages/workbench/components-shell.js",
           "symbol": "chromeBar"
+        },
+        {
+          "file": "packages/workbench/title-tools.js",
+          "symbol": "titleTools"
+        },
+        {
+          "file": "packages/workbench/index.html",
+          "symbol": "drawBars"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
           "symbol": "drawChrome"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "drawChromeActs"
         }
       ],
       "gpuikit": [
@@ -4546,7 +4558,7 @@
       "name": "chromeTools",
       "family": "menu",
       "summary": "The group of tools at the end of the title bar: side switches, separator, settings button and bell, by the screen in front.",
-      "spec": null,
+      "spec": "chromeTools",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4560,24 +4572,20 @@
           "symbol": ".chrome-bar__acts"
         },
         {
-          "file": "packages/workbench/title-tools.js",
-          "symbol": "titleTools"
-        },
-        {
-          "file": "packages/workbench/index.html",
-          "symbol": "drawBars"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeToolsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawChromeActs"
+          "symbol": "chromeTools"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "ChromeBar"
+          "symbol": "ChromeTools"
         }
       ]
     },

@@ -48,7 +48,7 @@ export function chromeBar(doc = document) {
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
   bar.append(part("div", "winDrag", "chrome-bar__drag", {}, doc), brand, part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip,
-    part("div", "chromeActs", "chrome-bar__acts", {}, doc));
+    chromeToolsElement(part("div", "chromeActs", "", {}, doc)));
   return bar;
 }
 
@@ -221,3 +221,11 @@ export function retainedRoot() {
 export function retainedSlot() {
   return element("div");
 }
+
+// generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the group of tools at the end of the title bar and returns root. */
+export function chromeToolsElement(root) {
+  root.className = "chrome-bar__acts";
+  return root;
+}
+// generated:end chromeTools

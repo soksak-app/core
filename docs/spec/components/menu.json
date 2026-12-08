@@ -1,0 +1,35 @@
+{
+  "family": "menu",
+  "components": [
+    {
+      "name": "chromeTools",
+      "family": "menu",
+      "summary": "the group of tools at the end of the title bar",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "gap": "title-bar-tools-gap",
+        "align": "center",
+        "fixed": true,
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome-bar__acts"
+        }
+      }
+    }
+  ]
+}
