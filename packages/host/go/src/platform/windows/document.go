@@ -426,6 +426,8 @@ type documentRegion struct {
 	viewEnded          func()
 	viewResponsiveness func(bool)
 	unresponsive       bool
+	// documentScripts are the document scripts that the host added before the controller came, in their order (document_view.go).
+	documentScripts []string
 	// navigating is the address of the main frame navigation that started and has not completed, whose request no document sends.
 	navigating string
 	// boxReplies holds the reply of each box query that has not answered, by its number, which the close answers as closed.
@@ -678,6 +680,9 @@ func (r *documentRegion) watch() error {
 		return err
 	}
 	if err := r.watchViewChannel(); err != nil {
+		return err
+	}
+	if err := r.addDocumentScripts(); err != nil {
 		return err
 	}
 	if err := r.receive("Runtime.bindingCalled", r.bindingCalled); err != nil {

@@ -6,12 +6,14 @@ package windows
 // message handler, so a view defines the handler sok-view of window.webkit.messageHandlers in the page world of its main frame over
 // the web message of WebView2, and gives each web message of the main frame to its message receiver. The end of the process of the
 // page ends the page of the region and calls the end receiver of a view, and an unresponsive process gives the responsiveness
-// receiver false until the page answers an evaluation again.
+// receiver false until the page answers an evaluation again. A document script runs in the page world of each main frame document.
 
 import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
+	"unicode/utf8"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
@@ -125,6 +127,50 @@ func (r *documentRegion) answersAgain() {
 	if r.viewResponsiveness != nil {
 		r.viewResponsiveness(true)
 	}
+}
+
+// AddDocumentScript adds a script that runs in the page world at the start of each main frame document of the region that loads from
+// now on, before any page script. A script that comes before the controller waits for it and is added before the region navigates.
+func (implementation) AddDocumentScript(document unsafe.Pointer, source string) error {
+	if strings.IndexByte(source, 0) >= 0 {
+		return errors.New("the document script holds a NUL character")
+	}
+	if !utf8.ValidString(source) {
+		return errors.New("the document script is not UTF-8")
+	}
+	region := documentRegionOf(document)
+	if region == nil {
+		return errors.New("the document script names no document region")
+	}
+	if region.core == 0 {
+		region.documentScripts = append(region.documentScripts, source)
+		return nil
+	}
+	return region.addDocumentScript(source)
+}
+
+// addDocumentScript adds source in the page world of each new document. WebView2 runs the script in each frame document of the page,
+// so the source runs in a block that only the main frame enters, as the user script of the other systems runs in the top frame.
+func (r *documentRegion) addDocumentScript(source string) error {
+	script, err := json.Marshal(map[string]string{"source": "if (window.top === window) {\n" + source + "\n}\n"})
+	if err != nil {
+		return err
+	}
+	if err := r.devTools("Page.enable", "{}", nil); err != nil {
+		return err
+	}
+	return r.devTools("Page.addScriptToEvaluateOnNewDocument", string(script), nil)
+}
+
+// addDocumentScripts adds the document scripts that the host added before the controller came.
+func (r *documentRegion) addDocumentScripts() error {
+	for _, source := range r.documentScripts {
+		if err := r.addDocumentScript(source); err != nil {
+			return err
+		}
+	}
+	r.documentScripts = nil
+	return nil
 }
 
 // SetViewMessage receives {"message": value} for each message of the sok-view handler of the main frame of a view.

@@ -101,10 +101,6 @@ func (implementation) MainWindow() (platform.Window, error) {
 	return 0, unsupported("main window")
 }
 
-func (implementation) AddDocumentScript(unsafe.Pointer, string) error {
-	return unsupported("view channel")
-}
-
 func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) error {
 	return unsupported("document capture")
 }
