@@ -32,9 +32,9 @@ test("sidebar defaults normalize plugin namespaces and preserve section order", 
   assert.deepEqual(all, before, "normalization mutated plugin declarations");
 });
 
-test("an explicit environment list replaces defaults including empty lists", () => {
-  const sidebars = { sets: [], links: [] };
-  assert.deepEqual(api.normalizeSidebarDefaults({ sidebars }, manifests()), sidebars);
+// The sidebars of the environment stand beside the plugin defaults (docs/spec/plugins.md#default-sidebar-sets).
+test("an explicit environment with empty lists keeps every plugin default", () => {
+  assert.deepEqual(api.normalizeSidebarDefaults({ sidebars: { sets: [], links: [] } }, manifests()), api.normalizeSidebarDefaults({}, manifests()));
 });
 
 test("invalid plugin defaults fail even when an environment override removes them", () => {
