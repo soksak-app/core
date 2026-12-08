@@ -165,11 +165,19 @@ impl Model {
             _ => {}
         }
         let source = card_data::tabs_of(&card_data_of(&tree, &from));
-        let moving = source
+        let mut moving = source
             .iter()
             .find(|held| held["id"] == tab.as_str())
             .cloned()
             .ok_or_else(|| format!("card {from} holds no tab {tab}"))?;
+        // The tab of a layer that stays in its home card changes only its place, and one that leaves it ends the layer
+        // ([layers](../../../docs/spec/plugins.md#layers)).
+        let layered = card_data::is_layer_tab(&moving);
+        if layered && !(joins && target[0] == from) {
+            if let Some(members) = moving.as_object_mut() {
+                members.remove("layer");
+            }
+        }
         if joins {
             let into = target[0].clone();
             let others = card_data::tabs_of(&card_data_of(&tree, &into))
@@ -187,6 +195,24 @@ impl Model {
                     })?,
                 None => others,
             };
+            if layered && into == from {
+                let layout = self.shown_layout_mut()?;
+                let node = card_node_mut(&mut layout["state"]["root"], &from)
+                    .ok_or_else(|| format!("card {from} is not in the stored layout"))?;
+                // default: a card without tabs holds none.
+                let mut held = node["data"]["tabs"].as_array().cloned().unwrap_or_default();
+                if zone == "strip" {
+                    held.retain(|held| held["id"] != tab.as_str());
+                    held.insert(at, moving);
+                    node["data"]["tabs"] = Value::Array(held.clone());
+                }
+                // default: the tab that the card holds has a place.
+                let index = held
+                    .iter()
+                    .position(|held| held["id"] == tab.as_str())
+                    .unwrap_or_default();
+                return Ok(json!({"tab": tab, "card": from, "zone": "strip", "index": index}));
+            }
             let layout = self.shown_layout_mut()?;
             let root = &mut layout["state"]["root"];
             let node = card_node_mut(root, &from)
@@ -224,6 +250,14 @@ impl Model {
                 // A card that already stands where the move puts it, such as its vacated slot, stays and nothing is stored.
                 if tree.stored() != before {
                     self.store_layout(&tree, &[])?;
+                }
+                // The only tab of a card moves its card, whose id stays: a layer tab ends its layer and the card selects it.
+                if layered {
+                    let layout = self.shown_layout_mut()?;
+                    let node = card_node_mut(&mut layout["state"]["root"], &from)
+                        .ok_or_else(|| format!("card {from} is not in the stored layout"))?;
+                    node["data"]["tabs"] = json!([moving]);
+                    node["data"]["activeId"] = json!(tab);
                 }
                 from
             }

@@ -309,7 +309,8 @@ impl Model {
         id: &str,
         tab: &str,
     ) -> Option<Bounds<Pixels>> {
-        let index = card_data::tabs_of(&card_data_of(tree, id))
+        // The tab row holds the tabs that the card draws ([layers](../../../docs/spec/plugins.md#layers)).
+        let index = card_data::drawn_tabs(&card_data_of(tree, id))
             .iter()
             .position(|held| held["id"] == tab)?;
         self.anchor_at(binder, tree, (TAB, index), id)
@@ -431,7 +432,9 @@ impl Model {
         if tree.is_group(id) {
             return Err(format!("no card {id}"));
         }
-        if !card_data::tabs_of(&card_data_of(tree, id)).is_empty() {
+        // A card whose every tab is a layer tab draws the empty state, whose button works
+        // ([empty card](../../../docs/spec/example-model.md#empty-card)).
+        if !card_data::drawn_tabs(&card_data_of(tree, id)).is_empty() {
             return Err(format!("card {id} is not empty"));
         }
         self.changeable(tree, id)?;
@@ -568,7 +571,8 @@ impl Model {
         }
         let data = card_data_of(tree, id);
         let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
-        let items: Vec<LayerItem> = card_data::tabs_of(&data)
+        // The tab list shows the tabs that the card draws ([layers](../../../docs/spec/plugins.md#layers)).
+        let items: Vec<LayerItem> = card_data::drawn_tabs(&data)
             .iter()
             .map(|tab| LayerItem {
                 // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
@@ -642,7 +646,7 @@ impl Model {
             });
             let data = card_data_of(tree, card);
             let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
-            for tab in card_data::tabs_of(&data) {
+            for tab in card_data::drawn_tabs(&data) {
                 // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
                 let tab_id = tab["id"].as_str().unwrap_or_default();
                 items.push(LayerItem {
@@ -857,6 +861,11 @@ impl Model {
         binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
+        // The close of the tab of a layer is `core.layer.off` of it, because the question of a close stands at a card, which a layer
+        // has not ([layers](../../../docs/spec/plugins.md#layers)).
+        if self.is_shown_layer(tab) {
+            return self.layer_command("core.layer.off", &json!({"tab": tab}), plane, None);
+        }
         let tree = self.plane_tree(plane)?;
         let card = tree
             .cards()

@@ -164,24 +164,25 @@ fn a_place_turns_a_tab_into_a_shown_layer_whose_home_is_its_card(app: &mut TestA
         "core.layers lists the layer with its home"
     );
     let (shown, stored) = card(&shell, cx, "a");
-    assert_eq!(ids(&shown), vec!["a2"], "the tab left its card");
+    assert_eq!(
+        ids(&shown),
+        vec!["a1", "a2"],
+        "the tab stays at its place in its card"
+    );
     assert_eq!(
         shown["activeId"], "a2",
         "the card selects the tab that a close selects"
     );
     assert_eq!(
-        ids(&stored),
-        vec!["a2", "a1"],
-        "the layout write holds the tab of the layer as the last tab of its home card"
+        shown["tabs"][0]["layer"],
+        json!({"frame": default_frame(), "shown": true}),
+        "the tab carries the mark of the layer"
     );
-    assert_eq!(
-        stored["activeId"], "a2",
-        "the stored tab of a layer is not selected while its card has another tab"
-    );
+    assert_eq!(stored, shown, "the layout write holds the card as it is");
 }
 
 #[gpui_kit::test]
-fn the_only_tab_of_a_card_leaves_an_empty_card_and_is_stored_selected(app: &mut TestAppContext) {
+fn the_only_tab_of_a_card_stays_its_tab_and_the_card_selects_no_tab(app: &mut TestAppContext) {
     let (shell, cx) = open(app);
     let frame = json!({"x": 10., "y": 20., "width": 300., "height": 200.});
     assert_eq!(
@@ -197,14 +198,10 @@ fn the_only_tab_of_a_card_leaves_an_empty_card_and_is_stored_selected(app: &mut 
     let (shown, stored) = card(&shell, cx, "b");
     assert_eq!(
         (ids(&shown), shown["activeId"].clone()),
-        (vec![], Value::Null),
-        "the card that its only tab left is an empty card"
+        (vec!["b1"], Value::Null),
+        "the card holds the layer tab and selects no tab"
     );
-    assert_eq!(
-        (ids(&stored), stored["activeId"].clone()),
-        (vec!["b1"], json!("b1")),
-        "the stored layout selects the tab of the layer in a card without another tab"
-    );
+    assert_eq!(stored, shown, "the layout write holds the card as it is");
 }
 
 #[gpui_kit::test]

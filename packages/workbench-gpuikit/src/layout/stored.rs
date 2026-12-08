@@ -140,10 +140,16 @@ fn check_card(card: &Card, plugins: &[LoadedPlugin]) -> Result<(), String> {
     for tab in tabs {
         check_tab(tab, plugins)?;
     }
+    // A card without a tab that it draws, an empty card or a card whose every tab is a layer tab, stores the active id null, and a
+    // card with a drawn tab the id of one drawn tab ([persistence](../../../../docs/spec/projects.md#persistence)).
+    let drawn: Vec<&Value> = tabs
+        .iter()
+        .filter(|tab| tab.get("layer").is_none())
+        .collect();
     let active = data.get("activeId");
     let valid = match active {
-        Some(Value::Null) => tabs.is_empty(),
-        Some(Value::String(active)) => tabs
+        Some(Value::Null) => drawn.is_empty(),
+        Some(Value::String(active)) => drawn
             .iter()
             .any(|tab| tab.get("id").and_then(Value::as_str) == Some(active)),
         _ => false,
@@ -171,7 +177,25 @@ fn check_tab(tab: &Value, plugins: &[LoadedPlugin]) -> Result<(), String> {
         return Err(format!("stored tab plugin {plugin} has no surface"));
     }
     check_tab_overlay(tab, id)?;
-    check_tab_owned(tab, id)
+    check_tab_owned(tab, id)?;
+    check_tab_layer(tab, id)
+}
+
+/// Checks the mark of the tab of a layer ([owned members](../../../../docs/spec/projects.md#owned-members)): `layer`
+/// `{frame, shown}`, `frame` `{x, y, width, height}` of finite numbers at least 200 by 120 and `shown` a boolean.
+fn check_tab_layer(tab: &Value, id: &str) -> Result<(), String> {
+    let Some(layer) = tab.get("layer") else {
+        return Ok(());
+    };
+    let valid = layer.as_object().is_some_and(|fields| {
+        let mut keys: Vec<&str> = fields.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        keys == ["frame", "shown"] && fields["shown"].is_boolean() && layer_frame(&fields["frame"])
+    });
+    if !valid {
+        return Err(format!("tab {id} member layer is invalid"));
+    }
+    Ok(())
 }
 
 /// Checks the members of a tab of an owned group ([owned members](../../../../docs/spec/projects.md#owned-members)):
@@ -193,7 +217,7 @@ fn check_tab_owned(tab: &Value, id: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether `frame` is `{x, y, width, height}` of finite numbers with a width and a height above 0.
+/// Whether `frame` is `{x, y, width, height}` of finite numbers with a width of at least 200 and a height of at least 120.
 fn layer_frame(frame: &Value) -> bool {
     let Some(fields) = frame.as_object() else {
         return false;
@@ -204,58 +228,8 @@ fn layer_frame(frame: &Value) -> bool {
     keys == ["height", "width", "x", "y"]
         && number("x").is_some()
         && number("y").is_some()
-        && number("width").is_some_and(|width| width > 0.0)
-        && number("height").is_some_and(|height| height > 0.0)
-}
-
-/// Checks the layers of a space against its stored layout ([owned members](../../../../docs/spec/projects.md#owned-members)):
-/// a list of `{tab, frame}`, each tab read as a tab of a content card, each frame a rectangle of a positive size, and each
-/// tab identifier once in the space.
-pub fn check_stored_layers(layers: &Value, layout: &Value, plugins: &[LoadedPlugin]) -> Result<(), String> {
-    let Some(items) = layers.as_array() else {
-        return Err(format!("layers {layers} is not a list of layers"));
-    };
-    // default: a layout without state reads the state null, which read_state refuses.
-    let root = read_state(layout.get("state").unwrap_or(&Value::Null))?;
-    let mut seen: Vec<String> = root
-        .cards()
-        .iter()
-        .filter_map(|card| card.data.as_ref().and_then(|data| data.get("tabs")).and_then(Value::as_array))
-        .flatten()
-        .filter_map(|tab| tab.get("id").and_then(Value::as_str).map(str::to_string))
-        .collect();
-    for (index, layer) in items.iter().enumerate() {
-        let shaped = layer.as_object().filter(|fields| {
-            fields.len() == 2 && fields.contains_key("tab") && fields.contains_key("frame")
-        });
-        let Some((tab, id)) = shaped.and_then(|fields| {
-            let tab = fields.get("tab")?;
-            Some((tab, tab.as_object()?.get("id")?.as_str()?))
-        }) else {
-            return Err(format!("layer {index} is not {{tab, frame}}"));
-        };
-        let frame = &layer["frame"];
-        if !layer_frame(frame) {
-            // The members of a frame are named in the order of their names, so the text is the same in the three workbenches.
-            let text = match frame.as_object() {
-                Some(fields) => {
-                    let mut sorted: Vec<(&String, &Value)> = fields.iter().collect();
-                    sorted.sort_by(|a, b| a.0.cmp(b.0));
-                    Value::Object(sorted.into_iter().map(|(key, value)| (key.clone(), value.clone())).collect())
-                }
-                None => frame.clone(),
-            };
-            return Err(format!(
-                "layer {id} stores the frame {text}, which is not {{x, y, width, height}} with a width and a height above 0"
-            ));
-        }
-        if seen.iter().any(|held| held == id) {
-            return Err(format!("tab {id} is stored twice"));
-        }
-        seen.push(id.to_string());
-        check_tab(tab, plugins)?;
-    }
-    Ok(())
+        && number("width").is_some_and(|width| width >= 200.0)
+        && number("height").is_some_and(|height| height >= 120.0)
 }
 
 /// Checks the members `overlay` and `overlays` of a stored tab ([tab overlays](../../../../docs/spec/plugins.md#tab-overlays)):

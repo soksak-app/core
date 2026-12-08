@@ -387,7 +387,8 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
         let Ok(tabs) = space_tabs(&project.record) else {
             continue;
         };
-        for tab in tabs {
+        // The tab of a layer has its seat at the frame of the layer (seated_layers), not a hidden mount.
+        for tab in tabs.into_iter().filter(|tab| tab.get("layer").is_none()) {
             let viewed = tab["plugin"].as_str().is_some_and(|plugin| {
                 model
                     .plugins
@@ -422,10 +423,10 @@ fn layer_seat(model: &Model, layer: &Layer) -> Value {
 
 /// seated_layers returns each layer of a project of the window whose tab is not unloaded and whose plugin the window loaded with a
 /// surface, with its project.
-fn seated_layers(model: &Model) -> Vec<(&Project, &Layer)> {
+fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
     model
-        .layers
-        .iter()
+        .window_layers()
+        .into_iter()
         // An unloaded tab stays out, as a hidden mount does, so the memory saver restores it ([memory saver](crate::memory_saver)).
         .filter(|layer| model.open.contains(&layer.project) && !model.tab_unloaded(layer.id()))
         .filter(|layer| {
@@ -448,11 +449,11 @@ fn seated_layers(model: &Model) -> Vec<(&Project, &Layer)> {
 /// host holds, or the host holds no seat of it, so the window places it also when no frame drew other lines: a place, a show and a
 /// hide of a layer change no line of the frame.
 pub fn layers_pending(model: &Model, held: &Held) -> bool {
-    seated_layers(model).iter().any(|(_, layer)| {
+    seated_layers(model).into_iter().any(|(_, layer)| {
         if held.refused.contains_key(layer.id()) {
             return false;
         }
-        let seat = layer_seat(model, layer);
+        let seat = layer_seat(model, &layer);
         !held.surfaces.iter().any(|placed| {
             placed["id"] == layer.id()
                 && ["x", "y", "w", "h", "visible"]
@@ -588,7 +589,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
                 continue;
             }
         };
-        let seat = layer_seat(model, layer);
+        let seat = layer_seat(model, &layer);
         let mut entry = json!({
             "id": id, "layer": LAYER_LAYER, "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
             "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,

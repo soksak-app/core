@@ -109,7 +109,6 @@ impl Model {
             .collect();
         self.projects = projects;
         self.leave_projects(&held);
-        self.drop_left_layers();
         self.common = common;
         self.plugin_data = plugin_data;
         for error in &errors {

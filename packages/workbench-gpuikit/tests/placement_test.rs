@@ -6,7 +6,6 @@ use gpui_kit::{point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     declarations::declarations,
-    layers::{Frame, Layer},
     placement::{Built, Held, build, layers_pending, services_pending},
     shell::{Model, Project},
     surfaces::{Placement, Shape, Slot},
@@ -566,33 +565,22 @@ fn the_overlay_of_a_refused_tab_stays_out_of_the_placement_without_a_second_refu
     );
 }
 
-/// layer_model returns the window of model whose tab a1 left the card a, which selects a2, and is a shown layer of the space s1 at
-/// the default frame with the home a.
+/// layer_model returns the window of model whose tab a1 of the card a, which selects a2, is the tab of a shown layer of the space s1
+/// at the default frame, with the mark of the layer on the tab at its place.
 fn layer_model() -> Model {
     let mut model = model();
-    let layer = first_tab(&mut model).clone();
     let card = &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]
         ["data"];
-    card["tabs"]
-        .as_array_mut()
-        .expect("the tabs of a")
-        .remove(0);
+    card["tabs"][0]["layer"] =
+        json!({"frame": {"x": 80., "y": 80., "width": 640., "height": 420.}, "shown": true});
     card["activeId"] = json!("a2");
-    model.layers.push(Layer {
-        project: "p".to_string(),
-        space: "s1".to_string(),
-        tab: layer,
-        frame: Frame {
-            x: 80.,
-            y: 80.,
-            width: 640.,
-            height: 420.,
-        },
-        shown: true,
-        home: "a".to_string(),
-        raise: 4,
-    });
     model
+}
+
+/// layer_mark returns the mark of the layer of the tab a1 of layer_model.
+fn layer_mark(model: &mut Model) -> &mut Value {
+    &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"]
+        ["tabs"][0]["layer"]
 }
 
 #[test]
@@ -632,8 +620,8 @@ fn a_shown_layer_stands_at_its_frame_and_a_hidden_one_keeps_its_view_invisibly()
     );
     assert_eq!(
         entry(&first, "a1")["raise"],
-        json!(4),
-        "the surface of a layer carries the raise of the layer"
+        json!(0),
+        "the surface of a layer that was never raised carries the raise 0"
     );
     assert_eq!(
         entry(&first, "a1")["start"]["origin"],
@@ -651,7 +639,7 @@ fn a_shown_layer_stands_at_its_frame_and_a_hidden_one_keeps_its_view_invisibly()
         !layers_pending(&model, &first.held),
         "the host holds the seat of the layer"
     );
-    model.layers[0].shown = false;
+    layer_mark(&mut model)["shown"] = json!(false);
     assert!(
         layers_pending(&model, &first.held),
         "a hide changes the seat of the layer"
@@ -668,7 +656,7 @@ fn a_shown_layer_stands_at_its_frame_and_a_hidden_one_keeps_its_view_invisibly()
         ),
         "a hidden layer keeps its view with a seat that is not visible"
     );
-    model.layers[0].frame.x = 300.;
+    layer_mark(&mut model)["frame"]["x"] = json!(300.);
     assert!(
         layers_pending(&model, &hidden.held),
         "a place changes the seat of the layer"
@@ -688,12 +676,12 @@ fn the_layout_write_keeps_the_tab_of_a_layer_in_its_home_card() {
         .collect();
     assert_eq!(
         ids,
-        vec!["a2", "a1"],
-        "the tab of the layer is the last tab of its home card"
+        vec!["a1", "a2"],
+        "the tab of the layer stays at its place in its home card"
     );
     assert_eq!(card["activeId"], "a2", "the card keeps its selected tab");
     assert_eq!(
-        card["tabs"][1]["origin"],
+        card["tabs"][0]["origin"],
         json!({"directory": "/work"}),
         "the stored tab keeps its origin"
     );

@@ -37,7 +37,7 @@ use crate::{
     },
     notices::{Line, Notice},
     program_state::ProgramState,
-    shell::{Draw, Model, Project},
+    shell::{Draw, Model, Project, Screen},
     tab_overlays::TabOverlayState,
 };
 
@@ -559,10 +559,18 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             .ok_or_else(|| format!("card {id} is no card of the grid"))?;
         // default: a card without data has the data null.
         let data = cell.data.clone().unwrap_or(Value::Null);
+        let acts = binder.reported("core.card.header", &id);
+        let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
         let tabs = card_data::tabs_of(&data)
             .iter()
             .filter_map(|tab| {
                 let tab_id = tab["id"].as_str()?;
+                // The tab of a layer stays among the tabs of its home card with layer true; visible tells whether the person sees the
+                // tab now, the tab of a shown layer or the active tab of a drawn card ([layers](../../../docs/spec/plugins.md#layers)).
+                let visible = match tab.get("layer") {
+                    Some(mark) => mark["shown"] == json!(true) && model.screen() == Screen::Work,
+                    None => acts.is_some() && active.as_ref() == Some(&tab["id"]),
+                };
                 let label = model.labels.get(tab_id).map(String::as_str);
                 let mut entry = card_data::tab_description(&data, tab_id, label)?;
                 let program = model
@@ -585,14 +593,14 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                     ),
                     ("program", program),
                     ("overlays", Value::Array(overlays)),
+                    ("layer", json!(card_data::is_layer_tab(tab))),
+                    ("visible", json!(visible)),
                 ] {
                     entry[key] = value;
                 }
                 Some(entry)
             })
             .collect::<Vec<_>>();
-        let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
-        let acts = binder.reported("core.card.header", &id);
         let shown = acts.as_ref().map(|_| {
             pane += 1;
             pane - 1
@@ -1143,7 +1151,8 @@ fn card(
         // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
         // activity.
         .unwrap_or_default();
-    let tabs = card_data::tabs_of(data).into_iter().map(|tab| {
+    // The tab row draws the tabs of the card without the tabs of its layers ([layers](../../../docs/spec/plugins.md#layers)).
+    let tabs = card_data::drawn_tabs(data).into_iter().map(|tab| {
         // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
         let key = tab["id"].as_str().unwrap_or_default().to_string();
         let activity = activities
@@ -1222,7 +1231,8 @@ fn card(
         .map(|tab| {
             NativeView::new(draw.surfaces.clone(), draw.model.seat_of(tab)).into_any_element()
         });
-    let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
+    // A card whose every tab is a layer tab draws the empty state ([empty card](../../../docs/spec/example-model.md#empty-card)).
+    let empty = empty_card_body(card_data::drawn_tabs(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {
             let button =

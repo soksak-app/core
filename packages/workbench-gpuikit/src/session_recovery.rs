@@ -157,15 +157,8 @@ impl Model {
     pub fn retained_surfaces(&self) -> Result<Vec<Value>, String> {
         let mut surfaces = Vec::new();
         for project in &self.projects {
-            let mut tabs = space_tabs(&project.record)
+            let tabs = space_tabs(&project.record)
                 .map_err(|error| format!("project {}: {error}", project.id))?;
-            // The tab of a layer is a tab of its space that no card holds while it is a layer ([layers](crate::layers)).
-            tabs.extend(
-                self.layers
-                    .iter()
-                    .filter(|layer| layer.project == project.id)
-                    .map(|layer| layer.tab.clone()),
-            );
             for tab in tabs {
                 surfaces.push(
                     json!({"surface": tab["id"], "root": project.root, "plugin": tab["plugin"]}),

@@ -442,9 +442,6 @@ pub struct Model {
     pub(crate) modal_count: u64,
     /// ended_modals holds the surface ids of the modals of the window that ended, which a close answers again.
     pub(crate) ended_modals: HashSet<String>,
-    /// layers holds the layers of the spaces of the projects of the window in the order of their places
-    /// ([layers](../../../docs/spec/plugins.md#layers)).
-    pub layers: Vec<crate::layers::Layer>,
     /// renaming is the rename of a project tab, a space tab or a group name in progress, or None
     /// ([headers](../../../docs/spec/groups.md#headers)).
     pub renaming: Option<crate::rename::Renaming>,
@@ -639,7 +636,6 @@ impl Model {
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
-            layers: Vec::new(),
             renaming: None,
             dragging: None,
             layer_drag: None,
@@ -1095,8 +1091,8 @@ impl Model {
         self.opened().map(|project| {
             let record = &project.record;
             json!({"kind": "patch", "id": project.id, "patch": {
-                // The tab of each layer is the last tab of its home card in the stored layout ([layers](crate::layers)).
-                "spaces": self.stored_spaces(project),
+                // The tab of each layer stays in its home card with its mark ([layers](crate::layers)).
+                "spaces": record["spaces"],
                 "activeSpaceId": record["activeSpaceId"],
                 "named": record["named"],
             }})
@@ -1467,7 +1463,6 @@ impl Model {
         }
         if let Some(released) = &opened.released {
             self.open.retain(|open| open != released);
-            self.drop_left_layers();
         }
         let project = self
             .projects
@@ -1480,6 +1475,8 @@ impl Model {
         if opened.local {
             if !self.open.iter().any(|open| open == id) {
                 self.open.push(id.to_string());
+                // A window that opens a project shows its stored layers closed ([layers](crate::layers)).
+                self.open_layers(id);
             }
             self.shown = Some(id.to_string());
             self.browsing = false;
@@ -1621,7 +1618,6 @@ impl Model {
         self.projects.retain(|project| project.id != id);
         self.leave_projects(&held);
         self.open.retain(|open| open != id);
-        self.drop_left_layers();
         for held in [&mut self.confirming, &mut self.selected] {
             if held.as_deref() == Some(id) {
                 *held = None;
@@ -6423,6 +6419,15 @@ impl Shell {
                 .model
                 .notice_command(command, params)
                 .map_err(|refusal| refusal.message),
+            // The select of the tab of a layer returns it to its home card at its place ([layers](crate::layers)).
+            Checked::Model(ModelCommand::TabSelect)
+                if self
+                    .model
+                    .is_shown_layer(params["tab"].as_str().unwrap_or_default()) =>
+            {
+                self.model
+                    .select_layer_tab(params["tab"].as_str().unwrap_or_default(), self.plane)
+            }
             Checked::Model(command) => self.model.run(command, params),
             Checked::Shell(shell) => match shell {
                 CheckedCommand::RenameCommit => {
@@ -6460,8 +6465,6 @@ impl Shell {
         }?;
         // A pick in a surface context menu runs the command of its item on its surface.
         self.run_surface_pick(cx);
-        // A layer of a space or a project that the command took out of the window ends with it ([layers](crate::layers)).
-        self.model.drop_left_layers();
         // A tab that the command took out of the window ends its program state and the error of its value.
         self.model.forget_left_programs();
         self.write_layout(before, command, cx);

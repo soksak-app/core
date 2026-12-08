@@ -56,6 +56,15 @@ impl Model {
             "core.layout.select" => {
                 let tree = self.plane_tree(plane)?;
                 let (card, tab) = self.layout_tab(&tree, tab()?)?;
+                // The select of the tab of a layer returns it into its card ([layers](../../../docs/spec/plugins.md#layers)).
+                if self.is_shown_layer(&tab) {
+                    return self.move_layer_tab(
+                        &tab,
+                        &card,
+                        &json!({"tab": tab, "card": card}),
+                        plane,
+                    );
+                }
                 self.show_layout_tab(&tree, &card, &tab)?;
                 Ok(json!({"card": card, "tab": tab}))
             }
