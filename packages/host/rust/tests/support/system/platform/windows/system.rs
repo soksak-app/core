@@ -231,3 +231,7 @@ pub fn judge_crash_reports_folder(answer: Result<PathBuf, String>) {
         );
     }
 }
+
+/// The reason of a failed open of a missing file, as the file errors of the host write it: the English text of
+/// ERROR_FILE_NOT_FOUND with a lowercase first letter.
+pub const MISSING_FILE_REASON: &str = "the system cannot find the file specified.";

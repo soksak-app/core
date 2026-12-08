@@ -259,3 +259,6 @@ pub fn process_of_another_user() -> std::io::Result<(u32, Option<std::process::C
         .spawn()?;
     Ok((child.id(), Some(child)))
 }
+
+/// The reason of a failed open of a missing file, as the file errors of the host write it: the text of ENOENT.
+pub const MISSING_FILE_REASON: &str = "no such file or directory";
