@@ -87,7 +87,7 @@ lane("crash report fault", "js-ts", ["scripts/crash-fault.mjs"], ["scripts/test/
 lane("start checks of several applications", "js-ts", ["scripts/test-app-starts.mjs"], ["scripts/test/test-app-starts.test.mjs"]),
 lane("end-to-end run", "js-ts", ["scripts/test-app.mjs"], ["scripts/test/test-app.test.mjs", "scripts/test/platform/darwin/system/test-app-signing.test.mjs", "scripts/test/platform/darwin/system/test-app-replacement.test.mjs", "scripts/test/fixtures/test-app-run.mjs"]),
 lane("log command audit", "js-ts", ["scripts/audit-log.mjs"], ["scripts/test/audit-log.test.mjs"]),
-lane("temporary folder audit", "js-ts", ["scripts/check-temp-files.mjs"], ["scripts/test/check-temp-files.test.mjs"]),
+lane("temporary folder audit", "js-ts", ["scripts/check-temp-files.mjs"], ["scripts/test/check-temp-files.test.mjs", "scripts/test/fixtures/check-temp-files/**/*"]),
 lane("event source check", "declaration", ["scripts/event-sources.json"], ["scripts/test/event-sources.test.mjs"], { testLanguage: "js-ts" }),
 lane("performance goals", "declaration", ["docs/spec/performance-goals.json"], ["scripts/test/performance-goals.test.mjs"], { testLanguage: "js-ts" }),
 lane("three-host benchmark judge", "js-ts", ["scripts/b3-judge.mjs"], ["scripts/test/b3-judge.test.mjs"]),
