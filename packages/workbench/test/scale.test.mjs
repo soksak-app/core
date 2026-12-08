@@ -92,3 +92,12 @@ test("the page sets each step of the scale on the root as a CSS value computed f
     for (const [name, value] of Object.entries(properties)) assert.equal(style.getPropertyValue(`--${name}`), value, `--${name}`);
   } finally { dom.window.close(); }
 });
+
+test("an icon box is the size of its text step and twice a space step, not a line", async () => {
+  const { scaleOf, iconBoxOf } = await scaleModule();
+  const steps = scaleOf({ size: 13, radius: 10 });
+  assert.equal(iconBoxOf(steps, "lead", "u-1"), 18, "a fold button");
+  assert.equal(iconBoxOf(steps, "lead", "u-2"), 22, "a card button");
+  assert.equal(iconBoxOf(steps, "lead", "u-0"), 14);
+  assert.throws(() => iconBoxOf(steps, "lead", "u-5"), /u-5/);
+});
