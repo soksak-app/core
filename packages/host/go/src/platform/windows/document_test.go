@@ -101,20 +101,28 @@ func TestTheViewImportMapIsKeptAtTheLocalHosts(t *testing.T) {
 }
 
 // regionBound bounds the waits of the region tests for WebView2: the first environment of a test process starts a browser process,
-// and the browser process ends 6 to 8 seconds after its last controller closed.
+// and on Windows 10 the browser process of a new data store directory ended 6 to 14 seconds after its last controller closed, and
+// that of a directory that a browser process used before in 3 to 4 seconds.
 const regionBound = 30 * time.Second
 
 // webviewGetBrowserProcessID is the slot of ICoreWebView2::get_BrowserProcessId.
 const webviewGetBrowserProcessID = 37
 
 // runMessagesWithin runs the messages of the thread of the test until ended holds or bound passed, and tells whether ended holds.
-// WebView2 delivers its completions and its events through the messages of the thread that created the environment.
-func runMessagesWithin(bound time.Duration, ended func() bool) bool {
+// WebView2 delivers its completions and its events through the messages of the thread that created the environment. ended reads the
+// messages that the thread ran, or the state of the objects of handles, at whose signal the wait also returns: the end of a process is
+// no message of the thread.
+func runMessagesWithin(bound time.Duration, ended func() bool, handles ...sys.Handle) bool {
 	start := time.Now()
+	var first uintptr
+	if len(handles) > 0 {
+		first = uintptr(unsafe.Pointer(&handles[0]))
+	}
 	for !ended() && time.Since(start) < bound {
 		rest := bound - time.Since(start)
-		// The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
-		procMsgWaitForMultipleObjects.Call(0, 0, 0, uintptr(rest.Milliseconds()), qsAllInput)
+		// The wait returns at the next message of the thread, at the signal of a handle or after the rest of the time, so the loop takes
+		// no turn without one.
+		procMsgWaitForMultipleObjects.Call(uintptr(len(handles)), first, 0, uintptr(rest.Milliseconds()), qsAllInput)
 		var message [48]byte // MSG
 		for {
 			if got, _, _ := procPeekMessageW.Call(uintptr(unsafe.Pointer(&message[0])), 0, 0, 0, pmRemove); got == 0 {
@@ -157,30 +165,60 @@ func testRegionHost(t *testing.T) unsafe.Pointer {
 	return surface
 }
 
-// endRegionEnvironment releases the environment of directory at the end of the test and waits for the end of its browser process, so
-// no process of WebView2 outlives the test, while the thread runs the messages that the close of its controllers sends.
-func endRegionEnvironment(t *testing.T, directory string, browser *uint32) {
+// regionBrowser is the browser process of the regions of one data store directory in a test: its identifier and a handle that the
+// test opened while a region ran in it, so the handle names that process and no later one.
+type regionBrowser struct {
+	id     uint32
+	handle sys.Handle
+}
+
+// hold opens the browser process of the web view of region once.
+func (b *regionBrowser) hold(t *testing.T, region *documentRegion) {
+	t.Helper()
+	if b.handle != 0 {
+		return
+	}
+	if result := comCall(region.core, webviewGetBrowserProcessID, uintptr(unsafe.Pointer(&b.id))); failedResult(result) || b.id == 0 {
+		t.Fatal(resultError("the web view of the region names no browser process: get_BrowserProcessId", result))
+	}
+	handle, err := sys.OpenProcess(sys.SYNCHRONIZE, false, b.id)
+	if err != nil {
+		t.Fatalf("the browser process %d of WebView2: %v", b.id, err)
+	}
+	b.handle = handle
+}
+
+// endRegionEnvironment closes at the end of the test each region of directory that the test left open, releases the environment of
+// directory and waits for the end of its browser process, so no process of WebView2 outlives the test, while the thread runs the
+// messages that the close of its controllers sends.
+func endRegionEnvironment(t *testing.T, directory string, browser *regionBrowser) {
 	t.Cleanup(func() {
+		documentRegions.Lock()
+		var open []unsafe.Pointer
+		for document, region := range documentRegions.of {
+			if region.options.Directory == directory {
+				open = append(open, document)
+			}
+		}
+		documentRegions.Unlock()
+		for _, document := range open {
+			implementation{}.CloseDocument(document)
+		}
 		entry := regionEnvironments[directory]
 		delete(regionEnvironments, directory)
 		if entry != nil && entry.environment != 0 {
 			comCall(entry.environment, slotRelease)
 		}
-		if *browser == 0 {
+		if browser.handle == 0 {
 			return
 		}
-		process, err := sys.OpenProcess(sys.SYNCHRONIZE, false, *browser)
-		if err != nil {
-			// The browser process ended before the wait opened it.
-			return
-		}
-		defer sys.CloseHandle(process)
+		defer sys.CloseHandle(browser.handle)
 		ended := func() bool {
-			event, err := sys.WaitForSingleObject(process, 0)
+			event, err := sys.WaitForSingleObject(browser.handle, 0)
 			return err == nil && event == sys.WAIT_OBJECT_0
 		}
-		if !runMessagesWithin(regionBound, ended) {
-			t.Errorf("the browser process %d of WebView2 did not end within %s", *browser, regionBound)
+		if !runMessagesWithin(regionBound, ended, browser.handle) {
+			t.Errorf("the browser process %d of WebView2 did not end within %s", browser.id, regionBound)
 		}
 	})
 }
@@ -220,8 +258,8 @@ func TestARefusedCreationOfADocumentRegionStatesItsCause(t *testing.T) {
 func TestADocumentRegionIsAWebView2InItsSurfaceHostThatLoadsAndMovesInItsHistory(t *testing.T) {
 	surface := testRegionHost(t)
 	directory := t.TempDir()
-	var browser uint32
-	endRegionEnvironment(t, directory, &browser)
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
 	states := &regionStates{}
 	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Plugin: "probe", Label: "probe"},
 		func(text string) {
@@ -243,9 +281,7 @@ func TestADocumentRegionIsAWebView2InItsSurfaceHostThatLoadsAndMovesInItsHistory
 		t.Fatal("the region refused a file address")
 	}
 	first := states.wait(t, "the load of the first page", func(s regionState) bool { return s.Title == "first light" && s.Scroll.Y == 100 && !s.Loading })
-	if comCall(region.core, webviewGetBrowserProcessID, uintptr(unsafe.Pointer(&browser))); browser == 0 {
-		t.Fatal("the web view of the region names no browser process")
-	}
+	browser.hold(t, region)
 	if !strings.HasSuffix(first.URL, "/region-first.html") || first.Progress != 1 || first.Error != nil || first.Navigations != 1 {
 		t.Errorf("the state after the first load is %+v", first)
 	}

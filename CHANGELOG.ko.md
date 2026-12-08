@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-3-6: Go host의 Windows document region 테스트는 30초 bound 전체가 아니라 process의 signal에서 browser process의 끝을 기다리고, 실패한 테스트가 열어 둔 region을 닫으므로, 실행이 34초에서 44초 대신 9초에서 17초가 걸린다. 전에는 wait가 thread의 message에서만 돌아왔고, region이 열린 채인 browser process는 끝날 수 없었다. 세 copy를 함께 돌린 15번 중 한 번은 30초 안에 끝나지 않은 새 data store directory의 browser process의 출력을 보관했고, F1798-90-8-3-7이 그것을 잇는다.
 - F1798-90-8-3-2: Windows의 Go host는 document region을 data store directory마다 WebView2 environment 하나 안에서 surface host 안의 windowed WebView2 controller로 만든다. region은 controller가 오기 전에 host가 정한 배치, appearance, 주소를 받고, 창 DPI의 pixel로 inset에 자리 잡고, http, https, file, soksak 주소를 load하고, zoom하고, 뒤와 앞으로, history 항목으로 가고 다시 읽으며, 주소, 제목, load, error, scroll, history를 보고한다. 전에는 `CreateDocument`가 `document view is not implemented on windows`로 답했다.
 - F1798-90-8-3-1: Windows에서 Go와 Rust host의 platform은 각 주소 `soksak://<owner>/<path>`에 대해 web view에 `http://soksak.<owner>.localhost/<path>`를 주고, view import map을 그 주소로 보관하며, 요청의 owner를 그 host에서 읽는다. 그 origin의 `@soksak/plugin-api` view page는 거기서 plugin을 읽고 binary path와 기여 module을 같은 형태로 요청한다. 전에는 view 쪽이 `soksak:` origin에서만 plugin을 읽고 WebView2가 cross-origin으로 거절하는 soksak 주소를 가져왔다.
 - F1798-90-2-117: Windows에서 Rust host는 macOS와 Linux에서처럼, 그리고 Go host처럼 endpoint의 connection activity를 잡고 놓을 때 `held`를 가진 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
