@@ -80,12 +80,9 @@ impl RenderOnce for StatusBar {
     }
 }
 
-/// status_line returns the line of a status bar text: the line box of statusbar-text at the line height.
-fn status_line(look: &FrameLook) -> Pixels {
-    look.line(declarations().length("statusbar-text"))
-}
+// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
 
-/// StatusText is one text item of a status bar in one line of the size statusbar-text and the color color. A named item is the
+/// StatusText is one text item of a status bar in one line of the size statusbar-text, showing text in the color color. A named item is the
 /// element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
 pub struct StatusText {
@@ -118,7 +115,7 @@ impl RenderOnce for StatusText {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
-            .line_height(status_line(&self.look))
+            .line_height(self.look.line(declarations().length("statusbar-text")))
             .text_color(self.color)
             .child(self.text.clone());
         match self.named {
@@ -130,8 +127,12 @@ impl RenderOnce for StatusText {
     }
 }
 
-/// StatusButton is a button item of a status bar: its label in the color color, which the hover draws in fg and underlines, as the
-/// button of the bar of the design does. It is the element of its name with the role button.
+// generated:end statusText
+
+// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// StatusButton is a button item of a status bar: its label in one line of the size statusbar-text, showing label in the color color, which
+/// the hover draws in fg and underlines. It is the element of its name with the role button.
 #[derive(IntoElement)]
 pub struct StatusButton {
     binder: Rc<Binder>,
@@ -176,7 +177,7 @@ impl RenderOnce for StatusButton {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
-            .line_height(status_line(&self.look))
+            .line_height(self.look.line(declarations().length("statusbar-text")))
             .text_color(self.color)
             .hover(move |style| style.text_color(fg).underline())
             .when_some(self.press.clone(), |button, press| {
@@ -193,6 +194,8 @@ impl RenderOnce for StatusButton {
         }
     }
 }
+
+// generated:end statusButton
 
 /// StatusSpacer is the flexible space that moves the items after it to the end of a status bar.
 #[derive(IntoElement)]

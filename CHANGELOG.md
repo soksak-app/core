@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1989: The status bar items `StatusText` and `StatusButton` of the gpuikit workbench are written from the component spec `docs/spec/components.json`, with the style chains that they had.
 - F1988: The status bar items `statusText` and `statusButton` of the mygo workbench are written from the component spec `docs/spec/components.json`, with the builder chains that they had.
 - F1987: The status bar items `statusText` and `statusButton` of the page are written from the component spec `docs/spec/components.json` by `scripts/generate-components.mjs`, and `make check-generated-copies` fails when a generated block of a component file differs from the spec.
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.

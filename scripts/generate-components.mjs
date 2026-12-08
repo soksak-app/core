@@ -8,6 +8,7 @@
 //   page   packages/workbench/components-<family>.js   the factory <name>Element
 //          packages/workbench/app.css                  the rules of its class
 //   mygo   packages/workbench-mygo/src/components_<family>.go   the draw method <name> of the Shell
+//   gpuikit packages/workbench-gpuikit/src/components_<family>.rs the component <Name>, a struct that renders once
 //
 // A block starts with a line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file. The
 // text outside the blocks stays hand-written. scripts/check-generated-copies.mjs compares each block with what the writer gives now and
@@ -264,6 +265,127 @@ function hoverText(hover) {
   return parts.join(" and ");
 }
 
+// ---- gpuikit -------------------------------------------------------------------------------------------------------------------------
+
+/** The Rust names of a declared name: statusText is StatusText as a type, and acc-soft is acc_soft as a field. */
+const rustType = (name) => name[0].toUpperCase() + name.slice(1);
+const rustField = (name) => name.replace(/-/g, "_");
+
+/** The Rust value of a color of a look: a color parameter by its field, a theme token from the palette of the frame look. */
+function rustColor(component, value) {
+  return component.params.some((param) => param.name === value && param.kind === "color") ? `self.${value}` : `self.look.palette.${rustField(value)}`;
+}
+
+/** The style chain of a look in gpuikit, one call per line at indent. */
+function rustLook(component, look, indent) {
+  if (look.font !== undefined) throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws no font yet`);
+  const calls = [];
+  if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
+  const size = `declarations().length(${JSON.stringify(look.size)})`;
+  if (look.size !== undefined) calls.push(`.text_size(${size})`);
+  if (look.line !== undefined) {
+    if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
+    calls.push(`.line_height(self.look.line(${size}))`);
+  }
+  if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
+  return calls.map((call) => `${indent}${call}`);
+}
+
+/** Lines of a Rust documentation comment of at most 140 columns at indent. */
+const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
+
+/**
+ * The component of gpuikit: a struct that keeps the binder and the element name (or a named builder for an optional one), the texts,
+ * the colors, the frame look and the press of a press behavior, and that renders its look as a div recorded by Bound.
+ */
+function rustComponent(component) {
+  const type = rustType(component.name);
+  const element = component.params.find((param) => param.name === component.element);
+  const text = component.params.find((param) => param.name === component.parts.text);
+  const press = component.behaviors.includes("press");
+  const texts = paramsOf(component, "text").map((param) => param.name);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const look = lookOf(component, "gpuikit");
+  const hover = component.states.find((state) => state.state === "hover");
+  const named = element.optional;
+  const fields = [
+    ...(named ? [`named: Option<(Rc<Binder>, SharedString)>`] : ["binder: Rc<Binder>", `${element.name}: SharedString`]),
+    ...texts.map((name) => `${name}: SharedString`),
+    ...colors.map((name) => `${name}: Rgba`),
+    "look: FrameLook",
+    ...(press ? ["press: Option<Press>"] : []),
+  ];
+  const args = [
+    ...(named ? [] : ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`]),
+    ...texts.map((name) => `${name}: impl Into<SharedString>`),
+    ...colors.map((name) => `${name}: Rgba`),
+    "look: FrameLook",
+  ];
+  const values = [
+    ...(named ? ["named: None"] : ["binder: binder.clone()", `${element.name}: ${element.name}.into()`]),
+    ...texts.map((name) => `${name}: ${name}.into()`),
+    ...colors,
+    "look",
+    ...(press ? ["press: None"] : []),
+  ];
+  const signature = `    pub fn new(${args.join(", ")}) -> Self {`;
+  const exposed = named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`
+    : `It is the element of its ${element.name}${component.role === null ? "" : ` with the role ${component.role}`}.`;
+  const hoverWords = hover === undefined ? "" : `, which the hover draws ${hoverText(hover).replace("the label in the token ", "in ").replace(" underlines it", " underlines")}`;
+  const lines = [
+    ...rustDoc("", `${type} is ${component.summary}, showing ${text.name} in the color ${look.color}${hoverWords}. ${exposed}`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    ...fields.map((field) => `    ${field},`),
+    "}",
+    "",
+    `impl ${type} {`,
+    ...(signature.length <= 100 ? [signature] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"]),
+    "        Self {",
+    ...values.map((value) => `            ${value},`),
+    "        }",
+    "    }",
+  ];
+  if (named) {
+    lines.push("", `    /// named records the item as the element name ${element.name}.`,
+      `    pub fn named(mut self, binder: &Rc<Binder>, ${element.name}: impl Into<SharedString>) -> Self {`,
+      `        self.named = Some((binder.clone(), ${element.name}.into()));`, "        self", "    }");
+  }
+  if (press) {
+    lines.push("", "    pub fn on_press(mut self, press: Press) -> Self {", "        self.press = Some(press);", "        self", "    }");
+  }
+  lines.push("}", "", `impl RenderOnce for ${type} {`, "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
+  const hoverColor = hover?.look.color;
+  if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
+  const local = press ? "button" : "text";
+  lines.push(`        let ${local} = div()`);
+  if (press) lines.push("            .id(ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.${text.name}).into(),`, "            ))");
+  lines.push(...rustLook(component, look, "            "));
+  if (hover !== undefined) {
+    const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : [])];
+    lines.push(`            .hover(move |style| style${style.join("")})`);
+  }
+  if (press) {
+    lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
+  }
+  lines.push(`            .child(self.${text.name}.clone());`);
+  if (named) {
+    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, `                .text(self.${text.name})`,
+      "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
+  } else {
+    lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
+    if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
+    lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
+    if (press) {
+      lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
+    } else {
+      lines.push("        bound");
+    }
+  }
+  lines.push("    }", "}");
+  return lines.join("\n");
+}
+
 // ---- targets -------------------------------------------------------------------------------------------------------------------------
 
 /** A comment line in the syntax of a file. */
@@ -277,6 +399,7 @@ export const TARGETS = Object.freeze([
   { target: "page", file: (family) => `packages/workbench/components-${family}.js`, comment: "js", write: pageFactory },
   { target: "page", file: () => "packages/workbench/app.css", comment: "css", write: pageRules },
   { target: "mygo", file: (family) => `packages/workbench-mygo/src/components_${family}.go`, comment: "go", pad: true, write: goMethod },
+  { target: "gpuikit", file: (family) => `packages/workbench-gpuikit/src/components_${family}.rs`, comment: "rust", pad: true, write: rustComponent },
 ]);
 
 const BEGIN = "generated:begin";

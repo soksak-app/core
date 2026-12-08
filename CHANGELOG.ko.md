@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1989: gpuikit workbench의 상태 줄 항목 `StatusText`와 `StatusButton`은 component spec `docs/spec/components.json`에서 쓰이고, style chain은 전과 같다.
 - F1988: mygo workbench의 상태 줄 항목 `statusText`와 `statusButton`은 component spec `docs/spec/components.json`에서 쓰이고, builder chain은 전과 같다.
 - F1987: page의 상태 줄 항목 `statusText`와 `statusButton`은 component spec `docs/spec/components.json`에서 `scripts/generate-components.mjs`가 쓰고, `make check-generated-copies`는 component file의 생성 block이 spec과 다르면 실패한다.
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.

@@ -171,3 +171,120 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
     assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")), goStatements(text), `${name} draws another chain`);
   }
 });
+
+/** The tokens of a Rust text without its comments and its white space, so the formatter's line breaks do not count. */
+const rustTokens = (text) => text.split("\n").filter((line) => !line.trim().startsWith("//")).join(" ").replace(/\s+/g, "");
+
+test("the gpuikit writer draws StatusText and StatusButton with the style chains of the hand-written components", () => {
+  const { files } = componentOutputs(repositorySpec());
+  const rust = files["packages/workbench-gpuikit/src/components_bars.rs"];
+  const block = (name) => {
+    const { start, end } = blocksOf(rust, "components_bars.rs").get(name);
+    return rust.split("\n").slice(start, end + 1).join("\n");
+  };
+  // The hand-written components of components_bars.rs before F1989, with status_line(&self.look) written out as the helper returned it.
+  const hand = `#[derive(IntoElement)]
+pub struct StatusText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    color: Rgba,
+    look: FrameLook,
+}
+
+impl StatusText {
+    pub fn new(text: impl Into<SharedString>, color: Rgba, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            color,
+            look,
+        }
+    }
+
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for StatusText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("statusbar-text"))
+            .line_height(self.look.line(declarations().length("statusbar-text")))
+            .text_color(self.color)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+#[derive(IntoElement)]
+pub struct StatusButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    color: Rgba,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl StatusButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        color: Rgba,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            color,
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for StatusButton {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fg = self.look.palette.fg;
+        let button = div()
+            .id(ElementId::Name(
+                format!("{}/{}", self.name, self.label).into(),
+            ))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("statusbar-text"))
+            .line_height(self.look.line(declarations().length("statusbar-text")))
+            .text_color(self.color)
+            .hover(move |style| style.text_color(fg).underline())
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.label.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}`;
+  assert.equal(rustTokens(`${block("statusText")}\n${block("statusButton")}`), rustTokens(hand));
+});

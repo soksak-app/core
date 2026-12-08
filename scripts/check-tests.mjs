@@ -404,6 +404,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1989",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function rustComponent(component) {" },
+      { file: "packages/workbench-gpuikit/src/components_bars.rs", symbol: "impl RenderOnce for StatusButton {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what docs/spec/components.json gives" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the gpuikit writer draws StatusText and StatusButton with the style chains of the hand-written components" },
+    ],
+    expected: "StatusText and StatusButton of the gpuikit workbench are generated blocks of components_bars.rs with the style chains of the hand-written components.",
+    levels: ["unit"],
+  },
+  {
     id: "F1988",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function goMethod(component) {" },
