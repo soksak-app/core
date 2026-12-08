@@ -99,6 +99,23 @@ test("the spec files hold no literal value", async () => {
 
 // Every value of a look is a step of the scale or a token that the person sets, so a part follows the text size and the radius by the
 // rules of scale in workbench.json (docs/spec/host-parity.md#the-scale). A chrome metric of a fixed value is outside the scale (F1987-1-2).
+test("a value of a look that is no step of the scale is a finding by its component, its place and its field", () => {
+  assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
+  const look = { size: "size-small", line: "line-small", weight: "weight-strong", color: "fg", font: "ui-mono-font", pad: "u-2", radius: "r-1", fill: "bg4" };
+  const text = { name: "sampleText", family: "notice", parts: { kind: "text" }, look, states: [{ state: "hover", look: { color: "fg2" } }] };
+  const row = { name: "sampleRow", family: "status", parts: { kind: "row" }, states: [],
+    look: { height: { text: "small", space: "u-2" }, padX: "statusbar-pad", gap: "u-4", text: { size: "statusbar-text", weight: 650 } } };
+  const drift = { ...text, name: "sampleDrift", look: { ...look, line: "line-height", radius: "notice-radius-xs" }, states: [{ state: "hover", look: { weight: 600 } }] };
+  assert.deepEqual(coverageModule.outsideScale([text, row, drift]), [
+    "status sampleRow: the look padX statusbar-pad",
+    "status sampleRow: the look text size statusbar-text",
+    "status sampleRow: the look text weight 650",
+    "notice sampleDrift: the look line line-height",
+    "notice sampleDrift: the look radius notice-radius-xs",
+    "notice sampleDrift: the state hover weight 600",
+  ]);
+});
+
 test("every value of the spec files is a step of the scale", async () => {
   assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
   const { repositorySpec } = await import("../generate-components.mjs");

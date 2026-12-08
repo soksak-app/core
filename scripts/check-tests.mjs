@@ -621,6 +621,7 @@ const FEATURE_LINKS = [
       { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },
     ],
     tests: [
+      { file: "scripts/test/component-coverage.test.mjs", id: "a value of a look that is no step of the scale is a finding by its component, its place and its field" },
       { file: "scripts/test/component-coverage.test.mjs", id: "every value of the spec files is a step of the scale" },
     ],
     expected: "Every value of a look of docs/spec/components/<family>.json is a step of the scale of workbench.json or a token that the person sets.",
