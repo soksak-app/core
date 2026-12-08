@@ -333,6 +333,9 @@ function viewStartOrigin(surface) {
   return originOf(surface);
 }
 
+/** Whether surface is the view of a tab: no section, no dialog, no service and no tab overlay. */
+const isTabView = (surface) => surface.section == null && surface.dialog == null && surface.service !== true && !surface.overlay;
+
 function viewStartValuesFromDeclarations(surface, project, origin, declarations) {
   return {
     // default: a tab without parameters gives null, as tab.params does (docs/spec/plugins.md).
@@ -347,6 +350,10 @@ function viewStartValuesFromDeclarations(surface, project, origin, declarations)
     section: surface.section ?? null,
     // default: only a dialog surface has a dialog, so the start value dialog of a tab or a section is null (docs/spec/plugins.md#dialogs).
     dialog: surface.dialog ?? null,
+    // Only the view of a tab carries the icon of its plugin, which the head of a layer draws; a section, a dialog, a modal included,
+    // a service and a tab overlay carry null (docs/spec/native-surfaces.md#view-surfaces).
+    // default: a tab of a plugin without an icon carries null.
+    icon: isTabView(surface) ? surface.icon ?? null : null,
     // The setting viewProcess at the creation of the view decides whether it shares the process of its plugin
     // (docs/spec/plugin-processes.md#view-processes).
     process: settingValue("viewProcess"),

@@ -123,6 +123,7 @@
                 "diagnostics": null,
                 "section": null,
                 "dialog": null,
+                "icon": "<path/>",
                 "process": "plugin"
               }
             }
@@ -793,6 +794,7 @@
                 "diagnostics": null,
                 "section": null,
                 "dialog": null,
+                "icon": "<path/>",
                 "process": "plugin"
               }
             }

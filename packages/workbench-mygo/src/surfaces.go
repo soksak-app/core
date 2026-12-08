@@ -83,6 +83,9 @@ type installedUnit struct {
 	Service *serviceDeclaration
 	// Modal tells that surface.presentations holds modal (docs/spec/plugins.md#presentations).
 	Modal bool
+	// Icon is the icon of plugin.json, which the view of a tab of the plugin receives as its start value icon, and empty for a plugin
+	// without one (docs/spec/native-surfaces.md#view-surfaces).
+	Icon string
 }
 
 // serviceDeclaration is the declaration service of plugin.json: the page of the view without presentation.
@@ -133,6 +136,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 				Data         map[string]dataDeclaration   `json:"data"`
 				Dialogs      map[string]dialogDeclaration `json:"dialogs"`
 				Service      *serviceDeclaration          `json:"service"`
+				Icon         string                       `json:"icon"`
 			} `json:"manifest"`
 		} `json:"plugins"`
 	}
@@ -158,6 +162,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Programs = plugin.Manifest.Programs
 		unit.Accounts = plugin.Manifest.Accounts
 		unit.Service = plugin.Manifest.Service
+		unit.Icon = plugin.Manifest.Icon
 		for name, dialog := range plugin.Manifest.Dialogs {
 			if unit.Dialogs == nil {
 				unit.Dialogs = map[string]dialogDeclaration{}
@@ -249,6 +254,16 @@ type heldSurface struct {
 	// view.
 	declared bool
 	hosted   bool
+}
+
+// startIcon returns the start value icon of the view of the surface: the icon of the plugin unit for the view of a tab, and nil for a
+// section, a dialog, a modal included, a service, a tab overlay and a tab of a plugin without an icon, because only a tab becomes a layer,
+// whose head draws the icon (docs/spec/native-surfaces.md#view-surfaces).
+func (held *heldSurface) startIcon(unit *installedUnit) any {
+	if held.section != nil || held.dialog != nil || held.service || held.overlay != nil || unit.Icon == "" {
+		return nil
+	}
+	return unit.Icon
 }
 
 // sectionStart is the start value section of a section surface. A section of a window sidebar has no card.
@@ -694,6 +709,7 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 			"start": map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
 				"project": held.project, "declarations": index, "diagnostics": rawOrNull(unit.Diagnostics), "section": held.section,
 				"dialog": held.dialog,
+				"icon":   held.startIcon(unit),
 				// The setting viewProcess at the creation of the view decides whether it shares the process of its plugin
 				// (docs/spec/plugin-processes.md#view-processes).
 				"process": s.settings.Value("viewProcess")}}

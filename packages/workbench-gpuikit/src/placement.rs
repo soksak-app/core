@@ -179,6 +179,7 @@ fn services(model: &Model, process: &str) -> Result<Vec<Service>, String> {
                 "diagnostics": null,
                 "section": null,
                 "dialog": null,
+                "icon": null,
                 "process": process,
             }),
         });
@@ -280,6 +281,16 @@ fn origin_of(tab: &Value, id: &str, plugin: &str) -> Result<Value, String> {
         false => Err(format!(
             "tab {id} of plugin {plugin}: the origin {origin} is not {{directory}} with an absolute path or null, so its view does not start"
         )),
+    }
+}
+
+/// start_icon returns the start value icon of the view of the surface id of plugin: the icon of the plugin for the view of a tab, and
+/// null for a tab overlay and a tab of a plugin without an icon, because only a tab becomes a layer, whose head draws the icon
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+fn start_icon(id: &str, plugin: &LoadedPlugin) -> Value {
+    match (SurfaceKind::of(id), &plugin.icon) {
+        (SurfaceKind::Tab, Some(icon)) => Value::String(icon.clone()),
+        _ => Value::Null,
     }
 }
 
@@ -476,6 +487,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             "diagnostics": null,
             "section": null,
             "dialog": null,
+            "icon": start_icon(&id, plugin),
             "process": process,
         });
         if held.resend || held.starts.get(&id) != Some(&start) {
@@ -541,6 +553,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             "diagnostics": null,
             "section": null,
             "dialog": null,
+            "icon": start_icon(&id, view.plugin),
             "process": process,
         });
         if held.resend || held.starts.get(&id) != Some(&start) {

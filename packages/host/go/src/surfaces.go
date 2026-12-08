@@ -88,6 +88,9 @@ type ViewStart struct {
 	// Process is "plugin" when the view shares the WebContent process of the other views of its plugin and "view" when it starts
 	// its own (docs/spec/plugin-processes.md#view-processes).
 	Process string `json:"process,omitempty"`
+	// Icon is the icon of the plugin of a tab view, a text, or JSON null or absent for every other view, kept raw so that a value of
+	// another type is refused (checkViewIcon, docs/spec/native-surfaces.md#view-surfaces).
+	Icon json.RawMessage `json:"icon,omitempty"`
 }
 
 // viewStartOf returns the start values that the view of surface uses: those of the request or, when the request carries none, those that the host holds (docs/spec/native-surfaces.md#view-surfaces). It runs on the UI thread, as the record does.
@@ -131,7 +134,24 @@ func validateViewStart(surface string, start *ViewStart) error {
 	if err := checkViewDialog(surface, start.Section, start.Dialog); err != nil {
 		return err
 	}
+	if err := checkViewIcon(surface, start.Icon); err != nil {
+		return err
+	}
 	return checkViewProcess(surface, start.Process)
+}
+
+// checkViewIcon checks the icon of the start values of the view of surface: it is optional, and it is a text or null
+// (docs/spec/native-surfaces.md#view-surfaces).
+func checkViewIcon(surface string, icon json.RawMessage) error {
+	// default: the icon is an optional start value; a view without it starts with the icon null.
+	if icon == nil || strings.TrimSpace(string(icon)) == "null" {
+		return nil
+	}
+	var text string
+	if err := json.Unmarshal(icon, &text); err != nil {
+		return fmt.Errorf("surface %q: view start icon is not a text", surface)
+	}
+	return nil
 }
 
 // checkViewProcess checks the process of the start values of the view of surface: it is required and is "plugin" or "view"
@@ -466,6 +486,7 @@ type syncViewStartWire struct {
 	Diagnostics  json.RawMessage `json:"diagnostics,omitempty"`
 	Section      json.RawMessage `json:"section,omitempty"`
 	Dialog       json.RawMessage `json:"dialog,omitempty"`
+	Icon         json.RawMessage `json:"icon,omitempty"`
 	Process      string          `json:"process,omitempty"`
 }
 
@@ -517,6 +538,7 @@ func decodeSyncRequest(raw json.RawMessage) (SyncRequest, error) {
 				Params: item.Start.Params, Origin: item.Start.Origin, Project: item.Start.Project,
 				Declarations: declarations[index], Diagnostics: item.Start.Diagnostics, Section: item.Start.Section,
 				Dialog:  item.Start.Dialog,
+				Icon:    item.Start.Icon,
 				Process: item.Start.Process,
 			}
 		} else if item.Start != nil {

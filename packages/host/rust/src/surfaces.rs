@@ -122,6 +122,10 @@ pub struct ViewStart {
     /// (docs/spec/plugin-processes.md#view-processes); the Go host runs the same check (checkViewProcess).
     #[serde(default)]
     pub(crate) process: Option<String>,
+    /// The icon of the plugin of a tab view, a text, or null or absent for every other view, kept raw so that a value of another
+    /// type is refused (check_view_icon); the Go host runs the same check.
+    #[serde(default)]
+    pub(crate) icon: Option<Value>,
 }
 
 /// The wire start values of a view. `declarations` is an index into the request-local table and has no default, so a
@@ -136,6 +140,7 @@ struct ViewStartRequest {
     section: Option<Value>,
     dialog: Option<Value>,
     process: Option<String>,
+    icon: Option<Value>,
 }
 
 impl<'de> Deserialize<'de> for ViewStartRequest {
@@ -159,6 +164,7 @@ impl<'de> Deserialize<'de> for ViewStartRequest {
                 let mut section = None;
                 let mut dialog = None;
                 let mut process = None;
+                let mut icon = None;
                 while let Some(key) = map.next_key::<String>()? {
                     match key.as_str() {
                         "params" => params = map.next_value::<Option<Value>>()?,
@@ -169,6 +175,7 @@ impl<'de> Deserialize<'de> for ViewStartRequest {
                         "section" => section = Some(map.next_value::<Value>()?),
                         "dialog" => dialog = Some(map.next_value::<Value>()?),
                         "process" => process = map.next_value::<Option<String>>()?,
+                        "icon" => icon = map.next_value::<Option<Value>>()?,
                         _ => {
                             map.next_value::<de::IgnoredAny>()?;
                         }
@@ -184,6 +191,7 @@ impl<'de> Deserialize<'de> for ViewStartRequest {
                     section,
                     dialog,
                     process,
+                    icon,
                 })
             }
         }
@@ -278,7 +286,20 @@ fn validate_view_start(surface: &str, start: &ViewStart) -> Result<(), String> {
     check_view_diagnostics(surface, start.diagnostics.as_ref())?;
     check_view_section(surface, start.section.as_ref())?;
     check_view_dialog(surface, start.section.as_ref(), start.dialog.as_ref())?;
+    check_view_icon(surface, start.icon.as_ref())?;
     check_view_process(surface, start.process.as_deref())
+}
+
+/// Checks the icon of the start values of the view of surface: it is optional, and it is a text or null
+/// (docs/spec/native-surfaces.md#view-surfaces).
+pub(crate) fn check_view_icon(surface: &str, icon: Option<&Value>) -> Result<(), String> {
+    match icon {
+        // default: the icon is an optional start value; a view without it starts with the icon null.
+        None | Some(Value::Null | Value::String(_)) => Ok(()),
+        Some(_) => Err(format!(
+            "surface {surface:?}: view start icon is not a text"
+        )),
+    }
 }
 
 /// Checks the process of the start values of the view of surface: it is required and is "plugin" or "view"
@@ -764,6 +785,7 @@ impl SyncRequest {
                         section: start.section,
                         dialog: start.dialog,
                         process: start.process,
+                        icon: start.icon,
                     })
                 }
                 None => None,
