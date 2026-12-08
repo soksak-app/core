@@ -206,9 +206,21 @@ test("Progress draws the bar of the notice center with its done part, its whole 
   const at = UI_STYLE.indexOf("\n.set-progress {\n");
   assert.ok(at >= 0, "the kit has no rule .set-progress");
   const rule = UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
-  for (const declaration of ["width: var(--notice-prog-width);", "height: var(--notice-prog-h);", "border-radius: var(--notice-prog-radius);", "accent-color: var(--rail);"]) {
+  for (const declaration of ["width: var(--notice-prog-width);", "height: var(--notice-prog-h);", "border-radius: var(--notice-prog-radius);"]) {
     assert.ok(rule.includes(declaration), `the rule .set-progress lacks ${declaration}`);
   }
+  // The bar of the design (.bar of the room design): no look of the platform, the track in bg4 and the done part in the accent rail, so a
+  // view on every host draws the same bar.
+  for (const declaration of ["appearance: none;", "border: 0;", "background: var(--bg4);"]) {
+    assert.ok(rule.includes(declaration), `the rule .set-progress lacks ${declaration}`);
+  }
+  const part = (selector) => {
+    const from = UI_STYLE.indexOf(`\n${selector} {\n`);
+    assert.ok(from >= 0, `the kit has no rule ${selector}`);
+    return UI_STYLE.slice(from, UI_STYLE.indexOf("\n}", from));
+  };
+  assert.match(part(".set-progress::-webkit-progress-bar"), /background: var\(--bg4\);/);
+  assert.match(part(".set-progress::-webkit-progress-value"), /background: var\(--rail\);\n {2}border-radius: var\(--notice-prog-radius\);/);
   assert.match(UI_STYLE, /--notice-prog-h: 4px;/, "the kit declares no length of the bar for a view");
 });
 
