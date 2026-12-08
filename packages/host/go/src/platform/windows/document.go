@@ -518,8 +518,8 @@ func withEnvironment(directory string, ready func(environment uintptr, err error
 		return nil
 	}
 	// WebView2 runs in the single-threaded apartment of the UI thread, as a framework initializes COM on it; a thread that holds that
-	// apartment already answers S_FALSE, which CoInitializeEx returns without an error.
-	if err := sys.CoInitializeEx(0, sys.COINIT_APARTMENTTHREADED); err != nil {
+	// apartment already answers S_FALSE, a success, which CoInitializeEx of golang.org/x/sys/windows returns as the error Errno(1).
+	if err := sys.CoInitializeEx(0, sys.COINIT_APARTMENTTHREADED); err != nil && err != sys.Errno(resultFalse) {
 		return fmt.Errorf("the COM apartment of the UI thread: %w", err)
 	}
 	entry := &regionEnvironment{waiting: []func(uintptr, error){ready}}

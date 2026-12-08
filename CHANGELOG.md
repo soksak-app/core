@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-8-3-10: On Windows a Go region is created on a UI thread that a framework already joined to the single-threaded apartment of COM. Before, the creation took the answer `S_FALSE` of `CoInitializeEx`, which `golang.org/x/sys/windows` returns as an error, as a failure and refused every region with `the COM apartment of the UI thread: Incorrect function`.
 - F1798-90-2-121-g-2: The Go hosts declare `input.pointer.attributes-the-press-to-the-view-it-reached` on Windows: a Windows test checks that a delivered press or release answers the web view whose input queue delivered it, and that an input that was not delivered or that is no press or release answers no web view.
 - F1798-90-2-121-g-1: The Go hosts declare `view.overlays.native-mask-values` on Windows: a Windows test reads at each edge of the window region of a surface host that a visible overlay leaves out its four insets in their order and that a hidden overlay leaves out nothing.
 - F1798-90-8-4-7: On Windows a Go region adds its document scripts: each runs in the page world at the start of each main frame document that loads after its addition, before the first page script and in the order of addition, and in no frame document, and a script added before the controller runs in the first document. A source with NUL, a source that is not UTF-8 and a closed region are refused. Before, each script answered that the view channel is not implemented on Windows.

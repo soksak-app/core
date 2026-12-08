@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-3-10: Windows에서 framework가 이미 COM의 single-threaded apartment에 넣은 UI thread에서 Go region이 만들어진다. 전에는 생성이 `golang.org/x/sys/windows`가 error로 돌려주는 `CoInitializeEx`의 답 `S_FALSE`를 실패로 받아 모든 region을 `the COM apartment of the UI thread: Incorrect function`으로 거절했다.
 - F1798-90-2-121-g-2: Go host가 Windows에서 `input.pointer.attributes-the-press-to-the-view-it-reached`를 선언한다. Windows 테스트가, 전달된 press나 release는 그것을 전달한 input queue의 web view를 답하고, 전달되지 않은 input이나 press도 release도 아닌 input은 web view를 답하지 않음을 확인한다.
 - F1798-90-2-121-g-1: Go host가 Windows에서 `view.overlays.native-mask-values`를 선언한다. Windows 테스트가 surface host의 window region 각 가장자리에서, 보이는 overlay는 네 inset을 그 순서대로 빼고 숨은 overlay는 아무것도 빼지 않음을 읽는다.
 - F1798-90-8-4-7: Windows에서 Go region이 document script를 더한다. 각 script는 더해진 뒤 load되는 각 main frame document의 시작에서 page world에서 첫 page script보다 먼저, 더한 순서로 돌고, frame document에서는 돌지 않으며, controller 전에 더해진 script는 첫 문서에서 돈다. NUL을 담은 source, UTF-8이 아닌 source, 닫힌 region은 거절된다. 전에는 각 script가 view channel이 Windows에서 구현되지 않았다고 답했다.
