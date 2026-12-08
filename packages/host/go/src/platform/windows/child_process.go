@@ -404,3 +404,8 @@ func (implementation) WaitProcessExit(pid int) (err error) {
 	}
 	return nil
 }
+
+// OutputPipe is an anonymous pipe of the system.
+func (implementation) OutputPipe() (*os.File, *os.File, error) {
+	return os.Pipe()
+}
