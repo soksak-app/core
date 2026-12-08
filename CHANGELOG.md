@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-8-5-7: The test of the manifest of the Go test executable of Windows declares the case `platform.windows.test-executable.may-make-layered-child-windows`; before, the static check of the host tests reported it without a case.
 - F1798-90-8-21: The Go host tests on Windows give a native test window its WebView2 main page, which the platform holds as the main web view of the window, and end the browser process of WebView2 and remove its user data folder after the tests; before, every test that needed a main page failed with `the native test interface creates no WebView2`.
 
 ## 2026-12-08
