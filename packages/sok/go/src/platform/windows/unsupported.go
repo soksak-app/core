@@ -6,26 +6,6 @@ import (
 	"errors"
 )
 
-func (windows) ExtractBundle(string, string) error {
-	return errors.New("application bundles are not implemented on windows")
-}
-
-func (windows) BundleVersion(string) (string, error) {
-	return "", errors.New("application bundles are not implemented on windows")
-}
-
-func (windows) IsBundle(string) (bool, error) {
-	return false, errors.New("application bundles are not implemented on windows")
-}
-
-func (windows) ExecutableBundle(string) (string, error) {
-	return "", errors.New("application bundles are not implemented on windows")
-}
-
-func (windows) CopyBundle(string, string) error {
-	return errors.New("application bundles are not implemented on windows")
-}
-
 func (windows) OpenApplication(string, []string, bool) error {
 	return errors.New("application bundles are not implemented on windows")
 }
