@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, StackFont, mix, mono_font, transparent},
+    components::{FontStack, Icon, Look, StackFont, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -191,7 +191,8 @@ pub enum NoticeText {
 }
 
 /// NoticeTextLook is the look of a text piece of the center: its size, or none for the size of the center around it, its weight, or
-/// none for the regular weight, its color, whether it draws in the UI mono font, and the fill of the box around it, if it has one.
+/// none for the regular weight, its color, whether it draws in the mono font `mono-system` (`--font-mono` of the page), and the fill of
+/// the box around it, if it has one.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct NoticeTextLook {
     pub size: Option<Pixels>,
@@ -265,7 +266,11 @@ pub fn notice_text(
         .when_some(drawn.weight, |text, weight| {
             text.font_weight(FontWeight(weight))
         })
-        .when(drawn.mono, |text| text.stack_font(&mono_font()))
+        .when(drawn.mono, |text| {
+            text.stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+        })
         .text_color(drawn.color)
         .child(text.into())
 }

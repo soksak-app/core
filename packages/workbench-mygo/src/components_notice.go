@@ -95,8 +95,15 @@ func noticeSourceChip(c *ui.Context, s *Shell, text string) {
 	})
 }
 
-// noticeMono is the font of the time and the source chip of an entry, the declared ui-mono-font that the page draws as --font-mono.
-func (s *Shell) noticeMono() string { return s.options.Declared.ChromeValue("ui-mono-font") }
+// noticeMono is the font of the time and the source chip of an entry: the page draws them in --font-mono, the stack of mono-system
+// whatever font the settings choose, which the font catalog of the build holds.
+func (s *Shell) noticeMono() string {
+	stack, ok := s.settings.Catalog.FontStack("mono-system")
+	if !ok {
+		panic("the notice font mono-system has no stack in the catalog")
+	}
+	return stack
+}
 
 // noticeTitleText draws the title of an entry, wrapped, in fg at the small size and weight 600 (.notice-center__title), with its label.
 func noticeTitleText(c *ui.Context, s *Shell, text string) {
