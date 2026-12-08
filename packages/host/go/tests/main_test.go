@@ -58,6 +58,10 @@ func TestMain(m *testing.M) {
 		}
 		return
 	}
+	if name := os.Getenv(printVariableRole); name != "" {
+		printVariable(name)
+		return
+	}
 	if directory := os.Getenv(agentVariablesStart); directory != "" {
 		environmentAfterTheStart(directory)
 		return

@@ -197,7 +197,7 @@ test("make check-b3 judges a session folder against docs/spec/performance-goals.
   const judge = () => spawnSync("make", ["-s", "--no-print-directory", "check-b3", `SESSION=${path}`], { cwd: ROOT, encoding: "utf8" });
   const passed = judge();
   assert.equal(passed.status, 0, passed.stdout + passed.stderr);
-  assert.match(passed.stdout, new RegExp(`^passed session ${path}: 0 failures$`, "m"));
+  assert.match(passed.stdout, new RegExp(`^passed session ${RegExp.escape(path)}: 0 failures$`, "m"));
   for (const value of goals.values) assert.match(passed.stdout, new RegExp(`^value ${value.id} mygo: runs `, "m"), `${value.id} is not printed`);
   const records = lines.map((line) => JSON.parse(line));
   const moves = records.filter((entry) => entry.application === "mygo" && Object.hasOwn(entry.values, "G8-S1-pointer-move-p90"));
@@ -209,7 +209,7 @@ test("make check-b3 judges a session folder against docs/spec/performance-goals.
   assert.equal(failed.status, 2, `make reports the exit status 1 of the judge as 2: ${failed.stdout}${failed.stderr}`);
   assert.match(failed.stdout, /^failed G8-S1-pointer-move-p90 mygo: median [\d.]+, at most 1 display period$/m);
   assert.match(failed.stdout, /^failed G4-S7-section-view mygo: runs (passed )*failed( passed)*, equals passed$/m);
-  assert.match(failed.stdout, new RegExp(`^failed session ${path}: 2 failures$`, "m"));
+  assert.match(failed.stdout, new RegExp(`^failed session ${RegExp.escape(path)}: 2 failures$`, "m"));
 });
 
 test("a target of S9 reports a covered window and a target of any other scenario a window that is not covered", () => {

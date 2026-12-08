@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import test from "node:test";
 
 import {
@@ -54,7 +55,7 @@ test("each case ends with a line that the echoed command line does not hold", ()
   const output = caseInput("output", "/r");
   assert.equal(output.shown(screenRows(rows("200", "resize-output"))), false);
   assert.equal(output.shown(screenRows(rows("200", "0000", "00", "resize-output", "% "))), true);
-  assert.match(caseInput("alt", "/r").bytes, /^clear; less "\/r\/resize-lines\.txt"\n$/);
+  assert.equal(caseInput("alt", "/r").bytes, `clear; less ${JSON.stringify(join("/r", "resize-lines.txt"))}\n`);
   assert.equal(caseInput("alt", "/r").shown(screenRows(rows("line 1: the quick"))), true);
   assert.throws(() => caseInput("vim", "/r"), /unknown case vim/);
   assert.equal(textLines(2), "line 1: the quick brown fox jumps over the lazy dog 1\nline 2: the quick brown fox jumps over the lazy dog 2\n");

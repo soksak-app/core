@@ -123,6 +123,6 @@ test("the host is the process of the release bundle of the mygo host that has th
   assert.equal(await prepare({ processes, configDir, realPath: configDir, run, trace: 1 }), 11);
   assert.deepEqual(calls, [["core.settings.change", "diagnostics.log"], ["core.settings.change", "diagnostics.performance"]]);
   await assert.rejects(prepare({ processes: processes.filter(({ pid }) => pid !== 11), configDir, realPath: configDir, run, trace: 1 }),
-    new RegExp(`no host process has --config-dir ${configDir}`));
+    new RegExp(`no host process has --config-dir ${RegExp.escape(configDir)}`));
   assert.equal(calls.length, 2, "the trace state was set for an application without a host process");
 });

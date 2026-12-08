@@ -2,6 +2,7 @@ package support
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -93,12 +94,15 @@ func FixtureProgram(t *testing.T) string {
 	return fixtureProgram.path
 }
 
-// RemoveFixtureProgram removes the folder of the program that FixtureProgram built, when it built one.
+// RemoveFixtureProgram removes the folders of the programs that FixtureProgram and SetupFixtureProgram built, when they built them.
 func RemoveFixtureProgram() error {
-	if fixtureProgram.folder == "" {
-		return nil
+	var failure error
+	for _, folder := range []string{fixtureProgram.folder, setupFixtureProgram.folder} {
+		if folder != "" {
+			failure = errors.Join(failure, os.RemoveAll(folder))
+		}
 	}
-	return os.RemoveAll(fixtureProgram.folder)
+	return failure
 }
 
 // Fixture installs the sidecar fixture program (FixtureProgram) in directory as the executable named executable: a hard link of

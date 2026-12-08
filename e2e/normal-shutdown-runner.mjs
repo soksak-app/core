@@ -3,12 +3,13 @@ import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { connectThroughSok } from "@soksak/client";
 import { currentEventOffsets, sessionEventBoot } from "@soksak/window-check/event-log.mjs";
-import { APPS, sokOf } from "@soksak/window-check/app.mjs";
+import { APPS, siblingSok, sokOf } from "@soksak/window-check/app.mjs";
 import { untilFolderState } from "@soksak/window-check/folder-wait.mjs";
 import { untilShutdown } from "@soksak/window-check/shutdown-wait.mjs";
 import { prepareRasterSession } from "./raster-probe.mjs";
 import { auditShutdownErrors } from "./shutdown-audit.mjs";
 import { joinedFailure } from "./fixture.mjs";
+import { executableFile } from "../scripts/platform/platform.js";
 
 // A request and a watch have no time limit: each ends by its answer or notification, or by the close of the connection.
 function request(client, method, params) {
@@ -82,14 +83,16 @@ export async function runSokProcessWait({ binary, configDir, pid, ...rest }) {
   if (Object.keys(rest).length > 0) {
     throw new TypeError(`runSokProcessWait takes no ${Object.keys(rest).join(", ")}: the wait ends by the end of the process or of the CLI`);
   }
-  const sok = join(dirname(binary), "sok");
+  // The CLI of the bundle carries the suffix of its executable: `sok` beside a macOS or Linux host and `sok.exe` beside a Windows one.
+  const sok = siblingSok(binary);
   let details;
   try {
     details = statSync(sok);
   } catch (error) {
     throw new Error(`bundled sok executable ${sok} is unavailable: ${error?.message ?? error}`, { cause: error });
   }
-  if (!details.isFile() || (details.mode & 0o111) === 0) throw new Error(`bundled sok executable ${sok} is not an executable file`);
+  // A program of the system: an execute bit on macOS and Linux, and an extension of PATHEXT on Windows, which keeps no execute bit.
+  if (!details.isFile() || !await executableFile(sok)) throw new Error(`bundled sok executable ${sok} is not an executable file`);
 
   const child = spawn(sok, ["process", "wait", String(pid), "--config-dir", configDir], {
     stdio: ["ignore", "pipe", "pipe"],

@@ -49,7 +49,8 @@ test("a malformed manifest or classification is an error that names the file", (
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const folder = run(root, "r1", [["a", "fail"]]);
   writeFileSync(join(folder, "classified.json"), "{}");
-  assert.throws(() => pruneRuns(root), /r1\/classified\.json: expected an array of \{name, record\}/);
+  // The error names the file by its path in the form of the system.
+  assert.throws(() => pruneRuns(root), new RegExp(`${RegExp.escape(join(folder, "classified.json"))}: expected an array of \\{name, record\\}`));
   writeFileSync(join(folder, "manifest.json"), "not json");
-  assert.throws(() => pruneRuns(root), /r1\/manifest\.json: /);
+  assert.throws(() => pruneRuns(root), new RegExp(`${RegExp.escape(join(folder, "manifest.json"))}: `));
 });

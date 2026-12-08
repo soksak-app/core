@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -30,7 +30,8 @@ test("every git hook refuses a node_modules that is a symbolic link into another
   for (const [hook, args] of [["pre-commit", []], ["commit-msg", [message]]]) {
     const done = spawnSync("sh", [join(ROOT, ".githooks", hook), ...args], { cwd: repository, encoding: "utf8" });
     assert.notEqual(done.status, 0, `${hook} passes a linked node_modules`);
-    assert.ok((done.stderr ?? "").includes(`${repository}/node_modules is a symbolic link to`),
+    // The hook names the folder that git rev-parse --show-toplevel gives, whose separator is / on every system.
+    assert.ok((done.stderr ?? "").includes(`${repository.split(sep).join("/")}/node_modules is a symbolic link to`),
       `${hook} names the link, but answered ${JSON.stringify(done.stderr ?? done.stdout)}`);
   }
 });

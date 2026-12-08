@@ -13,6 +13,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	soksupport "github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // cloneSource makes a repository with one commit and returns its file address.
@@ -32,7 +33,7 @@ func cloneSource(t *testing.T) string {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
 	}
-	return "file://" + source
+	return soksupport.FileURL(source)
 }
 
 // contract: logging.clone-events

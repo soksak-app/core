@@ -4,7 +4,6 @@
 package host_test
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -47,8 +46,8 @@ func TestTheStartRemovesTheAgentVariableBeforeItStartsAProcess(t *testing.T) {
 	t.Fatalf("child ended with %v, output %q, want the variable absent", err, output)
 }
 
-// environmentAfterTheStart runs the start of the host, then starts /usr/bin/printenv for SOKSAK_CONFIG_DIR and prints its value or
-// `absent`. The start of the host runs on the main thread, so TestMain calls it.
+// environmentAfterTheStart runs the start of the host, then starts this test binary as a process that prints SOKSAK_CONFIG_DIR with
+// its value or `absent`. The start of the host runs on the main thread, so TestMain calls it.
 func environmentAfterTheStart(directory string) {
 	session, err := host.Prepare(quitFramework{quit: make(chan struct{})}, startAssets(), host.Options{ConfigDir: directory})
 	if err != nil {
@@ -56,17 +55,24 @@ func environmentAfterTheStart(directory string) {
 		os.Exit(2)
 	}
 	defer session.End()
-	name := "SOKSAK_CONFIG_DIR"
-	value, err := exec.Command("/usr/bin/printenv", name).Output()
-	var exit *exec.ExitError
-	switch {
-	case err == nil:
-		fmt.Printf("%s: %s", name, value)
-	// printenv ends with the status 1 for a variable that the environment does not hold.
-	case errors.As(err, &exit) && exit.ExitCode() == 1:
-		fmt.Printf("%s: absent\n", name)
-	default:
+	command := exec.Command(os.Args[0])
+	command.Env = append(os.Environ(), printVariableRole+"=SOKSAK_CONFIG_DIR")
+	value, err := command.Output()
+	if err != nil {
 		fmt.Println(err)
 		os.Exit(2)
+	}
+	fmt.Print(string(value))
+}
+
+// printVariableRole is the environment variable that makes this test binary a process that prints the variable that it names.
+const printVariableRole = "SOKSAK_TEST_PRINT_VARIABLE"
+
+// printVariable prints the variable name of the environment of this process with its value, or `absent` when it holds none.
+func printVariable(name string) {
+	if value, ok := os.LookupEnv(name); ok {
+		fmt.Printf("%s: %s\n", name, value)
+	} else {
+		fmt.Printf("%s: absent\n", name)
 	}
 }

@@ -490,10 +490,11 @@ test-go-linux: build-native-tests
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
 # check-windows-build does for the Go hosts. The host tests run on macOS and Linux and not on Windows
 # (docs/spec/host-contract.md#check), so they are not compiled.
-# The target does not change the toolchain: it fails when the Windows target of rustup is not installed.
+# The target does not change the toolchain: it fails when the Windows target of rustup is not installed, which Node checks, because
+# the make of Windows runs a recipe line without sh.
 WINDOWS_RUST_TARGET = x86_64-pc-windows-msvc
 check-windows-rust: check-cargo
-	@$(dir $(CARGO))rustup target list --installed | grep -qx '$(WINDOWS_RUST_TARGET)' || { echo "the Rust target $(WINDOWS_RUST_TARGET) is not installed; run rustup target add $(WINDOWS_RUST_TARGET)" >&2; exit 1; }
+	@node scripts/check-rust-target.mjs $(dir $(CARGO))rustup $(WINDOWS_RUST_TARGET)
 	@echo "START: Rust host library cargo check --target $(WINDOWS_RUST_TARGET)"
 	@$(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET)
 	@echo "PASS: Rust host library for $(WINDOWS_RUST_TARGET)"
@@ -537,9 +538,11 @@ build: install
 # Runs the headless owner tests of the verification pipeline: the Node tests of scripts/test, e2e/test and
 # packages/window-check/test, which start no application and need no display. The fixture registry test reads target/debug/sok,
 # so the target builds it first. The owners of a platform implementation take
-# its facilities by injection, so they run on any system; CI runs this selection on Linux. A test that needs a live facility of
-# macOS (the SDK, FSEvents, sample) is a system owner placed in platform/darwin/system/, which the macOS jobs run, and one of
-# Windows (kernel32 and its locks and processes) is placed in platform/windows/system/, which runs on Windows.
+# its facilities by injection, so they run on any system; CI runs this selection on Linux. The runner selects the files of
+# platform/<os>/ by the system that runs it, and platform/unix/ on macOS and Linux. A test that needs a live facility of macOS
+# (the SDK, FSEvents, sample) is a system owner placed in platform/darwin/system/, which the macOS jobs run, and one of Windows
+# (kernel32 and its locks and processes) is placed in platform/windows/system/, which runs on Windows; this headless selection
+# leaves out the system owners of macOS and Windows, and runs those of Linux.
 test-headless-owners: build-sok
 	@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system --exclude-folder platform/windows/system
 

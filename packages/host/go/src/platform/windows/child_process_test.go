@@ -22,6 +22,7 @@ import (
 const groupChildRole = "SOKSAK_TEST_GROUP_CHILD"
 
 // TestGroupChild is the body of a process of a test group; it does nothing in a test run.
+// contract: platform.windows.process-group.job-holds-the-processes-of-the-leader
 func TestGroupChild(t *testing.T) {
 	switch os.Getenv(groupChildRole) {
 	case "":

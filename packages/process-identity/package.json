@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "prepare": "make build-on-darwin",
-    "test": "node --test tests/package.test.mjs"
+    "test": "node --test tests/package.test.mjs tests/platform/darwin/system/*.test.mjs tests/platform/linux/system/*.test.mjs"
   },
   "os": [
     "darwin"

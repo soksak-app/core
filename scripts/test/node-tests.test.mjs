@@ -259,9 +259,13 @@ test("a package whose test script names no file, or whose script cannot be read,
 
 test("the native process identity package exposes its owning tests through Node discovery", { timeout: 120_000 }, () => {
   const root = fileURLToPath(new URL("../..", import.meta.url));
-  const { tests, before } = discoverNodeTests({ root, packages: ["packages/process-identity"] });
-  assert.deepEqual(tests.map((item) => item.name), ["packages/process-identity/tests/package.test.mjs"]);
-  assert.deepEqual(before, []);
+  // The native tests of each system are system owners of that system, which a run on another system leaves out.
+  const native = (os) => `packages/process-identity/tests/platform/${os}/system/native-tests.test.mjs`;
+  for (const [system, owned] of [["darwin", [native("darwin")]], ["linux", [native("linux")]], ["win32", []]]) {
+    const { tests, before } = discoverNodeTests({ root, packages: ["packages/process-identity"], system });
+    assert.deepEqual(tests.map((item) => item.name), ["packages/process-identity/tests/package.test.mjs", ...owned], system);
+    assert.deepEqual(before, []);
+  }
 });
 
 test("the discovered files run through the runner, each in the folder of its package", async (t) => {
@@ -313,7 +317,7 @@ test("the root names its own test files in test:scripts because its test script 
   put(root, "package.json", JSON.stringify({ name: "root", scripts: { test: "node scripts/node-tests.mjs", "test:scripts": "node --test scripts/test/*.test.mjs scripts/test/platform/darwin/*.test.mjs" } }));
   put(root, "scripts/test/x.test.mjs", "");
   put(root, "scripts/test/platform/darwin/bundle-preparation.test.mjs", "");
-  const { tests } = discoverNodeTests({ root, packages: ["."] });
+  const { tests } = discoverNodeTests({ root, packages: ["."], system: "darwin" });
   assert.deepEqual(tests.map((item) => [item.name, item.cwd]), [
     ["scripts/test/platform/darwin/bundle-preparation.test.mjs", join(root, ".")],
     ["scripts/test/x.test.mjs", join(root, ".")],
@@ -332,21 +336,40 @@ test("another script of the packages that have it is discovered, and quotes arou
   assert.deepEqual(tests.map((item) => [item.name, item.args.slice(0, -1)]), [["e2e/a.test.mjs", ["--test", "--test-reporter=tap", "--test-reporter-destination=stdout", `--test-reporter=${EVENT_REPORTER}`, "--test-reporter-destination=stderr", "--test-timeout=120000", "--test-concurrency=1", "--test-global-setup=./setup.mjs"]]]);
 });
 
-test("a test file under platform/<os>/system/ is discovered only on that system", (t) => {
-  // A system owner needs a facility of its own system, so a run on another system leaves it out instead of reporting it skipped.
+test("a test file under platform/<os>/ is discovered only on that system, and one under platform/unix/ on macOS and Linux", (t) => {
+  // The folder decides the system of a file at any depth: a run on another system leaves it out instead of reporting it skipped.
   const root = workspace();
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  put(root, "pkg/package.json", JSON.stringify({ name: "pkg", scripts: { test: "node --test test/*.test.mjs test/platform/*/system/*.test.mjs test/platform/linux/*.test.mjs" } }));
+  put(root, "pkg/package.json", JSON.stringify({ name: "pkg", scripts: { test: "node --test test/*.test.mjs test/platform/**/*.test.mjs" } }));
   put(root, "pkg/test/a.test.mjs", "");
-  put(root, "pkg/test/platform/darwin/system/d.test.mjs", "");
-  put(root, "pkg/test/platform/linux/system/l.test.mjs", "");
-  put(root, "pkg/test/platform/windows/system/w.test.mjs", "");
-  put(root, "pkg/test/platform/linux/injected.test.mjs", "");
+  put(root, "pkg/test/platform/darwin/d.test.mjs", "");
+  put(root, "pkg/test/platform/darwin/system/ds.test.mjs", "");
+  put(root, "pkg/test/platform/linux/l.test.mjs", "");
+  put(root, "pkg/test/platform/linux/system/ls.test.mjs", "");
+  put(root, "pkg/test/platform/windows/w.test.mjs", "");
+  put(root, "pkg/test/platform/windows/system/ws.test.mjs", "");
+  put(root, "pkg/test/platform/unix/u.test.mjs", "");
   const names = (system) => discoverNodeTests({ root, packages: ["pkg"], system }).tests.map((item) => item.name);
-  assert.deepEqual(names("darwin"), ["pkg/test/a.test.mjs", "pkg/test/platform/darwin/system/d.test.mjs", "pkg/test/platform/linux/injected.test.mjs"]);
-  assert.deepEqual(names("linux"), ["pkg/test/a.test.mjs", "pkg/test/platform/linux/injected.test.mjs", "pkg/test/platform/linux/system/l.test.mjs"]);
-  assert.deepEqual(names("win32"), ["pkg/test/a.test.mjs", "pkg/test/platform/linux/injected.test.mjs", "pkg/test/platform/windows/system/w.test.mjs"]);
-  assert.deepEqual(names("freebsd"), ["pkg/test/a.test.mjs", "pkg/test/platform/linux/injected.test.mjs"]);
+  assert.deepEqual(names("darwin"), ["pkg/test/a.test.mjs", "pkg/test/platform/darwin/d.test.mjs", "pkg/test/platform/darwin/system/ds.test.mjs", "pkg/test/platform/unix/u.test.mjs"]);
+  assert.deepEqual(names("linux"), ["pkg/test/a.test.mjs", "pkg/test/platform/linux/l.test.mjs", "pkg/test/platform/linux/system/ls.test.mjs", "pkg/test/platform/unix/u.test.mjs"]);
+  assert.deepEqual(names("win32"), ["pkg/test/a.test.mjs", "pkg/test/platform/windows/system/ws.test.mjs", "pkg/test/platform/windows/w.test.mjs"]);
+  assert.deepEqual(names("freebsd"), ["pkg/test/a.test.mjs"]);
+});
+
+test("the scripts of the root run on each system only the platform files of that system", () => {
+  // test:scripts names the platform tree once; the folder of each file decides the system that runs it.
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const names = (system) => discoverNodeTests({ root, packages: ["."], system }).tests.map((item) => item.name);
+  const of = (list, os) => list.filter((name) => name.startsWith(`scripts/test/platform/${os}/`));
+  const windows = names("win32");
+  assert.deepEqual([...of(windows, "darwin"), ...of(windows, "linux"), ...of(windows, "unix")], []);
+  assert.ok(of(windows, "windows").length > 0, "a Windows run discovers no file of scripts/test/platform/windows/");
+  const darwin = names("darwin");
+  assert.deepEqual([...of(darwin, "windows"), ...of(darwin, "linux")], []);
+  assert.ok(of(darwin, "darwin").some((name) => name.includes("/system/")), "a macOS run discovers no system owner of macOS");
+  const linux = names("linux");
+  assert.deepEqual([...of(linux, "windows"), ...of(linux, "darwin")], []);
+  assert.ok(of(linux, "linux").some((name) => name.includes("/system/")), "a Linux run discovers no system owner of Linux");
 });
 
 test("a changed specification file selects the tests of the packages that declare it in specFiles", (t) => {

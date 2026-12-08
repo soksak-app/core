@@ -616,6 +616,7 @@ fn element_windows(buttons: HWND) -> Vec<HWND> {
     let mut child = unsafe { GetWindow(buttons, GW_CHILD) }.ok();
     while let Some(current) = child {
         children.push(current);
+        // default: GetWindow answers a null window, which windows reports as an error, after the last child window.
         child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
     }
     children

@@ -30,16 +30,27 @@ func configureImage(t *testing.T, images *host.Images, key host.ImageKey, width,
 	return configuration
 }
 
-// frameBody is the body of an image envelope with the transfer image that the token of the platform names, when it names one, as
-// the reader of a persistent connection gives it; the test closes a transfer image that the decision did not close.
+// frameBody is the body of an image envelope with what the token of the platform needs, as the readers of the transports give it:
+// the transfer image that comes with its line, or the process of the supplier that holds the image; the test closes a transfer
+// image that the decision did not close.
 func frameBody(t *testing.T, body []byte) host.MessageBody {
+	message, _ := suppliedFrame(t, body)
+	return message
+}
+
+// suppliedFrame is frameBody with the transfer image sent, nil for a token that comes with none.
+func suppliedFrame(t *testing.T, body []byte) (host.MessageBody, *os.File) {
 	t.Helper()
+	body, image, supplier := testplatform.SupplyImageFrame(t, body)
 	message := host.ReadMessageBody(body)
-	if image := testplatform.ImageFrameTransferImage(t); image != nil {
+	if image != nil {
 		t.Cleanup(func() { closeTransferImage(t, image) })
 		message.GiveTransferImage(image)
 	}
-	return message
+	if supplier != nil {
+		message.GiveImageSupplier(supplier)
+	}
+	return message, image
 }
 
 // closeTransferImage closes a transfer image of a test; the decision of a refused frame closed it already.
@@ -185,21 +196,14 @@ func TestAttachedImageIsPresented(t *testing.T) {
 	bodyBytes, _ := json.Marshal(body)
 
 	// When the same sidecar sends the same image, it must return Present
-	image := testplatform.ImageFrameTransferImage(t)
-	message := host.ReadMessageBody(bodyBytes)
-	if image != nil {
-		t.Cleanup(func() { closeTransferImage(t, image) })
-		message.GiveTransferImage(image)
-	}
+	message, image := suppliedFrame(t, bodyBytes)
 	decision := host.Decide(message, "sidecar-a", "tab-1", images)
 	present, ok := decision.(*host.Present)
 	if !ok {
 		t.Fatalf("expected Present, got %T", decision)
 	}
 
-	if want := testplatform.ImageFrameTokenID(image); present.ID != want || present.Image != image {
-		t.Fatalf("expected id %d with the transfer image %v, got %d with %v", want, image, present.ID, present.Image)
-	}
+	testplatform.CheckPresentedImage(t, image, present.ID, present.Image)
 	if present.Width != 800 || present.Height != 600 {
 		t.Fatalf("expected 800x600, got %dx%d", present.Width, present.Height)
 	}

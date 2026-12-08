@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 /** The folders where the system writes the crash reports of a user process and the jetsam reports of the machine. */
 export const DIAGNOSTIC_REPORTS = [join(homedir(), "Library", "Logs", "DiagnosticReports"), "/Library/Logs/DiagnosticReports"];
@@ -136,9 +136,9 @@ export function exitEvidence(configDir, pid, { reports = DIAGNOSTIC_REPORTS, mem
     parts.push(`no host log of process ${pid}`);
   }
   const all = reportsSince(reports, boot, () => true);
-  const crash = all.find((report) => !report.path.split("/").pop().startsWith("JetsamEvent-") && report.body?.pid === pid);
+  const crash = all.find((report) => !basename(report.path).startsWith("JetsamEvent-") && report.body?.pid === pid);
   if (crash) parts.push(`the crash report ${crash.path} of ${crash.header.app_name} at ${crash.header.timestamp}`);
-  const jetsam = all.find((report) => report.path.split("/").pop().startsWith("JetsamEvent-")
+  const jetsam = all.find((report) => basename(report.path).startsWith("JetsamEvent-")
     && Array.isArray(report.body?.processes) && report.body.processes.some((process) => process.pid === pid));
   if (jetsam) parts.push(jetsamText(jetsam, pid));
   if (!(log?.closed.length > 0) && !(log?.errors.length > 0) && parts.every((part) => !/^the (crash|jetsam)/.test(part))) {

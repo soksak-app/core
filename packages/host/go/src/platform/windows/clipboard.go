@@ -118,6 +118,7 @@ func openClipboard(owner uintptr) error {
 
 // clipboardBytes are the bytes of the global memory of the format of the open clipboard, or nil when it holds none.
 func clipboardBytes(format uintptr) ([]byte, error) {
+	// default: IsClipboardFormatAvailable answers zero when the clipboard holds no data of the format, which is the answer nil.
 	if available, _, _ := procIsClipboardFormatAvailable.Call(format); available == 0 {
 		return nil, nil
 	}
@@ -147,6 +148,7 @@ func (implementation) ClipboardRead(kind string) (platform.ClipboardValue, error
 	case "text":
 		format = cfUnicodeText
 	case "png":
+		// default: UTF16PtrFromString fails only for a text that holds NUL, and "PNG" holds none.
 		name, _ := sys.UTF16PtrFromString("PNG")
 		registered, _, err := procRegisterClipboardFormatW.Call(uintptr(unsafe.Pointer(name)))
 		if registered == 0 {
@@ -195,6 +197,7 @@ func (implementation) ClipboardWriteText(text string) error {
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
+	// default: UTF16PtrFromString fails only for a text that holds NUL, and "STATIC" holds none.
 	class, _ := sys.UTF16PtrFromString("STATIC")
 	const hwndMessage = ^uintptr(2) // HWND_MESSAGE, (HWND)-3
 	owner, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(class)), 0, 0, 0, 0, 0, 0, hwndMessage, 0, 0, 0)

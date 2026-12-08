@@ -1,13 +1,27 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import test from "node:test";
 
 import { auditStatus, discoverGo, discoverRust, runGoPackageChecks } from "../test-discovery.mjs";
 import { runTests } from "../test-runner.mjs";
+import { programFile } from "../platform/platform.js";
 
 const folder = () => mkdtempSync(join(tmpdir(), "discovery-"));
+// The file name ending of a program of the system, .exe on Windows, escaped for a pattern.
+const programEnding = RegExp.escape((await programFile("program")).slice("program".length));
+
+/**
+ * A folder for a Rust package of a test. rustup selects the toolchain of a folder by its rust-toolchain.toml and else takes the
+ * default toolchain of the machine, so the folder holds the toolchain file of the repository and its cargo is the cargo of the
+ * workspace, which reads the lock file version 4 of the packages.
+ */
+function rustFolder() {
+  const root = folder();
+  copyFileSync(join(import.meta.dirname, "../../rust-toolchain.toml"), join(root, "rust-toolchain.toml"));
+  return root;
+}
 
 test("Go discovery preserves the selected CGO0 environment through compilation, binary listing and test execution", async (t) => {
   const root = folder();
@@ -146,17 +160,20 @@ test("each Go test list step reports its start and elapsed time, and a binary wh
   const { tests, failures } = await discoverGo({ patterns: ["./..."], cwd: root, env: { ...process.env, GOWORK: "off" }, buildDir: join(root, "bin"), id: "listing", write: (l) => lines.push(l), concurrency: 2, timeoutMs: 20000 });
   const text = JSON.stringify(lines);
   assert.deepEqual(tests.map((item) => item.testName), ["TestOne"]);
-  assert.ok(lines.some((line) => /^RUN  list listing listing\/answers \(.*\/listing-0\.test\) .*no runner limit/.test(line)), `no list start line: ${text}`);
-  assert.ok(lines.some((line) => /^PASS list listing listing\/answers \(.*\/listing-0\.test\) \d+\.\d{3}s$/.test(line)), `no list pass line: ${text}`);
-  assert.ok(lines.some((line) => /^RUN  list listing listing\/refused \(.*\/listing-1\.test\) .*no runner limit/.test(line)), `no list start line: ${text}`);
-  assert.ok(lines.some((line) => /^FAIL list listing listing\/refused \(.*\/listing-1\.test\) \d+\.\d{3}s exit 3$/.test(line)), `no list failure line: ${text}`);
+  // The runner names each test binary by its path in the build folder, with the separator of the system.
+  const first = RegExp.escape(join(root, "bin", "listing-0.test"));
+  const second = RegExp.escape(join(root, "bin", "listing-1.test"));
+  assert.ok(lines.some((line) => new RegExp(`^RUN  list listing listing/answers \\(${first}\\) .*no runner limit`).test(line)), `no list start line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^PASS list listing listing/answers \\(${first}\\) \\d+\\.\\d{3}s$`).test(line)), `no list pass line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^RUN  list listing listing/refused \\(${second}\\) .*no runner limit`).test(line)), `no list start line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^FAIL list listing listing/refused \\(${second}\\) \\d+\\.\\d{3}s exit 3$`).test(line)), `no list failure line: ${text}`);
   assert.ok(lines.some((line) => /listing refused/.test(line)), `the failure output of the listing is missing: ${text}`);
   assert.equal(failures.length, 1, JSON.stringify(failures));
-  assert.match(failures[0], /^listing: the list of listing\/refused \(.*\/listing-1\.test\) ended fail after \d+\.\d{3}s: exit 3/);
+  assert.match(failures[0], new RegExp(`^listing: the list of listing/refused \\(${second}\\) ended fail after \\d+\\.\\d{3}s: exit 3`));
 });
 
 test("a Rust package lists its tests, each test runs by itself, and an ignored test is a skip", async (t) => {
-  const root = folder();
+  const root = rustFolder();
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "src"));
   mkdirSync(join(root, "tests"));
@@ -181,7 +198,7 @@ test("a Rust package lists its tests, each test runs by itself, and an ignored t
 });
 
 test("a Rust test binary whose listing ends after the limit of a test is still listed, because its listing ends by its own exit", { timeout: 240_000 }, async (t) => {
-  const root = folder();
+  const root = rustFolder();
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "src"));
   mkdirSync(join(root, "tests"));
@@ -200,7 +217,7 @@ test("a Rust test binary whose listing ends after the limit of a test is still l
 });
 
 test("each Rust list step reports its start and elapsed time, and a list that exits with a failure fails with its exit status and the executable", { timeout: 240_000 }, async (t) => {
-  const root = folder();
+  const root = rustFolder();
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "src"));
   mkdirSync(join(root, "tests"));
@@ -220,21 +237,27 @@ test("each Rust list step reports its start and elapsed time, and a list that ex
   const { tests, failures } = await discoverRust({ packageName: "listing", cwd: root, env, id: "listing", write: (l) => lines.push(l), timeoutMs: 20000 });
   const text = JSON.stringify(lines);
   assert.deepEqual(tests.map((item) => item.testName), ["case"]);
-  assert.ok(lines.some((line) => /^RUN  list listing answers \(.*\/answers-[0-9a-f]{16}\) .*no runner limit/.test(line)), `no list start line: ${text}`);
-  assert.ok(lines.some((line) => /^PASS list listing answers \(.*\/answers-[0-9a-f]{16}\) \d+\.\d{3}s$/.test(line)), `no list pass line: ${text}`);
-  assert.ok(lines.some((line) => /^RUN  list listing refused \(.*\/refused-[0-9a-f]{16}\) .*no runner limit/.test(line)), `no list start line: ${text}`);
-  assert.ok(lines.some((line) => /^FAIL list listing refused \(.*\/refused-[0-9a-f]{16}\) \d+\.\d{3}s exit 3$/.test(line)), `no list failure line: ${text}`);
+  // cargo names a test executable by a path whose folders it joins with / or with the separator of the system, and the file has
+  // the program ending of the system.
+  const executable = (name) => `.*[\\\\/]${name}-[0-9a-f]{16}${programEnding}`;
+  assert.ok(lines.some((line) => new RegExp(`^RUN  list listing answers \\(${executable("answers")}\\) .*no runner limit`).test(line)), `no list start line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^PASS list listing answers \\(${executable("answers")}\\) \\d+\\.\\d{3}s$`).test(line)), `no list pass line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^RUN  list listing refused \\(${executable("refused")}\\) .*no runner limit`).test(line)), `no list start line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^FAIL list listing refused \\(${executable("refused")}\\) \\d+\\.\\d{3}s exit 3$`).test(line)), `no list failure line: ${text}`);
   assert.ok(lines.some((line) => /listing refused/.test(line)), `the failure output of the listing is missing: ${text}`);
   assert.equal(failures.length, 1, JSON.stringify(failures));
-  assert.match(failures[0], /^listing: the list of .*\/refused-[0-9a-f]{16} ended fail after \d+\.\d{3}s: exit 3/);
+  assert.match(failures[0], new RegExp(`^listing: the list of ${executable("refused")} ended fail after \\d+\\.\\d{3}s: exit 3`));
 });
 
 const fixtureRust = join(import.meta.dirname, "fixtures", "repeat-rust");
 
+// A test executable of cargo is `<target>-<16 hex digits>` with the program ending of the system.
+const testExecutable = new RegExp(`^[a-z]+-[0-9a-f]{16}${programEnding}$`);
+
 /** The names of the files that cargo wrote for the debug profile of the target, in `debug/build/<package>/<16 hex digits>/out`. */
 function buildOutputs(target) {
   return readdirSync(join(target, "debug", "build"), { recursive: true })
-    .map((path) => path.split("/"))
+    .map((path) => path.split(sep))
     .filter((parts) => parts.length === 4 && parts[2] === "out")
     .map((parts) => parts[3]);
 }
@@ -263,7 +286,7 @@ test("a Rust discovery that only lists removes the executables of each run from 
   }
   // Each run removed its test executables; the libraries that the builds produced stay in the folder.
   const outputs = buildOutputs(target);
-  assert.deepEqual(outputs.filter((name) => /^[a-z]+-[0-9a-f]{16}$/.test(name)), []);
+  assert.deepEqual(outputs.filter((name) => testExecutable.test(name)), []);
   assert.ok(outputs.some((name) => /^libfixture-[0-9a-f]{16}\.rlib$/.test(name)), JSON.stringify(outputs));
 });
 
@@ -275,10 +298,10 @@ test("a Rust discovery that only lists fails and removes nothing when an executa
   const { tests, failures } = await discoverRust({ packageName: "fixture", cwd: fixtureRust, env: { CARGO_TARGET_DIR: target, SOKSAK_FAULT_TARGET_DIRECTORY: reported }, id: "outside", write() {}, timeoutMs: 1000, listOnly: true });
   assert.deepEqual(tests, []);
   assert.ok(failures.length > 0, "no failure for the executables outside the target folder");
-  for (const failure of failures) assert.match(failure, new RegExp(`^outside: the executable .* is not in the target folder ${reported}$`), failure);
+  for (const failure of failures) assert.match(failure, new RegExp(`^outside: the executable .* is not in the target folder ${RegExp.escape(reported)}$`), failure);
   // Nothing was removed: the executables of the build stay in the folder of the build.
   const outputs = buildOutputs(target);
-  assert.ok(outputs.some((name) => /^fixture-[0-9a-f]{16}$/.test(name)), JSON.stringify(outputs));
+  assert.ok(outputs.some((name) => testExecutable.test(name) && name.startsWith("fixture-")), JSON.stringify(outputs));
 });
 
 test("a cargo line that starts with a brace but is not JSON fails with the line", async () => {

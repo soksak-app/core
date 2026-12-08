@@ -8,7 +8,7 @@
 // document.
 //
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 /* A dotted name in quotes that is not an exposed name. It is a file name. */
 const FILE = /\.(html|js|mjs|json|css)$/;
@@ -113,7 +113,7 @@ export function auditExposure({ owner, where, exposes, sources, registrations = 
 
 /**
  * Checks one plugin repository. It merges plugin.json and diagnostics.json (the declarations of the diagnostic build) and compares them with the sources of ui/.
- * Paths are reported relative to the repository.
+ * Paths are reported relative to the repository, with `/` between their folders on every system, as plugin.json names files.
  */
 export function checkPluginRepository(root, core = coreExposure()) {
   const manifest = readJson(join(root, "plugin.json"));
@@ -129,7 +129,7 @@ export function checkPluginRepository(root, core = coreExposure()) {
     owner: manifest.id, where: `plugin ${manifest.id}`, exposes,
     // default: sections is an optional field of plugin.json; without it the plugin has no section id.
     sections: (manifest.sections ?? []).map((section) => section.id),
-    sources: paths.map((path) => ({ path: relative(root, path), text: readFileSync(path, "utf8") })),
+    sources: paths.map((path) => ({ path: relative(root, path).split(sep).join("/"), text: readFileSync(path, "utf8") })),
     core,
   });
 }

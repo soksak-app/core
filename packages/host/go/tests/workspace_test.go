@@ -93,8 +93,8 @@ func TestCreatedConfigDirectoryIsOwnerOnlyAndAnExistingOneKeepsItsMode(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info, err := os.Stat(created); err != nil || info.Mode().Perm() != 0o700 {
-		t.Fatalf("created configuration directory mode: %v %v", info.Mode().Perm(), err)
+	if err := testplatform.PrivateDirectory(created); err != nil {
+		t.Fatalf("created configuration directory: %v", err)
 	}
 	existing := filepath.Join(root, "existing")
 	if err := os.Mkdir(existing, 0o755); err != nil {
@@ -103,12 +103,13 @@ func TestCreatedConfigDirectoryIsOwnerOnlyAndAnExistingOneKeepsItsMode(t *testin
 	if err := os.Chmod(existing, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	before := accessOf(t, existing)
 	kept, err := host.PrepareConfigDirectory(existing)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info, err := os.Stat(kept); err != nil || info.Mode().Perm() != 0o755 {
-		t.Fatalf("existing configuration directory mode changed: %v %v", info.Mode().Perm(), err)
+	if after := accessOf(t, kept); after != before {
+		t.Fatalf("existing configuration directory has the access %s, want %s", after, before)
 	}
 }
 
@@ -497,7 +498,8 @@ func TestARelativeProjectsFolderIsRefused(t *testing.T) {
 			t.Fatalf("a refused projectsFolder write of %s wrote settings.json: %v", c.text, err)
 		}
 	}
-	for _, value := range []string{"/work/base", "~/Work"} {
+	// An absolute path of the system, which a path without a volume is not on Windows, and a path from the home are taken.
+	for _, value := range []string{filepath.Join(directory, "work"), "~/Work"} {
 		if _, err := store.Apply(host.WorkspaceRequest{Kind: "settings", Patch: host.Record{"projectsFolder": value}}); err != nil {
 			t.Errorf("a projectsFolder write of %s returned %v", value, err)
 		}
@@ -930,7 +932,8 @@ func TestAProjectWithAnIdentityOfAnotherFormIsRefusedByName(t *testing.T) {
 	config := t.TempDir()
 	store := host.NewWorkspace(config)
 	projects := filepath.Join(config, "projects.json")
-	const other = `{"format":4,"projects":[{"id":"prj-a","root":"/x","identity":"1:1"}]}`
+	// The identity 1:x has the form of no system.
+	const other = `{"format":4,"projects":[{"id":"prj-a","root":"/x","identity":"1:x"}]}`
 	if err := os.WriteFile(projects, []byte(other), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -938,7 +941,7 @@ func TestAProjectWithAnIdentityOfAnotherFormIsRefusedByName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	refusal := "projects.json: project /x has the identity 1:1, not " + current.DirectoryIdentityForm()
+	refusal := "projects.json: project /x has the identity 1:x, not " + current.DirectoryIdentityForm()
 	snapshot, err := store.Apply(host.WorkspaceRequest{Kind: "snapshot"})
 	if want := (host.Record{"projects": []host.Record{}, "common": host.Record{}, "pluginData": host.Record{}, "projectsError": refusal}); err != nil || !reflect.DeepEqual(snapshot, want) {
 		t.Fatalf("a projects.json with an identity of another form returned %#v, %v; want %#v", snapshot, err, want)
