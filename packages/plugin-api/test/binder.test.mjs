@@ -94,6 +94,22 @@ test("delegate runs clicks, changes, and live inputs of marked descendants", asy
   ], "an input without data-live runs on change only, and a click on an input runs nothing");
 });
 
+// The box of a Select (a button with aria-haspopup listbox, formSelect of the component set) is a value input: its press opens the list
+// and runs nothing, and the change that a choice fires runs the command with the value of the box.
+test("delegate runs the box of a Select on change with its value, not on its press", async () => {
+  const b = binder();
+  const root = element("div");
+  const box = b.mark(element("button"), "fixture.put", { key: "level" }, "value");
+  box.setAttribute("aria-haspopup", "listbox");
+  root.append(box);
+  b.delegate(root);
+  box.click();
+  box.value = "warn";
+  box.dispatchEvent(event("change"));
+  await settle();
+  assert.deepEqual(b.calls, [["fixture.put", { key: "level", value: "warn" }]]);
+});
+
 test("delegate leaves an element bound to its own event to that binding", async () => {
   const b = binder();
   const root = element("div");

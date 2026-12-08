@@ -53,3 +53,40 @@ test("the elements of a modal document are reported in document order with their
     { name: "core.item", x: 1, y: 20, width: 2, height: 3 },
   ]);
 });
+
+// A Select is one component in the main document and in the copy of a native modal (docs/spec/native-modals.md): the copy holds only the
+// markup, so the box carries its options, attachSelects gives every box of the copy the behavior of formSelect, and a choice sets the
+// value of the box and fires change, which the copy answers to the page as the value of its data-set. An update of the copy keeps the
+// list that the copy opened, an element that the copy adds itself (data-local).
+test("a Select of a modal copy opens from its markup, answers its choice and stays open over an update", async () => {
+  const { formSelect, attachSelects } = await import("../components-form.js");
+  const { onAnswer } = await import("../card.js");
+  const main = new JSDOM("<body></body>");
+  const options = [["all", "all"], ["warn", "warn", "경고 이상"], ["error", "error"]];
+  const { wrap, box } = formSelect(main.window.document, { options, now: "all", label: "level", chevron: "<svg></svg>", check: "<svg></svg>",
+    gap: 4, edge: 8, choose: () => {} });
+  box.dataset.set = "level";
+  const markup = wrap.outerHTML;
+  main.window.close();
+
+  const copy = new JSDOM("<body><div id=root></div></body>");
+  copy.window.Element.prototype.scrollIntoView = () => {};
+  const root = copy.window.document.getElementById("root");
+  updateContent(root, markup);
+  const answers = [];
+  onAnswer(root, (key, value) => answers.push([key, value]));
+  attachSelects(root, { check: "<svg></svg>", gap: 4, edge: 8 });
+  attachSelects(root, { check: "<svg></svg>", gap: 4, edge: 8 });
+  const copied = root.querySelector(".set-select");
+  copied.click();
+  const list = () => root.querySelector('[role="listbox"]');
+  assert.ok(list(), "a press of the copied box opens no list");
+  assert.deepEqual([...list().children].map((item) => item.getAttribute("aria-selected")), ["true", "false", "false"]);
+  assert.equal(list().children[1].querySelector(".set-opt__hint").textContent, "경고 이상");
+  updateContent(root, markup);
+  assert.ok(list()?.isConnected, "an update closed the list that the copy opened");
+  list().children[1].click();
+  assert.deepEqual(answers, [["level", "warn"]], "the choice is not answered once as the value of its data-set");
+  assert.equal(copied.value, "warn");
+  copy.window.close();
+});
