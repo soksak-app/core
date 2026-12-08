@@ -596,9 +596,9 @@ pub struct CasePlayer {
     socket_dir: Folder,
     /// The address of the endpoint, which endpoint.json names: the socket path on Unix, the pipe name on Windows.
     address: String,
-    /// The listener stays open while the player lives, so the connection that wakes the accept loop at the close always connects, also
-    /// when the loop already returned after a connection that it accepted once the player was closing.
-    _listener: LocalListener,
+    /// The listener stays open while the player lives, so its wake at the close succeeds also when the accept loop already returned
+    /// after a connection that it accepted once the player was closing.
+    listener: LocalListener,
     accept: Option<JoinHandle<()>>,
 }
 
@@ -730,7 +730,7 @@ fn open_case_with(
         config_dir,
         socket_dir,
         address,
-        _listener: listener,
+        listener,
         accept: Some(accept),
     })
 }
@@ -1126,10 +1126,9 @@ impl CasePlayer {
                 _ => {}
             }
         }
-        // A connection made to the listener wakes the accept loop, which sees the closing flag and returns.
-        match LocalStream::connect(&self.address) {
-            Ok(wake) => {
-                drop(wake);
+        // The wake of the listener ends the wait of the accept loop, which sees the closing flag and returns.
+        match system::wake_accept(&self.listener, &self.address) {
+            Ok(()) => {
                 if let Some(Err(_)) = self.accept.take().map(JoinHandle::join) {
                     shared.fail("the accept loop panicked");
                 }

@@ -394,6 +394,12 @@ impl LocalListener {
     }
 }
 
+/// Wakes the accept of listener so that its loop sees that the player closes: the stop of the pipe listener. A connection would
+/// wait forever when a client of the test took the instance that no accept will connect, since a pipe has no backlog.
+pub fn wake_accept(listener: &LocalListener, _address: &str) -> std::io::Result<()> {
+    listener.0.stop().map_err(std::io::Error::other)
+}
+
 /// A connection to the endpoint of a test, one end of its named pipe.
 pub struct LocalStream(PipeConnection);
 

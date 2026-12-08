@@ -17,6 +17,12 @@ pub fn endpoint_address(path: &Path) -> String {
     path.display().to_string()
 }
 
+/// Wakes the accept of listener, whose address is address, so that its loop sees that the player closes: a connection to the
+/// socket, which the backlog of the socket takes also when no accept waits.
+pub fn wake_accept(_listener: &LocalListener, address: &str) -> std::io::Result<()> {
+    LocalStream::connect(address).map(drop)
+}
+
 /// Sets the Unix mode of the file or directory at path.
 pub fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
