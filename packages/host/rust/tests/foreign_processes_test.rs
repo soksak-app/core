@@ -1,5 +1,6 @@
 //! The start of a host ends no process of another application.
 
+use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
 use soksak_host_test_support::test_system::ended_by_kill;
 
@@ -10,37 +11,43 @@ use soksak_host_test_support::test_system::ended_by_kill;
 // contract: startup.ends-no-process
 #[test]
 fn the_start_ends_no_process_of_another_application() {
-    // The record of an earlier run named each child with its start time in the form of ps lstart, in the local time of the system.
-    let lstart = jiff::ZonedDateTime::now()
-        .strftime("%a %b %e %H:%M:%S %Y")
-        .to_string();
+    // The foreign process is the sidecar fixture program with an empty control, which reads its standard input until its end;
+    // the test holds the write end, so it runs until the test ends it, and the same program runs on every system.
+    let program = folder::Folder::new();
+    program.fixture("foreign", "");
     let platform = soksak_host::platform::current().unwrap();
     let directory = folder::Folder::new();
+    let path = soksak_sok::platform::current()
+        .unwrap()
+        .program_file(&program.path().join("foreign"));
+    let started = jiff::ZonedDateTime::now();
     let foreign = platform
         .start_process_group(soksak_host::platform::ProgramStart {
-            path: std::path::Path::new("/bin/sleep"),
+            path: &path,
             name: std::ffi::OsStr::new("com.apple.WebKit.Networking"),
-            args: &["30".into()],
+            args: &[],
             directory: Some(directory.path()),
             environment: &[],
-            input: soksak_host::platform::ProgramInput::Null,
+            input: soksak_host::platform::ProgramInput::Pipe,
         })
         .unwrap();
+    let _input = foreign.stdin;
     let mut foreign = foreign.process;
-    let mut ended = std::process::Command::new("/usr/bin/true").spawn().unwrap();
-    ended.wait().unwrap();
+    let ended = child::ended_pid();
+    // The record of an earlier run named each child with its start time in the form of ps lstart.
+    let lstart = started.strftime("%a %b %e %H:%M:%S %Y").to_string();
     let pid = foreign.id();
     let config = folder::Folder::new();
     std::fs::write(
         config.path().join("webkit-children.json"),
-        serde_json::json!({"host_pid": ended.id(), "children": [{"pid": pid, "kind": "Networking",
+        serde_json::json!({"host_pid": ended, "children": [{"pid": pid, "kind": "Networking",
             "lstart": lstart}]})
         .to_string(),
     )
     .unwrap();
     soksak_host::workspace::prepare_config_directory(config.path(), |_| Ok(())).unwrap();
-    // The process ends only by a signal. The test sends SIGKILL now, so the wait status names SIGKILL unless the start sent
-    // an earlier signal that ended it.
+    // The process ends only by the force end of its group. The test ends the group now, so the wait status names that end unless
+    // the start ended the process earlier.
     platform.end_process_group(pid).unwrap();
     let status = foreign.wait().unwrap();
     assert!(

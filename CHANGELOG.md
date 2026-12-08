@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-134-10-1: The Rust host foreign process test starts the sidecar fixture program as the foreign process and takes the ended process of the test support, where it started `/bin/sleep` and `/usr/bin/true`, which Windows does not have.
 - F1798-90-2-117-6: The Rust host foreign process test takes the local time of the system from jiff on every system, so it no longer fails on Windows at the local time of the test support, which is removed.
 - F1798-90-2-133-6: On Windows the Go and the Rust hosts give the index of a file in the seen state of the crash reports: the file index that `GetFileInformationByHandle` reads on a handle that shares the file with every other open. Before, the platform returned `file index is not implemented on windows`, and every lookup of a crash report failed.
 - F1798-90-8-8-3: On Windows the injected input of the Go host goes to the native web view that would receive the input of a person: a press to the highest shown native web view under its point, which it answers, its drag and release to the web view of the press, and a key, a waited key and a composition step to the native web view that holds the focus; the focus emulation of the virtual key window covers each web view of the window that received input. Before, every injected input went to the main web view. The native test interface of the Go host tests reads the messages of a main page.
