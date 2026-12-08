@@ -233,7 +233,7 @@ fn set_descriptor_access_list(
     Ok(())
 }
 
-/// The whole environment of a sok that a test starts with the home folder home: HOME, under which the sok finds the folders of
+/// The whole environment of a sok that a test starts with the home folder home: USERPROFILE, the home under which the sok finds the folders of
 /// the agents, AppData in home, under which it finds its configuration directory (docs/spec/cli.md#operating-systems), and the
 /// SystemRoot of the test process, which Windows needs to load the libraries of the system into a program.
 pub fn sok_environment(home: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
@@ -241,7 +241,7 @@ pub fn sok_environment(home: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
         .filter(|root| !root.is_empty())
         .expect("%SystemRoot% of the test process is defined");
     vec![
-        ("HOME", home.as_os_str().to_os_string()),
+        ("USERPROFILE", home.as_os_str().to_os_string()),
         (
             "AppData",
             home.join("AppData").join("Roaming").into_os_string(),
@@ -442,13 +442,6 @@ impl Write for LocalStream {
     fn flush(&mut self) -> std::io::Result<()> {
         self.0.flush()
     }
-}
-
-/// The reason that the tests of the agent setup do not run: they start the fixture agents of docs/spec/cases/setup/fixture.sh,
-/// scripts of sh, which Windows does not start, and the registration of the running sok of an application is not implemented on
-/// Windows (docs/spec/cli.md#mcp-registration).
-pub fn agent_fixtures() -> Result<(), String> {
-    Err("the fixture agents are scripts of sh and the registration of the running sok is not implemented on windows".to_string())
 }
 
 /// The reason that the tests do not run the command of the hook: it is a command of sh (docs/spec/cases/setup/hook-files.json),

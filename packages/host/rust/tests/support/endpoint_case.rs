@@ -770,7 +770,7 @@ fn run(case: &Case, windows: &[String], config: &Path, with_log: bool) {
     let endpoint = Endpoint::start(
         &config.join("sockets"),
         config,
-        "endpoint-case",
+        &test_application("endpoint-case"),
         page.clone(),
     )
     .unwrap();
@@ -841,6 +841,19 @@ fn send_frame(send: &Value) -> Result<Vec<u8>, String> {
     let mut frame = length.to_be_bytes().to_vec();
     frame.extend_from_slice(&body);
     Ok(frame)
+}
+
+/// The number of the next endpoint application name of this process.
+static NEXT_APPLICATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The application name of an endpoint that a test starts: prefix and a number of this process. The pipe name of an endpoint on
+/// Windows holds only the application and the process (docs/spec/endpoint.md#transport), so the endpoints that the tests of one
+/// process run at once take names of their own.
+pub fn test_application(prefix: &str) -> String {
+    format!(
+        "{prefix}-{}",
+        NEXT_APPLICATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    )
 }
 
 /// Opens a connection of a case to the endpoint at address with the read limit READ_LIMIT. The limit is set when the connection

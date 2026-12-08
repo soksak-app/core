@@ -258,10 +258,13 @@ fn write_role_temporary(
     path: &Path,
     content: &str,
 ) -> Result<tempfile::NamedTempFile, String> {
+    let platform = crate::platform::current().map_err(|e| write_failed(path, &e))?;
+    // tempfile picks a name that does not collide, and the platform creates the new file that only the owner reads and
+    // writes.
     let mut file = tempfile::Builder::new()
         .prefix(ROLE_TEMP_PREFIX)
         .suffix(ROLE_TEMP_SUFFIX)
-        .tempfile_in(folder)
+        .make_in(folder, |name| platform.create_private_file(name))
         .map_err(|e| write_failed(path, &e.to_string()))?;
     let temporary = file.path().to_path_buf();
     let written = (|| -> Result<(), String> {

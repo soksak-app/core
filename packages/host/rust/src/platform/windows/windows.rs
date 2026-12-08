@@ -148,6 +148,11 @@ mod private_files;
 #[cfg(feature = "diagnostics")]
 #[path = "process_exit.rs"]
 mod process_exit;
+#[path = "process_footprint.rs"]
+mod process_footprint;
+#[cfg(test)]
+#[path = "process_footprint_test.rs"]
+mod process_footprint_test;
 #[path = "show_windows.rs"]
 mod show_windows;
 #[path = "stall_sample.rs"]
@@ -321,7 +326,7 @@ impl Platform for Windows {
         unsupported::window_refresh_rate(window)
     }
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
-        unsupported::process_footprint(pid)
+        process_footprint::process_footprint(pid)
     }
     fn bundle_original_path(&self, path: &std::path::Path) -> Result<std::path::PathBuf, String> {
         unsupported::bundle_original_path(path)
@@ -1143,10 +1148,6 @@ impl Platform for Windows {
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String> {
         private_files::write_private_file(path, data)
     }
-    fn private_file_options(&self) -> std::fs::OpenOptions {
-        // The access of a new file comes from its folder.
-        std::fs::OpenOptions::new()
-    }
     fn file_mode(&self, path: &Path) -> Result<u32, String> {
         file_mode::file_mode(path)
     }
@@ -1216,9 +1217,8 @@ impl Platform for Windows {
     fn terminate_process_group(&self, pid: u32) -> Result<(), String> {
         child_process::terminate_process_group(pid)
     }
-    fn exited_by_termination(&self, _status: std::process::ExitStatus) -> bool {
-        // Windows has no terminate signal, and a process that the termination asked to end exits with the code that it chooses.
-        false
+    fn exited_by_termination(&self, status: std::process::ExitStatus) -> bool {
+        child_process::exited_by_termination(status)
     }
     fn wait_process_exit(&self, pid: u32) -> Result<(), String> {
         child_process::wait_process_exit(pid)

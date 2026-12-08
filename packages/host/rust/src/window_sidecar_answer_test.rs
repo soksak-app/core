@@ -25,7 +25,7 @@ pub(super) fn answer_service(
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket,
+        "socket": crate::test_system::endpoint_address(&socket),
         "token": "answer-token"
     });
     std::fs::write(

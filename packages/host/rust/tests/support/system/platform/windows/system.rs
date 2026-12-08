@@ -1,49 +1,65 @@
 //! The system calls of the integration tests on Windows. The termination of a child is a console control event of its process group,
-//! a FIFO is a named pipe, and the process of another user is the System process; each other call is not implemented and names its
-//! operation (unsupported.rs).
+//! a local socket and a FIFO are named pipes (local_socket.rs), and the process of another user is the System process; each other
+//! call is not implemented and names its operation (unsupported.rs).
 
-use std::fs::File;
-use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::os::windows::process::CommandExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, ExitStatus};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use windows::Win32::Foundation::{
-    ERROR_INSUFFICIENT_BUFFER, ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE,
-};
+use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, HANDLE};
 use windows::Win32::Security::{
     GetTokenInformation, IsWellKnownSid, TOKEN_QUERY, TOKEN_USER, TokenUser, WinLocalSystemSid,
 };
-use windows::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_OUTBOUND};
 use windows::Win32::System::Console::{CTRL_BREAK_EVENT, GenerateConsoleCtrlEvent};
-use windows::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
-};
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
-use windows::core::PCWSTR;
 
+#[path = "fifo.rs"]
+mod fifo;
+#[path = "files.rs"]
+mod files;
+#[path = "local_socket.rs"]
+mod local_socket;
+#[path = "processes.rs"]
+mod processes;
 #[path = "unsupported.rs"]
 mod unsupported;
 
+// The library tests include this file and use the FIFO only in a diagnostic build (src/stall_fault_test.rs).
+#[allow(unused_imports)]
+pub use fifo::*;
+pub use files::*;
+pub use local_socket::*;
+pub use processes::*;
+// The library tests include this file and use none of the calls that are not implemented.
+#[allow(unused_imports)]
 pub use unsupported::*;
 
 /// The flag of a process that leads a process group of its own (CREATE_NEW_PROCESS_GROUP).
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 
+/// A control line of the sidecar fixture that ends the program in a way that is neither a success nor the exit by the terminate
+/// signal of a stop, and the exit that the host writes for it: Windows has no signals, so the program ends with the code of an
+/// access violation, 0xC0000005, which the host writes unsigned (docs/spec/sidecars.md#declaration-and-startup).
+pub fn abnormal_stop_exit() -> (&'static str, &'static str) {
+    ("exit 3221225477", "exit status 3221225477")
+}
+
+/// The start of the error of a footprint reading of the process pid that does not exist: Windows opens the process first,
+/// and a pid without a process cannot be opened.
+pub fn footprint_failure_prefix(pid: u32) -> String {
+    format!("OpenProcess {pid}: ")
+}
+
+/// The null device, which the control text of a fixture names to discard its input.
+pub const NULL_DEVICE: &str = "NUL";
+
 /// The exit code of a process that the default handler of a console control event ended (STATUS_CONTROL_C_EXIT).
 const STATUS_CONTROL_C_EXIT: u32 = 0xC000_013A;
 
-/// The size in bytes of the output and the input buffer of the pipe of a FIFO.
-const FIFO_BUFFER: u32 = 4096;
-
 /// The process identifier of the System process of Windows, which the account LocalSystem runs from the start of the system.
 const SYSTEM_PROCESS: u32 = 4;
-
-/// The number of the next FIFO of this process, which makes the name of its pipe unique.
-static NEXT_FIFO: AtomicU64 = AtomicU64::new(0);
 
 /// Makes command start as the leader of a process group of its own, so the termination that it raises reaches only its group.
 pub fn own_termination_group(command: &mut Command) {
@@ -60,73 +76,6 @@ pub fn raise_termination() -> std::io::Result<()> {
 /// Whether an ended process ended by the default handler of a console control event.
 pub fn ended_by_termination(status: ExitStatus) -> bool {
     status.code().map(|code| code as u32) == Some(STATUS_CONTROL_C_EXIT)
-}
-
-/// A FIFO of the tests: a reader that opens its path is held until the writer that `open_writer` gives closes it. Windows has no
-/// FIFO in a folder, so the FIFO is a named pipe whose one instance this process holds as its writer: a reader opens the path as a
-/// client, and its read ends with the end of the file when the writer closes the pipe (ERROR_BROKEN_PIPE, which the standard
-/// libraries of Rust and Go read as the end of the file).
-pub struct Fifo {
-    path: PathBuf,
-    pipe: OwnedHandle,
-}
-
-impl Fifo {
-    /// The path that a reader opens.
-    pub fn path(&self) -> &Path {
-        &self.path
-    }
-
-    /// Opens the writer of the FIFO. The open returns once a reader opened the path: ConnectNamedPipe waits for the client, and
-    /// a client that opened the pipe before the wait answers ERROR_PIPE_CONNECTED.
-    pub fn open_writer(self) -> std::io::Result<File> {
-        // SAFETY: the handle is the open pipe instance of the FIFO; the call without an OVERLAPPED waits for the client.
-        match unsafe { ConnectNamedPipe(HANDLE(self.pipe.as_raw_handle()), None) } {
-            Ok(()) => {}
-            Err(error) if error.code() == ERROR_PIPE_CONNECTED.to_hresult() => {}
-            Err(error) => {
-                return Err(std::io::Error::other(format!(
-                    "{}: {error}",
-                    self.path.display()
-                )));
-            }
-        }
-        Ok(File::from(self.pipe))
-    }
-}
-
-/// Makes the FIFO name: the named pipe `\.\pipe\soksak-test-<pid>-<number>-<name>` with one instance, which refuses the clients of
-/// other computers. A named pipe lives in the pipe file system and not in a folder, so folder names no part of the path.
-pub fn fifo(_folder: &Path, name: &str) -> std::io::Result<Fifo> {
-    let path = PathBuf::from(format!(
-        r"\.\pipe\soksak-test-{}-{}-{name}",
-        std::process::id(),
-        NEXT_FIFO.fetch_add(1, Ordering::Relaxed)
-    ));
-    let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
-    // SAFETY: wide is a NUL-terminated name that lives for the call.
-    let pipe = unsafe {
-        CreateNamedPipeW(
-            PCWSTR(wide.as_ptr()),
-            PIPE_ACCESS_OUTBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE,
-            PIPE_TYPE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-            1,
-            FIFO_BUFFER,
-            FIFO_BUFFER,
-            0,
-            None,
-        )
-    };
-    if pipe == INVALID_HANDLE_VALUE {
-        return Err(std::io::Error::other(format!(
-            "{}: {}",
-            path.display(),
-            std::io::Error::last_os_error()
-        )));
-    }
-    // SAFETY: pipe is a new pipe instance that nothing else owns.
-    let pipe = unsafe { OwnedHandle::from_raw_handle(pipe.0) };
-    Ok(Fifo { path, pipe })
 }
 
 /// Gives a live process of another user than the user of the test: the System process (pid 4), which the account LocalSystem runs
@@ -231,3 +180,7 @@ pub fn judge_crash_reports_folder(answer: Result<PathBuf, String>) {
         );
     }
 }
+
+/// The reason of a failed open of a missing file, as the file errors of the host write it: the English text of
+/// ERROR_FILE_NOT_FOUND with a lowercase first letter.
+pub const MISSING_FILE_REASON: &str = "the system cannot find the file specified.";

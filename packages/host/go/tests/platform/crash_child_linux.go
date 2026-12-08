@@ -79,8 +79,8 @@ func AbortSelf() error {
 	return syscall.Kill(os.Getpid(), syscall.SIGABRT)
 }
 
-// EndedByTheRuntimeCrash reports whether the wait status is the end of a runtime fatal error under the traceback level crash: the
-// signal SIGABRT, which the Go runtime raises again.
-func EndedByTheRuntimeCrash(status syscall.WaitStatus) bool {
+// EndedBySystemCrash reports whether status is the end of a Go process by the system crash of a fatal error: the signal SIGABRT,
+// which the Go runtime raises under the traceback mode crash.
+func EndedBySystemCrash(status syscall.WaitStatus) bool {
 	return status.Signaled() && status.Signal() == syscall.SIGABRT
 }

@@ -521,11 +521,8 @@ func TestSetupRecordsASkillFileThatCannotBeWritten(t *testing.T) {
 		if err := os.WriteFile(file, []byte("an earlier skill\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Chmod(folder, 0o555); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { os.Chmod(folder, 0o755) })
-		want = append(want, "error "+file+" permission denied")
+		support.UnwritableFolder(t, folder)
+		want = append(want, "error "+file+" "+support.DeniedReason().Error())
 	}
 	setups, changed := h.setups(t)
 	setups.Start()

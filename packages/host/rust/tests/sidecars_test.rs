@@ -3,6 +3,7 @@
 use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
 use soksak_host_test_support::platform::process_exit::wait_exited;
+use soksak_host_test_support::test_system::{Fifo, NULL_DEVICE};
 
 use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
@@ -201,6 +202,15 @@ fn sidecars_start_with_the_configuration_directory() {
     persistent.stop();
 }
 
+/// The folders of a PATH joined with the list separator of the system, ";" on Windows and ":" on the other systems, as the
+/// standard library joins a PATH.
+fn path_list(folders: &[&str]) -> String {
+    std::env::join_paths(folders)
+        .unwrap()
+        .into_string()
+        .unwrap()
+}
+
 // The test runs in a child of the same binary whose PATH holds the folder of the executable later and another folder first, as
 // the path of a shell of an earlier application does.
 // contract: sidecars.environment.puts-sok-first-on-the-path
@@ -213,7 +223,10 @@ fn sidecars_start_with_the_folder_of_sok_first_on_the_path() {
         let output = std::process::Command::new(&executable)
             .args(["--exact", NAME, "--nocapture", "--test-threads=1"])
             .env(AGENT_ENVIRONMENT_CHILD, "1")
-            .env("PATH", format!("/other/bin:{folder}:/usr/bin:/bin"))
+            .env(
+                "PATH",
+                path_list(&["/other/bin", &folder, "/usr/bin", "/bin"]),
+            )
             .output()
             .unwrap();
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -248,7 +261,7 @@ fn sidecars_start_with_the_folder_of_sok_first_on_the_path() {
     events.recv().unwrap();
     assert_eq!(
         std::fs::read_to_string(record.path().join("path")).unwrap(),
-        format!("{folder}:/other/bin:/usr/bin:/bin"),
+        path_list(&[&folder, "/other/bin", "/usr/bin", "/bin"]),
         "sidecar PATH"
     );
     sidecars.stop();
@@ -284,7 +297,7 @@ fn sidecars_start_from_the_environment_of_the_login_shell() {
         .set_environment(Box::new(|| {
             Ok([
                 ("SOKSAK_BASE".to_string(), "login".to_string()),
-                ("PATH".to_string(), "/usr/bin:/bin".to_string()),
+                ("PATH".to_string(), path_list(&["/usr/bin", "/bin"])),
             ]
             .into())
         }))
@@ -304,7 +317,7 @@ fn sidecars_start_from_the_environment_of_the_login_shell() {
         (
             "login".to_string(),
             String::new(),
-            format!("{folder}:/usr/bin:/bin"),
+            path_list(&[&folder, "/usr/bin", "/bin"]),
             config.display().to_string()
         ),
         "SOKSAK_BASE, HOME, PATH and SOKSAK_CONFIG_DIR of the sidecar"
@@ -845,7 +858,7 @@ fn slow_sidecar_does_not_block_other_sends() {
 
     // The fast sidecar: it prints the received line as it is.
     let fast = folder::Folder::new();
-    fast.fixture("fast", "on any tee /dev/null\n");
+    fast.fixture("fast", &format!("on any tee {NULL_DEVICE}\n"));
 
     // A frontend that declares the two sidecars.
     let declarations = vec![
@@ -1010,7 +1023,7 @@ fn stop_reads_output_to_its_end() {
     // close sends when the application ends.
     let Some(stderr) = logged_by_child("stop_reads_output_to_its_end") else {
         records::capturing(|| {
-            let (sidecars, directory) = fixture_sidecars(
+            let (directory, sidecars) = fixture_sidecars(
                 r#"ignore-term
 on match *"closed":true* keep DIR/closed
 on any echo
@@ -1052,11 +1065,12 @@ at-eof exit 0
 #[test]
 fn stop_reports_exit_status() {
     // Verifies that a sidecar that ended with a nonzero exit status or a signal while stopping is written to the log in
-    // the same format by both hosts.
+    // the same format by both hosts; on Windows, which has no signals, the abnormal end is an exit code above 255.
+    let (abnormal, abnormal_exit) = soksak_host_test_support::test_system::abnormal_stop_exit();
     let Some(stderr) = logged_by_child("stop_reports_exit_status") else {
         records::capturing(|| {
-            for ending in ["exit 3", "signal HUP"] {
-                let (sidecars, _directory) =
+            for ending in ["exit 3", abnormal] {
+                let (_directory, sidecars) =
                     fixture_sidecars(&format!("ignore-term\non any echo\nat-eof {ending}\n"));
                 let (window, events) = owner("a", "/projects/test");
                 sidecars
@@ -1070,11 +1084,14 @@ fn stop_reports_exit_status() {
         return;
     };
     for want in [
-        "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n",
-        "error host sidecar @fixture/sidecar-echo: exited while stopping: signal 1\n",
+        "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n"
+            .to_string(),
+        format!(
+            "error host sidecar @fixture/sidecar-echo: exited while stopping: {abnormal_exit}\n"
+        ),
     ] {
         assert!(
-            stderr.contains(want),
+            stderr.contains(&want),
             "log {stderr:?} does not contain {want:?}"
         );
     }
@@ -1088,7 +1105,7 @@ fn the_standard_error_of_a_sidecar_is_written_as_records() {
     let Some(stderr) = logged_by_child("the_standard_error_of_a_sidecar_is_written_as_records")
     else {
         records::capturing(|| {
-            let (sidecars, _directory) =
+            let (_directory, sidecars) =
                 fixture_sidecars("stderr first line\nstderr-raw no line feed\non any echo\n");
             let (window, events) = owner("a", "/projects/test");
             sidecars
@@ -1136,7 +1153,7 @@ fn the_relay_records_every_message_with_its_whole_body() {
     }
     // Every request that the host sends to a sidecar and every message that it receives is a trace event with its whole
     // body, in the order of the relay (docs/spec/diagnostics.md).
-    let (sidecars, directory) = fixture_sidecars(
+    let (directory, sidecars) = fixture_sidecars(
         r#"skip-line
 write {"surface":"s1","body":{"event":"state","text":"한"}}
 on any drop
@@ -1190,39 +1207,33 @@ on any drop
 fn close_during_stop_sends_nothing() {
     // Verifies that, after stop ended the input and before the process ended, the surface close and the window close
     // send nothing. When the application ends, the windows close together with stop and close their surfaces.
-    use std::io::{BufRead, Write};
     let directory = folder::Folder::new();
     // The sidecar: it echoes the received line, and when the input ends it writes one line to ended and then waits for
     // one line in release. The write to ended waits until the check opens ended for reading, and the wait for release
     // ends when the check writes a line to it. It ignores the terminate signal of the stop, so it ends with its input
     // and its release.
-    let ended = directory.path().join("ended");
-    let release = directory.path().join("release");
-    for fifo in [&ended, &release] {
-        soksak_host_test_support::test_system::make_fifo(fifo, 0o600)
-            .unwrap_or_else(|error| panic!("mkfifo {}: {error}", fifo.display()));
-    }
+    let ended = child_fifo(directory.path(), "ended");
+    let release = hold_fifo(directory.path(), "release");
     directory.fixture(
         "lingering",
         &format!(
             "ignore-term\non any echo\nat-eof append {} ended\nat-eof wait {}\nat-eof exit 0\n",
-            ended.display(),
-            release.display()
+            ended.path().display(),
+            release.path().display()
         ),
     );
-    // Holds release open from before the start of the sidecar until the end of the check, so that the line written to it
-    // waits in the pipe until the sidecar opens it: a line written to a FIFO that no process holds open is discarded. It
-    // writes the line once, at the release of the check or at its end, so that no sidecar remains even if the check ends
-    // midway.
+    // Holds a writer of release from before the start of the sidecar until the end of the check, so that the line written to
+    // it waits until the sidecar opens it. It writes the line once, at the release of the check or at its end, so that no
+    // sidecar remains even if the check ends midway.
     struct Release {
-        fifo: std::fs::File,
+        fifo: Fifo,
         sent: bool,
     }
     impl Release {
         fn send(&mut self) {
             if !self.sent {
                 self.sent = true;
-                self.fifo.write_all(b"x\n").expect("write release");
+                self.fifo.write("x\n").expect("write release");
             }
         }
     }
@@ -1232,11 +1243,7 @@ fn close_during_stop_sends_nothing() {
         }
     }
     let mut release = Release {
-        fifo: std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(&release)
-            .expect("open release"),
+        fifo: release,
         sent: false,
     };
     let files: Files = vec![(
@@ -1262,11 +1269,8 @@ fn close_during_stop_sends_nothing() {
     std::thread::scope(|scope| {
         let stopping = scope.spawn(|| sidecars.stop());
         // When the sidecar writes to ended, stop has ended the input and the process is still running.
-        let mut line = String::new();
-        std::io::BufReader::new(std::fs::File::open(&ended).expect("open ended"))
-            .read_line(&mut line)
-            .expect("read ended");
-        assert_eq!(line, "ended\n");
+        let line = ended.read_all().expect("read ended");
+        assert_eq!(String::from_utf8_lossy(&line), "ended\n");
         sidecars.retain(&owner, &|surface| surface != "s1").unwrap();
         sidecars.retain(&owner, &|_| false).unwrap();
         assert_eq!(
@@ -1287,8 +1291,12 @@ fn a_stop_terminates_a_sidecar_that_ignores_its_input() {
     let Some(stderr) = logged_by_child("a_stop_terminates_a_sidecar_that_ignores_its_input") else {
         records::capturing(|| {
             // The sidecar does not read stdin, so it keeps running after stdin EOF.
-            let (sidecars, directory) = fixture_sidecars("hold DIR/hold\n");
-            let _hold = hold_fifo(directory.path(), "hold");
+            let directory = folder::Folder::new();
+            let hold = hold_fifo(directory.path(), "hold");
+            let (_directory, sidecars) = fixture_sidecars_in(
+                directory,
+                &fifo_control("hold DIR/hold\n", &[("hold", &hold)]),
+            );
             let (window, _events) = owner("a", "/projects/test");
             sidecars
                 .send_as(&window, ECHO, "s1", &raw(r#"{"test":"data"}"#))
@@ -1311,11 +1319,16 @@ fn a_stop_terminates_a_sidecar_that_ignores_its_input() {
 // contract: sidecars.stop.returns-at-once-outside-the-quit
 #[test]
 fn a_stop_outside_the_quit_returns_before_the_exit() {
-    use std::io::Write;
-    let (sidecars, directory) =
-        fixture_sidecars("ignore-term\nrecord-pid DIR/started\nskip-line\nwait DIR/gate\nexit 3\n");
+    let directory = folder::Folder::new();
     let started = child_fifo(directory.path(), "started");
-    let mut gate = hold_fifo(directory.path(), "gate");
+    let gate = hold_fifo(directory.path(), "gate");
+    let (_directory, sidecars) = fixture_sidecars_in(
+        directory,
+        &fifo_control(
+            "ignore-term\nrecord-pid DIR/started\nskip-line\nwait DIR/gate\nexit 3\n",
+            &[("started", &started), ("gate", &gate)],
+        ),
+    );
     let (window, _events) = owner("a", "/projects/a");
     sidecars
         .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
@@ -1330,7 +1343,7 @@ fn a_stop_outside_the_quit_returns_before_the_exit() {
         matches!(probe, Ok(true)),
         "the declaration returned after the stopping sidecar {pid} ended: {probe:?}"
     );
-    gate.write_all(b"open\n").unwrap();
+    gate.write("open\n").unwrap();
     wait_exited(pid);
     sidecars.stop();
 }
@@ -1343,8 +1356,15 @@ fn the_quit_records_the_processes_that_it_waits_for() {
     const STARTED: &str = "the check started the sidecar as process ";
     let Some(stderr) = logged_by_child("the_quit_records_the_processes_that_it_waits_for") else {
         records::capturing(|| {
-            let (sidecars, directory) = fixture_sidecars("record-pid DIR/started\non any echo\n");
+            let directory = folder::Folder::new();
             let started = child_fifo(directory.path(), "started");
+            let (_directory, sidecars) = fixture_sidecars_in(
+                directory,
+                &fifo_control(
+                    "record-pid DIR/started\non any echo\n",
+                    &[("started", &started)],
+                ),
+            );
             let (window, _events) = owner("a", "/projects/a");
             sidecars
                 .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
@@ -1374,14 +1394,18 @@ fn the_quit_stop_exits_after_its_sidecars() {
     const STARTED: &str = "the check started the sidecar as process ";
     let Some(stderr) = logged_by_child("the_quit_stop_exits_after_its_sidecars") else {
         records::capturing(|| {
-            use std::io::Write;
             // The sidecar ignores the terminate signal and the end of its input and exits when the check opens its
             // gate.
-            let (sidecars, directory) = fixture_sidecars(
-                "ignore-term\nrecord-pid DIR/started\nskip-line\nwait DIR/gate\nexit 0\n",
-            );
+            let directory = folder::Folder::new();
             let started = child_fifo(directory.path(), "started");
-            let mut gate = hold_fifo(directory.path(), "gate");
+            let gate = hold_fifo(directory.path(), "gate");
+            let (_directory, sidecars) = fixture_sidecars_in(
+                directory,
+                &fifo_control(
+                    "ignore-term\nrecord-pid DIR/started\nskip-line\nwait DIR/gate\nexit 0\n",
+                    &[("started", &started), ("gate", &gate)],
+                ),
+            );
             let (window, _events) = owner("a", "/projects/a");
             sidecars
                 .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
@@ -1406,14 +1430,14 @@ fn the_quit_stop_exits_after_its_sidecars() {
                 ),
                 "the quit stop ended the sidecar {pid} that it waits for"
             );
-            gate.write_all(b"open\n").unwrap();
+            gate.write("open\n").unwrap();
             ended.recv().unwrap();
             wait_exited(pid);
             assert!(
                 sidecars.quit_stop(|| panic!("the end of an ended quit stop ran again")),
                 "the quit stop refused the exit after its sidecars exited"
             );
-            let (empty, _empty_directory) = fixture_sidecars("on any echo\n");
+            let (_empty_directory, empty) = fixture_sidecars("on any echo\n");
             assert!(
                 empty.quit_stop(|| panic!("the quit stop without a sidecar ran its end")),
                 "the quit stop without a sidecar refused the exit"
@@ -1443,11 +1467,16 @@ fn a_second_quit_kills_the_sidecars_that_the_quit_stop_waits_for() {
     else {
         records::capturing(|| {
             // The sidecar ignores the terminate signal and the end of its input, and the check never opens its gate.
-            let (sidecars, directory) = fixture_sidecars(
-                "ignore-term\nrecord-pid DIR/started\nskip-line\nwait DIR/gate\nexit 0\n",
-            );
+            let directory = folder::Folder::new();
             let started = child_fifo(directory.path(), "started");
             let _gate = hold_fifo(directory.path(), "gate");
+            let (_directory, sidecars) = fixture_sidecars_in(
+                directory,
+                &fifo_control(
+                    "ignore-term\nrecord-pid DIR/started\nskip-line\nwait DIR/gate\nexit 0\n",
+                    &[("started", &started), ("gate", &_gate)],
+                ),
+            );
             let (window, _events) = owner("a", "/projects/a");
             sidecars
                 .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
@@ -1527,9 +1556,14 @@ impl Drop for Stopping {
 }
 
 /// Declares the sidecar fixture as the sidecar @fixture/sidecar-echo in a new folder, with the control text control. DIR in
-/// control is replaced with the path of that folder.
-fn fixture_sidecars(control: &str) -> (Stopping, folder::Folder) {
-    let directory = folder::Folder::new();
+/// control is replaced with the path of that folder. The folder comes first, so a check that binds both in that order stops the
+/// sidecar before it removes the folder, whose program file a running sidecar keeps on Windows.
+fn fixture_sidecars(control: &str) -> (folder::Folder, Stopping) {
+    fixture_sidecars_in(folder::Folder::new(), control)
+}
+
+/// `fixture_sidecars` in directory, which holds the FIFOs of the check.
+fn fixture_sidecars_in(directory: folder::Folder, control: &str) -> (folder::Folder, Stopping) {
     directory.fixture(
         "fixture",
         &control.replace("DIR", &directory.path().display().to_string()),
@@ -1539,7 +1573,7 @@ fn fixture_sidecars(control: &str) -> (Stopping, folder::Folder) {
         directory.path(),
     )
     .unwrap();
-    (Stopping(sidecars), directory)
+    (directory, Stopping(sidecars))
 }
 
 /// A control text that reads one request, sends an s1 message of size bytes before the line feed, and then runs then. The
@@ -1574,8 +1608,8 @@ fn assert_ended(pid: i32) {
 // contract: sidecars.protocol.message-at-limit-is-delivered
 #[test]
 fn a_message_at_the_limit_is_delivered() {
-    let (control, padding) = padded_message_control(MESSAGE_LIMIT, "drain /dev/null");
-    let (sidecars, _directory) = fixture_sidecars(&control);
+    let (control, padding) = padded_message_control(MESSAGE_LIMIT, &format!("drain {NULL_DEVICE}"));
+    let (_directory, sidecars) = fixture_sidecars(&control);
     let (window, events, failures) = failing_owner("a", "/projects/a");
     sidecars
         .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
@@ -1599,7 +1633,7 @@ fn a_message_at_the_limit_is_delivered() {
 #[test]
 fn an_oversize_message_terminates_and_notifies() {
     let (control, _) = padded_message_control(MESSAGE_LIMIT + 1, "sleep 600");
-    let (sidecars, directory) = fixture_sidecars(&control);
+    let (directory, sidecars) = fixture_sidecars(&control);
     let (window, _events, failures) = failing_owner("a", "/projects/a");
     sidecars
         .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
@@ -1622,7 +1656,7 @@ fn an_oversize_message_terminates_and_notifies() {
 #[test]
 fn an_invalid_message_terminates_and_notifies() {
     for line in ["not json", r#"{"surface":"s1"}"#] {
-        let (sidecars, directory) = fixture_sidecars(&format!(
+        let (directory, sidecars) = fixture_sidecars(&format!(
             "record-pid DIR/pid\nskip-line\nwrite {line}\nsleep 600\n"
         ));
         let (window, _events, failures) = failing_owner("a", "/projects/a");
@@ -1648,7 +1682,7 @@ fn an_invalid_message_terminates_and_notifies() {
 #[test]
 fn an_output_close_notifies_each_surface() {
     // Each process answers its first line after it recorded its pid, so the answer is the event that the pid is recorded.
-    let (sidecars, directory) = fixture_sidecars(
+    let (directory, sidecars) = fixture_sidecars(
         r#"append-pid DIR/pids
 skip-line
 write {"surface":"s1","body":"recorded"}
@@ -1700,7 +1734,7 @@ exit 3
 // contract: sidecars.protocol.closed-surface-messages-are-discarded-and-unknown-ones-fail
 #[test]
 fn closed_surface_messages_are_discarded_and_unknown_ones_fail() {
-    let (sidecars, directory) = fixture_sidecars(
+    let (directory, sidecars) = fixture_sidecars(
         r#"record-pid DIR/pid
 skip-line
 skip-line
@@ -1778,7 +1812,8 @@ fn closing_of(surface: &str) -> Vec<ClosingSurface> {
 #[test]
 fn closed_surface_stays_closing_until_the_sidecar_answers() {
     // It returns the received line as it is. If it returns a closed line, that is the answer to closed.
-    let (sidecars, snapshots, _directory) = closing_sidecars("on any tee /dev/null\n");
+    let (sidecars, snapshots, _directory) =
+        closing_sidecars(&format!("on any tee {NULL_DEVICE}\n"));
     let (window, _events) = owner("a", "/projects/closing");
     sidecars
         .send_as(&window, ECHO, "s1", &raw(r#"{"data":1}"#))
@@ -2009,13 +2044,13 @@ fn dropped_message_child(config: &std::ffi::OsStr, answer: &str) {
     )
     .unwrap();
     let writer = records::start_writer(std::path::Path::new(config));
-    let (sidecars, _directory) = fixture_sidecars(&format!(
+    let (_directory, sidecars) = fixture_sidecars(&format!(
         r#"skip-line
 skip-line
 skip-line
 {answer}write {{"surface":"s2","body":"late"}}
 write {{"surface":"s1","body":"after"}}
-drain /dev/null
+drain {NULL_DEVICE}
 "#
     ));
     let (window, events, _failures) = failing_owner("a", "/projects/a");
@@ -2092,7 +2127,8 @@ fn the_lifetime_of_a_sidecar_is_recorded_as_events() {
         // The first process ends by itself with a status; the second ends when the host stops it. It ignores the
         // terminate signal of the stop, so it ends with its input and its status is 0. It answers its first line after
         // it set the trap, so the answer is the event that it ignores the signal.
-        let (sidecars, _directory) = fixture_sidecars(
+        let (_directory, sidecars) = fixture_sidecars(&format!(
+            "{}drain {NULL_DEVICE}\n",
             r#"if-present DIR/ran second
 touch DIR/ran
 skip-line
@@ -2101,9 +2137,8 @@ label second
 ignore-term
 skip-line
 write {"surface":"s2","body":"trapped"}
-drain /dev/null
-"#,
-        );
+"#
+        ));
         let writer = records::start_writer(Path::new(&config));
         let (first, first_events, failures) = failing_owner("a", "/projects/a");
         sidecars
@@ -2166,7 +2201,7 @@ drain /dev/null
 fn the_sampler_names_a_running_sidecar_until_it_ends() {
     // The writer of the records and the trace switch belong to the process, so the scenario runs in a child process.
     if let Some(config) = std::env::var_os("SOKSAK_SAMPLER_CHILD") {
-        let (sidecars, _directory) = fixture_sidecars("drain /dev/null\n");
+        let (_directory, sidecars) = fixture_sidecars(&format!("drain {NULL_DEVICE}\n"));
         let writer = records::start_writer(Path::new(&config));
         soksak_host::performance::command(serde_json::json!({"action": "on"})).unwrap();
         records::wait_for_first_sample(Path::new(&config), &writer);
@@ -2220,7 +2255,7 @@ fn the_sampler_names_a_running_sidecar_until_it_ends() {
 fn a_request_with_cids_is_recorded_as_an_event() {
     // The writer of the records is shared by the process, so the scenario runs in a child process that nothing else writes in.
     if let Some(config) = std::env::var_os("SOKSAK_REQUEST_CHILD") {
-        let (sidecars, _directory) = fixture_sidecars("drain /dev/null\n");
+        let (_directory, sidecars) = fixture_sidecars(&format!("drain {NULL_DEVICE}\n"));
         let writer = records::start_writer(Path::new(&config));
         let (window, _events) = owner("a", "/projects/a");
         sidecars
@@ -2267,7 +2302,7 @@ fn a_request_with_cids_is_recorded_as_an_event() {
 // contract: sidecars.protocol.request-line-carries-cids
 #[test]
 fn a_request_carries_the_correlation_identifiers() {
-    let (sidecars, directory) = fixture_sidecars("on any tee DIR/requests\n");
+    let (directory, sidecars) = fixture_sidecars("on any tee DIR/requests\n");
     let (window, events) = owner("a", "/projects/a");
     sidecars
         .send_with_cids_as(
@@ -2298,7 +2333,7 @@ fn a_request_carries_the_correlation_identifiers() {
 // contract: sidecars.protocol.answer-line-carries-surface-root
 #[test]
 fn an_answer_to_the_sidecar_carries_the_root_of_its_surface() {
-    let (sidecars, directory) =
+    let (directory, sidecars) =
         fixture_sidecars("ignore-term\non 1 tee DIR/lines\non any keep DIR/lines\n");
     let (window, events) = owner("a", "/projects/a");
     sidecars
@@ -2332,7 +2367,7 @@ fn an_answer_to_the_sidecar_carries_the_root_of_its_surface() {
 }
 
 /// A control text that answers three requests: an error with identifiers, an answer with identifiers, and an error without,
-/// and then sends a message that is no reply.
+/// and then sends a message that is no reply. A check appends the drain of the input to the null device of the platform.
 const REPLY_CONTROL: &str = r#"skip-line
 write {"surface":"s1","cids":["b1.7","b1.8"],"body":{"id":1,"error":"unsupported operation"}}
 skip-line
@@ -2340,7 +2375,6 @@ write {"surface":"s1","cids":["b1.9"],"body":{"id":2,"ok":true}}
 skip-line
 write {"surface":"s1","body":{"id":3,"error":{"reason":"no request"}}}
 write {"surface":"s1","body":{"event":"state"}}
-drain /dev/null
 "#;
 
 /// Runs the scenario `name` of this file in a child process that nothing else writes in, with the configuration folder in the
@@ -2366,7 +2400,7 @@ fn replies_of_child(name: &str, variable: &str) -> (String, Vec<serde_json::Valu
 // contract: sidecars.protocol.reply-cids-reach-the-owner
 #[test]
 fn a_message_of_a_sidecar_reaches_its_owner_with_the_identifiers_of_its_request() {
-    let (sidecars, _directory) = fixture_sidecars(REPLY_CONTROL);
+    let (_directory, sidecars) = fixture_sidecars(&format!("{REPLY_CONTROL}drain {NULL_DEVICE}\n"));
     let (window, events) = owner("a", "/projects/a");
     let body = raw(r#"{"operation":"input"}"#);
     sidecars
@@ -2392,7 +2426,8 @@ fn a_message_of_a_sidecar_reaches_its_owner_with_the_identifiers_of_its_request(
 fn a_reply_of_a_sidecar_is_recorded_with_the_identifiers_of_its_request() {
     // The writer of the records is shared by the process, so the scenario runs in a child process that nothing else writes in.
     if let Some(config) = std::env::var_os("SOKSAK_REPLY_CHILD") {
-        let (sidecars, _directory) = fixture_sidecars(REPLY_CONTROL);
+        let (_directory, sidecars) =
+            fixture_sidecars(&format!("{REPLY_CONTROL}drain {NULL_DEVICE}\n"));
         let writer = records::start_writer(Path::new(&config));
         let (window, events) = owner("a", "/projects/a");
         let body = raw(r#"{"operation":"input"}"#);
@@ -2459,7 +2494,7 @@ fn a_reply_of_a_sidecar_is_recorded_with_the_identifiers_of_its_request() {
 #[test]
 fn the_failure_of_a_sidecar_is_the_failed_reply_of_its_pending_requests() {
     if let Some(config) = std::env::var_os("SOKSAK_REPLY_FAILURE_CHILD") {
-        let (sidecars, _directory) = fixture_sidecars("skip-line\nskip-line\nexit 3\n");
+        let (_directory, sidecars) = fixture_sidecars("skip-line\nskip-line\nexit 3\n");
         let writer = records::start_writer(Path::new(&config));
         let (window, _events, failures) = failing_owner("a", "/projects/a");
         let body = raw(r#"{"operation":"input"}"#);
@@ -2498,7 +2533,7 @@ fn the_failure_of_a_sidecar_is_the_failed_reply_of_its_pending_requests() {
 fn an_image_of_a_closed_surface_is_answered_closed() {
     // The sidecar sends a transfer image of the closed surface s2, reads the answer of the host and returns it as a message
     // of s1.
-    let (sidecars, _directory) = fixture_sidecars(concat!(
+    let (_directory, sidecars) = fixture_sidecars(concat!(
         "skip-line\nskip-line\nskip-line\n",
         "write {\"surface\":\"s2\",\"body\":{\"image\":{\"format\":\"bgra8\",\"generation\":3,\"height\":10,\"name\":\"view\",\"raster\":4,\"scale\":1.0,\"sequence\":5,\"token\":{\"id\":7,\"kind\":\"iosurface-global\"},\"width\":10}}}\n",
         "on 1 reply-raw s1\non any drop\n",
@@ -2597,7 +2632,7 @@ fn standard_io_sidecar_first_answer_after_spawn_is_recorded() {
     ) {
         return;
     }
-    let (sidecars, directory) = fixture_sidecars(
+    let (directory, sidecars) = fixture_sidecars(
         r#"record-pid DIR/pid
 skip-line
 write {"surface":"s1","body":{"event":"state"}}
@@ -2651,7 +2686,7 @@ fn sidecar_without_answer_records_start_and_no_first_output() {
     ) {
         return;
     }
-    let (sidecars, _directory) = fixture_sidecars("on any drop\n");
+    let (_directory, sidecars) = fixture_sidecars("on any drop\n");
     let events_directory = folder::Folder::new();
     let writer = records::start_writer(events_directory.path());
     let (window, _events) = owner("a", "/projects/test");
@@ -2712,7 +2747,7 @@ impl RestartClock {
 
 /// Creates a channel that declares the sidecar fixture with the restart control, which plugin-a lists in dependencies,
 /// with the injected clock, and its folder.
-fn restart_sidecars(clock: &RestartClock) -> (Stopping, folder::Folder) {
+fn restart_sidecars(clock: &RestartClock) -> (folder::Folder, Stopping) {
     let directory = folder::Folder::new();
     directory.fixture(
         "fixture",
@@ -2731,7 +2766,7 @@ fn restart_sidecars(clock: &RestartClock) -> (Stopping, folder::Folder) {
     let sidecars = Sidecars::new(&declarations, directory.path().to_path_buf())
         .unwrap()
         .with_clock(move || clock.read());
-    (Stopping(sidecars), directory)
+    (directory, Stopping(sidecars))
 }
 
 /// Moves the clock to offset and sends an open request of surface from window.
@@ -2773,7 +2808,7 @@ fn require_restart_limit(result: Result<(), String>, offset: Duration) {
 #[test]
 fn restarts_after_three_failures_within_the_window() {
     let clock = RestartClock::new();
-    let (sidecars, directory) = restart_sidecars(&clock);
+    let (directory, sidecars) = restart_sidecars(&clock);
     let (window, events, failures) = failing_owner("a", "/projects/a");
     for seconds in [0, 10, 20] {
         let offset = Duration::from_secs(seconds);
@@ -2796,7 +2831,7 @@ fn restarts_after_three_failures_within_the_window() {
 fn stops_at_the_fourth_failure_within_the_window() {
     let _serial = SERIAL.lock().unwrap_or_else(|poison| poison.into_inner());
     let clock = RestartClock::new();
-    let (sidecars, _directory) = restart_sidecars(&clock);
+    let (_directory, sidecars) = restart_sidecars(&clock);
     let writer_folder = folder::Folder::new();
     let writer = records::start_writer(writer_folder.path());
     let (window, _events, failures) = failing_owner("a", "/projects/a");
@@ -2830,7 +2865,7 @@ fn stops_at_the_fourth_failure_within_the_window() {
 #[test]
 fn counts_only_failures_within_the_window() {
     let clock = RestartClock::new();
-    let (sidecars, _directory) = restart_sidecars(&clock);
+    let (_directory, sidecars) = restart_sidecars(&clock);
     let (window, _events, failures) = failing_owner("a", "/projects/a");
     // The failure at 0 seconds is more than 300 seconds before the failure at 305 seconds, so it is not counted there.
     for seconds in [0, 10, 20, 305] {
@@ -2858,7 +2893,7 @@ fn surface_open_clears_the_restart_limit() {
     let _serial = SERIAL.lock().unwrap_or_else(|poison| poison.into_inner());
     let _trace = records::trace_on();
     let clock = RestartClock::new();
-    let (sidecars, directory) = restart_sidecars(&clock);
+    let (directory, sidecars) = restart_sidecars(&clock);
     let writer_folder = folder::Folder::new();
     let writer = records::start_writer(writer_folder.path());
     let (window, _events, failures) = failing_owner("a", "/projects/a");
@@ -2902,7 +2937,7 @@ fn enable_clears_the_restart_limit_of_its_sidecars() {
     let _serial = SERIAL.lock().unwrap_or_else(|poison| poison.into_inner());
     let _trace = records::trace_on();
     let clock = RestartClock::new();
-    let (sidecars, directory) = restart_sidecars(&clock);
+    let (directory, sidecars) = restart_sidecars(&clock);
     let writer_folder = folder::Folder::new();
     let writer = records::start_writer(writer_folder.path());
     let (window, _events, failures) = failing_owner("a", "/projects/a");
@@ -2957,7 +2992,7 @@ fn require_invalid_failure_of(failures: &Receiver<Failure>, surface: &str, offse
 #[test]
 fn refuses_an_already_open_surface() {
     let clock = RestartClock::new();
-    let (sidecars, _directory) = restart_sidecars(&clock);
+    let (_directory, sidecars) = restart_sidecars(&clock);
     let (first, _first_events, first_failures) = failing_owner("a", "/projects/b");
     let (second, _second_events, second_failures) = failing_owner("b", "/projects/a");
     // s3 is open: its request failed the first process, which is not the process that stops.
@@ -2994,29 +3029,34 @@ fn a_disconnect_record_names_how_the_connection_ended() {
     );
 }
 
-/// Makes the FIFO DIR/name to which the sidecar writes the process id of a process that it started.
-fn child_fifo(directory: &Path, name: &str) -> std::path::PathBuf {
-    let path = directory.join(name);
-    soksak_host_test_support::test_system::make_fifo(&path, 0o600)
-        .unwrap_or_else(|error| panic!("mkfifo {}: {error}", path.display()));
-    path
+/// Makes the FIFO name of the check in directory, which a fixture reads or to which it writes the process id of a process; the
+/// FIFO ends with the check.
+fn child_fifo(directory: &Path, name: &str) -> Fifo {
+    soksak_host_test_support::test_system::fifo(directory, name)
+        .unwrap_or_else(|error| panic!("make the FIFO {name}: {error}"))
 }
 
-/// Makes the FIFO DIR/name and holds its write end while the returned file lives. A fixture process that reads it ends at the
-/// end of the check, also when the check is killed, because the kernel then closes the write end.
-fn hold_fifo(directory: &Path, name: &str) -> std::fs::File {
-    let path = child_fifo(directory, name);
-    // A read-write open does not wait for a reader, and the check holds the only writer.
-    std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(path)
-        .unwrap()
+/// Makes the FIFO name of the check in directory and holds a writer of it until the FIFO ends. A fixture process that reads it
+/// ends at the end of the check, also when the check fails, because the end of the FIFO ends its reads.
+fn hold_fifo(directory: &Path, name: &str) -> Fifo {
+    let mut fifo = child_fifo(directory, name);
+    fifo.hold()
+        .unwrap_or_else(|error| panic!("hold the FIFO {name}: {error}"));
+    fifo
 }
 
-/// The process id that the sidecar writes to the FIFO path; the read ends when the sidecar closes its write.
-fn child_pid(path: &Path) -> i32 {
-    let text = std::fs::read_to_string(path).unwrap();
+/// The control text with each `DIR/<name>` of fifos replaced by the path of that FIFO.
+fn fifo_control(control: &str, fifos: &[(&str, &Fifo)]) -> String {
+    let mut text = control.to_string();
+    for (name, fifo) in fifos {
+        text = text.replace(&format!("DIR/{name}"), &fifo.path().display().to_string());
+    }
+    text
+}
+
+/// The process id that the sidecar writes to the FIFO; the read ends when the sidecar closes its write.
+fn child_pid(fifo: &Fifo) -> i32 {
+    let text = String::from_utf8(fifo.read_all().unwrap()).unwrap();
     let pid = text.trim().parse::<i32>().unwrap();
     assert!(pid > 0, "the sidecar wrote {text:?} as a process id");
     pid
@@ -3038,15 +3078,16 @@ impl Drop for Killed {
 // contract: sidecars.end.is-the-process-exit
 #[test]
 fn a_sidecar_that_exits_fails_while_its_child_keeps_the_output() {
-    let (sidecars, directory) = fixture_sidecars(
-        r#"record-pid DIR/pid
-holder DIR/hold DIR/child
-skip-line
-exit 3
-"#,
-    );
-    let _hold = hold_fifo(directory.path(), "hold");
+    let directory = folder::Folder::new();
+    let hold = hold_fifo(directory.path(), "hold");
     let fifo = child_fifo(directory.path(), "child");
+    let (_directory, sidecars) = fixture_sidecars_in(
+        directory,
+        &fifo_control(
+            "record-pid DIR/pid\nholder DIR/hold DIR/child\nskip-line\nexit 3\n",
+            &[("hold", &hold), ("child", &fifo)],
+        ),
+    );
     let (window, _events, failures) = failing_owner("a", "/projects/a");
     sidecars
         .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
@@ -3064,51 +3105,21 @@ exit 3
     sidecars.stop();
 }
 
-// A process that left the process group of the sidecar and keeps its output open does not hold the end of the sidecar
-// (docs/spec/sidecars.md#declaration-and-startup).
-// The first perl process exits only after the second one left the group: it reads its end of a pipe whose write end the second
-// process closes after setsid. Without that order the sidecar could read the request and exit while the second process was
-// still in the group, the end of the group killed it before it wrote its process id, and the check waited for that id.
-// contract: sidecars.end.is-the-process-exit
-#[test]
-fn a_sidecar_that_exits_fails_while_a_process_outside_its_group_keeps_the_output() {
-    let (sidecars, directory) = fixture_sidecars(
-        r#"record-pid DIR/pid
-detached DIR/hold DIR/child
-skip-line
-exit 3
-"#,
-    );
-    let _hold = hold_fifo(directory.path(), "hold");
-    let fifo = child_fifo(directory.path(), "child");
-    let (window, _events, failures) = failing_owner("a", "/projects/a");
-    sidecars
-        .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
-        .unwrap();
-    let child = child_pid(&fifo);
-    let killed = Killed(child);
-    let failure = failures
-        .recv()
-        .expect("the sidecar ended without a failure");
-    assert_eq!(failure.surface, "s1");
-    assert_eq!(failure.reason, "output closed: exit status 3");
-    drop(killed);
-    sidecars.stop();
-}
-
 // A stop ends by the exit of the sidecar and ends its process group, also when a process that the sidecar started keeps its
 // output open (docs/spec/sidecars.md#declaration-and-startup).
 // contract: sidecars.end.is-the-process-exit
 #[test]
 fn a_stop_ends_by_the_sidecar_exit_and_ends_its_process_group() {
-    let (sidecars, directory) = fixture_sidecars(
-        r#"record-pid DIR/pid
-holder DIR/hold DIR/child
-drain /dev/null
-"#,
-    );
-    let _hold = hold_fifo(directory.path(), "hold");
+    let directory = folder::Folder::new();
+    let hold = hold_fifo(directory.path(), "hold");
     let fifo = child_fifo(directory.path(), "child");
+    let (_directory, sidecars) = fixture_sidecars_in(
+        directory,
+        &fifo_control(
+            &format!("record-pid DIR/pid\nholder DIR/hold DIR/child\ndrain {NULL_DEVICE}\n"),
+            &[("hold", &hold), ("child", &fifo)],
+        ),
+    );
     let (window, _events) = owner("a", "/projects/a");
     sidecars
         .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
@@ -3118,57 +3129,4 @@ drain /dev/null
     // A stop that waits for the end of the output does not return, and the check stops at the limit of its runner.
     sidecars.stop();
     wait_exited(child);
-}
-
-// A process group whose processes have all ended (zombies, or processes that are exiting) exists until its last process is
-// reaped, and the system answers a signal to it by its own rule: Darwin delivers the signal to no zombie and answers EPERM, and
-// Linux delivers it to the zombies and answers success. The end of such a group is no error on each system, also when its
-// leader was already reaped: the host judges a refusal by the states of the processes of the group, not by its leader
-// (docs/spec/sidecars.md#declaration-and-startup).
-// contract: sidecars.end.a-group-of-ended-processes-has-ended
-#[test]
-fn the_end_of_a_group_whose_processes_have_ended_is_no_error() {
-    let platform = soksak_host::platform::current().expect("platform");
-    // The leader reads its input, whose write end the test holds, so it runs until the test closes it.
-    let leader = platform
-        .start_process_group(soksak_host::platform::ProgramStart {
-            path: std::path::Path::new("/bin/cat"),
-            name: std::ffi::OsStr::new("cat"),
-            args: &[],
-            directory: None,
-            environment: &[],
-            input: soksak_host::platform::ProgramInput::Pipe,
-        })
-        .expect("the leader starts a process group");
-    let soksak_host::platform::StartedProgram {
-        process: mut leader,
-        stdin: leader_input,
-        ..
-    } = leader;
-    let group = leader.id();
-    // The member joins the group of the leader and ends at once; the test reaps it last, so it stays in the group as a zombie.
-    let mut member = std::process::Command::new("true");
-    soksak_host_test_support::test_system::join_process_group(
-        &mut member,
-        i32::try_from(group).expect("group id"),
-    );
-    let mut member = member.spawn().expect("spawn the member");
-    platform
-        .wait_process_exit(member.id())
-        .expect("wait for the exit of the member");
-    drop(leader_input);
-    leader.wait().expect("reap the leader");
-    // The premise: the group holds only the zombie member, and the system answers a signal to it as it answers a group of
-    // ended processes.
-    let answer = soksak_host_test_support::test_system::kill_process_group(
-        i32::try_from(group).expect("group id"),
-    );
-    assert_eq!(
-        answer.as_ref().map(|_| ()).map_err(std::io::Error::kind),
-        soksak_host_test_support::test_system::ended_group_signal_answer(),
-        "the signal to a group of a zombie: {answer:?}"
-    );
-    assert_eq!(platform.end_process_group(group), Ok(()), "end");
-    assert_eq!(platform.terminate_process_group(group), Ok(()), "terminate");
-    member.wait().expect("reap the member");
 }

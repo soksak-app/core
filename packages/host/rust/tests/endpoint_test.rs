@@ -744,7 +744,7 @@ fn endpoint_file_is_written_and_removed() {
     let endpoint = start(config.path(), "test-file", page);
     let file = config.path().join("endpoint.json");
     let written: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
-    assert_eq!(written["transport"], "unix");
+    assert_eq!(written["transport"], test_system::ENDPOINT_TRANSPORT);
     assert_eq!(written["address"], endpoint.address());
     assert_eq!(written["pid"], std::process::id());
     assert_eq!(written["application"], "test-file");
@@ -755,10 +755,10 @@ fn endpoint_file_is_written_and_removed() {
     assert_eq!(started.len(), "2026-09-17T09:00:00Z".len());
     assert!(started.ends_with('Z'));
     let address = endpoint.address().to_string();
-    assert!(Path::new(&address).exists());
+    assert!(test_system::endpoint_address_exists(&address));
     endpoint.stop();
     assert!(!file.exists());
-    assert!(!Path::new(&address).exists());
+    assert!(!test_system::endpoint_address_exists(&address));
 }
 
 // contract: endpoint.discovery.close-keeps-replacement
@@ -782,115 +782,13 @@ fn stop_keeps_an_endpoint_file_that_another_process_wrote() {
     );
 }
 
-// contract: endpoint.discovery.endpoint-json-mode-0600, endpoint.socket.private-modes
+// contract: endpoint.discovery.endpoint-json-mode-0600
 #[test]
 fn endpoint_files_are_private_to_the_user() {
     let config = folder::Folder::new();
     let page = CasePage::without_steps(&["main"]);
-    let endpoint = start(config.path(), "test-modes", page);
-    assert_eq!(mode(&config.path().join("sockets")), 0o700);
-    assert_eq!(mode(Path::new(endpoint.address())), 0o600);
+    let _endpoint = start(config.path(), "test-modes", page);
     assert_eq!(mode(&config.path().join("endpoint.json")), 0o600);
-}
-
-/// The number of an ended process.
-fn ended_process() -> u32 {
-    let mut child = std::process::Command::new("/usr/bin/true").spawn().unwrap();
-    child.wait().unwrap();
-    child.id()
-}
-
-// contract: endpoint.socket.sweeps-ended-process-sockets
-#[test]
-fn sockets_of_ended_processes_are_removed() {
-    let config = folder::Folder::new();
-    let sockets = config.path().join("sockets");
-    test_system::create_dir_with_mode(&sockets, 0o700).unwrap();
-    let ended = sockets.join(format!("test-sweep-{}.sock", ended_process()));
-    let running = sockets.join(format!(
-        "test-sweep-{}.sock",
-        test_system::parent_process_id()
-    ));
-    let other = sockets.join(format!("test-other-{}.sock", ended_process()));
-    for path in [&ended, &running, &other] {
-        std::fs::write(path, "").unwrap();
-    }
-    let page = CasePage::without_steps(&["main"]);
-    let endpoint = Endpoint::start(&sockets, config.path(), "test-sweep", page).unwrap();
-    let found = (ended.exists(), running.exists(), other.exists());
-    endpoint.stop();
-    assert_eq!(
-        found,
-        (false, true, true),
-        "ended, running, other application"
-    );
-}
-
-// contract: endpoint.socket.refuses-open-directory
-#[test]
-fn a_socket_directory_open_to_others_is_refused() {
-    let config = folder::Folder::new();
-    let sockets = config.path().join("sockets");
-    std::fs::create_dir(&sockets).unwrap();
-    soksak_host::platform::current()
-        .unwrap()
-        .set_file_mode(&sockets, 0o755)
-        .unwrap();
-    let page = CasePage::without_steps(&["main"]);
-    let refused = Endpoint::start(&sockets, config.path(), "test-open", page)
-        .err()
-        .unwrap();
-    assert!(refused.contains("mode 755"), "{refused}");
-    assert!(!config.path().join("endpoint.json").exists());
-}
-
-// contract: endpoint.socket.refuses-foreign-owner
-#[test]
-fn a_socket_directory_of_another_user_is_refused() {
-    // The check looks at the owner before the permissions.
-    let config = folder::Folder::new();
-    let foreign = endpoint_client::foreign_owner_directory(config.path());
-    let page = CasePage::without_steps(&["main"]);
-    let refused = Endpoint::start(&foreign, config.path(), "test-owner", page)
-        .err()
-        .unwrap();
-    assert!(refused.contains("belongs to another user"), "{refused}");
-}
-
-// contract: endpoint.socket.refuses-non-directory
-#[test]
-fn a_socket_path_that_is_not_a_directory_is_refused() {
-    let config = folder::Folder::new();
-    let target = config.path().join("target");
-    std::fs::create_dir(&target).unwrap();
-    let sockets = config.path().join("sockets");
-    test_system::link(&target, &sockets).unwrap();
-    let page = CasePage::without_steps(&["main"]);
-    let refused = Endpoint::start(&sockets, config.path(), "test-link", page)
-        .err()
-        .unwrap();
-    assert!(refused.contains("is not a directory"), "{refused}");
-}
-
-// contract: endpoint.socket.path-over-limit
-#[test]
-fn a_socket_path_over_the_limit_is_refused() {
-    let config = folder::Folder::new();
-    let sockets = config.path().join("s".repeat(120));
-    let address = sockets.join(format!("test-long-{}.sock", std::process::id()));
-    let page = CasePage::without_steps(&["main"]);
-    let refused = Endpoint::start(&sockets, config.path(), "test-long", page)
-        .err()
-        .unwrap();
-    assert_eq!(
-        refused,
-        format!(
-            "endpoint socket path {} is {} bytes, over the limit of {} bytes of a unix socket address",
-            address.display(),
-            address.as_os_str().as_encoded_bytes().len(),
-            endpoint_client::socket_path_limit()
-        )
-    );
 }
 
 // contract: endpoint.discovery.written-after-first-window
@@ -1397,7 +1295,7 @@ fn a_case_connection_reads_a_close_that_came_before_the_read() {
     let folder = folder::Folder::new();
     let socket = folder.path().join("s");
     let listener = test_system::bind_listener(&socket).unwrap();
-    let mut connection = endpoint_case::case_connection(socket.to_str().unwrap());
+    let mut connection = endpoint_case::case_connection(&test_system::endpoint_address(&socket));
     let (host, _) = listener.accept().unwrap();
     drop(host);
     let mut byte = [0u8; 1];

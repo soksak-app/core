@@ -210,7 +210,7 @@ fn plugin_install_extracts_checked_releases_and_records_the_state() {
     if crate::system::unix_modes().is_ok() {
         assert_eq!(crate::system::mode(&worker).unwrap() & 0o777, 0o755);
     }
-    let installed = read_text(&config.path().join("plugins/installed.json"));
+    let installed = read_text(&config.path().join("plugins").join("installed.json"));
     let sidecar_path = format!(r#""path": "sidecars/scope-sidecar-worker/0.1.0/{platform}""#);
     assert!(installed.contains(&sidecar_path), "{installed}");
     assert!(installed.contains(r#""version": "0.2.0""#), "{installed}");
@@ -218,7 +218,7 @@ fn plugin_install_extracts_checked_releases_and_records_the_state() {
     let (code, again, _) = run(&["plugin", "install", "probe", "--config-dir", config.text()]);
     assert_eq!((code, again), (0, stdout));
     assert_eq!(
-        read_text(&config.path().join("plugins/installed.json")),
+        read_text(&config.path().join("plugins").join("installed.json")),
         installed
     );
 }
@@ -299,7 +299,11 @@ fn plugin_install_failure_keeps_the_previous_state() {
         "{stderr}"
     );
     assert!(
-        !config.path().join("plugins/installed.json").exists()
+        !config
+            .path()
+            .join("plugins")
+            .join("installed.json")
+            .exists()
             && !config.path().join("plugins/probe/0.2.0").exists()
     );
     // A release that holds a path outside the folder is not unpacked.
@@ -329,7 +333,13 @@ fn plugin_install_failure_keeps_the_previous_state() {
             "sok: plugin probe 0.2.0 package: release entry ../escape.txt leaves the folder\n"
         )
     );
-    assert!(!config.path().join("plugins/installed.json").exists());
+    assert!(
+        !config
+            .path()
+            .join("plugins")
+            .join("installed.json")
+            .exists()
+    );
     assert!(!config.path().join("plugins/probe/0.2.0").exists());
     assert!(!config.path().join("plugins/probe/escape.txt").exists());
 }
@@ -418,7 +428,13 @@ fn plugin_install_refuses_a_release_entry_outside_package() {
             "sok: plugin probe 0.2.0 package: entry stray.txt is outside package/\n"
         )
     );
-    assert!(!config.path().join("plugins/installed.json").exists());
+    assert!(
+        !config
+            .path()
+            .join("plugins")
+            .join("installed.json")
+            .exists()
+    );
     assert!(!config.path().join("plugins/probe/0.2.0").exists());
 }
 
@@ -439,7 +455,13 @@ fn plugin_install_refuses_a_release_without_the_view_page() {
             "sok: plugin probe 0.2.0 package: plugin.json: view page ui/page.html is not in the release\n"
         )
     );
-    assert!(!config.path().join("plugins/installed.json").exists());
+    assert!(
+        !config
+            .path()
+            .join("plugins")
+            .join("installed.json")
+            .exists()
+    );
     let (_, code, stderr) = install_release(
         &plugin_versions_for("0.0.2", &["0.2.0"]),
         probe_items(
@@ -610,7 +632,13 @@ fn plugin_install_refuses_a_sidecar_release_without_its_executable() {
             )
         )
     );
-    assert!(!config.path().join("plugins/installed.json").exists());
+    assert!(
+        !config
+            .path()
+            .join("plugins")
+            .join("installed.json")
+            .exists()
+    );
 }
 
 // contract: cli.plugin.install-refuses-binary-path
@@ -629,7 +657,13 @@ fn plugin_install_refuses_a_release_with_a_binary_path() {
             "sok: plugin probe 0.2.0 package: plugin release holds ui/.binary/x: the .binary path is reserved for the binary store\n"
         )
     );
-    assert!(!config.path().join("plugins/installed.json").exists());
+    assert!(
+        !config
+            .path()
+            .join("plugins")
+            .join("installed.json")
+            .exists()
+    );
 }
 
 // contract: cli.plugin.update-remove-enable-list
@@ -688,7 +722,7 @@ fn plugin_update_keeps_only_the_version_in_use_and_remove_deletes_the_folders() 
             && !config.path().join("sidecars/scope-sidecar-worker").exists()
     );
     assert_eq!(
-        read_text(&config.path().join("plugins/installed.json")),
+        read_text(&config.path().join("plugins").join("installed.json")),
         "{\n  \"format\": 3,\n  \"plugins\": {},\n  \"sidecars\": {}\n}\n"
     );
     let (code, _, stderr) = run(&["plugin", "remove", "probe", "--config-dir", config.text()]);
@@ -745,7 +779,7 @@ fn plugins_state_reports_the_registry_and_the_installation() {
     let error = state["index"]["error"].as_str().expect("index error");
     assert!(error.contains(&registry.index()), "{error}");
     assert_eq!(state["installed"]["plugins"]["probe"]["version"], "0.2.0");
-    std::fs::write(config.path().join("plugins/installed.json"), "{").unwrap();
+    std::fs::write(config.path().join("plugins").join("installed.json"), "{").unwrap();
     let error =
         soksak_sok::plugins::read_plugins_state(config.path(), soksak_sok::version::CORE_VERSION)
             .err()
@@ -979,7 +1013,7 @@ fn file_errors_name_the_path_and_the_reason() {
             access_denied::error_reason(&absent)
         )
     );
-    let installed = config.path().join("plugins/installed.json");
+    let installed = config.path().join("plugins").join("installed.json");
     std::fs::create_dir_all(installed.parent().unwrap()).unwrap();
     std::fs::copy(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/plugins/installed.json"),
@@ -1019,7 +1053,7 @@ fn file_errors_name_the_path_and_the_reason() {
 #[test]
 fn an_installed_file_of_another_format_is_rejected() {
     let config = Folder::new("plugins");
-    let file = config.path().join("plugins/installed.json");
+    let file = config.path().join("plugins").join("installed.json");
     std::fs::create_dir_all(file.parent().expect("plugins")).expect("plugins folder");
     let former = r#"{"format": 1, "plugins": {}, "sidecars": {}}"#;
     std::fs::write(&file, former).expect("format 1");
@@ -1041,7 +1075,7 @@ fn an_installed_file_of_another_format_is_rejected() {
 #[test]
 fn an_installed_file_of_the_released_format_2_is_rejected() {
     let config = Folder::new("plugins");
-    let file = config.path().join("plugins/installed.json");
+    let file = config.path().join("plugins").join("installed.json");
     std::fs::create_dir_all(file.parent().expect("plugins")).expect("plugins folder");
     let released = r#"{"format": 2, "plugins": {}, "sidecars": {}}"#;
     std::fs::write(&file, released).expect("format 2");
@@ -1468,7 +1502,7 @@ fn plugin_install_rejects_unresolvable_plugin_dependencies() {
     let small = dependency_registry(&[base("1.0.0")]);
     use_registry(&config, &small);
     succeeds(&["plugin", "install", "base", "--config-dir", config.text()]);
-    let before = read_text(&config.path().join("plugins/installed.json"));
+    let before = read_text(&config.path().join("plugins").join("installed.json"));
     let only_ext = dependency_registry(&[ext("^1.0.0")]);
     use_registry(&config, &only_ext);
     let (code, _, stderr) = run(&["plugin", "install", "ext", "--config-dir", config.text()]);
@@ -1480,7 +1514,7 @@ fn plugin_install_rejects_unresolvable_plugin_dependencies() {
         )
     );
     assert_eq!(
-        read_text(&config.path().join("plugins/installed.json")),
+        read_text(&config.path().join("plugins").join("installed.json")),
         before
     );
     assert!(!config.path().join("plugins/ext").exists());
@@ -1515,7 +1549,7 @@ fn plugin_remove_and_disable_refuse_a_plugin_that_an_enabled_plugin_requires() {
     let registry = dependency_registry(&[base("1.0.0"), ext("^1.0.0")]);
     use_registry(&config, &registry);
     succeeds(&["plugin", "install", "ext", "--config-dir", config.text()]);
-    let before = read_text(&config.path().join("plugins/installed.json"));
+    let before = read_text(&config.path().join("plugins").join("installed.json"));
     for action in ["remove", "disable"] {
         let (code, _, stderr) = run(&["plugin", action, "base", "--config-dir", config.text()]);
         assert_eq!(
@@ -1524,7 +1558,7 @@ fn plugin_remove_and_disable_refuse_a_plugin_that_an_enabled_plugin_requires() {
             "{action} base"
         );
         assert_eq!(
-            read_text(&config.path().join("plugins/installed.json")),
+            read_text(&config.path().join("plugins").join("installed.json")),
             before
         );
         assert!(
@@ -1572,7 +1606,7 @@ fn plugin_dependents_read_the_name_from_the_package_json_of_the_installed_plugin
     let registry = dependency_registry(&[base("1.0.0"), ext("^1.0.0")]);
     use_registry(&config, &registry);
     succeeds(&["plugin", "install", "ext", "--config-dir", config.text()]);
-    let text = read_text(&config.path().join("plugins/installed.json"));
+    let text = read_text(&config.path().join("plugins").join("installed.json"));
     assert!(
         !text.contains("\"package\""),
         "installed.json holds package: {text}"
@@ -1593,7 +1627,7 @@ fn plugin_dependents_read_the_name_from_the_package_json_of_the_installed_plugin
 #[test]
 fn read_installed_refuses_a_package_field() {
     let config = Folder::new("plugins");
-    let installed = config.path().join("plugins/installed.json");
+    let installed = config.path().join("plugins").join("installed.json");
     std::fs::create_dir_all(installed.parent().unwrap()).expect("create plugins");
     std::fs::write(
         &installed,
@@ -1657,7 +1691,13 @@ fn plugin_install_refuses_a_release_whose_plugin_id_differs() {
         stderr.contains("plugin.json id other differs from the installed plugin probe"),
         "{stderr}"
     );
-    assert!(!config.path().join("plugins/installed.json").exists());
+    assert!(
+        !config
+            .path()
+            .join("plugins")
+            .join("installed.json")
+            .exists()
+    );
     assert!(!config.path().join("plugins/probe").exists());
 }
 
@@ -1730,7 +1770,13 @@ fn plugin_install_refuses_a_manifest_with_a_schema_outside_the_subset() {
         stderr.contains("plugin probe surface params: unknown field additionalProperties"),
         "{stderr}"
     );
-    assert!(!config.path().join("plugins/installed.json").exists());
+    assert!(
+        !config
+            .path()
+            .join("plugins")
+            .join("installed.json")
+            .exists()
+    );
 }
 
 // contract: install.stored.no-migration
@@ -1758,7 +1804,13 @@ fn manifest_declaring_migrations_is_refused_as_an_unknown_member() {
         stderr.contains("plugin.json: unknown field migrations"),
         "{stderr}"
     );
-    assert!(!config.path().join("plugins/installed.json").exists());
+    assert!(
+        !config
+            .path()
+            .join("plugins")
+            .join("installed.json")
+            .exists()
+    );
 }
 
 // A plugin that requires a category that no installed and enabled plugin serves installs and is enabled; the workbench does not
@@ -1793,7 +1845,7 @@ fn plugin_remove_and_disable_refuse_the_last_plugin_of_a_required_category() {
     for id in ["term", "zed", "alpha"] {
         succeeds(&["plugin", "install", id, "--config-dir", config.text()]);
     }
-    let before = read_text(&config.path().join("plugins/installed.json"));
+    let before = read_text(&config.path().join("plugins").join("installed.json"));
     for action in ["remove", "disable"] {
         let (code, _, stderr) = run(&["plugin", action, "term", "--config-dir", config.text()]);
         assert_eq!(
@@ -1805,7 +1857,7 @@ fn plugin_remove_and_disable_refuse_the_last_plugin_of_a_required_category() {
             "{action} term"
         );
         assert_eq!(
-            read_text(&config.path().join("plugins/installed.json")),
+            read_text(&config.path().join("plugins").join("installed.json")),
             before
         );
         assert!(
@@ -1855,7 +1907,7 @@ fn plugin_update_refuses_to_remove_the_last_plugin_of_a_required_category() {
     use_registry(&config, &registry);
     succeeds(&["plugin", "install", "term", "--config-dir", config.text()]);
     succeeds(&["plugin", "install", "zed", "--config-dir", config.text()]);
-    let before = read_text(&config.path().join("plugins/installed.json"));
+    let before = read_text(&config.path().join("plugins").join("installed.json"));
     let registry = dependency_registry(&[
         category_plugin("term", "1.0.0", &["terminal"], &[]),
         category_plugin("term", "2.0.0", &[], &[]),
@@ -1871,7 +1923,7 @@ fn plugin_update_refuses_to_remove_the_last_plugin_of_a_required_category() {
         )
     );
     assert_eq!(
-        read_text(&config.path().join("plugins/installed.json")),
+        read_text(&config.path().join("plugins").join("installed.json")),
         before
     );
     assert_eq!(installed_of(&config).plugins["term"].version, "1.0.0");

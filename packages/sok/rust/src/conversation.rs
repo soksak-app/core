@@ -64,10 +64,14 @@ pub(crate) fn run(args: &[String], stdout: &mut dyn Write) -> Result<(), Error> 
     if !Path::new(&cwd).is_absolute() {
         return Err(Error::Failed(format!("cwd is not an absolute path: {cwd}")));
     }
-    let home = match std::env::var_os("HOME") {
+    // The home of the person in the variable of the home of the system, USERPROFILE on Windows, where Claude Code keeps its folder.
+    let variable = crate::platform::current()
+        .map_err(Error::Failed)?
+        .home_variable();
+    let home = match std::env::var_os(variable) {
         Some(home) if !home.is_empty() => crate::files::utf8_path(PathBuf::from(home))
-            .map_err(|escaped| Error::Failed(format!("HOME is not UTF-8: {escaped}")))?,
-        _ => return Err(Error::Failed("HOME is not set".into())),
+            .map_err(|escaped| Error::Failed(format!("{variable} is not UTF-8: {escaped}")))?,
+        _ => return Err(Error::Failed(format!("{variable} is not set"))),
     };
     let conversation = read_conversation(agent, &home, &cwd)?;
     let output = json!({

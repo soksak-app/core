@@ -56,11 +56,24 @@ impl<O: Owner> Sidecars<O> {
                 "process {peer} changed while its surface was checked"
             ))
         };
+        let outside = || {
+            ProcessSurfaceError::Refused(format!(
+                "process {peer} is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface"
+            ))
+        };
         let sidecars = self.sidecar_processes();
         let mut chain: Vec<(u32, ProcessEntry)> = Vec::new();
         let mut pid = peer;
         let (sidecar, owner) = loop {
-            let Some(found) = entry(pid)? else {
+            let found = entry(pid)?;
+            // A parent that the table does not list, or that started after its child, is no parent of the chain: Windows
+            // keeps the id of an ended parent and gives it to a later process.
+            if let Some((_, child)) = chain.last()
+                && found.is_none_or(|parent| parent.started > child.started)
+            {
+                return Err(outside());
+            }
+            let Some(found) = found else {
                 return Err(changed());
             };
             chain.push((pid, found));
@@ -68,9 +81,7 @@ impl<O: Owner> Sidecars<O> {
                 break (name.clone(), found.parent);
             }
             if found.parent <= 1 {
-                return Err(ProcessSurfaceError::Refused(format!(
-                    "process {peer} is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface"
-                )));
+                return Err(outside());
             }
             pid = found.parent;
         };

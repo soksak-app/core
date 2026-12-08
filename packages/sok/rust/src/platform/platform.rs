@@ -15,6 +15,25 @@ pub trait Connection: Read + Write + Send {
     fn close(self: Box<Self>) -> Result<(), String>;
 }
 
+/// The value of the user PATH variable as the system keeps it: the text without its references expanded, and whether the value
+/// expands references (REG_EXPAND_SZ on Windows).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UserPathValue {
+    pub text: String,
+    pub expands: bool,
+}
+
+/// The variable PATH of the user that the system keeps apart from a shell, the value Path of HKCU\Environment on Windows
+/// (docs/spec/cli.md#user-path-registration).
+pub trait UserPathVariable {
+    /// The character that separates the entries of the value, which a registration keeps as the person wrote them.
+    fn separator(&self) -> char;
+    /// The value, or None when the variable does not exist.
+    fn read(&self) -> Result<Option<UserPathValue>, String>;
+    /// Stores the value with its kind of expansion and announces the change to the programs of the session.
+    fn write(&self, value: &UserPathValue) -> Result<(), String>;
+}
+
 /// Operating system specific behavior.
 pub trait Platform {
     /// Ok when the process pid is running.
@@ -70,6 +89,12 @@ pub trait Platform {
     /// Ok when this operating system has the user PATH registration, and otherwise the reason that it has none
     /// (docs/spec/cli.md#user-path-registration).
     fn user_path(&self) -> Result<(), String>;
+    /// The variable of the environment that names the home of the person: HOME on macOS and Linux, USERPROFILE on Windows
+    /// (docs/spec/cli.md#operating-systems).
+    fn home_variable(&self) -> &'static str;
+    /// The user PATH variable of the system, which the user PATH registration edits in place of startup files and links, or None
+    /// where the login shells read the registration from startup files (docs/spec/cli.md#user-path-registration).
+    fn user_path_variable(&self) -> Option<Box<dyn UserPathVariable>>;
     /// The user configuration folder of the person whose home is `home` and whose login shell has the variables, which holds the
     /// setup record of the user PATH registration (docs/spec/cli.md#user-path-registration).
     fn user_config_folder(

@@ -106,6 +106,24 @@ harness = false
 name = "folder_identity_darwin"
 path = "tests/platform/darwin/system/folder_identity_test.rs"
 
+# A process group whose processes have all ended holds a zombie member only on macOS and Linux, so the test of its end sits under
+# platform/unix.
+[[test]]
+name = "process_group_unix"
+path = "tests/platform/unix/process_group_test.rs"
+
+# Windows has no socket folder of the endpoint, whose transport there is a named pipe (docs/spec/endpoint.md#transport), so the tests
+# of the socket folder sit under platform/unix.
+[[test]]
+name = "endpoint_socket_unix"
+path = "tests/platform/unix/endpoint_socket_test.rs"
+
+# A process of a sidecar leaves its process group with setsid only on macOS and Linux; on Windows it cannot leave the job of
+# its group, so the check of a process outside the group sits under platform/unix.
+[[test]]
+name = "sidecars_outside_group_unix"
+path = "tests/platform/unix/sidecars_outside_group_test.rs"
+
 # Only macOS writes the crash report of a real crash of a run, so the case of that report sits under platform/darwin.
 [[test]]
 name = "crash_report_darwin"
@@ -243,6 +261,7 @@ windows = { version = "0.62", features = [
   "Win32_System_IO",
   "Win32_System_LibraryLoader",
   "Win32_System_Pipes",
+  "Win32_System_ProcessStatus",
   "Win32_System_Memory",
   "Win32_System_Ole",
   "Win32_System_Registry",

@@ -116,7 +116,12 @@ func TestStartStandardErrorWritesTheRunRecordAsAnEventAndTakesTheStandardErrorOf
 			os.Exit(2)
 		}
 		os.Stderr.WriteString("host line\n")
-		child := exec.Command("/bin/sh", "-c", "echo child line >&2")
+		// The child is the test binary in the child role stderr-line, which writes "child line" to its standard error.
+		child, err := processChild("stderr-line")
+		if err != nil {
+			os.Stdout.WriteString(err.Error() + "\n")
+			os.Exit(2)
+		}
 		child.Stderr = os.Stderr
 		if err := child.Run(); err != nil {
 			os.Stdout.WriteString(err.Error() + "\n")
@@ -256,20 +261,21 @@ func TestANormalExitKeepsACrashFileThatHoldsOutput(t *testing.T) {
 // crashOutputChild is the environment variable that tells the crashing child process the configuration directory.
 const crashOutputChild = "SOKSAK_CRASH_OUTPUT_CHILD"
 
-// A runtime fatal error of the host writes its output to logs/host-<boot>.crash and ends the process with SIGABRT. The test
-// judges only that crash file and that signal; the child of the test support leaves no system record of its crash.
+// A runtime fatal error of the host writes its output to logs/host-<boot>.crash and ends the process by the system crash, SIGABRT on
+// macOS and Linux and the fail-fast exception with the code 2 on Windows. The test judges only that crash file and that end; the
+// child of the test support leaves no system record of its crash. A failed start of the child ends it with 3, which no crash gives.
 // contract: log.fatal-error.writes-the-crash-file, test-support.handled-crash.answers-the-crash-exception
 func TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithTheSystemCrash(t *testing.T) {
 	if config := os.Getenv(crashOutputChild); config != "" {
 		log, err := host.StartHostEventLog(config)
 		if err != nil {
 			os.Stdout.WriteString(err.Error() + "\n")
-			os.Exit(2)
+			os.Exit(3)
 		}
 		host.UseHostEventLog(log)
 		if err := host.StartStandardError(config, "com.soksak.test"); err != nil {
 			os.Stdout.WriteString(err.Error() + "\n")
-			os.Exit(2)
+			os.Exit(3)
 		}
 		var table map[string]int
 		done := make(chan struct{})
@@ -305,8 +311,8 @@ func TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithT
 	if handled != 1 {
 		t.Fatalf("the child answered %d handled crashes, expected 1; output %q", handled, childOutput)
 	}
-	if !testplatform.EndedByTheRuntimeCrash(wait) {
-		t.Fatalf("child ended with wait status %#x, expected the end of a runtime crash; output %q", wait, childOutput)
+	if !testplatform.EndedBySystemCrash(wait) {
+		t.Fatalf("child ended with wait status %+v, expected the system crash of a fatal error; output %q", wait, childOutput)
 	}
 	crash, err := filepath.Glob(filepath.Join(config, "logs", "host-*.crash"))
 	if err != nil || len(crash) != 1 {

@@ -133,26 +133,51 @@ function namesOf(id, list, known, kind) {
 }
 
 /**
- * The platform of a source in a folder `platform/<os>/`, or null for a source that runs on every platform. A folder whose name is
- * not a platform of PLATFORMS fails, because no run would count its tests.
+ * The platforms that each folder `platform/<name>/` names. `unix` is a bundle of darwin and linux: in this repository it means those
+ * two systems, though the Go build tag `unix` also admits systems such as freebsd, which this repository does not build (F1998).
  */
-function platformOfFile(file) {
-  const platform = /(?:^|\/)platform\/([^/]+)\//.exec(file)?.[1] ?? null;
-  if (platform !== null && !PLATFORMS.includes(platform)) throw new Error(`${file} is in the folder platform/${platform}/, which names no platform of ${PLATFORMS.join(', ')}`);
-  return platform;
+const PLATFORM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['windows'], unix: ['darwin', 'linux'] };
+
+/**
+ * The platforms of a source in a folder `platform/<name>/`, or null for a source that runs on every platform. A folder whose name
+ * names no platform fails, because no run would count its tests.
+ */
+function platformsOfFile(file) {
+  const name = /(?:^|\/)platform\/([^/]+)\//.exec(file)?.[1] ?? null;
+  if (name === null) return null;
+  if (!Object.hasOwn(PLATFORM_FOLDERS, name)) throw new Error(`${file} is in the folder platform/${name}/, which names no platform of ${Object.keys(PLATFORM_FOLDERS).join(', ')}`);
+  return PLATFORM_FOLDERS[name];
+}
+
+/**
+ * The failures of the sources `files` whose path relative to a folder `platform/unix/` is also a path relative to `platform/darwin/`
+ * or `platform/linux/` of the same parent: the file of platform/unix/ already runs there, so the two would both count (F1998).
+ */
+export function platformFolderErrors(files) {
+  const known = new Set(files);
+  const errors = [];
+  for (const file of files) {
+    const match = /^(.*(?:^|\/)platform\/)unix\/(.+)$/.exec(file);
+    if (match === null) continue;
+    for (const system of PLATFORM_FOLDERS.unix) {
+      const other = `${match[1]}${system}/${match[2]}`;
+      if (known.has(other)) errors.push(`${file} and ${other} have the same path; platform/unix/ already runs on ${system}`);
+    }
+  }
+  return errors;
 }
 
 /**
  * The platforms of a Go test file whose build constraint names only systems, `//go:build darwin || linux`, in the order of PLATFORMS,
- * or null for a file without such a constraint. A constraint of another form, with tags or negations, is not evaluated.
+ * or null for a file without such a constraint. The name `unix` stands for darwin and linux, as the folder platform/unix/ does. A
+ * constraint of another form, with tags or negations, is not evaluated.
  */
 export function goBuildPlatforms(source) {
   const line = source.split('\n').find((text) => text.startsWith('//go:build '));
   if (line === undefined) return null;
   const names = line.slice('//go:build '.length).split('||').map((name) => name.trim());
-  const systems = { darwin: 'darwin', linux: 'linux', windows: 'windows' };
-  if (!names.every((name) => Object.hasOwn(systems, name))) return null;
-  return PLATFORMS.filter((platform) => names.some((name) => systems[name] === platform));
+  if (!names.every((name) => Object.hasOwn(PLATFORM_FOLDERS, name))) return null;
+  return PLATFORMS.filter((platform) => names.some((name) => PLATFORM_FOLDERS[name].includes(platform)));
 }
 
 /** A cfg that admits a test build on every platform of the declaring file: `test`, or `any(...)` that lists `test`. */
@@ -160,7 +185,7 @@ const TEST_CFG = /^#\[cfg\((?:test|any\((?:[^()]*,\s*)?test(?:\s*,[^()]*)?\))\)\
 
 /**
  * The platforms that compile each Rust source for its tests. The static check reads every source without its cfg, so it derives
- * them: a file in a folder `platform/<os>/` compiles on `<os>`, and another file on every platform. A module that a file declares
+ * them: a file in a folder `platform/<os>/` compiles on the platforms of `<os>` (platformsOfFile), and another file on every platform. A module that a file declares
  * with a `#[path]` attribute and without a cfg, or with a cfg that admits a test build (TEST_CFG), compiles in the tests on every
  * platform of each declaring file, such as `#[cfg(any(windows, test))] #[path = "windows/show.rs"] mod show;`. A Rust cfg of another
  * form is not evaluated: its module keeps the platform of its folder.
@@ -195,8 +220,8 @@ export function rustFilePlatforms(sourceFiles) {
     seen.add(file);
     // A file that several modules include through #[path] compiles on the platforms of each of them.
     const including = parents.get(file);
-    const folder = platformOfFile(file);
-    const result = including === undefined ? (folder === null ? PLATFORMS : [folder])
+    const folder = platformsOfFile(file);
+    const result = including === undefined ? (folder ?? PLATFORMS)
       : PLATFORMS.filter((platform) => including.some((parent) => platformsOf(parent, new Set(seen)).includes(platform)));
     platforms.set(file, result);
     return result;
@@ -382,9 +407,8 @@ export function auditDeclarations(cases, hosts, platform = CURRENT_PLATFORM) {
       }
       for (const id of test.cases) {
         const contract = cases.get(id);
-        const folder = platformOfFile(test.file);
-        // A file runs on the platform of its folder, or on the systems of its Go build constraint, or else on every platform.
-        const filePlatforms = folder !== null ? [folder] : test.buildPlatforms ?? null;
+        // A file runs on the platforms of its folder, or on the systems of its Go build constraint, or else on every platform.
+        const filePlatforms = platformsOfFile(test.file) ?? test.buildPlatforms ?? null;
         if (!contract) errors.push(`${where} declares undefined contract case ${id}`);
         else if (filePlatforms !== null && filePlatforms.some((item) => !contract.platforms.includes(item))) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}`);
@@ -705,8 +729,8 @@ export function selectRustDeclarations(items, sourceFiles, platform = CURRENT_PL
     // A module of platform/<os>/ can compile on every system, as the Windows modules of the Rust host that its unit tests include
     // through #[path], so the folder only decides between declarations of the same leaf.
     const ofThisSystem = named.filter((candidate) => {
-      const system = platformOfFile(candidate.file);
-      return system === null || system === platform;
+      const systems = platformsOfFile(candidate.file);
+      return systems === null || systems.includes(platform);
     });
     const candidates = named.length > 1 ? ofThisSystem : named;
     if (typeof item.sourcePath !== 'string' || !isAbsolute(item.sourcePath)) {
@@ -857,8 +881,9 @@ function parseHostSources(name, rustItems = [], root = ROOT) {
  * Audits the declarations of `hosts` against `cases`, writes the count of each host with `write` and the failures with `writeError`,
  * and returns 0 when no failure was found, else 1. The window check files of the cases are read under `root`.
  */
-function checkDeclarations(cases, hosts, write, { root, writeError, platform }) {
+function checkDeclarations(cases, hosts, write, { root, writeError, platform, structureErrors = [] }) {
   const { errors, declared } = auditDeclarations(cases, hosts, platform);
+  errors.push(...structureErrors);
   errors.push(...uncoveredCases(cases, declared, platform));
   errors.push(...e2eDeclarationErrors(cases, (path) => existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : null));
   for (const host of hosts) {
@@ -886,7 +911,26 @@ export function staticCheck(cases, write, { root = ROOT, platform = CURRENT_PLAT
   const hosts = HOSTS.map((name) => (RUST_HOSTS.includes(name)
     ? { name, language: 'rust', tests: rust.tests.filter((test) => test.hosts.includes(name)), errors: rust.errors.filter((error) => error.hosts.includes(name)).map((error) => error.text), items: [] }
     : { name, ...parseHostSources(name, [], root), items: [] }));
-  return checkDeclarations(cases, hosts, write, { root, writeError, platform });
+  return checkDeclarations(cases, hosts, write, { root, writeError, platform, structureErrors: platformFolderErrors(platformFolderFiles(root)) });
+}
+
+/** The folders that hold no source of the repository: dependencies, build output and the folders of tools. */
+const NO_SOURCE_FOLDERS = new Set(['node_modules', 'target', 'build', 'dist']);
+
+/** The files of every folder `platform/unix/`, `platform/darwin/` and `platform/linux/` under `root`, with paths from `root`. */
+function platformFolderFiles(root) {
+  const result = [];
+  const walk = (path, inPlatform) => {
+    for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
+      const child = path === '' ? entry.name : `${path}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (entry.name.startsWith('.') || NO_SOURCE_FOLDERS.has(entry.name)) continue;
+        walk(child, inPlatform || /(?:^|\/)platform\/(?:unix|darwin|linux)$/.test(child));
+      } else if (inPlatform) result.push(child);
+    }
+  };
+  walk('', false);
+  return result.sort();
 }
 
 /** The Rust test declarations of the sources under `root`, each with the hosts that the runs of its crate's package serve. */

@@ -1,6 +1,6 @@
 //! Shared parts of the tests of the agent commands of sok (docs/spec/cli.md#agents): a disposable machine whose application bundle
-//! folders hold the built sok, the run of a sok with only the variables that a test sets, and the fixture program
-//! docs/spec/cases/setup/fixture.sh copied as the claude and sudo commands.
+//! folders hold the built sok, the run of a sok with only the variables that a test sets, and the native fixture program
+//! docs/spec/cases/setup/fixture.go built once and copied as the claude, codex and sudo commands.
 
 #![allow(dead_code)]
 
@@ -9,23 +9,12 @@ mod built_sok;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::OnceLock;
 
 use serde_json::Value;
 
 use super::folder::Folder;
 use super::signal_end;
-
-/// Whether the tests of the agent setup run on this system (system::agent_fixtures). A test that does not run ends at once with the
-/// reason on the standard error, because a test cannot be skipped at run time.
-pub fn agent_fixtures_run() -> bool {
-    match crate::system::agent_fixtures() {
-        Ok(()) => true,
-        Err(reason) => {
-            eprintln!("skipped: {reason}");
-            false
-        }
-    }
-}
 
 /// Whether the tests that run the command of the hook through /bin/sh run on this system (system::hook_shell). A test that does
 /// not run ends at once with the reason on the standard error.
@@ -44,19 +33,46 @@ pub fn set_mode(path: &Path, mode: u32) {
     crate::system::set_mode(path, mode).expect("mode");
 }
 
-/// The fixture program of the external commands of the setup operations, found from the manifest folder upwards.
+/// The fixture program of the external commands of the setup operations: docs/spec/cases/setup/fixture.go, found from the
+/// manifest folder upwards, built once for the test process into the temporary folder of the build with the program extension of
+/// the system. The program is a module of its own outside the workspace of the repository, and the build cache of go keeps a
+/// repeated build short.
 pub fn fixture_program() -> PathBuf {
-    let start = Path::new(env!("CARGO_MANIFEST_DIR"));
-    start
-        .ancestors()
-        .map(|folder| folder.join("docs/spec/cases/setup/fixture.sh"))
-        .find(|file| file.is_file())
-        .unwrap_or_else(|| {
-            panic!(
-                "no docs/spec/cases/setup/fixture.sh holds {}",
-                start.display()
-            )
+    static PROGRAM: OnceLock<PathBuf> = OnceLock::new();
+    PROGRAM
+        .get_or_init(|| {
+            let start = Path::new(env!("CARGO_MANIFEST_DIR"));
+            let source = start
+                .ancestors()
+                .map(|folder| folder.join("docs/spec/cases/setup"))
+                .find(|folder| folder.join("fixture.go").is_file())
+                .unwrap_or_else(|| {
+                    panic!(
+                        "no docs/spec/cases/setup/fixture.go holds {}",
+                        start.display()
+                    )
+                });
+            let folder = Path::new(env!("CARGO_TARGET_TMPDIR"))
+                .join(format!("setup-fixture-{}", std::process::id()));
+            std::fs::create_dir_all(&folder).expect("fixture folder");
+            let program = folder.join(format!("fixture{}", std::env::consts::EXE_SUFFIX));
+            let output = Command::new("go")
+                .args(["build", "-o"])
+                .arg(&program)
+                .arg(".")
+                .current_dir(&source)
+                .env("GOWORK", "off")
+                .output()
+                .unwrap_or_else(|error| panic!("go build of the setup fixture program: {error}"));
+            assert!(
+                output.status.success(),
+                "go build of the setup fixture program: {}: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            );
+            program
         })
+        .clone()
 }
 
 /// A disposable machine: a home folder and application bundle folders that hold a copy of the built sok, so each is a sok of an
@@ -98,13 +114,15 @@ impl Machine {
         self.home.display().to_string()
     }
 
-    /// The folder `<root>/tools` with the fixture program copied under each of the names, such as `claude` and `sudo`.
+    /// The folder `<root>/tools` with the fixture program copied under each of the names, such as `claude` and `sudo`, with the
+    /// program extension of the system.
     pub fn tools(&self, names: &[&str]) -> PathBuf {
         let tools = self.root.path().join("tools");
         std::fs::create_dir_all(&tools).expect("tools");
         for name in names {
-            std::fs::copy(fixture_program(), tools.join(name)).expect("copy fixture");
-            crate::system::set_mode(&tools.join(name), 0o755).expect("mode");
+            let tool = tools.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+            std::fs::copy(fixture_program(), &tool).expect("copy fixture");
+            crate::system::set_mode(&tool, 0o755).expect("mode");
         }
         tools
     }

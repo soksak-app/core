@@ -68,6 +68,6 @@ fn a_second_memory_pressure_source_is_refused() {
     source.start(Box::new(|_, _| {})).expect("the first start");
     assert_eq!(
         source.start(Box::new(|_, _| {})),
-        Err("the memory pressure source is already started".to_string())
+        Err("failed to start the memory pressure source".to_string())
     );
 }

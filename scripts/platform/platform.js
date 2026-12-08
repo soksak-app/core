@@ -232,6 +232,14 @@ export async function processStacks(pid, file, { platform = process.platform } =
  * macOS and a C unit with the toolkit headers of the Linux library on Linux. With `filter`, the text holds only the declarations
  * whose name contains `filter`, each a JSON object of its own, also those of the system headers (clang `-ast-dump-filter`).
  */
+/**
+ * The native layer whose C code the main-thread audit of scripts/check-host-files.mjs reads on `platform`: `darwin`, `linux`, or
+ * null on a system whose hosts have no native layer (docs/spec/hosts.md, main thread of the hosts).
+ */
+export async function mainThreadLayer({ platform = process.platform } = {}) {
+  return (await implementation('mainThreadLayer', platform))();
+}
+
 export async function nativeSyntaxTree(file, { platform = process.platform, cwd, defines = [], includes = [], filter } = {}) {
   return (await implementation('nativeSyntaxTree', platform))(file, { cwd, defines, includes, filter });
 }

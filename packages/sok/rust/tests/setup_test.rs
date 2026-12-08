@@ -1,5 +1,5 @@
 //! Checks the MCP registration and the setup parts (docs/spec/cli.md#mcp-registration, docs/spec/cli.md#setup-parts) with the
-//! fixture program docs/spec/cases/setup/fixture.sh copied as the claude and sudo commands. Each test runs the built sok from an
+//! fixture program docs/spec/cases/setup/fixture.go built and copied as the claude and sudo commands. Each test runs the built sok from an
 //! application bundle folder of a disposable home, with an environment that holds only the variables that the test sets.
 
 use std::path::{Path, PathBuf};
@@ -20,9 +20,6 @@ use agents::{Machine, add_call, calls, entry, path_of, run_sok, skill_text};
 // contract: cli.mcp.install-requires-the-claude-command
 #[test]
 fn mcp_install_requires_the_claude_command() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("mcp-no-claude");
     let sok = machine.bundle_sok("Test.app");
     let file = machine.home.join(".claude.json");
@@ -49,9 +46,6 @@ fn mcp_install_requires_the_claude_command() {
 // contract: cli.mcp.install-registers-once
 #[test]
 fn mcp_install_registers_once() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("mcp-once");
     let sok = machine.bundle_sok("Test.app");
     let path = machine.claude_path();
@@ -81,9 +75,6 @@ fn mcp_install_registers_once() {
 // contract: cli.mcp.install-registers-the-running-sok
 #[test]
 fn mcp_install_registers_the_running_sok() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("mcp-running");
     let first = machine.bundle_sok("First.app");
     let second = machine.bundle_sok("Second.app");
@@ -139,9 +130,6 @@ fn mcp_install_registers_the_running_sok() {
 // contract: cli.mcp.install-registers-a-moved-executable-again
 #[test]
 fn mcp_install_registers_a_moved_executable_again() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let earlier = [
         serde_json::json!({"type": "stdio", "command": "/Volumes/Old/Old.app/Contents/MacOS/sok", "args": ["mcp"]}),
         serde_json::json!({"type": "stdio", "command": "<sok>", "args": ["mcp", "--window", "main"]}),
@@ -183,9 +171,6 @@ fn mcp_install_registers_a_moved_executable_again() {
 // contract: cli.mcp.install-reads-the-claude-config-dir
 #[test]
 fn mcp_install_reads_the_claude_config_dir() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("mcp-config-dir");
     let sok = machine.bundle_sok("Test.app");
     let config = machine.root.path().join("claude-config");
@@ -223,9 +208,6 @@ fn mcp_install_reads_the_claude_config_dir() {
 // contract: cli.mcp.install-reports-claude-failures
 #[test]
 fn mcp_install_reports_claude_failures() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let old = serde_json::json!({"mcpServers": {"soksak": {"type": "stdio", "command": "/Old.app/Contents/MacOS/sok", "args": ["mcp"]}}}).to_string();
     // (earlier file, fault variable of the fixture, expected error without the sok: prefix)
     let cases: [(Option<&str>, (&str, &str), &str); 4] = [
@@ -357,15 +339,16 @@ fn parts_value(parts: &[soksak_sok::setup::Part]) -> Value {
 // contract: cli.setup.check-reports-each-part
 #[test]
 fn setup_check_reports_each_part() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("setup-check");
     let test = test_setup(&machine, "Test's App.app");
     let claude = machine.folder(".claude");
     let agents = machine.folder(".agents");
     std::fs::create_dir_all(agents.join("skills/soksak")).expect("skills");
-    std::fs::write(agents.join("skills/soksak/SKILL.md"), b"old\n").expect("old");
+    std::fs::write(
+        agents.join("skills").join("soksak").join("SKILL.md"),
+        b"old\n",
+    )
+    .expect("old");
     std::fs::write(
         machine.home.join(".claude.json"),
         serde_json::json!({"mcpServers": {"soksak": {"type": "stdio", "command": "/Old.app/Contents/MacOS/sok", "args": ["mcp"]}}}).to_string(),
@@ -378,8 +361,8 @@ fn setup_check_reports_each_part() {
     assert!(quoted.contains("Test'\\''s App.app"), "{quoted}");
     let parts = soksak_sok::setup::check(&test.setup()).expect("check");
     let expected = serde_json::json!([
-        {"part": "skill", "file": claude.join("skills/soksak/SKILL.md").display().to_string(), "state": "missing", "step": format!("{quoted} skill install"), "reason": "absent"},
-        {"part": "skill", "file": agents.join("skills/soksak/SKILL.md").display().to_string(), "state": "missing", "step": format!("{quoted} skill install"), "reason": "differs"},
+        {"part": "skill", "file": claude.join("skills").join("soksak").join("SKILL.md").display().to_string(), "state": "missing", "step": format!("{quoted} skill install"), "reason": "absent"},
+        {"part": "skill", "file": agents.join("skills").join("soksak").join("SKILL.md").display().to_string(), "state": "missing", "step": format!("{quoted} skill install"), "reason": "differs"},
         {"part": "mcp", "file": machine.home.join(".claude.json").display().to_string(), "state": "missing", "step": format!("{quoted} mcp install"), "reason": "differs"},
         {"part": "hook", "file": claude.join("settings.json").display().to_string(), "state": "missing", "step": format!("{quoted} setup install hook"), "reason": "absent"},
     ]);
@@ -388,8 +371,16 @@ fn setup_check_reports_each_part() {
         soksak_sok::setup::not_current(&parts, &[]),
         Some(format!(
             "setup parts are not current: skill {}, skill {}, mcp {}, hook {}",
-            claude.join("skills/soksak/SKILL.md").display(),
-            agents.join("skills/soksak/SKILL.md").display(),
+            claude
+                .join("skills")
+                .join("soksak")
+                .join("SKILL.md")
+                .display(),
+            agents
+                .join("skills")
+                .join("soksak")
+                .join("SKILL.md")
+                .display(),
             machine.home.join(".claude.json").display(),
             claude.join("settings.json").display()
         ))
@@ -397,23 +388,41 @@ fn setup_check_reports_each_part() {
     // The check changed nothing.
     assert!(!claude.join("skills").exists());
     assert_eq!(
-        std::fs::read(agents.join("skills/soksak/SKILL.md")).expect("old"),
+        std::fs::read(agents.join("skills").join("soksak").join("SKILL.md")).expect("old"),
         b"old\n"
     );
     // An unreadable skill file, and every part ok.
-    std::fs::remove_file(agents.join("skills/soksak/SKILL.md")).expect("remove");
-    std::fs::create_dir(agents.join("skills/soksak/SKILL.md")).expect("folder as file");
+    std::fs::remove_file(agents.join("skills").join("soksak").join("SKILL.md")).expect("remove");
+    std::fs::create_dir(agents.join("skills").join("soksak").join("SKILL.md"))
+        .expect("folder as file");
+    // The reason is the text of the system for the read of a folder, with a lowercase first letter: "is a directory" on macOS and
+    // Linux, "access is denied." on Windows.
+    let code = std::fs::read(agents.join("skills").join("soksak").join("SKILL.md"))
+        .expect_err("read of a folder")
+        .raw_os_error()
+        .expect("error of the system");
+    let text = system::system_text(code);
+    let mut letters = text.chars();
+    let reason = letters
+        .next()
+        .map(|first| first.to_lowercase().chain(letters).collect::<String>())
+        .unwrap_or_default();
     let parts = soksak_sok::setup::check(&test.setup()).expect("check");
     let value = parts_value(&parts);
     assert_eq!(value[1]["state"], "error");
     assert_eq!(
         value[1]["error"],
         format!(
-            "{}: is a directory",
-            agents.join("skills/soksak/SKILL.md").display()
+            "{}: {reason}",
+            agents
+                .join("skills")
+                .join("soksak")
+                .join("SKILL.md")
+                .display()
         )
     );
-    std::fs::remove_dir(agents.join("skills/soksak/SKILL.md")).expect("remove folder");
+    std::fs::remove_dir(agents.join("skills").join("soksak").join("SKILL.md"))
+        .expect("remove folder");
     let installed = soksak_sok::setup::install(
         &test.setup(),
         &[
@@ -438,9 +447,6 @@ fn setup_check_reports_each_part() {
 // contract: cli.setup.install-installs-missing-parts
 #[test]
 fn setup_install_installs_missing_parts() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("setup-install");
     let test = test_setup(&machine, "Test.app");
     let claude = machine.folder(".claude");
@@ -495,7 +501,7 @@ fn setup_install_installs_missing_parts() {
             .expect("config JSON");
     assert_eq!(config["mcpServers"]["soksak"], entry(&test.sok));
     assert_eq!(
-        std::fs::read(claude.join("skills/soksak/SKILL.md")).expect("skill"),
+        std::fs::read(claude.join("skills").join("soksak").join("SKILL.md")).expect("skill"),
         skill_text()
     );
 }
@@ -503,9 +509,6 @@ fn setup_install_installs_missing_parts() {
 // contract: cli.no-administrator-rights
 #[test]
 fn setup_install_installs_every_part_and_runs_no_sudo() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("setup-terminal");
     let sok = machine.bundle_sok("Test.app");
     machine.folder(".claude");
