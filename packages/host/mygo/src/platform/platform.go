@@ -58,3 +58,21 @@ func DrawsWindowButtons() bool {
 	defer mu.Unlock()
 	return drawsWindowButtons
 }
+
+// recordsSteps is whether mygo hands the callbacks of the main thread of this system to a worker and records them as steps.
+var recordsSteps bool
+
+// RegisterStepRecords records that mygo hands the callbacks of the main thread of this system to a worker and records them as steps,
+// so the adapter gives the host a recording of the steps (RecordSteps of the host framework).
+func RegisterStepRecords() {
+	mu.Lock()
+	defer mu.Unlock()
+	recordsSteps = true
+}
+
+// RecordsSteps reports whether the layer of this system registered that mygo records the steps of its main thread.
+func RecordsSteps() bool {
+	mu.Lock()
+	defer mu.Unlock()
+	return recordsSteps
+}

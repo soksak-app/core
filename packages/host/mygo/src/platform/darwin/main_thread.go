@@ -9,11 +9,14 @@ import (
 	"github.com/egoist/mygo"
 	common "github.com/soksak-app/core/packages/host/go/src/platform/darwin"
 	"github.com/soksak-app/core/packages/host/go/src/platform/darwin/abi"
+	"github.com/soksak-app/core/packages/host/mygo/src/platform"
 	"github.com/soksak-app/core/packages/host/mygo/src/platform/darwin/bindings"
 	"github.com/soksak-app/core/packages/host/mygo/src/platform/darwin/nativecallback"
 )
 
 func init() {
+	// mygo runs the callbacks of the main thread of macOS on its worker and records each of them as a step.
+	platform.RegisterStepRecords()
 	if err := common.InstallNativeProvider(func(callbacks abi.Callbacks) (abi.NativeFunctions, error) {
 		library, err := nativeLibrary()
 		if err != nil {
