@@ -53,6 +53,11 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("ratio-sidebar-edge", 0.3),
         ("ratio-activity-icon", 1.2),
         ("ratio-activity-gap", 0.5),
+        ("w-action", 56.),
+        ("w-control", 264.),
+        ("w-debug-card", 640.),
+        ("w-launcher", 664.),
+        ("w-project-column", 64.),
     ];
     assert_eq!(steps.len(), want.len(), "{steps:?}");
     for (name, value) in want {
