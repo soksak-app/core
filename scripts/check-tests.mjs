@@ -403,6 +403,28 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2010-1",
+    implementation: [
+      { file: "packages/workbench/components-debug.js", symbol: "const bar = formProgress(document, { value: 0, label: \"로그 폴더 저장\" });" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/debug-save-ui-progress.test.mjs", id: "a save shows the progress that the host reports, shows the button disabled, and ends with the done event" },
+    ],
+    expected: "The bar of a save of the logs folder on the page is the Progress of the form components, named 로그 폴더 저장.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2010-2",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_debug.go", symbol: "func drawDebugProgressBar(c *ui.Context, binder *Binder, st DebugStyle, fraction float32) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/debug_view_test.go", id: "TestTheBarOfASaveOfTheLogsFolderIsTheProgressOfThePage" },
+    ],
+    expected: "The bar of a save of the logs folder in mygo draws the track and the done part of the notice bar at notice-prog-h, with the role of a progress bar.",
+    levels: ["unit"],
+  },
+  {
     id: "F2010",
     implementation: [
       { file: "packages/workbench/settings.css", symbol: ".set-progress::-webkit-progress-value {" },
