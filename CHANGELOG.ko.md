@@ -10,6 +10,9 @@
 - F1798-90-2-117: Windows에서 Rust host는 macOS와 Linux에서처럼, 그리고 Go host처럼 endpoint의 connection activity를 잡고 놓을 때 `held`를 가진 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-121: process wait와 status watch를 끝내는 interrupt의 Go `sok` check는 명세가 이제 Windows에 대해 적는 대로 `sok`의 process group에 console의 Ctrl+Break event를 보내며 Windows에서 돈다. 전에는 Windows를 건너뛰었다.
 - F1798-90-2-121: umask 077에서 plugin install mode를 보는 Go와 Rust `sok` check는 contract 행이 이제 적는 대로 `tests/platform/unix/`에서 macOS와 Linux에서만 돈다. 전에는 Windows를 건너뛰었다.
+- F1798-90-2-122: CI workflow test는 job이 cargo를 시작하는 Node test를 고를 때에만 그 job의 Node test 앞에 Rust를 요구하므로, `build-native`의 process identity test는 Rust 없이 실행된다.
+- F1798-90-2-122: Operations examples의 Windows build 문단은 Makefile의 build target을 이름해, 이름한 target의 test가 통과한다.
+- F1798-90-2-122: Boundary audit은 `docs/`나 `package.json`이 `files`로 publish하는 folder의 manifest를 core package로 만들지 않아, Go fixture program의 contract case를 읽는 test가 다시 통과한다. Host test support는 workspace dependencies로 `soksak-sok`을 이름한다. Window-source audit은 `scripts/check-timers.mjs`가 읽는 대로 `timer bound <event>: <reason>`로 한도를 밝힌 sleep을 받아들인다. `make create-published-cases`는 `scripts/create-published-cases.mjs`를 실행하고, published case test는 folder를 재귀적으로 비교한다.
 - F1798-90-2-122: Sidecar fixture program은 control line의 첫 단어를 읽을 때 `strings.Cut`의 rest와 found 결과를 무시하는 이유를 적어, published copy의 fallback check가 통과한다.
 - F1798-90-2-122: Diagnostics의 failure table은 Windows에서 Rust host의 record `error host the end of the installation of the activity observers`와 버려진 설치 task의 startup failure를 적는다. `make check-docs`가 모든 system에서 이것을 요구했다.
 - F1798-90-2-117: Windows에서 Rust host의 event writer는 Go host처럼 timer 없이 프로세스의 auto-reset event object 하나에서 native ring의 wake를 기다린다. 전에는 각 wake가 아무것도 set하지 않는 자기만의 새 event였다.
@@ -19,6 +22,7 @@
 - F1798-90-10: Windows에서 Rust `sok`은 `sok app update`와 `sok app relaunch`를 위해 folder의 애플리케이션 `sok-<host>.exe`를 console 없는 새 process group에서 인자와 함께, 표준 입력과 출력을 `NUL`로, 표준 stream만 상속하게, 활성화하지 않는 시작에서는 활성화 없는 첫 show로 시작한다. 전에는 `application bundles are not implemented on windows`로 답했다.
 - F1798-90-8-5-7: Windows의 Go test 실행 파일의 manifest test는 case `platform.windows.test-executable.may-make-layered-child-windows`를 선언한다. 전에는 host test의 static check가 그것을 case 없는 test로 보고했다.
 - F1798-90-8-21: Windows의 Go host test는 native test window에 WebView2 main page를 주고 platform은 그것을 window의 main web view로 가지며, test 뒤에 WebView2의 browser process를 끝내고 그 user data folder를 지운다. 전에는 main page가 필요한 모든 test가 `the native test interface creates no WebView2`로 실패했다.
+- F1798-90-8-1-10: Windows의 Go host는 retain된 surface host를 close를 지나 숨은 window로 두고 마지막 release에서 destroy한다. 전에는 `RetainView`와 `ReleaseView`가 `view retention is not implemented on windows`로 panic해서 element test의 process를 끝냈다.
 - F1798-90-8-23: Go host test의 main thread step 안의 panic은 끝의 이유 앞에 그 값과 stack을 출력한다. 전에는 test process가 `a task of runOnMainThread ended without returning`만 출력했다.
 - F1798-90-8-22: Windows의 Go host test는 environment 생성부터 test 끝까지 WebView2 browser process 하나를 두고, page를 실행한 각 browser process를 기다린다. 전에는 browser process가 각 마지막 page 뒤 6초에서 8초에 끝나 이후의 page가 새 process를 기다렸고, test 끝은 이미 끝난 첫 page의 browser process를 열 때 `The parameter is incorrect.`로 실패했다.
 - F1798-90-8-2-3: Windows의 Go host는 Linux가 GTK의 scale factor에서 하듯 region을 창 DPI에서 창의 device pixel에 맞춘다. 전에는 `AlignRect`가 `pixel alignment is not implemented on windows`로 답했다.
