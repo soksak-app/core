@@ -718,3 +718,19 @@ test("a gpuikit row binds the declarations and the palette only when a call read
   const [metricBar] = readSpec({ components: [{ ...scaleBar(), look: { ...scaleBar().look, gap: "statusbar-gap" } }] }, DECLARATION);
   assert.ok(writerOf("gpuikit")(metricBar).includes("let d = declarations();"), "a chrome metric of the row reads the declarations");
 });
+
+/** A row of no element name and no role, as the tools group of the title bar: its look is the center, the gap and no growth. */
+function bareRow(look = { align: "center", gap: "title-bar-tools-gap", fixed: true }) {
+  return { name: "sampleTools", family: "menu", summary: "a sample group of tools", element: null, role: null,
+    params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" }, look, states: [], behaviors: [],
+    targets: { page: { class: "sample-tools" } } };
+}
+
+test("a row may have no element name and then has no role, and a row of an element name is a group", () => {
+  const [row] = readSpec({ components: [bareRow()] }, DECLARATION);
+  assert.equal(row.element, null);
+  assert.equal(writerOf("page", 1)(row), ".sample-tools{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}");
+  assert.throws(() => readSpec({ components: [{ ...bareRow(), role: "group" }] }, DECLARATION), /a row without an element has no role/);
+  const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
+  assert.throws(() => readSpec({ components: [{ ...bar, role: null }] }, DECLARATION), /a row of an element needs the role group/);
+});
