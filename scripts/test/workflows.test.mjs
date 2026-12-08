@@ -300,8 +300,12 @@ test('make check-windows-rust checks the Rust host library for x86_64-pc-windows
   const output = execFileSync('make', ['-n', 'check-windows-rust'], { cwd: ROOT, encoding: 'utf8' });
   // A local make does not change the toolchain: the target requires the installed Windows target, and CI adds it.
   assert.doesNotMatch(output, /^\S*rustup target add/m, output);
-  assert.match(output, /rustup target list --installed \| grep -qx 'x86_64-pc-windows-msvc' \|\| \{ echo "the Rust target x86_64-pc-windows-msvc is not installed; run rustup target add x86_64-pc-windows-msvc" >&2; exit 1; \}/, output);
-  const checks = output.split('\n').filter((line) => / check --locked -p soksak-host --target x86_64-pc-windows-msvc/.test(line))
+  // The target runs on a Windows host, whose make runs a recipe line without sh, so Node reads the installed targets of rustup
+  // (docs/spec/verification.md#node-programs).
+  assert.match(output, /^node scripts\/check-rust-target\.mjs \S*rustup x86_64-pc-windows-msvc\r?$/m, output);
+  assert.doesNotMatch(output, /\bgrep\b|\|\||>&2/, output);
+  // The make of Windows ends each line of `make -n` with \r\n.
+  const checks = output.split(/\r?\n/).filter((line) => / check --locked -p soksak-host --target x86_64-pc-windows-msvc/.test(line))
     .map((line) => line.replace(/^.* check --locked/, 'check --locked'));
   assert.deepEqual(checks, [
     'check --locked -p soksak-host --target x86_64-pc-windows-msvc',
