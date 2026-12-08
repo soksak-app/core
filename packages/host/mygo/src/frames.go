@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	adapterplatform "github.com/soksak-app/core/packages/host/mygo/src/platform"
 )
 
 // frameOutcomes are the names of the outcomes of a frame in the event log.
@@ -30,9 +31,13 @@ func stepRecord(step mygo.StepRecord, window string) host.StepRecord {
 }
 
 // RecordSteps has the main thread record its steps until stop returns. The window of a record is stepWindow when the record
-// is written, because a step belongs to the main thread and not to a window. The recording of mygo has no failure, so the error
-// is always nil.
+// is written, because a step belongs to the main thread and not to a window. mygo hands the callbacks of the main thread to a worker
+// only on a system whose layer registered its step records, so on another system RecordSteps returns no recording. The recording of
+// mygo has no failure, so the error is always nil.
 func (f *Framework) RecordSteps(report func(host.StepRecord), lost func(uint64)) (flush, stop func(), err error) {
+	if !adapterplatform.RecordsSteps() {
+		return nil, nil, nil
+	}
 	flush, stop = mygo.RecordSteps(func(step mygo.StepRecord) { report(stepRecord(step, f.stepWindow())) }, lost)
 	return flush, stop, nil
 }

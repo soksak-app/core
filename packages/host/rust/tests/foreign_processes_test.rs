@@ -15,17 +15,19 @@ fn the_start_ends_no_process_of_another_application() {
     let platform = soksak_host::platform::current().unwrap();
     let directory = folder::Folder::new();
     let foreign = platform
-        .spawn_program(soksak_host::platform::ProgramStart {
+        .start_process_group(soksak_host::platform::ProgramStart {
             path: std::path::Path::new("/bin/sleep"),
-            name: "com.apple.WebKit.Networking",
-            args: &["30".to_string()],
-            directory: directory.path(),
+            name: std::ffi::OsStr::new("com.apple.WebKit.Networking"),
+            args: &["30".into()],
+            directory: Some(directory.path()),
             environment: &[],
+            input: soksak_host::platform::ProgramInput::Null,
         })
         .unwrap();
+    let mut foreign = foreign.process;
     let mut ended = std::process::Command::new("/usr/bin/true").spawn().unwrap();
     ended.wait().unwrap();
-    let pid = foreign.id;
+    let pid = foreign.id();
     let config = folder::Folder::new();
     std::fs::write(
         config.path().join("webkit-children.json"),
@@ -38,7 +40,7 @@ fn the_start_ends_no_process_of_another_application() {
     // The process ends only by a signal. The test sends SIGKILL now, so the wait status names SIGKILL unless the start sent
     // an earlier signal that ended it.
     platform.end_process_group(pid).unwrap();
-    let status = (foreign.wait)().unwrap();
+    let status = foreign.wait().unwrap();
     assert!(
         ended_by_kill(status),
         "the start ended process {pid} of another application (wait status {status})"

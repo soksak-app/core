@@ -194,7 +194,7 @@ type running struct {
 func startStep(t *testing.T, step, config, executable, home string, env ...string) *running {
 	t.Helper()
 	child := exec.Command(executable)
-	child.Env = append(append(os.Environ(), systemHelper+"="+config, systemStep+"="+step, support.ChildTemporary(t), home), env...)
+	child.Env = append(append(os.Environ(), systemHelper+"="+config, systemStep+"="+step, home), append(support.ChildTemporary(t), env...)...)
 	child.Stderr = os.Stderr
 	output, err := child.StdoutPipe()
 	if err != nil {

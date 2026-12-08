@@ -1,0 +1,34 @@
+//go:build !windows
+
+package platform
+
+import (
+	"fmt"
+	"os"
+)
+
+// PrivateFile fails unless the file at path is private to the user of the process as the host creates its private files: mode
+// 0600 on macOS and Linux (docs/spec/logging.md#files).
+func PrivateFile(path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if mode := info.Mode().Perm(); mode != 0o600 {
+		return fmt.Errorf("%s has mode %o, not 0600", path, mode)
+	}
+	return nil
+}
+
+// PrivateDirectory fails unless the directory at path is private to the user of the process as the host creates its private
+// directories: mode 0700 on macOS and Linux.
+func PrivateDirectory(path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if mode := info.Mode().Perm(); !info.IsDir() || mode != 0o700 {
+		return fmt.Errorf("%s is a %v with mode %o, not a directory with 0700", path, info.Mode().Type(), mode)
+	}
+	return nil
+}

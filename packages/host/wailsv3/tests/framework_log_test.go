@@ -22,6 +22,12 @@ func TestTheFrameworkLoggerLeavesOutTheLinesOfAssetRequests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The logger holds the file open, and Windows removes no open file, so the file closes before the temporary folder goes.
+	defer func() {
+		if err := file.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
 	original := os.Stderr
 	os.Stderr = file
 	logger := application.DefaultLogger(adapter.FrameworkLogLevel)

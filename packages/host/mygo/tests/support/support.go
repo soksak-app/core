@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -24,6 +23,11 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	adapter "github.com/soksak-app/core/packages/host/mygo/src"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/tests/support/platform"
+	// The layer of each system registers itself in the init of its package.
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/darwin"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/linux"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/windows"
 )
 
 // Main runs the application of the framework on the main thread and the tests in it, as TestMain of a test package. The native
@@ -32,6 +36,9 @@ import (
 // cleanup runs after them, and the process ends with their status. On Linux the application runs its handlers on the worker of the
 // main-thread protocol (adapter.SetMainThread), and an event loop that ends before the tests ends the process with status 1.
 func Main(m *testing.M, helpers map[string]func(), cleanup func()) {
+	if answerSetup() {
+		return
+	}
 	system, err := platform.Current()
 	if err == nil {
 		err = system.RequireMainThread()
@@ -205,9 +212,26 @@ func (w *SceneWorkbench) Call(window host.Frontend, script string) {
 // (OnShow) and OnRecord of the fixture workbench do.
 type Subscribe func(fn func()) (off func())
 
+// runLimit is the end of the wait of t at the limit of its run (go test -timeout): it closes shortly before that limit, so the test
+// fails with a message that names what it waited for before the run ends with a stack of every goroutine; the wait has no limit
+// of its own (docs/spec/verification.md#bounded-execution). A run without a limit gives a channel that never closes; stop ends the timer.
+func runLimit(t *testing.T) (ended <-chan time.Time, stop func()) {
+	deadline, ok := t.Deadline()
+	if !ok {
+		return nil, func() {}
+	}
+	timer := time.NewTimer(time.Until(deadline) - runLimitMargin)
+	return timer.C, func() { timer.Stop() }
+}
+
+// runLimitMargin is the time before the limit of the run at which a wait fails, the time that the failure of a test takes to
+// reach the output before the run ends.
+const runLimitMargin = 2 * time.Second
+
 // Wait returns once condition holds. It reads condition at once and again after each event of sources, the events that change
 // what condition reads; it subscribes before the first read, so no event between the read and the wait is lost. A condition
-// that never holds leaves the check to the limit of its runner, and the log of the check names what it waited for.
+// that never holds leaves the check to the limit of its run, and the check fails at that limit with a message that names what
+// it waited for (runLimit).
 func Wait(t *testing.T, what string, condition func() bool, sources ...Subscribe) {
 	t.Helper()
 	if len(sources) == 0 {
@@ -227,21 +251,36 @@ func Wait(t *testing.T, what string, condition func() bool, sources ...Subscribe
 		return
 	}
 	t.Logf("waiting for %s", what)
+	limit, stop := runLimit(t)
+	defer stop()
 	for !condition() {
-		<-changed
+		select {
+		case <-changed:
+		case <-limit:
+			t.Fatalf("the wait for %s did not end before the limit of the run", what)
+		}
 	}
 }
 
 // Poll returns once condition holds, for a state of which no event reports a change, which reason names; it reads condition at
-// each display refresh. A condition that never holds leaves the check to the limit of its runner.
+// each display refresh. A condition that never holds leaves the check to the limit of its run, and the check fails at that limit
+// with a message that names what it waited for (runLimit).
 func Poll(t *testing.T, what, reason string, condition func() bool) {
 	t.Helper()
 	if condition() {
 		return
 	}
 	t.Logf("waiting for %s, read at each display refresh because %s", what, reason)
+	limit, stop := runLimit(t)
+	defer stop()
+	refresh := time.NewTicker(time.Second / 60)
+	defer refresh.Stop()
 	for !condition() {
-		time.Sleep(time.Second / 60)
+		select {
+		case <-refresh.C:
+		case <-limit:
+			t.Fatalf("the wait for %s did not end before the limit of the run", what)
+		}
 	}
 }
 
@@ -365,16 +404,23 @@ func Open(t *testing.T, name string) (*adapter.Framework, *SceneWorkbench, *adap
 // JSON line of HOME, PATH, CLAUDE_CONFIG_DIR and the environment of these variables with that HOME, which holds no agent folder, so the
 // host logs no error; the environment is the base of the sidecars of the host.
 
-// InstallSetupSok links the sidecar fixture program of the repository (docs/spec/cases/sidecars/fixture.sh) as the sok of folder and
-// writes its control file, which answers `sok setup environment` with home. A sok or a control file already in folder is an error.
+// setupSok is the name of the sok of the setup, and setupAnswer the file beside it that holds its answer.
+const (
+	setupSok    = "sok"
+	setupAnswer = "setup-environment.json"
+)
+
+// InstallSetupSok puts a copy of this test binary beside folder as the sok of folder, the program file of the system, and writes
+// the answer of `sok setup environment` with home beside it. The copy answers that command with the file (Main), so the fixture is
+// a program of the system and needs no shell: a plain Windows has none (docs/spec/hosts.md#windows-state). A sok or an answer
+// already in folder is an error.
 func InstallSetupSok(folder, home string) error {
-	// The program is found from this file: support, tests, mygo, host, packages and the repository root.
-	_, here, _, ok := runtime.Caller(0)
-	if !ok {
-		return errors.New("the source file of the support package is unknown")
+	executable, err := os.Executable()
+	if err != nil {
+		return err
 	}
-	program := filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "..", "docs", "spec", "cases", "sidecars", "fixture.sh")
-	if _, err := os.Stat(program); err != nil {
+	system, err := sokplatform.Current()
+	if err != nil {
 		return err
 	}
 	environment, err := json.Marshal(map[string]any{"HOME": home, "PATH": "/usr/bin:/bin", "CLAUDE_CONFIG_DIR": nil,
@@ -382,23 +428,60 @@ func InstallSetupSok(folder, home string) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range []string{"sok", "control"} {
-		_, err := os.Lstat(filepath.Join(folder, name))
+	program, answer := system.ExecutablePath(filepath.Join(folder, setupSok)), filepath.Join(folder, setupAnswer)
+	for _, path := range []string{program, answer} {
+		_, err := os.Lstat(path)
 		if err == nil {
-			return fmt.Errorf("%s holds %s already", folder, name)
+			return fmt.Errorf("%s holds %s already", folder, filepath.Base(path))
 		}
 		if !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 	}
-	link := filepath.Join(folder, "sok")
-	if err := os.Symlink(program, link); err != nil {
+	if err := CopyExecutable(executable, program); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(folder, "control"), []byte("write "+string(environment)+"\nexit 0\n"), 0o644); err != nil {
-		return errors.Join(err, os.Remove(link))
+	if err := os.WriteFile(answer, append(environment, '\n'), 0o644); err != nil {
+		return errors.Join(err, os.Remove(program))
 	}
 	return nil
+}
+
+// removeSetupSok removes the sok of the setup and its answer from folder (InstallSetupSok).
+func removeSetupSok(folder string) error {
+	system, err := sokplatform.Current()
+	if err != nil {
+		return err
+	}
+	return errors.Join(os.Remove(system.ExecutablePath(filepath.Join(folder, setupSok))), os.Remove(filepath.Join(folder, setupAnswer)))
+}
+
+// answerSetup answers `sok setup environment` when this process is the sok of the setup (InstallSetupSok): it writes the answer
+// beside its executable to standard output and ends with status 0, as the setup contract states (docs/spec/cli.md#agents-in-the-application).
+// It reports false for every other process.
+func answerSetup() bool {
+	executable, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	name := filepath.Base(executable)
+	if strings.TrimSuffix(name, filepath.Ext(name)) != setupSok {
+		return false
+	}
+	if len(os.Args) != 3 || os.Args[1] != "setup" || os.Args[2] != "environment" {
+		fmt.Fprintf(os.Stderr, "the sok of the setup answers only setup environment, not %q\n", os.Args[1:])
+		os.Exit(2)
+	}
+	answer, err := os.ReadFile(filepath.Join(filepath.Dir(executable), setupAnswer))
+	if err == nil {
+		_, err = os.Stdout.Write(answer)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "the sok of the setup:", err)
+		os.Exit(1)
+	}
+	os.Exit(0)
+	return true
 }
 
 // CopyExecutable writes the bytes of the executable source to a new file path, executable by its owner.
@@ -442,7 +525,12 @@ func Bundled(t *testing.T) (executable, home string) {
 	if err := os.WriteFile(filepath.Join(contents, "Info.plist"), []byte(plist), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	inside := filepath.Join(contents, "MacOS", "soksak-test")
+	system, err := sokplatform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The program file of the executable carries the extension that Windows starts a program by.
+	inside := system.ExecutablePath(filepath.Join(contents, "MacOS", "soksak-test"))
 	// A copy, a file of its own, not a hard link of the test binary: Gatekeeper looks an executable up by a path of its inode at each
 	// start, and a hard link whose other path another test removed is ended by SIGKILL before its first instruction (F1774-108).
 	if err := CopyExecutable(executable, inside); err != nil {
@@ -469,11 +557,16 @@ func Logged(config string) string {
 	return text.String()
 }
 
-// ChildTemporary returns the TMPDIR entry of the environment of a child application: a short folder of the test, removed when the
-// test ends. The host keeps its socket folder `soksak` in the temporary folder across its runs (host.SocketDirectory), so a child
+// TemporaryVariables are the variables through which a process finds its temporary folder: TMPDIR on macOS and Linux, and TMP and
+// TEMP on Windows, whose libraries read no TMPDIR (docs/operations/examples.md#temporary-folders). Each system reads only its own, so a
+// test sets all of them to the same folder.
+var TemporaryVariables = []string{"TMPDIR", "TMP", "TEMP"}
+
+// ChildTemporary returns the entries of TemporaryVariables of the environment of a child application, each with a short folder of
+// the test, removed when the test ends. The host keeps its socket folder `soksak` in the temporary folder across its runs (host.SocketDirectory), so a child
 // that starts the host writes that folder into the temporary folder that it receives. The name is short because a socket path holds
 // at most 103 bytes (docs/spec/host-contract.md, endpoint.socket.path-over-limit).
-func ChildTemporary(t *testing.T) string {
+func ChildTemporary(t *testing.T) []string {
 	t.Helper()
 	folder, err := hostTemporary()
 	if err != nil {
@@ -484,12 +577,16 @@ func ChildTemporary(t *testing.T) string {
 			t.Errorf("cannot remove %s: %v", folder, err)
 		}
 	})
-	return "TMPDIR=" + folder
+	entries := make([]string, 0, len(TemporaryVariables))
+	for _, name := range TemporaryVariables {
+		entries = append(entries, name+"="+folder)
+	}
+	return entries
 }
 
 // HostSetup gives a host that a test starts in its own process what Bundled gives a child application: it sets HOME of the
 // process to a new folder and puts the sok of the setup beside the executable of the process, which is the folder of the bundle
-// of that host. The returned end removes the sok and its control file, sets HOME back and removes the folder; the process calls it
+// of that host. The returned end removes the sok and its answer, sets HOME back and removes the folder; the process calls it
 // after the host ended.
 func HostSetup() (end func() error, err error) {
 	executable, err := os.Executable()
@@ -509,7 +606,7 @@ func HostSetup() (end func() error, err error) {
 	}
 	previous, set := os.LookupEnv("HOME")
 	if err := os.Setenv("HOME", folder); err != nil {
-		return nil, errors.Join(err, os.Remove(filepath.Join(bundle, "sok")), os.Remove(filepath.Join(bundle, "control")), os.RemoveAll(folder))
+		return nil, errors.Join(err, removeSetupSok(bundle), os.RemoveAll(folder))
 	}
 	return func() error {
 		var restored error
@@ -518,31 +615,44 @@ func HostSetup() (end func() error, err error) {
 		} else {
 			restored = os.Unsetenv("HOME")
 		}
-		return errors.Join(restored, os.Remove(filepath.Join(bundle, "sok")), os.Remove(filepath.Join(bundle, "control")), os.RemoveAll(folder))
+		return errors.Join(restored, removeSetupSok(bundle), os.RemoveAll(folder))
 	}, nil
 }
 
 // HostTemporary gives a host that a test starts in its own process the short temporary folder that ChildTemporary gives a child
-// application: it sets TMPDIR of the process to a new folder, so the host makes its socket folder `soksak` there. The returned end
-// sets TMPDIR back and removes the folder; the process calls it after the host ended.
+// application: it sets each of TemporaryVariables of the process to a new folder, so the host makes its socket folder `soksak`
+// there. The returned end sets the variables back and removes the folder; the process calls it after the host ended.
 func HostTemporary() (end func() error, err error) {
 	folder, err := hostTemporary()
 	if err != nil {
 		return nil, err
 	}
-	previous, set := os.LookupEnv("TMPDIR")
-	if err := os.Setenv("TMPDIR", folder); err != nil {
-		os.RemoveAll(folder)
-		return nil, err
+	type entry struct {
+		value string
+		set   bool
 	}
-	return func() error {
-		if set {
-			os.Setenv("TMPDIR", previous)
-		} else {
-			os.Unsetenv("TMPDIR")
+	previous := map[string]entry{}
+	for _, name := range TemporaryVariables {
+		value, set := os.LookupEnv(name)
+		previous[name] = entry{value, set}
+	}
+	restore := func() error {
+		var restored error
+		for _, name := range TemporaryVariables {
+			if before := previous[name]; before.set {
+				restored = errors.Join(restored, os.Setenv(name, before.value))
+			} else {
+				restored = errors.Join(restored, os.Unsetenv(name))
+			}
 		}
-		return os.RemoveAll(folder)
-	}, nil
+		return restored
+	}
+	for _, name := range TemporaryVariables {
+		if err := os.Setenv(name, folder); err != nil {
+			return nil, errors.Join(err, restore(), os.RemoveAll(folder))
+		}
+	}
+	return func() error { return errors.Join(restore(), os.RemoveAll(folder)) }, nil
 }
 
 // hostTemporary creates the short temporary folder of a host that a test starts. The name is short because a socket path holds at

@@ -27,6 +27,9 @@ func TestRecordStepsEndsWhenItsStopReturns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if stop == nil {
+		t.Skip("mygo hands no callback of the main thread to a worker on this system, so the framework records no step")
+	}
 	stop()
 }
 

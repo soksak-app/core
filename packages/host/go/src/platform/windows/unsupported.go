@@ -108,20 +108,12 @@ func (implementation) SelectDisplayBackend() error { return nil }
 // needs.
 func (implementation) CheckDisplay() error { return nil }
 
-func (implementation) MenuItems() (string, error) {
-	return "", unsupported("application menu")
-}
-
 func (implementation) OSVersion() (string, error) {
 	return "", unsupported("operating system version")
 }
 
 func (implementation) ApplicationActive() (bool, error) {
 	return false, unsupported("application activation state")
-}
-
-func (implementation) MenuSelect(platform.Window, string, string) error {
-	return unsupported("application menu")
 }
 
 func (implementation) MainWindow() (platform.Window, error) {

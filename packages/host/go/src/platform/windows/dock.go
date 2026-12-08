@@ -6,8 +6,10 @@ package windows
 // jump list, so the items of the Dock menu are the tasks of the jump list of the application identifier (application_identifier.go).
 // Windows starts a program with the arguments of a task, so each task starts the program with the deep link of the declared command
 // of its item, which the deep link of the application arguments delivers to the running process
-// (docs/spec/hosts.md#application-arguments). The host builds no application menu on Windows yet, so the application menu returns
-// "not implemented on windows" (unsupported.go).
+// (docs/spec/hosts.md#application-arguments). The application menu is the menu that the framework adapter gives each window under the
+// window property platform.WindowMenuProperty, because each window hides its menu bar, which has no place under the page title bar
+// (docs/spec/hosts.md#menu-titles); the host reads its submenus, items and keys, and runs an item by the WM_COMMAND of its command id,
+// which the window procedure of the framework receives.
 
 import (
 	"encoding/json"
@@ -16,8 +18,11 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"syscall"
+	"unicode/utf8"
 	"unsafe"
 
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	sys "golang.org/x/sys/windows"
 )
@@ -276,4 +281,274 @@ func mainLanguageTag(languages []string) (string, error) {
 		tag = tag[:hyphen]
 	}
 	return strings.ToLower(tag), nil
+}
+
+var (
+	procGetPropW           = user32.NewProc("GetPropW")
+	procEnumThreadWindows  = user32.NewProc("EnumThreadWindows")
+	procGetMenuItemCount   = user32.NewProc("GetMenuItemCount")
+	procGetMenuItemInfoW   = user32.NewProc("GetMenuItemInfoW")
+	procSendMessageW       = user32.NewProc("SendMessageW")
+	procGetCurrentThreadID = kernel32.NewProc("GetCurrentThreadId")
+)
+
+// The fields and flags of MENUITEMINFOW (winuser.h).
+const (
+	miimState    = 0x1
+	miimID       = 0x2
+	miimSubmenu  = 0x4
+	miimString   = 0x40
+	miimFtype    = 0x100
+	mftSeparator = 0x800
+	mfsDisabled  = 0x3
+	wmCommand    = 0x111
+)
+
+// menuItemInfo is MENUITEMINFOW.
+type menuItemInfo struct {
+	size      uint32
+	mask      uint32
+	kind      uint32
+	state     uint32
+	id        uint32
+	submenu   uintptr
+	checked   uintptr
+	unchecked uintptr
+	data      uintptr
+	text      *uint16
+	length    uint32
+	bitmap    uintptr
+}
+
+// menuEntry is one item of a menu of Windows: its title without the mnemonic marks, the text of its key after the tab, its command
+// id, its submenu (0 for none), and whether it is a separator or disabled.
+type menuEntry struct {
+	title, key          string
+	id                  uint32
+	submenu             uintptr
+	separator, disabled bool
+}
+
+// menuEntries returns the items of menu in their order.
+func menuEntries(menu uintptr) ([]menuEntry, error) {
+	count, _, callErr := procGetMenuItemCount.Call(menu)
+	if int32(count) < 0 {
+		return nil, fmt.Errorf("application menu: GetMenuItemCount: %w", callErr)
+	}
+	entries := make([]menuEntry, 0, int(int32(count)))
+	for position := range uintptr(int32(count)) {
+		info := menuItemInfo{mask: miimFtype | miimID | miimState | miimString | miimSubmenu}
+		info.size = uint32(unsafe.Sizeof(info))
+		read := func() error {
+			if ok, _, err := procGetMenuItemInfoW.Call(menu, position, 1, uintptr(unsafe.Pointer(&info))); ok == 0 {
+				return fmt.Errorf("application menu: GetMenuItemInfoW: %w", err)
+			}
+			return nil
+		}
+		// The first read answers the length of the text, the second the text.
+		if err := read(); err != nil {
+			return nil, err
+		}
+		text := make([]uint16, info.length+1)
+		info.length++
+		info.text = &text[0]
+		if err := read(); err != nil {
+			return nil, err
+		}
+		label := syscall.UTF16ToString(text[:info.length])
+		// An item without a key has no tab in its text.
+		label, key, _ := strings.Cut(label, "\t")
+		entries = append(entries, menuEntry{
+			title:     withoutMnemonics(label),
+			key:       key,
+			id:        info.id,
+			submenu:   info.submenu,
+			separator: info.kind&mftSeparator != 0,
+			disabled:  info.state&mfsDisabled != 0,
+		})
+	}
+	return entries, nil
+}
+
+// withoutMnemonics returns the title of a menu item as the person reads it: `&&` is an ampersand, and a single `&` marks the next
+// letter as the mnemonic of the item.
+func withoutMnemonics(label string) string {
+	var title strings.Builder
+	marked := false
+	for _, character := range label {
+		if character == '&' && !marked {
+			marked = true
+			continue
+		}
+		marked = false
+		title.WriteRune(character)
+	}
+	return title.String()
+}
+
+// hostMenuKey returns the key of a menu item in the host.menu format from the key text of a Windows menu, such as `Ctrl+Shift+Z`:
+// the modifiers `opt`, `shift` and `cmd`, in that order, joined by `+` before the key, a character in lower case or the name of a
+// key without a character. The command key of the contract is the control key on Windows. A key with a modifier that host.menu
+// does not name gives no key, and the reason goes to the application log.
+func hostMenuKey(text, title string) string {
+	if text == "" {
+		return ""
+	}
+	var control, shift, alt bool
+	rest := text
+	for {
+		if after, ok := strings.CutPrefix(rest, "Ctrl+"); ok {
+			control, rest = true, after
+		} else if after, ok := strings.CutPrefix(rest, "Shift+"); ok {
+			shift, rest = true, after
+		} else if after, ok := strings.CutPrefix(rest, "Alt+"); ok {
+			alt, rest = true, after
+		} else {
+			break
+		}
+	}
+	if rest == "" || (strings.Contains(rest, "+") && len(rest) > 1) {
+		logError("application menu", fmt.Sprintf("the key %s of the menu item %s holds a modifier that host.menu does not name", text, title))
+		return ""
+	}
+	var key strings.Builder
+	for _, modifier := range []struct {
+		named bool
+		name  string
+	}{{alt, "opt+"}, {shift, "shift+"}, {control, "cmd+"}} {
+		if modifier.named {
+			key.WriteString(modifier.name)
+		}
+	}
+	if utf8.RuneCountInString(rest) == 1 {
+		key.WriteString(strings.ToLower(rest))
+	} else {
+		key.WriteString(rest)
+	}
+	return key.String()
+}
+
+// windowMenu returns the menu that window gives the host under platform.WindowMenuProperty, or 0.
+func windowMenu(window uintptr) uintptr {
+	name, err := sys.UTF16PtrFromString(platform.WindowMenuProperty)
+	if err != nil {
+		return 0
+	}
+	menu, _, _ := procGetPropW.Call(window, uintptr(unsafe.Pointer(name)))
+	return menu
+}
+
+// threadMenus collects the menus of the top-level windows of the thread of a MenuItems call; EnumThreadWindows calls back on the
+// calling thread during the call.
+var threadMenus []uintptr
+
+// threadWindowMenu is the procedure of EnumThreadWindows of MenuItems. The system keeps each callback that syscall.NewCallback
+// creates until the process ends, so one callback serves every call.
+var threadWindowMenu = syscall.NewCallback(func(window, _ uintptr) uintptr {
+	if menu := windowMenu(window); menu != 0 {
+		threadMenus = append(threadMenus, menu)
+	}
+	return 1
+})
+
+// hostMenuItem and hostMenu are the host.menu format of an item and a submenu.
+type hostMenuItem struct {
+	Title string `json:"title"`
+	Key   string `json:"key"`
+}
+
+type hostMenu struct {
+	Title string         `json:"title"`
+	Items []hostMenuItem `json:"items"`
+}
+
+// MenuItems returns the application menu in the host.menu format: the menu of the top-level windows of the UI thread, which every
+// window of the application holds. Call it on the UI thread.
+func (implementation) MenuItems() (string, error) {
+	threadID, _, _ := procGetCurrentThreadID.Call()
+	threadMenus = nil
+	// EnumThreadWindows answers FALSE for a thread without a top-level window, which the empty list states.
+	procEnumThreadWindows.Call(threadID, threadWindowMenu, 0)
+	found := threadMenus
+	threadMenus = nil
+	if len(found) == 0 {
+		return "", errors.New("application menu: no window of the application holds the application menu")
+	}
+	for _, menu := range found[1:] {
+		if menu != found[0] {
+			return "", errors.New("application menu: the windows of the application hold different menus")
+		}
+	}
+	submenus, err := menuEntries(found[0])
+	if err != nil {
+		return "", err
+	}
+	menus := []hostMenu{}
+	for _, submenu := range submenus {
+		if submenu.separator || submenu.submenu == 0 {
+			continue
+		}
+		entries, err := menuEntries(submenu.submenu)
+		if err != nil {
+			return "", err
+		}
+		items := []hostMenuItem{}
+		for _, item := range entries {
+			if !item.separator {
+				items = append(items, hostMenuItem{Title: item.title, Key: hostMenuKey(item.key, item.title)})
+			}
+		}
+		menus = append(menus, hostMenu{Title: submenu.title, Items: items})
+	}
+	data, err := json.Marshal(menus)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+// MenuSelect performs the item with the title title in the submenu with the title menu of the menu of window: the window receives
+// the WM_COMMAND of the item, which the window procedure of the framework runs, and the call returns after it ran. Call it on the
+// UI thread.
+func (implementation) MenuSelect(window platform.Window, menu, title string) error {
+	failure := func(reason string) error {
+		return fmt.Errorf("window %d application menu %q item %q: %s", window, menu, title, reason)
+	}
+	if valid, _, _ := procIsWindow.Call(uintptr(window)); valid == 0 {
+		return failure("the window is missing")
+	}
+	root := windowMenu(uintptr(window))
+	if root == 0 {
+		return failure("the window holds no application menu")
+	}
+	submenus, err := menuEntries(root)
+	if err != nil {
+		return failure(err.Error())
+	}
+	var submenu uintptr
+	for _, entry := range submenus {
+		if !entry.separator && entry.title == menu && entry.submenu != 0 {
+			submenu = entry.submenu
+			break
+		}
+	}
+	if submenu == 0 {
+		return failure("the menu is missing")
+	}
+	items, err := menuEntries(submenu)
+	if err != nil {
+		return failure(err.Error())
+	}
+	for _, item := range items {
+		if item.separator || item.title != title {
+			continue
+		}
+		if item.submenu != 0 || item.disabled {
+			return failure("the item has no action")
+		}
+		// The window is a window of this thread, which handles the message before SendMessageW returns.
+		procSendMessageW.Call(uintptr(window), wmCommand, uintptr(item.id), 0)
+		return nil
+	}
+	return failure("the item is missing")
 }

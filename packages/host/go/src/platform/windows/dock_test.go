@@ -3,12 +3,16 @@
 package windows
 
 import (
+	"fmt"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"unsafe"
 
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	sys "golang.org/x/sys/windows"
 )
 
@@ -155,5 +159,153 @@ func TestAnItemRunsItsFunctionAndAnUnknownTitleIsRefused(t *testing.T) {
 	<-ran
 	if err := system.DockSelect("Quit"); err == nil || err.Error() != `Dock menu has no item "Quit"` {
 		t.Fatalf("unknown item: %v", err)
+	}
+}
+
+var (
+	procCreatePopupMenu = user32.NewProc("CreatePopupMenu")
+	procAppendMenuW     = user32.NewProc("AppendMenuW")
+	procSetPropW        = user32.NewProc("SetPropW")
+	procRemovePropW     = user32.NewProc("RemovePropW")
+	procDestroyMenu     = user32.NewProc("DestroyMenu")
+)
+
+// menuCommands holds the command ids that the window of menuWindow received in WM_COMMAND, in their order; the window procedure runs
+// on the thread of the test that made the window.
+var menuCommands []uintptr
+
+// menuWindowProcedure records the WM_COMMAND of each item that the window of menuWindow receives.
+var menuWindowProcedure = syscall.NewCallback(func(window, message, wParam, lParam uintptr) uintptr {
+	if message == wmCommand {
+		menuCommands = append(menuCommands, wParam&0xFFFF)
+		return 0
+	}
+	result, _, _ := procDefWindowProcW.Call(window, message, wParam, lParam)
+	return result
+})
+
+// menuWindowClasses counts the window classes of menuWindow, one for each window, because createWindow registers its class.
+var menuWindowClasses int
+
+// menuWindow returns a hidden top-level window of the thread of the test, which the test locks to it, that holds under
+// platform.WindowMenuProperty a menu as the framework adapters give it: the File menu with Settings (`Ctrl+,`), a separator, Text Larger
+// (`Ctrl+Shift+=`) and a disabled item, with the mnemonic marks of a Windows menu. The window and its menu end with the test.
+func menuWindow(t *testing.T) uintptr {
+	t.Helper()
+	menuWindowClasses++
+	window, err := createWindow(fmt.Sprintf("soksak-menu-test-%d", menuWindowClasses), menuWindowProcedure, 0, 0)
+	if err != nil {
+		t.Fatalf("the test window: %v", err)
+	}
+	root, _, _ := procCreatePopupMenu.Call()
+	file, _, _ := procCreatePopupMenu.Call()
+	if root == 0 || file == 0 {
+		t.Fatal("the test menus")
+	}
+	text := func(value string) uintptr {
+		pointer, err := sys.UTF16PtrFromString(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return uintptr(unsafe.Pointer(pointer))
+	}
+	const mfString, mfGrayed, mfPopup, mfSeparator = 0x0, 0x1, 0x10, 0x800
+	for _, item := range []struct {
+		menu, flags, id uintptr
+		text            string
+	}{
+		{file, mfString, 7, "&Settings\tCtrl+,"},
+		{file, mfSeparator, 0, ""},
+		{file, mfString, 8, "Text &Larger\tCtrl+Shift+="},
+		{file, mfString | mfGrayed, 9, "Off"},
+		{root, mfPopup, file, "&File"},
+	} {
+		label := uintptr(0)
+		if item.text != "" {
+			label = text(item.text)
+		}
+		if ok, _, err := procAppendMenuW.Call(item.menu, item.flags, item.id, label); ok == 0 {
+			t.Fatalf("the menu item %q: %v", item.text, err)
+		}
+	}
+	name := text(platform.WindowMenuProperty)
+	if ok, _, err := procSetPropW.Call(window, name, root); ok == 0 {
+		t.Fatalf("the property of the menu: %v", err)
+	}
+	t.Cleanup(func() {
+		procRemovePropW.Call(window, name)
+		procDestroyWindow.Call(window)
+		// The root menu destroys its submenus.
+		procDestroyMenu.Call(root)
+	})
+	return window
+}
+
+// lockTestThread locks the test to its thread, which owns the windows of the test, for the rest of the test.
+func lockTestThread(t *testing.T) {
+	runtime.LockOSThread()
+	t.Cleanup(runtime.UnlockOSThread)
+}
+
+// The application menu is the menu that the framework adapter gives each window, without separators, with the titles that the
+// person reads and the keys in the host.menu format; a thread without such a window has no menu.
+// contract: platform.windows.menu.reads-the-menu-that-the-window-holds
+func TestTheMenuListsTheSubmenusItemsAndKeysOfTheWindowMenu(t *testing.T) {
+	lockTestThread(t)
+	if items, err := (implementation{}).MenuItems(); err == nil || err.Error() != "application menu: no window of the application holds the application menu" {
+		t.Fatalf("a thread without a window menu answered %q, %v", items, err)
+	}
+	menuWindow(t)
+	items, err := implementation{}.MenuItems()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `[{"title":"File","items":[{"title":"Settings","key":"cmd+,"},{"title":"Text Larger","key":"shift+cmd+="},{"title":"Off","key":""}]}]`; items != want {
+		t.Fatalf("the menu is %s, want %s", items, want)
+	}
+}
+
+// The key text of a Windows menu becomes the host.menu format: the control key is the command key, the modifiers stand in the
+// order opt, shift, cmd, and a modifier that host.menu does not name gives no key.
+// contract: platform.windows.menu.reads-the-menu-that-the-window-holds
+func TestTheKeyTextOfAWindowsMenuBecomesTheHostMenuFormat(t *testing.T) {
+	for text, want := range map[string]string{"Ctrl+,": "cmd+,", "Ctrl+Shift+Z": "shift+cmd+z", "Alt+F4": "opt+F4", "Delete": "Delete", "": "", "Win+K": ""} {
+		if got := hostMenuKey(text, "item"); got != want {
+			t.Errorf("the key %q is %q, want %q", text, got, want)
+		}
+	}
+	if got := withoutMnemonics("Save && &Quit"); got != "Save & Quit" {
+		t.Errorf("the title is %q", got)
+	}
+}
+
+// host.menu.select sends the window the WM_COMMAND of the item, which the window procedure of the framework runs, and answers after
+// it ran; a missing menu, a missing item and a disabled item are refused with their reasons and send nothing.
+// contract: platform.windows.menu.select-sends-the-command-of-the-item
+func TestTheSelectionSendsTheCommandOfTheItemToTheWindow(t *testing.T) {
+	lockTestThread(t)
+	window := platform.Window(menuWindow(t))
+	menuCommands = nil
+	if err := (implementation{}).MenuSelect(window, "File", "Settings"); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(menuCommands, []uintptr{7}) {
+		t.Fatalf("the window received the commands %v", menuCommands)
+	}
+	for _, refused := range []struct{ menu, title, reason string }{
+		{"Edit", "Settings", "the menu is missing"},
+		{"File", "Quit", "the item is missing"},
+		{"File", "Off", "the item has no action"},
+	} {
+		want := fmt.Sprintf("window %d application menu %q item %q: %s", window, refused.menu, refused.title, refused.reason)
+		if err := (implementation{}).MenuSelect(window, refused.menu, refused.title); err == nil || err.Error() != want {
+			t.Errorf("the selection answered %v, want %s", err, want)
+		}
+	}
+	if err := (implementation{}).MenuSelect(0, "File", "Settings"); err == nil || !strings.HasSuffix(err.Error(), "the window is missing") {
+		t.Errorf("the selection in no window answered %v", err)
+	}
+	if !slices.Equal(menuCommands, []uintptr{7}) {
+		t.Fatalf("the window received the commands %v", menuCommands)
 	}
 }

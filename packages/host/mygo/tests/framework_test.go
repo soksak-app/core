@@ -17,7 +17,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -25,8 +24,13 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	adapter "github.com/soksak-app/core/packages/host/mygo/src"
 	"github.com/soksak-app/core/packages/host/mygo/tests/support"
+	sokfiles "github.com/soksak-app/core/packages/sok/go/src/platform"
+	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
+	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
+	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -111,7 +115,8 @@ func postOfTheHost(framework *adapter.Framework, done chan struct{}) {
 func functionName(fn any) string { return runtime.FuncForPC(reflect.ValueOf(fn).Pointer()).Name() }
 
 // The step of a task that the host runs or posts through the adapter is named after the function of the host that called the adapter,
-// not after the adapter, so a recorded step names its source.
+// not after the adapter, so a recorded step names its source. A framework that hands no callback of the main thread to a worker
+// records no step and returns no recording (RecordSteps of the host framework), which this test cannot judge.
 // contract: mygo.framework.steps-are-named-after-their-caller
 func TestAStepAndAPostOfTheAdapterAreNamedAfterTheirCaller(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
@@ -126,6 +131,9 @@ func TestAStepAndAPostOfTheAdapterAreNamedAfterTheirCaller(t *testing.T) {
 	}, func(lost uint64) { t.Errorf("the recording lost %d steps", lost) })
 	if err != nil {
 		t.Fatal(err)
+	}
+	if flush == nil {
+		t.Skip("mygo hands no callback of the main thread to a worker on this system, so the framework records no step")
 	}
 	defer stop()
 	stepOfTheHost(framework)
@@ -178,12 +186,15 @@ func TestQuitEndsTheApplicationThroughItsQuitListeners(t *testing.T) {
 
 // contract: application.framework.names-the-application
 func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
+	// The sok of the bundle answers the setup of the start (support.InstallSetupSok), and the test asks the application to quit as the
+	// system asks it (testplatform.RequestQuit).
 	config := t.TempDir()
 	executable, home := support.Bundled(t)
 	child := exec.Command(executable)
-	child.Env = append(os.Environ(), applicationHelper+"="+config, support.ChildTemporary(t), home)
+	child.Env = append(append(os.Environ(), applicationHelper+"="+config, home), support.ChildTemporary(t)...)
 	var output bytes.Buffer
 	child.Stdout, child.Stderr = &output, &output
+	testplatform.PrepareQuitRequest(child)
 	if err := child.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +205,8 @@ func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
 	}()
 	var endpoint host.EndpointInfo
 	support.Wait(t, "endpoint.json or the end of the application", func() bool {
-		data, err := os.ReadFile(filepath.Join(config, "endpoint.json"))
+		// The host replaces endpoint.json when it publishes it, so the read shares its deletion (docs/spec/cli.md#operating-systems).
+		data, err := sokfiles.ReadSharedFile(filepath.Join(config, "endpoint.json"))
 		if err == nil && json.Unmarshal(data, &endpoint) == nil {
 			return true
 		}
@@ -216,7 +228,7 @@ func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
 		t.Fatalf("the endpoint names %+v", endpoint)
 	}
 	// The host owns the signal: one quit runs through the framework, and the process ends with the status of a normal quit.
-	if err := child.Process.Signal(syscall.SIGTERM); err != nil {
+	if err := testplatform.RequestQuit(child.Process); err != nil {
 		t.Fatal(err)
 	}
 	// An application that does not end leaves the check to the limit of its runner.
@@ -248,9 +260,8 @@ func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
 	if err != nil || len(stderr) != 1 {
 		t.Fatalf("the application log has no stderr file: %v, %v", stderr, err)
 	}
-	info, err := os.Stat(stderr[0])
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("the stderr file %v, %v", info, err)
+	if err := testplatform.PrivateFile(stderr[0]); err != nil {
+		t.Fatalf("the stderr file: %v", err)
 	}
 }
 
@@ -261,8 +272,10 @@ func TestDialogsAttachToTheWindow(t *testing.T) {
 	if folder.Parent != window.Window() || folder.Title != "프로젝트 폴더 선택" || !folder.Directory || folder.Multiple || !folder.CreateDirectories {
 		t.Fatalf("folder panel %+v", folder)
 	}
-	save := adapter.SaveDialog(window.Window(), "name.txt", "/folder")
-	if save.Parent != window.Window() || save.DefaultPath != "/folder/name.txt" || !save.CreateDirectories {
+	// The folder is a path of this system, and the panel starts at the file in it with the separator of the system.
+	directory := t.TempDir()
+	save := adapter.SaveDialog(window.Window(), "name.txt", directory)
+	if save.Parent != window.Window() || save.DefaultPath != filepath.Join(directory, "name.txt") || !save.CreateDirectories {
 		t.Fatalf("save panel %+v", save)
 	}
 	if path := adapter.SaveDialog(window.Window(), "name.txt", "").DefaultPath; path != "name.txt" {
@@ -275,12 +288,22 @@ const newWindowTitle = "Open a Window"
 
 // The adapter installs the Dock menu through the host platform operation, so the platform reads the new window item with the title
 // that the caller passes and runs it as the system does: the Dock menu of the mygo Dock API on macOS and the launcher actions of the
-// desktop entry on Linux.
+// desktop entry on Linux, and the jump list of the application identifier on Windows, which the host sets before it installs the
+// menu, as the test does; the test removes what the identifier registered for the user.
 // contract: mygo.framework.dock-menu-has-the-new-window-item
 func TestTheDockMenuHasTheNewWindowItem(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
 	system, err := platform.Current()
 	if err != nil {
+		t.Fatal(err)
+	}
+	const identifier = "app.soksak.mygo.test"
+	t.Cleanup(func() {
+		if err := testplatform.RemoveApplicationRegistration(identifier); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := system.SetApplicationIdentifier(identifier); err != nil {
 		t.Fatal(err)
 	}
 	opened := make(chan struct{}, 1)
@@ -696,7 +719,15 @@ func TestABundledExecutableIsAFileOfItsOwn(t *testing.T) {
 	if os.SameFile(placed, built) {
 		t.Fatalf("%s is a hard link of the test binary %s", executable, running)
 	}
-	if placed.Size() != built.Size() || placed.Mode().Perm()&0o100 == 0 {
-		t.Fatalf("%s holds %d bytes with mode %v, not the %d bytes of the test binary as an executable", executable, placed.Size(), placed.Mode(), built.Size())
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runnable, err := system.ExecutableFile(executable, placed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if placed.Size() != built.Size() || !runnable {
+		t.Fatalf("%s holds %d bytes with mode %v, not the %d bytes of the test binary as a program of the system", executable, placed.Size(), placed.Mode(), built.Size())
 	}
 }

@@ -150,12 +150,8 @@ func TestEndpointAllowsOneProcessPerConfigurationDirectory(t *testing.T) {
 // contract: endpoint.process.lock-mode-0600
 func TestProcessLockIsOwnerOnly(t *testing.T) {
 	_, _, config := serve(t, newTierBackend([]string{"main"}))
-	info, err := os.Stat(filepath.Join(config, "process.lock"))
-	if err != nil {
+	if err := testplatform.PrivateFile(filepath.Join(config, "process.lock")); err != nil {
 		t.Fatal(err)
-	}
-	if info.Mode().Perm() != 0o600 {
-		t.Fatalf("process.lock mode %o, want 600", info.Mode().Perm())
 	}
 }
 
@@ -372,8 +368,8 @@ func TestEndpointFileIsWrittenAndRemoved(t *testing.T) {
 	if _, err := time.Parse(time.RFC3339, info["started"].(string)); err != nil {
 		t.Fatalf("started is not ISO 8601: %v", info["started"])
 	}
-	if stat, err := os.Stat(path); err != nil || stat.Mode().Perm() != 0600 {
-		t.Fatalf("endpoint.json mode %v, want 0600: %v", stat.Mode(), err)
+	if err := testplatform.PrivateFile(path); err != nil {
+		t.Fatalf("endpoint.json: %v", err)
 	}
 	if err := endpoint.Close(); err != nil {
 		t.Fatal(err)

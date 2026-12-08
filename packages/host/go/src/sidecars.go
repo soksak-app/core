@@ -2385,12 +2385,7 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 	if cmd.Env, err = c.environment(); err != nil {
 		return nil, fmt.Errorf("sidecar %s: %w", name, err)
 	}
-	// The sidecar leads a process group of its own, which the host ends when the sidecar exits
-	// (docs/spec/sidecars.md#declaration-and-startup).
-	if err := current.NewProcessGroup(cmd); err != nil {
-		return nil, fmt.Errorf("sidecar %s: %w", name, err)
-	}
-	stdin, err := cmd.StdinPipe()
+	stdinRead, stdin, err := os.Pipe()
 	if err != nil {
 		return nil, err
 	}
@@ -2398,20 +2393,25 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 	// their write ends open.
 	stdout, stdoutWrite, err := os.Pipe()
 	if err != nil {
+		stdinRead.Close()
 		stdin.Close()
 		return nil, err
 	}
 	stderr, stderrWrite, err := os.Pipe()
 	if err != nil {
+		stdinRead.Close()
 		stdin.Close()
 		stdout.Close()
 		stdoutWrite.Close()
 		return nil, err
 	}
-	cmd.Stdout, cmd.Stderr = stdoutWrite, stderrWrite
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdinRead, stdoutWrite, stderrWrite
 	spawnedAt := time.Now()
-	started := cmd.Start()
-	// The sidecar holds the write ends now; the host keeps none.
+	// The sidecar leads a process group of its own, which the host ends when the sidecar exits
+	// (docs/spec/sidecars.md#declaration-and-startup).
+	started := current.StartProcessGroup(cmd)
+	// The sidecar holds its ends of the pipes now; the host keeps none.
+	stdinRead.Close()
 	stdoutWrite.Close()
 	stderrWrite.Close()
 	if started != nil {
@@ -2419,19 +2419,6 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 		stdout.Close()
 		stderr.Close()
 		return nil, fmt.Errorf("sidecar %s: %w", name, started)
-	}
-	if err := current.JoinProcessGroup(cmd); err != nil {
-		// The join ended the process that it could not place, which the wait reaps.
-		stdin.Close()
-		stdout.Close()
-		stderr.Close()
-		if waitErr := cmd.Wait(); waitErr != nil {
-			var exit *exec.ExitError
-			if !errors.As(waitErr, &exit) {
-				err = errors.Join(err, fmt.Errorf("wait: %w", waitErr))
-			}
-		}
-		return nil, fmt.Errorf("sidecar %s: %w", name, err)
 	}
 	// The process supplies the transfer images of its image envelopes (docs/spec/native-surfaces.md#image-frames-on-windows).
 	supplier, err := current.ChildImageSupplier(cmd.Process.Pid)

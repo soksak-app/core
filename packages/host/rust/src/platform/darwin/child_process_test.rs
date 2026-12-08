@@ -1,6 +1,6 @@
 use std::io::Read;
 
-use super::super::{OutputPipe, Platform};
+use super::super::{Platform, ProgramInput, ProgramStart};
 use super::Darwin;
 use super::child_process::{exit_signal, group_signal_result, process_group_id, set_program_name};
 
@@ -99,18 +99,20 @@ impl Drop for GroupGuard {
 // contract: platform.process.output-end-ends-the-reads
 #[test]
 fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
-    let mut command = std::process::Command::new("/bin/sh");
-    command
-        .args(["-c", "printf start; sleep 30 &"])
-        .stdout(std::process::Stdio::piped());
-    Darwin.new_process_group(&mut command).unwrap();
-    let mut leader = command.spawn().unwrap();
-    let _guard = GroupGuard(leader.id() as i32);
-    let pipe = leader.stdout.take().unwrap();
-    let (mut reads, end) = Darwin.exit_output(OutputPipe::Stdout(pipe)).unwrap();
-    assert!(leader.wait().unwrap().success());
-    end();
+    let mut leader = Darwin
+        .start_process_group(ProgramStart {
+            path: std::path::Path::new("/bin/sh"),
+            name: std::ffi::OsStr::new("/bin/sh"),
+            args: &["-c".into(), "printf start; sleep 30 &".into()],
+            directory: None,
+            environment: &std::env::vars_os().collect::<Vec<_>>(),
+            input: ProgramInput::Null,
+        })
+        .unwrap();
+    let _guard = GroupGuard(leader.process.id() as i32);
+    assert!(leader.process.wait().unwrap().success());
+    (leader.end_outputs)();
     let mut output = String::new();
-    reads.read_to_string(&mut output).unwrap();
+    leader.stdout.read_to_string(&mut output).unwrap();
     assert_eq!(output, "start");
 }
