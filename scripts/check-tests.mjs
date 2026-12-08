@@ -616,6 +616,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-1-2",
+    implementation: [
+      { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },
+    ],
+    tests: [
+      { file: "scripts/test/component-coverage.test.mjs", id: "every value of the spec files is a step of the scale" },
+    ],
+    expected: "Every value of a look of docs/spec/components/<family>.json is a step of the scale of workbench.json or a token that the person sets.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1",
     implementation: [
       { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },

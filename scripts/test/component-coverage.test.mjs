@@ -97,6 +97,14 @@ test("the spec files hold no literal value", async () => {
   assert.deepEqual(coverageModule.literals(repositorySpec()), []);
 });
 
+// Every value of a look is a step of the scale or a token that the person sets, so a part follows the text size and the radius by the
+// rules of scale in workbench.json (docs/spec/host-parity.md#the-scale). A chrome metric of a fixed value is outside the scale (F1987-1-2).
+test("every value of the spec files is a step of the scale", async () => {
+  assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
+  const { repositorySpec } = await import("../generate-components.mjs");
+  assert.deepEqual(coverageModule.outsideScale(repositorySpec()), []);
+});
+
 // The plugin draws the parts of the families controls and room with the plugin binding, a custom element of each component
 // (docs/spec/host-parity.md#targets-of-the-generator), so such a part is done only when its element exists (F1987).
 test("every part that a plugin draws has its custom element in the plugin binding", () => {
