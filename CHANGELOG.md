@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-120: On Windows `frontmostApp`, `windowPlace` and `windowsBehind` of `@soksak/window-check` read the foreground window and the ordinary top-level windows through user32, dwmapi and kernel32, where they failed with `automationScript is not implemented on win32`.
 - F1798-90-2-120: On Windows `@soksak/window-check` saves and restores the clipboard of a window check that opens its session with `clipboard: true` through user32, kernel32 and gdi32, byte for byte in every format, where it failed with `automationScript is not implemented on win32`.
 - F1798-90-8-14: The Go and Rust hosts read the clipboard on Windows as `text`, `png` and `fileURLs` and write text to it through the clipboard functions of user32, where both answered `clipboard read is not implemented on windows`.
 - F1798-90-17-6: `cargoCommand` of `@soksak/window-check` finds `cargo.exe` on Windows, the name that `executableName` of the platform gives.

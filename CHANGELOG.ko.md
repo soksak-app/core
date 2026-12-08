@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-120: Windows에서 `@soksak/window-check`의 `frontmostApp`, `windowPlace`, `windowsBehind`는 user32, dwmapi, kernel32로 foreground 창과 보통의 top-level 창을 읽는다. 전에는 `automationScript is not implemented on win32`로 실패했다.
 - F1798-90-2-120: Windows에서 `@soksak/window-check`는 `clipboard: true`로 세션을 여는 창 검사의 clipboard를 user32, kernel32, gdi32로 모든 format을 byte 단위로 저장하고 복원한다. 전에는 `automationScript is not implemented on win32`로 실패했다.
 - F1798-90-8-14: Go와 Rust 호스트는 Windows에서 user32의 clipboard 함수로 clipboard를 `text`, `png`, `fileURLs`로 읽고 text를 쓴다. 전에는 둘 다 `clipboard read is not implemented on windows`를 답했다.
 - F1798-90-17-6: `@soksak/window-check`의 `cargoCommand`는 Windows에서 platform의 `executableName`이 주는 이름인 `cargo.exe`를 찾는다.
