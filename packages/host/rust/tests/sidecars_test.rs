@@ -202,6 +202,12 @@ fn sidecars_start_with_the_configuration_directory() {
     persistent.stop();
 }
 
+/// The folders of a PATH joined with the list separator of the system, ";" on Windows and ":" on the other systems.
+fn path_list(folders: &[&str]) -> String {
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    folders.join(separator)
+}
+
 // The test runs in a child of the same binary whose PATH holds the folder of the executable later and another folder first, as
 // the path of a shell of an earlier application does.
 // contract: sidecars.environment.puts-sok-first-on-the-path
@@ -214,7 +220,10 @@ fn sidecars_start_with_the_folder_of_sok_first_on_the_path() {
         let output = std::process::Command::new(&executable)
             .args(["--exact", NAME, "--nocapture", "--test-threads=1"])
             .env(AGENT_ENVIRONMENT_CHILD, "1")
-            .env("PATH", format!("/other/bin:{folder}:/usr/bin:/bin"))
+            .env(
+                "PATH",
+                path_list(&["/other/bin", &folder, "/usr/bin", "/bin"]),
+            )
             .output()
             .unwrap();
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -249,7 +258,7 @@ fn sidecars_start_with_the_folder_of_sok_first_on_the_path() {
     events.recv().unwrap();
     assert_eq!(
         std::fs::read_to_string(record.path().join("path")).unwrap(),
-        format!("{folder}:/other/bin:/usr/bin:/bin"),
+        path_list(&[&folder, "/other/bin", "/usr/bin", "/bin"]),
         "sidecar PATH"
     );
     sidecars.stop();
@@ -285,7 +294,7 @@ fn sidecars_start_from_the_environment_of_the_login_shell() {
         .set_environment(Box::new(|| {
             Ok([
                 ("SOKSAK_BASE".to_string(), "login".to_string()),
-                ("PATH".to_string(), "/usr/bin:/bin".to_string()),
+                ("PATH".to_string(), path_list(&["/usr/bin", "/bin"])),
             ]
             .into())
         }))
@@ -305,7 +314,7 @@ fn sidecars_start_from_the_environment_of_the_login_shell() {
         (
             "login".to_string(),
             String::new(),
-            format!("{folder}:/usr/bin:/bin"),
+            path_list(&[&folder, "/usr/bin", "/bin"]),
             config.display().to_string()
         ),
         "SOKSAK_BASE, HOME, PATH and SOKSAK_CONFIG_DIR of the sidecar"
