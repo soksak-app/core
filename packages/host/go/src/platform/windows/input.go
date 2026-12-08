@@ -4,7 +4,9 @@ package windows
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"math"
 	"runtime"
 	"sync"
 	"syscall"
@@ -26,8 +28,9 @@ const (
 	activateWait = 5 * time.Second
 )
 
-// InjectPointer delivers a pointer input through the DevTools protocol of the web view of the window. It uses no real pointer and no
-// system focus, so a window behind others takes it. Call it on the UI thread.
+// InjectPointer delivers a pointer input through the DevTools protocol of the web view of the window that would receive the input of a
+// person (inputTargetAt): a press goes to the web view under its point, and the inputs of the pointer of an open press go to the web
+// view of the press. It uses no real pointer and no system focus, so a window behind others takes it. Call it on the UI thread.
 func (implementation) InjectPointer(window platform.Window, pointer string, x, y float64, phase, button int, deltaX, deltaY float64, clicks int, done func(platform.PointerResult, platform.ButtonHeld, uintptr)) error {
 	view, err := webviewOf(uintptr(window))
 	if err != nil {
@@ -37,6 +40,21 @@ func (implementation) InjectPointer(window platform.Window, pointer string, x, y
 		done(platform.PointerInterrupted, platform.ButtonHeld{Pointer: pointer, Reason: message}, 0)
 		return nil
 	}
+	var target inputTarget
+	if view.presses.holder == pointer && phase != phaseScroll {
+		// The system captures the pointer of a press for the window that received it until its last button goes up.
+		target, err = view.inputTargetOf(view.pressView)
+	} else {
+		target, err = view.inputTargetAt(x, y)
+	}
+	if err != nil {
+		return err
+	}
+	if target.added != nil && target.added.controller == 0 {
+		done(platform.PointerRejected, platform.ButtonHeld{Reason: noControllerReason}, 0)
+		return nil
+	}
+	x, y = x-target.x, y-target.y
 	call, result := view.presses.call(pointer, x, y, phase, button, deltaX, deltaY, clicks)
 	if result == platform.PointerHeld {
 		done(result, platform.ButtonHeld{Pointer: view.presses.holder, Reason: pointerHeldReason}, 0)
@@ -55,44 +73,178 @@ func (implementation) InjectPointer(window platform.Window, pointer string, x, y
 		}
 		keysPressed(uintptr(window))
 	}
-	return pushInput(&view.queue, call, receiveWait, func(err error) {
+	return pushInputOf(&view.queue, target.queue, call, receiveWait, func(err error) {
+		received := uintptr(0)
 		if err == nil {
 			view.presses.delivered(pointer, phase, button, x, y)
+			if phase == phasePress {
+				view.pressView = target.view
+			}
+			if phase == phasePress || phase == phaseRelease {
+				received = target.view
+			}
 		} else {
 			logError("input.pointer", fmt.Sprint(err))
 		}
-		// The web view of a Windows window holds the whole page; no native web view of a surface receives a press.
-		done(pointerResult(err), platform.ButtonHeld{}, 0)
+		done(pointerResult(err), platform.ButtonHeld{}, received)
 	})
 }
 
-// InjectText queues one step of a composition through the DevTools protocol of the web view of the window (textCalls), which gives
-// it to the focused element of the page in any window, as the input method gives it. The next input reports a call that failed,
-// because this call answers on the UI thread before the call ends. Call it on the UI thread.
+// noControllerReason is the reason of the refusal of an input to a native web view whose controller has not come.
+const noControllerReason = "the native web view has no controller yet"
+
+// inputTarget is the web view that an injected input goes to: the main web view of the window, or the native web view added, with the
+// input queue and the marked text of its page and the origin x, y of its page in the page of the main web view, and view, the handle
+// of the native web view, 0 for the main web view.
+type inputTarget struct {
+	added  *addedWebview
+	queue  *inputQueue
+	marked *string
+	view   uintptr
+	x, y   float64
+}
+
+// mainTarget is the main web view as the target of an input.
+func (v *nativeWebview) mainTarget() inputTarget {
+	return inputTarget{queue: &v.queue, marked: &v.marked}
+}
+
+// inputTargetAt returns the web view of the window at the point x, y of the page of the main web view: the highest shown native web view
+// whose container holds the pixel of the point inside its window region, and the main web view at any other point
+// (docs/spec/native-surfaces.md#native-web-views-on-windows).
+func (v *nativeWebview) inputTargetAt(x, y float64) (inputTarget, error) {
+	scale, err := windowScale(v.window)
+	if err != nil {
+		return inputTarget{}, err
+	}
+	origin, err := mainPageOrigin(v.window, v.window)
+	if err != nil {
+		return inputTarget{}, err
+	}
+	pixel := [2]int32{int32(math.Floor(x*scale)) + origin[0], int32(math.Floor(y*scale)) + origin[1]}
+	for child := relatedWindow(v.window, gwChild); child != 0; child = relatedWindow(child, gwHwndNext) {
+		added := addedWebviewAt(child)
+		if added == nil || added.closed {
+			continue
+		}
+		// default: IsWindowVisible answers the visibility of the container and its parent and sets no error.
+		if visible, _, _ := procIsWindowVisible.Call(child); visible == 0 {
+			continue
+		}
+		inside, err := holdsPixel(child, v.window, pixel)
+		if err != nil {
+			return inputTarget{}, err
+		}
+		if inside {
+			return v.inputTargetOf(child)
+		}
+	}
+	return v.mainTarget(), nil
+}
+
+// holdsPixel tells whether the child window holds the pixel of the client area of parent inside its window region.
+func holdsPixel(child, parent uintptr, pixel [2]int32) (bool, error) {
+	frame, err := childFrame(child, parent)
+	if err != nil {
+		return false, err
+	}
+	if pixel[0] < frame.left || pixel[0] >= frame.right || pixel[1] < frame.top || pixel[1] >= frame.bottom {
+		return false, nil
+	}
+	region, _, err := procCreateRectRgn.Call(0, 0, 0, 0)
+	if region == 0 {
+		return false, fmt.Errorf("the region of the window %#x: %w", child, err)
+	}
+	// default: DeleteObject of a region that this function made frees it.
+	defer procDeleteObject.Call(region)
+	// default: GetWindowRgn answers the type of the copied region, and ERROR (0) for a window without a region, which holds its frame.
+	if kind, _, _ := procGetWindowRgn.Call(child, region); kind == 0 {
+		return true, nil
+	}
+	// default: PtInRegion answers whether the point lies in the region and sets no error.
+	in, _, _ := procPtInRegion.Call(region, uintptr(pixel[0]-frame.left), uintptr(pixel[1]-frame.top))
+	return in != 0, nil
+}
+
+// childFrame returns the rectangle of the child window in the client area of parent, in pixels.
+func childFrame(child, parent uintptr) (rect, error) {
+	frame, err := windowRect(child)
+	if err != nil {
+		return rect{}, err
+	}
+	at := [2]int32{frame.left, frame.top}
+	if done, _, err := procScreenToClient.Call(parent, uintptr(unsafe.Pointer(&at))); done == 0 {
+		return rect{}, fmt.Errorf("the place of the window %#x: %w", child, err)
+	}
+	return rect{at[0], at[1], at[0] + frame.right - frame.left, at[1] + frame.bottom - frame.top}, nil
+}
+
+// inputTargetOf returns the native web view of the container as the target of an input, with the origin of its page in the page of the
+// main web view, or the main web view for the container 0.
+func (v *nativeWebview) inputTargetOf(container uintptr) (inputTarget, error) {
+	if container == 0 {
+		return v.mainTarget(), nil
+	}
+	added := addedWebviewAt(container)
+	if added == nil || added.closed {
+		return inputTarget{}, fmt.Errorf("the native web view %#x of the input is closed", container)
+	}
+	scale, err := windowScale(v.window)
+	if err != nil {
+		return inputTarget{}, err
+	}
+	origin, err := mainPageOrigin(v.window, v.window)
+	if err != nil {
+		return inputTarget{}, err
+	}
+	frame, err := childFrame(container, v.window)
+	if err != nil {
+		return inputTarget{}, err
+	}
+	return inputTarget{added: added, queue: &added.queue, marked: &added.marked, view: container,
+		x: float64(frame.left-origin[0]) / scale, y: float64(frame.top-origin[1]) / scale}, nil
+}
+
+// keyTarget returns the web view of the window that takes a key: the native web view that holds the focus, or the main web view.
+func (v *nativeWebview) keyTarget() inputTarget {
+	if added := focusedAddedWebview(v.window, 0); added != nil {
+		return inputTarget{added: added, queue: &added.queue, marked: &added.marked, view: added.container}
+	}
+	return v.mainTarget()
+}
+
+// InjectText queues one step of a composition through the DevTools protocol of the web view of the window that holds the focus
+// (keyTarget, textCalls), which gives it to the focused element of its page in any window, as the input method gives it. The next input
+// reports a call that failed, because this call answers on the UI thread before the call ends. Call it on the UI thread.
 func (implementation) InjectText(window platform.Window, phase int, text string, selectionStart, selectionLength, replacementStart,
 	replacementLength int) (platform.PointerResult, error) {
 	view, err := webviewOf(uintptr(window))
 	if err != nil {
 		return platform.PointerRejected, err
 	}
-	calls, marked, result := textCalls(phase, text, selectionStart, selectionLength, replacementStart, replacementLength, view.marked)
+	target := view.keyTarget()
+	if target.added != nil && target.added.controller == 0 {
+		logError("input.text", noControllerReason)
+		return platform.PointerRejected, nil
+	}
+	calls, marked, result := textCalls(phase, text, selectionStart, selectionLength, replacementStart, replacementLength, *target.marked)
 	if result != platform.PointerDelivered {
 		return result, nil
 	}
 	for _, call := range calls {
-		if err := pushInput(&view.queue, call, keyWait, nil); err != nil {
+		if err := pushInputOf(&view.queue, target.queue, call, keyWait, nil); err != nil {
 			return platform.PointerRejected, err
 		}
 	}
-	view.marked = marked
+	*target.marked = marked
 	return platform.PointerDelivered, nil
 }
 
 // InjectKey delivers a key input. In the foreground window it gives the system the keys of a person (system_keys.go), while another
 // window of the application is the foreground window it refuses the key, and in an application that is not active it queues the key
-// through the DevTools protocol of the web view of the window; the next input reports a protocol call that failed, because this call
-// answers on the UI thread before the call ends. While the keys of the window wait, the key waits with them
-// and goes when the wait ends (keyboard.go). Call it on the UI thread.
+// through the DevTools protocol of the web view of the window that holds the focus (keyTarget); the next input reports a protocol call
+// that failed, because this call answers on the UI thread before the call ends. While the keys of the window wait, the key waits with
+// them and goes when the wait ends (keyboard.go). Call it on the UI thread.
 func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, string, error) {
 	view, err := webviewOf(uintptr(window))
 	if err != nil {
@@ -129,24 +281,34 @@ func (implementation) InjectKey(window platform.Window, key, text string, modifi
 		waitKey(uintptr(window), func() { deliverWaitedKey(uintptr(window), call) })
 		return platform.PointerDelivered, "", nil
 	}
-	if err := pushInput(&view.queue, call, keyWait, nil); err != nil {
+	target := view.keyTarget()
+	if target.added != nil && target.added.controller == 0 {
+		return platform.PointerRejected, noControllerReason, nil
+	}
+	if err := pushInputOf(&view.queue, target.queue, call, keyWait, nil); err != nil {
 		return platform.PointerRejected, "", err
 	}
 	return platform.PointerDelivered, "", nil
 }
 
-// deliverWaitedKey queues a key that waited to the web view that the window has when the wait ends; a key that cannot go is reported.
+// deliverWaitedKey queues a key that waited to the web view of the window that holds the focus when the wait ends; a key that cannot go
+// is reported.
 func deliverWaitedKey(window uintptr, call devToolsCall) {
 	view, err := webviewOf(window)
 	if err == nil {
-		err = pushInput(&view.queue, call, keyWait, nil)
+		target := view.keyTarget()
+		if target.added != nil && target.added.controller == 0 {
+			err = errors.New(noControllerReason)
+		} else {
+			err = pushInputOf(&view.queue, target.queue, call, keyWait, nil)
+		}
 	}
 	if err != nil {
 		logError("input.key", fmt.Sprint(err))
 	}
 }
 
-// VirtualKeyEnd ends the virtual key window, the web view whose page the DevTools protocol makes count as active, with the reason of its
+// VirtualKeyEnd ends the virtual key window, the window whose web views the DevTools protocol makes count as active, with the reason of its
 // ender; without one it does nothing (endVirtualKey). Call it on the UI thread.
 func (implementation) VirtualKeyEnd(reason string) error {
 	return endVirtualKey(reason, keyWait)
@@ -194,6 +356,8 @@ var (
 	procSetWindowsHookExW = user32.NewProc("SetWindowsHookExW")
 	procCallNextHookEx    = user32.NewProc("CallNextHookEx")
 	procGetDpiForMonitor  = sys.NewLazySystemDLL("shcore.dll").NewProc("GetDpiForMonitor")
+	procGetWindowRgn      = user32.NewProc("GetWindowRgn")
+	procPtInRegion        = gdi32.NewProc("PtInRegion")
 )
 
 const (
@@ -349,12 +513,18 @@ func interruptGestures(action string, x, y int32) {
 		} else {
 			at = fmt.Sprintf("at (%g, %g) %s", point[0], point[1], place)
 		}
+		// The presses are in the page of the web view that received them, and the message names their point in the page of the main
+		// web view.
+		target, targetErr := view.inputTargetOf(view.pressView)
 		ended := view.presses.interrupt(func(pointer string, released [2]float64) string {
 			return fmt.Sprintf("a person's %s %s ended the synthetic gesture of pointer %s, whose press was released at (%g, %g)",
-				action, at, pointer, released[0], released[1])
+				action, at, pointer, released[0]+target.x, released[1]+target.y)
 		})
+		view.pressView = 0
 		for _, press := range ended {
-			if err := view.queue.push(press.release, receiveWait, nil); err != nil {
+			if targetErr != nil {
+				logError("input inject", fmt.Sprintf("the release of the press of pointer %s: %v", press.pointer, targetErr))
+			} else if err := target.queue.push(press.release, receiveWait, nil); err != nil {
 				logError("input inject", fmt.Sprintf("the release of the press of pointer %s: %v", press.pointer, err))
 			}
 			// silent: a map of plain values always encodes. The record has the members of the record of macOS.

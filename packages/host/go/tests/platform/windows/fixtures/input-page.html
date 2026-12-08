@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>input page of a host test window</title>
+<textarea autofocus></textarea>
+<script>
+  // The page posts each pointer press and release, key and text change that it receives, with the name of the page: the query of its
+  // address, or main without one.
+  const name = location.search.slice(1) || "main";
+  const post = (text) => window.chrome.webview.postMessage(`${name} ${text}`);
+  addEventListener("pointerdown", (event) => post(`pointerdown ${event.clientX} ${event.clientY}`), true);
+  addEventListener("pointerup", (event) => post(`pointerup ${event.clientX} ${event.clientY}`), true);
+  addEventListener("keydown", (event) => post(`keydown ${event.key}`), true);
+  addEventListener("input", (event) => post(`input ${event.target.value}`), true);
+  post("ready");
+</script>

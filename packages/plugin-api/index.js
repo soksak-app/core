@@ -2328,16 +2328,19 @@ export function pagePackage(pathname) {
 
 /**
  * Returns the plugin of a page location, or null for a page that is not a plugin page. A `soksak://<host>` page belongs to the
- * plugin whose id is its host, and its manifest is on its own origin. A staged page of the main origin belongs to the package
+ * plugin whose id is its host, and an `http://soksak.<owner>.localhost` page, the form of that origin on Windows, to the plugin whose
+ * id is its owner (docs/spec/native-host.md#application-addresses); its manifest is on its own origin. A staged page of the main origin belongs to the package
  * named by its module path. A soksak host that is not a plugin id, or `core`, throws.
  */
 export function pagePlugin(location) {
-  if (location.protocol === "soksak:") {
+  const owner = location.protocol === "soksak:" ? location.host
+    : location.protocol === "http:" ? /^soksak\.([^.]+)\.localhost$/.exec(location.host)?.[1] : undefined;
+  if (owner !== undefined) {
     // core is the reserved host of the core root, so it names no plugin.
-    if (!ID.test(location.host) || location.host === "core") {
-      throw new Error(`${location.href}: host ${location.host} is not a plugin id`);
+    if (!ID.test(owner) || owner === "core") {
+      throw new Error(`${location.href}: host ${owner} is not a plugin id`);
     }
-    return { host: location.host, manifest: `/${MANIFEST}` };
+    return { host: owner, manifest: `/${MANIFEST}` };
   }
   const name = pagePackage(location.pathname);
   return name ? { package: name, manifest: `/${modulePath(name, MANIFEST)}` } : null;

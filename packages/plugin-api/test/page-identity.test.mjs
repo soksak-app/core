@@ -99,3 +99,9 @@ test("a host that cannot read the installed plugins fails with the host error", 
     "/modules/probe-name/plugin.json": manifest("probe-id"),
   })), /installed plugins: plugins\/installed\.json: format must be 2/);
 });
+
+test("pagePlugin of a page at the local host of a plugin is its owner and the manifest on its own origin", () => {
+  assert.deepEqual(pagePlugin(locationOf("http://soksak.probe.localhost/ui/index.html")), { host: "probe", manifest: "/plugin.json" });
+  assert.throws(() => pagePlugin(locationOf("http://soksak.core.localhost/ui/index.html")), /host core is not a plugin id/);
+  assert.equal(pagePlugin(locationOf("http://soksak.localhost/overlay.html")), null);
+});

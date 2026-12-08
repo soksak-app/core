@@ -17,3 +17,6 @@ func (implementation) DiagnosticReportsDirectory() (string, error) {
 	defer native.Free(unsafe.Pointer(directory))
 	return native.GoString(directory), nil
 }
+
+// CrashRunMarks are none: a crash report of macOS names the launch and the capture of its process, which hold the moment of the run.
+func (implementation) CrashRunMarks() ([]string, error) { return []string{}, nil }

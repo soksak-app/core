@@ -16,3 +16,13 @@ func TestTheCrashReportFolderIsTheDiagnosticReportsOfTheUser(t *testing.T) {
 		t.Fatalf("the crash report folder is %q, %v, want an absolute folder that ends with Library/Logs/DiagnosticReports", directory, err)
 	}
 }
+
+// A crash report of macOS names the launch and the capture of its process, which hold the moment of the run, so a run of macOS
+// has no marks.
+// contract: diagnostics.crash.run-marks-are-read-from-the-system
+func TestARunOfMacOSHasNoMarks(t *testing.T) {
+	marks, err := implementation{}.CrashRunMarks()
+	if err != nil || len(marks) != 0 {
+		t.Fatalf("marks %q (error %v), want none", marks, err)
+	}
+}

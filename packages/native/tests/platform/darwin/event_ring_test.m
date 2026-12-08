@@ -366,6 +366,11 @@ int main(void) { @autoreleasepool {
     check(read(wake, wakeBytes, sizeof wakeBytes) == -1 && errno == EAGAIN, @"a count of the gate leaves the pipe quiet");
     used = sp_event_drain(pulled, sizeof pulled);
     check(read(wake, wakeBytes, sizeof wakeBytes) == -1 && errno == EAGAIN, @"a drain that leaves a count leaves the pipe quiet");
+    // The drain stores the count as a record that it takes itself, so that record wakes no writer either.
+    reportNow += oneSecond;
+    used = sp_event_drain(pulled, sizeof pulled);
+    check(used > 0 && read(wake, wakeBytes, sizeof wakeBytes) == -1 && errno == EAGAIN,
+        @"a drain that stores the count of a closed gate leaves the pipe quiet");
     check(sp_event_set_policy(restored), @"the policy that stores everything is accepted again");
 
     sp_event_ring_destroy(ring);

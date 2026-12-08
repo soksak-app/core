@@ -5,7 +5,7 @@
 //! system events of the platform, gives the policy to the native library, and asks the gate of its writer in the producers.
 
 use std::path::Path;
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::sync::{Arc, Condvar, Mutex, PoisonError, RwLock};
 
 use serde_json::{Value, json};
 use soksak_sok::log_policy::SCHEMA;
@@ -164,7 +164,8 @@ pub fn log_policy_announcer(
 /// Applies the policy file of the writer and watches the file: a creation, a write, a replacement or a removal puts the policy of the
 /// file (or the default policy, when there is no file) in force. The watch is a file system event of the platform, and no timer reads
 /// the file. A file that breaks the format is reported as an error record of the place `log policy` and the policy in force stays.
-/// `applied`, when it is given, is called after each load with `default`, `file` or `error`.
+/// `applied`, when it is given, is called after each load with `default`, `file` or `error`. Dropping the result stops the watch and
+/// returns after the last load that a notification started.
 pub fn start_log_policy(
     log: &Arc<EventLog>,
     applied: Option<PolicyApplied>,
@@ -183,26 +184,15 @@ pub fn start_log_policy(
             let mut source = "file";
             let mut policy = LogPolicy::default();
             let mut failure = String::new();
-            // silent: the size and the modification time around the read tell whether a write in place overlapped it; such a read
-            // holds a part of the file, and the completion of the write gives the next notification (F1130).
-            let stamp = |path: &std::path::Path| {
-                // default: a file system that keeps no modification time compares the size alone.
-                std::fs::metadata(path).map(|meta| (meta.len(), meta.modified().ok()))
-            };
-            let before = stamp(&path);
-            let read = soksak_sok::platform::read_shared_file(&path);
-            if let (Ok(before), Ok(after)) = (&before, &stamp(&path))
-                && before != after
-            {
-                return;
-            }
+            let read = read_policy_file(&path);
             match read {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => source = "default",
                 Err(error) => {
                     source = "error";
                     failure = format!("{}: {error}", path.display());
                 }
-                // silent: an empty file is a file that a writer truncated and is writing; its completion is the next notification.
+                // silent: an empty file is a file that a writer truncated and is writing, or a file that a writer left empty; the reader
+                // cannot tell the two apart, and the completion of a write gives the next notification.
                 Ok(data) if data.iter().all(u8::is_ascii_whitespace) => return,
                 Ok(data) => match LogPolicy::parse(&path.display().to_string(), &data) {
                     Ok(parsed) => policy = parsed,
@@ -237,17 +227,53 @@ pub fn start_log_policy(
             }
         })
     };
+    // The loads that a notification started and that have not ended; the stop waits until none runs, so no load applies a policy
+    // or calls `applied` after the stop.
+    let running = Arc::new((Mutex::new(0usize), Condvar::new()));
     // The watch is installed before the first load, so a change between the two is not missed.
     let notify = {
-        let load = Arc::clone(&load);
+        let (load, running) = (Arc::clone(&load), Arc::clone(&running));
         Arc::new(move || {
-            let load = Arc::clone(&load);
-            crate::routine::spawn_named("log-policy-load", move || load());
+            let (load, running) = (Arc::clone(&load), Arc::clone(&running));
+            *running.0.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+            crate::routine::spawn_named("log-policy-load", move || {
+                load();
+                let mut count = running.0.lock().unwrap_or_else(PoisonError::into_inner);
+                *count -= 1;
+                running.1.notify_all();
+            });
         })
     };
-    let stop = watch_policy_file(&path, notify)?;
+    let stop_watch = watch_policy_file(&path, notify)?;
     load();
+    let stop: Box<dyn FnOnce() + Send> = Box::new(move || {
+        // The watch makes no call after its stop returns, so the count only falls from here.
+        stop_watch();
+        let count = running.0.lock().unwrap_or_else(PoisonError::into_inner);
+        drop(
+            running
+                .1
+                .wait_while(count, |count| *count > 0)
+                .unwrap_or_else(PoisonError::into_inner),
+        );
+    });
     Ok(LogPolicyWatch { stop: Some(stop) })
+}
+
+/// The size of the first read of the policy file. A policy file is smaller, so one read takes the whole file; a vector without
+/// capacity would make `read_to_end` start with a read of 32 bytes when the file is empty at its open.
+const POLICY_READ_SIZE: usize = 64 * 1024;
+
+/// Reads the whole policy file through `open_shared_file` of the platform (docs/spec/cli.md#operating-systems), first into a buffer
+/// of `POLICY_READ_SIZE` bytes.
+fn read_policy_file(path: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let mut file = soksak_sok::platform::current()
+        .map_err(std::io::Error::other)?
+        .open_shared_file(path)?;
+    let mut data = Vec::with_capacity(POLICY_READ_SIZE);
+    file.read_to_end(&mut data)?;
+    Ok(data)
 }
 
 /// Calls `notify` after the file at `path` was created, written, replaced, renamed or removed. The file watch library watches the

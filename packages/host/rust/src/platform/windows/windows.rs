@@ -242,8 +242,10 @@ impl Platform for Windows {
     }
     fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String> {
         // The Rust host has no preparation of its own: the registration of the main web view is the step of each new window before its
-        // first show, so it prepares the window.
-        webview::set_main(window, main)?;
+        // first show, so it prepares the window. A failed registration names its cause (docs/spec/host-contract.md,
+        // application.window.main-web-view-failure-names-its-cause).
+        webview::set_main(window, main)
+            .map_err(|cause| format!("the main web view was not registered: {cause}"))?;
         window::prepare(window)
     }
     fn reveal_after_load(&self, window: Handle) -> Result<(), String> {
@@ -1101,6 +1103,12 @@ impl Platform for Windows {
     }
     fn diagnostic_reports_directory(&self) -> Result<std::path::PathBuf, String> {
         diagnostic_reports::directory()
+    }
+    fn crash_run_marks(&self) -> Result<Vec<String>, String> {
+        diagnostic_reports::crash_run_marks()
+    }
+    fn file_index(&self, _path: &Path, _metadata: &Metadata) -> Result<u64, String> {
+        unsupported::file_index()
     }
     fn watch_buttons(&self, changed: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
         mouse_watch_windows::watch_buttons(changed)

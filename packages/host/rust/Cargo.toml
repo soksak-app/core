@@ -14,7 +14,9 @@ diagnostics = ["soksak-sok/diagnostics", "soksak-host-test-support/diagnostics"]
 dev = ["soksak-sok/dev"]
 # host-test links the native host test library of macOS (packages/native/tests/platform/darwin/support) for the tests that run a
 # handled crash child or a window of the test library; on Linux those tests start the child through the standard library and load
-# the test library of Linux by its soname (tests/support/platform/linux/surface_drawing.rs), so the feature links nothing.
+# the test library of Linux by its soname (tests/support/platform/linux/surface_drawing.rs), and on Windows the test support is the
+# debugger of the child and creates the windows and their WebView2 through the Windows API (tests/support/platform/windows), so
+# the feature links nothing there.
 host-test = []
 # test-seam exposes the buffered error records of the host to the tests of the framework adapters.
 test-seam = []
@@ -26,8 +28,18 @@ name = "fatal_exception_test"
 path = "tests/platform/darwin/fatal_exception_test.rs"
 required-features = ["host-test"]
 
+# On Windows a panic that cannot unwind aborts the process by a fail-fast exception, which the test answers as the debugger of its
+# child, so the test of that system crash sits under platform/windows.
+[[test]]
+name = "abort_windows"
+path = "tests/platform/windows/abort_test.rs"
+required-features = ["host-test"]
+
+# The end of a child by a fatal signal is a wait status of macOS and Linux, so the test of the error line of a fatal signal sits
+# under platform/unix.
 [[test]]
 name = "fatal_signal_test"
+path = "tests/platform/unix/fatal_signal_test.rs"
 required-features = ["host-test"]
 
 # The page start calls the native layout, which runs only on the main thread, and the test harness runs each test on a

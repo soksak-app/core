@@ -135,7 +135,7 @@ fn the_oldest_runs_are_removed_when_the_files_pass_the_bound_and_each_removal_is
         ago(2),
     );
     // Files that are no part of a run are left alone.
-    for name in ["application.log", "state-1.json", "crash-found.txt"] {
+    for name in ["application.log", "state-1.json", "crash-seen.txt"] {
         fs::write(logs.join(name), "z".repeat(5000)).unwrap();
     }
     // The bound leaves room for the newest earlier run and the files of the writer, not for the two older runs.
@@ -171,7 +171,7 @@ fn the_oldest_runs_are_removed_when_the_files_pass_the_bound_and_each_removal_is
         "host-1791500003-3.stderr",
         "application.log",
         "state-1.json",
-        "crash-found.txt",
+        "crash-seen.txt",
     ] {
         assert!(logs.join(kept).exists(), "{kept} was removed");
     }

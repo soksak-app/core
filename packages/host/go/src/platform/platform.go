@@ -569,6 +569,14 @@ type Platform interface {
 	// DiagnosticReportsDirectory is the folder in which the operating system writes the crash reports of the current user, as the
 	// system names it.
 	DiagnosticReportsDirectory() (string, error)
+	// CrashRunMarks are the facts of this process that the run ledger of the crash reports stores after the process identifier
+	// and the moment of a run, because the reports of the system name them (docs/spec/logging.md#entrances): on Linux the system
+	// boot, the boot_id of the kernel as 32 lowercase hexadecimal digits, and the process start, the start time of the process in
+	// clock ticks after the boot; none on macOS, whose reports name the launch and the capture of the process, and on Windows.
+	CrashRunMarks() ([]string, error)
+	// FileIndex is the number of the file at path in its volume, which a new file at the same path does not keep: the inode
+	// number on macOS and Linux. info is the stat record of path.
+	FileIndex(path string, info os.FileInfo) (uint64, error)
 	// StartNotifications starts using the notification center of the operating system and passes its event JSON to receive on the UI thread
 	// ({"type":"state",...} and {"type":"activated","identifier":...}). Call it on the UI thread.
 	StartNotifications(receive func(event string)) error
