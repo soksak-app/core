@@ -26,8 +26,8 @@ func listFrame() workbench.SidebarFrame {
 		// Order is the section ids of the set in set order, as fill of the sidebars sets it.
 		Order: []string{"fieldprobe.tree", "git.log"},
 		Sections: []workbench.SidebarSection{
-			{ID: "fieldprobe.tree", Name: "Files", Plugin: "fieldprobe", Height: 100},
-			{ID: "git.log", Name: "Log", Plugin: "git", Fill: true},
+			{ID: "fieldprobe.tree", Name: "Files", Plugin: "fieldprobe", Height: 100, Caption: true},
+			{ID: "git.log", Name: "Log", Plugin: "git", Fill: true, Caption: true},
 		},
 	}
 }
@@ -50,12 +50,18 @@ func TestTheHeightsOfTheSectionsOfAList(t *testing.T) {
 		room     float32
 		want     []float32
 	}{
-		{"an integer height is the height of the open section", []workbench.SidebarSection{{ID: "a", Height: 100}}, 400, []float32{100}},
+		{"an integer height is the height of the open section", []workbench.SidebarSection{{ID: "a", Height: 100, Caption: true}}, 400, []float32{100}},
 		// Each section has a caption of 6 + 15 + 2 = 23 points (.sb-sec: its margins and one line of its text, 10.5 x 1.5 = 15.75 as a
 		// line box of whole points) and each fill section a body of at least 32 points (section-min-h): fill = (400 - 3 x 23 - 100) / 2 = 115.5.
-		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 115.5, 115.5}},
-		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{122, 32}},
-		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Height: 100}}, 100, []float32{27, 27}},
+		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100, Caption: true}, {ID: "b", Fill: true, Caption: true}, {ID: "c", Fill: true, Caption: true}}, 400, []float32{100, 115.5, 115.5}},
+		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300, Caption: true}, {ID: "b", Fill: true, Caption: true}}, 200, []float32{122, 32}},
+		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100, Caption: true}, {ID: "b", Height: 100, Caption: true}}, 100, []float32{27, 27}},
+		// A section without caption takes no caption height: fill = (400 - 100) / 2 = 150.
+		{"sections without caption share the whole room", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 150, 150}},
+		// over = 300 + 32 - 200 = 132, so the integer section scales by 1 - 132/300 and the fill section keeps 32 points without a caption.
+		{"a fill section without caption keeps only the minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{168, 32}},
+		// Only the declared caption counts: fill = (100 - 23) / 2 = 38.5.
+		{"only a declared caption takes room", []workbench.SidebarSection{{ID: "a", Fill: true, Caption: true}, {ID: "b", Fill: true}}, 100, []float32{38.5, 38.5}},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -564,5 +570,37 @@ func TestTheSectionCaptionIsALineOfWholePoints(t *testing.T) {
 	name := element(t, tt, "core.sidebar.section.name", "left/git.log")
 	if offset := name.Bounds.Y - header.Bounds.Y; math.Abs(float64(offset-6)) > 0.01 || math.Abs(float64(name.Bounds.H-15)) > 0.01 {
 		t.Fatalf("the name stands %v below the top of its caption and is %v high, want 6 and 15", offset, name.Bounds.H)
+	}
+}
+
+// A list section without caption has no caption row: no header element, and its body starts at the top of its slot, where the
+// body of a captioned section starts one caption lower.
+func TestAListSectionWithoutCaptionHasNoCaptionRow(t *testing.T) {
+	seats := func(caption bool) (*ui.Tester, map[string]float64) {
+		var calls []call
+		frame := listFrame()
+		frame.Sections[0].Caption = caption
+		binder := recorder(t, &calls, sidebarCommands...)
+		boxes := map[string]float64{}
+		tt := ui.NewTester(func(c *ui.Context) {
+			workbench.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, func(_ *ui.Context, seat workbench.SidebarSeat) {
+				boxes[seat.Section] = seat.Box.Y
+			})
+		}, 240, 400)
+		return tt, boxes
+	}
+	tt, bare := seats(false)
+	_, captioned := seats(true)
+	if _, ok := keyed(tt.ElementTree(), "core.sidebar.section.header", "left/fieldprobe.tree"); ok {
+		t.Fatalf("a section without caption draws a caption row")
+	}
+	element(t, tt, "core.sidebar.section.header", "left/git.log")
+	caption := float64(sidebarMetrics.SectionCapH())
+	if got := captioned["fieldprobe.tree"] - bare["fieldprobe.tree"]; math.Abs(got-caption) > 0.01 {
+		t.Fatalf("the body of a section without caption starts %v above the captioned one, want %v", got, caption)
+	}
+	// The next section follows the body of 100 points directly, then its own caption.
+	if got := bare["git.log"] - bare["fieldprobe.tree"]; math.Abs(got-(100+caption)) > 0.01 {
+		t.Fatalf("the next body starts %v below, want %v", got, 100+caption)
 	}
 }

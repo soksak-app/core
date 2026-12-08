@@ -415,6 +415,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2006",
+    implementation: [
+      { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func (m SidebarMetrics) captionH(section SidebarSection) float32 {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/section-caption.test.mjs", id: "a list section draws its caption row only when it declares caption" },
+      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestAListSectionWithoutCaptionHasNoCaptionRow" },
+    ],
+    expected: "A section of a list set draws its caption row only when its manifest declares caption true; without it the section has no caption row and no caption height.",
+    levels: ["unit"],
+  },
+  {
     id: "F1998",
     implementation: [
       { file: "scripts/test-hosts.mjs", symbol: "const PLATFORM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['windows'], unix: ['darwin', 'linux'] };" },

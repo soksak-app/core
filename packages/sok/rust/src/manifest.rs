@@ -1884,7 +1884,7 @@ fn check_sections(where_: &str, id: &str, sidecars: &[&str], raw: &Value) -> Res
         only(
             &format!("{where_} section"),
             section,
-            &["id", "name", "composition", "height", "unload"],
+            &["id", "name", "composition", "height", "unload", "caption"],
         )?;
         let section_id = section.get("id").and_then(Value::as_str);
         let section_id = match section_id {
@@ -1918,6 +1918,12 @@ fn check_sections(where_: &str, id: &str, sidecars: &[&str], raw: &Value) -> Res
         if !height_ok {
             return Err(format!(
                 "{where_}: section {section_id} height must be \"fill\" or a positive integer"
+            ));
+        }
+        // default: caption is optional; a section without it has no caption row in a list set.
+        if section.get("caption").is_some_and(|raw| !raw.is_boolean()) {
+            return Err(format!(
+                "{where_}: section {section_id} caption must be a boolean"
             ));
         }
         if let Some(raw) = section.get("unload") {
