@@ -158,6 +158,9 @@ mod process_footprint;
 #[cfg(test)]
 #[path = "process_footprint_test.rs"]
 mod process_footprint_test;
+#[cfg(test)]
+#[path = "secret_test.rs"]
+mod secret_test;
 #[path = "show_windows.rs"]
 mod show_windows;
 #[path = "stall_sample.rs"]
