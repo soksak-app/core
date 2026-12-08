@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117-7: Windows에서 Rust `sok`은 console의 close, logoff, shutdown event에 SIGTERM을 보고하고 끝난다. Go runtime처럼 이 event의 handler가 더는 반환하지 않기 때문이다. 전에는 handler가 곧바로 반환해 system이 보고 전에 `sok process wait`를 `0xc000013a`로 끝냈다.
 - F1798-90-2-117-7: host 테스트의 static 검사는 Go 테스트의 선언을 그 파일의 platform(폴더 `platform/<os>/`, 없으면 build constraint)에서만 센다. 전에는 `src/platform/darwin/`의 Go 테스트가 Windows에서 선언된 것으로 세어져 Go host의 Windows 빈칸이 가려졌다.
 - F1798-90-2-117: Windows에서 Rust host의 event writer는 Go host처럼 timer 없이 프로세스의 auto-reset event object 하나에서 native ring의 wake를 기다린다. 전에는 각 wake가 아무것도 set하지 않는 자기만의 새 event였다.
 - F1798-90-2-117: Windows에서 Rust host는 secret 설정을 Go host처럼 target name `<service>/<account>`를 가진 현재 사용자의 generic credential로 두고, 2560 byte보다 긴 값을 거부한다. 전에는 secret store가 `secret store is not implemented on windows`로 답했다.

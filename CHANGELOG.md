@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117-7: On Windows the Rust `sok` reports a SIGTERM for the close, logoff or shutdown event of its console and exits, because its handler of these events no longer returns, as the Go runtime blocks its handler; before, the handler returned at once and the system ended `sok process wait` with `0xc000013a` before the report.
 - F1798-90-2-117-7: The static check of the host tests counts the declaration of a Go test only on the platforms of its file, its folder `platform/<os>/` or else its build constraint; before, a Go test of `src/platform/darwin/` counted as declared on Windows, which hid the Windows gaps of the Go hosts.
 - F1798-90-2-117: On Windows the event writer of the Rust host waits for the wake of the native ring on one auto-reset event object of the process, without a timer, as the Go host does; before, each wake was a new event of its own that nothing set.
 - F1798-90-2-117: On Windows the Rust host keeps a secret setting as a generic credential of the current user with the target name `<service>/<account>`, as the Go host does, and refuses a value longer than 2560 bytes; before, the secret store answered `secret store is not implemented on windows`.
