@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2025: A tab dropped after the drawn tabs of a strip that folds tabs into +N joins at the end of the tab list and shows as the selected tab.
 - F2024: A split without a new line lands on a line only within its snap distance of the middle of the card, and cuts at the middle beside a line further off.
 - F2023: A split on a new line cuts at the middle of the card in mygo as well, also where a line of the cards below meets it.
 - F2022: A split whose halves would be half a point below the minimum is refused, and a refusal writes the size below the minimum rounded down.

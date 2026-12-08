@@ -185,23 +185,24 @@ func (s *Shell) dragTabTo(drag *tabDrag, x, y float32) {
 	}
 }
 
-// stripIndex is the tab index of the window coordinate x on the tab strip of the content card card: the number of the drawn tabs of the
-// card whose middle lies before x, the tab of the drag left out (docs/spec/groups.md#target-search).
+// stripIndex is the tab index of the window coordinate x on the tab strip of the content card card, as layout.StripIndex reads it from
+// the tabs that the head of the card drew in the last drawing, the tab of the drag left out (docs/spec/groups.md#target-search). A tab
+// that the chip +N folds is not drawn, so the box that it kept from an earlier drawing decides nothing.
 func (s *Shell) stripIndex(card string, x float32, tab string) int {
 	data, err := s.cardData(card)
 	if err != nil {
 		return 0
 	}
-	index := 0
+	shown := s.tabRows[card].Shown
+	tabs := make([]layout.StripTab, 0, len(data.TabList()))
 	for _, held := range data.TabList() {
-		if held.ID == tab {
-			continue
+		strip := layout.StripTab{ID: held.ID}
+		if bounds, drawn := s.tabBoxes[held.ID]; drawn && slices.Contains(shown, held.ID) {
+			strip.Drawn = &layout.StripBox{Left: float64(bounds.X), Width: float64(bounds.W)}
 		}
-		if bounds, drawn := s.tabBoxes[held.ID]; drawn && bounds.X+bounds.W/2 < x {
-			index++
-		}
+		tabs = append(tabs, strip)
 	}
-	return index
+	return layout.StripIndex(tabs, tab, float64(x))
 }
 
 // targetOptions are the measures of the target search: the tab strip of a content card with its border, the edge share of a body and

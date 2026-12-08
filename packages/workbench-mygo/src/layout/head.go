@@ -172,20 +172,18 @@ type StripTab struct {
 
 // StripIndex is the index in the tab list at which a tab dropped at the point x of a tab strip joins it, as
 // packages/workbench/head-fit.js stripIndex reads it (docs/spec/groups.md#target-search): the place of the first drawn tab, the moving
-// tab left out, whose middle lies at or after x.
+// tab left out, whose middle lies at or after x, or the end of the list when no drawn tab does, so a point after the drawn tabs places
+// the tab after the folded tabs as well.
 func StripIndex(tabs []StripTab, tab string, x float64) int {
-	index, after := 0, 0
+	index := 0
 	for _, other := range tabs {
 		if other.ID == tab {
 			continue
 		}
-		if other.Drawn != nil {
-			if other.Drawn.Left+other.Drawn.Width/2 >= x {
-				return index
-			}
-			after = index + 1
+		if other.Drawn != nil && other.Drawn.Left+other.Drawn.Width/2 >= x {
+			return index
 		}
 		index++
 	}
-	return after
+	return index
 }

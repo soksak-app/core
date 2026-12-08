@@ -476,6 +476,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2025",
+    implementation: [
+      { file: "packages/workbench/head-fit.js", symbol: "export function stripIndex(tabs, tab, x) {" },
+      { file: "packages/workbench-mygo/src/layout/head.go", symbol: "func StripIndex(tabs []StripTab, tab string, x float64) int {" },
+      { file: "packages/workbench-gpuikit/src/layout/head.rs", symbol: "pub fn strip_index(tabs: &[StripTab], tab: &str, x: f64) -> usize {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layout-cases.test.mjs", id: "head drop: ${kase.name}" },
+      { file: "packages/workbench-mygo/tests/layout/cases_test.go", id: "TestHeadCases" },
+      { file: "packages/workbench-gpuikit/tests/layout_cases_test.rs", id: "fn run_strip_index(case: &Case) -> Result<(), String> {" },
+    ],
+    expected: "A tab dropped after the drawn tabs of a strip that folds tabs into the chip +N joins at the end of the tab list and is the selected tab, in the page, mygo and gpuikit libraries alike.",
+    levels: ["unit"],
+  },
+  {
     id: "F2024",
     implementation: [
       { file: "packages/soksak/src/soksak.ts", symbol: "if (a[i] < lowest || a[i] > highest || Math.abs(along[i] - centre) > this.snapAt) continue;" },

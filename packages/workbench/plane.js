@@ -1174,7 +1174,7 @@ export function dragHit(anchor, x, y, band, tabId) {
 /**
  * The index of a point x of the plane on the tab strip of the content card cardId, the tab tabId of the drag left out
  * (docs/spec/groups.md#target-search): the place of the first drawn tab whose middle lies at or after x among all the tabs of the card,
- * or the place after the last drawn tab. A tab that the head folds has no place on the strip, so it decides nothing.
+ * or the end of the tabs. A tab that the head folds has no place on the strip, so it decides nothing.
  */
 function stripIndex(cardId, x, tabId) {
   const host = plane.getBoundingClientRect();

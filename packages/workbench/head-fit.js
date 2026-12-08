@@ -70,17 +70,15 @@ export function tabRow(tabs, active, fit, kept) {
 /**
  * The index in the tab list at which a tab dropped at the point x of a tab strip joins it (docs/spec/groups.md#target-search), from the
  * tabs of the strip in their order, each {id, drawn} with drawn its box {left, width} or null for a tab that the chip +N folds, and the id
- * of the moving tab, which the index leaves out: the place of the first drawn tab whose middle lies at or after x.
+ * of the moving tab, which the index leaves out: the place of the first drawn tab whose middle lies at or after x, or the end of the list
+ * when no drawn tab does, so a point after the drawn tabs places the tab after the folded tabs as well, as the tab list shows its order.
  */
 export function stripIndex(tabs, tab, x) {
   const others = tabs.filter((other) => other.id !== tab);
-  let after = 0;
   for (const [index, other] of others.entries()) {
-    if (other.drawn === null) continue;
-    if (other.drawn.left + other.drawn.width / 2 >= x) return index;
-    after = index + 1;
+    if (other.drawn !== null && other.drawn.left + other.drawn.width / 2 >= x) return index;
   }
-  return after;
+  return others.length;
 }
 
 /**

@@ -250,15 +250,17 @@ pub struct StripTab {
 
 /// The index in the tab list at which a tab dropped at the point `x` of a tab strip joins it, as `stripIndex` of
 /// `packages/workbench/head-fit.js` reads it ([target search](../../../../docs/spec/groups.md#target-search)): the place
-/// of the first drawn tab, the moving tab left out, whose middle lies at or after `x`.
+/// of the first drawn tab, the moving tab left out, whose middle lies at or after `x`, or the end of the list when no
+/// drawn tab does, so a point after the drawn tabs places the tab after the folded tabs as well.
 pub fn strip_index(tabs: &[StripTab], tab: &str, x: f64) -> usize {
-    let mut after = 0;
-    for (index, other) in tabs.iter().filter(|other| other.id != tab).enumerate() {
-        let Some(drawn) = other.drawn else { continue };
-        if drawn.left + drawn.width / 2.0 >= x {
-            return index;
-        }
-        after = index + 1;
-    }
-    after
+    let others: Vec<&StripTab> = tabs.iter().filter(|other| other.id != tab).collect();
+    others
+        .iter()
+        .position(|other| {
+            other
+                .drawn
+                .is_some_and(|drawn| drawn.left + drawn.width / 2.0 >= x)
+        })
+        // default: a point after every drawn tab is the end of the list, after the folded tabs as well.
+        .unwrap_or(others.len())
 }
