@@ -497,7 +497,8 @@ func TestAnApplyWithGroupStoresTheTreeOfTheSharedCases(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, kase := range file.Cases {
-		f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
+		// The cases start from the card a beside the card b and store no window sidebar, so the window shows none.
+		f := noSidebarShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
 			kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"), tab("tab-cccccc", "plain"))))))
 		var group any
 		for index, step := range kase.Steps {

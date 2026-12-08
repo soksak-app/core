@@ -1050,8 +1050,9 @@ func (space planSpace) sizing() planSizing {
 		// no extent, or is drawn with an empty card; the plan states the plane for both. Every other error of the measure is returned, so
 		// a fault of the operations is not taken for a plane that is too small.
 		measure: func(tree *planNode) ([]planFrame, error) {
-			// The members of a group card are at least two cards, so a grid of one card does not hold them.
-			if space.scope != nil && tree.Direction == "" {
+			// The members of a group card are at least two cards, so a grid of one card does not hold them, unless the group card is
+			// owned after the request (docs/spec/groups.md#owned-groups).
+			if space.scope != nil && !space.scope.owned && tree.Direction == "" {
 				return nil, nil
 			}
 			frames, err := space.measure(tree)
