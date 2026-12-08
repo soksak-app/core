@@ -5,10 +5,10 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea, base::Button, div,
-    prelude::FluentBuilder, px,
+    AnyElement, App, ElementId, FocusHandle, FontWeight, InteractiveElement, IntoElement,
+    KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba,
+    SharedString, StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea,
+    base::Button, div, prelude::FluentBuilder, px,
 };
 
 use crate::{
@@ -27,6 +27,13 @@ pub fn act_color(look: &FrameLook, hover: bool) -> Rgba {
     } else {
         look.palette.fg2
     }
+}
+
+/// bell_count_colors returns the fill and the text color of the count of the bell: the accent rail, or no while an unread warning
+/// or error exists, with the text acc-fg ([bell](../../../docs/spec/notifications.md#bell)).
+pub fn bell_count_colors(look: &FrameLook, problems: bool) -> (Rgba, Rgba) {
+    let p = look.palette;
+    (if problems { p.no } else { p.rail }, p.acc_fg)
 }
 
 /// chrome_height returns the height of the first row: round(max(chrome-h, chrome-row-h × frame factor))
@@ -235,7 +242,7 @@ impl RenderOnce for TextAct {
 }
 
 /// Bell is the bell of the title bar: an act with the icon bell and, while notices are unread, their count in the error color while
-/// an unread warning or error exists, else in the focus color ([bell](../../../docs/spec/notifications.md#bell)). Its label names the
+/// an unread warning or error exists, else in the accent rail ([bell](../../../docs/spec/notifications.md#bell)). Its label names the
 /// notice center and the count of the unread notices, and it is on while the notice center is open.
 #[derive(IntoElement)]
 pub struct Bell {
@@ -283,7 +290,6 @@ impl Bell {
 impl RenderOnce for Bell {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let look = self.look;
-        let p = look.palette;
         let title = match self.unread {
             0 => "알림 센터".to_string(),
             unread => format!("알림 센터, 읽지 않음 {unread}개"),
@@ -298,22 +304,29 @@ impl RenderOnce for Bell {
         if self.unread == 0 {
             return act;
         }
-        let high = look.length("notice-glyph");
+        // The count is the .tb-n pill of the design (docs/design/settings-projects-plugins.html line 90): bell-count-h high,
+        // bell-count-offset over the top right corner of the bell.
+        let high = look.length("bell-count-h");
+        let at = look.length("bell-count-offset");
+        let (fill, ink) = bell_count_colors(&look, self.problems);
         let count = SharedString::from(self.unread.to_string());
         act.badge(
             div()
                 .absolute()
-                .top_0()
-                .right_0()
+                .top(at)
+                .right(at)
                 .flex()
                 .items_center()
                 .justify_center()
                 .min_w(high)
                 .h(high)
-                .px(look.length("toast-more-pad-x"))
-                .rounded(high / 2.)
-                .bg(if self.problems { p.no } else { p.focus })
-                .text_color(p.card)
+                .px(look.length("bell-count-pad"))
+                .rounded(look.length("bell-count-r"))
+                .bg(fill)
+                .text_color(ink)
+                .text_size(look.length("bell-count-text"))
+                .font_weight(FontWeight(declarations().number("bell-count-weight")))
+                .line_height(high)
                 .child(count.clone()),
             count,
         )
