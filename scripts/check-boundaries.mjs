@@ -306,11 +306,21 @@ export function corePackageFolders(root = ROOT) {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   }).split("\0").filter((file) => file !== "");
-  const folders = new Set(tracked
-    .filter((file) => PACKAGE_MARKERS.includes(posix.basename(file)))
+  const manifests = tracked.filter((file) => PACKAGE_MARKERS.includes(posix.basename(file)));
+  // The folders that a package.json publishes in its `files` (an entry that ends in `/`): a manifest in such a folder, such as
+  // the go.mod of the published contract cases, describes a file of that package.
+  const published = manifests.filter((file) => posix.basename(file) === "package.json").flatMap((file) => {
+    const { files = [] } = JSON.parse(readFileSync(join(root, file), "utf8"));
+    return files.filter((entry) => entry.endsWith("/")).map((entry) => posix.join(posix.dirname(file), entry));
+  });
+  const folders = new Set(manifests
     // A package manifest in a fixtures folder describes a payload that a test installs, not an independently owned core package:
     // the payload belongs to the package whose tests hold the folder.
     .filter((file) => !/(^|\/)fixtures\//.test(file))
+    // A manifest of the documents declares the module of a contract case program of the specification, whose cases every test
+    // may read; the specification is no core package.
+    .filter((file) => !file.startsWith("docs/"))
+    .filter((file) => !published.some((folder) => file.startsWith(folder)))
     .map((file) => posix.dirname(file))
     .filter((dir) => dir !== "."));
   return [...folders]

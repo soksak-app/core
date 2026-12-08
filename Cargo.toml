@@ -9,6 +9,7 @@ soksak-host = { path = "packages/host/rust" }
 soksak-host-tauriv2 = { path = "packages/host/tauriv2" }
 soksak-host-gpuikit = { path = "packages/host/gpuikit" }
 soksak-host-test-support = { path = "packages/host/rust/tests/support" }
+soksak-sok = { path = "packages/sok/rust" }
 
 # rustc reports an ld warning that an object was built for a newer macOS version than the link through the lint linker_info,
 # which is allowed by default, so a build would not print it; the runners fail a build that prints it

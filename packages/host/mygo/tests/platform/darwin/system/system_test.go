@@ -486,16 +486,10 @@ func TestAnUpdateQuitsTheApplicationAndStartsTheCommandThatReplacesItsBundle(t *
 		t.Fatal(err)
 	}
 	bundle := stagedUpdate(t, config)
-	// The sok of the bundle answers the setup of the start (support.Bundled). The update runs a copy of that sok in the updates
-	// folder of the configuration directory, so the copy of the fixture program reads its control file there, and that copy
-	// writes the arguments of the command that replaces the bundle.
-	arguments := filepath.Join(t.TempDir(), "arguments")
-	if err := os.MkdirAll(filepath.Join(config, "updates"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(config, "updates", "control"), []byte("record-argv "+arguments+"\nexit 0\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	// The sok of the bundle answers the setup of the start (support.Bundled). The update runs a copy of that sok in the updates folder
+	// of the configuration directory, and that copy records the arguments of the command that replaces the bundle beside it
+	// (support.UpdateArguments).
+	arguments := filepath.Join(config, "updates", support.UpdateArguments)
 	run := startStep(t, "update", config, executable, home, updateBundle+"="+bundle)
 	run.expect(t, "candidate 99.0.0")
 	log := run.finished(t)
@@ -512,7 +506,7 @@ func TestAnUpdateQuitsTheApplicationAndStartsTheCommandThatReplacesItsBundle(t *
 	}
 	target := filepath.Dir(filepath.Dir(filepath.Dir(executable)))
 	want := []string{"app", "update", "--wait", fmt.Sprint(run.child.Process.Pid), "--bundle", bundle, "--target", target}
-	if got := strings.Fields(string(data)); !slices.Equal(got, want) {
+	if got := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n"); !slices.Equal(got, want) {
 		t.Fatalf("the command got %v, expected %v", got, want)
 	}
 }

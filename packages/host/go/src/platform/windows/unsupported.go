@@ -214,14 +214,6 @@ func (implementation) CloseWebview(unsafe.Pointer) {
 	unreachable("native webview close")
 }
 
-func (implementation) RetainView(unsafe.Pointer) {
-	unreachable("view retention")
-}
-
-func (implementation) ReleaseView(unsafe.Pointer) {
-	unreachable("view retention")
-}
-
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }
