@@ -18,6 +18,17 @@ export function loginBadge(account) {
 }
 
 /**
+ * The text of until, the ISO 8601 instant of the end of a login, in the local time zone as the design writes it: `YYYY. MM. DD. HH:mm` with
+ * a 24-hour clock, every field of two digits but the year, and no seconds (docs/spec/plugins.md#accounts, docs/spec/cases/until-texts.json).
+ * The text is composed from the fields of the date, since the form of Intl.DateTimeFormat changes with the ICU data of the runtime.
+ */
+export function untilText(until) {
+  const date = new Date(until);
+  const two = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}. ${two(date.getMonth() + 1)}. ${two(date.getDate())}. ${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/**
  * One account row, one line of the grid .acct-row of the design: its identifier, its kind value, the state cell with the login badge, its
  * captions, the button Log in and its inline error, and the buttons Cancel or Log out with the remove button (docs/spec/settings.md#plugin-page).
  */
@@ -27,7 +38,7 @@ function accountRow({ kinds, account, role, params }) {
   const login = loginBadge(account);
   const own = params(account);
   const state = [badge({ text: login.text, tone: login.tone, expose: "core.settings-tab.account-state" })];
-  if (account.login === true && account.until !== null) state.push(caption(`${account.until}까지`));
+  if (account.login === true && account.until !== null) state.push(caption(`${untilText(account.until)}까지`));
   if (account.source !== null) {
     const source = caption(account.source);
     source.dataset.expose = "core.settings-tab.account-source";
