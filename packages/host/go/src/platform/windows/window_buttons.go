@@ -10,6 +10,12 @@ package windows
 // width of 46 DIPs per button, whose pixels carry their alpha (UpdateLayeredWindow), so the page shows around the glyphs. Its hit test
 // answers HTMINBUTTON, HTMAXBUTTON and HTCLOSE, so the default window procedure of the non-client move over the maximize button opens
 // the Snap layouts of Windows 11, and the release of the left button over the pressed button sends the window its system command.
+//
+// Each button is also a child window of the class BUTTON of the window of the buttons, at the place of the button, named by its
+// command, so UI Automation reads a button element with that name and the Invoke pattern, as it reads the caption buttons of the
+// system. A layered window that takes its pixels from UpdateLayeredWindow shows no child window, so the BUTTON windows draw nothing;
+// their hit test answers HTTRANSPARENT, so the pointer reaches the window of the buttons; and the click that Invoke sends (BM_CLICK)
+// sends the window the system command of the button without the focus that a click of a BUTTON takes.
 
 import (
 	"errors"
@@ -39,6 +45,11 @@ var (
 	procSelectObject        = gdi32.NewProc("SelectObject")
 	procDeleteDC            = gdi32.NewProc("DeleteDC")
 	procSendCommand         = user32.NewProc("SendMessageW")
+	procSetWindowTextW      = user32.NewProc("SetWindowTextW")
+	procEnableWindow        = user32.NewProc("EnableWindow")
+	procIsWindowEnabled     = user32.NewProc("IsWindowEnabled")
+	procGetDlgCtrlID        = user32.NewProc("GetDlgCtrlID")
+	procElementTextW        = user32.NewProc("GetWindowTextW")
 )
 
 // windowButtonsClass is the class of the windows of the window buttons.
@@ -79,6 +90,13 @@ const (
 	dtSingleLine      = 0x20
 	dtNoPrefix        = 0x800
 	bkTransparent     = 1
+	bmClick           = 0x00F5
+	bnClicked         = 0
+	bsPushButton      = 0
+	wsButtonVisible   = 0x10000000
+	wsExNoParentNote  = 0x00000004
+	// elementSubclass is the id of the subclass of the BUTTON windows of the window buttons.
+	elementSubclass = 0x736f6b62
 )
 
 // windowButton is one of the window buttons.
@@ -113,6 +131,20 @@ func (b windowButton) hitTest() uintptr {
 		return htMaxButton
 	}
 	return htClose
+}
+
+// name is the name of the button, the name of its command.
+func (b windowButton) name(maximized bool) string {
+	switch b {
+	case minimizeButton:
+		return "Minimize"
+	case maximizeButton:
+		if maximized {
+			return "Restore"
+		}
+		return "Maximize"
+	}
+	return "Close"
 }
 
 // command is the system command that a click of the button sends the window.
@@ -247,6 +279,9 @@ func layoutButtons(window uintptr) error {
 	}
 	left, width, height, err := buttonsArea(window)
 	if err != nil {
+		return err
+	}
+	if err := placeElements(window, state.buttons, width, height); err != nil {
 		return err
 	}
 	// HWND_TOP places the buttons above the windows of the web views, which the framework creates before and after them.
@@ -651,20 +686,133 @@ func windowButtonsProc(buttons, message, wParam, lParam uintptr) uintptr {
 		pressed := state.pressed
 		titlebars.Unlock()
 		setButtonState(window, index, -1)
-		if index >= 0 && index == pressed && buttonEnabled(window, shown[index]) {
-			// default: IsZoomed sets no error that GetLastError reads, so its value is the whole answer.
-			zoomed, _, _ := procIsZoomed.Call(window)
-			// Sent, as the caption buttons of the system send it; the window may close during the call.
-			// default: SendMessageW of WM_SYSCOMMAND answers 0 for a handled command, and the window shows its result.
-			procSendCommand.Call(window, wmSysCommand, shown[index].command(zoomed != 0), 0)
+		if index >= 0 && index == pressed {
+			runCommand(window, index)
 		}
 		return 0
+	case wmCommand:
+		if wParam>>16&0xFFFF == bnClicked {
+			// The click of a BUTTON window of the buttons, which UI Automation sends through the Invoke pattern.
+			runCommand(window, int(wParam&0xFFFF))
+			return 0
+		}
 	case wmNcRButtonDown, wmNcRButtonUp, wmNcRButtonDblClk:
 		return 0
 	}
 	// default: DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer.
 	result, _, _ := procDefWindowProcW.Call(buttons, message, wParam, lParam)
 	return result
+}
+
+// elementWindows are the BUTTON child windows of the window of the buttons buttons, from the first child.
+func elementWindows(buttons uintptr) []uintptr {
+	var children []uintptr
+	for child := relatedWindow(buttons, gwChild); child != 0; child = relatedWindow(child, gwHwndNext) {
+		children = append(children, child)
+	}
+	return children
+}
+
+// placeElements gives the window of the buttons buttons of window, width by height pixels, one BUTTON child window for each shown
+// button at its place, with the name of its command and enabled when window takes the command; it creates and destroys the BUTTON
+// windows that the shown buttons need.
+func placeElements(window, buttons uintptr, width, height int32) error {
+	shown := shownButtons(window)
+	// default: IsZoomed sets no error that GetLastError reads, so its value is the whole answer.
+	zoomed, _, _ := procIsZoomed.Call(window)
+	children := elementWindows(buttons)
+	for len(children) > len(shown) {
+		extra := children[len(children)-1]
+		children = children[:len(children)-1]
+		if destroyed, _, err := procDestroyWindow.Call(extra); destroyed == 0 {
+			return fmt.Errorf("window buttons of window %#x destroy a button element: %w", window, err)
+		}
+	}
+	each := width / int32(len(shown))
+	for index, button := range shown {
+		name, err := sys.UTF16PtrFromString(button.name(zoomed != 0))
+		if err != nil {
+			return err
+		}
+		var child uintptr
+		if index < len(children) {
+			child = children[index]
+		} else {
+			class, _ := sys.UTF16PtrFromString("BUTTON")
+			// WS_EX_NOPARENTNOTIFY keeps the creation from the parent notice, which lays the buttons out again.
+			created, _, err := procCreateWindowExW.Call(wsExNoParentNote, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(name)),
+				wsChild|wsButtonVisible|bsPushButton, 0, 0, 0, 0, buttons, uintptr(index), 0, 0)
+			if created == 0 {
+				return fmt.Errorf("window buttons of window %#x button element: %w", window, err)
+			}
+			if done, _, _ := procSetWindowSubclass.Call(created, elementProcedure(), elementSubclass, 0); done == 0 {
+				return fmt.Errorf("window buttons of window %#x button element subclass failed", window)
+			}
+			child = created
+		}
+		current := make([]uint16, 16)
+		// default: GetWindowTextW answers 0 for an empty text, which differs from every name.
+		length, _, _ := procElementTextW.Call(child, uintptr(unsafe.Pointer(&current[0])), uintptr(len(current)))
+		if syscall.UTF16ToString(current[:length]) != button.name(zoomed != 0) {
+			if set, _, err := procSetWindowTextW.Call(child, uintptr(unsafe.Pointer(name))); set == 0 {
+				return fmt.Errorf("window buttons of window %#x button element name: %w", window, err)
+			}
+		}
+		take := buttonEnabled(window, button)
+		// default: IsWindowEnabled sets no error that GetLastError reads, so its value is the whole answer.
+		if on, _, _ := procIsWindowEnabled.Call(child); (on != 0) != take {
+			flag := uintptr(0)
+			if take {
+				flag = 1
+			}
+			// default: EnableWindow answers whether the window was disabled before, not a failure.
+			procEnableWindow.Call(child, flag)
+		}
+		if placed, _, err := procSetWindowPos.Call(child, 0, uintptr(int32(index)*each), 0, uintptr(each), uintptr(height),
+			swpNoZOrder|swpNoActivate); placed == 0 {
+			return fmt.Errorf("window buttons of window %#x place a button element: %w", window, err)
+		}
+	}
+	return nil
+}
+
+// elementProcedure is the subclass of a BUTTON window of the window buttons: its hit test passes the pointer to the window of the
+// buttons, and its click tells the window of the buttons that the button was clicked without taking the focus or the mouse capture.
+var elementProcedure = sync.OnceValue(func() uintptr {
+	return syscall.NewCallback(func(element, message, wParam, lParam, _, _ uintptr) uintptr {
+		switch message {
+		case wmNcHitTest:
+			return htTransparent
+		case bmClick:
+			// default: IsWindowEnabled sets no error that GetLastError reads, so its value is the whole answer.
+			if on, _, _ := procIsWindowEnabled.Call(element); on != 0 {
+				// default: GetDlgCtrlID and GetAncestor of a child window answer its id and its parent.
+				id, _, _ := procGetDlgCtrlID.Call(element)
+				buttons, _, _ := procGetAncestor.Call(element, gaParent)
+				// The window of the buttons runs the command, and the window may close during the call.
+				// default: SendMessageW of WM_COMMAND answers 0, and the window shows its result.
+				procSendCommand.Call(buttons, wmCommand, id|bnClicked<<16, element)
+			}
+			return 0
+		}
+		// default: DefSubclassProc answers the message, and its value is the whole answer.
+		result, _, _ := procDefSubclassProc.Call(element, message, wParam, lParam)
+		return result
+	})
+})
+
+// runCommand sends window the system command of its shown button index, as the caption buttons of the system send it, when window
+// takes it.
+func runCommand(window uintptr, index int) {
+	shown := shownButtons(window)
+	if index < 0 || index >= len(shown) || !buttonEnabled(window, shown[index]) {
+		return
+	}
+	// default: IsZoomed sets no error that GetLastError reads, so its value is the whole answer.
+	zoomed, _, _ := procIsZoomed.Call(window)
+	// Sent, as the caption buttons of the system send it; the window may close during the call.
+	// default: SendMessageW of WM_SYSCOMMAND answers 0 for a handled command, and the window shows its result.
+	procSendCommand.Call(window, wmSysCommand, shown[index].command(zoomed != 0), 0)
 }
 
 // trackMouseEvent is a TRACKMOUSEEVENT.

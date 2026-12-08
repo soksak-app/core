@@ -8,6 +8,14 @@ import { dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import yauzl from "yauzl";
 
+/**
+ * The Wails and the Tauri host show the workbench in a main page; a gpuikit window on Windows holds the composition window of the
+ * native library and no main page (docs/spec/hosts.md#gpuikit-host).
+ */
+export function mainPageApplications() {
+  return ["wailsv3", "tauriv2"];
+}
+
 /** The extension of the release file of an application: the zip of the application folder. */
 export function releaseExtension() {
   return "zip";

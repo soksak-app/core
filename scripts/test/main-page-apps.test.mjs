@@ -19,7 +19,7 @@ test("mainPageApps lists the applications whose environment.json names a runtime
   const withRuntime = APP_NAMES.filter((name) => Object.hasOwn(APPS, name))
     .filter((name) => existsSync(environment(name)) && Object.hasOwn(JSON.parse(readFileSync(environment(name), "utf8")), "runtime"));
   assert.deepEqual(await mainPageApplications({ platform: "darwin" }), withRuntime);
-  for (const platform of ["darwin", "linux"]) {
+  for (const platform of ["darwin", "linux", "win32"]) {
     const named = await mainPageApplications({ platform });
     assert.deepEqual(named.filter((name) => !withRuntime.includes(name)), [], `${platform}: an application without a runtime has a main page`);
   }

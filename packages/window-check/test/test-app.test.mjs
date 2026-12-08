@@ -61,18 +61,26 @@ test("the run downloads only the applications that a core release publishes", ()
     assert.throws(() => parseTestAppOptions(["--app", name], {}), new RegExp(`the core release publishes no ${name} application`));
     assert.throws(() => parseTestAppOptions([], { SOKSAK_APP: name }), new RegExp(`the core release publishes no ${name} application`));
   }
+});
+
+test("the checks of a run cover the applications that the core release publishes", () => {
   // The checks of the run cover the applications of the run, which SOKSAK_APP names when they are not every application.
-  const executables = new Map(RELEASED_APPS.map((host) => [host, { application: `/c/${host}`, sok: `/c/${host}-sok` }]));
-  assert.deepEqual(requiredApps(checkEnv("/root", executables)), RELEASED_APPS);
+  for (const released of Object.values(RELEASED_APPS_OF)) {
+    const executables = new Map(released.map((host) => [host, { application: `/c/${host}`, sok: `/c/${host}-sok` }]));
+    assert.deepEqual(requiredApps(checkEnv("/root", executables)), released);
+  }
 });
 
 test("the options select the applications, the pack command, the checks and their time limit", () => {
-  assert.deepEqual(parseTestAppOptions([], {}),
-    { apps: [...RELEASED_APPS], pack: DEFAULT_PACK, index: undefined, checkTimeout: 3_600_000, checks: undefined });
-  assert.deepEqual(parseTestAppOptions(["--app", "mygo"], {}).apps, ["mygo"]);
-  assert.deepEqual(parseTestAppOptions([], { SOKSAK_APP: "wailsv3" }).apps, ["wailsv3"]);
-  assert.deepEqual(parseTestAppOptions(["--pack", "pnpm pack --pack-destination {out}", "--check-timeout", "60", "e2e/a.test.mjs"], {}),
-    { apps: [...RELEASED_APPS], pack: "pnpm pack --pack-destination {out}", index: undefined, checkTimeout: 60_000, checks: ["e2e/a.test.mjs"] });
+  // The applications are those of the release of the given platform, macOS here, so the case holds on every system.
+  const darwin = { platform: "darwin" };
+  assert.deepEqual(parseTestAppOptions([], {}, darwin),
+    { apps: [...RELEASED_APPS_OF.darwin], pack: DEFAULT_PACK, index: undefined, checkTimeout: 3_600_000, checks: undefined });
+  assert.deepEqual(parseTestAppOptions(["--app", "mygo"], {}, darwin).apps, ["mygo"]);
+  assert.deepEqual(parseTestAppOptions([], { SOKSAK_APP: "wailsv3" }, darwin).apps, ["wailsv3"]);
+  assert.throws(() => parseTestAppOptions(["--app", "mygo"], {}, { platform: "win32" }), /^Error: the core release publishes no mygo application; a run takes $/);
+  assert.deepEqual(parseTestAppOptions(["--pack", "pnpm pack --pack-destination {out}", "--check-timeout", "60", "e2e/a.test.mjs"], {}, darwin),
+    { apps: [...RELEASED_APPS_OF.darwin], pack: "pnpm pack --pack-destination {out}", index: undefined, checkTimeout: 60_000, checks: ["e2e/a.test.mjs"] });
   assert.throws(() => parseTestAppOptions(["--app", "other"], {}), /unknown SOKSAK_APP: other/);
   // Every check runs with the input that the host emulates inside the application, so no option selects checks of real input.
   assert.throws(() => parseTestAppOptions(["--real"], {}), /Unknown option '--real'/);
@@ -298,7 +306,7 @@ test("a failed registry build names the local releases API and the files that it
   const { pack, pnpm, sok } = tools(folder(t));
   const releases = join(registry, "releases");
   await assert.rejects(buildRegistry({ root, folder: registry, sok, pack, pnpm }), (error) => {
-    assert.match(error.message, new RegExp(`^registry build: .* ended with status 1: sok: plugin checked: installs: repository https://example\\.invalid/r is not https://github\\.com/<owner>/<repo>; the local releases API http://127\\.0\\.0\\.1:\\d+ lists the 3 files of ${releases.replaceAll(".", "\\.")}: scope-checked-1\\.0\\.0\\.tgz, scope-fixture-1\\.0\\.0\\.tgz, sok-check-start-probe-[0-9.]+\\.tgz$`));
+    assert.match(error.message, new RegExp(`^registry build: .* ended with status 1: sok: plugin checked: installs: repository https://example\\.invalid/r is not https://github\\.com/<owner>/<repo>; the local releases API http://127\\.0\\.0\\.1:\\d+ lists the 3 files of ${RegExp.escape(releases)}: scope-checked-1\\.0\\.0\\.tgz, scope-fixture-1\\.0\\.0\\.tgz, sok-check-start-probe-[0-9.]+\\.tgz$`));
     return true;
   });
   const lines = [];
@@ -312,7 +320,7 @@ test("the measured installs hold every plugin of the run once with one install f
   const entry = (id, installs, versions = 1) => ({ id, installs, versions: Array.from({ length: versions }, () => ({})) });
   writeJson(index, { plugins: [entry("a", 1), entry("b", 2, 2)] });
   assert.deepEqual(measuredInstalls(index, ["a", "b"]), { a: 1, b: 2 });
-  assert.throws(() => measuredInstalls(index, ["a", "c"]), new RegExp(`^Error: ${index.replaceAll(".", "\\.")} lists the plugin c 0 times, expected once$`));
+  assert.throws(() => measuredInstalls(index, ["a", "c"]), new RegExp(`^Error: ${RegExp.escape(index)} lists the plugin c 0 times, expected once$`));
   writeJson(index, { plugins: [entry("a", 0)] });
   assert.throws(() => measuredInstalls(index, ["a"]), /lists the plugin a with installs 0, expected 1, one for each of its versions$/);
 });

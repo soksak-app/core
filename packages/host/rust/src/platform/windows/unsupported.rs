@@ -5,8 +5,7 @@ use crate::framework::PlatformWebview;
 use serde_json::Value;
 
 use super::super::{
-    ClipboardValue, DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets,
-    ProcessFootprint,
+    DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets, ProcessFootprint,
 };
 
 /// Returns an error that contains operation in its name.
@@ -44,12 +43,6 @@ pub fn answer_dialog(
     answered(missing("dialog answer"))
 }
 
-pub fn clipboard_read(_kind: &str) -> Result<ClipboardValue, String> {
-    missing("clipboard read")
-}
-pub fn clipboard_write_text(_text: &str) -> Result<(), String> {
-    missing("clipboard text write")
-}
 pub fn open_link(_url: &str) -> Result<(), String> {
     missing("link open")
 }

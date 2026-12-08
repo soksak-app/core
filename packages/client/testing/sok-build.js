@@ -15,8 +15,11 @@ const SOK_PACKAGE = fileURLToPath(new URL("../../sok/go/", import.meta.url));
 function build() {
   const folder = mkdtempSync(join(tmpdir(), "soksak-sok-"));
   process.on("exit", () => rmSync(folder, { recursive: true, force: true }));
-  const program = join(folder, "sok");
+  // go build -o writes the name that it gets, and Windows runs a file only by an extension of PATHEXT, so the name carries the suffix
+  // of executables that Go names for the system: `.exe` on Windows and none on macOS and Linux.
+  let program;
   try {
+    program = join(folder, `sok${execFileSync("go", ["env", "GOEXE"], { encoding: "utf8" }).trim()}`);
     execFileSync("go", ["build", "-tags", "diagnostics", "-o", program, "./src/cmd/sok"], {
       cwd: SOK_PACKAGE,
       env: { ...process.env, CGO_ENABLED: "0" },

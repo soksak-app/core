@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import test from "node:test";
 
 import { lostStills, readStills, requireNoLostStills, stillCounts } from "../stills.mjs";
@@ -17,10 +17,10 @@ function rows(t, stills) {
 
 test("the still rows hold the times of each still in ms and the path of its frame", (t) => {
   const [first, second] = rows(t, { until: 8, took: 0.5, lateBy: { 1: 9 } });
-  assert.deepEqual({ ...first, frame: first.frame.split("/").at(-1) }, { index: 0, planned: 0, requested: 0, completed: 0.5, gap: 8,
+  assert.deepEqual({ ...first, frame: basename(first.frame) }, { index: 0, planned: 0, requested: 0, completed: 0.5, gap: 8,
     outcome: "written", error: null, frame: "frame-0000.bgra", windows: [7], late: false, colorSpace: null,
     colorProfile: first.colorProfile });
-  assert.match(first.colorProfile, /\/color-[0-9a-f]{16}\.icc$/);
+  assert.match(basename(first.colorProfile), /^color-[0-9a-f]{16}\.icc$/);
   assert.equal(second.late, true);
 });
 

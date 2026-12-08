@@ -55,12 +55,14 @@ export const RELEASED_APPS = RELEASED_APPS_OF[runPlatform()] ?? Object.freeze([]
 /**
  * The applications of a run: those that SOKSAK_APP of env names (requiredApps of app.mjs), or every application of RELEASED_APPS
  * when it is unset. An application that the release does not publish fails, because the run has no release file to download.
+ * `platform` is the system of the release, the system of the run by default.
  */
-export function releasedApps(env) {
-  if (!env.SOKSAK_APP) return [...RELEASED_APPS];
+export function releasedApps(env, { platform = runPlatform() } = {}) {
+  const released = RELEASED_APPS_OF[platform] ?? [];
+  if (!env.SOKSAK_APP) return [...released];
   const apps = requiredApps(env);
   for (const name of apps) {
-    if (!RELEASED_APPS.includes(name)) throw new Error(`the core release publishes no ${name} application; a run takes ${RELEASED_APPS.join(", ")}`);
+    if (!released.includes(name)) throw new Error(`the core release publishes no ${name} application; a run takes ${released.join(", ")}`);
   }
   return apps;
 }
@@ -221,8 +223,9 @@ export function checkEnv(root, executables, index) {
 /**
  * The options of `sok-test-app`: `{ apps, pack, index, checkTimeout, checks }`; `checks` is undefined when no path is given.
  * `index` is the path of the registry index that `--index` names as a file URL or a path, or undefined; with it `pack` is undefined.
+ * `platform` is the system whose release holds the applications, the system of the run by default.
  */
-export function parseTestAppOptions(argv, env = process.env) {
+export function parseTestAppOptions(argv, env = process.env, { platform = runPlatform() } = {}) {
   const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, strict: true, options: {
     pack: { type: "string" }, index: { type: "string" }, "check-timeout": { type: "string" },
     app: { type: "string" } } });
@@ -241,7 +244,7 @@ export function parseTestAppOptions(argv, env = process.env) {
   }
   const pack = index === undefined ? values.pack ?? DEFAULT_PACK : undefined;
   if (pack !== undefined) packArgv(pack, "{out}");
-  const apps = values.app === undefined ? releasedApps(env) : releasedApps({ SOKSAK_APP: values.app });
+  const apps = values.app === undefined ? releasedApps(env, { platform }) : releasedApps({ SOKSAK_APP: values.app }, { platform });
   return { apps, pack, index, checkTimeout, checks: positionals.length ? positionals : undefined };
 }
 

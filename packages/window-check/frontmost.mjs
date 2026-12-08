@@ -1,37 +1,28 @@
 // Reads the active application for diagnostic messages and finds the windows that cover a window. Frontmost state is not a criterion of a check result.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { systemCommand } from "./platform/platform.mjs";
+import { PlatformOperationNotImplemented, runPlatform } from "./platform/platform.mjs";
 
-// Runs a script with the JavaScript of osascript and returns the JSON result.
-function jxa(body) {
-  const script = `ObjC.import("AppKit");
-function run(argv) { const input = JSON.parse(argv[0]); ${body} }`;
-  return (input = {}) => {
-    const output = execFileSync(...systemCommand("automationScript", [script, input]), { encoding: "utf8" });
-    return output.trim() === "" ? null : JSON.parse(output);
-  };
+// The active application and the window list of each system (platform/<platform>/frontmost.mjs). The operations are synchronous, so
+// the module of the system that runs the check is loaded with this file.
+const systems = new Map([["darwin", "./platform/darwin/frontmost.mjs"], ["win32", "./platform/windows/frontmost.mjs"]]);
+const systemModule = systems.get(runPlatform());
+const screen = systemModule === undefined ? null : await import(systemModule);
+
+/** The module of the system; a system without one fails with the operation that it lacks. */
+function system(operation) {
+  if (screen === null) throw new PlatformOperationNotImplemented(operation, runPlatform());
+  return screen;
 }
-
-const frontmost = jxa(`
-const app = $.NSWorkspace.sharedWorkspace.frontmostApplication;
-return JSON.stringify(app.isNil() ? null : {
-  pid: app.processIdentifier,
-  name: ObjC.unwrap(app.localizedName) ?? null,
-  bundle: ObjC.unwrap(app.bundleIdentifier) ?? null
-});`);
 
 /** The process number of the application that is active now. */
 export function frontmostApp() {
-  return frontmost()?.pid ?? null;
+  return system("frontmost application").frontmostProcess();
 }
 
-// The windows of the ordinary layer on the screen, front to back.
-const windowList = jxa(`
-ObjC.import("CoreGraphics");
-const list = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1 | 16, 0))).filter((item) => item.kCGWindowLayer === 0);
-return JSON.stringify(list.map((item) => ({ owner: item.kCGWindowOwnerName, pid: item.kCGWindowOwnerPID,
-  frame: { x: item.kCGWindowBounds.X, y: item.kCGWindowBounds.Y, width: item.kCGWindowBounds.Width, height: item.kCGWindowBounds.Height } })));`);
+/** The windows of the ordinary layer on the screen, front to back: `{owner, pid, frame}`. */
+function windowList() {
+  return system("window list").windowList();
+}
 
 /**
  * The place of the front window of process pid in a window list ordered front to back: the number of windows in front of

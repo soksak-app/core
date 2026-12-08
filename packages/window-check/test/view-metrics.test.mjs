@@ -222,7 +222,7 @@ test("view metric runner selects the host baseline and writes raw measurements a
   assert.equal(report.evaluation.baselineMs, 10);
   assert.equal(diagnostics.length, 2);
   const directory = diagnostics[0].replace("view measurement artifacts: ", "");
-  assert.match(directory, /\/logs\/view-measurements-[^/]+$/u);
+  assert.match(directory, /[\\/]logs[\\/]view-measurements-[^\\/]+$/u);
   assert.deepEqual(JSON.parse(readFileSync(join(directory, "measurements.json"), "utf8")), { ...raw, displayRefreshRate: 120 });
   assert.deepEqual(JSON.parse(readFileSync(join(directory, "evaluation.json"), "utf8")), report.evaluation);
   assert.deepEqual(readdirSync(directory).sort(), ["evaluation.json", "measurements.json"]);
@@ -306,7 +306,7 @@ test("view metric runner retains raw measurements and an error artifact when eva
   }), /total\.allViewProcesses sums .* exceeding/);
   assert.equal(diagnostics.length, 2);
   const directory = diagnostics[0].replace("view measurement artifacts: ", "");
-  assert.match(directory, /\/logs\/view-measurements-[^/]+$/u);
+  assert.match(directory, /[\\/]logs[\\/]view-measurements-[^\\/]+$/u);
   assert.deepEqual(JSON.parse(readFileSync(join(directory, "measurements.json"), "utf8")), { ...raw, displayRefreshRate: 120 });
   const error = JSON.parse(readFileSync(join(directory, "error.json"), "utf8"));
   assert.match(error.message, /total\.allViewProcesses sums .* exceeding/);
