@@ -911,7 +911,7 @@
   ],
   "scale": {
     "unit": 2,
-    "space": [1, 2, 3, 4, 6, 8, 12, 16],
+    "space": [1, 2, 3, 4, 6, 8, 12, 16, 24, 32],
     "inset": [0, 1, 2, 3, 4],
     "text": {"ratio": 1.08, "round": 0.5, "steps": {"caption": -3, "small": -2, "control": -1, "base": 0, "lead": 1, "title": 2, "heading": 4}},
     "line": 1.45,

@@ -101,7 +101,7 @@ The person sets five tokens: the gutter, the radius `r`, the text size, the font
 
 | Steps | Rule | At text size 13 and radius 10 |
 | --- | --- | --- |
-| space `u-1` … `u-16` | `k` units of 2px for `k` of 1, 2, 3, 4, 6, 8, 12 and 16; it does not follow the text size | 2, 4, 6, 8, 12, 16, 24, 32 |
+| space `u-1` … `u-32` | `k` units of 2px for `k` of 1, 2, 3, 4, 6, 8, 12, 16, 24 and 32; it does not follow the text size | 2, 4, 6, 8, 12, 16, 24, 32, 48, 64 |
 | radius `r-0` … `r-4` | the radius less `k` units, never below zero; a part inside a part takes the outer radius less its inset | 10, 8, 6, 4, 2 |
 | text `size-caption` … `size-heading` | the text size times 1.08 to the power -3, -2, -1, 0, 1, 2 and 4 (caption, small, control, base, lead, title, heading), rounded to the half pixel | 10.5, 11, 12, 13, 14, 15, 17.5 |
 | line `line-<text>` | the text step times the line ratio 1.45 (`line-height` of the chrome metrics), rounded up to the unit | 16, 16, 18, 20, 22, 22, 26 |
