@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -80,7 +81,10 @@ func TestPluginInstallReplaysTheManifestCases(t *testing.T) {
 			if c.Accepted {
 				// The index holds no dependency of the plugin, so an accepted manifest with dependencies passes the
 				// reader and stops at the dependency check of the registry.
-				if !(code == 0 && installed) && !(code == 1 && strings.HasPrefix(stderr, "sok: probe 0.2.0: dependency ") && !installed) {
+				// A program file of the plugin is checked after the reader accepted the manifest: on Windows, where a program is a file
+				// whose extension PATHEXT names, a case program file without such an extension is refused by that check.
+				if !(code == 0 && installed) && !(code == 1 && strings.HasPrefix(stderr, "sok: probe 0.2.0: dependency ") && !installed) &&
+					!(code == 1 && notAProgramOfTheSystem(stderr) && !installed) {
 					t.Fatalf("install refused an accepted manifest: code %d stderr %q", code, stderr)
 				}
 				return
@@ -97,4 +101,14 @@ func TestPluginInstallReplaysTheManifestCases(t *testing.T) {
 			}
 		})
 	}
+}
+
+// programFileRefusal is the refusal of the program file check of an installation, with the declared path of the program file.
+var programFileRefusal = regexp.MustCompile(`^sok: plugin probe: programs\.[a-z][a-z0-9-]* program plugin:(\S+) is not a regular executable file\n$`)
+
+// notAProgramOfTheSystem is whether stderr is the refusal of a program file whose name this system does not run as a program: a
+// name without the extension of Windows, which Windows runs only with it.
+func notAProgramOfTheSystem(stderr string) bool {
+	match := programFileRefusal.FindStringSubmatch(stderr)
+	return match != nil && support.ExecutablePath(match[1]) != match[1]
 }
