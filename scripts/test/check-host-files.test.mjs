@@ -398,14 +398,22 @@ test("host structure audit reports the pair findings, the untested modules and t
     "packages/native/src/platform/darwin/host_api_window.m",
   ];
   const read = (path) => (path === "packages/host/go/src/extra.go" ? "package host\n\nfunc Extra() {}\n" : "");
-  const { errors, markerErrors } = await hostStructureErrors(tracked, read, { pairs: languagePairs(PARITY), hostsMarkdown: TWO_TABLES, platform: "win32" });
+  const { errors, markerErrors } = await hostStructureErrors(tracked, read, { pairs: languagePairs(PARITY), hostsMarkdown: TWO_TABLES, platform: "aix" });
   assert.ok(errors.includes("packages/host/go/src/extra: no counterpart in packages/host/rust"), errors.join("\n"));
   // A module without its test file fails the check (docs/spec/verification.md#language-parity, rule 2).
   assert.ok(errors.includes("packages/host/go/src/extra.go: no test file extra_test.go in src/, tests/ or tests/extra/"), errors.join("\n"));
   assert.ok(errors.includes("the main-thread audit selects no file with the prefix packages/host/go/src/platform/darwin/"), errors.join("\n"));
   // The audit that the platform does not implement fails with the error of its operation after the findings of the other audits.
-  assert.equal(errors.at(-1), "the main-thread audit: nativeSyntaxTree is not implemented on win32");
+  assert.equal(errors.at(-1), "the main-thread audit: mainThreadLayer is not implemented on aix");
   assert.deepEqual(markerErrors, []);
+});
+
+// The hosts of Windows call Win32 from their Go and Rust code and have no native layer, so the main-thread audit reads no file there
+// and reports nothing (docs/spec/hosts.md, main thread of the hosts).
+test("the main-thread audit reads no native layer on Windows", { timeout: 5000 }, async () => {
+  const { auditMainThreadCalls } = await import("../check-host-files.mjs");
+  const sources = { "packages/host/go/src/platform/darwin/window.go": "package darwin\n\n/*\nvoid f(void);\n*/\nimport \"C\"\n\nfunc F() { C.f() }\n" };
+  assert.deepEqual(await auditMainThreadCalls(sources, { platform: "win32" }), []);
 });
 
 test("a prefix audit of the host structure fails when a prefix selects no file", { timeout: 1000 }, async () => {
