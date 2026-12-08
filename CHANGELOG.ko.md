@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-122: Sidecar fixture program은 control line의 첫 단어를 읽을 때 `strings.Cut`의 rest와 found 결과를 무시하는 이유를 적어, published copy의 fallback check가 통과한다.
 - F1798-90-2-122: Diagnostics의 failure table은 Windows에서 Rust host의 record `error host the end of the installation of the activity observers`와 버려진 설치 task의 startup failure를 적는다. `make check-docs`가 모든 system에서 이것을 요구했다.
 - F1798-90-2-117: Windows에서 Rust host의 event writer는 Go host처럼 timer 없이 프로세스의 auto-reset event object 하나에서 native ring의 wake를 기다린다. 전에는 각 wake가 아무것도 set하지 않는 자기만의 새 event였다.
 - F1798-90-2-117: Windows에서 Rust host는 secret 설정을 Go host처럼 target name `<service>/<account>`를 가진 현재 사용자의 generic credential로 두고, 2560 byte보다 긴 값을 거부한다. 전에는 secret store가 `secret store is not implemented on windows`로 답했다.

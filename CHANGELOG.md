@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-122: The sidecar fixture program states why it ignores the rest and the found result of `strings.Cut` when it reads the first word of a control line, so the fallback check passes for its published copy.
 - F1798-90-2-122: The failure table of the diagnostics lists the record `error host the end of the installation of the activity observers` of the Rust host on Windows and the startup failure of a dropped installation task, which `make check-docs` required on every system.
 - F1798-90-2-117: On Windows the event writer of the Rust host waits for the wake of the native ring on one auto-reset event object of the process, without a timer, as the Go host does; before, each wake was a new event of its own that nothing set.
 - F1798-90-2-117: On Windows the Rust host keeps a secret setting as a generic credential of the current user with the target name `<service>/<account>`, as the Go host does, and refuses a value longer than 2560 bytes; before, the secret store answered `secret store is not implemented on windows`.
