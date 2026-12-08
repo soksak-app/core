@@ -29,6 +29,7 @@ use crate::{
     activity::Activities,
     app_update::{AppUpdates, Candidate, Operation, Plugins},
     binder::{Binder, Press, Text},
+    card_badge::CardBadge,
     card_commands::{self, Picker, Unsaved},
     cards,
     chrome::{self, chrome_bar},
@@ -359,6 +360,9 @@ pub struct Model {
     /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen),
     /// [card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
     pub fullscreen: Option<String>,
+    /// badges holds the badge that the owner of a group put on the head of each member card; the window stores none
+    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    pub(crate) badges: HashMap<String, CardBadge>,
     /// plugin_data holds the plugin keys of the workspace snapshot by plugin id, or the error with which the host refused
     /// `plugin-data.json` ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
     pub plugin_data: Result<Map<String, Value>, String>,
@@ -601,6 +605,7 @@ impl Model {
             background_programs: HashMap::new(),
             activities: Activities::default(),
             fullscreen: None,
+            badges: HashMap::new(),
             plugin_data: Ok(Map::new()),
             snapshot_errors: Vec::new(),
             accounts: Default::default(),
@@ -6421,6 +6426,12 @@ impl Shell {
                 &self.caller,
             ),
             Checked::Modal => self.model.modal_command(command, params, self.plane),
+            Checked::Badge => {
+                if self.model.badge_command(command, params, &self.caller)? {
+                    cx.notify();
+                }
+                Ok(Value::Null)
+            }
             Checked::Rename => self.model.rename_command(command, params, self.plane),
             Checked::AccountField => self.model.account_field(command, params),
             Checked::Notice => self

@@ -126,6 +126,7 @@
     "core.text.reset",
     "core.card.focus",
     "core.card.fullscreen",
+    "core.card.badge",
     "core.card.menu",
     "core.card.empty-add",
     "core.card.sidebar.set",

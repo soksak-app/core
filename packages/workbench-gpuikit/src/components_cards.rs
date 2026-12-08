@@ -7,10 +7,10 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, GlobalElementId,
-    InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton, ParentElement,
-    Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Style, Styled, Toggled,
-    Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px, relative,
+    AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, FontWeight,
+    GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton,
+    ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Style,
+    Styled, Toggled, Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px, relative,
 };
 use serde_json::{Map, Value, json};
 
@@ -19,7 +19,7 @@ use crate::{
     components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::WorkbenchButton,
+    components_controls::{Badge, Tone, WorkbenchButton},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -302,6 +302,7 @@ pub struct CardHead {
     overlays: Vec<OverlayToggle>,
     tools: Vec<HeadTool>,
     fullscreen: bool,
+    badge: Option<(SharedString, Tone)>,
 }
 
 impl CardHead {
@@ -326,7 +327,15 @@ impl CardHead {
             overlays: Vec::new(),
             tools: Vec::new(),
             fullscreen: false,
+            badge: None,
         }
+    }
+
+    /// badge sets the badge that the owner of the group of the card put on its head, which stands at the end of the head, after the
+    /// tabs and the toggles and before the tools ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    pub fn badge(mut self, badge: Option<(SharedString, Tone)>) -> Self {
+        self.badge = badge;
+        self
     }
 
     /// overlays sets the toggles of the overlays of the shown tab of the card in their order
@@ -365,7 +374,14 @@ impl CardHead {
             width: f64::from(f32::from(self.size.0)),
             padding_left: points("card-head-pad"),
             padding_right: points("card-head-pad"),
-            lead: points("card-head-dot") + gap + button,
+            // The badge stands in every stage, so it takes its width and the head gap from the room of the tabs.
+            lead: points("card-head-dot")
+                + gap
+                + button
+                + self
+                    .badge
+                    .as_ref()
+                    .map_or(0., |(text, _)| badge_width(text, window) + gap),
             overlays_width: overlays_width(&self.overlays, window),
             gap,
             tools_width: tools_width(&self.look, &self.tools),
@@ -451,6 +467,9 @@ impl RenderOnce for CardHead {
             .map(|row| match overlays {
                 OverlaysFit::Bar if !toggles.is_empty() => row.child(toggle_row(toggles)),
                 _ => row.children(toggles),
+            })
+            .when_some(self.badge, |row, (text, tone)| {
+                row.child(Badge::new(text, tone, look))
             })
             .children(tools)
             .child(
@@ -577,6 +596,19 @@ fn toggle_row(toggles: Vec<OverlayToggle>) -> impl IntoElement {
         .items_center()
         .gap(declarations().length("card-acts-gap"))
         .children(toggles)
+}
+
+/// badge_width returns the width in points of the Badge with text as it lays out in window: the text at `set-text-xs` in the semibold
+/// weight and `set-badge-pad` at each side.
+fn badge_width(text: &str, window: &Window) -> f64 {
+    let mut run = window.text_style().to_run(text.len());
+    run.font.weight = FontWeight::SEMIBOLD;
+    let line =
+        window
+            .text_system()
+            .layout_line(text, declarations().length("set-text-xs"), &[run], None);
+    // A text element lays out at the whole points above the width of its line.
+    f64::from(f32::from(line.width.ceil())) + 2. * points("set-badge-pad")
 }
 
 /// overlays_width returns the width in points that the toggles of overlays lay out in window with `card-acts-gap` between them, 0

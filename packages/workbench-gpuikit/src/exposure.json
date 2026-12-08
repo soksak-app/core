@@ -330,7 +330,7 @@
       },
       {
         "name": "core.grid",
-        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab overlays on it as overlays, [{overlay, label, shown}] in their order (docs/spec/plugins.md#tab-overlays)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent and whether it leads its level as leader; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
+        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab overlays on it as overlays, [{overlay, label, shown}] in their order (docs/spec/plugins.md#tab-overlays)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent whether it leads its level as leader and the badge its owner put on its head as badge, {text, tone} or null; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
         "schema": {
           "type": [
             "object",
@@ -387,6 +387,13 @@
                 "type": "object",
                 "properties": {
                   "fullscreen": { "type": "boolean" },
+                  "badge": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "text": { "type": "string" },
+                      "tone": { "enum": ["ok", "warn", "err", "acc", "neutral"] }
+                    }
+                  },
                   "id": {
                     "type": "string"
                   },
@@ -4054,6 +4061,24 @@
             }
           },
           "required": ["card"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.card.badge",
+        "description": "Puts the badge text with tone on the head of a member card of an owned group, or removes it with null; only the owner tab of the group may.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "card": {
+              "type": "string"
+            },
+            "text": {},
+            "tone": {}
+          },
+          "required": ["card", "text"]
         },
         "result": {
           "type": "null"

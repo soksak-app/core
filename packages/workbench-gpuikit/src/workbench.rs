@@ -5,6 +5,7 @@ pub mod activity;
 pub mod app;
 pub mod app_update;
 pub mod binder;
+pub mod card_badge;
 pub mod card_commands;
 pub mod card_moves;
 pub mod cards;

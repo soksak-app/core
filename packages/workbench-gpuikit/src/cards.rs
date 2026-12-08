@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::{
     binder::Binder,
+    card_badge,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
         NativeView, OverlayToggle, card_body, card_frame, card_place, card_status, card_status_row,
@@ -608,6 +609,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
             "focused": focused == Some(id.as_str()), "pane": shown, "tabs": tabs, "status": status, "notice": notice,
             "active": active, "acts": acts, "sidebars": {}, "parent": parent, "leader": leader,
+            "badge": model.badge_value(&id),
         }));
     }
     Ok(json!({
@@ -913,15 +915,12 @@ const CARD_TOOL_TABLE: [(&str, &str, bool); 8] = [
 /// fullscreen tool alone, because the owner arranges its group.
 pub fn card_tool_row(state: &CardToolState) -> Vec<ShownTool> {
     let d = declarations();
-    let declared = state
-        .owned
-        .as_ref()
-        .map(|tools| {
-            tools
-                .clone()
-                // default: an owned group that stores no tools shows the fullscreen tool alone.
-                .unwrap_or_else(|| vec!["fullscreen".to_string()])
-        });
+    let declared = state.owned.as_ref().map(|tools| {
+        tools
+            .clone()
+            // default: an owned group that stores no tools shows the fullscreen tool alone.
+            .unwrap_or_else(|| vec!["fullscreen".to_string()])
+    });
     let can = |key: &str| match key {
         "close" => state.can.close,
         "x" => state.can.x,
@@ -1410,6 +1409,11 @@ fn card(
                     .overlays(overlays)
                     .tools(tools)
                     .fullscreen(fullscreen)
+                    .badge(
+                        draw.model.card_badge(id).map(|badge| {
+                            (badge.text.clone().into(), card_badge::tone(&badge.tone))
+                        }),
+                    )
                     .into_any_element(),
                     card_body(empty.or(shown)).into_any_element(),
                     card_status_row(draw.binder, &draw.look, p.line, d.length("foot-h"), status)

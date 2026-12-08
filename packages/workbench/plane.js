@@ -44,6 +44,7 @@ import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, open
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
 import { emitEvent } from "./page-log.js";
+import { formBadge } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
 import { trace } from "./performance.js";
@@ -439,6 +440,7 @@ function updateCard(el, card, rect) {
   drawSideToggles(acts, el, card.id);
   if (!chrome.querySelector(":scope > .chrome__overlays")) acts.before(parts.chromeOverlays());
   drawOverlayToggles(chrome, card);
+  drawCardBadge(chrome, acts, card.id);
 
   // The slot of a surface. The compositor does not know the structure of the plane, so the needed values are recorded here.
   //
@@ -1724,7 +1726,7 @@ export function chromeEdges(metrics, measured) {
 export function chromeFitEdges(chrome, strip) {
   const acts = chrome.querySelector(".chrome__acts");
   const overlays = chrome.querySelector(":scope > .chrome__overlays");
-  return chromeEdges(CHROME, {
+  const edges = chromeEdges(CHROME, {
     width: chrome.clientWidth,
     // default: a head drawn before its toggle row, or whose shown tab has no overlay, measures no toggle.
     overlaysWidth: overlays && !overlays.hidden ? overlays.getBoundingClientRect().width : 0,
@@ -1732,6 +1734,10 @@ export function chromeFitEdges(chrome, strip) {
     keptWidths: keptTools(acts).map((b) => b.getBoundingClientRect().width),
     tabWidths: [...strip.querySelectorAll(".tab")].map((tab) => tab.getBoundingClientRect().width),
   });
+  // The badge of the owner stands in every stage, so it takes its width and the head gap from the room of the tabs.
+  const badge = chrome.querySelector(":scope > .chrome__badge");
+  if (badge) edges.lead += badge.getBoundingClientRect().width + edges.gap;
+  return edges;
 }
 
 function fitChrome(chrome, strip) {
@@ -3491,6 +3497,78 @@ export function groupOwner(id) {
   if (!grid) return null;
   // default: a box without an owner is a group of the person.
   return boxDataIn(grid.toJSON().root, id)?.owner ?? null;
+}
+
+/** The badge tones of a card head, as the Badge of the view component kit states them (docs/spec/plugins.md#view-component-kit). */
+const BADGE_TONES = ["ok", "warn", "err", "acc", "neutral"];
+
+/* The badges of the card heads by card: {text, tone, group, owner}. The window holds them and stores none (docs/spec/groups.md#owned-groups). */
+const badges = new Map();
+
+/** The nearest owned group of the card id as {group, owner}, or null for a card in no owned group. */
+function ownerOfCard(id) {
+  const root = grid.toJSON().root;
+  for (const node of tree.path(id).reverse()) {
+    const owner = boxDataIn(root, node.card)?.owner;
+    if (owner !== undefined) return { group: node.card, owner };
+  }
+  return null;
+}
+
+/**
+ * The badge {text, tone} on the head of the content card id, or null. A badge holds while the card stays in the group whose owner put
+ * it and that owner holds the group; otherwise the card leaves it (docs/spec/groups.md#owned-groups).
+ */
+export function cardBadge(id) {
+  const put = badges.get(id);
+  if (put === undefined || !grid?.card(id)) return null;
+  const held = ownerOfCard(id);
+  if (held === null || held.group !== put.group || held.owner !== put.owner) {
+    badges.delete(id);
+    return null;
+  }
+  return { text: put.text, tone: put.tone };
+}
+
+/**
+ * core.card.badge: puts the badge text with tone on the head of a member card of an owned group, or removes it with null text. Only the
+ * owner tab of the nearest owned group of the card, as the caller, may (docs/spec/groups.md#owned-groups).
+ */
+export function setCardBadge({ card: id, text, tone }, caller) {
+  paneCard(id);
+  const held = ownerOfCard(id);
+  if (held === null) throw new Error(`card ${id} is in no owned group`);
+  // default: a caller that is no surface is no owner.
+  const surface = caller?.kind === "surface" ? caller.surface : null;
+  if (surface !== held.owner) throw new Error(`card ${id} belongs to the group ${held.group} of ${held.owner}; only its owner changes it`);
+  const before = cardBadge(id);
+  if (text === null) {
+    badges.delete(id);
+  } else {
+    const trimmed = typeof text === "string" ? text.trim() : "";
+    if (trimmed.length < 1 || [...trimmed].length > 12) throw new Error("badge text must be 1 to 12 characters");
+    // default: a badge without a tone takes the accent tone.
+    const shade = tone ?? "acc";
+    if (!BADGE_TONES.includes(shade)) throw new Error("badge tone must be ok, warn, err, acc or neutral");
+    badges.set(id, { text: trimmed, tone: shade, group: held.group, owner: held.owner });
+  }
+  if (!sameJson(before, cardBadge(id))) view?.render();
+}
+
+/** Draws the badge of the card id at the end of its head, after the tabs and before the tools, or removes it. */
+function drawCardBadge(chrome, acts, id) {
+  const shown = cardBadge(id);
+  let el = chrome.querySelector(":scope > .chrome__badge");
+  if (shown === null) {
+    el?.remove();
+    return;
+  }
+  if (el?.textContent !== shown.text || el?.dataset.tone !== shown.tone) {
+    el?.remove();
+    el = formBadge(document, shown);
+    el.classList.add("chrome__badge");
+  }
+  if (el.nextElementSibling !== acts) acts.before(el);
 }
 
 /**

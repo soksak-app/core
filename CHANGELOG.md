@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2012: `core.card.badge {card, text, tone?}` lets the owner tab of an owned group put a badge (ok, warn, err, acc or neutral; acc by default; 1 to 12 characters) at the end of the head of a member card, after the tabs and before the tools; `null` removes it, `core.grid` reports it as `badge` on each content card, and the window holds it until the card leaves the group, the group is released or its owner changes.
 - F1977: The tool row of a card follows one table over its holds: a fullscreen layout disables the layout tools with their reason, and a card of a group that a plugin owns shows only the tools that the group declares in `tools`, fullscreen alone without `tools`, and the close button of a tab only on a `closable` tab.
 - F1973: `core.layout.apply` and `core.layout.plan` take `owner: true` with `group`, and the apply records the calling tab as `owner` in the box of the group card; the group is released, keeping `name` and `leader` and losing `owner`, `tools`, `choices` and `choice`, when its owner tab closes, its plugin is not loaded or a stored layout lacks it, and the close menu of an owned group lists only 그룹 닫기, which closes the owner tab.
 - F2014: The sidebars that `environment.json` declares stand beside the plugin defaults: an environment set replaces only the default set of the same id and an environment link only the default link of the same `{place, plugin}`, so empty environment lists keep every default, in plugin-api, mygo and gpuikit.

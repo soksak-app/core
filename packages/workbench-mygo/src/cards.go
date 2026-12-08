@@ -287,6 +287,11 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	// toggles of the overlays of the shown tab with the lead, with the head gap after them, and folds them into ⋯ before the tab drops
 	// (docs/spec/plugins.md#tab-overlays).
 	lead := m.cardHeadDot + m.cardHeadGap + m.cardButton
+	// The badge of the owner stands in every stage, so it takes its width and the head gap from the room of the tabs
+	// (docs/spec/groups.md#owned-groups).
+	if badge := s.badgeWidth(c, id); badge > 0 {
+		lead += badge + m.cardHeadGap
+	}
 	var overlays []tabOverlayStatus
 	if active != nil && s.units[active.Plugin] != nil {
 		overlays = s.tabOverlays(*active)
@@ -356,6 +361,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 		if active != nil && fit.Overlays == "bar" {
 			s.drawOverlayToggles(c, *active, overlays)
 		}
+		s.drawCardBadge(c, id)
 		if fit.Tools == "bar" {
 			s.headToolsRow(c, func() {
 				s.drawSideToggles(c, id, sides)
@@ -1222,6 +1228,7 @@ type layoutOpenParam struct {
 // registerLayout registers the layout operations.
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
+	s.registerCardBadge()
 	s.registerModals()
 	s.registerURLOpen()
 	s.registry.CommandLater("core.layout.open", func(raw json.RawMessage, answer func(any, error)) {
