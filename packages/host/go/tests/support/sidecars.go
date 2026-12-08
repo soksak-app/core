@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -51,6 +53,9 @@ var (
 
 // FixtureProgram builds the sidecar fixture program (docs/spec/cases/sidecars/fixture.go) once for this test process into a
 // temporary folder and returns the path of the program. RemoveFixtureProgram removes the folder. It fails the test on any error.
+// The folder is a temporary one because TestMain of each test package calls RemoveFixtureProgram before the process ends, so the
+// test runner finds no entry left in the temporary folder of the process. A Rust test binary has no such step, so the Rust
+// fixture keeps its program in the cache root of cargo instead (tests/support/folder.rs of the Rust host).
 func FixtureProgram(t *testing.T) string {
 	t.Helper()
 	fixtureProgram.once.Do(func() {
@@ -106,9 +111,12 @@ func RemoveFixtureProgram() error {
 	return failure
 }
 
-// Fixture installs the sidecar fixture program (FixtureProgram) in directory as the executable named executable: a hard link of
-// the program file of that name (ProgramFile of the platform) points to the program, and the file control of the folder holds
-// the control text that the program reads beside its link. It fails the test on any error.
+// Fixture installs the sidecar fixture program (FixtureProgram) in directory as the executable named executable (ProgramFile of
+// the platform), and the file control of the folder holds the control text that the program reads beside it. It fails the test
+// on any error. The program is copied, not linked: the folder of the build and the temporary folder of a check can lie on
+// different volumes, where no hard link reaches. The copy goes to a name of its own in directory and is renamed to the executable
+// after the copy closed its file, so no process starts the executable while a descriptor that writes it is open (ETXTBSY on
+// Linux).
 func Fixture(t *testing.T, directory, executable, control string) {
 	t.Helper()
 	program := FixtureProgram(t)
@@ -116,12 +124,36 @@ func Fixture(t *testing.T, directory, executable, control string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Link(program, system.ProgramFile(filepath.Join(directory, executable))); err != nil {
+	copied := filepath.Join(directory, fmt.Sprintf(".%s-%d-%d", executable, os.Getpid(), fixtureCopies.Add(1)))
+	if err := copyProgram(program, copied); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(copied, system.ProgramFile(filepath.Join(directory, executable))); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(directory, "control"), []byte(control), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// fixtureCopies counts the copies that Fixture made in this test process, so each copy has a name of its own.
+var fixtureCopies atomic.Uint64
+
+// copyProgram writes the bytes of the program source to the new file path, executable by its owner, and closes that file.
+func copyProgram(source, path string) (err error) {
+	from, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, from.Close()) }()
+	to, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(to, from); err != nil {
+		return errors.Join(err, to.Close(), os.Remove(path))
+	}
+	return to.Close()
 }
 
 // FixtureSidecars declares the sidecar fixture installed in directory with the control text control, and returns its sidecars.

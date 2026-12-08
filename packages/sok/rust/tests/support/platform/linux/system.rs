@@ -45,11 +45,6 @@ pub fn executable_path(path: &str) -> String {
     path.to_string()
 }
 
-/// Whether a test hands a command to another sok: a process replaces itself with another program (execve).
-pub fn process_replacement() -> Result<(), String> {
-    Ok(())
-}
-
 /// Whether a test sends a signal to a process: this system sends one.
 pub fn signals() -> Result<(), String> {
     Ok(())
@@ -152,6 +147,18 @@ pub fn program_file(
     Ok(path)
 }
 
+/// An operating system text of prefix, the bytes invalid and suffix, which is not UTF-8: a value of the environment is bytes.
+pub fn not_utf8_text(prefix: &str, invalid: &[u16], suffix: &str) -> std::ffi::OsString {
+    let mut bytes = prefix.as_bytes().to_vec();
+    bytes.extend(
+        invalid
+            .iter()
+            .map(|byte| u8::try_from(*byte).expect("a byte")),
+    );
+    bytes.extend_from_slice(suffix.as_bytes());
+    os_text(&bytes)
+}
+
 /// An operating system text of the bytes, which need not be UTF-8.
 pub fn os_text(bytes: &[u8]) -> std::ffi::OsString {
     use std::os::unix::ffi::OsStrExt;
@@ -185,7 +192,20 @@ pub fn request_termination(pid: u32) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Whether the tests run the command of the hook: it is a command of sh, which this system runs as /bin/sh.
-pub fn hook_shell() -> Result<(), String> {
-    Ok(())
+/// The member of docs/spec/cases/setup/hook-files.json and of each of its cases that holds the hook entries and the install bytes of
+/// this system: none, the file itself holds those of macOS and Linux.
+pub fn hook_case_form() -> Option<&'static str> {
+    None
+}
+
+/// The process with which its agent runs the hook entry on this system: /bin/sh -c with the command of the entry, as Claude Code
+/// and Codex run a hook here (docs/spec/agent-roles.md#session-restart-hook), with an empty environment, to which a test adds its
+/// own: sh finds a program on PATH by its name alone.
+pub fn hook_command(entry: &serde_json::Value) -> Result<std::process::Command, String> {
+    let command = entry["command"]
+        .as_str()
+        .ok_or_else(|| format!("the hook entry {entry} has no command"))?;
+    let mut process = std::process::Command::new("/bin/sh");
+    process.arg("-c").arg(command).env_clear();
+    Ok(process)
 }

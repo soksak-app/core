@@ -338,7 +338,7 @@ fn the_start_without_activation_shows_without_activating() {
         ]
         .map(str::to_string)
         .to_vec();
-        super::Windows
+        super::Windows::of_the_system()
             .open_application(&folder, &arguments, activate)
             .unwrap();
         let mut want: Vec<String> = arguments

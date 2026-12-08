@@ -41,9 +41,9 @@ impl Folder {
         self.0.to_str().expect("UTF-8 path")
     }
 
-    /// Installs the sidecar fixture program (`fixture_program`) in this folder as the executable named `executable`: a hard link
-    /// of the program file of that name (`program_file` of the platform of sok) points to the program, and the file `control` of
-    /// the folder holds the control text that the program reads beside its link. It panics on any error.
+    /// Installs the sidecar fixture program (`fixture_program`) in this folder as the executable named `executable`: a copy of
+    /// the program as the program file of that name (`program_file` of the platform of sok), and the file `control` of the
+    /// folder holds the control text that the program reads beside it. It panics on any error.
     pub fn fixture(&self, executable: &str, control: &str) {
         install_fixture(&self.0, executable, control);
     }
@@ -67,9 +67,13 @@ fn fixture_source() -> PathBuf {
 
 /// The sidecar fixture program (docs/spec/cases/sidecars/fixture.go), built with `go build` once for each content of its
 /// source. The program is a module of its own outside the workspace of the repository, so the build runs with `GOWORK=off`.
-/// The program goes to `soksak-sidecar-fixture-<digest>` of the temporary folder of the system, named by the digest of its
-/// Go files and go.mod: a test process that finds the program of its source uses it, and one that builds it renames its
-/// build into place, so test processes that run at once share one program and a changed source gets a program of its own.
+/// The program goes to `fixtures/sidecar-<digest>` of the cache root of cargo (`cache_root`), named by the digest of its Go
+/// files and go.mod, and stays there as a build product that the test processes share, as the other outputs of cargo do. A test
+/// process that finds the program of its source uses it; one that builds it builds under a name of its own in that folder and
+/// renames the build into place, and one whose rename fails uses the program that another process renamed there first. The
+/// temporary folder of the system is not used: the test runner gives each test process a folder of its own there and fails a
+/// test that leaves an entry in it, and a Rust test binary has no step after its tests that could remove the program, as the
+/// TestMain of a Go test package removes the program of the Go fixture (tests/support/sidecars.go of the Go host).
 pub fn fixture_program() -> PathBuf {
     static PROGRAM: OnceLock<Result<PathBuf, String>> = OnceLock::new();
     PROGRAM
@@ -103,14 +107,15 @@ fn build_fixture_program() -> Result<PathBuf, String> {
             .hash(&mut digest);
     }
     let platform = soksak_sok::platform::current()?;
-    let folder =
-        std::env::temp_dir().join(format!("soksak-sidecar-fixture-{:016x}", digest.finish()));
+    let folder = cache_root()?
+        .join("fixtures")
+        .join(format!("sidecar-{:016x}", digest.finish()));
     let program = platform.program_file(&folder.join("fixture"));
     if program.is_file() {
         return Ok(program);
     }
     std::fs::create_dir_all(&folder).map_err(|error| format!("{}: {error}", folder.display()))?;
-    let build = platform.program_file(&folder.join(format!("fixture-{}", std::process::id())));
+    let build = platform.program_file(&folder.join(format!("fixture-{}", unique_suffix())));
     let output = std::process::Command::new("go")
         .args(["build", "-o"])
         .arg(&build)
@@ -128,6 +133,12 @@ fn build_fixture_program() -> Result<PathBuf, String> {
             String::from_utf8_lossy(&output.stderr)
         ));
     }
+    // The program that exists is used before the rename, because Windows refuses a rename over a program that runs.
+    if program.is_file() {
+        return std::fs::remove_file(&build)
+            .map(|()| program)
+            .map_err(|error| format!("{}: {error}", build.display()));
+    }
     match std::fs::rename(&build, &program) {
         Ok(()) => Ok(program),
         // Another test process renamed its build into place first; this build is the same program.
@@ -138,14 +149,60 @@ fn build_fixture_program() -> Result<PathBuf, String> {
     }
 }
 
+/// The cache root of cargo for the test executable that runs: the first folder above the executable that holds `CACHEDIR.TAG`,
+/// which cargo writes in the root of its target folder and of its build folder. The executable lies at `<root>/<profile>/deps/`
+/// in one layout of cargo and at `<root>/<profile>/build/<crate>/<hash>/out/` in another, and CARGO_TARGET_DIR can put the root
+/// anywhere, so no fixed number of folders above the executable is the root. An executable with no such folder above it is an
+/// error that names it.
+fn cache_root() -> Result<PathBuf, String> {
+    let executable =
+        std::env::current_exe().map_err(|error| format!("the test executable: {error}"))?;
+    executable
+        .ancestors()
+        .skip(1)
+        .find(|folder| folder.join("CACHEDIR.TAG").is_file())
+        .map(Path::to_path_buf)
+        .ok_or_else(|| {
+            format!(
+                "no folder above the test executable {} holds the CACHEDIR.TAG of cargo",
+                executable.display()
+            )
+        })
+}
+
+/// A suffix that no other build or copy uses while this process runs: the process identifier and a count of the process.
+fn unique_suffix() -> String {
+    format!(
+        "{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::SeqCst)
+    )
+}
+
 /// Installs the sidecar fixture program (`fixture_program`) in `directory` as the executable named `executable`, with the
 /// control text `control` in the file `control` of the directory. It panics on any error.
+/// The program is copied, not linked: the cache root of cargo and the temporary folder of a test can lie on different volumes,
+/// where no hard link reaches. The copy goes to a name of its own in `directory` and is renamed to the executable after the copy
+/// closed its file, so no process starts the executable while a descriptor that writes it is open (ETXTBSY on Linux).
 pub fn install_fixture(directory: &Path, executable: &str, control: &str) {
     let program = fixture_program();
     let platform = soksak_sok::platform::current().unwrap_or_else(|error| panic!("{error}"));
     let link = platform.program_file(&directory.join(executable));
-    std::fs::hard_link(&program, &link)
-        .unwrap_or_else(|error| panic!("cannot link {}: {error}", link.display()));
+    let copy = directory.join(format!(".{executable}-{}", unique_suffix()));
+    std::fs::copy(&program, &copy).unwrap_or_else(|error| {
+        panic!(
+            "cannot copy {} to {}: {error}",
+            program.display(),
+            copy.display()
+        )
+    });
+    std::fs::rename(&copy, &link).unwrap_or_else(|error| {
+        panic!(
+            "cannot rename {} to {}: {error}",
+            copy.display(),
+            link.display()
+        )
+    });
     std::fs::write(directory.join("control"), control)
         .unwrap_or_else(|error| panic!("cannot write the control file: {error}"));
 }

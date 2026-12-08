@@ -60,12 +60,6 @@ pub fn executable_path(path: &str) -> String {
     format!("{path}.exe")
 }
 
-/// The reason that a test hands no command to another sok: the replacement of a process is not implemented on windows
-/// (docs/spec/cli.md#operating-systems).
-pub fn process_replacement() -> Result<(), String> {
-    Err("process replacement is not implemented on windows".to_string())
-}
-
 /// The reason that a test sends no signal: Windows sends no signal to a process.
 pub fn signals() -> Result<(), String> {
     Err("windows sends no signal to a process".to_string())
@@ -333,6 +327,18 @@ pub fn program_file(
     Ok(path)
 }
 
+/// An operating system text of prefix, the UTF-16 units invalid and suffix, which is not UTF-8: Windows keeps the environment as
+/// UTF-16 units, so the text holds an unpaired surrogate.
+pub fn not_utf8_text(prefix: &str, invalid: &[u16], suffix: &str) -> std::ffi::OsString {
+    use std::os::windows::ffi::OsStringExt;
+    let units: Vec<u16> = prefix
+        .encode_utf16()
+        .chain(invalid.iter().copied())
+        .chain(suffix.encode_utf16())
+        .collect();
+    std::ffi::OsString::from_wide(&units)
+}
+
 /// An operating system text of the bytes, which need not be UTF-8.
 pub fn os_text(_bytes: &[u8]) -> std::ffi::OsString {
     panic!("a file name of bytes is not implemented on windows")
@@ -444,11 +450,44 @@ impl Write for LocalStream {
     }
 }
 
-/// The reason that the tests do not run the command of the hook: it is a command of sh (docs/spec/cases/setup/hook-files.json),
-/// and a plain Windows has no /bin/sh.
-pub fn hook_shell() -> Result<(), String> {
-    Err(
-        "the command of the hook is a command of sh, and a plain windows has no /bin/sh"
-            .to_string(),
-    )
+/// The member of docs/spec/cases/setup/hook-files.json and of each of its cases that holds the hook entries and the install bytes of
+/// Windows.
+pub fn hook_case_form() -> Option<&'static str> {
+    Some("windows")
+}
+
+/// The process of the shell that the hook entry names (docs/spec/agent-roles.md#session-restart-hook): powershell.exe with -Command
+/// for the shell powershell, as Claude Code runs it, and cmd.exe /C with the line of commandWindows in quotes, as Codex runs it. Its
+/// environment holds only the PATHEXT of the test process, to which a test adds its own, because both shells find a program on
+/// PATH by the extensions that PATHEXT names, as in the session of an agent. Each shell is the program of the system, PowerShell of
+/// %SystemRoot% and the command processor of %ComSpec%, as Codex takes it, since the PATH of the test names no folder of the system.
+pub fn hook_command(entry: &serde_json::Value) -> Result<std::process::Command, String> {
+    use std::os::windows::process::CommandExt;
+    let variable = |name: &str| {
+        std::env::var_os(name)
+            .filter(|value| !value.is_empty())
+            .ok_or(format!("%{name}% of the test process is not defined"))
+    };
+    let extensions = variable("PATHEXT")?;
+    let mut process = if entry["shell"] == "powershell" {
+        let command = entry["command"]
+            .as_str()
+            .ok_or_else(|| format!("the hook entry {entry} has no command"))?;
+        let powershell = Path::new(&variable("SystemRoot")?)
+            .join("System32")
+            .join("WindowsPowerShell")
+            .join("v1.0")
+            .join("powershell.exe");
+        let mut process = std::process::Command::new(powershell);
+        process.args(["-NoProfile", "-NonInteractive", "-Command", command]);
+        process
+    } else if let Some(line) = entry["commandWindows"].as_str() {
+        let mut process = std::process::Command::new(variable("ComSpec")?);
+        process.raw_arg(format!("/C \"{line}\""));
+        process
+    } else {
+        return Err(format!("the hook entry {entry} names no shell of windows"));
+    };
+    process.env_clear().env("PATHEXT", extensions);
+    Ok(process)
 }

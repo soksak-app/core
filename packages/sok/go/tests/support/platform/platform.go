@@ -7,6 +7,7 @@ package platform
 import (
 	"errors"
 	"net"
+	"os/exec"
 )
 
 // System is the operating system specific behavior of the test support.
@@ -35,9 +36,13 @@ type System interface {
 	// FolderCaseForm is the member of a folder-name case that holds the pair of this system, or "" for the pair of the case itself
 	// (docs/spec/cases/conversation-folder-names.json).
 	FolderCaseForm() string
-	// HookShell is nil where the tests run the command of the hook, a command of sh (docs/spec/cases/setup/hook-files.json), through
-	// /bin/sh, and otherwise the reason that they do not.
-	HookShell() error
+	// HookCaseForm is the member of docs/spec/cases/setup/hook-files.json and of each of its cases that holds the hook entries and
+	// the install bytes of this system, or "" for the command and the install bytes of the file itself.
+	HookCaseForm() string
+	// HookCommand is the process with which its agent runs the hook entry, whose members are entry, on this system
+	// (docs/spec/agent-roles.md#session-restart-hook), with an environment that holds only the variables that the shell needs to
+	// find a program on PATH, to which a test adds its own.
+	HookCommand(entry map[string]string) (*exec.Cmd, error)
 	// ExecutablePath is the program file of a path that names a program without the extension of Windows, such as the executable
 	// path of a sidecar.json (docs/spec/sidecars.md) or a built sok: the path itself on macOS and Linux, and the path with .exe on
 	// Windows.

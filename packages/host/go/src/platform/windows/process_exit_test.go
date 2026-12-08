@@ -26,7 +26,7 @@ func TestAProcessExitWaitAnswersTheExitAndItsEnd(t *testing.T) {
 	if err := startTestUIThread(); err != nil {
 		t.Fatal(err)
 	}
-	child := exec.Command(os.Args[0], "-test.run=^TestGroupChild$")
+	child := exec.Command(os.Args[0])
 	child.Env = append(os.Environ(), groupChildRole+"=member")
 	if err := child.Start(); err != nil {
 		t.Fatal(err)

@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	sys "golang.org/x/sys/windows"
 
@@ -64,10 +66,32 @@ func (windows) SessionFolder(folder string) string { return "C-" + folder }
 // FolderCaseForm is the member windows, the pair of the same path on the volume C:.
 func (windows) FolderCaseForm() string { return "windows" }
 
-// HookShell is the reason that the tests do not run the command of the hook: it is a command of sh, and a plain Windows has no
-// /bin/sh.
-func (windows) HookShell() error {
-	return errors.New("the command of the hook is a command of sh, and a plain windows has no /bin/sh")
+// HookCaseForm is the member windows, which holds the entries of Claude Code and Codex on Windows and their install bytes.
+func (windows) HookCaseForm() string { return "windows" }
+
+// HookCommand is the process of the shell that the entry names: powershell.exe with -Command for the shell powershell, as Claude
+// Code runs it, and cmd.exe /C with the line of commandWindows in quotes, as Codex runs it. Its environment holds the PATHEXT of the
+// test process, because both shells find a program on PATH by the extensions that PATHEXT names, as in the session of an agent.
+// Each shell is the program of the system, PowerShell of %SystemRoot% and the command processor of %ComSpec%, as Codex takes it,
+// since the PATH of the test names no folder of the system.
+func (windows) HookCommand(entry map[string]string) (*exec.Cmd, error) {
+	extensions, root, processor := os.Getenv("PATHEXT"), os.Getenv("SystemRoot"), os.Getenv("ComSpec")
+	if extensions == "" || root == "" || processor == "" {
+		return nil, errors.New("%PATHEXT%, %SystemRoot% or %ComSpec% of the test process is not defined")
+	}
+	var command *exec.Cmd
+	switch {
+	case entry["shell"] == "powershell":
+		powershell := filepath.Join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+		command = exec.Command(powershell, "-NoProfile", "-NonInteractive", "-Command", entry["command"])
+	case entry["commandWindows"] != "":
+		command = exec.Command(processor)
+		command.SysProcAttr = &syscall.SysProcAttr{CmdLine: `cmd.exe /C "` + entry["commandWindows"] + `"`}
+	default:
+		return nil, fmt.Errorf("the hook entry %v names no shell of windows", entry)
+	}
+	command.Env = []string{"PATHEXT=" + extensions}
+	return command, nil
 }
 
 // ExecutablePath is path with .exe, the file that the hosts and the sok start for a path that names a program without it.
