@@ -700,11 +700,13 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
 @keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion]) .toast__bar { animation: none; } }
 :root[data-reduce-motion="true"] .toast__bar { animation: none; }
-/* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
+/* The bell of the title bar: the unread count, the .tb-n pill of the design (docs/design/settings-projects-plugins.html line 90), in the
+   accent rail, or in the error color while an unread problem is shown (docs/spec/notifications.md#bell). */
 .notice-bell { position: relative; }
 .notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
-.notice-bell__count { position: absolute; top: 0; right: 0; min-width: var(--notice-badge-min); height: var(--notice-badge-min); padding: 0 var(--toast-more-pad-x);
-  border-radius: var(--toast-line-h); background: var(--focus); color: var(--bg); font-size: var(--text-caption); line-height: var(--notice-badge-min); text-align: center; }
+.notice-bell__count { position: absolute; top: var(--bell-count-offset); right: var(--bell-count-offset); min-width: var(--bell-count-h); height: var(--bell-count-h);
+  padding: 0 var(--bell-count-pad); box-sizing: border-box; border-radius: var(--bell-count-r); background: var(--rail); color: var(--acc-fg);
+  font-size: var(--bell-count-text); font-weight: var(--bell-count-weight); line-height: var(--bell-count-h); text-align: center; }
 .notice-bell[data-tone="problem"] .notice-bell__count { background: var(--no); }
 .notice-bell__count[hidden] { display: none; }
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
