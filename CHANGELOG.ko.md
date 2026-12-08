@@ -4,6 +4,11 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-104: Windows에서 화면 보호기, 잠금 화면 또는 보안 데스크톱이 입력을 받는 동안에도 창 사실이 실패하지 않는다. 그때 `GetCursorPos`는 pointer 위치를 `E_ACCESSDENIED`로 거부하며, Go와 Rust host의 `host.window`는 responder의 오류 기록 대신 입력 데스크톱의 이름을 대는 `{unknown}`으로 pointer를 준다. Rust test의 화면 읽기는 그 데스크톱으로 즉시 실패하고, window-check는 위치가 필요한 곳에서 알 수 없는 pointer를 댄다.
+- F1798-90-2-99-4: Windows에서 Go와 Rust host의 layer가 child 창의 맨 위에 두는 surface host, dialog host, input reference는 창 단추 바로 아래에 서므로 더 이상 단추를 덮지 않는다.
+- F1798-90-2-99-3: Windows에서 gpuikit 창의 창 단추가 보인다. layered child 창은 GPUI의 DirectComposition 그림 위에 보이므로 layer는 redirection bitmap이 없는 창을 더 이상 거부하지 않고, client area는 보이지 않는 크기 조절 테두리를 밖에 두므로 닫기 단추가 오른쪽 가장자리에서 더 이상 잘리지 않는다.
+- F1798-90-2-99-2: Windows에서 Rust host는 Tauri와 gpuikit 창의 창 단추를 첫 행의 높이와 page의 scheme으로 layered child 창에 그리고, Tauri application은 manifest에 Windows 10을 선언한다. 그 선언이 없으면 Windows는 layered child 창을 만들지 않는다. system caption 단추의 흰 상자가 사라졌다.
+- F1798-90-2-99-1: Windows에서 Go host는 mygo fork처럼 Wails 창의 창 단추를 첫 행의 높이와 page의 scheme으로 layered child 창에 그리며, 오른쪽 위에 glyph 없는 흰 상자를 남기던 desktop window manager의 frame 확장을 하지 않는다.
 - F1798-90-2-103: Rust host의 integration test가 Windows용으로 compile되고 clippy를 통과한다. Windows host가 쓰지 않는 `sok` link의 test와 macOS만 report를 쓰는 실제 crash의 test는 그 system의 test target에서 실행되며(origin/main에도 있는 결함이다), crash report 폴더 case는 Windows에서 실패하는 대신 Windows Error Reporting의 local dump 폴더를 판정한다.
 - F1798-90-2-102: Windows의 gpuikit application은 끝난 뒤 WebView2 process를 남기지 않는다. 종료는 host가 끝난 뒤 모든 창의 web view를 닫고, GPUI가 application을 끝내기 전에 그 browser process가 끝나기를 최대 5초 기다린다. 이전에는 web view가 열린 채 process가 끝나 browser process와 그 crashpad handler, GPU process가 남았다.
 
