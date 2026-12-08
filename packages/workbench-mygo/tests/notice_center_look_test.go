@@ -103,3 +103,65 @@ func TestTheCenterFiltersAreRadiosAndQuietIsASwitchAtTheRightEnd(t *testing.T) {
 		t.Errorf("the quiet switch ends at x %v, not at the right end of the row at %v", right, want)
 	}
 }
+
+// The switch Quiet is the shared Toggle of the component set (.set-toggle: set-toggle-w by set-toggle-h, the track in edge while off)
+// after its label 조용히 in fg2 at the caption size, the text piece noticeQuietLabel (docs/spec/notifications.md#notice-center, F2011-5).
+func TestTheQuietSwitchIsTheSharedToggleAfterItsLabel(t *testing.T) {
+	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
+	f.click("core.chrome.notices", "")
+	f.settle()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	metric := func(name string) float32 {
+		value, ok := declared.Metric(name)
+		if !ok {
+			t.Fatalf("the chrome metric %s is not declared", name)
+		}
+		return float32(value)
+	}
+	tree := f.elementTree()
+	quiet, ok := keyed(tree, "core.notices.quiet", "")
+	if !ok {
+		t.Fatal("no quiet switch in the center")
+	}
+	b := quiet.Bounds
+	if w, h := metric("set-toggle-w"), metric("set-toggle-h"); math.Abs(float64(b.W-w)) > 0.01 || math.Abs(float64(b.H-h)) > 0.01 {
+		t.Errorf("the quiet switch is %v by %v, the Toggle is %v by %v", b.W, b.H, w, h)
+	}
+	palette := f.palette()
+	// The setting quietToasts is off, so the end of the track, where the knob is not, shows edge.
+	if p := f.pixelOf(b.X+b.W-metric("set-knob-inset")-1, b.Y+b.H/2); !sameAs(p, palette.Edge) {
+		t.Errorf("the track of the quiet switch draws %v at its end while off, the Toggle draws edge %v", p, palette.Edge)
+	}
+	panel, ok := exposedNode(tree, "core.notices.panel", "")
+	if !ok {
+		t.Fatal("the notice center is not open")
+	}
+	var label ui.ElementNode
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			walk(node.Children)
+			if node.Text == "조용히" && node.Role != ui.RoleSwitch && len(node.Children) == 0 {
+				label = node
+			}
+		}
+	}
+	walk(panel.Children)
+	if label.Text == "" {
+		t.Errorf("the center shows no label 조용히 apart from the switch, which the page draws before the Toggle")
+		return
+	}
+	size := float32(status[map[string]any](t, f.shellFixture, "core.settings")["values"].(map[string]any)["size"].(float64))
+	if caption := size * metric("text-caption-at-base") / metric("text-base"); math.Abs(float64(label.FontSize-caption)) > 0.01 {
+		t.Errorf("the label 조용히 is %v points, the page draws the caption size %v", label.FontSize, caption)
+	}
+	if label.Bounds.X+label.Bounds.W > b.X {
+		t.Errorf("the label 조용히 ends at x %v, after the start of the switch at %v", label.Bounds.X+label.Bounds.W, b.X)
+	}
+	if countNear(f.shellFixture, label, palette.Fg2) == 0 {
+		t.Errorf("the label 조용히 draws no pixel of fg2 %v", palette.Fg2)
+	}
+}
