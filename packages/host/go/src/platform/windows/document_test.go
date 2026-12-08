@@ -976,3 +976,52 @@ func TestARegionDeliversTheMessagesOfItsPluginDocumentAndItsPosts(t *testing.T) 
 		t.Error("a post to a closed region ran")
 	}
 }
+
+// pressInRegion presses and releases button at x and y of the region in CSS pixels.
+func pressInRegion(t *testing.T, region *documentRegion, button string, x, y float64) {
+	t.Helper()
+	buttons := map[string]int{"left": 1, "right": 2}[button]
+	for _, kind := range []string{"mousePressed", "mouseReleased"} {
+		callRegion(t, region, "Input.dispatchMouseEvent",
+			fmt.Sprintf(`{"type":%q,"x":%v,"y":%v,"button":%q,"buttons":%d,"clickCount":1}`, kind, x, y, button, buttons))
+	}
+}
+
+// contract: platform.windows.document-region.press-is-a-click-event
+func TestAPressOfTheLeftButtonOnARegionIsAClickEvent(t *testing.T) {
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	events := &regionTexts{}
+	if err := (implementation{}).SetDocumentEvent(document, events.receive); err != nil {
+		t.Fatal(err)
+	}
+	implementation{}.PlaceDocument(document, 0, 0, 0, 0, true)
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-form.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the form page and its frame", func(s regionState) bool { return s.Title == "form ready" && !s.Loading })
+	browser.hold(t, region)
+	// A press of the right button is no event. The binding of the main frame reports a press before the DevTools Protocol answers its
+	// dispatch, so the events of the presses in the main frame come in their order.
+	pressInRegion(t, region, "right", 60, 35)
+	pressInRegion(t, region, "left", 60, 35)
+	events.wait(t, `"click"`)
+	if len(events.all) != 1 {
+		t.Errorf("the presses of the right and the left button sent the events %q, want one click", events.all)
+	}
+	// The field of the frame of another site, which Chromium runs in a process of its own and reports through its own session.
+	pressInRegion(t, region, "left", 60, 115)
+	t.Log("waiting for the event of the press in the frame of another site")
+	runRegionMessages(func() bool { return len(events.all) >= 2 })
+	if want := []string{`{"type":"click"}`, `{"type":"click"}`}; strings.Join(events.all, ",") != strings.Join(want, ",") {
+		t.Errorf("the region sent the events %q, want %q", events.all, want)
+	}
+	implementation{}.CloseDocument(document)
+	if err := (implementation{}).SetDocumentEvent(document, events.receive); err == nil {
+		t.Error("a closed region took an event receiver")
+	}
+}
