@@ -1,7 +1,10 @@
 use super::*;
 
+use std::ffi::OsString;
 use std::io::{BufRead, BufReader};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
+
+use crate::platform::{GroupProcess, ProgramInput, ProgramStart, StartedProgram};
 use std::time::Duration;
 
 /// The variable that makes this test binary a process of a test group: `leader` starts a `member`, prints its process id and
@@ -18,6 +21,36 @@ fn group_child_command(role: &str) -> Command {
         .env(ROLE, role)
         .stdout(Stdio::piped());
     command
+}
+
+/// Starts the program at path with args, the environment of this process and the variables extra as the leader of a new group,
+/// with its standard input on the null device.
+fn start_in_group(path: &std::path::Path, args: &[&str], extra: &[(&str, &str)]) -> StartedProgram {
+    let args: Vec<OsString> = args.iter().map(OsString::from).collect();
+    let mut environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+    environment.extend(
+        extra
+            .iter()
+            .map(|(name, value)| (OsString::from(name), OsString::from(value))),
+    );
+    start_process_group(ProgramStart {
+        path,
+        name: path.as_os_str(),
+        args: &args,
+        directory: None,
+        environment: &environment,
+        input: ProgramInput::Null,
+    })
+    .unwrap()
+}
+
+/// Starts this test binary as the leader of a new group that runs only the body of a process of a test group in role.
+fn start_group_child(role: &str) -> StartedProgram {
+    start_in_group(
+        &std::env::current_exe().unwrap(),
+        &[CHILD_TEST, "--exact", "--nocapture", "--quiet"],
+        &[(ROLE, role)],
+    )
 }
 
 /// The first line of output that starts with prefix, without the prefix. A thread reads the rest of the output, so a later
@@ -51,11 +84,8 @@ fn group_child() {
         "host" => {
             // A host starts a member as the leader of a new group and ends at once, before it does anything else with the
             // process.
-            let mut command = group_child_command("member");
-            command.stdout(Stdio::null());
-            new_process_group(&mut command);
-            let member = command.spawn().unwrap();
-            println!("pid {}", member.id());
+            let member = start_group_child("member");
+            println!("pid {}", member.process.id());
             std::process::exit(0);
         }
         "member" => {
@@ -68,15 +98,17 @@ fn group_child() {
 }
 
 /// Starts a leader of a new group and returns it and the process id of the member that it started.
-fn start_group() -> (Child, u32) {
-    let mut command = group_child_command("leader");
-    new_process_group(&mut command);
-    let mut leader = command.spawn().unwrap();
-    join_process_group(&leader).unwrap();
-    let member = line_with(leader.stdout.take().unwrap(), "pid ")
-        .parse()
-        .unwrap();
-    (leader, member)
+fn start_group() -> (GroupProcess, u32) {
+    let leader = start_group_child("leader");
+    let member = line_with(leader.stdout, "pid ").parse().unwrap();
+    (leader.process, member)
+}
+
+/// The file of cmd.exe.
+fn cmd() -> std::path::PathBuf {
+    std::path::Path::new(&std::env::var_os("SystemRoot").expect("SystemRoot is set"))
+        .join("System32")
+        .join("cmd.exe")
 }
 
 /// Whether the process pid ends within the wait; a process that no longer exists has ended.
@@ -99,7 +131,9 @@ fn ends_within(pid: u32, wait: Duration) -> bool {
 #[test]
 fn a_host_that_ends_right_after_a_group_start_leaves_no_process() {
     let mut host = group_child_command("host").spawn().unwrap();
-    let member: u32 = line_with(host.stdout.take().unwrap(), "pid ").parse().unwrap();
+    let member: u32 = line_with(host.stdout.take().unwrap(), "pid ")
+        .parse()
+        .unwrap();
     assert!(host.wait().unwrap().success());
     if !ends_within(member, Duration::from_secs(10)) {
         // SAFETY: the call opens the process by its id.
@@ -173,11 +207,7 @@ fn ending_a_process_group_kills_the_leader_and_its_children() {
 // contract: platform.windows.process-group.end-ends-every-process
 #[test]
 fn a_group_without_a_running_process_has_ended() {
-    let mut command = Command::new("cmd.exe");
-    command.args(["/c", "exit 0"]);
-    new_process_group(&mut command);
-    let mut leader = command.spawn().unwrap();
-    join_process_group(&leader).unwrap();
+    let mut leader = start_in_group(&cmd(), &["/c", "exit 0"], &[]).process;
     let pid = leader.id();
     wait_process_exit(pid).unwrap();
     terminate_process_group(pid).unwrap();
@@ -206,15 +236,16 @@ fn waiting_for_the_exit_of_a_child_leaves_it_to_its_owner() {
 fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
     // The leader writes a line and waits; the read takes the line, and the end of the output ends the next read although the
     // leader holds the pipe open.
-    let mut command = Command::new("cmd.exe");
-    command
-        .args(["/c", "echo first& ping -n 60 127.0.0.1 >nul"])
-        .stdout(Stdio::piped());
-    new_process_group(&mut command);
-    let mut leader = command.spawn().unwrap();
-    join_process_group(&leader).unwrap();
-    let stdout = leader.stdout.take().unwrap();
-    let (mut reads, end) = exit_output(OwnedHandle::from(stdout)).unwrap();
+    let StartedProgram {
+        process: mut leader,
+        stdout: mut reads,
+        end_outputs: end,
+        ..
+    } = start_in_group(
+        &cmd(),
+        &["/c", "echo first& ping -n 60 127.0.0.1 >nul"],
+        &[],
+    );
     let mut first = [0u8; 5];
     reads.read_exact(&mut first).unwrap();
     assert_eq!(&first, b"first");
@@ -226,7 +257,7 @@ fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
             .unwrap();
     });
     std::thread::sleep(Duration::from_millis(200));
-    end.end();
+    end();
     let rest = receiver
         .recv_timeout(Duration::from_secs(10))
         .expect("the end ended the read")
@@ -253,11 +284,9 @@ fn a_new_session_starts_detached_in_a_group_of_its_own() {
 // contract: program.run.first-argument-is-the-declared-name
 #[test]
 fn the_command_line_quotes_an_argument_as_the_c_runtime_reads_it() {
-    let args = |values: &[&str]| {
-        values
-            .iter()
-            .map(|value| value.to_string())
-            .collect::<Vec<_>>()
+    let args = |values: &[&str]| values.iter().map(OsString::from).collect::<Vec<_>>();
+    let command_line = |name: &str, args: &[OsString]| {
+        String::from_utf16(&command_line(std::ffi::OsStr::new(name), args)).unwrap()
     };
     assert_eq!(
         command_line("plugin:bin/tool", &args(&["a", "b c"])),
@@ -292,29 +321,31 @@ fn a_declared_program_receives_its_declared_name_as_its_first_argument() {
     ];
     // cmd.exe prints the command line that it received in CMDCMDLINE, whose first argument is the name the program sees.
     let args = vec![
-        "/d".to_string(),
-        "/c".to_string(),
-        "echo %CMDCMDLINE%& echo %SOKSAK_TEST_MARK%& exit 3".to_string(),
+        OsString::from("/d"),
+        OsString::from("/c"),
+        OsString::from("echo %CMDCMDLINE%& echo %SOKSAK_TEST_MARK%& exit 3"),
     ];
-    let started = spawn_program(crate::platform::ProgramStart {
+    let started = start_process_group(ProgramStart {
         path: &program,
-        name: "plugin:bin/declared",
+        name: std::ffi::OsStr::new("plugin:bin/declared"),
         args: &args,
-        directory: &directory,
+        directory: Some(&directory),
         environment: &environment,
+        input: ProgramInput::Null,
     })
     .expect("start");
-    let crate::platform::StartedProgram {
-        id,
+    let StartedProgram {
+        mut process,
         mut stdout,
         mut stderr,
-        wait,
+        ..
     } = started;
+    let id = process.id();
     let mut output = String::new();
     stdout.read_to_string(&mut output).expect("stdout");
     let mut errors = String::new();
     stderr.read_to_string(&mut errors).expect("stderr");
-    let status = wait().expect("wait");
+    let status = process.wait().expect("wait");
     assert!(id > 0);
     assert_eq!(
         status.code(),

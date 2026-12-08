@@ -1,7 +1,7 @@
 use std::io::{BufRead, BufReader, Read};
 use std::os::fd::{AsRawFd, FromRawFd};
 
-use super::super::{OutputPipe, Platform};
+use super::super::{Platform, ProgramInput, ProgramStart, StartedProgram};
 use super::Linux;
 use super::child_process::{
     exit_signal, group_signal_result, process_group_id, running_group_processes, set_program_name,
@@ -58,7 +58,7 @@ fn a_process_group_id_out_of_range_is_refused() {
 #[test]
 fn the_running_processes_of_a_group_leave_out_its_zombies() {
     let (mut leader, _guard) = start_group("echo started; exec sleep 30");
-    let pid = leader.id() as i32;
+    let pid = leader.process.id() as i32;
     read_first_line(&mut leader);
     assert_eq!(running_group_processes(pid).unwrap(), vec![pid], "running");
     assert_eq!(Linux.end_process_group(pid as u32), Ok(()));
@@ -68,7 +68,10 @@ fn the_running_processes_of_a_group_leave_out_its_zombies() {
         Vec::<i32>::new(),
         "zombie"
     );
-    assert_eq!(exit_signal(leader.wait().unwrap()), Some(libc::SIGKILL));
+    assert_eq!(
+        exit_signal(leader.process.wait().unwrap()),
+        Some(libc::SIGKILL)
+    );
 }
 
 // A program that the host starts receives the declared name as its first argument, the name by which it knows itself.
@@ -140,28 +143,32 @@ fn ends_within(pid: i32, milliseconds: i32) -> bool {
 }
 
 /// Starts `script` with /bin/sh as the leader of a new process group, with its standard output piped.
-fn start_group(script: &str) -> (std::process::Child, GroupGuard) {
-    let mut command = std::process::Command::new("/bin/sh");
-    command
-        .args(["-c", script])
-        .stdout(std::process::Stdio::piped());
-    Linux.new_process_group(&mut command).unwrap();
-    let child = command.spawn().unwrap();
-    let guard = GroupGuard(child.id() as i32);
+fn start_group(script: &str) -> (StartedProgram, GroupGuard) {
+    let child = Linux
+        .start_process_group(ProgramStart {
+            path: std::path::Path::new("/bin/sh"),
+            name: std::ffi::OsStr::new("/bin/sh"),
+            args: &["-c".into(), script.into()],
+            directory: None,
+            environment: &std::env::vars_os().collect::<Vec<_>>(),
+            input: ProgramInput::Null,
+        })
+        .unwrap();
+    let guard = GroupGuard(child.process.id() as i32);
     (child, guard)
 }
 
 /// Reads the first line that the leader writes.
-fn read_first_line(leader: &mut std::process::Child) -> String {
+fn read_first_line(leader: &mut StartedProgram) -> String {
     let mut line = String::new();
-    BufReader::new(leader.stdout.take().unwrap())
+    BufReader::new(&mut leader.stdout)
         .read_line(&mut line)
         .unwrap();
     line.trim().to_string()
 }
 
 /// Reads the pid that the leader writes as its first line: the pid of a process that it started in its group.
-fn read_child_pid(leader: &mut std::process::Child) -> i32 {
+fn read_child_pid(leader: &mut StartedProgram) -> i32 {
     read_first_line(leader).parse().unwrap()
 }
 
@@ -171,12 +178,12 @@ fn read_child_pid(leader: &mut std::process::Child) -> i32 {
 #[test]
 fn a_new_process_group_holds_the_child_and_the_processes_that_it_starts() {
     let (mut leader, _guard) = start_group("sleep 30 & echo $!; wait");
-    let pid = leader.id() as i32;
+    let pid = leader.process.id() as i32;
     let child = read_child_pid(&mut leader);
     assert_eq!(unsafe { libc::getpgid(pid) }, pid, "group of the leader");
     assert_eq!(unsafe { libc::getpgid(child) }, pid, "group of its child");
     assert_eq!(Linux.end_process_group(pid as u32), Ok(()));
-    leader.wait().unwrap();
+    leader.process.wait().unwrap();
 }
 
 // The terminate signal to a process group ends the leader by SIGTERM and the processes that it started, the stop of a
@@ -186,8 +193,8 @@ fn a_new_process_group_holds_the_child_and_the_processes_that_it_starts() {
 fn terminating_a_process_group_ends_the_leader_and_its_children() {
     let (mut leader, _guard) = start_group("sleep 30 & echo $!; wait");
     let child = read_child_pid(&mut leader);
-    assert_eq!(Linux.terminate_process_group(leader.id()), Ok(()));
-    let status = leader.wait().unwrap();
+    assert_eq!(Linux.terminate_process_group(leader.process.id()), Ok(()));
+    let status = leader.process.wait().unwrap();
     assert!(Linux.exited_by_termination(status), "leader: {status:?}");
     assert!(
         ends_within(child, 10_000),
@@ -201,8 +208,8 @@ fn terminating_a_process_group_ends_the_leader_and_its_children() {
 fn ending_a_process_group_kills_the_leader_and_its_children() {
     let (mut leader, _guard) = start_group("sleep 30 & echo $!; wait");
     let child = read_child_pid(&mut leader);
-    assert_eq!(Linux.end_process_group(leader.id()), Ok(()));
-    let status = leader.wait().unwrap();
+    assert_eq!(Linux.end_process_group(leader.process.id()), Ok(()));
+    let status = leader.process.wait().unwrap();
     assert_eq!(
         exit_signal(status),
         Some(libc::SIGKILL),
@@ -220,7 +227,7 @@ fn ending_a_process_group_kills_the_leader_and_its_children() {
 #[test]
 fn a_group_without_a_running_process_has_ended() {
     let (mut leader, _guard) = start_group("exit 0");
-    let pid = leader.id();
+    let pid = leader.process.id();
     assert_eq!(Linux.wait_process_exit(pid), Ok(()), "wait");
     assert_eq!(Linux.end_process_group(pid), Ok(()), "end, zombie leader");
     assert_eq!(
@@ -228,7 +235,7 @@ fn a_group_without_a_running_process_has_ended() {
         Ok(()),
         "terminate, zombie leader"
     );
-    assert!(leader.wait().unwrap().success());
+    assert!(leader.process.wait().unwrap().success());
     assert_eq!(Linux.end_process_group(pid), Ok(()), "end, reaped group");
     assert_eq!(
         Linux.terminate_process_group(pid),
@@ -257,11 +264,9 @@ fn waiting_for_the_exit_of_a_child_leaves_it_to_its_owner() {
 #[test]
 fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
     let (mut leader, _guard) = start_group("printf start; sleep 30 &");
-    let pipe = leader.stdout.take().unwrap();
-    let (mut reads, end) = Linux.exit_output(OutputPipe::Stdout(pipe)).unwrap();
-    assert!(leader.wait().unwrap().success());
-    end();
+    assert!(leader.process.wait().unwrap().success());
+    (leader.end_outputs)();
     let mut output = String::new();
-    reads.read_to_string(&mut output).unwrap();
+    leader.stdout.read_to_string(&mut output).unwrap();
     assert_eq!(output, "start");
 }

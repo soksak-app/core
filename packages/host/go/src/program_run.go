@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -236,37 +237,61 @@ func RunProgram(ctx context.Context, run ProgramRun) (ProgramOutcome, error) {
 	}
 	stdout := &boundedCapture{limit: programOutputMaxBytes}
 	stderr := &boundedCapture{limit: programOutputMaxBytes}
+	// The run reads each output from a pipe, because the start of a process group takes files as its standard streams.
+	stdoutRead, stdoutWrite, err := os.Pipe()
+	if err != nil {
+		return ProgramOutcome{}, fmt.Errorf("program %s: start failed: %w", run.Program, err)
+	}
+	stderrRead, stderrWrite, err := os.Pipe()
+	if err != nil {
+		stdoutRead.Close()
+		stdoutWrite.Close()
+		return ProgramOutcome{}, fmt.Errorf("program %s: start failed: %w", run.Program, err)
+	}
 	command := &exec.Cmd{
 		Path:   path,
 		Args:   append([]string{run.Program}, run.Args...),
 		Dir:    run.Directory,
 		Env:    run.Environment,
-		Stdout: stdout,
-		Stderr: stderr,
-	}
-	if err := system.NewProcessGroup(command); err != nil {
-		return ProgramOutcome{}, fmt.Errorf("program %s: start failed: %w", run.Program, err)
+		Stdout: stdoutWrite,
+		Stderr: stderrWrite,
 	}
 	started := time.Now()
-	if err := command.Start(); err != nil {
-		return ProgramOutcome{}, fmt.Errorf("program %s: start failed: %w", run.Program, err)
+	startErr := system.StartProcessGroup(command)
+	// The program holds the write ends now; the run keeps none.
+	stdoutWrite.Close()
+	stderrWrite.Close()
+	if startErr != nil {
+		stdoutRead.Close()
+		stderrRead.Close()
+		return ProgramOutcome{}, fmt.Errorf("program %s: start failed: %w", run.Program, startErr)
 	}
-	if err := system.JoinProcessGroup(command); err != nil {
-		// The join ended the process that it could not place, which the wait reaps.
-		if waitErr := command.Wait(); waitErr != nil {
-			var exit *exec.ExitError
-			if !errors.As(waitErr, &exit) {
-				err = errors.Join(err, fmt.Errorf("wait: %w", waitErr))
-			}
-		}
-		return ProgramOutcome{}, fmt.Errorf("program %s: start failed: %w", run.Program, err)
+	// The reads end at the end of each output, as the wait of a command with outputs that are not files ends after them.
+	var reads sync.WaitGroup
+	readErrs := make([]error, 2)
+	for i, output := range []struct {
+		read    *os.File
+		capture *boundedCapture
+	}{{stdoutRead, stdout}, {stderrRead, stderr}} {
+		reads.Add(1)
+		routine.Go("program-output", func() {
+			defer reads.Done()
+			_, readErr := io.Copy(output.capture, output.read)
+			readErrs[i] = errors.Join(readErr, output.read.Close())
+		})
 	}
 	if run.OnStart != nil {
 		run.OnStart(command.Process.Pid)
 	}
 	waited := make(chan error, 1)
 	routine.Go("program-wait", func() {
-		waited <- command.Wait()
+		err := command.Wait()
+		reads.Wait()
+		// A failed read of an output is a failure of the wait, as the wait of a command that copies its outputs reports it.
+		if readErr := errors.Join(readErrs...); readErr != nil {
+			err = errors.Join(err, readErr)
+		}
+		waited <- err
 	})
 	outcome := ProgramOutcome{}
 	select {

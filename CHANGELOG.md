@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-118: On Windows both hosts create the process of each process group (a sidecar on standard input and output, `sok setup environment` and a program run) inside its job with `CreateProcessW` and `PROC_THREAD_ATTRIBUTE_JOB_LIST`, so a host that ends at any moment, also between the start and the first instruction of the process, leaves no process behind; no process starts suspended any more. The Go platform starts a group with `StartProcessGroup` and the Rust platform with `start_process_group`, in place of a start followed by a join.
 - F1798-90-3-3-10: The Windows run part is closed: the menu tests of the mygo application and of the Windows platform of the Go host pass on Windows. The MenuTitle of the mygo workbench and `pageMenu` of the Go host wait with F1798-90-16.
 - F1798-90-3-3-10: A mygo window on Windows gives the host its menu under `soksak.menu` through the fork tag `v0.7.4-244-g4abb83d-soksak.38`, so `host.menu` and `host.menu.select` work for the mygo application there.
 - F1798-90-2-116: Closed: the run test of the mygo application, the bundled executable and the host in the test process pass on Windows, with the endpoint read tests of the Go `sok`.

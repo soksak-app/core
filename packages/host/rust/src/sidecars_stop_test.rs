@@ -92,10 +92,17 @@ fn a_stop_ends_the_wait_of_a_replacement() {
 #[test]
 fn a_group_ends_before_its_leader_is_reaped() {
     let platform = crate::platform::current().unwrap();
-    let mut command = Command::new("true");
-    platform.new_process_group(&mut command).unwrap();
-    let mut leader = command.spawn().unwrap();
-    platform.join_process_group(&leader).unwrap();
+    let mut leader = platform
+        .start_process_group(crate::platform::ProgramStart {
+            path: std::path::Path::new("/usr/bin/true"),
+            name: std::ffi::OsStr::new("true"),
+            args: &[],
+            directory: None,
+            environment: &[],
+            input: crate::platform::ProgramInput::Null,
+        })
+        .unwrap()
+        .process;
     let pid = leader.id();
     // The signal 0 reaches a process that exists, and a zombie that no one reaped exists; after the reap the pid names no
     // process.

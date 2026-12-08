@@ -6,12 +6,6 @@ use std::io::Read;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::sync::Arc;
 
-/// Makes command the leader of a new process group.
-pub fn new_process_group(command: &mut std::process::Command) {
-    use std::os::unix::process::CommandExt;
-    command.process_group(0);
-}
-
 /// Sends SIGKILL to the process group pid; ESRCH, or EPERM while no process of the group runs, means that the group has
 /// ended (signal_process_group).
 pub fn end_process_group(pid: u32) -> Result<(), String> {
@@ -136,7 +130,7 @@ pub(super) fn running_group_processes(group: i32) -> std::io::Result<Vec<i32>> {
 }
 
 /// Makes command start with name as the first argument of its program.
-pub fn set_program_name(command: &mut std::process::Command, name: &str) {
+pub fn set_program_name(command: &mut std::process::Command, name: impl AsRef<std::ffi::OsStr>) {
     use std::os::unix::process::CommandExt;
     command.arg0(name);
 }
@@ -310,37 +304,67 @@ impl Read for ExitOutput {
     }
 }
 
-/// Starts a declared program with the declared name as its first argument, in a new process group, with its standard input
-/// on the null device and its output in two pipes.
-pub fn spawn_program(
+/// Starts a program with its name as its first argument as the leader of a new process group (setpgid), with its standard input
+/// on the null device or in a pipe and its output in two pipes whose reads end at their end or at the end of the outputs
+/// (exit_output).
+pub fn start_process_group(
     program: super::super::ProgramStart<'_>,
-) -> Result<super::super::StartedProgram, String> {
+) -> Result<super::super::StartedProgram, std::io::Error> {
     use std::os::unix::process::CommandExt;
     let mut command = std::process::Command::new(program.path);
     set_program_name(&mut command, program.name);
-    let mut child = command
+    command
         .args(program.args)
-        .current_dir(program.directory)
         .env_clear()
         .envs(program.environment.iter().map(|(key, value)| (key, value)))
-        .stdin(std::process::Stdio::null())
+        .stdin(match program.input {
+            super::super::ProgramInput::Null => std::process::Stdio::null(),
+            super::super::ProgramInput::Pipe => std::process::Stdio::piped(),
+        })
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
-        .process_group(0)
-        .spawn()
-        .map_err(|error| error.to_string())?;
-    let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
-        // A piped stream is always present; a child without one is ended and reaped before the failure returns.
-        let ended = child.kill().and_then(|()| child.wait().map(|_| ()));
-        return Err(match ended {
-            Ok(()) => "the output pipes are missing".to_string(),
-            Err(error) => format!("the output pipes are missing; end failed: {error}"),
-        });
+        .process_group(0);
+    if let Some(directory) = program.directory {
+        command.current_dir(directory);
+    }
+    let mut child = command.spawn()?;
+    let outputs = (|| {
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or("the standard output pipe is missing")?;
+        let stderr = child
+            .stderr
+            .take()
+            .ok_or("the standard error pipe is missing")?;
+        let (stdout, end_stdout) = exit_output(OwnedFd::from(stdout))?;
+        let (stderr, end_stderr) = exit_output(OwnedFd::from(stderr))?;
+        Ok::<_, String>((stdout, end_stdout, stderr, end_stderr))
+    })();
+    let (stdout, end_stdout, stderr, end_stderr) = match outputs {
+        Ok(outputs) => outputs,
+        Err(error) => {
+            // The group ends and its leader is reaped before the failure returns.
+            let ended = end_process_group(child.id())
+                .and_then(|()| child.wait().map(|_| ()).map_err(|error| error.to_string()));
+            return Err(std::io::Error::other(match ended {
+                Ok(()) => error,
+                Err(end) => format!("{error}; end failed: {end}"),
+            }));
+        }
     };
+    let stdin = child
+        .stdin
+        .take()
+        .map(|stdin| std::fs::File::from(OwnedFd::from(stdin)));
     Ok(super::super::StartedProgram {
-        id: child.id(),
+        process: super::super::GroupProcess::new(child.id(), Box::new(move || child.wait())),
+        stdin,
         stdout: Box::new(stdout),
         stderr: Box::new(stderr),
-        wait: Box::new(move || child.wait()),
+        end_outputs: Box::new(move || {
+            end_stdout.end();
+            end_stderr.end();
+        }),
     })
 }

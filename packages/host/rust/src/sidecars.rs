@@ -11,7 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Component, Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvError, SyncSender, TryRecvError, TrySendError, sync_channel};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, RwLock};
@@ -28,7 +28,10 @@ use crate::event_log::Level;
 use crate::event_record::emit_host;
 use crate::framework::Window;
 use crate::message_body::{Members, MessageBody, decode_members};
-use crate::platform::{ImageSupplier, OutputPipe, PersistentStream, TransferImage, current};
+use crate::platform::{
+    GroupProcess, ImageSupplier, PersistentStream, ProgramInput, ProgramStart, StartedProgram,
+    TransferImage, current,
+};
 use crate::sidecar_reply::{RequestLedger, error_of_body, record_stopped_requests};
 use crate::windows::{emit_window, window_data};
 use serde::{Deserialize, Serialize};
@@ -387,7 +390,7 @@ fn detach_stdio<O>(state: &mut State<O>, name: &str) -> bool {
     let process = &state.running[name];
     let surfaces = process.surfaces.iter().cloned().collect();
     // default: a standard-I/O process without a child has no reader to judge its output, and no pid is 0.
-    let pid = process.child.as_ref().map_or(0, Child::id);
+    let pid = process.child.as_ref().map_or(0, GroupProcess::id);
     let closing = state
         .closing
         .get(name)
@@ -1145,7 +1148,7 @@ impl LineWrite {
 }
 
 fn write_line(
-    stdin: &mut ChildStdin,
+    stdin: &mut std::fs::File,
     name: &str,
     line: &QueuedLine,
     writing: &LineWrite,
@@ -1485,7 +1488,7 @@ impl ProcessExit {
 
     /// Reaps `child` after the exit wait ended its process group. The exit of the process ends the wait; no time limit
     /// ends it.
-    fn reap(&self, child: &mut Child) -> std::io::Result<std::process::ExitStatus> {
+    fn reap(&self, child: &mut GroupProcess) -> std::io::Result<std::process::ExitStatus> {
         let mut state = self.lock();
         while !state.group_ended {
             state = self
@@ -1500,7 +1503,7 @@ impl ProcessExit {
 }
 
 struct Process {
-    child: Option<Child>,
+    child: Option<GroupProcess>,
     /// The exit of the process of a standard-I/O sidecar; None for a persistent connection, which has no child.
     exit: Option<Arc<ProcessExit>>,
     outbox: SyncSender<Outgoing>, // channel with capacity 256
@@ -1785,6 +1788,33 @@ impl Declarations {
 }
 
 impl<O> Core<O> {
+    /// The complete environment of a sidecar process and of a program run: the base of the environment with the overlay of
+    /// sidecar_environment, as name and value pairs.
+    fn sidecar_variables(&self) -> Result<Vec<(std::ffi::OsString, std::ffi::OsString)>, String> {
+        let base = self.environment_base()?;
+        let mut overlay = Command::new("sok");
+        sidecar_environment(&mut overlay, &self.config_directory, base.clone())?;
+        let mut environment: std::collections::BTreeMap<std::ffi::OsString, std::ffi::OsString> =
+            match base {
+                Some(base) => base
+                    .into_iter()
+                    .map(|(name, value)| (name.into(), value.into()))
+                    .collect(),
+                None => std::env::vars_os().collect(),
+            };
+        for (name, value) in overlay.get_envs() {
+            match value {
+                Some(value) => {
+                    environment.insert(name.to_os_string(), value.to_os_string());
+                }
+                None => {
+                    environment.remove(name);
+                }
+            }
+        }
+        Ok(environment.into_iter().collect())
+    }
+
     /// The base of the environment of a sidecar after its read, or None for a channel without a source.
     fn environment_base(
         &self,
@@ -2247,28 +2277,7 @@ impl<O: Owner> Sidecars<O> {
     pub fn program_environment(
         &self,
     ) -> Result<Vec<(std::ffi::OsString, std::ffi::OsString)>, String> {
-        let base = self.core.environment_base()?;
-        let mut overlay = Command::new("sok");
-        sidecar_environment(&mut overlay, &self.core.config_directory, base.clone())?;
-        let mut environment: std::collections::BTreeMap<std::ffi::OsString, std::ffi::OsString> =
-            match base {
-                Some(base) => base
-                    .into_iter()
-                    .map(|(name, value)| (name.into(), value.into()))
-                    .collect(),
-                None => std::env::vars_os().collect(),
-            };
-        for (name, value) in overlay.get_envs() {
-            match value {
-                Some(value) => {
-                    environment.insert(name.to_os_string(), value.to_os_string());
-                }
-                None => {
-                    environment.remove(name);
-                }
-            }
-        }
-        Ok(environment.into_iter().collect())
+        self.core.sidecar_variables()
     }
 
     /// Sets the base of the environment of every sidecar that starts after the call (docs/spec/sidecars.md#processes-of-a-surface).
@@ -4818,51 +4827,46 @@ impl<O: Owner> Core<O> {
         }
         let mut threads: Vec<Thread> = Vec::new();
         // The file of the declared path is the file of the system (docs/spec/sidecars.md#executable-file).
-        let mut command = Command::new(soksak_sok::platform::current()?.program_file(&program));
+        let file = soksak_sok::platform::current()?.program_file(&program);
         // The host has the folder `logs` of its configuration directory, where a sidecar writes its event file
         // (docs/spec/sidecars.md#log).
-        command
-            .arg("--log-dir")
-            .arg(core.config_directory.join("logs"));
-        sidecar_environment(
-            &mut command,
-            &core.config_directory,
-            core.environment_base()
-                .map_err(|error| format!("sidecar {name}: {error}"))?,
-        )
-        .map_err(|error| format!("sidecar {name}: {error}"))?;
+        let args = [
+            std::ffi::OsString::from("--log-dir"),
+            core.config_directory.join("logs").into_os_string(),
+        ];
+        let environment = core
+            .sidecar_variables()
+            .map_err(|error| format!("sidecar {name}: {error}"))?;
         let platform = current()?;
         // The sidecar leads a process group of its own, which the host ends when the sidecar exits
         // (docs/spec/sidecars.md#declaration-and-startup).
-        platform
-            .new_process_group(&mut command)
-            .map_err(|e| format!("sidecar {name}: {e}"))?;
         let spawned_at = Instant::now();
-        let mut child = command
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
+        let started = platform
+            .start_process_group(ProgramStart {
+                path: &file,
+                name: file.as_os_str(),
+                args: &args,
+                directory: None,
+                environment: &environment,
+                input: ProgramInput::Pipe,
+            })
             .map_err(|e| format!("sidecar {name}: {}: {e}", program.display()))?;
-        if let Err(error) = platform.join_process_group(&child) {
-            // The join ended the process that it could not place, which the wait reaps.
-            if let Err(wait) = child.wait() {
-                log_error(&format!("sidecar {name}"), format!("wait: {wait}"));
-            }
-            return Err(format!("sidecar {name}: {error}"));
-        }
+        let StartedProgram {
+            process: mut child,
+            stdin,
+            stdout,
+            stderr,
+            end_outputs,
+        } = started;
         let pid = child.id();
         let outputs = (|| -> Result<_, String> {
-            let stdout = child.stdout.take().ok_or("sidecar stdout is missing")?;
-            let stderr = child.stderr.take().ok_or("sidecar stderr is missing")?;
-            let (stdout, end_stdout) = platform.exit_output(OutputPipe::Stdout(stdout))?;
-            let (stderr, end_stderr) = platform.exit_output(OutputPipe::Stderr(stderr))?;
+            let stdin = stdin.ok_or("sidecar stdin is missing")?;
             // The process supplies the transfer images of its image envelopes
             // (docs/spec/native-surfaces.md#image-frames-on-windows).
             let supplier = platform.child_image_supplier(pid)?;
-            Ok((stdout, end_stdout, stderr, end_stderr, supplier))
+            Ok((stdin, supplier))
         })();
-        let (stdout, end_stdout, stderr, end_stderr, supplier) = match outputs {
+        let (mut stdin, supplier) = match outputs {
             Ok(outputs) => outputs,
             Err(error) => {
                 log_failure(&format!("sidecar {name}"), platform.end_process_group(pid));
@@ -4886,8 +4890,7 @@ impl<O: Owner> Core<O> {
                 &format!("sidecar {exit_name}"),
                 process_exit.end_group(|| platform.end_process_group(pid)),
             );
-            end_stdout();
-            end_stderr();
+            end_outputs();
         });
         // The host reads the standard error line by line and writes each line as a record (docs/spec/sidecars.md#log).
         let place = name.to_string();
@@ -4900,7 +4903,6 @@ impl<O: Owner> Core<O> {
             serde_json::json!({"name": name, "pid": child.id()}),
         );
         crate::performance::process_add("sidecar", name, child.id());
-        let mut stdin = child.stdin.take().ok_or("sidecar stdin is missing")?;
 
         // Creates a synchronous channel with capacity 256.
         let (tx, rx) = sync_channel::<Outgoing>(256);

@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"errors"
 	"math"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -81,16 +82,18 @@ func TestTheRunningProcessesOfAGroupLeaveOutItsZombies(t *testing.T) {
 func startGroup(t *testing.T, script string) (*exec.Cmd, string) {
 	t.Helper()
 	command := exec.Command("/bin/sh", "-c", script)
-	if err := (implementation{}).NewProcessGroup(command); err != nil {
-		t.Fatal(err)
-	}
-	output, err := command.StdoutPipe()
+	output, write, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := command.Start(); err != nil {
-		t.Fatal(err)
+	command.Stdout = write
+	started := (implementation{}).StartProcessGroup(command)
+	write.Close()
+	if started != nil {
+		output.Close()
+		t.Fatal(started)
 	}
+	t.Cleanup(func() { output.Close() })
 	t.Cleanup(func() {
 		if err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
 			t.Errorf("kill the process group %d: %v", command.Process.Pid, err)
