@@ -125,20 +125,6 @@ func (implementation) AddDocumentScript(unsafe.Pointer, string) error {
 	return unsupported("view channel")
 }
 
-func (implementation) SetDocumentStream(unsafe.Pointer, func(string)) error {
-	return unsupported("document streams")
-}
-
-func (implementation) SetDocumentStreamOn(unsafe.Pointer, string, bool) bool {
-	unreachable("document streams")
-	return false
-}
-
-func (implementation) AckDocumentStream(unsafe.Pointer, uint64) bool {
-	unreachable("document streams")
-	return false
-}
-
 func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) error {
 	return unsupported("document capture")
 }

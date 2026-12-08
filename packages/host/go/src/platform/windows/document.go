@@ -197,7 +197,9 @@ const (
 // in a secure context and a region loads http addresses too. In every frame it reports a trusted pointerdown of the primary button,
 // the press of the left button on the region. In the main frame document of a plugin address it reports each message
 // event of its window with the checks of the message script of the other systems: the JSON text of a value that is plain JSON, or the
-// reason that it is not. In the main frame it also reports the scroll position of the document at
+// reason that it is not. In the main frame it holds the element and request streams of the document script of the other systems with
+// its functions soksakSnapshot and soksakStream, and reports that its document has parsed, that the element tree changed after the
+// last snapshot and each batch of request entries. In the main frame it also reports the scroll position of the document at
 // each scroll event, which the document of a hidden region also receives, and the address of the link under the pointer at mouseover
 // and mouseout.
 const regionScript = `(() => {
@@ -249,6 +251,82 @@ const regionScript = `(() => {
       report(reason ? { refusal: reason } : { message: JSON.stringify(event.data) });
     });
   }
+  let elements = false;
+  let marked = false;
+  const identities = new WeakMap();
+  let identity = 0;
+  const identityOf = (element) => {
+    let value = identities.get(element);
+    if (value === undefined) {
+      value = ++identity;
+      identities.set(element, value);
+    }
+    return value;
+  };
+  const tree = new MutationObserver(() => {
+    if (marked) return;
+    marked = true;
+    report({ changed: true });
+  });
+  globalThis.soksakSnapshot = (seq) => {
+    marked = false;
+    const nodes = [];
+    let total = 0;
+    const walk = (element, depth) => {
+      total++;
+      if (nodes.length < 500) nodes.push({ node: identityOf(element), depth, tag: element.localName, id: element.getAttribute("id") ?? "",
+        class: element.getAttribute("class") ?? "" });
+      for (const child of element.children) walk(child, depth + 1);
+    };
+    if (document.documentElement) walk(document.documentElement, 0);
+    return JSON.stringify({ type: "snapshot", seq, nodes, total, truncated: total > 500 });
+  };
+  let resources = null;
+  const entry = (item) => ({ url: item.name, type: item.entryType === "navigation" ? "navigation" : (item.initiatorType || "other"),
+    start: item.startTime, duration: item.duration });
+  globalThis.soksakStream = (name, on) => {
+    if (name === "elements") {
+      if (on === elements) return null;
+      elements = on;
+      if (on) {
+        tree.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["id", "class"] });
+        marked = true;
+        report({ changed: true });
+      } else {
+        tree.disconnect();
+        marked = false;
+      }
+      return null;
+    }
+    if (name === "requests") {
+      if (on === (resources !== null)) return null;
+      if (on) {
+        report({ requests: JSON.stringify({ type: "entries", entries: performance.getEntriesByType("navigation").map(entry) }) });
+        resources = new PerformanceObserver((list) => report({ requests: JSON.stringify({ type: "entries", entries: list.getEntries().map(entry) }) }));
+        resources.observe({ type: "resource", buffered: true });
+      } else {
+        resources.disconnect();
+        resources = null;
+      }
+      return null;
+    }
+    throw new Error("unknown stream " + name);
+  };
+  addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    if (elements) {
+      tree.disconnect();
+      elements = false;
+      marked = false;
+    }
+    if (resources !== null) {
+      resources.disconnect();
+      resources = null;
+    }
+    report({ ready: true });
+  });
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => report({ ready: true }), { once: true });
+  else report({ ready: true });
   addEventListener("scroll", () => report({ scroll: { x: window.scrollX, y: window.scrollY } }), { passive: true, capture: true });
   const linkOf = (target) => target instanceof Element ? target.closest("a[href]") : null;
   addEventListener("mouseover", (event) => {
@@ -333,6 +411,9 @@ type documentRegion struct {
 	message          func(string)
 	// event is the receiver of the events of the region, nil until the host sets it.
 	event func(string)
+	// stream is the receiver of the stream messages, nil until the host sets it. streams holds the state of the streams.
+	stream  func(string)
+	streams regionStreams
 	// boxReplies holds the reply of each box query that has not answered, by its number, which the close answers as closed.
 	boxReplies map[int]func(string)
 	boxCount   int
@@ -889,9 +970,12 @@ func (r *documentRegion) bindingCalled(args uintptr) {
 			Frame  string `json:"frame"`
 			Edited bool   `json:"edited"`
 		} `json:"form"`
-		Message *string `json:"message"`
-		Refusal *string `json:"refusal"`
-		Press   bool    `json:"press"`
+		Message  *string `json:"message"`
+		Refusal  *string `json:"refusal"`
+		Press    bool    `json:"press"`
+		Ready    bool    `json:"ready"`
+		Changed  bool    `json:"changed"`
+		Requests *string `json:"requests"`
 	}
 	if err := json.Unmarshal([]byte(call.Payload), &report); err != nil {
 		reportRegion(fmt.Errorf("the report of the region script is not JSON: %w", err))
@@ -901,6 +985,10 @@ func (r *documentRegion) bindingCalled(args uintptr) {
 		if r.event != nil {
 			r.event(`{"type":"click"}`)
 		}
+		return
+	}
+	if report.Ready || report.Changed || report.Requests != nil {
+		r.streamReported(report.Ready, report.Changed, report.Requests)
 		return
 	}
 	if report.Message != nil {
@@ -943,6 +1031,7 @@ func (r *documentRegion) contentLoading() {
 		source = ""
 	}
 	r.committedAddress = source
+	r.streamsReplaced()
 }
 
 // committedOrNone returns the address of the committed document, or (no document) before the first commit.
@@ -1375,8 +1464,7 @@ func (implementation) BoxDocument(document unsafe.Pointer, selector, properties 
 	}
 }
 
-// measure runs the box query number: Page.getFrameTree names the main frame, Page.createIsolatedWorld answers the execution context
-// of the world of the script in it, and Runtime.callFunctionOn runs the fixed script there.
+// measure runs the box query number with the fixed script in the isolated world of the main frame.
 func (r *documentRegion) measure(number int, selector, properties string) {
 	answer := func(text string) {
 		reply, waits := r.boxReplies[number]
@@ -1387,20 +1475,38 @@ func (r *documentRegion) measure(number int, selector, properties string) {
 		delete(r.boxReplies, number)
 		reply(text)
 	}
-	refuse := func(err error) { answer(refusalReply(err.Error())) }
+	r.callInWorld(boxesFunction, []any{selector, properties}, func(value any, err error) {
+		if err != nil {
+			answer(refusalReply(err.Error()))
+			return
+		}
+		text, isText := value.(string)
+		if !isText {
+			answer(refusalReply("box query returned a value that is not JSON text"))
+			return
+		}
+		answer(text)
+	})
+}
+
+// callInWorld calls the function declaration with arguments in the isolated world of the script of the region in the main frame, and
+// gives done its value or its refusal: Page.getFrameTree names the main frame, Page.createIsolatedWorld answers the execution context
+// of the world of the script in it, which Chromium creates once for each frame and name, and Runtime.callFunctionOn calls the function
+// there.
+func (r *documentRegion) callInWorld(function string, arguments []any, done func(value any, err error)) {
 	call := func(method string, params any, answered func(string)) {
 		text, err := json.Marshal(params)
 		if err == nil {
 			err = r.callDevTools("", method, string(text), func(result string, err error) {
 				if err != nil {
-					refuse(err)
+					done(nil, err)
 					return
 				}
 				answered(result)
 			})
 		}
 		if err != nil {
-			refuse(err)
+			done(nil, err)
 		}
 	}
 	call("Page.getFrameTree", struct{}{}, func(result string) {
@@ -1412,7 +1518,7 @@ func (r *documentRegion) measure(number int, selector, properties string) {
 			} `json:"frameTree"`
 		}
 		if err := json.Unmarshal([]byte(result), &tree); err != nil || tree.FrameTree.Frame.ID == "" {
-			refuse(fmt.Errorf("Page.getFrameTree answered no main frame: %s", result))
+			done(nil, fmt.Errorf("Page.getFrameTree answered no main frame: %s", result))
 			return
 		}
 		call("Page.createIsolatedWorld", map[string]string{"frameId": tree.FrameTree.Frame.ID, "worldName": regionWorld}, func(result string) {
@@ -1420,20 +1526,23 @@ func (r *documentRegion) measure(number int, selector, properties string) {
 				ExecutionContextID *int `json:"executionContextId"`
 			}
 			if err := json.Unmarshal([]byte(result), &world); err != nil || world.ExecutionContextID == nil {
-				refuse(fmt.Errorf("Page.createIsolatedWorld answered no execution context: %s", result))
+				done(nil, fmt.Errorf("Page.createIsolatedWorld answered no execution context: %s", result))
 				return
 			}
+			values := make([]map[string]any, len(arguments))
+			for index, argument := range arguments {
+				values[index] = map[string]any{"value": argument}
+			}
 			call("Runtime.callFunctionOn", map[string]any{
-				"functionDeclaration": boxesFunction,
+				"functionDeclaration": function,
 				"executionContextId":  *world.ExecutionContextID,
-				"arguments":           []map[string]string{{"value": selector}, {"value": properties}},
+				"arguments":           values,
 				"returnByValue":       true,
 				"awaitPromise":        true,
 			}, func(result string) {
 				var called struct {
 					Result struct {
-						Type  string `json:"type"`
-						Value any    `json:"value"`
+						Value any `json:"value"`
 					} `json:"result"`
 					ExceptionDetails *struct {
 						Text      string `json:"text"`
@@ -1443,7 +1552,7 @@ func (r *documentRegion) measure(number int, selector, properties string) {
 					} `json:"exceptionDetails"`
 				}
 				if err := json.Unmarshal([]byte(result), &called); err != nil {
-					refuse(fmt.Errorf("Runtime.callFunctionOn answered no result: %s", result))
+					done(nil, fmt.Errorf("Runtime.callFunctionOn answered no result: %s", result))
 					return
 				}
 				if details := called.ExceptionDetails; details != nil {
@@ -1451,15 +1560,10 @@ func (r *documentRegion) measure(number int, selector, properties string) {
 					if details.Exception != nil && details.Exception.Description != "" {
 						text = details.Exception.Description
 					}
-					refuse(errors.New(text))
+					done(nil, errors.New(text))
 					return
 				}
-				value, isText := called.Result.Value.(string)
-				if called.Result.Type != "string" || !isText {
-					refuse(errors.New("box query returned a value that is not JSON text"))
-					return
-				}
-				answer(value)
+				done(called.Result.Value, nil)
 			})
 		})
 	})
@@ -1822,4 +1926,171 @@ func (r *documentRegion) respond(args uintptr, answer resourceAnswer) error {
 		return resultError("put_Response", result)
 	}
 	return nil
+}
+
+// regionStreams is the state of the element and request streams of a region (docs/spec/native-surfaces.md#document-streams): which
+// stream is on, whether the script of the current document reported that it is ready, whether the element tree changed since the last
+// snapshot, whether a snapshot is being taken and whether a new document replaced the document of that snapshot, the seq of the last
+// snapshot sent and the seq of the snapshot that waits for its acknowledgement, 0 for none.
+type regionStreams struct {
+	elementsOn, requestsOn, ready, dirty, taking, replaced bool
+	lastSeq, unacknowledged                                uint64
+}
+
+// The functions of the script of the region that the region calls in its isolated world.
+const (
+	streamFunction   = `function (name, on) { return soksakStream(name, on); }`
+	snapshotFunction = `function (seq) { return soksakSnapshot(seq); }`
+)
+
+// streamReported takes a stream report of the script of the region: its document is ready, its element tree changed, or a batch of
+// request entries.
+func (r *documentRegion) streamReported(ready, changed bool, requests *string) {
+	if ready {
+		r.streams.ready = true
+		r.applyStream("elements")
+		r.applyStream("requests")
+	}
+	if changed {
+		r.streams.dirty = true
+		r.takeSnapshot()
+	}
+	if requests != nil && r.streams.requestsOn {
+		r.sendStream("requests", *requests)
+	}
+}
+
+// sendStream gives {"stream": name, "message": message} to the stream receiver of an open region. message is the JSON text that the
+// script of the document made, so its members keep the order that the script gives them.
+func (r *documentRegion) sendStream(name, message string) {
+	if !r.closed && r.stream != nil {
+		r.stream(`{"stream":"` + name + `","message":` + message + `}`)
+	}
+}
+
+// applyStream tells the script of the current document whether the stream is on. Before the script is ready there is nothing to tell;
+// its ready report applies the streams.
+func (r *documentRegion) applyStream(name string) {
+	if r.closed || !r.streams.ready {
+		return
+	}
+	on := r.streams.elementsOn
+	if name == "requests" {
+		on = r.streams.requestsOn
+	}
+	step := name + " off"
+	if on {
+		step = name + " on"
+	}
+	r.callInWorld(streamFunction, []any{name, on}, func(_ any, err error) {
+		if err != nil && !r.closed {
+			logError("document stream", fmt.Sprintf("%s: %v", step, err))
+		}
+	})
+}
+
+// takeSnapshot takes a snapshot of the element tree when the stream is on, the tree changed and no snapshot is unacknowledged, so the
+// walk runs once per acknowledged snapshot and not once per change.
+func (r *documentRegion) takeSnapshot() {
+	s := &r.streams
+	if r.closed || !s.ready || !s.elementsOn || !s.dirty || s.unacknowledged != 0 || s.taking {
+		return
+	}
+	s.taking, s.dirty = true, false
+	seq := s.lastSeq + 1
+	r.callInWorld(snapshotFunction, []any{seq}, func(value any, err error) { r.snapshotTaken(seq, value, err) })
+}
+
+// snapshotTaken sends the snapshot seq. A snapshot of a document that a new document replaced meanwhile, or of a stream that turned
+// off, is dropped, and a change of the new document that came while it was taken takes its own snapshot.
+func (r *documentRegion) snapshotTaken(seq uint64, value any, err error) {
+	s := &r.streams
+	s.taking = false
+	if r.closed {
+		return
+	}
+	if !s.elementsOn || !s.ready || s.replaced {
+		s.replaced = false
+		r.takeSnapshot()
+		return
+	}
+	message, isText := value.(string)
+	if err == nil && !isText {
+		err = errors.New("the result is not a JSON text")
+	}
+	if err != nil {
+		logError("document stream", fmt.Sprintf("elements snapshot: %v", err))
+		return
+	}
+	s.lastSeq, s.unacknowledged = seq, seq
+	r.sendStream("elements", message)
+}
+
+// streamsReplaced follows the commit of a main frame document, which replaces the earlier one: each stream that is on sends reset, an
+// unacknowledged snapshot is dropped, and the script of the new document asks for its streams again when it is ready.
+func (r *documentRegion) streamsReplaced() {
+	s := &r.streams
+	s.replaced = s.taking
+	s.ready, s.dirty, s.unacknowledged = false, false, 0
+	if s.elementsOn {
+		r.sendStream("elements", `{"type":"reset"}`)
+	}
+	if s.requestsOn {
+		r.sendStream("requests", `{"type":"reset"}`)
+	}
+}
+
+// SetDocumentStream receives the stream messages of the document as {"stream", "message"}.
+func (implementation) SetDocumentStream(document unsafe.Pointer, stream func(value string)) error {
+	region := documentRegionOf(document)
+	if region == nil {
+		return errors.New("the stream receiver names no document region")
+	}
+	region.stream = stream
+	return nil
+}
+
+// SetDocumentStreamOn turns the stream elements or requests on or off. It returns false for another stream or a closed document.
+func (implementation) SetDocumentStreamOn(document unsafe.Pointer, stream string, on bool) bool {
+	region := documentRegionOf(document)
+	if region == nil {
+		return false
+	}
+	s := &region.streams
+	switch stream {
+	case "elements":
+		if s.elementsOn == on {
+			return true
+		}
+		s.elementsOn, s.dirty, s.unacknowledged = on, false, 0
+	case "requests":
+		if s.requestsOn == on {
+			return true
+		}
+		s.requestsOn = on
+	default:
+		return false
+	}
+	region.applyStream(stream)
+	return true
+}
+
+// AckDocumentStream acknowledges the element snapshot seq. An acknowledgement of a snapshot sent before a reset releases nothing; one
+// of a seq that was never sent is refused with a record, and a closed document refuses every one.
+func (implementation) AckDocumentStream(document unsafe.Pointer, seq uint64) bool {
+	region := documentRegionOf(document)
+	if region == nil {
+		return false
+	}
+	s := &region.streams
+	if seq == 0 || seq > s.lastSeq {
+		logError("document stream", fmt.Sprintf("the elements snapshot %d of %s is not sent", seq, region.committedOrNone()))
+		return false
+	}
+	if seq != s.unacknowledged {
+		return true
+	}
+	s.unacknowledged = 0
+	region.takeSnapshot()
+	return true
 }
