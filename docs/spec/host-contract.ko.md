@@ -2001,7 +2001,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `cli.process-wait.requires-an-action` | 하위 command가 없는 `sok process`는 exit 2로 끝나며 process command에 action이 필요하다고 보고한다. | all |
 | `cli.process-wait.takes-no-time-limit` | `sok process wait`에는 시간 제한이 없다. operation은 PID만 받고, 기다림은 process의 종료 event로 끝난다. | all |
 | `cli.process-wait.repeated-help-is-idempotent` | help flag를 반복해도 같은 process-wait 사용법을 성공적으로 출력한다. | all |
-| `cli.process-wait.signal-ends-the-wait` | process가 도는 동안 `sok`이 받은 SIGINT나 SIGTERM은 `sok process wait`를 exit 1로 끝내고 표준 출력을 쓰지 않으며 `process <pid> wait was interrupted by <signal>`을 보고하게 한다. | all |
+| `cli.process-wait.signal-ends-the-wait` | process가 도는 동안 `sok`이 받은 SIGINT나 SIGTERM은 `sok process wait`를 exit 1로 끝내고 표준 출력을 쓰지 않으며 `process <pid> wait was interrupted by <signal>`을 보고하게 한다. Windows에서 SIGINT는 console의 Ctrl+C 또는 Ctrl+Break event이고 SIGTERM은 console의 close, logoff 또는 shutdown event다([commands](cli.ko.md)). | all |
 | `cli.process-wait.reports-pid-absent` | PID가 이미 없으면 `sok process wait`는 exit 0으로 끝나고 `{pid, ended: true}`를 출력한다. | all |
 | `cli.process-wait.platform-error-is-reported` | 운영체제의 process-wait operation이 실패하면 `sok process wait`는 exit 1로 끝나고 표준 출력을 쓰지 않으며 platform 오류를 보고한다. | all |
 | `cli.process-wait.platform-answers-by-its-implementation` | 각 플랫폼에서 `sok process wait`는 플랫폼이 대기를 구현하면 프로세스 종료로 끝나고 `{pid, ended: true}`를 보고한다. 구현하지 않으면 `sok process wait`는 exit 1로 끝나고 표준 출력을 쓰지 않으며, 텍스트가 `is not implemented on <os>`로 끝나고 플랫폼 이름을 담은 오류를 보고한다. | all |
