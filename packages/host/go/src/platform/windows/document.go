@@ -1026,6 +1026,10 @@ const (
 // ownerOfRequest reads.
 const requestFilter = localHostScheme + localHostStart + "*"
 
+// defaultIconPath is the path of the default icon request of the browser on Windows: WebView2 requests it of the host of a page
+// that declares no icon.
+const defaultIconPath = "/favicon.ico"
+
 // coreHost is the owner of the core root of the views (docs/spec/plugin-processes.md, rule 4).
 const coreHost = "core"
 
@@ -1145,6 +1149,10 @@ func (r *documentRegion) answer(address, owner, path string) resourceAnswer {
 	}
 	info, err := os.Stat(file)
 	if err != nil || !info.Mode().IsRegular() {
+		// silent: WebView2 requests the default icon of a page that declares none on its own, a request that no page made.
+		if path == defaultIconPath {
+			return resourceAnswer{status: 404, reason: "Not Found"}
+		}
 		return notFound(address)
 	}
 	if view && decodedPath(path) == r.viewPage {
