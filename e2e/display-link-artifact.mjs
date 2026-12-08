@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 const finitePositive = (value) => typeof value === "number" && Number.isFinite(value) && value > 0;
 const integer = (value) => Number.isSafeInteger(value) && value > 0;
@@ -69,7 +69,7 @@ export function preserveDisplayLinkArtifact({ frames, stop, configDir, requireSt
   const config = realpathSync(configDir);
   const captureRoot = join(config, "logs", "captures");
   const frameDirectory = realpathSync(frames);
-  assert.ok(frameDirectory.startsWith(`${captureRoot}/`), `recording directory is outside ${captureRoot}`);
+  assert.ok(frameDirectory.startsWith(`${captureRoot}${sep}`), `recording directory is outside ${captureRoot}`);
   const expected = join(frames, "display-link.json");
   if (requireStopReply) {
     assert.equal(stop?.frames, frames, "capture stop returned a different frames directory");
@@ -82,7 +82,7 @@ export function preserveDisplayLinkArtifact({ frames, stop, configDir, requireSt
     throw new Error(`display-link artifact is missing: ${expected}`);
   }
   const source = realpathSync(expected);
-  assert.ok(source.startsWith(`${frameDirectory}/`), "display-link artifact resolves outside the recording directory");
+  assert.ok(source.startsWith(`${frameDirectory}${sep}`), "display-link artifact resolves outside the recording directory");
   const evidenceRoot = join(config, "logs", "capture-evidence");
   mkdirSync(evidenceRoot, { recursive: true });
   const evidenceDirectory = mkdtempSync(join(evidenceRoot, "display-link-"));

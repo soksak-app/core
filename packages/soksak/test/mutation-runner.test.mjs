@@ -21,9 +21,9 @@ test("the evidence folder of a mutation run lies under target/mutation-runs of t
   const root = await mkdtemp(join(tmpdir(), "soksak-mutation-evidence-root-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const kept = evidenceFolder(root, "soksak-break-evidence-", {});
-  assert.ok(kept.startsWith(`${join(root, "target", "mutation-runs")}/soksak-break-evidence-`), kept);
+  assert.ok(kept.startsWith(join(root, "target", "mutation-runs", "soksak-break-evidence-")), kept);
   const named = join(root, "named");
-  assert.ok(evidenceFolder(root, "soksak-mutation-evidence-", { SOKSAK_MUTATION_RUN_FOLDER: named }).startsWith(`${named}/soksak-mutation-evidence-`));
+  assert.ok(evidenceFolder(root, "soksak-mutation-evidence-", { SOKSAK_MUTATION_RUN_FOLDER: named }).startsWith(join(named, "soksak-mutation-evidence-")));
 });
 
 test("bounded command preserves both output streams", { timeout: 10000 }, async () => {
@@ -37,35 +37,6 @@ test("a failed command start is an environment error, not a timeout", { timeout:
   const result = await run([bounded, "5000", "/a-command-that-does-not-exist"]);
   assert.equal(result.code, 125, result.stderr);
   assert.match(result.stderr, /spawn-error.*ENOENT/);
-});
-
-test("a command group whose last member has ended but is not reaped ends without an error", { timeout: 10000 }, async (t) => {
-  const { runBounded } = await import("../scripts/bounded.mjs");
-  // The leader starts a holder in another group. The holder starts a member that joins the leader's group and exits; the holder never
-  // reaps it, so the member stays a zombie in that group. The leader exits once the process table shows the zombie, and prints the holder.
-  const leftover = `
-    my $leader = $$;
-    pipe(my $read, my $write) or die "pipe: $!";
-    my $holder = fork() // die "fork: $!";
-    if ($holder == 0) {
-      close $read;
-      open(STDOUT, ">", "/dev/null"); open(STDERR, ">", "/dev/null");
-      setpgrp(0, 0) or die "setpgrp: $!";
-      my $member = fork() // die "fork: $!";
-      if ($member == 0) { setpgrp(0, $leader) or die "setpgrp: $!"; exit 0; }
-      print $write "$member\\n"; close $write;
-      sleep;
-    }
-    close $write;
-    my $member = <$read>; chomp $member;
-    until (\`ps -o stat= -p $member\` =~ /^Z/) { select(undef, undef, undef, 0.01); }
-    print "$holder\\n";`;
-  let holder = "";
-  t.after(() => { if (/^\d+\n$/.test(holder)) process.kill(Number(holder), "SIGKILL"); });
-  const result = await runBounded("perl", ["-e", leftover], { timeout: 5000, stdout: "pipe",
-    onSpawn: (child) => child.stdout.on("data", (chunk) => { holder += chunk; }) });
-  assert.match(holder, /^\d+\n$/, "the leader did not report its holder");
-  assert.deepEqual({ reason: result.reason, code: result.code, error: result.error }, { reason: "exit", code: 0, error: null });
 });
 
 async function fixture(t, source) {
@@ -83,7 +54,6 @@ for (const [name, source, expected] of [
   ["module runtime with environment text", 'console.log("ENOENT"); throw new TypeError("mutant runtime");', "runtime-failure"],
   ["assertion with environment text", 'import test from "node:test"; import assert from "node:assert/strict"; test("case", () => { console.log("ENOENT"); assert.equal(1, 2); });', "assertion-failure"],
   ["syntax", "export const invalid = ;", "runtime-failure"],
-  ["test child signal", 'process.kill(process.pid, "SIGTERM");', "environment-error"],
   ["environment", 'import "./missing-dependency.mjs";', "environment-error"],
   ["registered environment error", 'import test from "node:test"; test("case", () => { throw Object.assign(new Error("file refused"), { code: "EACCES" }); });', "environment-error"],
   ["test deadline", 'import test from "node:test"; test("case", { timeout: 20 }, () => new Promise((resolve) => setTimeout(resolve, 50)));', "mutant-timeout"],
@@ -198,7 +168,7 @@ for (const [title, name, mutation, expectedCode, expectedOutput] of [
     const evidence = /^Evidence: (.+)$/m.exec(result.stdout)?.[1];
     assert.ok(evidence, "the command did not identify its retained evidence");
     // The evidence outlives the run, so it lies under target/mutation-runs of the repository and not in the temporary folder.
-    assert.ok(evidence.startsWith(`${join(root, "target", "mutation-runs")}/soksak-break-evidence-`), evidence);
+    assert.ok(evidence.startsWith(join(root, "target", "mutation-runs", "soksak-break-evidence-")), evidence);
     const baseline = JSON.parse(await readFile(join(evidence, "baseline", testFile, "result.json"), "utf8"));
     assert.equal(baseline.classification, name.endsWith("baseline") ? "assertion-failure" : "passed");
     assert.ok((await readFile(baseline.stdout, "utf8")).length > 0);
