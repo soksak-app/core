@@ -444,11 +444,44 @@ impl Write for LocalStream {
     }
 }
 
-/// The reason that the tests do not run the command of the hook: it is a command of sh (docs/spec/cases/setup/hook-files.json),
-/// and a plain Windows has no /bin/sh.
-pub fn hook_shell() -> Result<(), String> {
-    Err(
-        "the command of the hook is a command of sh, and a plain windows has no /bin/sh"
-            .to_string(),
-    )
+/// The member of docs/spec/cases/setup/hook-files.json and of each of its cases that holds the hook entries and the install bytes of
+/// Windows.
+pub fn hook_case_form() -> Option<&'static str> {
+    Some("windows")
+}
+
+/// The process of the shell that the hook entry names (docs/spec/agent-roles.md#session-restart-hook): powershell.exe with -Command
+/// for the shell powershell, as Claude Code runs it, and cmd.exe /C with the line of commandWindows in quotes, as Codex runs it. Its
+/// environment holds only the PATHEXT of the test process, to which a test adds its own, because both shells find a program on
+/// PATH by the extensions that PATHEXT names, as in the session of an agent. Each shell is the program of the system, PowerShell of
+/// %SystemRoot% and the command processor of %ComSpec%, as Codex takes it, since the PATH of the test names no folder of the system.
+pub fn hook_command(entry: &serde_json::Value) -> Result<std::process::Command, String> {
+    use std::os::windows::process::CommandExt;
+    let variable = |name: &str| {
+        std::env::var_os(name)
+            .filter(|value| !value.is_empty())
+            .ok_or(format!("%{name}% of the test process is not defined"))
+    };
+    let extensions = variable("PATHEXT")?;
+    let mut process = if entry["shell"] == "powershell" {
+        let command = entry["command"]
+            .as_str()
+            .ok_or_else(|| format!("the hook entry {entry} has no command"))?;
+        let powershell = Path::new(&variable("SystemRoot")?)
+            .join("System32")
+            .join("WindowsPowerShell")
+            .join("v1.0")
+            .join("powershell.exe");
+        let mut process = std::process::Command::new(powershell);
+        process.args(["-NoProfile", "-NonInteractive", "-Command", command]);
+        process
+    } else if let Some(line) = entry["commandWindows"].as_str() {
+        let mut process = std::process::Command::new(variable("ComSpec")?);
+        process.raw_arg(format!("/C \"{line}\""));
+        process
+    } else {
+        return Err(format!("the hook entry {entry} names no shell of windows"));
+    };
+    process.env_clear().env("PATHEXT", extensions);
+    Ok(process)
 }

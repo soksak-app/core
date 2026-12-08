@@ -5,6 +5,7 @@
 
 ## 2026-12-09
 - F1798-90-2-117: On Windows the Rust host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux and as the Go host does; before, no event recorded the hold on Windows.
+- F1798-90-2-121: On Windows `sok setup install hook` writes a Claude Code hook entry that PowerShell runs (`"shell": "powershell"`) and a Codex hook entry with `commandWindows`, which Codex runs through `cmd.exe`, where it wrote a line of `sh`, which a plain Windows cannot run; `sok setup check` reports an entry of another system as `differs`. The Go and the Rust `sok` hook checks run each entry as its agent runs it, also on Windows, where they skipped it.
 - F1798-90-2-121: The Go `sok` checks of an interrupt that ends the process wait and the status watch run on Windows, where they send the Ctrl+Break event of the console to the process group of `sok`, as the specification now states for Windows; before, they skipped Windows.
 - F1798-90-2-121: The Go and the Rust `sok` checks of the plugin install modes under the umask 077 run only on macOS and Linux from `tests/platform/unix/`, as its contract row now states, where they skipped Windows.
 - F1798-90-2-122: The CI workflow test requires Rust before the Node tests of a job only when the job selects a Node test that starts cargo, so the process identity tests of `build-native` run without it.

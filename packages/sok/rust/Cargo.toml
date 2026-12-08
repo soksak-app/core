@@ -84,6 +84,10 @@ name = "plugin_modes_unix"
 path = "tests/platform/unix/plugin_modes_test.rs"
 
 [[test]]
+name = "hook_unix"
+path = "tests/platform/unix/hook_test.rs"
+
+[[test]]
 name = "user_path_windows"
 path = "tests/platform/windows/user_path_test.rs"
 
