@@ -160,7 +160,7 @@ fn a_place_turns_a_tab_into_a_shown_layer_whose_home_is_its_card(app: &mut TestA
     assert_eq!(
         layers(&shell, cx),
         json!([{"tab": "a1", "plugin": "board", "title": null, "frame": default_frame(),
-            "shown": true, "home": "a", "activity": null}]),
+            "shown": true, "home": "a", "activity": null, "note": null}]),
         "core.layers lists the layer with its home"
     );
     let (shown, stored) = card(&shell, cx, "a");
@@ -225,7 +225,7 @@ fn a_place_on_a_layer_changes_only_its_frame(app: &mut TestAppContext) {
     assert_eq!(
         layers(&shell, cx),
         json!([{"tab": "a1", "plugin": "board", "title": null, "frame": frame,
-            "shown": false, "home": "a", "activity": null}]),
+            "shown": false, "home": "a", "activity": null, "note": null}]),
         "the place kept the home and the hidden layer"
     );
     assert_eq!(

@@ -88,7 +88,7 @@ func TestAPlacedTabLeavesItsCardForALayerWithItsHomeAndTheDefaultFrame(t *testin
 	if !sameJSON(t, mustJSON(t, result), mustJSON(t, map[string]any{"tab": "tab-aaaaaa", "frame": defaultLayerFrame})) {
 		t.Fatalf("the place answered %v", result)
 	}
-	want := []map[string]any{{"tab": "tab-aaaaaa", "plugin": "notes", "title": nil, "frame": defaultLayerFrame, "shown": true, "home": "main", "activity": nil}}
+	want := []map[string]any{{"tab": "tab-aaaaaa", "plugin": "notes", "title": nil, "frame": defaultLayerFrame, "shown": true, "home": "main", "activity": nil, "note": nil}}
 	if !sameJSON(t, f.statusOf("core.layers"), mustJSON(t, want)) {
 		t.Fatalf("core.layers is %s", f.statusOf("core.layers"))
 	}

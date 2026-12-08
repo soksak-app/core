@@ -97,7 +97,7 @@ test("core.layer.place turns a tab into a shown layer at the default frame whose
   assert.deepEqual(tabsOfCard("main"), [ids.other]);
   assert.equal(plane.currentGrid().card("main").data.activeId, ids.other);
   assert.deepEqual(await layers(), [{ tab: ids.layered, plugin: LAYERED, title: null, frame: DEFAULT_FRAME, shown: true, home: "main",
-    activity: null }]);
+    activity: null, note: null }]);
 });
 
 test("core.layer.place with a frame on a layer changes only its frame, and without one nothing", { timeout: 5000 }, async () => {
