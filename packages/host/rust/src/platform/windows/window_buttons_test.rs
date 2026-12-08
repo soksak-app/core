@@ -3,7 +3,7 @@ use super::*;
 use ::windows::Win32::Graphics::Gdi::ClientToScreen;
 use ::windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, GW_CHILD, GW_HWNDNEXT, GetWindow, GetWindowRect, SetWindowLongPtrW,
-    WINDOW_EX_STYLE, WINDOW_STYLE, WS_OVERLAPPEDWINDOW,
+    WS_OVERLAPPEDWINDOW,
 };
 
 use super::super::titlebar::{set_titlebar_height, window_controls};
@@ -197,11 +197,17 @@ fn the_window_buttons_take_the_scheme_of_the_page() {
 }
 
 /// SS_NOTIFY (winuser.h), with which a static control answers the hit test of its client area instead of HTTRANSPARENT.
-const NOTIFY: WINDOW_STYLE = WINDOW_STYLE(0x100);
+#[cfg(feature = "diagnostics")]
+const NOTIFY: ::windows::Win32::UI::WindowsAndMessaging::WINDOW_STYLE =
+    ::windows::Win32::UI::WindowsAndMessaging::WINDOW_STYLE(0x100);
 
 /// A shown top-level window of the extended style extended at frame, in screen pixels, that answers the hit test of its client area, so
 /// a probe finds it at its points.
-fn shown_window(extended: WINDOW_EX_STYLE, frame: RECT) -> TestWindow {
+#[cfg(feature = "diagnostics")]
+fn shown_window(
+    extended: ::windows::Win32::UI::WindowsAndMessaging::WINDOW_EX_STYLE,
+    frame: RECT,
+) -> TestWindow {
     use ::windows::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, SW_SHOWNOACTIVATE, ShowWindow, WS_POPUP,
     };
@@ -280,7 +286,7 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
     use ::windows::Win32::Foundation::{COLORREF, SIZE};
     use ::windows::Win32::Graphics::Gdi::{AC_SRC_ALPHA, AC_SRC_OVER, BLENDFUNCTION};
     use ::windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, ULW_ALPHA, UpdateLayeredWindow, WS_CHILD, WS_EX_LAYERED,
+        CreateWindowExW, ULW_ALPHA, UpdateLayeredWindow, WINDOW_EX_STYLE, WS_CHILD, WS_EX_LAYERED,
         WS_EX_NOREDIRECTIONBITMAP, WS_VISIBLE,
     };
     use std::time::{Duration, Instant};
