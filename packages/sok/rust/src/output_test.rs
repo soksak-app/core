@@ -242,6 +242,13 @@ impl Platform for ReadOnlyReplacementPlatform {
     fn exec(&self, program: &std::path::Path, arguments: &[String]) -> String {
         self.system.exec(program, arguments)
     }
+    fn hook_entry(
+        &self,
+        agent: soksak_sok::platform::HookAgent,
+        line: &str,
+    ) -> Vec<(&'static str, String)> {
+        self.system.hook_entry(agent, line)
+    }
 }
 
 // A write of a replacement that fails names the file and leaves no new file. The registered platform hands back the new file open

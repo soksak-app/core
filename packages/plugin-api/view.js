@@ -1,4 +1,5 @@
-// The view side of the view channel (docs/spec/plugin-processes.md, rule 4). A view page runs on soksak://<plugin id>. The
+// The view side of the view channel (docs/spec/plugin-processes.md, rule 4). A view page runs on soksak://<plugin id>, which a web
+// view of Windows takes at http://soksak.<plugin id>.localhost (docs/spec/native-host.md#application-addresses). The
 // injected document-start script (view-start.js) posts the ready message, checks each host message, and keeps the host
 // messages until a listener attaches; this module reads them through window.sokView.attach and sends through the handler
 // of the view (the sok-view webkit message handler in the application).
@@ -45,11 +46,26 @@ async function runCommand(run, params, context) {
   }
 }
 
-/** The plugin id of the view: the host of the soksak:// origin of the page. */
+// The host of a page at the local host of its owner, http://soksak.<owner>.localhost (docs/spec/native-host.md#application-addresses).
+const LOCAL_HOST = /^soksak\.([^.]+)\.localhost$/;
+
+/** The plugin id of the view: the host of the soksak:// origin of the page, or the owner of its http://soksak.<owner>.localhost origin. */
 function pluginOfView() {
-  const plugin = window.location.host;
+  const { protocol, host } = window.location;
+  const plugin = protocol === "soksak:" ? host : protocol === "http:" ? LOCAL_HOST.exec(host)?.[1] ?? "" : "";
   if (!PLUGIN.test(plugin)) throw new Error(`view channel requires a view page on soksak://<plugin id>, got ${window.location.href}`);
   return plugin;
+}
+
+/**
+ * The address at which the page requests the application address soksak://<owner>/<path>: the address itself on a soksak: origin,
+ * and http://soksak.<owner>.localhost/<path> on the origin of that form, with the path, the query and the fragment unchanged.
+ */
+function viewAddress(address) {
+  const named = /^soksak:\/\/([^/?#]*)(.*)$/s.exec(address);
+  if (window.location.protocol === "soksak:" || !named) return address;
+  const [, owner, rest] = named;
+  return `http://soksak.${owner}.localhost${rest.startsWith("/") ? rest : `/${rest}`}`;
 }
 
 /**
@@ -362,14 +378,14 @@ export function createViewBridge({ handler, report }) {
   // The binary path of the view (docs/spec/plugin-processes.md#binary-path): an upload stores bytes in the binary store of the view
   // document and answers their id, and a download returns the bytes of an id and releases it. A refusal answers {error}.
   const uploadBinary = async (bytes, type) => {
-    const response = await window.fetch(`soksak://${plugin}/.binary`, { method: "POST", headers: { "Content-Type": type }, body: bytes });
+    const response = await window.fetch(viewAddress(`soksak://${plugin}/.binary`), { method: "POST", headers: { "Content-Type": type }, body: bytes });
     const answer = await response.json();
     if (!response.ok) throw new Error(`binary upload failed with ${response.status}: ${answer.error}`);
     if (!BINARY_ID.test(answer.id)) throw new Error(`binary upload answered no binary id: ${JSON.stringify(answer)}`);
     return answer.id;
   };
   const downloadBinary = async (id) => {
-    const response = await window.fetch(`soksak://${plugin}/.binary/${id}`);
+    const response = await window.fetch(viewAddress(`soksak://${plugin}/.binary/${id}`));
     if (!response.ok) throw new Error(`binary download of ${id} failed with ${response.status}: ${(await response.json()).error}`);
     return new Uint8Array(await response.arrayBuffer());
   };
@@ -680,11 +696,12 @@ export function createViewBridge({ handler, report }) {
   });
   /**
    * The connected items of the extension point point that the plugin declares (docs/spec/plugins.md#extension-points), each
-   * {plugin, index, item, module, folder, fail(reason)}; module is the URL on the core root and folder the installed folder of the contributor. fail makes that item invalid through the page
+   * {plugin, index, item, module, folder, fail(reason)}; module is the URL on the core root at which the page imports it and folder the installed folder of the contributor. fail makes that item invalid through the page
    * and leaves the other items connected; an Error reason carries its message.
    */
   const contributions = (point) => calls.request("runtime.contributions", { point }).then((items) => items.map((entry) => Object.freeze({
     ...entry,
+    module: viewAddress(entry.module),
     fail: (reason) => calls.request("runtime.contributions.fail", {
       point, plugin: entry.plugin, index: entry.index, reason: reason instanceof Error ? reason.message : String(reason),
     }).then(() => undefined),

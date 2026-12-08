@@ -161,7 +161,8 @@ func (implementation) DispatchPersonInput(window platform.Window, action string,
 	}
 	inputs := make([]systemMouseInput, len(events))
 	for i, event := range events {
-		inputs[i] = systemMouseInput{kind: inputMouse, dx: event.dx, dy: event.dy, mouseData: uint32(event.data), flags: event.flags}
+		inputs[i] = systemMouseInput{kind: inputMouse, dx: event.dx, dy: event.dy, mouseData: uint32(event.data), flags: event.flags,
+			extra: personMark}
 	}
 	sent, _, err := procSendInput.Call(uintptr(len(inputs)), uintptr(unsafe.Pointer(&inputs[0])), unsafe.Sizeof(inputs[0]))
 	if int(sent) != len(inputs) {

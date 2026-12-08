@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 import { currentSystem } from '../platform/platform.js';
-import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, WORKBENCH_HOST_CALL_TESTS, goTestList, groupResults, goBuildPlatforms, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, rustFilePlatforms, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
+import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, WORKBENCH_HOST_CALL_TESTS, goTestList, groupResults, listedRuns, goBuildPlatforms, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, rustFilePlatforms, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
 
 const SPEC = `# Hosts
 
@@ -124,6 +124,21 @@ test('a module test of another system that runs here declares no case of this pl
   assert.deepEqual(audit.errors, []);
   assert.deepEqual([...audit.declared.get('mygo')], [], 'a Windows case counts as declared on macOS');
   assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', windows)], 'windows').declared.get('mygo')], ['a.windows']);
+});
+
+test('a Go test of a platform folder declares a case of every platform only on the platforms of its folder', { timeout: 1000 }, () => {
+  const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n| \`a.every\` | Every host does this. | all |\n`);
+  // A Go test carries no platforms of its own, so the folder platform/darwin/ of its file states where it runs.
+  const darwin = parseDeclarations('// contract: a.every\nfunc TestDarwin(t *testing.T) {}\n', 'go', 'packages/host/go/src/platform/darwin/a_test.go');
+  const onWindows = auditDeclarations(cases, [staticHost('mygo', 'go', darwin)], 'windows');
+  assert.deepEqual(onWindows.errors, []);
+  assert.deepEqual([...onWindows.declared.get('mygo')], [], 'a test of platform/darwin/ counts as declared on Windows');
+  assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', darwin)], 'darwin').declared.get('mygo')], ['a.every']);
+  const unix = parseDeclarations('// contract: a.every\nfunc TestUnix(t *testing.T) {}\n', 'go', 'packages/host/go/tests/platform/unix/a_test.go');
+  assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', unix)], 'windows').declared.get('mygo')], []);
+  assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', unix)], 'linux').declared.get('mygo')], ['a.every']);
+  const shared = parseDeclarations('// contract: a.every\nfunc TestShared(t *testing.T) {}\n', 'go', 'packages/host/go/tests/a_test.go');
+  assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', shared)], 'windows').declared.get('mygo')], ['a.every']);
 });
 
 test('a test outside a platform folder runs on every platform and declares only cases of every platform', { timeout: 1000 }, () => {
@@ -1043,23 +1058,33 @@ test('the platforms of a Rust source follow its folder platform/<os>/ and the cf
     /^Error: tests\/platform\/freebsd\/a_test\.rs is in the folder platform\/freebsd\/, which names no platform of darwin, linux, windows, unix$/);
 });
 
-test('the static check lists the Go test sources of the darwin target on any system', { timeout: 60000 }, async () => {
-  const saved = process.env.GOOS;
-  // The linux-node job lists the declarations on Linux, where the window tests of the Go host library import a darwin-only package.
-  process.env.GOOS = 'linux';
-  let output = '';
-  let status;
-  try {
-    const cases = parseContractCases(readFileSync(fileURLToPath(new URL('../../docs/spec/host-contract.md', import.meta.url)), 'utf8'));
-    status = await staticCheck(cases, (line) => { output += `${line}\n`; });
-  } finally {
-    if (saved === undefined) delete process.env.GOOS;
-    else process.env.GOOS = saved;
+test('the static check lists the Go test sources of the darwin target on any system and counts each on the platforms of its file', { timeout: 60000 }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'host-contract-go-darwin-target-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeFileSync(join(root, 'go.mod'), 'module fixture.local/darwin\n\ngo 1.23.0\n');
+  writeFileSync(join(root, 'fixture.go'), 'package fixture\n');
+  writeFileSync(join(root, 'common_test.go'), 'package fixture\nimport "testing"\n\n// contract: a.common\nfunc TestCommon(t *testing.T) {}\n');
+  mkdirSync(join(root, 'platform', 'darwin'), { recursive: true });
+  writeFileSync(join(root, 'platform', 'darwin', 'darwin.go'), '// Package darwin is a package of the darwin target.\npackage darwin\n');
+  writeFileSync(join(root, 'platform', 'darwin', 'darwin_test.go'), '//go:build darwin\n\npackage darwin\nimport "testing"\n\n// contract: a.darwin\nfunc TestDarwin(t *testing.T) {}\n');
+  const cases = parseContractCases([
+    '', '## Contract cases', '', '| Case | Behavior | Scope |', '| --- | --- | --- |',
+    '| `a.common` | Every host does this. | all |', '| `a.darwin` | Every host does this. | all |', '',
+  ].join('\n'));
+  const env = { ...process.env, GOARCH: 'amd64', GO111MODULE: 'on', GOWORK: 'off' };
+  // The window tests of the Go host library import the darwin test package, so the check of every system lists the darwin target
+  // beside its own, and a test of that target counts only on darwin.
+  for (const platform of ['darwin', 'linux', 'windows']) {
+    const runs = listedRuns('mygo', [{ id: 'fixture', patterns: ['./...'], env }], platform);
+    assert.deepEqual(runs.map((run) => run.env.GOOS), platform === 'darwin' ? ['darwin'] : ['darwin', platform], platform);
+    const files = [...new Set(runs.flatMap((run) => goTestSourceFilesForRun({ cwd: root, ...run, write: () => {} })))].sort();
+    assert.deepEqual(files, ['common_test.go', 'platform/darwin/darwin_test.go'], platform);
+    const parsed = files.map((file) => parseDeclarations(readFileSync(join(root, file), 'utf8'), 'go', file));
+    const host = { name: 'mygo', language: 'go', tests: parsed.flatMap((item) => item.tests), errors: parsed.flatMap((item) => item.errors) };
+    const audit = auditDeclarations(cases, [host], platform);
+    assert.deepEqual(audit.errors, [], platform);
+    assert.deepEqual([...audit.declared.get('mygo')].sort(), platform === 'darwin' ? ['a.common', 'a.darwin'] : ['a.common'], platform);
   }
-  for (const host of ['wailsv3', 'mygo']) {
-    assert.match(output, new RegExp(`^${host}: (\\d+) of \\1 contract cases declared`, 'm'), `${host} declares every case of the darwin target`);
-  }
-  assert.equal(status, 0);
 });
 
 test('a failed build of a contract run rejects only after every other build of the run ended', async () => {
