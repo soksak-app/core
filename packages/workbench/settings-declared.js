@@ -310,7 +310,7 @@ const COMPONENTS = {
     const status = sourceOf(item);
     // default: a status that is not loaded yet lists no plugin.
     const rows = (status?.plugins ?? []).map((entry) => accountPluginRow(entry.plugin, entry.accounts, item.commands));
-    return { control: set.accountsList(rows), wide: true };
+    return { control: set.accountPlugins(rows), wide: true };
   },
 };
 

@@ -160,12 +160,14 @@ export function plugAccount({ id, children }) {
   return el;
 }
 
-/** The line of an account: its identifier, its kind and its login state (docs/spec/settings.md#plugin-page). */
-/** The head of an account row: its name, its kind value and its login badge (docs/spec/settings.md#plugin-page). */
-export function plugAccountHead(children) {
-  const head = element("div", "set-account__head");
-  head.append(...children);
-  return head;
+/**
+ * The state cell of an account row, the .acct-st of the design: its login badge, its captions and the button Log in, then the error line
+ * of a failed status run (docs/spec/settings.md#plugin-page).
+ */
+export function plugAccountState(children) {
+  const state = element("div", "set-account__state");
+  state.append(...children);
+  return state;
 }
 
 /** The name of an account in the mono font (docs/spec/settings.md#plugin-page). */
@@ -192,9 +194,9 @@ export function plugAccountButtons(children) {
   return buttons;
 }
 
-/** The new-account form of the group Accounts (docs/spec/settings.md#plugin-page). */
+/** The new account line of the group Accounts, the .acct-add of the design (docs/spec/settings.md#plugin-page). */
 export function plugAccountNew(children) {
-  const fresh = element("div", "set-account set-account--new");
+  const fresh = element("div", "set-account-add");
   fresh.append(...children);
   return fresh;
 }

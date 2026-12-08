@@ -148,9 +148,27 @@ export function setupList(children) {
   return list;
 }
 
-/** The list of the AccountList: the account rows of one plugin, or one row for each plugin of the agent page (docs/spec/settings.md#controls). */
+/** The list of the AccountList, the box .acct-list of the design: the account rows of one plugin (docs/spec/settings.md#plugin-page). */
 export function accountsList(rows) {
   const list = element("div", "set-accounts-list");
+  list.append(...rows);
+  return list;
+}
+
+/**
+ * The AccountList of one plugin, the .acct of the design: the list of its accounts, when it has one, over the new account line and the
+ * error line of its identifier (docs/spec/settings.md#plugin-page). An empty box is a line that the design does not show.
+ */
+export function accountsBlock({ rows, fresh, help }) {
+  const block = element("div", "set-accounts");
+  if (rows.length > 0) block.append(accountsList(rows));
+  block.append(fresh, help);
+  return block;
+}
+
+/** The AccountList item of the agent page: one row for each plugin that declares accounts (docs/spec/settings.md#agents). */
+export function accountPlugins(rows) {
+  const list = element("div", "set-account-plugins");
   list.append(...rows);
   return list;
 }

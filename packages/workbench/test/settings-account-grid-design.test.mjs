@@ -1,7 +1,7 @@
 // The account list of the group Accounts draws the grid of the design docs/design/settings-projects-plugins.html (docs/spec/settings.md#plugin-page):
 // .acct-list, a box of the rule border and corner 8, holds the rows .acct-row, each one line of the grid 110px 70px minmax(0,1fr) auto,
 // gap 10, padding 6 6 6 10, on the background with a rule line between two rows; .acct-add, under the list, holds the field, the kind
-// select of 110 and the button 추가 in one line 6 apart, the field taking the rest. The rules are read from settings.css and the tokens
+// select of 110 and the button Add in one line 6 apart, the field taking the rest. The rules are read from settings.css and the tokens
 // from workbench.json.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -84,5 +84,7 @@ test("an account row holds the four cells of the grid: identifier, CLI, login st
 test("the new account line holds the field, the kind select and the button 추가 as its own children", (t) => {
   const { fresh } = list(t, []);
   assert.equal(fresh.className, "set-account-add");
-  assert.deepEqual([...fresh.children].map((el) => el.dataset.expose), ["core.settings-tab.account-id", "core.settings-tab.account-kind", "core.settings-tab.account-add"]);
+  // The select is a box whose trigger carries the element name, so a child names the element it is or holds.
+  const named = (el) => (el.dataset.expose ? el.dataset.expose : el.querySelector("[data-expose]")?.dataset.expose);
+  assert.deepEqual([...fresh.children].map(named), ["core.settings-tab.account-id", "core.settings-tab.account-kind", "core.settings-tab.account-add"]);
 });
