@@ -909,7 +909,7 @@ impl Platform for Windows {
         arguments: &[String],
         activate: bool,
     ) -> Result<(), String> {
-        unsupported::open_application(bundle, arguments, activate)
+        application::open(bundle, arguments, activate)
     }
 
     fn bundle_version(&self, bundle: &Path) -> Result<String, String> {
