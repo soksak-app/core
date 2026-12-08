@@ -345,7 +345,7 @@ impl Model {
     /// of the group card, or with side a new card that a split of card toward side makes, as a drop of the tab does; an empty card
     /// splits as every card does. The record keeps its surface id, so the view stays. A refusal keeps the layer, and a repeat finds
     /// the tab in its target as a move of the tab of a card does.
-    fn move_layer_tab(
+    pub(crate) fn move_layer_tab(
         &mut self,
         tab: &str,
         card: &str,
