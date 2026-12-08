@@ -282,8 +282,16 @@ fn a_stored_size_that_the_plane_draws_smaller_stands_at_the_largest_size_that_th
 
 #[test]
 fn a_plane_that_draws_no_sidebar_from_the_minimum_skips_the_side_and_shows_the_refusal() {
+    // The room of the sidebar is the plane less the card a at its minimum and the gap: a window of 560 points draws the sidebar
+    // at the whole points of that room, so a window narrower by that size less sidebarMinWidth, and by one point more, leaves a
+    // room below sidebarMinWidth, whatever minimum the head of the card gives.
+    let room = {
+        let mut probe = TestAppContext::single();
+        let (binder, _, _) = show_left(&mut probe, 560.);
+        card_widths(&binder)[0]
+    };
     let mut app = TestAppContext::single();
-    let (binder, shell, cx) = show_left(&mut app, 320.);
+    let (binder, shell, cx) = show_left(&mut app, 560. - room + 120. - 1.);
     let stored = layout(&shell, cx);
     assert_eq!(
         node(&stored["state"]["root"], "left"),
