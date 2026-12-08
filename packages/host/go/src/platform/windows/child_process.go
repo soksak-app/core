@@ -10,6 +10,8 @@ package windows
 // itself.
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -405,7 +407,32 @@ func (implementation) WaitProcessExit(pid int) (err error) {
 	return nil
 }
 
-// OutputPipe is an anonymous pipe of the system.
+// outputPipeBuffer is the size in bytes of the buffer of an output pipe, the buffer of a pipe of the other systems.
+const outputPipeBuffer = 64 << 10
+
+// OutputPipe is a named pipe `\\.\pipe\soksak-output-<pid>-<random>` with one instance, which refuses the clients of other
+// computers. The read end is the server, opened for overlapped I/O, which the runtime reads through its completion port, so a
+// read deadline ends a read that waits; a read of an anonymous pipe that waits cannot be ended. The write end is the client,
+// opened for ordinary I/O, which a child writes as its standard output or standard error.
 func (implementation) OutputPipe() (*os.File, *os.File, error) {
-	return os.Pipe()
+	var random [8]byte
+	if _, err := rand.Read(random[:]); err != nil {
+		return nil, nil, fmt.Errorf("output pipe: %w", err)
+	}
+	path := fmt.Sprintf(`\\.\pipe\soksak-output-%d-%s`, os.Getpid(), hex.EncodeToString(random[:]))
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("output pipe %s: %w", path, err)
+	}
+	server, err := windows.CreateNamedPipe(name, windows.PIPE_ACCESS_INBOUND|windows.FILE_FLAG_OVERLAPPED|windows.FILE_FLAG_FIRST_PIPE_INSTANCE,
+		windows.PIPE_TYPE_BYTE|windows.PIPE_WAIT|windows.PIPE_REJECT_REMOTE_CLIENTS, 1, outputPipeBuffer, outputPipeBuffer, 0, nil)
+	if err != nil {
+		return nil, nil, fmt.Errorf("output pipe %s: CreateNamedPipe: %w", path, err)
+	}
+	// The pipe listens from its creation, so the open of the client connects it.
+	client, err := windows.CreateFile(name, windows.GENERIC_WRITE, 0, nil, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		return nil, nil, errors.Join(fmt.Errorf("output pipe %s: CreateFile: %w", path, err), windows.CloseHandle(server))
+	}
+	return os.NewFile(uintptr(server), path), os.NewFile(uintptr(client), path), nil
 }
