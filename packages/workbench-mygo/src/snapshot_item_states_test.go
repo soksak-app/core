@@ -46,15 +46,20 @@ func TestASnapshotItemCarriesTheStatesOfItsElementByTheSharedCases(t *testing.T)
 		if err != nil {
 			t.Fatal(err)
 		}
-		states := map[string]any{}
+		picked := map[string]any{}
 		for _, key := range []string{"level", "checked", "expanded"} {
 			if value, ok := item[key]; ok {
-				// The item goes out as JSON, so a number of the case reads as float64.
-				encoded, _ := json.Marshal(value)
-				var decoded any
-				_ = json.Unmarshal(encoded, &decoded)
-				states[key] = decoded
+				picked[key] = value
 			}
+		}
+		// The item goes out as JSON, so the states are compared as JSON reads them, where a number is a float64.
+		encoded, err := json.Marshal(picked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		states := map[string]any{}
+		if err := json.Unmarshal(encoded, &states); err != nil {
+			t.Fatal(err)
 		}
 		if item["role"] != c.Element.Role {
 			t.Errorf("%s: the item has the role %v, want %s", c.Name, item["role"], c.Element.Role)
