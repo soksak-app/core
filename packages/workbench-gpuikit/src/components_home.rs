@@ -20,7 +20,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Text},
-    components::{FontStack, Icon, Look, StackFont},
+    components::{FontStack, FrameLook, Icon, Look, StackFont},
     components_binder::Bound,
     components_controls::{editor_style, field_events, field_frame, set_text},
     components_sidebar::faded,
@@ -66,8 +66,9 @@ pub struct HomeLook {
     pub group_weight: f32,
     pub text_xs: f32,
     pub text_help: f32,
-    /// caption is the text size of the line of a row whose folder the host cannot read.
-    pub caption: f32,
+    /// frame is the look of the generated components of the home (HomeRowMissing): the palette and the text size of look at the
+    /// frame factor 1, so their text sizes are the sizes of this look.
+    pub frame: FrameLook,
     /// A row: its minimum height, its padding (`home-row-pad-y`, `space-2` at the end, `space-3` at the start), its gap, the size and
     /// gap of its name, the gap of its buttons, the size of a button and of its icon, the share of the error color of a confirm row
     /// and the text size of a control.
@@ -160,7 +161,11 @@ impl HomeLook {
             group_weight: declared.number("home-group-weight"),
             text_xs: text("set-text-xs"),
             text_help: text("set-text-help"),
-            caption: f32::from(look.text("text-caption-at-base")),
+            frame: FrameLook {
+                palette: look.palette,
+                size: look.size,
+                frame: 1.0,
+            },
             row_min_h: length("home-row-min-h"),
             row_pad_y: length("home-row-pad-y"),
             row_pad_end: length("space-2"),
@@ -748,12 +753,12 @@ pub fn home_row(
                 .children(
                     project
                         .missing
-                        .then(|| home_missing("폴더를 열 수 없음", look)),
+                        .then(|| HomeRowMissing::new("폴더를 열 수 없음", look.frame)),
                 )
                 .children(
                     project
                         .broken
-                        .then(|| home_missing("레이아웃을 열 수 없음", look)),
+                        .then(|| HomeRowMissing::new("레이아웃을 열 수 없음", look.frame)),
                 ),
         )
         .child(meta)
@@ -768,15 +773,50 @@ pub fn home_row(
         )
 }
 
-/// home_missing draws the line text under the path of a row whose folder the host cannot read or whose stored layout fails
-/// (`.home-row__missing`).
-fn home_missing(text: &'static str, look: &HomeLook) -> impl IntoElement {
-    div()
-        .text_size(px(look.caption))
-        .line_height(px(look.caption * look.line_height))
-        .text_color(look.muted)
-        .child(text)
+// generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowMissing is the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps,
+/// showing text in the color muted. A named item is the element of its name, whose text the commands read; an item without a name is no
+/// element.
+#[derive(IntoElement)]
+pub struct HomeRowMissing {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl HomeRowMissing {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for HomeRowMissing {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end homeRowMissing
 
 /// home_meta draws a line of the meta of a row, right-aligned on one line (`.ln-meta`).
 fn home_meta(text: String, look: &HomeLook) -> impl IntoElement {

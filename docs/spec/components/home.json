@@ -1,0 +1,40 @@
+{
+  "family": "home",
+  "components": [
+    {
+      "name": "homeRowMissing",
+      "family": "home",
+      "summary": "the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "caption",
+        "wrap": "wrap",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row__missing",
+          "tag": "div"
+        }
+      }
+    }
+  ]
+}

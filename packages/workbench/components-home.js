@@ -192,10 +192,16 @@ export function homeRowPath(root) {
   return path;
 }
 
-/** The note of a row whose folder cannot be opened. */
-export function homeRowMissing(text = "폴더를 열 수 없음") {
-  return element("p", "home-row__missing", text);
+// generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps in the document doc, showing text, exposed when name is a string. */
+export function homeRowMissingElement(doc, text, name = null) {
+  const el = doc.createElement("div");
+  el.className = "home-row__missing";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end homeRowMissing
 
 /** The meta line of a row: the space count and the day of the last opening. */
 export function homeRowMeta(spaces, day) {

@@ -194,10 +194,10 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 			// A folder that the host cannot read and a stored layout that fails mark the row under its path; their reasons go through
 			// the error display (.home-row__missing, docs/spec/projects.md#persistence).
 			if _, failed := s.home.folderErrors[project.Root]; failed {
-				ui.Text(c, "폴더를 열 수 없음").SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Muted)
+				s.homeRowMissing(c, "", "폴더를 열 수 없음")
 			}
 			if _, failed := s.home.layoutErrors[project.Root]; failed {
-				ui.Text(c, "레이아웃을 열 수 없음").SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Muted)
+				s.homeRowMissing(c, "", "레이아웃을 열 수 없음")
 			}
 		})
 		// The meta is two right-aligned lines that do not wrap (.ln-meta, white-space:nowrap).
@@ -222,6 +222,20 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 		})
 	})
 }
+
+// generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowMissing draws the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps,
+// showing text in the color muted. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) homeRowMissing(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}
+
+// generated:end homeRowMissing
 
 // drawMark draws the mark of a project id: the capital first letter of the name on the colour of the id, in the square and the corner
 // radius of the design (docs/design/settings-projects-plugins.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).
