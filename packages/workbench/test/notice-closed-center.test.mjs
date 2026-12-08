@@ -37,7 +37,7 @@ test("a redraw of the view and the bell while the center is closed copies no lis
   Object.assign(globalThis, { window: dom.window, document });
   beginSettings({ common: {}, projects: [] }, null);
   const store = createNotices({ settings: (key) => ({ noticeCenterStyle: "popover" })[key] ?? false, view: globalThis, log: () => {}, onChange: () => {} });
-  for (let index = 0; index < 50; index += 1) store.show({ kind: "info", title: `built ${index}`, text: `run ${index}` });
+  for (let index = 0; index < 50; index += 1) store.show({ kind: "info", title: `built ${"x".repeat(index + 1)}`, text: "run" });
   store.show({ kind: "error", title: "failed" });
   const { proxy, calls } = counted(store);
   const bell = createBell(document, proxy);

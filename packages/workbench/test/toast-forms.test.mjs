@@ -31,7 +31,7 @@ const counter = (document) => document.querySelector("#toasts > .toast__more");
 
 test("the card form shows three toasts and counts the rest, and an info toast has its remaining time as its bar", (t) => {
   const { document, store } = fixture(t, "card");
-  for (const n of [1, 2, 3, 4]) store.show({ kind: "info", title: `note ${n}` });
+  for (const n of ["a", "b", "c", "d"]) store.show({ kind: "info", title: `note ${n}` });
   assert.equal(document.querySelector("#toasts").dataset.style, "card");
   assert.equal(shownToasts(document).length, 3);
   assert.equal(counter(document).textContent, "+1개 더");
@@ -41,7 +41,7 @@ test("the card form shows three toasts and counts the rest, and an info toast ha
 
 test("the line form shows one toast, and its counter holds the number of the others in the error tone", (t) => {
   const { document, store } = fixture(t, "line");
-  for (const n of [1, 2, 3]) store.show({ kind: "info", title: `note ${n}` });
+  for (const n of ["a", "b", "c"]) store.show({ kind: "info", title: `note ${n}` });
   assert.equal(document.querySelector("#toasts").dataset.style, "line");
   assert.equal(shownToasts(document).length, 1);
   assert.equal(counter(document).textContent, "2");
@@ -50,7 +50,7 @@ test("the line form shows one toast, and its counter holds the number of the oth
 
 test("the deck form shows the whole stack and no count", (t) => {
   const { document, store } = fixture(t, "deck");
-  for (const n of [1, 2, 3]) store.show({ kind: "info", title: `note ${n}` });
+  for (const n of ["a", "b", "c"]) store.show({ kind: "info", title: `note ${n}` });
   assert.equal(document.querySelector("#toasts").dataset.style, "deck");
   assert.equal(shownToasts(document).length, 3);
   assert.equal(counter(document).hidden, true);
