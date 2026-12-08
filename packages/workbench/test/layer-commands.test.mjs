@@ -231,6 +231,18 @@ test("the activities read the tab of a layer in its home card, so core.layers re
   assert.deepEqual(main.data.tabs.map((tab) => tab.id), [ids.other, ids.layered]);
 });
 
+test("core.layers lists the note of the tab of each layer, and null for a tab without one", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  assert.equal((await layers())[0].note, null);
+  plane.setActivityReader(() => ({ tabs: {}, groups: {}, notes: { [ids.layered]: "2/4" } }));
+  try {
+    assert.equal((await layers())[0].note, "2/4");
+  } finally {
+    plane.setActivityReader(() => ({ tabs: {}, groups: {}, notes: {} }));
+  }
+});
+
 test("a window that hides its surfaces keeps the seat of a layer, not visible, so the host keeps its view", { timeout: 5000 }, async () => {
   const ids = await arrange();
   await run("core.layer.place", { tab: ids.layered });
