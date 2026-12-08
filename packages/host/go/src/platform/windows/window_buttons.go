@@ -738,6 +738,7 @@ func placeElements(window, buttons uintptr, width, height int32) error {
 		if index < len(children) {
 			child = children[index]
 		} else {
+			// default: UTF16PtrFromString fails only for a text that holds NUL, and "BUTTON" holds none.
 			class, _ := sys.UTF16PtrFromString("BUTTON")
 			// WS_EX_NOPARENTNOTIFY keeps the creation from the parent notice, which lays the buttons out again.
 			created, _, err := procCreateWindowExW.Call(wsExNoParentNote, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(name)),
@@ -745,6 +746,7 @@ func placeElements(window, buttons uintptr, width, height int32) error {
 			if created == 0 {
 				return fmt.Errorf("window buttons of window %#x button element: %w", window, err)
 			}
+			// default: SetWindowSubclass answers FALSE at a failure and sets no error that GetLastError reads.
 			if done, _, _ := procSetWindowSubclass.Call(created, elementProcedure(), elementSubclass, 0); done == 0 {
 				return fmt.Errorf("window buttons of window %#x button element subclass failed", window)
 			}
@@ -788,6 +790,7 @@ var elementProcedure = sync.OnceValue(func() uintptr {
 			if on, _, _ := procIsWindowEnabled.Call(element); on != 0 {
 				// default: GetDlgCtrlID and GetAncestor of a child window answer its id and its parent.
 				id, _, _ := procGetDlgCtrlID.Call(element)
+				// default: GetAncestor of a child window answers its parent.
 				buttons, _, _ := procGetAncestor.Call(element, gaParent)
 				// The window of the buttons runs the command, and the window may close during the call.
 				// default: SendMessageW of WM_COMMAND answers 0, and the window shows its result.
