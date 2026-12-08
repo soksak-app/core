@@ -9745,7 +9745,7 @@
     {
       "name": "homeScreen",
       "family": "home",
-      "summary": "the project home frame: scroll area on bg1 with the centred launcher column (max 660) whose parts stand space-3 apart",
+      "summary": "the project home frame: scroll area on bg1 with the centred launcher column (max 660) whose parts stand u-6 apart",
       "spec": null,
       "design": [
         {

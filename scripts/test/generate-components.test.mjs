@@ -704,3 +704,17 @@ test("the spec reader takes a step only of the kind of its field and refuses a s
   assert.throws(() => readSpec({ components: [{ ...scaleBar(), look: { ...scaleBar().look, height: { text: "small", space: "u-5" } } }] }, DECLARATION),
     /the look height u-5 is no step u- of the scale/);
 });
+
+test("a gpuikit row binds the declarations and the palette only when a call reads them, so clippy finds no unused variable", () => {
+  const [bar] = readSpec({ components: [scaleBar()] }, DECLARATION);
+  const rust = writerOf("gpuikit")(bar);
+  assert.ok(!rust.includes("let d = declarations();"), "every length of the row is a step of the scale");
+  assert.ok(rust.includes("let p = self.look.palette;"), "the row reads its background from the palette");
+  const plain = { ...scaleBar(), look: { ...scaleBar().look, background: undefined, borderTop: undefined } };
+  delete plain.look.background;
+  delete plain.look.borderTop;
+  const [bare] = readSpec({ components: [plain] }, DECLARATION);
+  assert.ok(!writerOf("gpuikit")(bare).includes("let p = self.look.palette;"), "a row without a color reads no palette");
+  const [metricBar] = readSpec({ components: [{ ...scaleBar(), look: { ...scaleBar().look, gap: "statusbar-gap" } }] }, DECLARATION);
+  assert.ok(writerOf("gpuikit")(metricBar).includes("let d = declarations();"), "a chrome metric of the row reads the declarations");
+});

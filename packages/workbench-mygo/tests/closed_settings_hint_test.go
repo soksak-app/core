@@ -84,7 +84,7 @@ func TestTheOpenButtonOfTheClosedHintIsTheSmallPrimaryButton(t *testing.T) {
 }
 
 // The hint is the box of the design's .closed-hint: its open button ends closed-hint-pad-end and the border inside the box, whose edge
-// stands space-4 from the right of the window, its text is set-text-sm high in its line, and the border line2 of the box stands closed-hint-pad-start before
+// stands u-8 from the right of the window, its text is set-text-sm high in its line, and the border line2 of the box stands closed-hint-pad-start before
 // the text (docs/spec/settings.md#opening-and-closing).
 func TestTheClosedHintIsTheBoxOfTheDesign(t *testing.T) {
 	f := projectWithPlugins(t)
@@ -107,8 +107,8 @@ func TestTheClosedHintIsTheBoxOfTheDesign(t *testing.T) {
 	right := float32(f.tester.Image().Bounds().Dx())
 	open := exposedNodeOf(f, "core.settings-tab.reopen", "").Bounds
 	edge := f.palette().BorderWidth
-	if want := right - metric("space-4") - edge - metric("closed-hint-pad-end"); math.Abs(float64(open.X+open.W-want)) > 0.5 {
-		t.Errorf("the open button ends at %v, not at %v inside the padding and the border of the box space-4 from the window edge", open.X+open.W, want)
+	if want := right - metric("u-8") - edge - metric("closed-hint-pad-end"); math.Abs(float64(open.X+open.W-want)) > 0.5 {
+		t.Errorf("the open button ends at %v, not at %v inside the padding and the border of the box u-8 from the window edge", open.X+open.W, want)
 	}
 	text, ok := f.tester.Find("설정이 닫혀 있다")
 	if !ok {

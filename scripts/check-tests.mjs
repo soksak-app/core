@@ -635,9 +635,10 @@ const FEATURE_LINKS = [
   {
     id: "F1987-1-2",
     implementation: [
-      { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },
+      { file: "scripts/component-coverage.mjs", symbol: "export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ size: 13, radius: 10 })))) {" },
     ],
     tests: [
+      { file: "scripts/test/component-coverage.test.mjs", id: "a value of a look that is no step of the scale is a finding by its component, its place and its field" },
       { file: "scripts/test/component-coverage.test.mjs", id: "every value of the spec files is a step of the scale" },
     ],
     expected: "Every value of a look of docs/spec/components/<family>.json is a step of the scale of workbench.json or a token that the person sets.",
@@ -678,6 +679,30 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-gpuikit/tests/scale_test.rs", id: "the_frame_look_reads_a_step_at_its_frame_factor_and_a_weight_of_the_scale" },
     ],
     expected: "A look names steps of the scale of their kind, the page reads them as custom properties that the root sets from the text size and the radius, and the mygo and gpuikit writers read them from the shell and the frame look.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-1-6",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "export function iconBoxOf(steps, text, space) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "an icon box is the size of its text step and twice a space step, not a line" },
+    ],
+    expected: "iconBoxOf gives the box of an icon as the size of its text step and twice a space step, or the icon alone for u-0.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-1-7",
+    implementation: [
+      { file: "packages/workbench/workbench.json", symbol: "\"scale\": {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "the chrome metrics name no space step of the scale again, and no stylesheet reads the old names" },
+      { file: "packages/workbench-mygo/src/scale_test.go", id: "TestTheDeclarationsReadASpaceStepAsAChromeLength" },
+      { file: "packages/workbench-gpuikit/tests/scale_test.rs", id: "the_declarations_read_a_space_step_as_a_chrome_length" },
+    ],
+    expected: "The chrome metrics hold no space-1 to space-4, every reader names u-2, u-4, u-6 and u-8 of the scale, and mygo and gpuikit read a space step wherever they read a chrome length.",
     levels: ["unit"],
   },
   {

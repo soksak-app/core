@@ -20,7 +20,7 @@ func sideKeysOf(f *shellFixture, name string) []string {
 }
 
 // The list of the item sidebarOrder is one Order card: its four rows sit in the card, and the shortcut line of the design's .lay-cap
-// stands space-2 under the card: each key of core.sidebar.toggle in a key box and its side name, in the fixed order left, right, top,
+// stands u-4 under the card: each key of core.sidebar.toggle in a key box and its side name, in the fixed order left, right, top,
 // bottom, set-keys-gap-x apart (docs/spec/settings.md#order-rows).
 func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithTheShortcutsBelow(t *testing.T) {
 	f := opened(t)
@@ -56,7 +56,7 @@ func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithTheShortcutsBelow(t *testing.
 		}
 		if index == 0 {
 			if got := min(key.Bounds.Y, label.Bounds.Y) - bottom; got != 8 {
-				t.Fatalf("the shortcut line is %v under the card, want space-2 (8)", got)
+				t.Fatalf("the shortcut line is %v under the card, want u-4 (8)", got)
 			}
 		} else if got := key.Bounds.X - (previous.X + previous.W); got != 14 {
 			t.Fatalf("the key %s is %v after the previous pair, want set-keys-gap-x (14)", pair[0], got)

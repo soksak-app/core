@@ -92,3 +92,21 @@ test("the page sets each step of the scale on the root as a CSS value computed f
     for (const [name, value] of Object.entries(properties)) assert.equal(style.getPropertyValue(`--${name}`), value, `--${name}`);
   } finally { dom.window.close(); }
 });
+
+test("an icon box is the size of its text step and twice a space step, not a line", async () => {
+  const { scaleOf, iconBoxOf } = await scaleModule();
+  const steps = scaleOf({ size: 13, radius: 10 });
+  assert.equal(iconBoxOf(steps, "lead", "u-1"), 18, "a fold button");
+  assert.equal(iconBoxOf(steps, "lead", "u-2"), 22, "a card button");
+  assert.equal(iconBoxOf(steps, "lead", "u-0"), 14);
+  assert.throws(() => iconBoxOf(steps, "lead", "u-5"), /u-5/);
+});
+
+test("the chrome metrics name no space step of the scale again, and no stylesheet reads the old names", async () => {
+  const { chrome } = declared();
+  assert.deepEqual(Object.keys(chrome).filter((name) => /^space-\d+$/.test(name)), [], "u-2 to u-8 are u-2, u-4, u-6 and u-8 of the scale");
+  const { readdirSync } = await import("node:fs");
+  const sheets = readdirSync(new URL("..", import.meta.url)).filter((name) => /\.(css|js|html)$/.test(name))
+    .filter((name) => /var\(--space-\d|CHROME\["space-\d/.test(readFileSync(new URL(`../${name}`, import.meta.url), "utf8")));
+  assert.deepEqual(sheets, []);
+});

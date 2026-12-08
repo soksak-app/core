@@ -480,7 +480,7 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
     let plugin = items[2].bounds.expect("an item in the layout");
     assert_eq!(
         place.origin.x + place.size.width,
-        plugin.origin.x + plugin.size.width - px(metric("space-2"))
+        plugin.origin.x + plugin.size.width - px(metric("u-4"))
     );
     let order: Vec<f32> = ["설정", "모양", "설치됨", "플러그인", "프로브"]
         .iter()
@@ -496,7 +496,7 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
 /// The head of a plugin page draws its back link, the button core.settings-tab.back whose press runs its handler, the name of the
 /// plugin under it and each description line as the element core.settings-tab.plugins.about; its side holds the scope control and the
 /// folder caption core.settings-tab.folder, beside the title block with its top at the top of the head content. The head is padded by
-/// space-4 above and set-pad-x at its start (docs/spec/settings.md#page-head).
+/// u-8 above and set-pad-x at its start (docs/spec/settings.md#page-head).
 #[test]
 fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
     let pane = pane();
@@ -549,7 +549,7 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
     );
     assert_eq!(
         (back.origin.x, back.origin.y),
-        (px(metric("set-pad-x")), px(metric("space-4")))
+        (px(metric("set-pad-x")), px(metric("u-8")))
     );
     let name = text(&texts, "프로브").bounds();
     assert!(name.origin.y >= back.origin.y + back.size.height + px(metric("set-back-space")));
@@ -610,7 +610,7 @@ fn the_head_of_a_core_page_draws_its_title_and_wraps_its_side_below_a_narrow_tit
     let badge = bounds(&tree, "badge");
     assert_eq!(
         badge.origin.y,
-        description.origin.y + description.size.height + px(metric("space-4"))
+        description.origin.y + description.size.height + px(metric("u-8"))
     );
     assert!(
         tree.iter()
@@ -680,7 +680,7 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
         (page.origin.x, page.origin.y),
         (
             pane_box.origin.x + px(metric("set-pad-x")),
-            pane_box.origin.y + px(metric("space-4"))
+            pane_box.origin.y + px(metric("u-8"))
         )
     );
     let toast = element(&tree, "core.settings-tab.toast");
@@ -691,7 +691,7 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
     );
     assert_eq!(
         place.origin.x + place.size.width,
-        px(SHEET_WINDOW.0 - metric("space-4"))
+        px(SHEET_WINDOW.0 - metric("u-8"))
     );
     let undo = bounds(&tree, "undo");
     assert!(
@@ -921,7 +921,7 @@ fn sides(log: &Rc<RefCell<Vec<String>>>) -> Vec<OrderItem> {
 }
 
 /// An Order is one box with the line width at each side whose rows of set-order-row-h follow each other, so four rows and the box are
-/// four rows and two lines high; a row holds its number in set-order-n after set-order-pad-start, its label space-2 after the number and
+/// four rows and two lines high; a row holds its number in set-order-n after set-order-pad-start, its label u-4 after the number and
 /// its buttons ↑ and ↓ at set-order-pad-end before the end of the box. The first row has no move up and the last no move down, and the
 /// press of a move runs its handler (docs/spec/settings.md#order-rows).
 #[test]
@@ -971,7 +971,7 @@ fn an_order_draws_its_rows_one_after_another_with_their_moves() {
     assert_eq!(number.size.width, px(metric("set-order-n")));
     assert_eq!(
         text(&texts, "왼쪽").bounds().origin.x,
-        number.origin.x + number.size.width + px(metric("space-2"))
+        number.origin.x + number.size.width + px(metric("u-4"))
     );
     let second = moves[3].bounds.expect("the move in the layout");
     assert!(second.origin.y > down.origin.y + down.size.height);
@@ -987,7 +987,7 @@ fn an_order_draws_its_rows_one_after_another_with_their_moves() {
 
 /// A side list draws each side as the element core.settings-tab.side with the role listitem, set-side-row-min-h high with its padding,
 /// the number at set-side-pad-start and the side name in set-side-name-w after it; the set select stands in its column of
-/// set-order-select-w, space-2 before the further controls and the moves (docs/spec/settings.md#order-rows).
+/// set-order-select-w, u-4 before the further controls and the moves (docs/spec/settings.md#order-rows).
 #[test]
 fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
     let look = look();
@@ -1032,14 +1032,14 @@ fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
     let name = text(&texts, "왼쪽").bounds();
     assert_eq!(
         name.origin.x,
-        number.origin.x + px(metric("set-side-n") + metric("space-2"))
+        number.origin.x + px(metric("set-side-n") + metric("u-4"))
     );
     assert_eq!(name.size.width, px(metric("set-side-name-w")));
     let select = bounds(&tree, "select 0");
     let switch = bounds(&tree, "switch 0");
     assert_eq!(
         switch.origin.x,
-        select.origin.x + px(metric("set-order-select-w") + metric("space-2"))
+        select.origin.x + px(metric("set-order-select-w") + metric("u-4"))
     );
     let down = tree
         .iter()
@@ -1053,7 +1053,7 @@ fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
     );
 }
 
-/// An order row holds the card and the line under its box space-2 apart (docs/spec/settings.md#frame-components).
+/// An order row holds the card and the line under its box u-4 apart (docs/spec/settings.md#frame-components).
 #[test]
 fn an_order_row_puts_the_line_space_2_under_the_card() {
     let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
@@ -1078,7 +1078,7 @@ fn an_order_row_puts_the_line_space_2_under_the_card() {
     let (card, keys) = (bounds(&tree, "card"), bounds(&tree, "keys"));
     assert_eq!(
         keys.origin.y,
-        card.origin.y + card.size.height + px(metric("space-2"))
+        card.origin.y + card.size.height + px(metric("u-4"))
     );
 }
 
@@ -1296,9 +1296,9 @@ use soksak_workbench_gpuikit::{
 };
 
 /// SetList draws the row of each set as the element core.settings-tab.set-card with the role group, whose name stands
-/// set-card-pad-x inside its edge, with the editor of the edited set space-2 under its row and the button New set space-2 under the
+/// set-card-pad-x inside its edge, with the editor of the edited set u-4 under its row and the button New set u-4 under the
 /// last row at the start. The edited row offers Done, a confirmed row its answers in place of its buttons, and a set without a name
-/// shows the text (no name). The editor holds the name field after the label column of set-label-w, the error line space-1 under the
+/// shows the text (no name). The editor holds the name field after the label column of set-label-w, the error line u-2 under the
 /// field, and runs the handlers of its layout, its chip removals, its section select and Done
 /// (docs/spec/settings.md#sidebar-sets, docs/spec/settings.md#set-editor).
 #[test]
@@ -1399,9 +1399,9 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
         field.origin.x,
         cards[0].origin.x
             + border
-            + px(metric("space-3") + metric("set-label-w") + metric("space-3"))
+            + px(metric("u-6") + metric("set-label-w") + metric("u-6"))
     );
-    assert!(field.origin.y > cards[0].origin.y + cards[0].size.height + px(metric("space-2")));
+    assert!(field.origin.y > cards[0].origin.y + cards[0].size.height + px(metric("u-4")));
     let error = element(&tree, "core.settings-tab.text-error");
     assert_eq!(error.role, Some("alert"));
     assert!(
@@ -1413,13 +1413,13 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
     );
     assert_eq!(
         error.bounds.expect("the error in the layout").origin.y,
-        field.origin.y + field.size.height + px(metric("space-1"))
+        field.origin.y + field.size.height + px(metric("u-2"))
     );
     let create = bounds(&tree, "core.settings-tab.create");
     assert_eq!(create.origin.x, cards[2].origin.x);
     assert_eq!(
         create.origin.y,
-        cards[2].origin.y + cards[2].size.height + px(metric("space-2"))
+        cards[2].origin.y + cards[2].size.height + px(metric("u-4"))
     );
     assert!(create.size.width < cards[2].size.width);
     let count = |name: &str| tree.iter().filter(|element| element.name == name).count();
@@ -1482,7 +1482,7 @@ fn mark(binder: &Rc<Binder>, name: &str) -> Control {
 
 /// The list of Installed draws the core update row, the outdated sidecar row and each plugin row one under another: the Mark
 /// set-plugin-row-pad-x after the start of a row, the name set-plugin-lead-gap after the Mark, and the actions in the column of
-/// set-control-w that ends set-plugin-row-pad-x before the end of the row, space-2 apart. The actions run their handlers, the notices of
+/// set-control-w that ends set-plugin-row-pad-x before the end of the row, u-4 apart. The actions run their handlers, the notices of
 /// the core update stand under its row, and a busy row disables its actions (docs/spec/settings.md#installed).
 #[test]
 fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
@@ -1564,7 +1564,7 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
     );
     assert_eq!(
         actions[1].origin.x,
-        actions[0].origin.x + actions[0].size.width + px(metric("space-2"))
+        actions[0].origin.x + actions[0].size.width + px(metric("u-4"))
     );
     assert_eq!(
         bounds(&tree, "core.settings-tab.plugin").size.width,
@@ -1608,8 +1608,8 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
     );
 }
 
-/// The tool row of PluginHead holds the search in set-tool-search-w, the filter space-2 after it with its five counted choices and
-/// the update of all at the end of the line, with space-3 under the line; the browse card of InstalledList stands set-browse-card-mt
+/// The tool row of PluginHead holds the search in set-tool-search-w, the filter u-4 after it with its five counted choices and
+/// the update of all at the end of the line, with u-6 under the line; the browse card of InstalledList stands set-browse-card-mt
 /// under what precedes it, its button set-browse-card-pad-x inside its end (docs/spec/settings.md#installed).
 #[test]
 fn the_plugin_tool_and_the_browse_card_place_their_parts() {
@@ -1650,7 +1650,7 @@ fn the_plugin_tool_and_the_browse_card_place_their_parts() {
     let filter = bounds(&tree, "core.settings-tab.segmented");
     assert_eq!(
         filter.origin.x,
-        search.origin.x + px(metric("set-tool-search-w") + metric("space-2"))
+        search.origin.x + px(metric("set-tool-search-w") + metric("u-4"))
     );
     assert_eq!(
         tree.iter()
@@ -1667,7 +1667,7 @@ fn the_plugin_tool_and_the_browse_card_place_their_parts() {
             .iter()
             .map(|part| part.origin.y + part.size.height)
             .fold(px(0.), Pixels::max)
-            + px(metric("space-3"))
+            + px(metric("u-6"))
     );
     let nav = bounds(&tree, "core.settings-tab.nav");
     assert_eq!(
@@ -1709,7 +1709,7 @@ use soksak_workbench_gpuikit::components_settings::{
 };
 
 /// BrowseHead draws the search and the sort in set-browse-sort-w at the end of its first line, the chips of the categories
-/// set-cat-h high and set-browse-cats-gap apart on the line space-2 under it, and the maker and the switch on the third line; a
+/// set-cat-h high and set-browse-cats-gap apart on the line u-4 under it, and the maker and the switch on the third line; a
 /// category without a plugin is disabled except All, and each control runs its handler with its value, as the button of the next
 /// rows runs its own; the sort takes a value (docs/spec/settings.md#browse).
 #[test]
@@ -1806,7 +1806,7 @@ fn the_browse_head_places_its_lines_and_runs_its_controls() {
         first.origin.y,
         search.origin.y.min(sort.origin.y)
             + search.size.height.max(sort.size.height)
-            + px(metric("space-2"))
+            + px(metric("u-4"))
     );
     assert_eq!(
         tree.iter()
@@ -1844,7 +1844,7 @@ use soksak_workbench_gpuikit::components_settings::{
 };
 
 /// AccountList draws each account as the element core.settings-tab.account with the role group: the identifier, the kind in
-/// set-account-kind-w and the login badge on its head, its lines space-2 under one another, and the button of its login state with
+/// set-account-kind-w and the login badge on its head, its lines u-4 under one another, and the button of its login state with
 /// the removal; a running login offers its cancel, an unknown state no login button. The form of a new account holds the field, the
 /// kind in set-account-kind-w and the add, which has no press without its handler, and the error line under them
 /// (docs/spec/settings.md#plugin-page).
@@ -1922,7 +1922,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
     assert_eq!(kind.size.width, px(metric("set-account-kind-w")));
     assert_eq!(
         kind.origin.x,
-        name.origin.x + name.size.width + px(metric("space-1"))
+        name.origin.x + name.size.width + px(metric("u-2"))
     );
     let source = bounds(&tree, "core.settings-tab.account-source");
     assert!(source.origin.y > name.origin.y + name.size.height);
@@ -1937,7 +1937,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
     assert_eq!(select.size.width, px(metric("set-account-kind-w")));
     assert_eq!(
         select.origin.y,
-        field.origin.y + field.size.height + px(metric("space-2"))
+        field.origin.y + field.size.height + px(metric("u-4"))
     );
     assert!(
         element(&tree, "core.settings-tab.account-add")

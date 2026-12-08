@@ -56,7 +56,7 @@ func TestAControlThatFillsTheColumnIsTwoHundredSixtyPointsWide(t *testing.T) {
 	}
 }
 
-// The set rows stand on the page without the card of a group, space-2 apart, and the button New set stands at its own width at the start
+// The set rows stand on the page without the card of a group, u-4 apart, and the button New set stands at its own width at the start
 // of the line under them, as the design's .sets (docs/spec/settings.md#sidebar-sets).
 func TestTheSetRowsStandWithoutACardAndNewSetAtTheStart(t *testing.T) {
 	f := settingsMetricsPage(t, "sets")
@@ -64,7 +64,7 @@ func TestTheSetRowsStandWithoutACardAndNewSetAtTheStart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	space2, _ := declared.Metric("space-2")
+	space2, _ := declared.Metric("u-4")
 	padX, _ := declared.Metric("set-pad-x")
 	pane := exposedNodeOf(f, "core.settings-tab.pane", "").Bounds
 	cards := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.set-card")
@@ -79,7 +79,7 @@ func TestTheSetRowsStandWithoutACardAndNewSetAtTheStart(t *testing.T) {
 		if index > 0 {
 			before := cards[index-1].Bounds
 			if apart := card.Bounds.Y - (before.Y + before.H); math.Abs(float64(apart-float32(space2))) > 0.5 {
-				t.Errorf("the set card %d starts %v below the card before it, not space-2 %v", index, apart, space2)
+				t.Errorf("the set card %d starts %v below the card before it, not u-4 %v", index, apart, space2)
 			}
 		}
 	}
@@ -89,7 +89,7 @@ func TestTheSetRowsStandWithoutACardAndNewSetAtTheStart(t *testing.T) {
 		t.Errorf("the button 새 세트 %+v starts at %v, not at the start %v of the set rows", button, button.X, start)
 	}
 	if apart := button.Y - (last.Y + last.H); math.Abs(float64(apart-float32(space2))) > 0.5 {
-		t.Errorf("the button 새 세트 %+v stands %v below the last set card %+v, not space-2", button, apart, last)
+		t.Errorf("the button 새 세트 %+v stands %v below the last set card %+v, not u-4", button, apart, last)
 	}
 	if button.W >= last.W/2 {
 		t.Errorf("the button 새 세트 is %v wide, not its own width", button.W)

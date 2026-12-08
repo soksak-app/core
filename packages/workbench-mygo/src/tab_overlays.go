@@ -351,7 +351,7 @@ func (s *Shell) overlayTogglesWidth(c *ui.Context, overlays []tabOverlayStatus) 
 	return width
 }
 
-// overlayToggleWidth is the width of the toggle of overlay: its label, the padding space-2 and the border on each side.
+// overlayToggleWidth is the width of the toggle of overlay: its label, the padding u-4 and the border on each side.
 func (s *Shell) overlayToggleWidth(c *ui.Context, overlay tabOverlayStatus) float32 {
 	return textWidth(c, overlay.Label, s.textSmall(), s.fontFamily()) + 2*s.metrics.space2 + 2*s.palette.BorderWidth
 }

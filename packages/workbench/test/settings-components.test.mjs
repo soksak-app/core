@@ -130,7 +130,7 @@ test("Select shows its value in a box of the field height and lists its options 
   assert.equal(sel.querySelector('[data-expose="core.settings-tab.select-value"]').textContent, "어두움");
   const s = style(box);
   assert.deepEqual([s.height, s.borderRadius, s.fontSize], ["var(--field-h)", "var(--set-r)", "var(--set-text)"]);
-  assert.deepEqual(sides(s, "padding"), ["0px", "var(--space-2)", "0px", "var(--set-input-pad)"]);
+  assert.deepEqual(sides(s, "padding"), ["0px", "var(--u-4)", "0px", "var(--set-input-pad)"]);
   box.click();
   const list = sel.querySelector('[role="listbox"]');
   assert.ok(list, "the press opens no list");
@@ -191,7 +191,7 @@ test("Text of an address shows its error line under the field and runs no comman
   assert.equal(line.textContent, "http:// 또는 https:// 로 시작");
   assert.equal(input.value, "ftp://x", "the field drops the typed text");
   assert.equal(input.getAttribute("aria-invalid"), "true");
-  assert.deepEqual([style(line).fontSize, style(line).marginTop], ["var(--set-text-help)", "var(--space-1)"]);
+  assert.deepEqual([style(line).fontSize, style(line).marginTop], ["var(--set-text-help)", "var(--u-2)"]);
   assert.equal(shownValue("home"), before, "an invalid address was stored");
   assert.throws(() => sc.text({ key: "home", kind: "mail" }), /text kind mail of home is not text, address or secret/);
 });
@@ -288,7 +288,7 @@ test("the head of 설치됨 is the toolbar with the Search and the Segmented fil
   const tool = document.querySelector(".set-tool");
   assert.ok(tool, "the page 설치됨 has no toolbar");
   const s = style(tool);
-  assert.deepEqual([s.display, s.flexWrap, s.columnGap, s.marginBottom], ["flex", "wrap", "var(--space-2)", "var(--space-3)"]);
+  assert.deepEqual([s.display, s.flexWrap, s.columnGap, s.marginBottom], ["flex", "wrap", "var(--u-4)", "var(--u-6)"]);
   const search = tool.querySelector(":scope > .set-search-c");
   assert.equal(style(search).width, "var(--set-tool-search-w)");
   const filter = tool.querySelector(":scope > .set-segmented");

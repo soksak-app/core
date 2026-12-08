@@ -321,7 +321,7 @@ pub fn pop_shadow() -> BoxShadow {
 /// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the popup `gpui_base::Tooltip`, which gives the role
 /// `tooltip`, in the frame of the popover of the design, the border of the theme width in edge, the radius `set-pop-r`, the fill card
 /// and the shadow of [pop_shadow], around its text in fg at the small text size with the line height `line-height-tight`, inside
-/// the padding `space-1` above and below and `space-2` at the sides, one line for each line of the text. An element takes it through
+/// the padding `u-2` above and below and `u-4` at the sides, one line for each line of the text. An element takes it through
 /// [Tipped], so GPUI shows it at the pointer after its delay and hides it on a leave, a press, a scroll and a key press.
 pub struct Tooltip {
     text: SharedString,
@@ -334,8 +334,8 @@ impl Render for Tooltip {
         let p = self.look.palette;
         let size = self.look.text("text-small-at-base");
         TooltipBase::new("tooltip")
-            .py(d.length("space-1"))
-            .px(d.length("space-2"))
+            .py(d.length("u-2"))
+            .px(d.length("u-4"))
             .border(p.bw)
             .border_color(p.edge)
             .rounded(d.length("set-pop-r"))

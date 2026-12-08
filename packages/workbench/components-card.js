@@ -280,7 +280,7 @@ export function emptyCardFrame(line, label) {
   button.style.cssText = "flex:none;white-space:nowrap";
   action.append(button);
   const text = element("p", "", line);
-  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0;padding:0 var(--space-3);text-align:center";
+  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0;padding:0 var(--u-6);text-align:center";
   el.append(action, text);
   return el;
 }
