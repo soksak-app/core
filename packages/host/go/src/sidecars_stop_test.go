@@ -1,13 +1,12 @@
 package host
 
 import (
-	"errors"
 	"os"
 	"os/exec"
-	"syscall"
 	"testing"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // A present that waits for the main thread ends when the sidecars stop, a presentation that the main thread runs later does not
@@ -100,27 +99,16 @@ func TestAGroupEndsBeforeItsLeaderIsReaped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	leader := exec.Command("true")
+	// The leader is this test binary in a program child role that exits at once (program_child_test.go).
+	leader := exec.Command(childProgram(t))
+	leader.Env = childEnvironment("say:ended", os.Environ()...)
 	if err := current.StartProcessGroup(leader); err != nil {
 		t.Fatal(err)
 	}
 	pid := leader.Process.Pid
-	// The signal 0 reaches a process that exists, and a zombie that no one reaped exists; after the reap the pid names no
-	// process.
-	exists := func() (bool, error) {
-		process, err := os.FindProcess(pid)
-		if err != nil {
-			return false, err
-		}
-		switch err := process.Signal(syscall.Signal(0)); {
-		case err == nil:
-			return true, nil
-		case errors.Is(err, os.ErrProcessDone):
-			return false, nil
-		default:
-			return false, err
-		}
-	}
+	// The test platform judges the reap: on macOS and Linux the signal 0 reaches a zombie that no one reaped, and on Windows the
+	// host holds the handle of the process until the wait closes it; after the reap the pid names no process of the host.
+	exists := func() (bool, error) { return testplatform.Unreaped(leader.Process) }
 	var exit processExit
 	ended := false
 	state, err := exit.endAndReap(leader.Process, current.WaitProcessExit, func() error {
