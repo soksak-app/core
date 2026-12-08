@@ -1122,6 +1122,22 @@ impl GroupTree {
         })
     }
 
+    /// WEIGH of the layout library on the grid of the space: the kids of one cut that hold the ids of `weights` share their
+    /// fractions in the ratio of the weights ([weights](../../../../packages/soksak/docs/layout.md#weights)). It is judged without
+    /// the minimum, as a plan builds its tree on a copy of the plane, and the plan judges every card by the minimum
+    /// ([planning an arrangement](../../../../docs/spec/cli.md#planning-an-arrangement)).
+    pub fn weigh(&mut self, weights: &serde_json::Map<String, Value>) -> Result<(), String> {
+        let (width, height) = (self.grid.min_width(), self.grid.min_height());
+        self.attempt(|tree| {
+            tree.grid.set_min_width(0.)?;
+            tree.grid.set_min_height(0.)?;
+            let weighed = tree.grid.weigh(weights);
+            tree.grid.set_min_width(width)?;
+            tree.grid.set_min_height(height)?;
+            weighed
+        })
+    }
+
     /// `core.layout.balance`: gives every child of every cut an equal share, with each group card as one child; with
     /// `arrange` in a space without groups the even arrangement of the library replaces the arrangement and raises
     /// `lastCard` to the empty card that it adds

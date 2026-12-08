@@ -120,7 +120,8 @@ func (s *Shell) planOperations() planOperations {
 			_, err := s.plane.Insert(layout.Target{target}, side, node)
 			return err
 		},
-		even: s.plane.Even,
+		even:  s.plane.Even,
+		weigh: s.plane.Weigh,
 		frame: func(id string) planFrame {
 			rect, _ := s.plane.Rect(id) // silent: buildPlanTree asks only for the cards that it built.
 			return planFrame{X: origin.X + rect.X, Y: origin.Y + rect.Y, Width: rect.W, Height: rect.H}
@@ -449,10 +450,10 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 				if err != nil {
 					return nil, err
 				}
-				return &planNode{Group: &planGroup{Name: node.Group.Name, Tree: inner}}, nil
+				return &planNode{Group: &planGroup{Name: node.Group.Name, Tree: inner}, Weight: node.Weight}, nil
 			}
 			if node.Direction != "" {
-				out := &planNode{Direction: node.Direction}
+				out := &planNode{Direction: node.Direction, Weight: node.Weight}
 				for _, child := range node.Children {
 					inner, err := place(child)
 					if err != nil {
@@ -506,7 +507,7 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 			if err := s.storeCard(id, data); err != nil {
 				return nil, err
 			}
-			out := &planNode{Active: node.Active}
+			out := &planNode{Active: node.Active, Weight: node.Weight}
 			for _, tab := range tabs {
 				out.Tabs = append(out.Tabs, planEntry{Tab: tab.ID})
 			}

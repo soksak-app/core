@@ -38,30 +38,73 @@ enum Entry {
 }
 
 /// Shape is a node of a tree: a split of at least two children along an axis, a group of a split with its name, or a card of its
-/// entries with the index of the active one.
+/// entries with the index of the active one. Each holds the weight of the request, None without one, which gives a child of a split
+/// its share of the split in the ratio of the weights of its children
+/// ([planning an arrangement](../../../docs/spec/cli.md#planning-an-arrangement)).
 #[derive(Clone, Debug)]
 enum Shape {
     Split {
         axis: Axis,
         children: Vec<Shape>,
+        weight: Option<f64>,
     },
     Group {
         name: Option<String>,
         tree: Box<Shape>,
+        weight: Option<f64>,
     },
     Card {
         entries: Vec<Entry>,
         active: usize,
+        weight: Option<f64>,
     },
 }
 
 impl Shape {
+    /// weight returns the weight of the shape; default: a node without a weight has the weight 1, so the children of a split without
+    /// weights take equal shares.
+    fn weight(&self) -> f64 {
+        match self {
+            Shape::Split { weight, .. }
+            | Shape::Group { weight, .. }
+            | Shape::Card { weight, .. } => {
+                // default: a node without a weight has the weight 1.
+                weight.unwrap_or(1.)
+            }
+        }
+    }
+
+    /// shares returns the inverse of the share of the plane along each axis for every card of the shape in the order of the tree: a
+    /// split multiplies it for each child along its own axis by the sum of the weights of its children over the weight of that child,
+    /// the number of its children for equal weights; a group takes the share of its tree.
+    fn shares(&self, along: (f64, f64)) -> Vec<(f64, f64)> {
+        match self {
+            Shape::Card { .. } => vec![along],
+            Shape::Group { tree, .. } => tree.shares(along),
+            Shape::Split { axis, children, .. } => {
+                let total: f64 = children.iter().map(Shape::weight).sum();
+                children
+                    .iter()
+                    .flat_map(|child| {
+                        let factor = total / child.weight();
+                        child.shares(match axis {
+                            Axis::X => (along.0 * factor, along.1),
+                            Axis::Y => (along.0, along.1 * factor),
+                        })
+                    })
+                    .collect()
+            }
+        }
+    }
+
     /// cards returns the cards of the shape in the order of the tree.
     fn cards(&self) -> Vec<(&Vec<Entry>, usize)> {
         match self {
             Shape::Split { children, .. } => children.iter().flat_map(Shape::cards).collect(),
             Shape::Group { tree, .. } => tree.cards(),
-            Shape::Card { entries, active } => vec![(entries, *active)],
+            Shape::Card {
+                entries, active, ..
+            } => vec![(entries, *active)],
         }
     }
 
@@ -109,11 +152,24 @@ impl Shape {
     }
 }
 
-/// read_shape reads the tree of a request, and refuses a node of another form with the reason of a plan.
-fn read_shape(value: &Value) -> Result<Shape, String> {
+/// read_weight reads the weight of the node of a request tree at path, None without one; a weight that is no finite number above 0 is
+/// refused.
+fn read_weight(node: &serde_json::Map<String, Value>, path: &str) -> Result<Option<f64>, String> {
+    match node.get("weight") {
+        None => Ok(None),
+        Some(weight) => match weight.as_f64() {
+            Some(weight) if weight.is_finite() && weight > 0. => Ok(Some(weight)),
+            _ => Err(format!("tree{path}.weight must be a finite number above 0")),
+        },
+    }
+}
+
+/// read_shape reads the tree of a request, whose node at path is value, and refuses a node of another form with the reason of a plan.
+fn read_shape(value: &Value, path: &str) -> Result<Shape, String> {
     let node = value
         .as_object()
         .ok_or_else(|| format!("tree node {value} is not an object"))?;
+    let weight = read_weight(node, path)?;
     if let Some(direction) = node.get("direction") {
         let axis = match direction.as_str() {
             Some("row") => Axis::X,
@@ -127,7 +183,8 @@ fn read_shape(value: &Value) -> Result<Shape, String> {
             .ok_or("tree.children must hold at least two nodes")?;
         let children = children
             .iter()
-            .map(read_shape)
+            .enumerate()
+            .map(|(index, child)| read_shape(child, &format!("{path}.children[{index}]")))
             .collect::<Result<Vec<_>, _>>()?;
         if children
             .iter()
@@ -135,7 +192,11 @@ fn read_shape(value: &Value) -> Result<Shape, String> {
         {
             return Err("tree.children holds a split of the direction of its split".to_string());
         }
-        return Ok(Shape::Split { axis, children });
+        return Ok(Shape::Split {
+            axis,
+            children,
+            weight,
+        });
     }
     if let Some(group) = node.get("group") {
         let group = group
@@ -153,13 +214,15 @@ fn read_shape(value: &Value) -> Result<Shape, String> {
             Some(other) => return Err(format!("group name must be 1 to 40 characters: {other}")),
         };
         // default: a plan without tree reads the tree null, which the shape reader refuses.
-        let tree = read_shape(node.get("tree").unwrap_or(&Value::Null))?;
+        let inner = node.get("tree").unwrap_or(&Value::Null);
+        let tree = read_shape(inner, &format!("{path}.tree"))?;
         if !matches!(tree, Shape::Split { .. }) {
             return Err("a group of the tree holds at least two cards".to_string());
         }
         return Ok(Shape::Group {
             name,
             tree: Box::new(tree),
+            weight,
         });
     }
     let tabs = node
@@ -189,7 +252,11 @@ fn read_shape(value: &Value) -> Result<Shape, String> {
             .filter(|active| *active < entries.len())
             .ok_or_else(|| format!("tree.active {active} is not the index of an entry"))?,
     };
-    Ok(Shape::Card { entries, active })
+    Ok(Shape::Card {
+        entries,
+        active,
+        weight,
+    })
 }
 
 /// grid_shape returns the shape of a grid of the rows of cards, each row of its count of cards: a grid of one row is a split row of
@@ -204,6 +271,7 @@ fn grid_shape(rows: &[usize], mut card: impl FnMut() -> Shape) -> Shape {
                 _ => Shape::Split {
                     axis: Axis::X,
                     children: cards,
+                    weight: None,
                 },
             }
         })
@@ -213,6 +281,7 @@ fn grid_shape(rows: &[usize], mut card: impl FnMut() -> Shape) -> Shape {
         _ => Shape::Split {
             axis: Axis::Y,
             children: lines,
+            weight: None,
         },
     }
 }
@@ -604,7 +673,7 @@ impl Model {
         if space.scope.is_some() && tree.get("direction").is_none() {
             return Err("a group of the tree holds at least two cards".to_string());
         }
-        let mut shape = read_shape(tree)?;
+        let mut shape = read_shape(tree, "")?;
         let held: HashSet<&str> = space
             .tabs()
             .iter()
@@ -688,9 +757,9 @@ impl Model {
                 let rect = rects[resolved.order[place]];
                 let needed = needed_plane(
                     &rects,
+                    &resolved.shape.shares((1., 1.)),
                     (width, height),
                     (minimum_width, minimum_height),
-                    extent,
                 );
                 plan.reason = Some(format!(
                     "card {} of the tree would be {} × {} points, below the minimum {} × {} points; the tree needs a plane of {} × {} points and the plane is {} × {} points",
@@ -762,7 +831,11 @@ impl Model {
         let shape = grid_shape(&rows, || {
             // default: a group beyond the resolved entries holds no entries.
             let (entries, active) = cards.next().unwrap_or_default();
-            Shape::Card { entries, active }
+            Shape::Card {
+                entries,
+                active,
+                weight: None,
+            }
         });
         let plan = self.plan(space, shape, false, false);
         match plan.resolved {
@@ -934,6 +1007,7 @@ fn request_shape(model: &Model, space: &Space, params: &Value) -> Result<Shape, 
             params: entry["params"].clone(),
         }],
         active: 0,
+        weight: None,
     };
     if let Some(reason) = model.fullscreen_reason(space) {
         return Err(Refusal::Plan(reason));
@@ -979,6 +1053,7 @@ fn most_even(space: &Space, count: usize, fitting: bool) -> Result<Option<Vec<us
         let shape = grid_shape(&rows, || Shape::Card {
             entries: Vec::new(),
             active: 0,
+            weight: None,
         });
         let built = build(space, &shape, &Ids::fresh(&space.layout), &[], &[])?;
         let rects = built.rects();
@@ -1013,30 +1088,23 @@ fn most_even(space: &Space, count: usize, fitting: bool) -> Result<Option<Vec<us
     })
 }
 
-/// needed_plane returns the plane at which every card of rects meets the minimum, rounded up to whole points: for each card the plane
-/// less the number of cards that share each axis with it times what the card lacks, the largest over the cards.
+/// needed_plane returns the plane at which every card of rects, in the order of the tree, meets the minimum, rounded up to whole points:
+/// a card of the share 1 / count of shares on an axis is drawn at (plane - corridors) / count, so for each card the plane less count
+/// times what the card lacks, the largest over the cards. The need is rounded up after a rounding to a millionth, so a sum of equal
+/// shares stays its whole number.
 fn needed_plane(
     rects: &[Rect],
+    shares: &[(f64, f64)],
     (width, height): (f64, f64),
     (minimum_width, minimum_height): (f64, f64),
-    extent: f64,
 ) -> (f64, f64) {
-    let overlap =
-        |a0: f64, a1: f64, b0: f64, b1: f64| a0 < b1 - EDGE * extent && b0 < a1 - EDGE * extent;
     let mut needed = (f64::MIN, f64::MIN);
-    for rect in rects {
-        let across = rects
-            .iter()
-            .filter(|other| overlap(rect.y, rect.y + rect.h, other.y, other.y + other.h))
-            .count() as f64;
-        let down = rects
-            .iter()
-            .filter(|other| overlap(rect.x, rect.x + rect.w, other.x, other.x + other.w))
-            .count() as f64;
+    for (rect, (across, down)) in rects.iter().zip(shares) {
         needed.0 = needed.0.max(width + across * (minimum_width - rect.w));
         needed.1 = needed.1.max(height + down * (minimum_height - rect.h));
     }
-    (needed.0.ceil(), needed.1.ceil())
+    let whole = |need: f64| ((need * 1e6).round() / 1e6).ceil();
+    (whole(needed.0), whole(needed.1))
 }
 
 /// reading_order returns the indices of rects by the top and then the left edge, edges within a millionth of extent being one edge.
@@ -1225,7 +1293,7 @@ fn resolve(space: &Space, mut shape: Shape, order: Vec<usize>, close: bool) -> R
 fn group_names(shape: &Shape) -> Vec<Option<String>> {
     match shape {
         Shape::Split { children, .. } => children.iter().flat_map(group_names).collect(),
-        Shape::Group { name, tree } => std::iter::once(name.clone())
+        Shape::Group { name, tree, .. } => std::iter::once(name.clone())
             .chain(group_names(tree))
             .collect(),
         Shape::Card { .. } => Vec::new(),
@@ -1281,17 +1349,31 @@ fn resolved_with(resolved: &Resolved, tabs: &[Vec<Value>]) -> Resolved {
 fn tree_value(resolved: &Resolved) -> Value {
     fn visit(shape: &Shape, resolved: &Resolved, card: &mut usize, group: &mut usize) -> Value {
         match shape {
-            Shape::Split { axis, children } => json!({
-                "direction": match axis { Axis::X => "row", Axis::Y => "column" },
-                "children": children.iter().map(|child| visit(child, resolved, card, group)).collect::<Vec<_>>(),
-            }),
-            Shape::Group { tree, .. } => {
+            Shape::Split {
+                axis,
+                children,
+                weight,
+            } => weighed(
+                json!({
+                    "direction": match axis { Axis::X => "row", Axis::Y => "column" },
+                    "children": children.iter().map(|child| visit(child, resolved, card, group)).collect::<Vec<_>>(),
+                }),
+                *weight,
+            ),
+            Shape::Group { tree, weight, .. } => {
                 // default: a group without a resolved name has the empty name.
                 let name = resolved.names.get(*group).cloned().unwrap_or_default();
                 *group += 1;
-                json!({"group": {"name": name}, "tree": visit(tree, resolved, card, group)})
+                weighed(
+                    json!({"group": {"name": name}, "tree": visit(tree, resolved, card, group)}),
+                    *weight,
+                )
             }
-            Shape::Card { entries, active } => {
+            Shape::Card {
+                entries,
+                active,
+                weight,
+            } => {
                 let tabs: Vec<Value> = entries
                     .iter()
                     .zip(&resolved.tabs[*card])
@@ -1304,9 +1386,16 @@ fn tree_value(resolved: &Resolved) -> Value {
                     })
                     .collect();
                 *card += 1;
-                json!({"tabs": tabs, "active": active})
+                weighed(json!({"tabs": tabs, "active": active}), *weight)
             }
         }
+    }
+    /// weighed returns node with the member weight when the request gave one.
+    fn weighed(mut node: Value, weight: Option<f64>) -> Value {
+        if let Some(weight) = weight {
+            node["weight"] = json!(weight);
+        }
+        node
     }
     visit(&resolved.shape, resolved, &mut 0, &mut 0)
 }
@@ -1433,6 +1522,7 @@ fn build(
             let wrapped = Shape::Group {
                 name: Some(scope.name.clone()),
                 tree: Box::new(shape.clone()),
+                weight: None,
             };
             let ids = Ids {
                 cards: ids.cards.clone(),
@@ -1484,11 +1574,68 @@ fn build(
     if space.scope.is_none() {
         tree.balance(false)?;
     }
+    // Each split whose children have unequal weights gives them shares in the ratio of their weights; the shape of a scope is
+    // built inside the group card of the scope, whose id comes first.
+    let walked = match &space.scope {
+        None => shape.clone(),
+        Some(_) => Shape::Group {
+            name: None,
+            tree: Box::new(shape.clone()),
+            weight: None,
+        },
+    };
+    let mut weighings = Vec::new();
+    weighed_splits(&walked, &cards, &groups, &mut (0, 0), &mut weighings);
+    for weights in &weighings {
+        tree.weigh(weights)?;
+    }
     Ok(Built {
         tree,
         cards,
         groups,
     })
+}
+
+/// weighed_splits returns the member of the level of shape that holds its top left: the id of its group card for a group, else the
+/// id of its first card, where cards and groups hold the ids of the cards and of the group cards of the shape in the order of the tree
+/// and next counts the cards and the groups that came before. It adds to out the weights {member: weight} of each split of the shape
+/// whose children have unequal weights, each child named by its member.
+fn weighed_splits(
+    shape: &Shape,
+    cards: &[String],
+    groups: &[String],
+    next: &mut (usize, usize),
+    out: &mut Vec<serde_json::Map<String, Value>>,
+) -> String {
+    match shape {
+        Shape::Card { .. } => {
+            next.0 += 1;
+            cards[next.0 - 1].clone()
+        }
+        Shape::Group { tree, .. } => {
+            next.1 += 1;
+            let id = groups[next.1 - 1].clone();
+            weighed_splits(tree, cards, groups, next, out);
+            id
+        }
+        Shape::Split { children, .. } => {
+            let members: Vec<String> = children
+                .iter()
+                .map(|child| weighed_splits(child, cards, groups, next, out))
+                .collect();
+            let first = children[0].weight();
+            if children.iter().any(|child| child.weight() != first) {
+                out.push(
+                    members
+                        .iter()
+                        .zip(children)
+                        .map(|(member, child)| (member.clone(), json!(child.weight())))
+                        .collect(),
+                );
+            }
+            members[0].clone()
+        }
+    }
 }
 
 /// replace_scope returns root with the node of scope, the box of its group card or the card in whose place a new group card is made,
@@ -1591,7 +1738,7 @@ fn node_of(
                 height: None,
             }))
         }
-        Shape::Split { axis, children } => {
+        Shape::Split { axis, children, .. } => {
             let share = 1.0 / children.len() as f64;
             let kids = children
                 .iter()

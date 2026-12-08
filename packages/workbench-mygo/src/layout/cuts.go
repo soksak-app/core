@@ -583,6 +583,101 @@ func (g *Grid) evenCuts() *Node {
 	return g.root
 }
 
+// Weigh is WEIGH (packages/soksak/docs/layout.md#weights): the kids of one cut that hold the ids of weights, one id each, share the
+// fractions they had in the ratio of their weights, and every other kid keeps its fraction. A weight is a number as a request decodes it,
+// float64 or json.Number, finite and above 0. It returns its refusal, a result below a minimum included, and changes nothing then.
+func (g *Grid) Weigh(weights map[string]any) error {
+	defer g.begin()()
+	return g.byCuts(func() (*Node, error) { return g.weighNode(weights) })
+}
+
+// weightOf is a weight of Weigh as a number, false for a value that is no number.
+func weightOf(value any) (float64, bool) {
+	switch v := value.(type) {
+	case float64:
+		return v, true
+	case json.Number:
+		f, err := v.Float64()
+		return f, err == nil
+	}
+	return 0, false
+}
+
+func (g *Grid) weighNode(weights map[string]any) (*Node, error) {
+	ids := slices.Sorted(maps.Keys(weights))
+	if len(ids) < 2 {
+		return nil, errors.New("soksak: weigh takes two or more ids")
+	}
+	numbers := make([]float64, len(ids))
+	for i, id := range ids {
+		weight, isNumber := weightOf(weights[id])
+		if !isNumber || !finite(weight) || weight <= 0 {
+			shown := jsString(weight)
+			if !isNumber {
+				raw, err := json.Marshal(weights[id])
+				if err != nil {
+					return nil, err
+				}
+				shown = string(raw)
+			}
+			return nil, fmt.Errorf("soksak: the weight of card %s is %s; use a finite number above 0", id, shown)
+		}
+		numbers[i] = weight
+	}
+	x := newIndex(g)
+	hits := make([]*Node, len(ids))
+	for i, id := range ids {
+		if hits[i] = x.byID[id]; hits[i] == nil {
+			return nil, notMember(id)
+		}
+	}
+	refused := fmt.Errorf("cards %s are not kids of one cut", strings.Join(ids, ", "))
+	wanted := map[string]bool{}
+	for _, id := range ids {
+		wanted[id] = true
+	}
+	// The cut that holds every id is the lowest cut above the first whose members count all of them.
+	var holder *Node
+	for at := x.parent[hits[0]]; at != nil; at = x.parent[at] {
+		count := 0
+		for _, id := range members(at) {
+			if wanted[id] {
+				count++
+			}
+		}
+		if count == len(wanted) {
+			holder = at
+			break
+		}
+	}
+	if holder == nil {
+		return nil, refused
+	}
+	kids := make([]int, len(ids))
+	seen := map[int]bool{}
+	for i, id := range ids {
+		kids[i] = slices.IndexFunc(holder.Kids, func(kid Kid) bool { return slices.Contains(members(kid.Node), id) })
+		if seen[kids[i]] {
+			return nil, refused
+		}
+		seen[kids[i]] = true
+	}
+	for i, k := range kids {
+		if g.keeps(holder.Kids[k].Node, holder.Cut) {
+			return nil, fmt.Errorf("card %s keeps its size and takes no weight", ids[i])
+		}
+	}
+	total, sum := 0.0, 0.0
+	for i, k := range kids {
+		total += holder.Kids[k].Share
+		sum += numbers[i]
+	}
+	for i, k := range kids {
+		holder.Kids[k].Share = (total * numbers[i]) / sum
+	}
+	return x.root, nil
+}
+
 // Insert is ADD (packages/soksak/docs/layout.md#add-and-remove): it adds node, a new card or what Withdraw returned, beside target
 // toward side and returns its id. target is an id or the ids that neighbouring kids of one cut hold. It returns its refusal, a result
 // below a minimum included, and changes nothing then.

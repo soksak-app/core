@@ -3308,6 +3308,7 @@ const planOperations = {
   setData: (id, data) => grid.setData(id, data),
   head: () => tree.headStep(),
   even: () => grid.even(),
+  weigh: (weights) => grid.weigh(weights),
   frame: (id) => pageFrame(grid.rect(id)),
 };
 
@@ -3457,9 +3458,10 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
   let k = 0;
   const created = [];
   // The tree of the result names each tab by its identifier, the new tabs included, and each group card by its name.
+  const weight = (node) => (node.weight === undefined ? {} : { weight: node.weight });
   const named = (node) => {
-    if (node.group) return { group: { name: node.group.name }, tree: named(node.tree) };
-    if (node.direction) return { direction: node.direction, children: node.children.map(named) };
+    if (node.group) return { group: { name: node.group.name }, tree: named(node.tree), ...weight(node) };
+    if (node.direction) return { direction: node.direction, children: node.children.map(named), ...weight(node) };
     const tabs = node.tabs.map((entry) => (entry.tab !== undefined ? held.get(entry.tab) : newTab(entry.plugin, entry.params, null, "layout apply")));
     const fresh = node.tabs.flatMap((entry, index) => (entry.tab === undefined ? [[tabs[index].id, entry]] : []));
     // A kept card keeps the rest of its data, its text size and its sidebars; default: a new card has no data.
@@ -3467,7 +3469,7 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
     // default: a card that arrives new has no earlier data to keep.
     grid.setData(id, { ...(grid.card(id).data ?? {}), tabs, activeId: tabs[node.active].id });
     created.push(...fresh);
-    return { tabs: tabs.map((t) => ({ tab: t.id })), active: node.active };
+    return { tabs: tabs.map((t) => ({ tab: t.id })), active: node.active, ...weight(node) };
   };
   const result = named(planned.tree);
   recordClosedTabs(planned.closed);

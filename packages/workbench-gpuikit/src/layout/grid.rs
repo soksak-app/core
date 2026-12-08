@@ -1690,6 +1690,13 @@ impl Grid {
         made
     }
 
+    /// WEIGH: the kids of one cut that hold the ids of `weights`, one id each, share the fractions they had in the
+    /// ratio of their weights, and every other kid keeps its fraction
+    /// ([weights](../../../../packages/soksak/docs/layout.md#weights)).
+    pub fn weigh(&mut self, weights: &serde_json::Map<String, Value>) -> Result<(), String> {
+        self.by_cuts(|arena, root, grid| cuts::weigh_node(arena, root, grid, weights))
+    }
+
     /// Gives the kids of every cut that take a fraction equal fractions.
     pub fn even(&mut self) -> Result<(), String> {
         self.by_cuts(|arena, root, grid| {

@@ -8,13 +8,28 @@ import { sameJson } from "./layout-tree.js";
 const DIRECTIONS = ["row", "column"];
 
 /**
+ * The weight of a node of a request tree, `{weight}` or `{}` without one: a finite number above 0, which gives a child of a split its share
+ * of the split in the ratio of the weights of its children (docs/spec/cli.md#planning-an-arrangement).
+ */
+function readWeight(value, path) {
+  if (!("weight" in value)) return {};
+  const { weight } = value;
+  if (typeof weight !== "number" || !Number.isFinite(weight) || weight <= 0) throw new Error(`tree${path}.weight must be a finite number above 0`);
+  return { weight };
+}
+
+// default: a node without a weight has the weight 1, so the children of a split without weights take equal shares.
+const weightOf = (node) => node.weight ?? 1;
+
+/**
  * Reads a request tree, or throws the reason in the form `tree<path>: <reason>`. A group is {group: {name?}, tree}, whose tree is a split;
- * its name is trimmed and holds 1 to 40 characters.
+ * its name is trimmed and holds 1 to 40 characters. Every node may hold a weight.
  */
 export function readTree(value, path = "") {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`tree${path} must be an object`);
+  const weight = readWeight(value, path);
   if ("group" in value) {
-    const { group, tree, ...rest } = value;
+    const { group, tree, weight: _weight, ...rest } = value;
     const extra = Object.keys(rest).sort()[0];
     if (extra !== undefined) throw new Error(`tree${path} has the unknown member ${extra}`);
     if (!group || typeof group !== "object" || Array.isArray(group)) throw new Error(`tree${path}.group must be an object`);
@@ -24,10 +39,10 @@ export function readTree(value, path = "") {
     const named = name === undefined ? undefined : readGroupName(name);
     // A group holds two or more cards, so its tree is a split.
     if (!tree || typeof tree !== "object" || !("direction" in tree)) throw new Error("a group of the tree holds at least two cards");
-    return { group: { name: named }, tree: readTree(tree, `${path}.tree`) };
+    return { group: { name: named }, tree: readTree(tree, `${path}.tree`), ...weight };
   }
   if ("direction" in value) {
-    const { direction, children, ...rest } = value;
+    const { direction, children, weight: _weight, ...rest } = value;
     const extra = Object.keys(rest).sort()[0];
     if (extra !== undefined) throw new Error(`tree${path} has the unknown member ${extra}`);
     if (!DIRECTIONS.includes(direction)) throw new Error(`tree${path}.direction must be row or column`);
@@ -39,14 +54,15 @@ export function readTree(value, path = "") {
         if (node.direction === direction) throw new Error(`tree${path}.children[${index}] is a ${direction} inside a ${direction}`);
         return node;
       }),
+      ...weight,
     };
   }
-  const { tabs, active = 0, ...rest } = value;
+  const { tabs, active = 0, weight: _weight, ...rest } = value;
   const extra = Object.keys(rest).sort()[0];
   if (extra !== undefined) throw new Error(`tree${path} has the unknown member ${extra}`);
   if (!Array.isArray(tabs) || tabs.length === 0) throw new Error(`tree${path}.tabs must be a non-empty list`);
   if (!Number.isInteger(active) || active < 0 || active >= tabs.length) throw new Error(`tree${path}.active must be an index of tabs`);
-  return { tabs: tabs.map((entry, index) => readEntry(entry, `${path}.tabs[${index}]`)), active };
+  return { tabs: tabs.map((entry, index) => readEntry(entry, `${path}.tabs[${index}]`)), active, ...weight };
 }
 
 /** Reads the name of a group card: its white space at both ends is removed, and it holds 1 to 40 Unicode scalar values. */
@@ -202,18 +218,19 @@ export function resolveCards(cards, planeTabs, { close = false, outside = notInS
  * of the g-th group in pre-order: an identifier of the plane that the node keeps, or a new identifier. `ops` has `boxes()`, the group card
  * ids of the plane; `members(box)`, the content cards and group cards directly inside the group card `box`, or of the root for null;
  * `cards()`, the content card ids of the plane; `unwrap(id)`; `withdraw(id)`; `insert(target, side, node)`; `group(target, side, node,
- * {box, data, head})`; `setData(id, data)`; `head()`; `even()`; and `frame(id)`.
+ * {box, data, head})`; `setData(id, data)`; `head()`; `even()`; `weigh(weights)`; and `frame(id)`.
  *
  * A group card that no group of the tree keeps is unwrapped first. A kept group card is never unwrapped: it stays in place, its cards
  * other than the first card of its tree are withdrawn, and the tree is built inside it. A new group card is created by `group` around the
  * first card of its tree. The first card of the tree stays where the plane has it, and each split inserts its other children beside the
- * first unit of the child before, toward right or bottom, from the root inward; every cut is made even. It returns {frames, leader}: the
+ * first unit of the child before, toward right or bottom, from the root inward; every cut is made even, and then each split whose
+ * children have unequal weights gives them shares in the ratio of their weights (`weigh`). It returns {frames, leader}: the
  * frames of the cards in tree order and the leader of the root level, which is the first unit of the tree.
  *
  * With `scope`, the tree is one group whose box is `groupIds[0]`, and only the members of that box change (docs/spec/cli.md#a-group-of-the-plane):
  * the group cards inside the box that no group keeps are unwrapped, the box is built as a kept group card, and no cut outside it changes.
  * `scope.card` is the content card in whose place a new box is made first, around that card and another card of the tree. The cuts inside
- * the box are even because they are built from one card by inserts, so no `even` runs.
+ * the box are even because they are built from one card by inserts, so no `even` runs; the weights apply as without scope.
  */
 export function buildTree(ops, tree, ids, groupIds, scope = null) {
   const leaves = treeCards(tree);
@@ -286,6 +303,15 @@ export function buildTree(ops, tree, ids, groupIds, scope = null) {
     }
     return inner.children.forEach(realize);
   };
+  // Each split whose children have unequal weights gives them shares in the ratio of their weights; a child is named by the member of
+  // its level that holds its top left.
+  const weighed = (node) => {
+    if (node.group) return weighed(node.tree);
+    if (!node.direction) return undefined;
+    const weights = node.children.map(weightOf);
+    if (weights.some((weight) => weight !== weights[0])) ops.weigh(Object.fromEntries(node.children.map((child, k) => [leaderOf(child), weights[k]])));
+    return node.children.forEach(weighed);
+  };
   if (scope !== null) {
     const box = groupIds[0];
     if (scope.card !== undefined) {
@@ -296,6 +322,7 @@ export function buildTree(ops, tree, ids, groupIds, scope = null) {
     }
     for (const inner of within(box)) if (!kept.has(inner)) ops.unwrap(inner);
     realizeGroup(tree);
+    weighed(tree);
     return { frames: ids.map((id) => ops.frame(id)), leader: leaderOf(tree) };
   }
   const first = unitOf(tree);
@@ -309,32 +336,35 @@ export function buildTree(ops, tree, ids, groupIds, scope = null) {
   }
   realize(tree);
   ops.even();
+  weighed(tree);
   return { frames: ids.map((id) => ops.frame(id)), leader: leaderOf(tree) };
 }
 
 /**
- * The number of cards of an equal share along each axis for every card of a tree in tree order: a split multiplies the count of its
- * children along its own axis by the number of its children; a group takes the share of its tree.
+ * The inverse of the share of the plane along each axis for every card of a tree in tree order: a split multiplies it for each child along
+ * its own axis by the sum of the weights of its children over the weight of that child, the number of its children for equal weights; a
+ * group takes the share of its tree.
  */
 function shares(tree, along = { width: 1, height: 1 }) {
   if (tree.group) return shares(tree.tree, along);
   if (!tree.direction) return [along];
   const axis = tree.direction === "row" ? "width" : "height";
-  const inner = { ...along, [axis]: along[axis] * tree.children.length };
-  return tree.children.flatMap((child) => shares(child, inner));
+  const total = tree.children.reduce((sum, child) => sum + weightOf(child), 0);
+  return tree.children.flatMap((child) => shares(child, { ...along, [axis]: (along[axis] * total) / weightOf(child) }));
 }
 
 /** The tree with the card at each place of tree order replaced by `cards[k]`, and each group named by `names[g]` in pre-order. */
 function withCards(tree, cards, names = []) {
   let k = 0;
   let g = 0;
+  const weight = (node) => (node.weight === undefined ? {} : { weight: node.weight });
   const walk = (node) => {
     if (node.group) {
       const name = names[g];
       g += 1;
-      return { group: { name }, tree: walk(node.tree) };
+      return { group: { name }, tree: walk(node.tree), ...weight(node) };
     }
-    return node.direction ? { direction: node.direction, children: node.children.map(walk) } : cards[k++];
+    return node.direction ? { direction: node.direction, children: node.children.map(walk), ...weight(node) } : { ...cards[k++], ...weight(node) };
   };
   return walk(tree);
 }
@@ -519,7 +549,7 @@ function judged(tree, frames, close, space, tools) {
   }
   const small = cards.findIndex(({ frame }) => !tools.fits([frame]));
   if (small < 0) return result;
-  // A card of an equal share is drawn at (plane - corridors) / count on each axis, so the plane at which it meets the minimum is the
+  // A card of the share 1 / count is drawn at (plane - corridors) / count on each axis, so the plane at which it meets the minimum is the
   // plane less count times what it lacks. The drawn sizes include the headers of the group cards, so no header is added here.
   const counts = shares(tree);
   // The need is rounded up to a whole point after a rounding to a millionth, so a sum of equal shares stays its whole number.
