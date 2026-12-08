@@ -209,6 +209,26 @@ func TestAGroupWithoutARunningProcessHasEnded(t *testing.T) {
 	}
 }
 
+// A group of Windows is a job object, whose processes leave no zombie: the end and the termination of a group whose processes have
+// all ended, also after its leader was reaped, are no error.
+// contract: sidecars.end.a-group-of-ended-processes-has-ended
+func TestTheEndOfAGroupWhoseLeaderWasReapedIsNoError(t *testing.T) {
+	leader := exec.Command("cmd.exe", "/c", "exit 0")
+	if err := (implementation{}).StartProcessGroup(leader); err != nil {
+		t.Fatal(err)
+	}
+	pid := leader.Process.Pid
+	if err := leader.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	if err := (implementation{}).EndProcessGroup(pid); err != nil {
+		t.Errorf("end: %v", err)
+	}
+	if err := (implementation{}).TerminateProcessGroup(pid); err != nil {
+		t.Errorf("terminate: %v", err)
+	}
+}
+
 // contract: platform.windows.process-group.wait-leaves-the-exit-to-its-owner
 func TestWaitingForTheExitOfAChildLeavesItToItsOwner(t *testing.T) {
 	child := exec.Command("cmd.exe", "/c", "exit 7")
