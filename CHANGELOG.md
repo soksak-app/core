@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-119: On Windows the test `sok` of `@soksak/client/testing/sok-build.js` has the suffix `.exe`, so the tests that connect through it start, and `mainPageApplications` of `@soksak/window-check` lists `wailsv3` and `tauriv2`.
 - F1798-90-3-3-10: A mygo window on Windows gives the host its menu under `soksak.menu` through the fork tag `v0.7.4-244-g4abb83d-soksak.38`, so `host.menu` and `host.menu.select` work for the mygo application there.
 - F1798-90-2-116: Closed: the run test of the mygo application, the bundled executable and the host in the test process pass on Windows, with the endpoint read tests of the Go `sok`.
 - F1798-90-3-3-10: The Go host reads the application menu on Windows from the menu that a window holds under `soksak.menu` and runs an item by its `WM_COMMAND`, as the Rust host does.
