@@ -644,6 +644,22 @@
   {"call":"group","args":["b","right",{"card":"d"},{"box":"h","data":{"name":"그룹 2"},"head":32}],"throws":"card b would be 58x204, below its minimum 96x96"},
   {"call":"toJSON","returns":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"box":"g","data":{"name":"그룹 1"},"inner":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"b","fixed":false}}]}}},{"share":0.5,"node":{"card":"c","fixed":false}}]}}}
  ]},
+ {"name":"a wrap puts a box with its head in the place of the card around that card alone and refuses an id that the layout holds","options":{"width":400,"height":600,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"c"}}]}},"steps":[
+  {"call":"wrap","args":["a",{"box":"g","data":{"name":"방"},"head":32}]},
+  {"call":"toJSON","returns":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"box":"g","data":{"name":"방"},"inner":{"card":"a","fixed":false}}},{"share":0.5,"node":{"card":"c","fixed":false}}]}}},
+  {"call":"rects","returns":{"a":{"x":24,"y":0,"w":352,"h":292},"c":{"x":0,"y":340,"w":400,"h":260}}},
+  {"call":"headsAbove","args":["a"],"returns":32},
+  {"call":"wrap","args":["c",{"box":"a","head":32}],"throws":"card a is a member of the layout"},
+  {"call":"wrap","args":["g",{"box":"g","head":32}],"throws":"card g is a member of the layout"},
+  {"call":"wrap","args":["z",{"box":"h","head":32}],"throws":"card z is not a member of the layout"},
+  {"call":"wrap","args":["c",{"box":"","head":32}],"throws":"soksak: a wrap names no box"},
+  {"call":"wrap","args":["c",{"box":"h","head":-1}],"throws":"soksak: the head of \"h\" is -1"},
+  {"call":"toJSON","returns":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"box":"g","data":{"name":"방"},"inner":{"card":"a","fixed":false}}},{"share":0.5,"node":{"card":"c","fixed":false}}]}}}
+ ]},
+ {"name":"a wrap whose head would draw its card below its minimum is refused with the card at its drawn size under the head","options":{"width":400,"height":300,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"c"}}]}},"steps":[
+  {"call":"wrap","args":["a",{"box":"g","head":120}],"throws":"card a would be 352x66, below its minimum 96x96"},
+  {"call":"toJSON","returns":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}}}
+ ]},
  {"name":"the heads above a card are the heads of the boxes that start on its top, the data of a box is set by its id, and an unwrap puts the inner node of a box in its place without its head","options":{"width":600,"height":400,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"box":"g","data":{"name":"그룹 1"},"inner":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"b"}}]}}},{"share":0.5,"node":{"card":"c"}}]}},"steps":[
   {"call":"setHeads","args":[{"g":32}]},
   {"call":"headsAbove","args":["a"],"returns":32},
