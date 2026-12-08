@@ -151,6 +151,7 @@ pub fn end_browsers(limit: std::time::Duration) -> Result<(), String> {
             continue;
         };
         let left = deadline.saturating_duration_since(std::time::Instant::now());
+        // default: a time left over u32::MAX milliseconds waits the longest wait of WaitForSingleObject, which the deadline still ends.
         let milliseconds = u32::try_from(left.as_millis()).unwrap_or(u32::MAX);
         // SAFETY: the handle was just opened with SYNCHRONIZE.
         let waited = unsafe { WaitForSingleObject(handle, milliseconds) };

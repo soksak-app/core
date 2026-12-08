@@ -52,7 +52,7 @@ fn a_version_that_is_not_semver_is_refused_with_its_text() {
 
 /// A sidecar release whose package folder holds the files of contents.
 fn sidecar_release(contents: &[(&str, &str)]) -> Vec<u8> {
-    let mut archive = tar::Builder::new(flate2::write::GzEncoder::new(
+    let mut release = tar::Builder::new(flate2::write::GzEncoder::new(
         Vec::new(),
         flate2::Compression::default(),
     ));
@@ -61,7 +61,7 @@ fn sidecar_release(contents: &[(&str, &str)]) -> Vec<u8> {
         header.set_size(content.len() as u64);
         header.set_mode(0o755);
         header.set_entry_type(tar::EntryType::Regular);
-        archive
+        release
             .append_data(
                 &mut header,
                 format!("{PACKAGE_ROOT}{name}"),
@@ -69,9 +69,9 @@ fn sidecar_release(contents: &[(&str, &str)]) -> Vec<u8> {
             )
             .expect("a release entry");
     }
-    archive
+    release
         .into_inner()
-        .expect("the release archive")
+        .expect("the tar stream of the release")
         .finish()
         .expect("the compressed release")
 }

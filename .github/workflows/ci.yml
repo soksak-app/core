@@ -333,9 +333,12 @@ jobs:
           go -C packages/host/wailsv3 mod download
           go -C packages/sok/go mod download
           go -C packages/watch/go mod download
+      # The fixture sidecars are Cargo workspaces of their own with their own lockfiles, which the cross-toolchain script tests
+      # build offline, so the crates of each tracked lockfile are fetched.
       - name: Fetch locked Rust dependencies
         working-directory: core
-        run: cargo fetch --locked
+        run: |
+          for lock in $(git ls-files '*Cargo.lock'); do cargo fetch --locked --manifest-path "$(dirname "$lock")/Cargo.toml"; done
       - name: Commit messages
         run: make -C core check-commits RANGE="$(git -C core describe --tags --abbrev=0)..HEAD"
       - name: Checklist history
@@ -408,6 +411,19 @@ jobs:
       # kernel.perf_event_paranoid above 2 of the Ubuntu kernel forbids (docs/spec/verification.md#process-table).
       - name: Allow perf events of processes of this user
         run: sudo sysctl --write kernel.perf_event_paranoid=2
+      # check-native-bindings reads the Cargo metadata of the workspace offline for each system, so the crates of every
+      # platform, such as those of GPUI, are fetched before the owner tests.
+      - name: Fetch locked Rust dependencies
+        working-directory: core
+        run: cargo fetch --locked
+      # The owner tests of the make targets repeat, repeat-go, repeat-go-package and repeat-rust run them on Linux in the display
+      # run, which judges the system packages of scripts/platform/linux/system-packages.json and the kernel settings of the
+      # user namespaces before it starts (docs/operations/examples.md#linux-system-packages).
+      - name: Install the system packages of the Linux test targets
+        working-directory: core
+        run: |
+          sudo apt-get install --yes $(node -e "const d = require('./scripts/platform/linux/system-packages.json'); console.log([...new Set([d.commands, d.sessionServices, d.ibusEngines].flatMap(Object.values))].join(' '))")
+          sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
       - name: Headless owner tests
         env:
           npm_config_offline: 'true'

@@ -7,9 +7,7 @@
 
 #![allow(dead_code)]
 
-#[path = "platform/system.rs"]
-mod system;
-
+use crate::system::{LocalListener, LocalStream};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 use std::io::{self, Read, Write};
@@ -18,7 +16,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use system::{LocalListener, LocalStream};
 
 use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
@@ -689,13 +686,13 @@ fn open_case_with(
     // lies there.
     let socket_dir = Folder::new("socket");
     let socket = socket_dir.path().join("e.sock");
-    let address = system::endpoint_address(&socket);
+    let address = crate::system::endpoint_address(&socket);
     let listener = LocalListener::bind(&socket)
         .map_err(|error| format!("{name}: cannot listen on {address}: {error}"))?;
     let executable = std::env::current_exe()
         .map_err(|error| format!("{name}: cannot find the test executable: {error}"))?;
     let endpoint = json!({
-        "transport": system::ENDPOINT_TRANSPORT,
+        "transport": crate::system::ENDPOINT_TRANSPORT,
         "address": &address,
         "pid": std::process::id(),
         "application": "wailsv3",

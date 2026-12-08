@@ -2,9 +2,6 @@
 //! `package/package.json` and `package/<path>` for each file that `files` of `package.json` lists, with the mode of each
 //! file, named `<scope>-<name>-<version>.tgz` for the package `@<scope>/<name>`. A plugin and a sidecar release have this layout.
 
-#[path = "platform/system.rs"]
-mod system;
-
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
@@ -55,7 +52,7 @@ pub fn pack(dir: &Path, out: &Path) -> Value {
         &release,
         files.iter().map(|path| {
             let source = dir.join(path);
-            let mode = system::mode(&source).unwrap();
+            let mode = crate::system::mode(&source).unwrap();
             (
                 format!("package/{}", path.display()),
                 std::fs::read(&source).unwrap(),

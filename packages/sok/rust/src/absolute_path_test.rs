@@ -35,6 +35,7 @@ const NOT_ABSOLUTE: [&str; 14] = [
     "C:\\a\0b",
 ];
 
+// contract: cli.paths.absolute-path-of-either-system
 #[test]
 fn an_absolute_path_is_the_absolute_form_of_a_posix_system_or_of_windows() {
     for path in ABSOLUTE {
@@ -45,6 +46,7 @@ fn an_absolute_path_is_the_absolute_form_of_a_posix_system_or_of_windows() {
     }
 }
 
+// contract: cli.paths.folder-setting-is-absolute-or-under-the-home
 #[test]
 fn a_folder_setting_value_is_an_absolute_path_of_either_system_or_starts_with_the_home() {
     for value in ABSOLUTE.into_iter().chain(["~/Work"]) {

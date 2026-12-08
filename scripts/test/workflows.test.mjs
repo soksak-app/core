@@ -88,7 +88,7 @@ test('release builds audited candidate packages and publication consumes their i
     assert.match(list[packaging].text, new RegExp(`tar -C target/release/${host} -czf "dist/soksak-\\$version-linux-arm64-${host}\\.tar\\.gz" soksak`));
   }
   const publish = job('publish');
-  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/, 'publication waits for every check and build of its run');
+  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-gpuikit, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/, 'publication waits for every check and build of its run');
   assert.match(publish, /if: needs\.gate\.outputs\.release == 'true'/);
   assert.match(publish, /pattern: release-\*\n\s+merge-multiple: true/, 'publication downloads the release files of its own run');
   assert.match(publish, /run: node scripts\/candidate-acceptance\.mjs files "\$RUNNER_TEMP\/release-files"/);
@@ -388,12 +388,12 @@ test('release bundles build beside checks and publication waits for every check 
   const release = read('.github/workflows/release.yml');
   // The gate and the bundle builds do not wait for the checks; publication waits for the checks and every build.
   assert.match(release, /^ {2}gate:\n {4}runs-on: /m, 'gate waits for no job');
-  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
+  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-gpuikit', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
     assert.match(release, new RegExp(`^ {2}${job}:\\n {4}needs: gate\\n`, 'm'), `${job} waits for a job other than gate`);
   }
   const publish = release.slice(release.indexOf('  publish:'));
-  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/);
-  assert.doesNotMatch(publish, /make .*build|check-release-(wailsv3|tauriv2|mygo)/, 'publication must reuse the built files');
+  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-gpuikit, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/);
+  assert.doesNotMatch(publish, /make .*build|check-release-(wailsv3|tauriv2|gpuikit|mygo)/, 'publication must reuse the built files');
 });
 
 test('a dispatched run builds the release files and publishes exactly those files', () => {
@@ -404,7 +404,7 @@ test('a dispatched run builds the release files and publishes exactly those file
   assert.doesNotMatch(release, /tags: \['v\*'\]/, 'release.yml does not start on a tag push');
   assert.match(release, /^concurrency:\n {2}group: release\n {2}cancel-in-progress: false$/m);
   assert.match(release, /run: pnpm exec sok-check release packages\/plugin-api\/package\.json docs\/features\.md/);
-  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
+  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-gpuikit', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
     assert.match(release, new RegExp(`  ${job}:\\n {4}needs: gate\\n {4}if: needs\\.gate\\.outputs\\.release == 'true'\\n`), `${job} runs only on a release`);
   }
   assert.match(release, /git ls-remote origin refs\/heads\/main/, 'publication requires the commit to be the head of main');
@@ -534,9 +534,9 @@ test('the core Node gate runs changed-owner required mutations and retains their
 });
 
 test('the window-check run of a plugin repository takes the applications whose files the release workflow publishes', async () => {
-  const { RELEASED_APPS } = await import('../../packages/window-check/test-app.mjs');
+  const { RELEASED_APPS_OF } = await import('../../packages/window-check/test-app.mjs');
   const release = read('.github/workflows/release.yml');
   const published = (platform) => [...release.matchAll(new RegExp(`dist/soksak-\\$version-${platform}-arm64-([a-z0-9]+)\\.(?:zip|tar\\.gz)`, 'g'))].map((match) => match[1]);
-  assert.deepEqual(published('darwin'), [...RELEASED_APPS], 'RELEASED_APPS of the window-check harness differs from the macOS application files of the release');
-  assert.deepEqual(published('linux'), [...RELEASED_APPS], 'RELEASED_APPS of the window-check harness differs from the Linux application files of the release');
+  assert.deepEqual(published('darwin').sort(), [...RELEASED_APPS_OF.darwin].sort(), 'RELEASED_APPS_OF.darwin of the window-check harness differs from the macOS application files of the release');
+  assert.deepEqual(published('linux').sort(), [...RELEASED_APPS_OF.linux].sort(), 'RELEASED_APPS_OF.linux of the window-check harness differs from the Linux application files of the release');
 });

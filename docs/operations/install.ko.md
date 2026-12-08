@@ -2,7 +2,7 @@
 
 [English](install.md)
 
-각 release는 macOS arm64 애플리케이션 세 개, `soksak-<version>-darwin-arm64-wailsv3.zip`, `soksak-<version>-darwin-arm64-tauriv2.zip`, `soksak-<version>-darwin-arm64-mygo.zip`, 즉 [registry](../spec/installation.ko.md#애플리케이션-업데이트)의 core release가 쓰는 이름을 게시한다. 각각 `soksak.app`을 담고, 데이터는 서로 다른 설정 폴더 `app.soksak.wails`, `app.soksak.tauri`, `app.soksak.mygo`에 둔다([projects](../spec/projects.ko.md#저장)). 둘 이상 설치하려면 나머지의 이름을 바꾼다. 예를 들면 `soksak (Tauri).app`이다.
+각 release는 macOS arm64 애플리케이션 네 개, `soksak-<version>-darwin-arm64-wailsv3.zip`, `soksak-<version>-darwin-arm64-tauriv2.zip`, `soksak-<version>-darwin-arm64-mygo.zip`, `soksak-<version>-darwin-arm64-gpuikit.zip`, 즉 [registry](../spec/installation.ko.md#애플리케이션-업데이트)의 core release가 쓰는 이름을 게시한다. 각각 `soksak.app`을 담고, 데이터는 서로 다른 설정 폴더 `app.soksak.wails`, `app.soksak.tauri`, `app.soksak.mygo`, `app.soksak.gpuikit`에 둔다([projects](../spec/projects.ko.md#저장)). 둘 이상 설치하려면 나머지의 이름을 바꾼다. 예를 들면 `soksak (Tauri).app`이다.
 
 각 release는 Linux arm64 애플리케이션 세 개, `soksak-<version>-linux-arm64-wailsv3.tar.gz`, `soksak-<version>-linux-arm64-tauriv2.tar.gz`, `soksak-<version>-linux-arm64-mygo.tar.gz`도 게시한다. 각각 어느 folder에나 둘 수 있는 application folder `soksak/`을 담는다. 풀고 `soksak/sok-<host>`를 시작한다([애플리케이션 형태](../spec/installation.ko.md#애플리케이션-형태)). Linux 애플리케이션은 system의 GTK 3과 WebKitGTK 4.1이 필요하다.
 

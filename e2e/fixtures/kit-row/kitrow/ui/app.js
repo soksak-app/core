@@ -27,4 +27,6 @@ const measure = () => {
   for (const listener of listeners) listener(layout);
 };
 await expose.status("kitrow.layout", () => layout, (listener) => { listeners.add(listener); return () => listeners.delete(listener); });
-new ResizeObserver(() => measure()).observe(document.body);
+// The kit fits a field of several lines to its content in the frame after a resize (fitLines of ui-shapes.js), whose frame request
+// the resize observer of the field makes before this one, so the layout is measured in the frame after the resize, once the field fits.
+new ResizeObserver(() => requestAnimationFrame(measure)).observe(document.body);

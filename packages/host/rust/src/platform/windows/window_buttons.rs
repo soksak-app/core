@@ -597,6 +597,7 @@ fn button_at(window: HWND, buttons: HWND, lparam: LPARAM) -> Option<usize> {
     };
     // ScreenToClient fails only for a window that is gone, whose point then lies outside the buttons.
     let _converted = unsafe { ScreenToClient(buttons, &mut point) };
+    // default: a window whose buttons have no area has no button under the point.
     let (_, width, height) = buttons_area(window).ok()?;
     let count = shown_buttons(window).len() as i32;
     if point.x < 0 || point.y < 0 || point.x >= width || point.y >= height || width < count {
@@ -713,6 +714,7 @@ unsafe extern "system" fn procedure(
 pub(super) fn top_place(parent: HWND) -> HWND {
     titlebar_of(parent)
         .and_then(|titlebar| titlebar.buttons)
+        // default: a parent without window buttons places the child at the top of its child windows.
         .unwrap_or(HWND_TOP)
 }
 

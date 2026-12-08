@@ -67,7 +67,10 @@ func readImage(t *testing.T, image *os.File, n int) []byte {
 	return append([]byte(nil), unsafe.Slice(viewBytes(view), n)...)
 }
 
+// The decision of the host that calls this taking is checked on every system
+// (images.transfer.section-token-is-decided-through-the-platform-ports).
 // contract: platform.windows.image.section-is-taken-from-its-supplier
+// contract: images.transfer.section-token-takes-the-section-of-its-supplier
 func TestASectionIsTakenFromItsSupplier(t *testing.T) {
 	section := newSection(t, 4*4*2, []byte{1, 2, 3, 4})
 	image, refusal := (implementation{}).TakeImageSection(ownSupplier(t), uint64(section), 4, 2)

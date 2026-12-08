@@ -302,6 +302,7 @@ fn renderer_of(
                 let mut pid = 0i32;
                 unsafe { process.ProcessId(&mut pid) }.map_err(failed("process id"))?;
                 return u32::try_from(pid)
+                    // default: a negative process id is no process, which the error below names with its value.
                     .ok()
                     .filter(|pid| *pid > 0)
                     .ok_or_else(|| {

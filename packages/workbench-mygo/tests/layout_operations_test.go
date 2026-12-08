@@ -131,14 +131,24 @@ func TestOpeningASpaceRefusesALayoutMemberThatTheStorageDoesNotDefine(t *testing
 	space := oneCard(tab("t1", "notes"))
 	space["layout"].(map[string]any)["format"] = 2
 	stored := &storedHost{installed: layoutPlugins, projects: []map[string]any{gridProject(space)}}
-	f := newShell(t, stored)
+	want := "projects.json: project /a space spc-aaaaaa: layout stores format, which a space layout does not hold"
+	f := startedShell(t, stored)
+	f.declared = append(f.declared, shownRecord{"home layout /a", want})
+	f.settle()
 	f.shell.Registry().RunLater("core.project.activate", json.RawMessage(`{"id":"prj-a"}`), func(any, error) {})
 	f.pending.drain(t)
 	f.tester.Frame()
-	want := "projects.json: project /a space spc-aaaaaa: layout stores format, which a space layout does not hold"
-	// The command shows the refusal through the one error path, which writes it to the log.
-	if errors := stored.written("workbench.record.error"); len(errors) != 1 || !strings.Contains(fmt.Sprint(errors[0]), want) {
-		t.Fatalf("the window recorded %v; want %q", errors, want)
+	// The home screen, which reads the layout of each project at the start, records the refusal there; the command shows the refusal
+	// through the one error path, which writes it to the log once more for the workbench.
+	shown := 0
+	for _, event := range stored.written("workbench.record.error") {
+		fields, _ := event["fields"].(map[string]any)
+		if fields["where"] == "workbench" && fields["text"] == want {
+			shown++
+		}
+	}
+	if shown != 1 {
+		t.Fatalf("the window recorded %v; want %q once for the workbench", stored.written("workbench.record.error"), want)
 	}
 }
 

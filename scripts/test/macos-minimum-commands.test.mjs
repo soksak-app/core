@@ -88,9 +88,17 @@ function toolchains(line) {
  * caller's environment holds 10.9; `undefined` when the recipe receives none.
  */
 function recipeDeployment(variables) {
-  const probe = "print-deployment: ; @node -p process.env.MACOSX_DEPLOYMENT_TARGET";
-  const result = spawnSync("make", ["-s", "--no-print-directory", "--eval", probe, "SYSTEM=Darwin", ...variables, "print-deployment"],
-    { cwd: root, encoding: "utf8", timeout: 30000, env: { ...process.env, MACOSX_DEPLOYMENT_TARGET: "10.9" } });
+  // The probe is a makefile read after the Makefile, because the make of macOS, GNU Make 3.81, takes no --eval; the Makefile stays
+  // the first makefile, whose folder make/platform/platform.mk reads.
+  const probe = mkdtempSync(join(tmpdir(), "macos-minimum-probe-"));
+  writeFileSync(join(probe, "probe.mk"), "print-deployment: ; @node -p process.env.MACOSX_DEPLOYMENT_TARGET\n");
+  let result;
+  try {
+    result = spawnSync("make", ["-s", "--no-print-directory", "-f", "Makefile", "-f", join(probe, "probe.mk"), "SYSTEM=Darwin", ...variables, "print-deployment"],
+      { cwd: root, encoding: "utf8", timeout: 30000, env: { ...process.env, MACOSX_DEPLOYMENT_TARGET: "10.9" } });
+  } finally {
+    rmSync(probe, { recursive: true, force: true });
+  }
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();

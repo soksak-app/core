@@ -197,24 +197,37 @@ static void checkUploadBodies(void) {
         [NSString stringWithFormat:@"a request with neither body gives the 400 text: %@", error.localizedDescription ?: @"no error"]);
 }
 
-// The page of another origin that a region of the plugin loads: it answers each command with one message, after it fetches,
-// loads as an image or uploads to the binary path of the plugin, and it navigates its main document to the binary path.
+// The page of another origin that a region of the plugin loads. The host posts no message to a page outside the plugin, so
+// the test calls run(command) in the page: it answers after it fetches, loads as an image or uploads to the binary path of
+// the plugin.
 static NSString *const kOtherOriginPage = @"<!doctype html><title>web</title><script>"
-    "addEventListener('message', async (event) => {"
-    "if (event.source !== window || !event.data || !event.data.run) return;"
-    "const command = event.data;"
+    "window.run = async (command) => {"
     "const address = `soksak://probe/.binary/${command.id}`;"
-    "let result;"
-    "if (command.run === 'fetch') { try { await fetch(address); result = 'answered'; } catch (error) { result = 'network error'; } }"
-    "else if (command.run === 'image') { await new Promise((settle) => {"
-    " const image = new Image(); image.onload = image.onerror = settle; image.src = address; }); result = 'settled'; }"
-    "else if (command.run === 'upload') { try {"
-    " await fetch('soksak://probe/.binary', { method: 'POST', body: new Uint8Array([1, 2, 3]) }); result = 'answered'; }"
-    " catch (error) { result = 'network error'; } }"
-    "else if (command.run === 'navigate') { location.href = address; return; }"
-    "else result = 'unknown command ' + command.run;"
-    "postMessage({ result }, location.origin); });"
+    "if (command.run === 'fetch') { try { await fetch(address); return 'answered'; } catch (error) { return 'network error'; } }"
+    "if (command.run === 'image') { await new Promise((settle) => {"
+    " const image = new Image(); image.onload = image.onerror = settle; image.src = address; }); return 'settled'; }"
+    "if (command.run === 'upload') { try {"
+    " await fetch('soksak://probe/.binary', { method: 'POST', body: new Uint8Array([1, 2, 3]) }); return 'answered'; }"
+    " catch (error) { return 'network error'; } }"
+    "return 'unknown command ' + command.run; };"
     "</script>";
+
+// The answer of the page of another origin to one command, which the page returns from run(command).
+static NSDictionary *askPage(void *document, NSDictionary *command) {
+    WKWebView *view = (WKWebView *)document;
+    __block BOOL done = NO;
+    __block id result = nil;
+    __block NSError *failure = nil;
+    [view callAsyncJavaScript:@"return await run(command);" arguments:@{ @"command": command } inFrame:nil
+        inContentWorld:WKContentWorld.pageWorld completionHandler:^(id value, NSError *error) {
+            result = [value retain];
+            failure = [error retain];
+            done = YES;
+        }];
+    eventWait([NSString stringWithFormat:@"the page answers %@", command], ^BOOL{ return done; });
+    check(failure == nil, [NSString stringWithFormat:@"the page runs the command %@: %@", command, failure]);
+    return @{ @"result": [result autorelease] ?: [NSNull null] };
+}
 
 // Answers each request of the local HTTP server with the page of another origin.
 static nw_listener_t serveOtherOrigin(void) {
@@ -265,7 +278,9 @@ static void checkOtherOrigin(void *surface, NSString *store, NSString *folder) {
     char *putError = sp_document_binary_put(document, "web", 3, "text/plain", putId);
     check(putError == NULL, [NSString stringWithFormat:@"a native put into the region of the page of another origin: %s", putError ?: "ok"]);
     free(putError);
-    NSString *address = [NSString stringWithFormat:@"soksak://probe/.binary/%s", putId];
+    // A block cannot capture the array, so the blocks read the identifier as a string.
+    NSString *putText = @(putId);
+    NSString *address = [NSString stringWithFormat:@"soksak://probe/.binary/%@", putText];
     NSString *download = [NSString stringWithFormat:@"%@ is sent by %@, not by a document of plugin probe", address, origin];
     NSString *upload = [NSString stringWithFormat:@"soksak://probe/.binary is sent by %@, not by a document of plugin probe", origin];
     NSArray<NSArray<NSString *> *> *cases = @[
@@ -275,15 +290,16 @@ static void checkOtherOrigin(void *surface, NSString *store, NSString *folder) {
     ];
     for (NSArray<NSString *> *item in cases) {
         __block NSDictionary *answer = nil;
-        NSString *records = capturedRecords(^{ answer = ask(document, @{ @"run": item[0], @"id": @(putId) }); });
+        NSString *records = capturedRecords(^{ answer = askPage(document, @{ @"run": item[0], @"id": putText }); });
         check([records containsString:item[1]], [NSString stringWithFormat:@"%@: %@", item[2], records]);
         if (![item[0] isEqual:@"image"])
             check([answer[@"result"] isEqual:@"network error"], [NSString stringWithFormat:@"the page of another origin reads no answer: %@", answer]);
     }
     NSString *records = capturedRecords(^{
-        NSData *json = [NSJSONSerialization dataWithJSONObject:@{ @"run": @"navigate", @"id": @(putId) } options:0 error:nil];
-        NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
-        check(sp_document_post(document, text.UTF8String), @"the page of another origin receives the navigation command");
+        __block BOOL started = NO;
+        [(WKWebView *)document evaluateJavaScript:[NSString stringWithFormat:@"location.href = '%@'; true", address]
+            completionHandler:^(id value, NSError *error) { started = YES; }];
+        eventWait(@"the page of another origin starts the navigation", ^BOOL{ return started; });
         eventWait(@"the navigation to the binary path ends", ^BOOL{ return [latest[@"url"] isEqual:address] && [latest[@"loading"] isEqual:@NO]; });
     });
     // WKWebView.URL is the address of the navigation or still the page that navigates when the request starts, so the reason

@@ -436,6 +436,29 @@ test('Rust declarations follow compiler-listed tests and reject ambiguous crate 
   assert.deepEqual(exact.errors, []);
   assert.deepEqual(exact.tests.map(({ file }) => file), [otherFile]);
 
+  // A leaf that a file of another system declares too is the declaration of the file that the build of this system compiles.
+  const darwinFile = `${owner}/src/platform/darwin/input_test.rs`;
+  const linuxFile = `${owner}/src/platform/linux/input_test.rs`;
+  const systems = [
+    { file: darwinFile, owner, source: '// contract: area.shared\n#[test]\nfn refusal() {}\n' },
+    { file: linuxFile, owner, source: '// contract: area.shared\n#[test]\nfn refusal() {}\n' },
+  ];
+  const lib = `${owner}/src/host.rs`;
+  for (const [platform, file] of [['darwin', darwinFile], ['linux', linuxFile]]) {
+    const compiled = selectRustDeclarations([
+      { run: 'host', target: 'lib', testName: `platform::${platform}::input_test::refusal`, owner, sourcePath: join(root, lib) },
+    ], systems, platform);
+    assert.deepEqual(compiled.errors, []);
+    assert.deepEqual(compiled.tests.map((item) => item.file), [file]);
+  }
+  // A module of the Windows folder that the unit tests of every system include through #[path] keeps its one declaration.
+  const windowsFile = `${owner}/src/platform/windows/mouse_watch.rs`;
+  const included = selectRustDeclarations([
+    { run: 'host', target: 'lib', testName: 'platform::mouse_watch::tests::drag', owner, sourcePath: join(root, lib) },
+  ], [{ file: windowsFile, owner, source: '// contract: area.shared\n#[test]\nfn drag() {}\n' }], 'darwin');
+  assert.deepEqual(included.errors, []);
+  assert.deepEqual(included.tests.map((item) => item.file), [windowsFile]);
+
   const missing = selectRustDeclarations([
     { run: 'host', target: 'active', testName: 'not_declared', owner, sourcePath: join(root, activeFile) },
   ], files);
@@ -1004,6 +1027,17 @@ test('the platforms of a Rust source follow its folder platform/<os>/ and the cf
     'src/platform/windows/show_test.rs': ['darwin', 'linux', 'windows'],
     'src/platform/windows/window_test.rs': ['windows'],
   });
+  // A file that the modules of two platforms both include, as the Windows bindings of the GPUI adapter include those of macOS,
+  // compiles on both, whichever includer comes first.
+  for (const order of [['darwin', 'windows'], ['windows', 'darwin']]) {
+    const shared = rustFilePlatforms([
+      ...order.map((os) => ({ file: `src/platform/${os}/${os}.rs`, source: '#[path = "../darwin/bindings.rs"]\nmod bindings;\n' })),
+      { file: 'src/platform/darwin/bindings.rs', source: '#[cfg(test)]\n#[path = "../../../tests/platform/darwin/bindings_test.rs"]\nmod bindings_test;\n' },
+      { file: 'tests/platform/darwin/bindings_test.rs', source: '' },
+    ]);
+    assert.deepEqual(shared.get('src/platform/darwin/bindings.rs'), ['darwin', 'windows'], order.join(' then '));
+    assert.deepEqual(shared.get('tests/platform/darwin/bindings_test.rs'), ['darwin', 'windows'], order.join(' then '));
+  }
   assert.throws(() => rustFilePlatforms([{ file: 'tests/platform/unix/a_test.rs', source: '' }]),
     /^Error: tests\/platform\/unix\/a_test\.rs is in the folder platform\/unix\/, which names no platform of darwin, linux, windows$/);
 });

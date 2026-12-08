@@ -155,6 +155,58 @@ int main(void) { @autoreleasepool {
             [NSString stringWithFormat:@"an early stop keeps every planned still and counts the not requested ones as missed "
                 "(%d written, %d missed, %lu rows, last %@)", written, sp_capture_missed(), (unsigned long)lines.count, last]);
     }
+    // A recording without a gap takes one still at each frame of the window: still 0 at the start, and each later still at a
+    // callback of the display link of the window, which plans it, so no two stills share a refresh and none is late. A still that
+    // was not requested has no planned time.
+    NSString *paced = folder(@"paced");
+    check(sp_capture_open(window.windowNumber, false, &operationError), @"the window opens for a recording without a gap");
+    free(operationError); operationError = NULL;
+    bool pacedStarted = sp_capture_start(paced.fileSystemRepresentation, 0, 0, 40, 5, &operationError);
+    check(pacedStarted, [NSString stringWithFormat:@"a recording without a gap starts (%s)", operationError ?: ""]);
+    free(operationError); operationError = NULL;
+    if (pacedStarted) {
+        double until = sp_capture_clock() + 200;
+        sp_run_until("the recording without a gap runs 200 ms", ^BOOL { return sp_capture_clock() >= until; });
+        int written = sp_capture_stop(0, 6);
+        const char *stopError = sp_capture_error();
+        check(written >= 3 && stopError != NULL && strlen(stopError) == 0,
+            [NSString stringWithFormat:@"a recording without a gap writes the stills of its frames (%d written, error %s)", written,
+                stopError ?: "(none)"]);
+        NSString *rowsText = [NSString stringWithContentsOfFile:[paced stringByAppendingPathComponent:@"stills.jsonl"]
+            encoding:NSUTF8StringEncoding error:NULL];
+        NSArray<NSString *> *lines = [[rowsText ?: @"" stringByTrimmingCharactersInSet:NSCharacterSet.newlineCharacterSet]
+            componentsSeparatedByString:@"\n"];
+        BOOL framed = rowsText != nil && lines.count == 40, unplanned = YES;
+        int rowsWritten = 0;
+        unsigned long long previous = 0;
+        // The times of the stills in ms from the plan of still 0, as planned/requested/completed, for the message of a failure.
+        NSMutableArray<NSString *> *times = [NSMutableArray array];
+        unsigned long long origin = 0;
+        for (NSString *line in lines) {
+            NSDictionary *row = [NSJSONSerialization JSONObjectWithData:[line dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL];
+            framed = framed && row[@"requestedGap"] == NSNull.null;
+            if ([row[@"outcome"] isEqual:@"not-requested"]) {
+                unplanned = unplanned && row[@"planned"] == NSNull.null;
+                continue;
+            }
+            BOOL timed = [row[@"planned"] isKindOfClass:NSString.class] && [row[@"requested"] isKindOfClass:NSString.class];
+            unsigned long long planned = timed ? strtoull([row[@"planned"] UTF8String], NULL, 10) : 0;
+            unsigned long long requested = timed ? strtoull([row[@"requested"] UTF8String], NULL, 10) : 0;
+            unsigned long long completed = [row[@"completed"] isKindOfClass:NSString.class] ? strtoull([row[@"completed"] UTF8String], NULL, 10) : 0;
+            double numerator = [row[@"machTimebaseNumerator"] doubleValue], denominator = [row[@"machTimebaseDenominator"] doubleValue];
+            if (origin == 0) origin = planned;
+            double (^ms)(unsigned long long) = ^double(unsigned long long ticks) { return ticks ? (double)(ticks - origin) * numerator / denominator / 1e6 : -1; };
+            [times addObject:[NSString stringWithFormat:@"%.1f/%.1f/%.1f", ms(planned), ms(requested), ms(completed)]];
+            framed = framed && [row[@"outcome"] isEqual:@"written"] && planned != 0 && requested >= planned && planned > previous;
+            previous = planned;
+            if ([row[@"outcome"] isEqual:@"written"]) rowsWritten++;
+        }
+        check(framed && rowsWritten == written && sp_capture_late() == 0,
+            [NSString stringWithFormat:@"each still of a recording without a gap is planned at its own refresh of the window and none is "
+                "late (%d rows written of %d, %d late; planned/requested/completed ms %@)", rowsWritten, written, sp_capture_late(),
+                [times componentsJoinedByString:@" "]]);
+        check(unplanned, @"a still of a recording without a gap that was not requested has no planned time");
+    }
     check(!NSApp.isActive, @"recording an unchanged window does not activate the application");
     [window close];
     [window release];

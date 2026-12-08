@@ -11,6 +11,8 @@ mod folder;
 
 #[path = "support/case_player.rs"]
 mod case_player;
+#[path = "support/platform/system.rs"]
+mod system;
 
 #[path = "support/session.rs"]
 mod session;

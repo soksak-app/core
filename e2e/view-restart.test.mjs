@@ -47,7 +47,7 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: a view restores state, stops after four failures and reopens after unload`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
     s.expectNotices([{ kind: "error", match: /표면 오류 · the view failed \d+ times within \d+ seconds/, reason: "the check ends the process of the view until its restart stops" }]);
-    s.expectRecords([{ event: "host.view.killed", match: /"caller":"process-ended","plugin":"probeunload"/, reason: "the check ends the process of the view until its restart stops" }]);
+    s.expectRecords([{ event: "host.view.killed", match: /^(?=.*"caller":"process-ended")(?=.*"plugin":"probeunload")/, reason: "the check ends the process of the view until its restart stops" }]);
     await fresh(s, { settings: { memorySaver: true, memorySaverDelay: 480 } });
     const server = createServer((_request, response) => {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });

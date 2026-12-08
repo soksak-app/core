@@ -280,6 +280,7 @@ fn captured_color(
 // layer draws the buttons through DirectComposition instead. The test reads the picture of the window through Windows.Graphics.Capture,
 // as a still does, and not the screen, which shows no window of the test while a screen saver takes the input.
 // The capture of a window exists only in diagnostic builds, so the measurement runs with the feature diagnostics.
+// contract: platform.windows.titlebar.buttons-fill-the-title-bar
 #[cfg(feature = "diagnostics")]
 #[test]
 fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bitmap() {

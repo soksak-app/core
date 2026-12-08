@@ -100,6 +100,7 @@ fn start_document_is_served_at_the_core_owner_of_soksak() {
 
 /// The owner and the path of an address that names the owner as its host, `soksak://<owner>/<path>`
 /// (docs/spec/native-host.md#application-addresses).
+// contract: native-host.address.owner-host-names-owner-and-path
 #[test]
 fn an_address_with_the_owner_as_its_host_names_that_owner_and_path() {
     let address = |text: &str| text.parse::<http::Uri>().expect("the address parses");
@@ -116,6 +117,7 @@ fn an_address_with_the_owner_as_its_host_names_that_owner_and_path() {
 /// A web view that reaches the scheme at `http://soksak.<owner>.localhost/<path>` asks for `soksak://<owner>.localhost/<path>`,
 /// whose host names the owner under `localhost`; a host that does not end with `.localhost` names no owner
 /// (docs/spec/native-host.md#application-addresses).
+// contract: native-host.address.localhost-host-names-the-owner
 #[test]
 fn an_address_under_localhost_names_the_owner_in_its_host() {
     let address = |text: &str| text.parse::<http::Uri>().expect("the address parses");
@@ -139,6 +141,7 @@ fn an_address_under_localhost_names_the_owner_in_its_host() {
 
 /// The start document request in the form under localhost starts the page and answers the document, as the request that names
 /// the owner as its host does (docs/spec/native-host.md#page-start).
+// contract: native-host.address.localhost-start-document-starts-its-webview
 #[test]
 fn a_start_document_request_under_localhost_starts_the_requesting_webview() {
     let (owner, path) = start::owner_in_local_host(

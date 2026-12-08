@@ -8,6 +8,8 @@ mod folder;
 
 #[path = "support/case_player.rs"]
 mod case_player;
+#[path = "support/platform/system.rs"]
+mod system;
 
 use case_player::play_case;
 

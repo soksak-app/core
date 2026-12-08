@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { PAGE_IMPORTS, VIEW_IMPORTS, VIEW_IMPORTS_FILE, importSpecifiers, pageImports, viewImports } from "@soksak/plugin-api";
 import { STAGED, missingPageReferences, pageReferences } from "../staged.js";
-import { system } from "../platform/platform.js";
+import { system } from "../platform/platform.mjs";
 
 const STAGE = fileURLToPath(new URL("../copy-frontend.mjs", import.meta.url));
 const OBSERVE = fileURLToPath(new URL("../observe.js", import.meta.url));

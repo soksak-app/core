@@ -83,6 +83,7 @@ func TestATextThatNoPhysicalKeyTypesGoesAsItsUnicodeUnits(t *testing.T) {
 	}
 }
 
+// contract: platform.windows.input.system-key-name-must-name-a-key
 func TestAKeyNameThatIsNoKeyIsRefused(t *testing.T) {
 	if _, result := systemKeys("NotAKey", "", 0, true); result != platform.PointerRejected {
 		t.Fatalf("an unknown key name answered %v", result)
@@ -105,6 +106,7 @@ func TestAKeyGoesThroughTheSystemOnlyToTheForegroundWindow(t *testing.T) {
 	}
 }
 
+// contract: platform.windows.input.send-input-has-the-layout-of-the-system
 func TestTheKeyboardInputHasTheLayoutOfINPUT(t *testing.T) {
 	var input systemKeyInput
 	if unsafe.Sizeof(input) != 40 || unsafe.Offsetof(input.virtual) != 8 || unsafe.Offsetof(input.extra) != 24 {

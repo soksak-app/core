@@ -112,7 +112,9 @@ func TestTheSettingsTabDrawsTheColorsOfTheDesign(t *testing.T) {
 		{"the ring of a focused menu item", func(t *testing.T) string {
 			f := look(t)
 			index, item := plain(f)
-			f.run("core.focus.set", map[string]any{"name": "core.settings-tab.nav", "index": index})
+			// The ring shows a focus that the keyboard moved (:focus-visible): the check focuses the item before it and moves on with Tab.
+			f.run("core.focus.set", map[string]any{"name": "core.settings-tab.nav", "index": index - 1})
+			f.tester.Key(0, ui.KeyTab)
 			f.settle()
 			return pixel(f, item.X+1, item.Y+item.H/2, opaque(f.palette().Rail))
 		}},
@@ -191,13 +193,16 @@ func TestTheSettingsTabDrawsTheColorsOfTheDesign(t *testing.T) {
 			chip := f.box("core.settings-tab.browse-category", "browse-category:tool")
 			f.tester.Move(chip.X+chip.W/2, chip.Y+chip.H/2)
 			f.settle()
+			// The chip may start at a fraction of a point and its ends are round, so the line of one point is read at the token scale, at
+			// the middle of its straight top.
+			f.tester.SetScale(tokenScale)
 			declared, err := workbench.ReadDeclarations()
 			if err != nil {
 				t.Fatal(err)
 			}
 			p := f.palette()
 			share := float32(declared.ChromeNumber("set-hover-edge-mix", "%")) / 100
-			return pixel(f, chip.X, chip.Y+chip.H/2, over(opaque(p.Edge), p.Fg, share))
+			return pixel(f, chip.X+chip.W/2, chip.Y+0.5, over(opaque(p.Line2), p.Fg, share))
 		}},
 		{"a warn badge", func(t *testing.T) string {
 			f := previewWithDependency(t, "zzz")

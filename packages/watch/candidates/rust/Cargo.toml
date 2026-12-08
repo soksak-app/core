@@ -3,7 +3,7 @@
 # Cargo.lock pins them.
 [package]
 name = "soksak-watch-candidates"
-version = "0.0.76"
+version = "0.0.77"
 edition = "2024"
 publish = false
 autotests = false

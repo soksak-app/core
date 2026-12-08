@@ -19,6 +19,9 @@ static void checkCaptureBoundary(const char *directory) {
     expectRefusedStart(directory, 0.5, 0, 10, "gap must be a number of milliseconds from 1 to 1000", @"a gap below 1 ms");
     expectRefusedStart(directory, 1000.5, 0, 10, "gap must be a number of milliseconds from 1 to 1000", @"a gap above 1000 ms");
     expectRefusedStart(directory, NAN, 0, 10, "gap must be a number of milliseconds from 1 to 1000", @"a gap that is not a number");
+    expectRefusedStart(directory, -1, 0, 10, "gap must be a number of milliseconds from 1 to 1000", @"a negative gap");
+    // Without a gap the stills follow the frames of the window, whose times no plan knows, so a length in seconds has no count.
+    expectRefusedStart(directory, 0, 1, 0, "a recording without a gap takes frames, not seconds", @"a recording without a gap and with seconds");
     expectRefusedStart(directory, 16.7, 1, 10, "give seconds or frames, not both", @"a start with seconds and frames");
     expectRefusedStart(directory, 16.7, 0, 0, "a recording needs seconds or frames", @"a start with neither seconds nor frames");
     expectRefusedStart(directory, 16.7, 600.5, 0, "seconds must be above 0 and at most 600", @"a length above 600 seconds");

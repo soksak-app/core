@@ -6,7 +6,9 @@
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-/// The listener and the stream of a local socket: a Unix socket.
+/// The listener and the stream of a local socket: a Unix socket. Only the tests of the case player take them, as each test
+/// takes a part of this module.
+#[allow(unused_imports)]
 pub use std::os::unix::net::{UnixListener as LocalListener, UnixStream as LocalStream};
 
 /// The transport of the endpoint that a test writes in endpoint.json: the Unix socket.

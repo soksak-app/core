@@ -118,7 +118,7 @@ func TestTheSectionsOfAPageStandTwentyTwoPointsApart(t *testing.T) {
 	}
 }
 
-// The card of a section has a 1 point line edge, the card fill and a corner radius of 10 points (docs/spec/settings.md#rows).
+// The card of a section has a 1 point edge in the rule color (.c-card of the design), the card fill and a corner radius of 10 points (docs/spec/settings.md#rows).
 func TestTheSectionCardHasTheLineEdgeFillAndTenPointRadius(t *testing.T) {
 	f := settingsSection(t, "plugins")
 	card, ok := labelNodeOf(f.tester.ElementTree(), "설치된 플러그인 카드")
@@ -126,7 +126,7 @@ func TestTheSectionCardHasTheLineEdgeFillAndTenPointRadius(t *testing.T) {
 		t.Fatal("the plugins page has no card of the section 설치된 플러그인")
 	}
 	p := f.palette()
-	edge, fill := opaque(p.Edge), opaque(p.Card)
+	edge, fill := opaque(p.Rule), opaque(p.Card)
 	if got := f.pixelOf(card.Bounds.X+0.5, card.Bounds.Y+card.Bounds.H/2); !near(got, edge) {
 		t.Fatalf("the left edge of the card is %v, want the line %v", got, edge)
 	}

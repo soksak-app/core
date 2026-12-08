@@ -65,20 +65,41 @@ static id evaluateAtPresentations(WKWebView *view, NSString *script, BOOL (^acce
     }
 }
 
+// The end of the navigation of a load: its finish, or the failure of that navigation or the end of the web content process with its
+// reason, so a load that does not finish names why instead of waiting for a finish that never comes. A navigation that another one
+// replaced ends with its own failure and leaves the load waiting for the navigation that it started.
 @interface SPLoaded : NSObject <WKNavigationDelegate>
+@property(assign) WKNavigation *navigation;
 @property BOOL finished;
+@property(copy) NSString *failure;
 @end
 @implementation SPLoaded
-- (void)webView:(WKWebView *)view didFinishNavigation:(WKNavigation *)navigation { self.finished = YES; }
+- (void)dealloc { [_failure release]; [super dealloc]; }
+- (void)webView:(WKWebView *)view didFinishNavigation:(WKNavigation *)navigation {
+    if (navigation == self.navigation) self.finished = YES;
+}
+- (void)webView:(WKWebView *)view didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    if (navigation == self.navigation) self.failure = [NSString stringWithFormat:@"the navigation failed: %@", error];
+}
+- (void)webView:(WKWebView *)view didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    if (navigation == self.navigation) self.failure = [NSString stringWithFormat:@"the provisional navigation failed: %@", error];
+}
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)view {
+    self.failure = @"the web content process of the view ended";
+}
 @end
 
 static void load(WKWebView *view, NSString *html) {
     currentStep = __func__;
     SPLoaded *loaded = [[SPLoaded new] autorelease];
     view.navigationDelegate = loaded;
-    [view loadHTMLString:html baseURL:nil];
-    eventWait(@"the navigation of the document finishes", ^BOOL { return loaded.finished; });
+    loaded.navigation = [view loadHTMLString:html baseURL:nil];
+    eventWait(@"the navigation of the document finishes or fails", ^BOOL { return loaded.finished || loaded.failure != nil; });
     view.navigationDelegate = nil;
+    if (loaded.failure != nil) {
+        fprintf(stderr, "FAIL: the load of the document ended without its finish: %s\n", loaded.failure.UTF8String);
+        exit(1);
+    }
 }
 
 // Waits until the document is laid out again with the new size and scale.

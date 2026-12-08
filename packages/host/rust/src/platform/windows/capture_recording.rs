@@ -534,6 +534,8 @@ fn request_stills(r: &Arc<Recording>) {
         if now < due {
             state = r
                 .changed
+                // timer clock capture plan: each still is planned at a fixed instant of the clock after the start, which no event of
+                // the system marks; the close and a new request end the wait through the condition.
                 .wait_timeout(state, Duration::from_nanos(due - now))
                 // default: a poisoned lock still holds the state that the panicking thread left, which the plan reads.
                 .unwrap_or_else(PoisonError::into_inner)

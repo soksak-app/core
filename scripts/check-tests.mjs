@@ -189,7 +189,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("component boundary audit", "js-ts", ["scripts/check-boundaries.mjs"], ["scripts/test/check-boundaries.test.mjs", "scripts/test/soksak-scripts.test.mjs", "scripts/test/fixtures/check-boundaries/**/*"], { sharedTests: true }),
   lane("plugin API", "js-ts", ["packages/plugin-api/*.js"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),
   lane("log contract", "js-ts", ["packages/log-contract/*.js"], ["packages/log-contract/test/**/*.mjs"]),
-  lane("workbench", "js-ts", ["packages/workbench/*.js", "packages/workbench/*.mjs", "packages/workbench/platform/*.js"], ["packages/workbench/test/**/*.js", "packages/workbench/test/**/*.mjs", "packages/workbench/test/fixtures/**/*.json"], { sharedTests: true, testExtensions: new Set([".js", ".mjs", ".json"]) }),
+  lane("workbench", "js-ts", ["packages/workbench/*.js", "packages/workbench/*.mjs", "packages/workbench/platform/*.mjs"], ["packages/workbench/test/**/*.js", "packages/workbench/test/**/*.mjs", "packages/workbench/test/fixtures/**/*.json"], { sharedTests: true, testExtensions: new Set([".js", ".mjs", ".json"]) }),
   lane("client", "js-ts", [
     "packages/client/*.js",
     "packages/client/platform/**/*.js",
@@ -402,6 +402,44 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 // The inventory remains structural, and the behavior is proved by the referenced test.
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
+  {
+    id: "F1966",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "border = mixed(s.palette.Fg, s.palette.Line2, pane.hoverEdgeMix)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_head_test.go", id: "TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel" },
+      { file: "packages/workbench-mygo/tests/settings_declared_look_test.go", id: "TestADeclaredSectionDrawsItsRowsInABox" },
+      { file: "packages/workbench-mygo/tests/settings_section_test.go", id: "TestTheSectionCardHasTheLineEdgeFillAndTenPointRadius" },
+      { file: "packages/workbench-mygo/tests/settings_design_colors_test.go", id: "TestTheSettingsTabDrawsTheColorsOfTheDesign" },
+      { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestOpeningASpaceRefusesALayoutMemberThatTheStorageDoesNotDefine" },
+      { file: "packages/workbench-mygo/tests/sidecar_sessions_test.go", id: "TestAStoredLayoutThatCannotBeReadKeepsTheStoredEntries" },
+    ],
+    expected: "The tests of the mygo settings tab want the rule color of the section box and row line, the chip line moved from line2, and the ring of an item that Tab focused; the layout tests count the home record and notice of a refused layout.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1965",
+    implementation: [
+      { file: "packages/host/go/src/surfaces.go", symbol: "func checkViewDialog(surface string, section, dialog json.RawMessage) error {" },
+      { file: "packages/host/go/src/surfaces.go", symbol: "func checkViewProcess(surface, process string) error {" },
+      { file: "packages/host/mygo/src/platform/darwin/dock.go", symbol: "func installDockMenu(functions abi.NativeFunctions, newWindow func()) func(identifier, newWindowTitle *byte) *byte {" },
+    ],
+    tests: [
+      { file: "packages/host/mygo/tests/platform/darwin/system/view_still_test.go", id: "TestE2EAStillOfTheWindowShowsTheViewPage" },
+      { file: "packages/host/mygo/src/platform/darwin/dock_test.go", id: "TestTheDockMenuHoldsTheNewWindowItemOfTheHost" },
+    ],
+    expected: "The mygo system tests start their views with the dialog and the view process that the hosts require, and the Dock menu test runs while the mygo application runs on the main thread.",
+    levels: ["unit", "native"],
+  },
+  {
+    id: "F1964",
+    implementation: [{ file: "packages/host/mygo/src/frontend.go", symbol: "waits := !f.framework.transaction" }],
+    tests: [{ file: "packages/host/mygo/tests/presentation_test.go", id: "TestE2EANoticeAskedBeforeTheTransactionOfAnotherWindowWaitsForItsCommit" }],
+    expected: "A mygo presentation notice asked outside a layout transaction waits for the release of a hold that a transaction of another window takes before its frame presents, and answers after that commit.",
+    levels: ["native"],
+  },
   {
     id: "F1963",
     implementation: [
@@ -620,9 +658,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1947",
-    implementation: [{ file: "scripts/test-hosts.mjs", symbol: "wailsv3: { language: 'go', files: (root) => goTestSourceInventory(darwinRuns(GO_RUNS.wailsv3()), root) }," }],
+    implementation: [{ file: "scripts/test-hosts.mjs", symbol: "wailsv3: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('wailsv3', GO_RUNS.wailsv3()), root) }," }],
     tests: [{ file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the Go test sources of the darwin target on any system" }],
-    expected: "The static host contract check lists the Go test sources of the darwin target on any system, so it gives the same declarations on Linux as on macOS.",
+    expected: "The static host contract check lists the Go test sources of the darwin target on any system, each target with the cgo setting of its builds, and those of the system it runs on, so a check on Linux reads the darwin declarations and the Linux ones.",
     levels: ["unit"],
   },
   {
@@ -7892,7 +7930,7 @@ const FEATURE_LINKS = [
   {
     id: "F751",
     implementation: [
-      { file: "e2e/projects.test.mjs", symbol: "const framework = { wailsv3: \"Wails v3\", tauriv2: \"Tauri v2\", mygo: \"mygo\" }[app.name];" },
+      { file: "e2e/projects.test.mjs", symbol: "const framework = { wailsv3: \"Wails v3\", tauriv2: \"Tauri v2\", mygo: \"mygo\", gpuikit: \"GPUI\" }[app.name];" },
     ],
     tests: [
       { file: "e2e/projects.test.mjs", id: "project windows persist files, inherit settings, and isolate native state" },
@@ -9720,16 +9758,16 @@ const FEATURE_LINKS = [
     id: "F502-24",
     implementation: [
       { file: "scripts/check-release.mjs", symbol: "export function viewRootSources(frontend) {" },
-      { file: "scripts/test-app.mjs", symbol: "const APPS = ['wailsv3', 'tauriv2', 'mygo'];" },
+      { file: "scripts/test-app.mjs", symbol: "const APPS = ['wailsv3', 'tauriv2', 'mygo', 'gpuikit'];" },
       { file: "packages/window-check/app.mjs", symbol: "export function requiresAll(env) {" },
       { file: "Makefile", symbol: "check-release-mygo: $(call release-build,mygo)" },
-      { file: "Makefile", symbol: "E2E_BUILD = build-wailsv3 build-tauriv2 build-mygo build-fixture-registry" },
+      { file: "Makefile", symbol: "E2E_BUILD = build-wailsv3 build-tauriv2 build-mygo build-gpuikit build-fixture-registry" },
       { file: ".github/workflows/release.yml", symbol: "  release-mygo:" },
     ],
     tests: [
       { file: "scripts/test/check-release-paths.test.mjs", id: "the view root of a host without a main page is every staged file, and the audit asks for no page module" },
       { file: "scripts/test/workflows.test.mjs", id: "release builds audited candidate packages and publication consumes their immutable identities" },
-      { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the three applications, checks and quits them in this order" },
+      { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the four applications, checks and quits them in this order" },
       { file: "scripts/test/native-pkgconfig.test.mjs", id: "release host checks audit only their own optimized bundle" },
       { file: "scripts/test/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
       { file: "packages/window-check/test/required-apps.test.mjs", id: "requiresAll holds only for a set that covers the mygo application" },
@@ -19802,7 +19840,7 @@ const FEATURE_LINKS = [
   {
     id: "F336",
     implementation: [
-      { file: "scripts/check-versions.mjs", symbol: 'export const RELEASE = "0.0.76"' },
+      { file: "scripts/check-versions.mjs", symbol: 'export const RELEASE = "0.0.77"' },
     ],
     tests: [
       { file: "scripts/test/versions.test.mjs", id: "every declared workspace version is the release candidate" },
@@ -20881,7 +20919,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/test-app.test.mjs", id: "each run gets a new configuration root under target/e2e that names only its runner" },
-      { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the three applications, checks and quits them in this order" },
+      { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the four applications, checks and quits them in this order" },
       { file: "scripts/test/test-app.test.mjs", id: "a failed preparation skips the checks, runs the cleanup and names the failed step" },
       { file: "scripts/test/test-app.test.mjs", id: "a failed check does not skip the next check" },
       { file: "scripts/test/test-app.test.mjs", id: "a start step ends when the application writes endpoint.json and fails when the application exits first" },

@@ -13,10 +13,12 @@
 // it in LSMinimumSystemVersion, the application executable is built for it, and no other executable is built for a newer
 // macOS (docs/spec/hosts.md#packagesnative). Without --host, every application bundle remains required.
 //
-//   node scripts/check-release.mjs --macos-minimum VERSION --wailsv3-bundle PATH --tauriv2-bundle PATH --mygo-bundle PATH
-//   node scripts/check-release.mjs --host wailsv3|tauriv2|mygo --macos-minimum VERSION --<host>-bundle PATH
+//   node scripts/check-release.mjs --macos-minimum VERSION --wailsv3-bundle PATH --tauriv2-bundle PATH --mygo-bundle PATH --gpuikit-bundle PATH
+//   node scripts/check-release.mjs --host wailsv3|tauriv2|mygo|gpuikit --macos-minimum VERSION --<host>-bundle PATH
 // The frontend of a host is read from its application directory, apps/<host> of the checkout unless --<host>-app DIR
-// gives another one; the application directory holds src/frontend (the staged frontend) and the workbench dependency.
+// gives another one; the application directory holds the staged frontend (src/frontend, or frontend for gpuikit) and the workbench
+// dependency. The gpuikit application reads its pages from the folder frontend beside its executable, so its bundle holds that
+// folder in Contents/MacOS instead of a frontend in the executable.
 import { parseArgs } from "node:util";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -26,7 +28,11 @@ import { urlPath } from "./url-path.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
 
-const APPS = ["wailsv3", "tauriv2", "mygo"];
+const APPS = ["wailsv3", "tauriv2", "mygo", "gpuikit"];
+
+/** The folder of the staged frontend in the application directory of each host, and the hosts that read it from a folder of the bundle. */
+const STAGED_FRONTEND = { gpuikit: "frontend" };
+const FOLDER_FRONTEND = new Set(["gpuikit"]);
 
 /** The markers of diagnostic code: diagnostic method names, recording library symbols, and sidecar diagnostic symbols. */
 const MARKS = [
@@ -155,11 +161,22 @@ export function viewRootSources(frontend) {
 }
 
 /**
+ * Checks a frontend that the application reads from the folder `folder` of its bundle: each file of sources is in the folder with the
+ * same bytes, and so is the page module, diagnostics.js.
+ */
+export function auditFolderFrontend(errors, folder, { published, pageModule, pageModuleName }) {
+  const same = (path, bytes) => existsSync(join(folder, path)) && readFileSync(join(folder, path)).equals(bytes);
+  const missing = published.filter((file) => !same(file.path, file.bytes)).map((file) => file.path);
+  if (pageModule !== null && !same("diagnostics.js", pageModule)) missing.push(pageModuleName);
+  if (missing.length) errors.push(`${folder}: does not hold the staged frontend; missing or changed ${missing.join(", ")}`);
+}
+
+/**
  * The frontend that the application directory staged. An application whose environment.json names a runtime has a main page, so the
  * workbench that it depends on says which files staging wrote; any other application staged the view root.
  */
-function applicationSources(appDir, diagnostic) {
-  const frontend = join(appDir, "src/frontend");
+function applicationSources(appDir, diagnostic, app) {
+  const frontend = join(appDir, STAGED_FRONTEND[app] ?? "src/frontend");
   const { runtime } = JSON.parse(readFileSync(join(appDir, "environment.json"), "utf8"));
   return runtime === undefined ? viewRootSources(frontend) : frontendSources(packageDir(appDir, "@soksak/workbench"), frontend, diagnostic);
 }
@@ -177,7 +194,7 @@ if (import.meta.main) {
     seen.add(token.name);
   }
   const selectedHost = values.host;
-  if (selectedHost !== undefined && !APPS.includes(selectedHost)) throw new Error("--host must be wailsv3, tauriv2 or mygo");
+  if (selectedHost !== undefined && !APPS.includes(selectedHost)) throw new Error("--host must be wailsv3, tauriv2, mygo or gpuikit");
   const apps = selectedHost === undefined ? APPS : [selectedHost];
   const minimum = values["macos-minimum"];
   if (minimum !== undefined && !/^\d+\.\d+(?:\.\d+)?$/.test(minimum)) throw new Error("--macos-minimum requires a macOS version such as 14.4");
@@ -207,7 +224,7 @@ if (import.meta.main) {
       throw new Error(`required release option: --${selectedHost}-bundle PATH`);
     }
   } else if (minimum === undefined || bundles.size !== APPS.length) {
-    throw new Error("required release options: --macos-minimum VERSION --wailsv3-bundle PATH --tauriv2-bundle PATH --mygo-bundle PATH");
+    throw new Error("required release options: --macos-minimum VERSION --wailsv3-bundle PATH --tauriv2-bundle PATH --mygo-bundle PATH --gpuikit-bundle PATH");
   }
   const errors = [];
   // The version of the release is the declared workspace version.
@@ -224,15 +241,30 @@ if (import.meta.main) {
     }
     // The executable is read as bytes. The markers are ASCII, so interpreting as latin1 does not change positions.
     const built = [];
+    const sources = applicationSources(appDirs.get(app) ?? join(ROOT, "apps", app), diagnostic, app);
+    if (FOLDER_FRONTEND.has(app)) {
+      const folder = join(executables, "frontend");
+      auditFolderFrontend(errors, folder, sources);
+      // An embedded frontend is read with the bytes of its executable; a frontend in a folder of the bundle is read file by file, so a
+      // release that carries no diagnostics finds no marker in it either.
+      if (!diagnostic && existsSync(folder)) {
+        for (const name of readdirSync(folder, { recursive: true })) {
+          const path = join(folder, name);
+          if (statSync(path).isFile()) find(errors, path, latin1(readFileSync(path)));
+        }
+      }
+    }
     for (const name of readdirSync(executables)) {
       const path = join(executables, name);
+      // The frontend folder of an application that reads its pages from the bundle is checked above, file by file.
+      if (FOLDER_FRONTEND.has(app) && name === "frontend") continue;
       const bytes = readFileSync(path);
       const text = latin1(bytes);
       // A diagnostic release requires the diagnostic methods in the application and in sok; the other executables
       // are sidecar helpers that carry none.
       if (path === executable || name === "sok") auditDiagnostics(errors, path, text, diagnostic);
       else find(errors, path, text);
-      if (path === executable) auditFrontend(errors, path, text, applicationSources(appDirs.get(app) ?? join(ROOT, "apps", app), diagnostic));
+      if (path === executable && !FOLDER_FRONTEND.has(app)) auditFrontend(errors, path, text, sources);
       try {
         built.push({ path, application: path === executable, minimum: machoMinimum(bytes) });
       } catch (error) {

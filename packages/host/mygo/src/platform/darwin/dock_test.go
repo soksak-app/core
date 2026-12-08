@@ -3,6 +3,9 @@
 package darwin
 
 import (
+	"fmt"
+	"os"
+	"runtime"
 	"testing"
 	"unsafe"
 
@@ -10,6 +13,21 @@ import (
 
 	"github.com/soksak-app/core/packages/host/mygo/src/platform/darwin/bindings"
 )
+
+// The tests run while the application of mygo runs on the main thread: mygo sets the Dock menu in a step of its main thread, which
+// waits for the run loop.
+func init() { runtime.LockOSThread() }
+
+func TestMain(m *testing.M) {
+	mygo.App.SetActivationPolicy(mygo.ActivationPolicyProhibited)
+	mygo.App.WhenReady(func() { go func() { os.Exit(m.Run()) }() })
+	if err := mygo.App.Run(); err != nil {
+		fmt.Fprintln(os.Stderr, "the application did not run:", err)
+		os.Exit(1)
+	}
+	fmt.Fprintln(os.Stderr, "the application ended before the tests ended")
+	os.Exit(1)
+}
 
 // The Dock menu that the layer installs holds the new window item with the title of the host, whose click runs the new window
 // function; a title that is empty or not UTF-8 is refused with an error text in native memory and changes no menu.

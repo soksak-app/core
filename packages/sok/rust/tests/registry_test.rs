@@ -673,7 +673,7 @@ fn registry_build_lists_the_core_releases_after_checking_their_hashes() {
 // contract: cli.registry.lists-core-releases
 #[test]
 fn registry_build_lists_the_core_key_of_each_host() {
-    for host in ["tauriv2", "wailsv3", "mygo"] {
+    for host in ["tauriv2", "wailsv3", "mygo", "gpuikit"] {
         let (registry, _) = core_tree();
         let key = format!("darwin-arm64-{host}");
         replace_in(

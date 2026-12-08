@@ -166,7 +166,7 @@ $(PKGCONFIG): pkgconfig-current | $(BUILD)
 	  'dynamic_library=$(MYGO_LIBRARY)' \
 	  'Name: soksak-darwin' \
 	  'Description: Shared macOS window, webview, and surface layout code' \
-	  'Version: 0.0.76' \
+	  'Version: 0.0.77' \
 	  'Cflags: -I$(CURDIR)/include $(MINIMUM)' \
 	  'Libs: -L$(BUILD) -lsoksak-darwin $(FRAMEWORKS) $(MINIMUM)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi

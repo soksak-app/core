@@ -97,6 +97,19 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Linux의 GPUI host가 어떤 답도 놓지 않은 file panel, 예를 들어 보이지 않은 panel의 parent window를 놓을 수 없다 | `error host panel: <error>` |
 | Linux의 GPUI host가 menu의 key를 GPUI key binding으로 묶지 못하거나, menu가 설치되지 않은 동안 menu item의 key가 실행된다 | `error host menu: <error>` |
 | native library의 menu bar가 Linux의 GPUI host에서 선택된 item의 id를 UTF-8이 아닌 text로 전달한다 | `error host menu bar: the item <id> has an id that is not UTF-8`. item은 아무것도 실행하지 않는다 |
+| Windows의 Tauri나 GPUI host가 application menu를 읽지 못하거나, 아직 기다리는 caller를 위해 창의 menu bar를 숨기지 못하거나, 닫힌 창의 menu property를 지우지 못한다 | `error host application menu: <error>` |
+| Windows의 GPUI host가 application 종료가 기다린 WebView2 browser process의 handle을 닫지 못한다 | `error host browser process: close process <pid>: <error>` |
+| Windows에서 GPUI host의 닫힌 web view의 WebView2 browser process가 application 종료가 기다림을 멈출 때 아직 실행 중이다 | `error host application end: <error>` |
+| Windows의 Rust host가 창의 activity를 위해 창의 focus window나 그 focus의 class를 읽지 못한다 | `error host activity: <error>` |
+| Windows의 Rust host가 sidecar process의 output 읽기를 끝내지 못한다 | `error host sidecar output: output end: <error>` |
+| Windows에서 창의 drawing notice가 그 창의 main web view 없이 Rust host에 도착한다 | `error host drawing presentation: a drawing notice of the window <handle> arrived without its main web view` |
+| Windows의 Rust host가 기다린 key를 보내지 못하거나, 기다림이 끝날 때 그 창의 web view에 queue하지 못한다 | `error host input.key: <error>` |
+| Windows의 Rust host가 창의 keyboard를 그 workbench, 곧 main web view나 창 자체에 주지 못한다 | `error host workbench keyboard: <error>` |
+| Windows의 Rust host가 창의 keyboard를 그 surface에 주지 못한다 | `error host surface keyboard: <error>` |
+| Windows에서 창의 key에 대한 modal hold가 창을 가리키지 않거나, 그 기다림을 시작하거나 끝내지 못한다 | `error host modal keyboard: <error>` |
+| Windows의 Rust host가 surface의 layout trace 시계를 읽지 못한다 | `error host surface layout trace: <error>` |
+| Windows의 Rust host가 page가 정한 title bar의 점에 대한 hit test에 답하지 못한다 | `error host title bar: <error>` |
+| Windows의 Rust host가 resize, DPI 변경, 새 child window 뒤에 창의 window button을 배치하지 못한다 | `error host window buttons: <error>` |
 | GPUI host가 여는 window의 main web view를 만들 수 없다 | `error host new window: <error>` |
 | GPUI host가 window의 resize, move, key, close notification을 관찰할 수 없다 | `error host frontend: window events: <error>` |
 | GPUI host가 system의 GPUI application을 시작할 수 없다: Linux에서 DISPLAY가 X11 display를 가리키지 않거나 GTK가 그 display에서 시작하지 않는다 | `error host application: <error>`, 그리고 process는 status 1로 끝난다 |

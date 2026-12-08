@@ -536,6 +536,16 @@ pub fn serve_page_answering(
     }
 }
 
+// The fields drop in their order and `config` removes its folder, so the drop first stops the endpoint, takes the writer out of the
+// records and ends it: a batch that the writer wrote while the folder was removed left a file in it.
+impl Drop for Served {
+    fn drop(&mut self) {
+        self.endpoint.stop();
+        soksak_host::event_record::use_host_event_log(None);
+        self.log.close();
+    }
+}
+
 impl Served {
     pub fn open(&self) -> Connection {
         self.opened

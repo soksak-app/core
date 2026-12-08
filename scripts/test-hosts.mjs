@@ -142,6 +142,19 @@ function platformOfFile(file) {
   return platform;
 }
 
+/**
+ * The platforms of a Go test file whose build constraint names only systems, `//go:build darwin || linux`, in the order of PLATFORMS,
+ * or null for a file without such a constraint. A constraint of another form, with tags or negations, is not evaluated.
+ */
+export function goBuildPlatforms(source) {
+  const line = source.split('\n').find((text) => text.startsWith('//go:build '));
+  if (line === undefined) return null;
+  const names = line.slice('//go:build '.length).split('||').map((name) => name.trim());
+  const systems = { darwin: 'darwin', linux: 'linux', windows: 'windows' };
+  if (!names.every((name) => Object.hasOwn(systems, name))) return null;
+  return PLATFORMS.filter((platform) => names.some((name) => systems[name] === platform));
+}
+
 /** A cfg that admits a test build on every platform of the declaring file: `test`, or `any(...)` that lists `test`. */
 const TEST_CFG = /^#\[cfg\((?:test|any\((?:[^()]*,\s*)?test(?:\s*,[^()]*)?\))\)\]$/;
 
@@ -149,7 +162,7 @@ const TEST_CFG = /^#\[cfg\((?:test|any\((?:[^()]*,\s*)?test(?:\s*,[^()]*)?\))\)\
  * The platforms that compile each Rust source for its tests. The static check reads every source without its cfg, so it derives
  * them: a file in a folder `platform/<os>/` compiles on `<os>`, and another file on every platform. A module that a file declares
  * with a `#[path]` attribute and without a cfg, or with a cfg that admits a test build (TEST_CFG), compiles in the tests on every
- * platform of the declaring file, such as `#[cfg(any(windows, test))] #[path = "windows/show.rs"] mod show;`. A Rust cfg of another
+ * platform of each declaring file, such as `#[cfg(any(windows, test))] #[path = "windows/show.rs"] mod show;`. A Rust cfg of another
  * form is not evaluated: its module keeps the platform of its folder.
  * sourceFiles: [{ file, source }] with paths from the root of the repository. Returns a Map of each file to its platforms.
  */
@@ -167,7 +180,10 @@ export function rustFilePlatforms(sourceFiles) {
       const path = attributes.map((attribute) => /^#\[path\s*=\s*"([^"]+)"\]$/.exec(attribute)?.[1]).find((item) => item !== undefined);
       if (path !== undefined && /^(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*;/.test(text)) {
         const cfgs = attributes.filter((attribute) => attribute.startsWith('#[cfg('));
-        if (cfgs.every((cfg) => TEST_CFG.test(cfg))) parents.set(posix.join(posix.dirname(file), path), file);
+        if (cfgs.every((cfg) => TEST_CFG.test(cfg))) {
+          const child = posix.join(posix.dirname(file), path);
+          parents.set(child, [...(parents.get(child) ?? []), file]);
+        }
       }
       attributes = [];
     }
@@ -177,9 +193,11 @@ export function rustFilePlatforms(sourceFiles) {
     if (platforms.has(file)) return platforms.get(file);
     if (seen.has(file)) throw new Error(`${file} is a module of its own module through #[path] attributes`);
     seen.add(file);
-    const parent = parents.get(file);
+    // A file that several modules include through #[path] compiles on the platforms of each of them.
+    const including = parents.get(file);
     const folder = platformOfFile(file);
-    const result = parent === undefined ? (folder === null ? PLATFORMS : [folder]) : platformsOf(parent, seen);
+    const result = including === undefined ? (folder === null ? PLATFORMS : [folder])
+      : PLATFORMS.filter((platform) => including.some((parent) => platformsOf(parent, new Set(seen)).includes(platform)));
     platforms.set(file, result);
     return result;
   };
@@ -217,6 +235,8 @@ export function parseDeclarations(source, language, file, owner = ownerOfFile(fi
   if (!pattern) throw new Error(`unsupported language ${language}`);
   const tests = [];
   const errors = [];
+  // A Go file that its build constraint limits to some systems runs only on them.
+  const buildPlatforms = language === 'go' ? goBuildPlatforms(source) : null;
   let pending = null;
   // Rust: the attribute lines since the last code line, with their line numbers; a comment or blank line keeps them.
   let attributes = [];
@@ -244,7 +264,7 @@ export function parseDeclarations(source, language, file, owner = ownerOfFile(fi
           }
         }
       }
-      tests.push({ name: match[1], file, line: index + 1, cases: pending?.ids ?? [], owner });
+      tests.push({ name: match[1], file, line: index + 1, cases: pending?.ids ?? [], owner, ...(buildPlatforms === null ? {} : { buildPlatforms }) });
       pending = null;
       attributes = [];
       return;
@@ -362,11 +382,13 @@ export function auditDeclarations(cases, hosts, platform = CURRENT_PLATFORM) {
       }
       for (const id of test.cases) {
         const contract = cases.get(id);
-        const filePlatform = platformOfFile(test.file);
+        const folder = platformOfFile(test.file);
+        // A file runs on the platform of its folder, or on the systems of its Go build constraint, or else on every platform.
+        const filePlatforms = folder !== null ? [folder] : test.buildPlatforms ?? null;
         if (!contract) errors.push(`${where} declares undefined contract case ${id}`);
-        else if (filePlatform !== null && !contract.platforms.includes(filePlatform)) {
+        else if (filePlatforms !== null && filePlatforms.some((item) => !contract.platforms.includes(item))) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}`);
-        } else if (filePlatform === null && PLATFORMS.some((item) => !contract.platforms.includes(item))) {
+        } else if (filePlatforms === null && PLATFORMS.some((item) => !contract.platforms.includes(item))) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}, and the file runs on every platform`);
         } else if (contract.hosts.includes(host.name)) {
           // A test that runs on platform declares on it only a case of platform: a module test of another system that compiles
@@ -563,13 +585,20 @@ function goTestSourceInventory(runs, root) {
 
 /**
  * The Go hosts run their contract on darwin, and the window tests of the Go host library import the darwin test package, so the
- * inventory lists the test sources of the darwin target on any system, as the Rust declarations are read from every target.
+ * inventory lists the test sources of the darwin target on any system, and those of the system that the check runs on, whose
+ * cases the check judges, as the Rust declarations are read from every target. Each target lists with the cgo setting of its
+ * builds: on darwin the Wails host builds with cgo and the mygo host without it, and the runs of the current system keep theirs.
+ * auditDeclarations counts a test only for the cases of the platform of its file.
  */
-const darwinRuns = (runs) => runs.map((run) => ({ ...run, env: { ...run.env, GOOS: 'darwin' } }));
+const listedRuns = (host, runs) => {
+  const darwin = runs.map((run) => ({ ...run, env: { ...run.env, GOOS: 'darwin', CGO_ENABLED: host === 'mygo' ? '0' : '1' } }));
+  if (CURRENT_PLATFORM === 'darwin') return darwin;
+  return [...darwin, ...runs.map((run) => ({ ...run, env: { ...run.env, GOOS: CURRENT_PLATFORM } }))];
+};
 
 const HOST_SOURCES = {
-  wailsv3: { language: 'go', files: (root) => goTestSourceInventory(darwinRuns(GO_RUNS.wailsv3()), root) },
-  mygo: { language: 'go', files: (root) => goTestSourceInventory(darwinRuns(GO_RUNS.mygo()), root) },
+  wailsv3: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('wailsv3', GO_RUNS.wailsv3()), root) },
+  mygo: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('mygo', GO_RUNS.mygo()), root) },
 };
 
 /**
@@ -655,10 +684,11 @@ function rustSourceFiles(root) {
 
 /**
  * Matches only tests listed by the compiler-selected executables to their source declarations. The test leaf must have one
- * declaration in its crate; a target source file disambiguates an integration-test leaf when possible. Ambiguous leaves
- * fail explicitly instead of assigning an annotation by directory or platform name.
+ * declaration in its crate. When files of several folders declare the leaf, the files in a folder `platform/<os>/` of another system
+ * than `platform` are no candidates: a module of such a folder can still compile on `platform`, so a single declaration stays. A target source file disambiguates an integration-test
+ * leaf when possible. Leaves that stay ambiguous fail explicitly instead of assigning an annotation by directory name.
  */
-export function selectRustDeclarations(items, sourceFiles) {
+export function selectRustDeclarations(items, sourceFiles, platform = CURRENT_PLATFORM) {
   const parsedFiles = sourceFiles.map(({ file, owner, source, harnessLess = false }) => ({ file, parsed: contractTestsOf(file, parseDeclarations(source, 'rust', file, owner, { harnessLess })) }));
   const parsed = parsedFiles.flatMap(({ parsed: source }) => source.tests);
   const byOwnerAndName = new Map();
@@ -671,7 +701,14 @@ export function selectRustDeclarations(items, sourceFiles) {
   const errors = [];
   for (const item of items) {
     const leaf = item.testName.split('::').pop();
-    const candidates = byOwnerAndName.get(`${item.owner}\n${leaf}`) ?? [];
+    const named = byOwnerAndName.get(`${item.owner}\n${leaf}`) ?? [];
+    // A module of platform/<os>/ can compile on every system, as the Windows modules of the Rust host that its unit tests include
+    // through #[path], so the folder only decides between declarations of the same leaf.
+    const ofThisSystem = named.filter((candidate) => {
+      const system = platformOfFile(candidate.file);
+      return system === null || system === platform;
+    });
+    const candidates = named.length > 1 ? ofThisSystem : named;
     if (typeof item.sourcePath !== 'string' || !isAbsolute(item.sourcePath)) {
       errors.push(`${item.run} ${item.target}::${item.testName} has no absolute Cargo target source path`);
       continue;

@@ -13,6 +13,8 @@ use file_url::file_url;
 mod folder;
 #[path = "support/package_release.rs"]
 mod package_release;
+#[path = "support/platform/system.rs"]
+mod system;
 
 use folder::Folder;
 

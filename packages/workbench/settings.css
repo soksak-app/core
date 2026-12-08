@@ -328,7 +328,7 @@
   position: absolute;
   left: var(--set-row-sub-branch-x);
   top: calc(0px - var(--bw));
-  height: calc(50% + var(--bw));
+  height: calc(var(--center) + var(--bw));
   width: var(--set-row-sub-branch-w);
   border-left: var(--bw) solid var(--edge);
   border-bottom: var(--bw) solid var(--edge);

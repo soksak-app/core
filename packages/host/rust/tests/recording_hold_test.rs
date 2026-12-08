@@ -54,12 +54,17 @@ mod hold {
             &self,
             register_end: &dyn Fn(Box<dyn Fn(&'static str) + Send + Sync>),
         ) -> Result<isize, String> {
+            // As the capture waits of the host do, the token lives before its end is registered, so a stop that ends the
+            // wait before the wait starts is kept for it, and the token is forgotten after the wait returned.
             let token = TOKENS.fetch_add(1, Ordering::SeqCst) + 1;
             let platform = self.platform;
+            platform.capture_begin_wait(token);
             register_end(Box::new(move |reason| {
                 platform.capture_end_wait(token, reason)
             }));
-            self.platform.capture_wait_new_window(token)
+            let window = platform.capture_wait_new_window(token);
+            platform.capture_finish_wait(token);
+            window
         }
         fn release_new_window(&self) {
             self.platform.capture_release_new_window();

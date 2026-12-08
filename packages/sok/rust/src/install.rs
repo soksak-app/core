@@ -559,8 +559,9 @@ pub struct Revoked {
     pub core: Vec<RevokedCore>,
 }
 
-/// The hosts of an application release.
-pub const CORE_HOSTS: [&str; 3] = ["mygo", "tauriv2", "wailsv3"];
+/// The hosts that a core release key can name: every application of the hosts, also one that a release does not publish yet,
+/// which reads its own key from a registry.
+pub const CORE_HOSTS: [&str; 4] = ["mygo", "tauriv2", "wailsv3", "gpuikit"];
 
 /// One core release of the registry: the zip of the application bundle for each platform and host.
 #[derive(Clone, Debug, Deserialize, Serialize)]

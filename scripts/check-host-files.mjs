@@ -2066,7 +2066,6 @@ export const PENDING_FINDINGS = [
     reason: "The Linux tests of the framework adapters and the file drop of gpuikit get their counterparts or their allowed-difference rows after the merge of the gpuikit round.",
     findings: [
       "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/tauriv2",
-      "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/mygo",
       "packages/host/mygo/tests/platform/linux/system/system_test: no counterpart in packages/host/wailsv3",
       "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/gpuikit",
       "packages/host/gpuikit/src/file_drop: no counterpart in packages/host/wailsv3",
@@ -2113,7 +2112,6 @@ export const PENDING_FINDINGS = [
     feature: "F1798-10-2-2",
     reason: "The Windows modules and test support of the host libraries that the Windows line brought at its merge into the gpuikit line get their tests and counterparts in the Windows work, which runs them on Windows.",
     findings: [
-      "packages/host/rust/tests/support/platform/linux/unsupported: no counterpart in packages/host/go",
       "packages/host/go/src/platform/windows/file_mode_test.go: runs the contract case platform.windows.file-mode.program-extensions, which packages/host/rust runs in no file",
       "packages/host/rust/src/platform/windows/file_mode_test.rs: runs the contract case platform.windows.file-mode.access-list-mapping, which packages/host/go runs in no file",
     ],

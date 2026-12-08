@@ -728,6 +728,7 @@ fn show_page(web: &TestWebview, html: &str, at: POINT, want: [u8; 3], what: &str
 // The measurement that decides the opacity of a surface host (docs/spec/native-surfaces.md#surface-hosts-on-windows): a document
 // WebView2 in a surface host with WS_EX_LAYERED and LWA_ALPHA of 128 over a blue main page shows its red page blended with the blue
 // page below. A layered child window needs the Windows 8 declaration of the manifest of the test executable.
+// contract: platform.windows.surface-host.opacity-is-a-layered-child
 #[test]
 fn a_document_web_view_in_a_layered_surface_host_follows_its_opacity() {
     use ::windows::Win32::UI::WindowsAndMessaging::{
@@ -791,6 +792,7 @@ fn a_document_web_view_in_a_layered_surface_host_follows_its_opacity() {
 // with the alpha 128 in premultiplied B, G, R, A, given with UpdateLayeredWindow, shows over a blue main page the red frame blended
 // with the blue page below, and its window region cut to its left half shows the blue page in the right half. A layered child of the
 // surface host itself blends with the white background of the host instead, since the host is opaque where its region shows.
+// contract: platform.windows.image-region.view-beside-its-host
 #[test]
 fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
     use ::windows::Win32::Foundation::{COLORREF, SIZE};

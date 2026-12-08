@@ -40,7 +40,7 @@ $(LIBDIR)/pkgconfig/soksak-process-identity.pc: Makefile | $(LIBDIR)/pkgconfig
 	  'includedir=$${prefix}/include' \
 	  'Name: soksak-process-identity' \
 	  'Description: $(DESCRIPTION)' \
-	  'Version: 0.0.76' \
+	  'Version: 0.0.77' \
 	  'Cflags: -I$${includedir} $(MINIMUM)' \
 	  'Libs: -L$${libdir} -lsoksak-process-identity $(FRAMEWORKS)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi

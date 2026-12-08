@@ -17,6 +17,8 @@ export const shortcutConditions = {
   "The work screen is shown and no text input has focus; the command gets side bottom": (c) => !c.inHome && !c.textInput,
   "A native modal menu is open and has keyboard focus": never,
   "A picker layer is open": never,
+  "A picker layer is open; the command gets step -1": never,
+  "A picker layer is open; the command gets step 1": never,
   "The notice center is open": never,
   "The project home is shown and a row is selected": never,
   "The project home is shown; the command gets step -1": never,
