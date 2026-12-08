@@ -19,6 +19,7 @@ use crate::Error;
 use crate::Options;
 use crate::files::file_error;
 use crate::output::replace_file;
+use crate::platform::{self, HookAgent};
 use crate::setup::{Part, Reason, Setup, State, step_of};
 
 /// Ends the command of every hook entry that soksak registered. An install removes every entry whose command ends with it, under
@@ -99,9 +100,15 @@ const HOOK_COMMAND: &str = concat!(
     "exec \"$SOKSAK_CONFIG_DIR/sok\" role identity --soksak-hook"
 );
 
-/// The hook files of the user agent folders that exist (docs/spec/agent-roles.md#session-restart-hook): settings.json of each Claude
-/// folder, <home>/.claude and CLAUDE_CONFIG_DIR, and hooks.json of the Codex folder, CODEX_HOME or <home>/.codex.
-fn hook_files(setup: &Setup) -> Result<Vec<PathBuf>, String> {
+/// The members after the member type of the soksak entry of the hook file of the agent on this system.
+fn hook_entry(agent: HookAgent) -> Result<Vec<(&'static str, String)>, String> {
+    Ok(platform::current()?.hook_entry(agent, HOOK_COMMAND))
+}
+
+/// The hook files of the user agent folders that exist (docs/spec/agent-roles.md#session-restart-hook), with the agent that reads
+/// each: settings.json of each Claude folder, <home>/.claude and CLAUDE_CONFIG_DIR, and hooks.json of the Codex folder, CODEX_HOME
+/// or <home>/.codex.
+fn hook_files(setup: &Setup) -> Result<Vec<(PathBuf, HookAgent)>, String> {
     let home = PathBuf::from(setup.environment.home()?);
     let mut claude = vec![home.join(".claude")];
     if let Some(dir) = setup
@@ -117,7 +124,7 @@ fn hook_files(setup: &Setup) -> Result<Vec<PathBuf>, String> {
     let mut files = Vec::new();
     for dir in claude {
         if dir.is_dir() {
-            files.push(dir.join("settings.json"));
+            files.push((dir.join("settings.json"), HookAgent::Claude));
         }
     }
     let codex = match setup
@@ -130,7 +137,7 @@ fn hook_files(setup: &Setup) -> Result<Vec<PathBuf>, String> {
         None => home.join(".codex"),
     };
     if codex.is_dir() {
-        files.push(codex.join("hooks.json"));
+        files.push((codex.join("hooks.json"), HookAgent::Codex));
     }
     Ok(files)
 }
@@ -342,12 +349,13 @@ fn without_soksak_hooks(root: &mut Members) -> Result<(), String> {
     Ok(())
 }
 
-/// Adds the group of the command to the SessionStart array, which is created when it is absent.
-fn with_soksak_hook(root: &mut Members, command: &str) -> Result<(), String> {
-    let group = format!(
-        "{{\"matcher\":\"\",\"hooks\":[{{\"type\":\"command\",\"command\":{}}}]}}",
-        json_string(command)
-    );
+/// Adds the group of the entry to the SessionStart array, which is created when it is absent.
+fn with_soksak_hook(root: &mut Members, entry: &[(&str, String)]) -> Result<(), String> {
+    let members: String = entry
+        .iter()
+        .map(|(key, value)| format!(",{}:{}", json_string(key), json_string(value)))
+        .collect();
+    let group = format!("{{\"matcher\":\"\",\"hooks\":[{{\"type\":\"command\"{members}}}]}}");
     let mut events = match get(root, "hooks") {
         Some(hooks) => members_of(hooks.get())?,
         None => Members::new(),
@@ -369,7 +377,7 @@ fn format_document(compact: &str) -> Result<Vec<u8>, String> {
     Ok(text.into_bytes())
 }
 
-/// The event and command of each entry that soksak registered in the document. A group that is not in the shape of a group holds
+/// The event and the text of each entry that soksak registered in the document. A group that is not in the shape of a group holds
 /// no entry, as the setup check reads it.
 fn soksak_hook_entries(root: &Members) -> Vec<(String, String)> {
     let mut entries = Vec::new();
@@ -394,19 +402,34 @@ fn soksak_hook_entries(root: &Members) -> Vec<(String, String)> {
                 continue;
             };
             for hook in hooks {
-                let Some(command) = soksak_hook_command(hook.get()) else {
-                    continue;
-                };
-                entries.push((event.key.clone(), command));
+                if is_soksak_hook(hook.get()) {
+                    entries.push((event.key.clone(), hook.get().to_string()));
+                }
             }
         }
     }
     entries
 }
 
-/// The state of one hook file, whose install step names `sok`: ok when it holds exactly the current soksak entry under SessionStart.
-fn hook_part(file: &Path, sok: &str) -> Part {
-    let command = HOOK_COMMAND;
+/// Whether the hook text is the entry of type command with exactly the members of entry, each a string.
+fn is_hook_entry(hook: &str, entry: &[(&str, String)]) -> bool {
+    let Ok(fields) = members_of(hook) else {
+        return false;
+    };
+    let text = |key: &str| {
+        // default: a member that is no string matches no member of the entry.
+        get(&fields, key).and_then(|value| serde_json::from_str::<String>(value.get()).ok())
+    };
+    fields.len() == entry.len() + 1
+        && text("type").as_deref() == Some("command")
+        && entry
+            .iter()
+            .all(|(key, value)| text(key).as_deref() == Some(value.as_str()))
+}
+
+/// The state of one hook file, whose install step names `sok`: ok when it holds exactly the current soksak entry of its agent under
+/// SessionStart.
+fn hook_part(file: &Path, agent: HookAgent, sok: &str) -> Part {
     let mut part = Part {
         part: "hook",
         file: file.display().to_string(),
@@ -416,6 +439,15 @@ fn hook_part(file: &Path, sok: &str) -> Part {
         error: None,
         changed: None,
         enabled: None,
+    };
+    let entry = match hook_entry(agent) {
+        Ok(entry) => entry,
+        Err(error) => {
+            part.state = State::Error;
+            part.reason = None;
+            part.error = Some(error);
+            return part;
+        }
     };
     let data = match std::fs::read(file) {
         Ok(data) => data,
@@ -438,7 +470,7 @@ fn hook_part(file: &Path, sok: &str) -> Part {
     };
     match soksak_hook_entries(&root).as_slice() {
         [] => {}
-        [(event, found)] if event == HOOK_EVENT && *found == command => {
+        [(event, found)] if event == HOOK_EVENT && is_hook_entry(found, &entry) => {
             part.state = State::Ok;
             part.reason = None;
         }
@@ -452,7 +484,7 @@ pub fn hook_parts(setup: &Setup) -> Result<Vec<Part>, String> {
     let sok = setup.sok.display().to_string();
     Ok(hook_files(setup)?
         .iter()
-        .map(|file| hook_part(file, &sok))
+        .map(|(file, agent)| hook_part(file, *agent, &sok))
         .collect())
 }
 
@@ -497,15 +529,19 @@ fn keep_mode(file: &Path, mode: std::fs::Permissions, written: Written) -> Writt
 }
 
 /// The bytes of a hook file after an install: the file without the soksak entries, with the current entry added.
-fn rewrite_for_install(file: &Path, data: &[u8], command: &str) -> Result<Vec<u8>, String> {
+fn rewrite_for_install(
+    file: &Path,
+    data: &[u8],
+    entry: &[(&str, String)],
+) -> Result<Vec<u8>, String> {
     let mut root = hook_document(file, data)?;
     without_soksak_hooks(&mut root).map_err(|error| format!("{}: {error}", file.display()))?;
-    with_soksak_hook(&mut root, command).map_err(|error| format!("{}: {error}", file.display()))?;
+    with_soksak_hook(&mut root, entry).map_err(|error| format!("{}: {error}", file.display()))?;
     format_document(&object_text(&root))
 }
 
 /// Writes the current soksak entry into a hook file, creating a missing file and keeping every other entry.
-fn install_hook_file(file: &Path, command: &str) -> Written {
+fn install_hook_file(file: &Path, entry: &[(&str, String)]) -> Written {
     let mode = match std::fs::metadata(file) {
         Ok(info) => Some(info.permissions()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
@@ -518,7 +554,7 @@ fn install_hook_file(file: &Path, command: &str) -> Written {
         },
         None => b"{}".to_vec(),
     };
-    let out = match rewrite_for_install(file, &data, command) {
+    let out = match rewrite_for_install(file, &data, entry) {
         Ok(out) => out,
         Err(error) => return Written::failed(error),
     };
@@ -569,13 +605,12 @@ pub struct HookInstall {
 
 /// Writes the current soksak entry into each hook file that exists.
 pub fn install_hooks(setup: &Setup) -> Result<HookInstall, String> {
-    let command = HOOK_COMMAND;
     let mut install = HookInstall {
         changed: Vec::new(),
         failures: Vec::new(),
     };
-    for file in hook_files(setup)? {
-        let written = install_hook_file(&file, command);
+    for (file, agent) in hook_files(setup)? {
+        let written = install_hook_file(&file, &hook_entry(agent)?);
         if written.changed {
             install.changed.push(file.display().to_string());
         }
@@ -588,7 +623,7 @@ pub fn install_hooks(setup: &Setup) -> Result<HookInstall, String> {
 pub fn remove_hooks(setup: &Setup) -> Result<(), String> {
     let failures: Vec<String> = hook_files(setup)?
         .iter()
-        .filter_map(|file| remove_hook_file(file).failure)
+        .filter_map(|(file, _)| remove_hook_file(file).failure)
         .collect();
     if failures.is_empty() {
         Ok(())
