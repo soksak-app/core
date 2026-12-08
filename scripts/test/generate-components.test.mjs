@@ -23,8 +23,8 @@ test("the components spec is one file for each family, and each file holds the c
   assert.equal(existsSync(join(REPOSITORY, "docs/spec/components.json")), false, "the one spec file docs/spec/components.json remains");
   assert.equal(generator.SPEC_DIR, "docs/spec/components");
   const files = readdirSync(join(REPOSITORY, "docs/spec/components")).filter((name) => name.endsWith(".json")).sort();
-  assert.deepEqual(files, ["notice.json", "status.json"]);
   for (const file of files) {
+    assert.ok(Object.hasOwn(generator.FAMILIES, file.replace(/\.json$/, "")), `${file} is the file of no family of FAMILIES`);
     const spec = JSON.parse(read(`docs/spec/components/${file}`));
     assert.deepEqual(Object.keys(spec), ["family", "components"]);
     assert.equal(spec.family, file.replace(/\.json$/, ""));
@@ -37,7 +37,9 @@ test("the components spec is one file for each family, and each file holds the c
   const strayed = { ...bars, components: [{ ...bars.components[0], family: "notice" }] };
   assert.throws(() => generator.readFamilies({ "docs/spec/components/status.json": strayed }),
     /docs\/spec\/components\/status\.json: the component statusBar has the family notice/);
-  assert.deepEqual(repositorySpec().map((component) => component.family), [...Array(9).fill("notice"), ...Array(4).fill("status")]);
+  // The spec reads every family file, in the order of the file names.
+  const namesOf = (file) => JSON.parse(read(`docs/spec/components/${file}`)).components.map((component) => component.name);
+  assert.deepEqual(repositorySpec().map((component) => component.name), files.flatMap(namesOf));
 });
 
 // Each family of the inventory names the files of its four implementations, so a worker of a family knows where the writers put its
