@@ -3,6 +3,7 @@
 package windows
 
 import (
+	"math"
 	"testing"
 	"unsafe"
 
@@ -207,5 +208,36 @@ func TestTheNativeViewOfNoWindowIsNil(t *testing.T) {
 	procDestroyWindow.Call(uintptr(window))
 	if view := (implementation{}).NativeView(window); view != nil {
 		t.Fatalf("a destroyed window has the native view %p", view)
+	}
+}
+
+// contract: platform.windows.region-fit.moves-each-edge-inward-to-a-device-pixel
+func TestTheFitOfARegionMovesEachEdgeInwardToADevicePixel(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	dpi, _, _ := procGetDpiForWindow.Call(window)
+	scale := float64(dpi) / 96
+	inward := func(value float64, up bool) float64 {
+		if up {
+			return math.Ceil(value*scale) / scale
+		}
+		return math.Floor(value*scale) / scale
+	}
+	at := platform.Rect{X: 10.3, Y: 5.1, W: 100.6, H: 40.45}
+	got, gotScale, err := (implementation{}).AlignRect(platform.Window(window), at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left, top := inward(at.X, true), inward(at.Y, true)
+	want := platform.Rect{X: left, Y: top, W: inward(at.X+at.W, false) - left, H: inward(at.Y+at.H, false) - top}
+	if got != want || gotScale != scale {
+		t.Fatalf("the fit of %+v answered %+v at the scale %v, want %+v at %v", at, got, gotScale, want, scale)
+	}
+	narrow := platform.Rect{X: 3.1, Y: 3.1, W: 0.2 / scale, H: 0.2 / scale}
+	if got, _, err := (implementation{}).AlignRect(platform.Window(window), narrow); err != nil || got.W != 0 || got.H != 0 {
+		t.Fatalf("the fit of a region narrower than a device pixel answered %+v, %v, want no size", got, err)
+	}
+	if _, _, err := (implementation{}).AlignRect(0, at); err == nil || err.Error() != "pixel alignment: the handle names no window" {
+		t.Fatalf("the fit of no window answered %v", err)
 	}
 }
