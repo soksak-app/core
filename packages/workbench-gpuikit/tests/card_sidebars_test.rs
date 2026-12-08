@@ -168,7 +168,7 @@ fn set_shows_a_side_and_off_and_inherit_take_it_away() {
             &left["collapsed"],
             &left["requestedCollapsed"]
         ],
-        [&json!(SET), &json!(190), &json!(false), &json!(false)],
+        [&json!(SET), &json!(190.0), &json!(false), &json!(false)],
         "{left}"
     );
     assert_eq!(stored(&shell, cx)["data"]["sidebars"]["left"]["set"], SET);
@@ -211,7 +211,7 @@ fn toggle_folds_an_open_side_and_opens_a_folded_one_and_keeps_its_size() {
                 &left["requestedCollapsed"],
                 &left["size"]
             ],
-            [&json!(folded), &json!(folded), &json!(190)],
+            [&json!(folded), &json!(folded), &json!(190.0)],
             "{left}"
         );
         assert_eq!(
@@ -250,13 +250,13 @@ fn size_stores_the_size_with_an_open_choice_and_refuses_a_size_outside_the_bound
     let left = side(&shell, cx, "left");
     assert_eq!(
         [&left["size"], &left["collapsed"]],
-        [&json!(240), &json!(false)],
+        [&json!(240.0), &json!(false)],
         "{left}"
     );
     let stored_left = stored(&shell, cx)["data"]["sidebars"]["left"].clone();
     assert_eq!(
         [&stored_left["size"], &stored_left["collapsed"]],
-        [&json!(240), &json!(false)]
+        [&json!(240.0), &json!(false)]
     );
     refused(
         &shell,
@@ -382,5 +382,5 @@ fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
         divider,
         "the grip of an open side is the divider wide"
     );
-    assert_eq!(side(&shell, cx, "left")["shownSize"], json!(190));
+    assert_eq!(side(&shell, cx, "left")["shownSize"], json!(190.0));
 }
