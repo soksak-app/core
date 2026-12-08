@@ -57,7 +57,7 @@ func builtSok(t *testing.T) string {
 		if builtSokErr != nil {
 			return
 		}
-		build, err := support.SokBuild(goTool, filepath.Join(builtSokDir, "sok"))
+		build, err := support.SokBuild(goTool, filepath.Join(builtSokDir, support.ExecutablePath("sok")))
 		if err != nil {
 			builtSokErr = err
 			return
@@ -71,7 +71,7 @@ func builtSok(t *testing.T) string {
 	if builtSokErr != nil {
 		t.Fatal(builtSokErr)
 	}
-	return filepath.Join(builtSokDir, "sok")
+	return filepath.Join(builtSokDir, support.ExecutablePath("sok"))
 }
 
 type buildError struct {

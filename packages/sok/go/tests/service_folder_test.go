@@ -43,9 +43,9 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 		}
 		dir = t.TempDir()
 		writeTree(t, dir, map[string]string{
-			"package.json":  `{"name": "` + sidecar + `", "version": "0.1.0", "files": ["sidecar.json", "build/worker"]}`,
-			"sidecar.json":  `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/` + id + `"` + transport + `}`,
-			"build/worker*": "binary " + id,
+			"package.json": `{"name": "` + sidecar + `", "version": "0.1.0", "files": ["sidecar.json", "` + support.ExecutablePath("build/worker") + `"]}`,
+			"sidecar.json": `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/` + id + `"` + transport + `}`,
+			support.ExecutablePath("build/worker") + "*": "binary " + id,
 		})
 		release := support.PackRelease(t, dir, releases)
 		files["sidecars/scope-sidecar-"+id+".json"] = `{"name": "` + sidecar + `", "repository": "https://github.com/soksak-app/` + id + `", "versions": [{"version": "0.1.0",

@@ -52,10 +52,10 @@ func pluginTree(t *testing.T) string {
 func sidecarTree(t *testing.T, version string) string {
 	dir := t.TempDir()
 	writeTree(t, dir, map[string]string{
-		"package.json":       `{"name": "@scope/sidecar-worker", "version": "` + version + `", "files": ["sidecar.json", "build/worker"]}`,
-		"sidecar.json":       `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe"}`,
-		"build/worker*":      "binary " + version,
-		"build/intermediate": "not listed",
+		"package.json": `{"name": "@scope/sidecar-worker", "version": "` + version + `", "files": ["sidecar.json", "` + support.ExecutablePath("build/worker") + `"]}`,
+		"sidecar.json": `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe"}`,
+		support.ExecutablePath("build/worker") + "*": "binary " + version,
+		"build/intermediate":                         "not listed",
 	})
 	return dir
 }
@@ -169,8 +169,9 @@ func TestPluginInstallExtractsCheckedReleasesAndRecordsTheState(t *testing.T) {
 	if text := readText(t, filepath.Join(config, "plugins/probe/0.2.0/ui/b.js")); text != "b 0.2.0" {
 		t.Fatalf("ui/b.js %q", text)
 	}
-	worker := filepath.Join(config, "sidecars/scope-sidecar-worker/0.1.0", platform, "build/worker")
-	if info, err := os.Stat(worker); err != nil || info.Mode().Perm() != 0o755 {
+	// Windows keeps no Unix mode, so there the file is checked without it.
+	worker := filepath.Join(config, "sidecars/scope-sidecar-worker/0.1.0", platform, filepath.FromSlash(support.ExecutablePath("build/worker")))
+	if info, err := os.Stat(worker); err != nil || (support.UnixModes() == nil && info.Mode().Perm() != 0o755) {
 		t.Fatalf("worker %v %v", info, err)
 	}
 	installed := readText(t, filepath.Join(config, "plugins/installed.json"))
@@ -353,7 +354,7 @@ func TestPluginInstallRefusesASidecarReleaseWithoutItsExecutable(t *testing.T) {
 	config := t.TempDir()
 	runJSON(t, "registry", "use", filepath.Join(registryDir, "index.json"), "--config-dir", config)
 	code, _, stderr := run("plugin", "install", "probe", "--config-dir", config)
-	want := "sok: sidecar @scope/sidecar-worker 0.1.0 " + platform + ": sidecar.json: executable build/worker is not in the release\n"
+	want := "sok: sidecar @scope/sidecar-worker 0.1.0 " + platform + ": sidecar.json: executable " + support.ExecutablePath("build/worker") + " is not in the release\n"
 	if code != 1 || stderr != want {
 		t.Fatalf("code %d stderr %q, want %q", code, stderr, want)
 	}
@@ -661,6 +662,9 @@ func TestFileErrorsNameThePathAndTheReason(t *testing.T) {
 
 // contract: cli.plugin.install-modes-ignore-the-umask
 func TestPluginInstallSetsTheModesWhateverTheUmask(t *testing.T) {
+	if reason := support.UnixModes(); reason != nil {
+		t.Skip(reason)
+	}
 	platform, err := sok.CurrentPlatform()
 	if err != nil {
 		t.Fatal(err)

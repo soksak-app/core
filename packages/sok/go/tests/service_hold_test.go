@@ -44,9 +44,9 @@ func heldRegistry(t *testing.T, versions ...string) string {
 	for _, version := range []string{"0.1.0", "0.2.0"} {
 		dir := t.TempDir()
 		writeTree(t, dir, map[string]string{
-			"package.json":  `{"name": "` + heldSidecar + `", "version": "` + version + `", "files": ["sidecar.json", "build/worker"]}`,
-			"sidecar.json":  `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}`,
-			"build/worker*": "binary " + version,
+			"package.json": `{"name": "` + heldSidecar + `", "version": "` + version + `", "files": ["sidecar.json", "` + support.ExecutablePath("build/worker") + `"]}`,
+			"sidecar.json": `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}`,
+			support.ExecutablePath("build/worker") + "*": "binary " + version,
 		})
 		release := support.PackRelease(t, dir, releases)
 		sidecars = append(sidecars, `{"version": "`+version+`", "protocol": 1, "releases": {"`+platform+`": {"url": "`+support.FileURL(release["release"])+`", "sha256": "`+release["sha256"]+`"}}}`)
