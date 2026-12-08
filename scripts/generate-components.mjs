@@ -467,9 +467,11 @@ function goRow(component) {
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
-  if (look.padX !== undefined) chain += `.Padding(0, ${goLength(look.padX)}, 0, ${goLength(look.padX)})`;
+  // A row of the frame reads each length at the frame factor of the shell.
+  const length = (value) => (look.frame === true ? `s.frameLength(${goLength(value)})` : goLength(value));
+  if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
-  if (look.gap !== undefined) chain += `.Gap(${goLength(look.gap)})`;
+  if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
