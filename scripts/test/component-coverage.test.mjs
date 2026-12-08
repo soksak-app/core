@@ -3,6 +3,7 @@
 // and the places where each workbench draws them.
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as coverageModule from "../component-coverage.mjs";
 import { coverage, families, repositoryCoverage, symbolLength, symbolLine } from "../component-coverage.mjs";
 
 const GO = [
@@ -20,6 +21,7 @@ const GO = [
 ].join("\n");
 const RS = ["pub struct Chip {", "    text: String,", "}", "", "pub fn row(look: &Look) -> Div {", "    div()", "}"].join("\n");
 const CSS = [".a, .b { color: red; }", ".row {", "  display: grid;", "}"].join("\n");
+const JSON_FORM = ["export function formToggle(doc) {", "  return null;", "}"].join("\n");
 const JS = ["export function chip(document) {", "  return null;", "}", "const row = (x) => x;"].join("\n");
 
 test("a symbol is found by the kind of its file", () => {
@@ -48,9 +50,9 @@ test("a part is from the spec only when every workbench draws it inside its gene
     ],
   }, read);
   assert.deepEqual(states, [
-    { name: "chip", family: "controls", hosts: { page: "hand", mygo: "spec", gpuikit: "hand" },
+    { name: "chip", family: "controls", hosts: { page: "hand", mygo: "spec", gpuikit: "hand", plugin: "none" },
       hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], fromSpec: false },
-    { name: "row", family: "settings", hosts: { page: "none", mygo: "hand", gpuikit: "none" }, hand: [{ file: "a.go", symbol: "row", lines: 3 }],
+    { name: "row", family: "settings", hosts: { page: "none", mygo: "hand", gpuikit: "none", plugin: "none" }, hand: [{ file: "a.go", symbol: "row", lines: 3 }],
       fromSpec: false },
   ]);
   assert.deepEqual(families(states), [
@@ -63,7 +65,26 @@ test("a part is from the spec only when every workbench draws it inside its gene
     read), /names gone in a\.go, which does not define it/);
 });
 
+// The plugin kit is the fourth implementation: it copies the page file of the controls and the kit rules of settings.css, so a part that
+// the page draws there is a part of the kit in the state of the page, and the kit draws no other part (F1987).
+test("a part that the page draws in the files of the plugin kit is a part of the kit in the state of the page", () => {
+  const files = { "packages/workbench/components-form.js": JSON_FORM, "packages/workbench/settings.css": ".set-chip {\n}\n.set-row {\n}\n" };
+  const read = (path) => (path === "packages/plugin-api/ui-style.js" ? 'export const UI_STYLE = ":where(.set-chip) {}";' : files[path]);
+  const [chip, row, form] = coverageModule.coverage({
+    parts: [
+      { name: "chip", family: "controls", spec: null, page: [{ file: "packages/workbench/settings.css", symbol: ".set-chip" }], mygo: [], gpuikit: [] },
+      { name: "row", family: "settings", spec: null, page: [{ file: "packages/workbench/settings.css", symbol: ".set-row" }], mygo: [], gpuikit: [] },
+      { name: "toggle", family: "controls", spec: null, page: [{ file: "packages/workbench/components-form.js", symbol: "formToggle" }], mygo: [],
+        gpuikit: [] },
+    ],
+  }, read);
+  assert.equal(chip.hosts.plugin, "hand");
+  assert.equal(row.hosts.plugin, "none");
+  assert.equal(form.hosts.plugin, "hand");
+  assert.deepEqual(coverageModule.HOSTS, ["page", "mygo", "gpuikit", "plugin"]);
+});
+
 test("every part of the inventory is written from the components spec in the three workbenches", () => {
   const hand = repositoryCoverage().filter((state) => !state.fromSpec);
-  assert.deepEqual(hand.map(({ name, family, hosts }) => `${family} ${name} ${hosts.page}/${hosts.mygo}/${hosts.gpuikit}`), []);
+  assert.deepEqual(hand.map(({ name, family, hosts }) => `${family} ${name} ${hosts.page}/${hosts.mygo}/${hosts.gpuikit}/${hosts.plugin}`), []);
 });
