@@ -127,3 +127,39 @@ test("a track that is no width of the scale is outside the scale", () => {
   assert.deepEqual(outsideScale([row({ columns: ["fr", "set-control-w", "auto", "w-control"] })]),
     ["settings sampleRow: the look columns set-control-w"]);
 });
+
+// ---- border and radius ---------------------------------------------------------------------------------------------------------------
+
+// border draws a line of the width bw of the theme on the sides it names, in a theme color, solid or dashed; radius rounds a row by a
+// radius step, which follows the corner r of the theme. A settings box is all four sides in rule at r-0, the menu its right side.
+test("border names its sides, a theme color and a style, and the reader refuses another side, color, style and a second top line", () => {
+  assert.deepEqual(read(row({ border: { sides: ["right"], color: "rule" } })).look.border, { sides: ["right"], color: "rule" });
+  refused(row({ border: { sides: ["middle"], color: "rule" } }), /the look border side middle is not top, right, bottom or left/);
+  refused(row({ border: { sides: [], color: "rule" } }), /the look border names no side/);
+  refused(row({ border: { sides: ["top", "top"], color: "rule" } }), /the look border names the side top twice/);
+  refused(row({ border: { sides: ["top"], color: "red" } }), /the look border color red is no color parameter and no theme token/);
+  refused(row({ border: { sides: ["top"], color: "rule", style: "dotted" } }), /the look border style dotted is not dashed/);
+  refused(row({ border: { sides: ["top"], color: "rule", width: "bw" } }), /the look border has the unknown field width/);
+  refused(row({ radius: "u-2" }), /the look radius u-2 is no step r- of the scale/);
+});
+
+test("the writers draw the border of the named sides at the line width of the theme, and the radius of a row from its step", () => {
+  const box = row({ border: { sides: ["top", "right", "bottom", "left"], color: "rule" }, radius: "r-0" });
+  assert.match(css(box), /^\.sample-row\{display:flex;border:var\(--bw\) solid var\(--rule\);border-radius:var\(--r-0\)\}$/);
+  assert.match(go(box), /\.BorderWidth\(s\.palette\.BorderWidth, s\.palette\.BorderWidth, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Rule\)\.Radius\(s\.step\("r-0"\)\)/);
+  assert.match(rust(box), /\.border_t\(p\.bw\)\s*\.border_r\(p\.bw\)\s*\.border_b\(p\.bw\)\s*\.border_l\(p\.bw\)\s*\.border_color\(p\.rule\)\s*\.rounded\(self\.look\.step\("r-0"\)\)/);
+  const menu = row({ border: { sides: ["right"], color: "rule" } });
+  assert.match(css(menu), /border-right:var\(--bw\) solid var\(--rule\)/);
+  assert.match(go(menu), /\.BorderWidth\(0, s\.palette\.BorderWidth, 0, 0\)\.BorderColor\(s\.palette\.Rule\)/);
+  assert.match(rust(menu), /\.border_r\(p\.bw\)\s*\.border_color\(p\.rule\)/);
+  assert.doesNotMatch(rust(menu), /\.border_t\(|\.border_b\(|\.border_l\(/);
+  const card = row({ border: { sides: ["top", "right", "bottom", "left"], color: "edge", style: "dashed" } });
+  assert.match(css(card), /border:var\(--bw\) dashed var\(--edge\)/);
+  assert.match(go(card), /\.BorderStyle\(ui\.BorderDashed\)/);
+  assert.match(rust(card), /\.border_dashed\(\)/);
+});
+
+test("a radius of a row that is no radius step is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ radius: "set-box-r", border: { sides: ["top"], color: "rule" } })]),
+    ["settings sampleRow: the look radius set-box-r"]);
+});
