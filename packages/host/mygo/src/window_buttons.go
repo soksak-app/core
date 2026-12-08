@@ -32,6 +32,7 @@ func (windowButtons) WindowControls(window host.Frontend) host.Rect {
 	if bar.Right == 0 {
 		return host.Rect{}
 	}
+	// silent: the height of the content is no part of the region of the buttons, whose height is that of the title bar.
 	width, _ := frontend.ContentSize()
 	return host.Rect{X: width - float64(bar.Right), W: float64(bar.Right), H: float64(bar.Height)}
 }

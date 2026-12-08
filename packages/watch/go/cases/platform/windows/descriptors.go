@@ -80,6 +80,8 @@ func handles() ([]handleEntry, error) {
 		buffer := make([]uintptr, words)
 		var needed uint32
 		size := uintptr(words) * unsafe.Sizeof(uintptr(0))
+		// silent: NtQueryInformationProcess reports its failure in the NTSTATUS that it returns, which is checked, and not through
+		// GetLastError.
 		status, _, _ := procNtQueryInformationProcess.Call(uintptr(process), processHandleInformation,
 			uintptr(unsafe.Pointer(&buffer[0])), size, uintptr(unsafe.Pointer(&needed)))
 		if uint32(status) == statusInfoLengthMismatch {
