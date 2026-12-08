@@ -43,8 +43,8 @@ export const specFile = (family) => `${SPEC_DIR}/${family}.json`;
 const workbench = (page, css, go, rust) => Object.freeze({
   page: `packages/workbench/${page}`,
   css: `packages/workbench/${css}`,
-  mygo: `packages/workbench-mygo/src/${go}`,
-  gpuikit: `packages/workbench-gpuikit/src/${rust}`,
+  mygo: go === null ? null : `packages/workbench-mygo/src/${go}`,
+  gpuikit: rust === null ? null : `packages/workbench-gpuikit/src/${rust}`,
 });
 export const FAMILIES = Object.freeze({
   status: workbench("components-bars.js", "app.css", "components_bars.go", "components_bars.rs"),
@@ -57,6 +57,8 @@ export const FAMILIES = Object.freeze({
   settings: workbench("settings-components.js", "settings.css", "components_settings.go", "components_settings.rs"),
   home: workbench("components-home.js", "home.css", "components_home.go", "components_home.rs"),
   debug: workbench("components-debug.js", "app.css", "components_debug.go", "components_debug.rs"),
+  // The clubhouse plugin draws the room in its views, so the room has no file of mygo or gpuikit; the kit copies its page files.
+  room: workbench("components-room.js", "room.css", null, null),
 });
 export const DECLARATION = "packages/workbench/workbench.json";
 
@@ -797,6 +799,8 @@ export function componentOutputs(components, root = ROOT) {
   for (const target of TARGETS) {
     for (const component of components) {
       const path = target.file(component.family);
+      // A family that a workbench does not draw has no file of that workbench.
+      if (path === null) continue;
       if (!byFile.has(path)) byFile.set(path, { comment: target.comment, pad: target.pad === true, components: [] });
       byFile.get(path).components.push({ component, text: target.write(component) });
     }
