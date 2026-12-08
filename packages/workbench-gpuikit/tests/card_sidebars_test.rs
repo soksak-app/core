@@ -1,0 +1,293 @@
+//! The sidebars of a card ([example model](../../../docs/spec/example-model.md)): `core.card.sidebar.set`, `toggle`, `size` and
+//! `show` store the choice of a side in the card data, and `core.grid` reports the sides that a card shows. The page and mygo run
+//! the same contract cases.
+
+use std::{rc::Rc, sync::Arc};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    host_calls::Calls,
+    registry::Changed,
+    shell::{Model, Project, Shell},
+};
+
+/// SET is the set of the common settings that a side of a case shows.
+const SET: &str = "fixture-set";
+
+/// model returns the model of a window that shows the project p, whose active space holds the card main with the tab tab-aaaaa1,
+/// and whose common settings hold the set SET without links.
+fn model() -> Model {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "plain", "title": "Plain"}]},
+    }}});
+    let manifests = vec![
+        json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+    ];
+    let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
+    model.common.insert(
+        "sets".into(),
+        json!([{"id": SET, "title": "Fixture", "sections": [], "layout": "list"}]),
+    );
+    model.common.insert("links".into(), json!([]));
+    model.projects = vec![Project {
+        id: "p".into(),
+        title: "project p".into(),
+        root: "/projects/p".into(),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({
+            "activeSpaceId": "s1",
+            "spaces": [{"id": "s1", "title": "space 1", "layout": {
+                "state": {"root": {"card": "main", "data": {"activeId": "tab-aaaaa1", "tabs": [
+                    {"id": "tab-aaaaa1", "plugin": "plain", "title": "Plain"},
+                ]}}},
+                "leader": "main", "lastCard": 1, "focusedId": "main",
+            }}],
+        }),
+    }];
+    model.open = vec!["p".into()];
+    model.shown = Some("p".into());
+    model
+}
+
+/// open opens a window of 1200 by 800 that shows model and draws its frames.
+fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(|name, _| match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        _ => Ok(Value::Null),
+    });
+    let model = model();
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    (shell, cx)
+}
+
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+    cx.run_until_parked();
+}
+
+/// run runs command with params from the core caller and draws the next frame.
+fn run(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let answered =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)));
+    redraw(cx);
+    answered
+}
+
+/// stored returns the stored card main.
+fn stored(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    cx.update(|_, cx| {
+        shell.read(cx).model().projects[0].record["spaces"][0]["layout"]["state"]["root"].clone()
+    })
+}
+
+/// side returns the side of the card main as `core.grid` reports it, or null.
+fn side(shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    let grid = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.grid"}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .expect("the status core.grid");
+    let main = grid["cards"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|card| card["id"] == "main")
+        .expect("core.grid reports the card main");
+    main["sidebars"][name].clone()
+}
+
+/// refused runs command with params, which must fail with want and leave the stored card as it was.
+fn refused(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    command: &str,
+    params: Value,
+    want: &str,
+) {
+    let before = stored(shell, cx);
+    assert_eq!(
+        run(shell, cx, command, params.clone()),
+        Err(want.to_string()),
+        "{command} {params}"
+    );
+    assert_eq!(stored(shell, cx), before, "the refused {command} {params}");
+}
+
+/// with_left opens the window and sets the left side of the card main to SET.
+fn with_left(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+    let (shell, cx) = open(app);
+    run(
+        &shell,
+        cx,
+        "core.card.sidebar.set",
+        json!({"card": "main", "side": "left", "set": SET}),
+    )
+    .expect("the set of the left side");
+    (shell, cx)
+}
+
+// contract: layout.card-sidebar.set
+#[test]
+fn set_shows_a_side_and_off_and_inherit_take_it_away() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = with_left(&mut app);
+    let left = side(&shell, cx, "left");
+    assert_eq!(
+        [
+            &left["set"],
+            &left["size"],
+            &left["collapsed"],
+            &left["requestedCollapsed"]
+        ],
+        [&json!(SET), &json!(190), &json!(false), &json!(false)],
+        "{left}"
+    );
+    assert_eq!(stored(&shell, cx)["data"]["sidebars"]["left"]["set"], SET);
+    let set = |value: &str| json!({"card": "main", "side": "left", "set": value});
+    run(&shell, cx, "core.card.sidebar.set", set("off")).expect("off");
+    assert_eq!(side(&shell, cx, "left"), Value::Null);
+    assert_eq!(stored(&shell, cx)["data"]["sidebars"]["left"]["set"], "off");
+    run(&shell, cx, "core.card.sidebar.set", set("inherit")).expect("inherit");
+    assert_eq!(side(&shell, cx, "left"), Value::Null);
+    assert_eq!(
+        stored(&shell, cx)["data"]["sidebars"]["left"]["set"],
+        Value::Null
+    );
+    refused(
+        &shell,
+        cx,
+        "core.card.sidebar.set",
+        set("gone"),
+        "unknown sidebar set gone",
+    );
+}
+
+// contract: layout.card-sidebar.toggle
+#[test]
+fn toggle_folds_an_open_side_and_opens_a_folded_one_and_keeps_its_size() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = with_left(&mut app);
+    for folded in [true, false] {
+        run(
+            &shell,
+            cx,
+            "core.card.sidebar.toggle",
+            json!({"card": "main", "side": "left"}),
+        )
+        .expect("the toggle");
+        let left = side(&shell, cx, "left");
+        assert_eq!(
+            [
+                &left["collapsed"],
+                &left["requestedCollapsed"],
+                &left["size"]
+            ],
+            [&json!(folded), &json!(folded), &json!(190)],
+            "{left}"
+        );
+        assert_eq!(
+            stored(&shell, cx)["data"]["sidebars"]["left"]["collapsed"],
+            folded
+        );
+    }
+    refused(
+        &shell,
+        cx,
+        "core.card.sidebar.toggle",
+        json!({"card": "main", "side": "right"}),
+        "card main has no right sidebar",
+    );
+}
+
+// contract: layout.card-sidebar.size
+#[test]
+fn size_stores_the_size_with_an_open_choice_and_refuses_a_size_outside_the_bounds() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = with_left(&mut app);
+    run(
+        &shell,
+        cx,
+        "core.card.sidebar.toggle",
+        json!({"card": "main", "side": "left"}),
+    )
+    .expect("the toggle");
+    run(
+        &shell,
+        cx,
+        "core.card.sidebar.size",
+        json!({"card": "main", "side": "left", "size": 240}),
+    )
+    .expect("the size");
+    let left = side(&shell, cx, "left");
+    assert_eq!(
+        [&left["size"], &left["collapsed"]],
+        [&json!(240), &json!(false)],
+        "{left}"
+    );
+    let stored_left = stored(&shell, cx)["data"]["sidebars"]["left"].clone();
+    assert_eq!(
+        [&stored_left["size"], &stored_left["collapsed"]],
+        [&json!(240), &json!(false)]
+    );
+    refused(
+        &shell,
+        cx,
+        "core.card.sidebar.size",
+        json!({"card": "main", "side": "left", "size": 20}),
+        "sidebar size must be 120 to 480 points",
+    );
+}
+
+// contract: layout.card-sidebar.show
+#[test]
+fn show_sets_the_requested_fold_of_a_side_and_changes_nothing_when_it_holds() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = with_left(&mut app);
+    assert_eq!(side(&shell, cx, "left")["requestedCollapsed"], false);
+    for shown in [false, true] {
+        let params = json!({"card": "main", "side": "left", "shown": shown});
+        run(&shell, cx, "core.card.sidebar.show", params.clone()).expect("the show");
+        assert_eq!(side(&shell, cx, "left")["requestedCollapsed"], !shown);
+        // The same state again changes neither the stored layout nor the state.
+        let before = stored(&shell, cx);
+        run(&shell, cx, "core.card.sidebar.show", params).expect("the repeat");
+        assert_eq!(stored(&shell, cx), before, "a repeated shown {shown}");
+        assert_eq!(side(&shell, cx, "left")["requestedCollapsed"], !shown);
+    }
+    refused(
+        &shell,
+        cx,
+        "core.card.sidebar.show",
+        json!({"card": "main", "side": "right", "shown": true}),
+        "card main has no right sidebar",
+    );
+    refused(
+        &shell,
+        cx,
+        "core.card.sidebar.show",
+        json!({"card": "main", "side": "left", "shown": "yes"}),
+        "shown must be true or false",
+    );
+}

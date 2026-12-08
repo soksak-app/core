@@ -1281,6 +1281,62 @@ async function leftSidebar() {
   return grid.cards.find((card) => card.id === "main").sidebars.left;
 }
 
+/** The sides of the card main as core.grid reports them. */
+async function mainSides() {
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  return grid.cards.find((card) => card.id === "main").sidebars;
+}
+
+/** The stored sides of the card main. */
+const storedSides = () => plane.currentGrid().card("main").data.sidebars;
+
+// contract: layout.card-sidebar.set
+test("core.card.sidebar.set shows a side with a set, off and inherit take it away, and an unknown set is refused", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: SIDEBAR_SET });
+  const left = (await mainSides()).left;
+  assert.deepEqual([left.set, left.size, left.collapsed, left.requestedCollapsed], [SIDEBAR_SET, 190, false, false]);
+  assert.equal(storedSides().left.set, SIDEBAR_SET);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "off" });
+  assert.equal((await mainSides()).left, undefined);
+  assert.equal(storedSides().left.set, "off");
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: "inherit" });
+  assert.equal((await mainSides()).left, undefined);
+  assert.equal(storedSides().left.set, undefined);
+  const stored = plane.storedLayoutText();
+  await refuses(run("core.card.sidebar.set", { card: "main", side: "left", set: "gone" }), "unknown sidebar set gone");
+  assert.equal(plane.storedLayoutText(), stored);
+});
+
+// contract: layout.card-sidebar.toggle
+test("core.card.sidebar.toggle folds an open side and opens a folded one and keeps its size", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: SIDEBAR_SET });
+  for (const folded of [true, false]) {
+    await run("core.card.sidebar.toggle", { card: "main", side: "left" });
+    const left = (await mainSides()).left;
+    assert.deepEqual([left.collapsed, left.requestedCollapsed, left.size], [folded, folded, 190], `folded ${folded}`);
+    assert.equal(storedSides().left.collapsed, folded);
+  }
+  const stored = plane.storedLayoutText();
+  await refuses(run("core.card.sidebar.toggle", { card: "main", side: "right" }), "card main has no right sidebar");
+  assert.equal(plane.storedLayoutText(), stored);
+});
+
+// contract: layout.card-sidebar.size
+test("core.card.sidebar.size stores the size with an open choice and refuses a size outside the bounds", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: SIDEBAR_SET });
+  await run("core.card.sidebar.toggle", { card: "main", side: "left" });
+  await run("core.card.sidebar.size", { card: "main", side: "left", size: 240 });
+  const left = (await mainSides()).left;
+  assert.deepEqual([left.size, left.collapsed], [240, false]);
+  assert.deepEqual([storedSides().left.size, storedSides().left.collapsed], [240, false]);
+  const stored = plane.storedLayoutText();
+  await refuses(run("core.card.sidebar.size", { card: "main", side: "left", size: 20 }), "sidebar size must be 120 to 480 points");
+  assert.equal(plane.storedLayoutText(), stored);
+});
+
 // contract: layout.card-sidebar.show
 test("core.card.sidebar.show sets the requested fold of a side and changes nothing when it already holds", { timeout: 5000 }, async () => {
   single([view("tab-aaaaa1", PLAIN)]);

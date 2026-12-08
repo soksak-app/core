@@ -634,6 +634,97 @@ func (f *shellFixture) storedCards() string {
 	return string(encoded)
 }
 
+// gridSide is the side of the card as core.grid reports it in sidebars, or nil when it reports none.
+func (f *shellFixture) gridSide(card, side string) map[string]any {
+	f.t.Helper()
+	value, err := f.shell.Registry().Read("core.grid")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	grid, _ := jsonOf(f.t, value).(map[string]any)
+	cards, _ := grid["cards"].([]any)
+	for _, entry := range cards {
+		held, _ := entry.(map[string]any)
+		if held["id"] == card {
+			sides, _ := held["sidebars"].(map[string]any)
+			state, _ := sides[side].(map[string]any)
+			return state
+		}
+	}
+	f.t.Fatalf("core.grid reports no card %s", card)
+	return nil
+}
+
+// storedSide is the stored side of the card, or nil.
+func (f *shellFixture) storedSide(card, side string) map[string]any {
+	f.t.Helper()
+	state, _ := f.storedSides(card)[side].(map[string]any)
+	return state
+}
+
+// refusedUnchanged runs name with params, which must fail with want and leave the stored cards as they were.
+func (f *shellFixture) refusedUnchanged(name string, params any, want string) {
+	f.t.Helper()
+	stored := f.storedCards()
+	if _, err := f.answer(name, params); err == nil || err.Error() != want {
+		f.t.Fatalf("%s %v failed with %v, want %s", name, params, err, want)
+	}
+	if f.storedCards() != stored {
+		f.t.Fatalf("the refused %s changed the stored cards", name)
+	}
+}
+
+// contract: layout.card-sidebar.set
+func TestSetShowsASideAndOffAndInheritTakeItAway(t *testing.T) {
+	f, card := cardSidebar(t, "left")
+	left := f.gridSide(card, "left")
+	if left["set"] != "set-install" || left["size"] != float64(190) || left["collapsed"] != false || left["requestedCollapsed"] != false {
+		t.Fatalf("core.grid reports the left side %v", left)
+	}
+	if got := f.storedSide(card, "left")["set"]; got != "set-install" {
+		t.Fatalf("the stored set is %v", got)
+	}
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "off"})
+	if f.gridSide(card, "left") != nil || f.storedSide(card, "left")["set"] != "off" {
+		t.Fatalf("off left %v stored %v", f.gridSide(card, "left"), f.storedSide(card, "left"))
+	}
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "inherit"})
+	if _, held := f.storedSide(card, "left")["set"]; held || f.gridSide(card, "left") != nil {
+		t.Fatalf("inherit left %v stored %v", f.gridSide(card, "left"), f.storedSide(card, "left"))
+	}
+	f.refusedUnchanged("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "gone"}, "unknown sidebar set gone")
+}
+
+// contract: layout.card-sidebar.toggle
+func TestToggleFoldsAnOpenSideAndOpensAFoldedOneAndKeepsItsSize(t *testing.T) {
+	f, card := cardSidebar(t, "left")
+	for _, folded := range []bool{true, false} {
+		f.run("core.card.sidebar.toggle", map[string]string{"card": card, "side": "left"})
+		left := f.gridSide(card, "left")
+		if left["collapsed"] != folded || left["requestedCollapsed"] != folded || left["size"] != float64(190) {
+			t.Fatalf("after a toggle to folded %v core.grid reports %v", folded, left)
+		}
+		if got := f.storedSide(card, "left")["collapsed"]; got != folded {
+			t.Fatalf("the stored fold is %v", got)
+		}
+	}
+	f.refusedUnchanged("core.card.sidebar.toggle", map[string]string{"card": card, "side": "right"}, "card "+card+" has no right sidebar")
+}
+
+// contract: layout.card-sidebar.size
+func TestSizeStoresTheSizeWithAnOpenChoiceAndRefusesASizeOutsideTheBounds(t *testing.T) {
+	f, card := cardSidebar(t, "left")
+	f.run("core.card.sidebar.toggle", map[string]string{"card": card, "side": "left"})
+	f.run("core.card.sidebar.size", map[string]any{"card": card, "side": "left", "size": 240})
+	if left := f.gridSide(card, "left"); left["size"] != float64(240) || left["collapsed"] != false {
+		t.Fatalf("core.grid reports %v", left)
+	}
+	if stored := f.storedSide(card, "left"); stored["size"] != float64(240) || stored["collapsed"] != false {
+		t.Fatalf("the stored side is %v", stored)
+	}
+	f.refusedUnchanged("core.card.sidebar.size", map[string]any{"card": card, "side": "left", "size": 20}, "sidebar size must be 120 to 480 points")
+}
+
 // contract: layout.card-sidebar.show
 func TestShowSetsTheRequestedFoldOfASideAndChangesNothingWhenItHolds(t *testing.T) {
 	f, card := cardSidebar(t, "left")
