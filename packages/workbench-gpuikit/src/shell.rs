@@ -442,6 +442,11 @@ pub struct Model {
     pub(crate) modal_count: u64,
     /// ended_modals holds the surface ids of the modals of the window that ended, which a close answers again.
     pub(crate) ended_modals: HashSet<String>,
+    /// layer_order is the order of the layers of the window by the id of their tab, `(turn, raise)`: state of the window and not of the
+    /// stored layout ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+    pub(crate) layer_order: HashMap<String, (u64, u64)>,
+    /// layer_turns is the last number that a place, a first raise check or a raise of a layer of the window took.
+    pub(crate) layer_turns: u64,
     /// renaming is the rename of a project tab, a space tab or a group name in progress, or None
     /// ([headers](../../../docs/spec/groups.md#headers)).
     pub renaming: Option<crate::rename::Renaming>,
@@ -636,6 +641,8 @@ impl Model {
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
+            layer_order: HashMap::new(),
+            layer_turns: 0,
             renaming: None,
             dragging: None,
             layer_drag: None,
@@ -2826,6 +2833,14 @@ impl Shell {
             self.read_plugins(cx);
         }
         Ok(())
+    }
+
+    /// press_surface runs a press on the view of the surface id (`surface-pressed`): a press on a shown layer below another shown layer
+    /// raises it ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+    pub fn press_surface(&mut self, id: &str, cx: &mut Context<Self>) {
+        if self.model.raise_layer(id) {
+            cx.notify();
+        }
     }
 
     /// window_active reads what changes without an event of the host again when the window becomes the key window

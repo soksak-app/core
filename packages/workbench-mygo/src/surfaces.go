@@ -566,6 +566,8 @@ func (s *Shell) pressSurface(surface string) {
 	if s.plane == nil {
 		return
 	}
+	// A press on a shown layer below another shown layer raises it first (docs/spec/native-surfaces.md#surface-host-container).
+	s.raiseLayer(surface)
 	var sectionCard string
 	if held := s.surfaces.held[surface]; held != nil && held.section != nil {
 		sectionCard = held.section.Sidebar
@@ -720,7 +722,7 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 			tables[unit.ID] = index
 			table = append(table, marks)
 		}
-		entry := map[string]any{"id": id, "layer": s.seatLayer(held), "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
+		entry := map[string]any{"id": id, "layer": s.seatLayer(held), "raise": s.layerRaise(id), "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
 			"composition": held.composition, "x": held.box.X, "y": held.box.Y, "w": held.box.W, "h": held.box.H,
 			"start": map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
 				"project": held.project, "declarations": index, "diagnostics": rawOrNull(unit.Diagnostics), "section": held.section,

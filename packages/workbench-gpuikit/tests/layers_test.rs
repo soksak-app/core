@@ -578,17 +578,9 @@ fn a_drag_of_the_chip_of_a_layer_keeps_the_layer_and_refuses_a_tab_that_is_not_d
     );
 }
 
-/// raises returns the raise of each layer of the window, in the order of the places.
+/// raises returns the raise of each layer of the shown space, in the order of core.layers.
 fn raises(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<(String, u64)> {
-    cx.update(|_, cx| {
-        shell
-            .read(cx)
-            .model()
-            .layers
-            .iter()
-            .map(|layer| (layer.id().to_string(), layer.raise))
-            .collect()
-    })
+    cx.update(|_, cx| shell.read(cx).model().layer_raises())
 }
 
 /// press presses the surface id as the event `surface-pressed` of the host does, and draws the next frame.

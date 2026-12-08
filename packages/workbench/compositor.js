@@ -141,6 +141,13 @@ const effectiveVisible = (slot) => {
    follow, not the cause of the change. */
 const settled = () => plane.querySelector(".sp-divider[data-dragging]") === null;
 
+/**
+ * The raise of the seat of slot, the number that the workbench gave the layer at its last raise
+ * (docs/spec/native-surfaces.md#surface-host-container).
+ */
+// default: a seat that is no layer seat, or a layer that was never raised, carries the raise 0.
+const seatRaise = (slot) => Number(slot.dataset.nativeRaise ?? 0);
+
 /** List of surface slots. Reads the data attributes that the plane wrote as they are. */
 const slots = () =>
   plane.querySelectorAll("[data-native-surface][data-native-surface-id]");
@@ -260,6 +267,7 @@ export function publish() {
     snapshot.push({
       id: slot.dataset.nativeSurfaceId,
       layer: Number(slot.dataset.nativeLayer),
+      raise: seatRaise(slot),
       title: slot.dataset.nativeTitle,
       plugin: slot.dataset.nativePlugin,
       dim: slot.dataset.nativeDim === "true",
@@ -514,6 +522,7 @@ export function publishAhead(rects, seated, titlebar, grabs) {
       seats.push({
         id,
         layer: Number(slot.dataset.nativeLayer),
+        raise: seatRaise(slot),
         title: slot.dataset.nativeTitle,
         plugin: slot.dataset.nativePlugin,
         dim: false,
@@ -532,6 +541,7 @@ export function publishAhead(rects, seated, titlebar, grabs) {
       seats.push({
         id,
         layer: Number(slot.dataset.nativeLayer),
+        raise: seatRaise(slot),
         title: slot.dataset.nativeTitle,
         plugin: slot.dataset.nativePlugin,
         dim: slot.dataset.nativeDim === "true",
@@ -559,6 +569,7 @@ export function publishAhead(rects, seated, titlebar, grabs) {
       seats.push({
         id,
         layer: Number(slot.dataset.nativeLayer),
+        raise: seatRaise(slot),
         title: slot.dataset.nativeTitle,
         plugin: slot.dataset.nativePlugin,
         dim: slot.dataset.nativeDim === "true",
@@ -586,6 +597,7 @@ export function publishAhead(rects, seated, titlebar, grabs) {
     seats.push({
       id,
       layer: Number(slot.dataset.nativeLayer),
+      raise: seatRaise(slot),
       title: slot.dataset.nativeTitle,
       plugin: slot.dataset.nativePlugin,
       dim: seat?.dim === true,
@@ -632,7 +644,7 @@ function commit(mine, snapshot, final, titlebar, grabs) {
     // below.
     const seat = { ...s.frame };
     const declared = {
-      id: s.id, plugin: s.plugin, layer: s.layer, declared: s.frame, applied: seat,
+      id: s.id, plugin: s.plugin, layer: s.layer, raise: s.raise, declared: s.frame, applied: seat,
       visible: s.visible, dim: s.dim,
       // default: a surface of a measured commit has no predicted bands (null).
       bands: s.bands ?? null,

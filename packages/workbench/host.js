@@ -866,6 +866,9 @@ export const surfaces = native ? {
           // The layer of the seat, which orders the surface host among the hosts of the window
           // (docs/spec/native-surfaces.md#surface-host-container).
           layer: s.layer,
+          // The raise of a raised layer, which puts its host at the top of its layer; a surface that was never raised carries none
+          // (docs/spec/native-surfaces.md#surface-host-container).
+          ...(s.raise > 0 ? { raise: s.raise } : {}),
           dim: s.dim,
           plugin: s.surface.pluginId,
           composition: s.surface.composition,

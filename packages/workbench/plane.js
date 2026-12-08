@@ -85,8 +85,9 @@ const dimmed = (cardId) =>
    plane dispatches pointerdown on the matching slot element. The code that already receives pointerdown handles the focus
    move and the closing of the layer.
 
-   One surface is one tab, so its id is the id of the tab. */
-const pressSurface = (tabId) => {
+   One surface is one tab, so its id is the id of the tab. A press on a shown layer below another shown layer raises it first. */
+export const pressSurface = (tabId) => {
+  raiseLayer(tabId);
   const slot = document.querySelector(
     `[data-native-surface-id="${tabId}"][data-native-surface]`);
   // default: a press whose surface has no slot reaches no card (null); the record names it.
@@ -3763,6 +3764,38 @@ export const LAYER_LEAST = Object.freeze({ width: 200, height: 120 });
 /** The layer of a layer seat among the surface hosts: above the cards (10) and below a dialog (30). */
 const LAYER_SEAT = "20";
 
+/* The order of the layers of this window by the id of their tab, {turn, raise}: turn is the number of the place or of the last raise after
+   which the layer stands above the layers of lower turns, and raise the number of its last raise, 0 while it was never raised
+   (docs/spec/native-surfaces.md#surface-host-container). The order is state of the window and not of the stored layout, so the mark of a
+   layer does not hold it; a layer that this window did not place takes its turn when the window first seats it, in the order of
+   core.grid. */
+const layerOrder = new Map();
+
+/* The last number that a place, a first seat or a raise of a layer of this window took: each takes the next one. */
+let layerTurns = 0;
+
+/** The order {turn, raise} of the layer whose tab is id, which a layer takes when it has none. */
+function orderOf(id) {
+  if (!layerOrder.has(id)) layerOrder.set(id, { turn: ++layerTurns, raise: 0 });
+  return layerOrder.get(id);
+}
+
+/**
+ * Raises the shown layer of the shown space whose tab is id when another shown layer stands above it: the layer takes the next number of
+ * the window as its raise, and its host stands at the top of its layer (docs/spec/native-surfaces.md#surface-host-container). Returns
+ * whether it raised the layer.
+ */
+function raiseLayer(id) {
+  const layer = layerOf(id);
+  if (layer === null || !layer.shown) return false;
+  const turn = orderOf(id).turn;
+  if (!spaceLayers().some((other) => other.tab.id !== id && other.shown && orderOf(other.tab.id).turn > turn)) return false;
+  const raised = ++layerTurns;
+  layerOrder.set(id, { turn: raised, raise: raised });
+  settle();
+  return true;
+}
+
 /**
  * The layers of the shown space in the order of core.grid, the order of the cards and of their tabs: {tab, frame, shown, home}, with tab
  * the tab record that holds the mark and home the card that holds it.
@@ -3846,6 +3879,8 @@ export function placeLayer({ tab: id, frame, shown }) {
   // drawn tab, draws the empty state.
   // default: a place without shown makes a shown layer.
   tab.layer = { frame: checked ?? { ...LAYER_FRAME }, shown: shown ?? true };
+  // A layer that is placed stands above the layers placed before it.
+  layerOrder.set(tab.id, { turn: ++layerTurns, raise: 0 });
   settleActiveTab(card);
   settle();
   return { tab: id, frame: { ...tab.layer.frame } };
@@ -4034,6 +4069,7 @@ function drawLayerSeats() {
     setData(seat, "nativeSurfaceId", id);
     setData(seat, "nativeSeat", "layer");
     setData(seat, "nativeLayer", LAYER_SEAT);
+    setData(seat, "nativeRaise", String(orderOf(id).raise));
     setData(seat, "nativePlugin", layer.tab.plugin);
     setData(seat, "nativeTitle", layer.tab.title);
     setData(seat, "nativeDim", "false");

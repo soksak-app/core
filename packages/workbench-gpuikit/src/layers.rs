@@ -203,7 +203,52 @@ impl Model {
             held["layer"] = Layer::mark(frame, shown.unwrap_or(true));
         }
         card_data::settle_active_tab(data);
+        // A layer that is placed stands above the layers placed before it.
+        self.layer_turns += 1;
+        self.layer_order.insert(tab.clone(), (self.layer_turns, 0));
         Ok(json!({"tab": tab, "frame": frame.value()}))
+    }
+
+    /// raise_layer raises the shown layer of the shown space whose tab is id when another shown layer stands above it: the layer takes the
+    /// next number of the window as its raise, and its host stands at the top of its layer
+    /// ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)). A layer that this window did not place
+    /// takes its turn here first, in the order of `core.grid`. It returns whether it raised the layer.
+    pub(crate) fn raise_layer(&mut self, id: &str) -> bool {
+        let layers = self.shown_layers();
+        if !layers.iter().any(|layer| layer.id() == id && layer.shown) {
+            return false;
+        }
+        for layer in &layers {
+            if !self.layer_order.contains_key(layer.id()) {
+                self.layer_turns += 1;
+                self.layer_order
+                    .insert(layer.id().to_string(), (self.layer_turns, 0));
+            }
+        }
+        let turn = self.layer_order[id].0;
+        let above = layers
+            .iter()
+            .any(|layer| layer.id() != id && layer.shown && self.layer_order[layer.id()].0 > turn);
+        if !above {
+            return false;
+        }
+        self.layer_turns += 1;
+        self.layer_order
+            .insert(id.to_string(), (self.layer_turns, self.layer_turns));
+        true
+    }
+
+    /// layer_raise returns the raise of the layer whose tab is id, 0 while it was never raised.
+    pub fn layer_raise(&self, id: &str) -> u64 {
+        self.layer_order.get(id).map_or(0, |order| order.1)
+    }
+
+    /// layer_raises returns the tab and the raise of each layer of the shown space in the order of `core.layers`.
+    pub fn layer_raises(&self) -> Vec<(String, u64)> {
+        self.shown_layers()
+            .iter()
+            .map(|layer| (layer.id().to_string(), self.layer_raise(layer.id())))
+            .collect()
     }
 
     /// declares_layer returns whether the loaded plugin declares the presentation layer.

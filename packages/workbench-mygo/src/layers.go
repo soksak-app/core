@@ -167,6 +167,62 @@ func (s *Shell) layersOnAdopt(state layout.State, key string) (layout.State, err
 	})
 }
 
+// layerTurn is the order of a layer: turn is the number of the place or of the last raise after which the layer stands above the layers
+// of lower turns, and raise the number of its last raise, 0 while it was never raised.
+type layerTurn struct {
+	turn  int
+	raise int
+}
+
+// orderOf returns the order of the layer whose tab is id, which a layer that this window did not place takes when the window first asks
+// for it, in the order of core.grid.
+func (s *Shell) orderOf(id string) layerTurn {
+	if s.layerOrder == nil {
+		s.layerOrder = map[string]layerTurn{}
+	}
+	order, ok := s.layerOrder[id]
+	if !ok {
+		s.layerTurns++
+		order = layerTurn{turn: s.layerTurns}
+		s.layerOrder[id] = order
+	}
+	return order
+}
+
+// layerRaise returns the raise of the seat of the surface id: the raise of a layer of the shown space, and 0 for every other surface.
+func (s *Shell) layerRaise(id string) int {
+	if s.layerOf(id) == nil {
+		return 0
+	}
+	return s.orderOf(id).raise
+}
+
+// raiseLayer raises the shown layer of the shown space whose tab is id when another shown layer stands above it: the layer takes the next
+// number of the window as its raise, and its host stands at the top of its layer (docs/spec/native-surfaces.md#surface-host-container).
+func (s *Shell) raiseLayer(id string) {
+	entry := s.layerOf(id)
+	if entry == nil || !entry.shown {
+		return
+	}
+	layers := s.shownLayers()
+	for _, layer := range layers {
+		s.orderOf(layer.tab.ID)
+	}
+	turn := s.orderOf(id).turn
+	above := false
+	for _, layer := range layers {
+		if layer.tab.ID != id && layer.shown && s.orderOf(layer.tab.ID).turn > turn {
+			above = true
+		}
+	}
+	if !above {
+		return
+	}
+	s.layerTurns++
+	s.layerOrder[id] = layerTurn{turn: s.layerTurns, raise: s.layerTurns}
+	s.options.Invalidate()
+}
+
 // noLayer is the refusal of a tab that is no layer of the shown space.
 func (s *Shell) noLayer(tab string) error {
 	return fmt.Errorf("tab %s is no layer of window %s", tab, s.options.Name)
@@ -220,6 +276,10 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 	// tab, draws the empty state; the surface of the tab stays held.
 	data.Tabs[index].SetLayer(&layout.LayerMark{Frame: frame, Shown: value.Shown == nil || *value.Shown})
 	data.SettleActiveTab()
+	// A layer that is placed stands above the layers placed before it.
+	s.orderOf(id)
+	s.layerTurns++
+	s.layerOrder[id] = layerTurn{turn: s.layerTurns}
 	if err := s.storeCard(card, data); err != nil {
 		return nil, err
 	}

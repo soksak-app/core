@@ -671,6 +671,11 @@ type Shell struct {
 	// adoptedSpaces holds the keys of the spaces whose stored layout the plane adopted, so a space shown again keeps its layers shown
 	// (docs/spec/projects.md#owned-members).
 	adoptedSpaces map[string]bool
+	// layerOrder is the order of the layers of the window by the id of their tab, state of the window and not of the stored layout
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	layerOrder map[string]layerTurn
+	// layerTurns is the last number that a place, a first seat or a raise of a layer of the window took.
+	layerTurns int
 	// layerDrag is the drag of the chip of the head of a layer, or nil.
 	layerDrag *layerDragging
 	debugView debugViewState

@@ -404,9 +404,10 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
     mounts
 }
 
-/// layer_seat returns the seat of the layer layer of a project of the window that model shows `{x, y, w, h, visible}`: its frame,
-/// visible while the layer is shown and its space is the shown space of the window, and else invisible, so the host keeps its view
-/// ([layers](../../../docs/spec/plugins.md#layers)).
+/// layer_seat returns the seat of the layer layer of a project of the window that model shows `{x, y, w, h, visible, raise}`: its
+/// frame, visible while the layer is shown and its space is the shown space of the window, and else invisible, so the host keeps its
+/// view ([layers](../../../docs/spec/plugins.md#layers)), and the raise of the layer
+/// ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
 fn layer_seat(model: &Model, layer: &Layer) -> Value {
     let shown = model.screen() == Screen::Work
         && model
@@ -418,6 +419,7 @@ fn layer_seat(model: &Model, layer: &Layer) -> Value {
         "w": layer.frame.width,
         "h": layer.frame.height,
         "visible": layer.shown && shown,
+        "raise": model.layer_raise(layer.id()),
     })
 }
 
@@ -456,7 +458,7 @@ pub fn layers_pending(model: &Model, held: &Held) -> bool {
         let seat = layer_seat(model, &layer);
         !held.surfaces.iter().any(|placed| {
             placed["id"] == layer.id()
-                && ["x", "y", "w", "h", "visible"]
+                && ["x", "y", "w", "h", "visible", "raise"]
                     .iter()
                     .all(|key| placed[*key] == seat[*key])
         })
@@ -591,7 +593,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         };
         let seat = layer_seat(model, &layer);
         let mut entry = json!({
-            "id": id, "layer": LAYER_LAYER, "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
+            "id": id, "layer": LAYER_LAYER, "raise": seat["raise"], "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
             "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
         });
         next.surfaces.push(entry.clone());
