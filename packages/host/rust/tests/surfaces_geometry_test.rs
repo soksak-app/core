@@ -585,3 +585,49 @@ fn sync_request_check_refuses_a_process_of_another_form() {
     assert!(check(Some(serde_json::json!("plugin"))).is_ok());
     assert!(check(Some(serde_json::json!("view"))).is_ok());
 }
+
+// The start value icon is optional: a view start without it, or with null, is accepted, a text is accepted, and any other value is
+// refused with its reason (docs/spec/native-surfaces.md#view-surfaces). The Go host runs the same cases.
+// contract: view.start-values.icon
+#[test]
+fn sync_request_check_refuses_an_icon_of_another_form() {
+    let held = HashMap::from([(
+        "tab-1".to_string(),
+        serde_json::from_value(serde_json::json!({"kind": "view", "page": "ui/page.html"}))
+            .expect("the composition fixture is valid"),
+    )]);
+    let plugins = HashMap::from([("tab-1".to_string(), "page".to_string())]);
+    let check = |icon: Option<serde_json::Value>| {
+        let mut start = serde_json::json!({"origin": {"directory": null}, "declarations": 0, "diagnostics": null, "process": "plugin",
+            "section": null, "dialog": null});
+        if let Some(icon) = icon {
+            start["icon"] = icon;
+        }
+        let request = sync_request(serde_json::json!({
+            "settled": true, "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0}, "declarations": [{"commands": []}],
+            "surfaces": [{
+                "id": "tab-1", "module": null, "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0,
+                "visible": true, "dim": false, "plugin": "page",
+                "composition": {"kind": "view", "page": "ui/page.html"}, "start": start,
+            }],
+        }));
+        check_sync_request(&request, &held, &plugins)
+    };
+    for icon in [
+        None,
+        Some(serde_json::json!(null)),
+        Some(serde_json::json!("<svg></svg>")),
+    ] {
+        assert!(check(icon.clone()).is_ok(), "the icon {icon:?} is accepted");
+    }
+    for icon in [
+        serde_json::json!(3),
+        serde_json::json!({"svg": "<svg></svg>"}),
+    ] {
+        assert_eq!(
+            check(Some(icon.clone())).unwrap_err(),
+            r#"surface "tab-1": view start icon is not a text"#,
+            "the icon {icon} is refused"
+        );
+    }
+}

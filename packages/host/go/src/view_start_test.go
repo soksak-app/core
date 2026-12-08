@@ -22,7 +22,7 @@ func nullOriginStart() ViewStart {
 
 // contract: view.start-values.first-script
 // A view that the host creates receives, before its page loads, the document-start script that sets window.sokSurface to the
-// frozen start values {surface, params, origin, project, declarations, diagnostics, section, dialog, levels, dataFolder} of its surface, so the first page script reads them.
+// frozen start values {surface, params, origin, project, declarations, diagnostics, section, dialog, icon, levels, dataFolder} of its surface, so the first page script reads them.
 func TestViewCreationAddsTheStartValuesScriptBeforeTheLoad(t *testing.T) {
 	var start ViewStart
 	if err := json.Unmarshal([]byte(`{"params":{"path":"a.md"},"origin":{"directory":"/work/one"},"project":{"id":"prj-one","root":"/work/one"},"declarations":{"commands":[]},"diagnostics":{"module":"ui/probe-diagnostics.js","exposes":{}},"section":null,"dialog":null}`), &start); err != nil {
@@ -32,7 +32,7 @@ func TestViewCreationAddsTheStartValuesScriptBeforeTheLoad(t *testing.T) {
 	want := map[string]any{
 		"surface": "probe-surface", "params": map[string]any{"path": "a.md"}, "origin": map[string]any{"directory": "/work/one"},
 		"project": map[string]any{"id": "prj-one", "root": "/work/one"}, "declarations": map[string]any{"commands": []any{}},
-		"diagnostics": map[string]any{"module": "ui/probe-diagnostics.js", "exposes": map[string]any{}}, "section": nil, "dialog": nil,
+		"diagnostics": map[string]any{"module": "ui/probe-diagnostics.js", "exposes": map[string]any{}}, "section": nil, "dialog": nil, "icon": nil,
 		"levels": map[string]any{"call": "trace", "frame": "trace", "input": "trace", "io": "trace", "lifecycle": "trace"},
 	}
 	read, _ := opened["surface"].(map[string]any)
@@ -49,7 +49,7 @@ func TestViewCreationAddsTheStartValuesScriptBeforeTheLoad(t *testing.T) {
 // The start values script carries the start values that the surface has none of as JSON null.
 // contract: view.start-values.first-script
 func TestSurfaceStartScriptCarriesAbsentValuesAsNull(t *testing.T) {
-	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
+	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":null,"icon":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
 	got, err := surfaceStartScript("probe-surface", nullOriginStart(), defaultLevels(), "/data")
 	if err != nil {
 		t.Fatalf("start values script: %v", err)
@@ -317,7 +317,7 @@ func TestSurfaceStartScriptInjectsTheSection(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"origin":{"directory":null},"diagnostics":null,"section":{"card":"c3","id":"probe.tree","sidebar":"c3:right"},"dialog":null}`), &start); err != nil {
 		t.Fatalf("start values: %v", err)
 	}
-	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":Object.freeze({"card":"c3","id":"probe.tree","sidebar":"c3:right"}),"dialog":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
+	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":Object.freeze({"card":"c3","id":"probe.tree","sidebar":"c3:right"}),"dialog":null,"icon":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
 	got, err := surfaceStartScript("probe-surface", start, defaultLevels(), "/data")
 	if err != nil {
 		t.Fatalf("start values script: %v", err)
@@ -379,7 +379,7 @@ func TestSurfaceStartScriptInjectsTheDialog(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"origin":{"directory":null},"diagnostics":null,"section":null,"dialog":{"name":"edit","opener":"tab-a"}}`), &start); err != nil {
 		t.Fatalf("start values: %v", err)
 	}
-	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":Object.freeze({"name":"edit","opener":"tab-a"}),"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
+	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":Object.freeze({"name":"edit","opener":"tab-a"}),"icon":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
 	got, err := surfaceStartScript("probe-surface", start, defaultLevels(), "/data")
 	if err != nil {
 		t.Fatalf("start values script: %v", err)
@@ -518,5 +518,56 @@ func TestSyncRequestRefusesASurfaceWithoutItsPlugin(t *testing.T) {
 	entries := []Surface{{ID: "probe", Composition: SurfaceComposition{Kind: "view", Page: "ui/page.html"}}}
 	if _, err := CheckSyncRequest(SyncRequest{Titlebar: 40, Surfaces: entries}, map[string]SurfaceComposition{}, map[string]string{}); err == nil || err.Error() != `surface "probe" requires its plugin` {
 		t.Fatalf("surface without a plugin: %v", err)
+	}
+}
+
+// The start value icon is optional: a view start without it, or with null, carries null, a text is the icon of the plugin of a tab
+// view, and any other value is refused with its reason (docs/spec/native-surfaces.md#view-surfaces).
+// contract: view.start-values.icon
+func TestSyncRequestRefusesAnIconOfAnotherForm(t *testing.T) {
+	const view = `"id":"probe","plugin":"probe","composition":{"kind":"view","page":"ui/page.html"}`
+	const start = `"origin":{"directory":null},"diagnostics":null,"process":"plugin","section":null,"dialog":null`
+	const malformed = `surface "probe": view start icon is not a text`
+	cases := []struct{ name, icon, want string }{
+		{"no icon", ``, ""},
+		{"icon null", `,"icon":null`, ""},
+		{"icon text", `,"icon":"<svg></svg>"`, ""},
+		{"icon number", `,"icon":3`, malformed},
+		{"icon object", `,"icon":{"svg":"<svg></svg>"}`, malformed},
+	}
+	for _, tc := range cases {
+		err := checkViewSurface(t, `{`+view+`,"start":{`+start+tc.icon+`}}`)
+		if tc.want == "" {
+			if err != nil {
+				t.Fatalf("%s: %v, want accepted", tc.name, err)
+			}
+		} else if err == nil || err.Error() != tc.want {
+			t.Fatalf("%s: %v, want %q", tc.name, err, tc.want)
+		}
+	}
+}
+
+// A view start whose icon is a text injects it into window.sokSurface after the dialog, and the decoder of the page call keeps it.
+// contract: view.start-values.icon
+func TestSurfaceStartScriptInjectsTheIcon(t *testing.T) {
+	request, err := decodeSyncRequest(json.RawMessage(`{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[{"commands":[]}],
+		"surfaces":[{"id":"tab-b","x":0,"y":0,"w":10,"h":10,"visible":true,"dim":false,"plugin":"probe",
+		"composition":{"kind":"view","page":"ui/page.html"},
+		"start":{"params":null,"origin":{"directory":null},"project":null,"declarations":0,"diagnostics":null,"section":null,"dialog":null,
+		"icon":"<svg viewBox=\"0 0 24 24\"></svg>","process":"plugin"}}]}`))
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	start := request.Surfaces[0].Start
+	if start == nil {
+		t.Fatalf("the decoded surface has no start values")
+	}
+	want := `window.sokSurface = Object.freeze({"surface":"tab-b","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({"commands":[]}),"diagnostics":null,"section":null,"dialog":null,"icon":"\u003csvg viewBox=\"0 0 24 24\"\u003e\u003c/svg\u003e","levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
+	got, err := surfaceStartScript("tab-b", *start, defaultLevels(), "/data")
+	if err != nil {
+		t.Fatalf("start values script: %v", err)
+	}
+	if got != want {
+		t.Fatalf("start values script %q, want %q", got, want)
 	}
 }

@@ -248,7 +248,7 @@ mod declaration_table {
                 std::path::Path::new("/data")
             )
             .expect("the resolved start values form a valid script"),
-            r##"window.sokSurface = Object.freeze({"surface":"two","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({"commands":["open"],"element":["alpha"],"nested":{"keep":true}}),"diagnostics":null,"section":null,"dialog":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});"##
+            r##"window.sokSurface = Object.freeze({"surface":"two","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({"commands":["open"],"element":["alpha"],"nested":{"keep":true}}),"diagnostics":null,"section":null,"dialog":null,"icon":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});"##
         );
 
         let next: SyncRequest = serde_json::from_value(serde_json::json!({

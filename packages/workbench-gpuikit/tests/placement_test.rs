@@ -125,6 +125,7 @@ fn the_first_placement_declares_the_compositions_and_sends_the_start_values() {
                     "diagnostics": null,
                     "section": null,
                     "dialog": null,
+                    "icon": "<path d=\"M0 0h16v16H0z\"/>",
                     "process": "plugin",
                 },
             }],
@@ -319,7 +320,8 @@ fn a_window_places_one_service_of_each_plugin_with_service_in_a_seat_that_is_nev
             "plugin": "relay", "composition": {"kind": "view", "page": "service.html"}, "programs": {},
             "start": {
                 "params": null, "origin": {"directory": null}, "project": {"id": "p", "root": "/projects/p"},
-                "declarations": 1, "diagnostics": null, "section": null, "dialog": null, "process": "plugin",
+                "declarations": 1, "diagnostics": null, "section": null, "dialog": null, "icon": null,
+                "process": "plugin",
             },
         })]
     );

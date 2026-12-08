@@ -531,6 +531,7 @@ test("the start values of a view carry its params, origin, project, declarations
     diagnostics,
     section: null,
     dialog: null,
+    icon: null,
     process: "plugin",
   });
   recordOrigin("tab-without-directory", null, "test fixture");
@@ -542,8 +543,24 @@ test("the start values of a view carry its params, origin, project, declarations
     diagnostics: null,
     section: null,
     dialog: null,
+    icon: null,
     process: "plugin",
   });
+});
+
+// The view of a tab starts with the icon of its plugin, which the head of a layer draws; a dialog surface, a modal included, a section
+// and a service start with the icon null, because only a tab becomes a layer (docs/spec/native-surfaces.md#view-surfaces).
+test("the start values of a tab view carry the icon of its plugin and those of other views carry null", async () => {
+  const { viewStartValues } = await import("../surface-modules.js?view-start-icon");
+  const icon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
+  recordOrigin("tab-with-icon", null, "test fixture");
+  assert.equal(viewStartValues({ surfaceId: "tab-with-icon", declarations: {}, diagnostics: null, icon }, null).icon, icon);
+  const dialog = { surfaceId: "dialog/main/probe/@modal-1", declarations: {}, diagnostics: null, icon, params: null, section: null,
+    dialog: { name: "@modal", opener: "core" }, modal: true };
+  assert.equal(viewStartValues(dialog, null).icon, null);
+  const service = { surfaceId: "service/main/probe", declarations: {}, diagnostics: null, icon, params: null, section: null, dialog: null,
+    service: true };
+  assert.equal(viewStartValues(service, null).icon, null);
 });
 
 // A tab whose origin was pruned from the layout memory while it was out of the displayed layout is refused at its presentation. The
