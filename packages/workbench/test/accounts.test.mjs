@@ -2,6 +2,7 @@
 // (docs/spec/cases/page-wire/README.md), and the plugin key accounts is kept by the plugin store of plugin-data.js.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire } from "@soksak/runtime";
 
@@ -63,6 +64,11 @@ const REPLIES = {
     accountHomeCreate: [{ result: null }],
     accountRun: [run(0, LOGGED_OUT, ""), run(0, "", "")],
     accountHomeRemove: [{ result: null }],
+  },
+  "accounts-add-draft": {
+    accountHomes: [homes(["work"]), homes(["work"])],
+    accountHomeCreate: [{ result: null }],
+    accountRun: [run(0, LOGGED_OUT, "")],
   },
   "accounts-remove-logout-failed": {
     accountHomes: [homes(["work"])],
@@ -243,5 +249,39 @@ test("the commands refuse what the contract refuses before any host call", { tim
     assert.throws(() => accounts.list("agents"), new Error(`plugin agents data accounts: ${reason}`));
   }
   assert.equal(wire.calls.length, 0);
+  await wire.finish();
+});
+
+test("the identifier of the new account row is empty before the change that shows the record of a stored add", { timeout: 5000 }, async () => {
+  // The shared cases docs/spec/cases/account-add-draft.json; the settings tab keeps the identifier as settings-ui.js does: a finished add
+  // empties it, and each change draws the row, whose error display records the error of the identifier against the listed accounts.
+  const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/account-add-draft.json", import.meta.url), "utf8"));
+  const { accountIdError } = await import("../settings-account-list.js");
+  store([]);
+  const wire = selectPageWire("accounts-add-draft");
+  for (const [key, replies] of Object.entries(REPLIES["accounts-add-draft"])) wire.declareReply(key, replies);
+  let identifier = "";
+  const errors = [];
+  const accounts = createAccounts({
+    host,
+    declarations: (plugin) => (plugin === "agents" ? DECLARED : null),
+    data: (plugin) => viewDataOf(null, plugin),
+    changed: () => {
+      const error = accountIdError(identifier, accounts.list("agents"));
+      if (error !== null) errors.push(error);
+    },
+    failed: () => {},
+  });
+  accounts.onFinished((command) => { if (command === "core.accounts.add") identifier = ""; });
+  for (const item of cases) {
+    assert.deepEqual(item.records, stored().map((record) => record.id), `${item.name}: the records before the add`);
+    identifier = item.id;
+    errors.length = 0;
+    await accounts.add({ plugin: "agents", id: item.id, kind: item.kind }).catch(() => {});
+    await settled();
+    assert.deepEqual(stored().map((record) => record.id), item.stored, item.name);
+    assert.equal(identifier, item.identifier, item.name);
+    if (item.errors !== undefined) assert.deepEqual(errors, item.errors, item.name);
+  }
   await wire.finish();
 });

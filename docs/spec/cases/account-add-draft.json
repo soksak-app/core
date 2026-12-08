@@ -1,0 +1,30 @@
+{
+  "description": "The identifier of the new account row around an add (docs/spec/plugins.md#accounts). The plugin agents holds the records of records and its accounts/ folder holds the homes of homes. The person enters id in the identifier field, which reports it, and presses 추가, which runs core.accounts.add with id and kind. stored lists the identifiers of the records after the add. A finished add empties the identifier before any draw shows the record that it stored, so no draw shows the error line of a held identifier for it and no error of the identifier field is recorded: errors, when a case states it, lists the texts that the error display of the identifier field recorded during the add. A refused add keeps the identifier, and identifier is the identifier after the add.",
+  "cases": [
+    {
+      "name": "an add that a home refuses keeps the identifier",
+      "records": [],
+      "homes": [
+        "work"
+      ],
+      "id": "work",
+      "kind": "claude",
+      "stored": [],
+      "identifier": "work"
+    },
+    {
+      "name": "a stored add empties the identifier before its record shows",
+      "records": [],
+      "homes": [
+        "work"
+      ],
+      "id": "personal",
+      "kind": "claude",
+      "stored": [
+        "personal"
+      ],
+      "identifier": "",
+      "errors": []
+    }
+  ]
+}
