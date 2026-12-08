@@ -223,7 +223,12 @@ export function readSpec(spec, declaration) {
       const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
       if (boxKeys.length > 0 && boxKeys.length < BOX_KEYS.length) refuse(name, "a box needs fill, pad and radius");
       if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
-      for (const key of ["pad", "radius"]) if (value[key] !== undefined) metric(name, key, value[key], where);
+      // The pad of a box is one metric or step for its four sides, or one to four sides as padding names them.
+      if (Array.isArray(value.pad)) {
+        if (value.pad.length < 1 || value.pad.length > 4) refuse(name, `${where} pad holds one to four sides`);
+        for (const side of value.pad) if (side !== "u-0") metric(name, "pad", side, where);
+      } else if (value.pad !== undefined) metric(name, "pad", value.pad, where);
+      if (value.radius !== undefined) metric(name, "radius", value.radius, where);
     };
     if (kind === "row") {
       const value = component.look;
@@ -389,7 +394,8 @@ function pageStructure(look) {
 /** The CSS declarations of the box of a look on the page: its padding, its radius and its fill. */
 function pageBox(look) {
   if (look.fill === undefined) return [];
-  return [`padding:var(--${look.pad})`, `border-radius:var(--${look.radius})`, `background:var(--${look.fill})`];
+  const pad = Array.isArray(look.pad) ? look.pad.map((side) => (side === "u-0" ? "0" : `var(--${side})`)).join(" ") : `var(--${look.pad})`;
+  return [`padding:${pad}`, `border-radius:var(--${look.radius})`, `background:var(--${look.fill})`];
 }
 
 /** The CSS color of a look on the page, or null when the element takes the color of its bar. */
@@ -619,7 +625,8 @@ function goTextMethod(component) {
     if (look.fill === undefined) lines.push(`\t${textLine(at)}`);
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text.
-      lines.push(isStep(look.pad) ? `\tpad := s.stepBox(${JSON.stringify(look.pad)})` : `\tpad := s.metrics.${goName(look.pad)}`);
+      if (Array.isArray(look.pad)) lines.push(`\tpad := [4]float32{${paddingSides(look.pad).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ")}}`);
+      else lines.push(isStep(look.pad) ? `\tpad := s.stepBox(${JSON.stringify(look.pad)})` : `\tpad := s.metrics.${goName(look.pad)}`);
       const shrink = look.wrap === "none" ? ".Shrink(0)" : "";
       lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius)}).Background(${goColor(component, look.fill)}).Children(func() {`,
         `\t\t${textLine("c")}`, "\t})");
@@ -871,7 +878,11 @@ function rustTextComponent(component) {
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
   const local = press ? "button" : "text";
-  if (look.fill !== undefined) {
+  if (Array.isArray(look.pad)) {
+    // The formatter breaks the four sides over lines, as they are wider than a let may be.
+    lines.push("        let [top, right, bottom, left] = [",
+      ...paddingSides(look.pad).map((side) => `            ${side === "u-0" ? "Pixels::ZERO" : `self.look.step(${JSON.stringify(side)})`},`), "        ];");
+  } else if (look.fill !== undefined) {
     lines.push(isStep(look.pad) ? `        let [top, right, bottom, left] = [self.look.step(${JSON.stringify(look.pad)}); 4];`
       : `        let [top, right, bottom, left] = declarations().lengths(${JSON.stringify(look.pad)});`);
   }

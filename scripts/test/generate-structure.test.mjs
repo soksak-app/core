@@ -198,20 +198,20 @@ test("a width that is no width step is outside the scale", () => {
 // The pad of the box of a text is one step for its four sides, or one to four sides as padding names them, where u-0 is no space. The
 // chip of a notice source is "0 u-3": no space above and below, u-3 left and right.
 test("the pad of a box takes one to four space steps or u-0, and refuses another kind and five sides", () => {
-  const box = (pad) => text({ fill: "panel", pad, radius: "r-0", color: "muted" });
+  const box = (pad) => text({ fill: "bg4", pad, radius: "r-0", color: "muted" });
   assert.deepEqual(read(box(["u-0", "u-3"])).look.pad, ["u-0", "u-3"]);
   refused(box(["u-0", "r-2"]), /the look pad r-2 is no step u- of the scale/);
   refused(box(["u-0", "u-0", "u-0", "u-0", "u-0"]), /the look pad holds one to four sides/);
 });
 
 test("the writers draw the pad of a box by its sides, and u-0 as no space", () => {
-  const chip = text({ fill: "panel", pad: ["u-0", "u-3"], radius: "r-0", color: "muted" });
+  const chip = text({ fill: "bg4", pad: ["u-0", "u-3"], radius: "r-0", color: "muted" });
   assert.match(css(chip), /padding:0 var\(--u-3\);border-radius:var\(--r-0\)/);
   assert.match(go(chip), /pad := \[4\]float32\{0, s\.step\("u-3"\), 0, s\.step\("u-3"\)\}/);
   assert.match(rust(chip), /let \[top, right, bottom, left\] = \[\s*Pixels::ZERO,\s*self\.look\.step\("u-3"\),\s*Pixels::ZERO,\s*self\.look\.step\("u-3"\),?\s*\];/);
 });
 
 test("a side of the pad of a box that is no space step is outside the scale", () => {
-  assert.deepEqual(outsideScale([text({ fill: "panel", pad: ["u-0", "notice-chip-pad"], radius: "r-0" })]),
+  assert.deepEqual(outsideScale([text({ fill: "bg4", pad: ["u-0", "notice-chip-pad"], radius: "r-0" })]),
     ["settings sampleText: the look pad notice-chip-pad"]);
 });

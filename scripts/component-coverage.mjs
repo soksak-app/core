@@ -134,6 +134,11 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
   const onScale = (field, value) => typeof value === "string" && steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`);
   const check = (component, place, look) => {
     for (const field of Object.keys(STEP_FIELDS)) {
+      // A pad of sides is found side by side, and u-0 is no space.
+      if (Array.isArray(look[field])) {
+        for (const side of look[field]) if (side !== "u-0" && !onScale(field, side)) findings.push(`${component.family} ${component.name}: ${place} ${field} ${side}`);
+        continue;
+      }
       if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
     }
     if (typeof look.height === "string") findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
