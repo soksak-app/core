@@ -192,8 +192,10 @@ export function readSpec(spec, declaration) {
     if (kind === "button" && component.role !== "button" && component.role !== "radio") refuse(name, "a button part needs the role button");
     // A heading and a paragraph are texts; the level of a heading is its rank, one to six.
     if (["heading", "paragraph"].includes(component.role) && kind !== "text") refuse(name, `the role ${component.role} needs a text part`);
-    // A row of no element name has no role; a text of no element name has no role but the role of its text, a heading or a paragraph.
-    if (bare && component.role !== null && !(kind === "text" && ["heading", "paragraph"].includes(component.role))) {
+    // A row of no element name has no role, and a text of no element name has no role but paragraph, which no target records as a role
+    // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
+    if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
+    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph")) {
       refuse(name, `a ${kind} without an element has no role`);
     }
     if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
