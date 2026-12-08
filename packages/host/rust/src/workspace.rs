@@ -451,11 +451,37 @@ fn read_projects_document(path: &Path) -> Result<Option<Map<String, Value>>, Str
     ))
 }
 
+/// whole_numbers returns value with each double that is a whole number of at most 2^53 as an integer, which serde_json writes
+/// without the fraction part that it writes for a double; -0 becomes 0, as JSON.stringify writes it.
+fn whole_numbers(value: Value) -> Value {
+    const EXACT: f64 = 9_007_199_254_740_992.0;
+    match value {
+        Value::Number(number) => match number.as_f64() {
+            Some(double) if number.is_f64() && double.fract() == 0.0 && double.abs() <= EXACT => {
+                Value::from(double as i64)
+            }
+            _ => Value::Number(number),
+        },
+        Value::Array(items) => Value::Array(items.into_iter().map(whole_numbers).collect()),
+        Value::Object(members) => Value::Object(
+            members
+                .into_iter()
+                .map(|(key, member)| (key, whole_numbers(member)))
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
+/// Writes value to the stored file path, each whole number without a fraction part, as JSON.stringify writes it, so the file holds
+/// the text that the Go host writes for the same value also when a native workbench hands a double
+/// ([stored data formats](../../../../docs/spec/installation.md#stored-data-formats)).
 pub(crate) fn write(path: &Path, value: &impl serde::Serialize) -> Result<(), String> {
     let dir = path.parent().ok_or("settings file has no parent")?;
     crate::platform::current()?.create_private_directories(dir)?;
+    let value = whole_numbers(serde_json::to_value(value).map_err(|e| e.to_string())?);
     let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut file, value).map_err(|e| e.to_string())?;
+    serde_json::to_writer_pretty(&mut file, &value).map_err(|e| e.to_string())?;
     file.write_all(b"\n").map_err(|e| e.to_string())?;
     file.as_file().sync_all().map_err(|e| e.to_string())?;
     soksak_sok::platform::persist_file(file, path).map_err(|e| e.to_string())?;
