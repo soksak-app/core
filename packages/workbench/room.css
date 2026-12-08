@@ -1,0 +1,2 @@
+/* The rules of the room components (docs/spec/components/room.json). scripts/generate-view-ui.mjs carries them into @soksak/plugin-api as
+   ui-room-style.js for the views of the clubhouse plugin; no workbench page loads this file. */

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { copyFindings } from "../check-generated-copies.mjs";
-import { KIT_CLASSES, VIEW_UI_FILES, kitStyle, viewUiFindings } from "../generate-view-ui.mjs";
+import { KIT_CLASSES, VIEW_UI_FILES, kitStyle, viewUiFiles, viewUiFindings } from "../generate-view-ui.mjs";
 
 function withTree(files, run) {
   const root = mkdtempSync(join(tmpdir(), "generated-copies-test-"));
@@ -44,9 +44,10 @@ test("a missing copy is reported with its source", () => {
 
 // The view component kit (scripts/generate-view-ui.mjs): the tracked files of plugin-api follow the form components of the workbench, and a
 // change of a source without a new generation is a finding that names the file.
-const KIT_SOURCES = ["packages/workbench/components-form.js", "packages/workbench/settings.css", "packages/workbench/app.css",
+const KIT_SOURCES = ["packages/workbench/components-form.js", "packages/workbench/settings.css", "packages/workbench/components-room.js",
+  "packages/workbench/room.css", "packages/workbench/app.css",
   "packages/workbench/workbench.json", "packages/workbench/settings.js", "packages/workbench/icons.js", "packages/workbench/chrome-metrics.js",
-  "packages/workbench/theme-tokens.js", "packages/workbench/accent-foreground.js"];
+  "packages/workbench/theme-tokens.js", "packages/workbench/accent-foreground.js", "packages/workbench/scale.js"];
 
 /** A tree with the sources of the kit and the generated files as the repository holds them. */
 function kitTree() {
@@ -60,9 +61,25 @@ test("the tracked files of the view component kit are what the workbench sources
   assert.deepEqual(await viewUiFindings(), []);
 });
 
+// The components of the family room are drawn by the clubhouse plugin, so the kit carries them: ui-room.js is the copy of
+// components-room.js and ui-room-style.js the rules of room.css with the values that they read (F1987).
+test("the kit carries the room components of components-room.js and room.css", async () => {
+  assert.equal(VIEW_UI_FILES.room, "packages/plugin-api/ui-room.js");
+  assert.equal(VIEW_UI_FILES.roomStyle, "packages/plugin-api/ui-room-style.js");
+  const files = await viewUiFiles();
+  const repository = fileURLToPath(new URL("../../", import.meta.url));
+  assert.equal(files[VIEW_UI_FILES.room], readFileSync(join(repository, "packages/workbench/components-room.js"), "utf8"));
+  assert.match(files[VIEW_UI_FILES.roomStyle], /export const ROOM_STYLE = /);
+  const { css } = kitStyle({ settingsCss: ".room-bubble {\n  color: var(--fg);\n  gap: var(--space-1);\n}\n.set-btn {\n  color: red;\n}\n", appCss: "",
+    chrome: { "space-1": "4px", "set-pop-gap": "4px", "set-pop-edge": "8px" }, tokens: new Set(["--fg"]), classes: ["room-bubble"] });
+  assert.equal(css, ":where(.room-bubble) {\n  --space-1: 4px;\n}\n\n.room-bubble {\n  color: var(--fg);\n  gap: var(--space-1);\n}\n");
+});
+
 for (const [source, edit, generated] of [
   ["packages/workbench/settings.css", (text) => text.replace(".set-btn {\n  display: inline-flex;", ".set-btn {\n  display: flex;"), VIEW_UI_FILES.style],
   ["packages/workbench/components-form.js", (text) => `${text}\n// a change of the shapes\n`, VIEW_UI_FILES.shapes],
+  ["packages/workbench/components-room.js", (text) => `${text}\n// a change of the room shapes\n`, VIEW_UI_FILES.room],
+  ["packages/workbench/room.css", (text) => `${text}\n.room-probe {\n  color: var(--fg);\n}\n`, VIEW_UI_FILES.roomStyle],
   ["packages/workbench/workbench.json", (text) => text.replace('"settings-close": "', '"settings-close": "<path d=\\"M1 1\\"/>'), VIEW_UI_FILES.icons],
 ]) {
   test(`a change of ${source} that is not generated again is a finding of ${generated}`, async () => {
@@ -93,7 +110,23 @@ test("the kit takes the selectors of a rule that name only kit classes, and the 
   assert.deepEqual([...properties], [["--field-h", "28px"], ["--gap", "var(--space-1)"], ["--space-1", "4px"]]);
   assert.equal(css, `:where(${KIT_CLASSES.map((name) => `.${name}`).join(", ")}) {\n  --field-h: 28px;\n  --gap: var(--space-1);\n  --space-1: 4px;\n}\n\n.set-btn {\n  height: var(--field-h);\n  color: var(--fg);\n  gap: var(--gap);\n}\n`);
   assert.throws(() => kitStyle({ settingsCss: ".set-btn {\n  color: var(--nowhere);\n}\n", appCss: "", chrome: { "set-pop-gap": "4px", "set-pop-edge": "8px" }, tokens: new Set() }),
-    /the kit reads --nowhere, which is no theme token, no chrome metric and no :root value of app.css/);
+    /the kit reads --nowhere, which is no theme token, no chrome metric, no step of the scale and no :root value of app.css/);
+});
+
+// A plugin draws the parts of the kit with the steps of the scale that the page reads, so the kit carries the CSS value of each step
+// that a rule reads, computed from the theme tokens --size and --r that every view receives (docs/spec/host-parity.md#the-scale).
+test("the kit carries the steps of the scale that its rules read, as the values that the page root sets", async () => {
+  const { scaleProperties } = await import("../../packages/workbench/scale.js");
+  const steps = scaleProperties();
+  const { properties } = kitStyle({
+    settingsCss: ".set-btn {\n  padding: var(--u-2);\n  font-size: var(--size-small);\n  line-height: var(--line-small);\n}\n",
+    appCss: "",
+    chrome: { "set-pop-gap": "4px", "set-pop-edge": "8px" },
+    tokens: new Set(["--size", "--r"]),
+  });
+  assert.deepEqual([...properties], [["--u-2", steps["u-2"]], ["--size-small", steps["size-small"]], ["--line-small", steps["line-small"]]]);
+  assert.throws(() => kitStyle({ settingsCss: ".set-btn {\n  color: var(--nowhere);\n}\n", appCss: "", chrome: { "set-pop-gap": "4px", "set-pop-edge": "8px" }, tokens: new Set() }),
+    /the kit reads --nowhere, which is no theme token, no chrome metric, no step of the scale and no :root value of app.css/);
 });
 
 test("the kit keeps a container query with the rules of the kit inside it and the values that they read, and leaves out another at-rule", () => {

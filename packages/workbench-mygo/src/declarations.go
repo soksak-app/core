@@ -57,6 +57,8 @@ type Declarations struct {
 	// ThemeTokens are the names of the theme tokens that core sends to every page and view, themeTokens of workbench.json
 	// (docs/spec/settings.md#theme-tokens).
 	ThemeTokens []string
+	// Scale holds the rules of the scale of workbench.json (docs/spec/host-parity.md#the-scale).
+	Scale ScaleRules
 }
 
 // CardMinimumWidth is the smallest width of a content card, derived from the declared chrome metrics and the widest declared theme border
@@ -323,9 +325,13 @@ func ReadDeclarations() (*Declarations, error) {
 		Plain       map[string]string `json:"plainControls"`
 		Themes      []CatalogTheme    `json:"themes"`
 		ThemeTokens []string          `json:"themeTokens"`
+		Scale       ScaleRules        `json:"scale"`
 	}
 	if err := json.Unmarshal(workbenchFile, &values); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
+	}
+	if values.Scale.Unit <= 0 || len(values.Scale.Space) == 0 || len(values.Scale.Text.Steps) == 0 {
+		return nil, fmt.Errorf("workbench.json: scale declares no unit, space or text step")
 	}
 	if len(values.ThemeTokens) == 0 {
 		return nil, fmt.Errorf("workbench.json: themeTokens lists no theme token")
@@ -371,7 +377,7 @@ func ReadDeclarations() (*Declarations, error) {
 	}
 	return &Declarations{
 		Statuses: names(exposes["status"]), Commands: names(exposes["commands"]), Elements: names(exposes["element"]),
-		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens,
+		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens, Scale: values.Scale,
 	}, nil
 }
 

@@ -23,8 +23,8 @@ test("the components spec is one file for each family, and each file holds the c
   assert.equal(existsSync(join(REPOSITORY, "docs/spec/components.json")), false, "the one spec file docs/spec/components.json remains");
   assert.equal(generator.SPEC_DIR, "docs/spec/components");
   const files = readdirSync(join(REPOSITORY, "docs/spec/components")).filter((name) => name.endsWith(".json")).sort();
-  assert.deepEqual(files, ["notice.json", "status.json"]);
   for (const file of files) {
+    assert.ok(Object.hasOwn(generator.FAMILIES, file.replace(/\.json$/, "")), `${file} is the file of no family of FAMILIES`);
     const spec = JSON.parse(read(`docs/spec/components/${file}`));
     assert.deepEqual(Object.keys(spec), ["family", "components"]);
     assert.equal(spec.family, file.replace(/\.json$/, ""));
@@ -37,7 +37,9 @@ test("the components spec is one file for each family, and each file holds the c
   const strayed = { ...bars, components: [{ ...bars.components[0], family: "notice" }] };
   assert.throws(() => generator.readFamilies({ "docs/spec/components/status.json": strayed }),
     /docs\/spec\/components\/status\.json: the component statusBar has the family notice/);
-  assert.deepEqual(repositorySpec().map((component) => component.family), [...Array(9).fill("notice"), ...Array(4).fill("status")]);
+  // The spec reads every family file, in the order of the file names.
+  const namesOf = (file) => JSON.parse(read(`docs/spec/components/${file}`)).components.map((component) => component.name);
+  assert.deepEqual(repositorySpec().map((component) => component.name), files.flatMap(namesOf));
 });
 
 // Each family of the inventory names the files of its four implementations, so a worker of a family knows where the writers put its
@@ -45,11 +47,17 @@ test("the components spec is one file for each family, and each file holds the c
 test("each family of the inventory names the target files of the page, mygo and gpuikit, and the controls reach the plugin kit", () => {
   const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
   const families = [...new Set(inventory.parts.map((part) => part.family))];
-  assert.deepEqual(Object.keys(generator.FAMILIES ?? {}).sort(), [...families].sort());
+  for (const family of families) assert.ok(Object.hasOwn(generator.FAMILIES, family), `the family ${family} of the inventory has no files`);
+  assert.deepEqual(Object.keys(generator.FAMILIES).sort(),
+    ["card", "controls", "debug", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
   for (const [family, files] of Object.entries(generator.FAMILIES)) {
     assert.deepEqual(Object.keys(files), ["page", "css", "mygo", "gpuikit"], family);
-    for (const path of Object.values(files)) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
+    for (const path of Object.values(files)) if (path !== null) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
   }
+  // The room is drawn by the clubhouse plugin in its views, so its components go into the plugin kit only: the page files of the family
+  // room, which scripts/generate-view-ui.mjs copies into @soksak/plugin-api, and no file of mygo or gpuikit.
+  assert.deepEqual(generator.FAMILIES.room, { page: "packages/workbench/components-room.js", css: "packages/workbench/room.css", mygo: null, gpuikit: null });
+  assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css", null, null]);
   assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
   assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
   const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
@@ -640,4 +648,59 @@ test("the notice pieces have no hand-written helper beside their generated block
       "pub fn notice_title_text(", "pub fn notice_chip("].filter((symbol) => rust.includes(symbol)),
   ];
   assert.deepEqual(left, []);
+});
+
+/** The status bar of the spec with a look that names steps of the scale (docs/spec/host-parity.md#the-scale). */
+function scaleBar() {
+  const bar = JSON.parse(read("docs/spec/components/status.json")).components.find((component) => component.name === "statusBar");
+  return { ...bar, look: { ...bar.look, height: { text: "small", space: "u-2" }, padX: "u-3", gap: "u-4",
+    text: { font: "ui-mono-font", size: "size-small", line: "line-small", weight: "weight-strong", color: "fg3" } } };
+}
+const SCALE_CHIP_LOOK = { mono: true, size: "size-caption", line: "line-caption", weight: "weight-strong", wrap: "none", color: "fg2", fill: "bg4",
+  pad: "u-2", radius: "r-3" };
+const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
+
+test("a look that names steps of the scale draws them at the page from the custom properties of the root", () => {
+  const [bar] = readSpec({ components: [scaleBar()] }, DECLARATION);
+  const rules = writerOf("page", 1)(bar);
+  for (const declaration of ["height:calc(var(--line-small) + 2 * var(--u-2))", "padding:0 var(--u-3)", "gap:var(--u-4)",
+    "font-size:var(--size-small)", "line-height:var(--line-small)", "font-weight:var(--weight-strong)"]) {
+    assert.ok(rules.includes(declaration), `${declaration} in ${rules}`);
+  }
+  const [chip] = readSpec({ components: [noticeLike(SCALE_CHIP_LOOK)] }, DECLARATION);
+  const chipRules = writerOf("page", 1)(chip);
+  for (const declaration of ["font-size:var(--size-caption)", "line-height:var(--line-caption)", "padding:var(--u-2)", "border-radius:var(--r-3)"]) {
+    assert.ok(chipRules.includes(declaration), `${declaration} in ${chipRules}`);
+  }
+});
+
+test("a look that names steps of the scale draws them in mygo and gpuikit from the steps of the shell and of the frame look", () => {
+  const [bar] = readSpec({ components: [scaleBar()] }, DECLARATION);
+  const [chip] = readSpec({ components: [noticeLike(SCALE_CHIP_LOOK)] }, DECLARATION);
+  const go = `${writerOf("mygo")(bar)}\n${writerOf("mygo")(chip)}`;
+  for (const call of ['.Padding(0, s.step("u-3"), 0, s.step("u-3"))', '.Gap(s.step("u-4"))', '.FontSize(s.step("size-caption"))',
+    '.FixedLineHeight(s.step("line-caption"))', '.FontWeight(s.weight("weight-strong"))', 'pad := s.stepBox("u-2")', '.Radius(s.step("r-3"))']) {
+    assert.ok(go.includes(call), `${call} in mygo`);
+  }
+  const rust = `${writerOf("gpuikit")(bar)}\n${writerOf("gpuikit")(chip)}`;
+  for (const call of ['.px(self.look.step("u-3"))', '.gap(self.look.step("u-4"))', '.text_size(self.look.step("size-caption"))',
+    '.line_height(self.look.step("line-caption"))', '.font_weight(self.look.weight("weight-strong"))', '.rounded(self.look.step("r-3"))']) {
+    assert.ok(rust.includes(call), `${call} in gpuikit`);
+  }
+});
+
+test("the spec reader takes a step only of the kind of its field and refuses a step that the scale does not have", () => {
+  const read = (look) => readSpec({ components: [noticeLike(look)] }, DECLARATION);
+  assert.equal(read(SCALE_CHIP_LOOK).length, 1);
+  for (const [look, refusal] of [
+    [{ ...SCALE_CHIP_LOOK, pad: "size-small" }, /the look pad size-small is no step u- of the scale/],
+    [{ ...SCALE_CHIP_LOOK, radius: "u-2" }, /the look radius u-2 is no step r- of the scale/],
+    [{ ...SCALE_CHIP_LOOK, size: "size-huge" }, /the look size size-huge is no step size- of the scale/],
+    [{ ...SCALE_CHIP_LOOK, line: "line-height" }, /the look line line-height of a size of the scale is no step line- of the scale/],
+    [{ ...SCALE_CHIP_LOOK, weight: "weight-bold" }, /the look weight weight-bold is no font weight/],
+  ]) {
+    assert.throws(() => read(look), refusal);
+  }
+  assert.throws(() => readSpec({ components: [{ ...scaleBar(), look: { ...scaleBar().look, height: { text: "small", space: "u-5" } } }] }, DECLARATION),
+    /the look height u-5 is no step u- of the scale/);
 });

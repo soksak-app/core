@@ -20,8 +20,18 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { scaleOf } from "../packages/workbench/scale.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+
+/** The names of the steps of a scale (docs/spec/host-parity.md#the-scale); the names do not depend on the text size or the radius. */
+const stepNames = (scale) => new Set(scale === undefined ? [] : Object.keys(scaleOf({ size: 13, radius: 10 }, scale)));
+/** The steps of the scale of the workbench, which the writers tell from the chrome metrics. */
+const STEPS = stepNames(JSON.parse(readFileSync(join(ROOT, "packages/workbench/workbench.json"), "utf8")).scale);
+/** Whether value names a step of the scale. */
+const isStep = (value) => typeof value === "string" && STEPS.has(value);
+/** The kind of step that each field of a look takes: its name starts with the kind and a dash. */
+const STEP_KINDS = Object.freeze({ size: "size", line: "line", weight: "weight", pad: "u", padX: "u", gap: "u", radius: "r" });
 
 /**
  * The folder of the spec of the components, one file <family>.json for each family, and the declaration whose chrome metrics and theme
@@ -43,8 +53,8 @@ export const specFile = (family) => `${SPEC_DIR}/${family}.json`;
 const workbench = (page, css, go, rust) => Object.freeze({
   page: `packages/workbench/${page}`,
   css: `packages/workbench/${css}`,
-  mygo: `packages/workbench-mygo/src/${go}`,
-  gpuikit: `packages/workbench-gpuikit/src/${rust}`,
+  mygo: go === null ? null : `packages/workbench-mygo/src/${go}`,
+  gpuikit: rust === null ? null : `packages/workbench-gpuikit/src/${rust}`,
 });
 export const FAMILIES = Object.freeze({
   status: workbench("components-bars.js", "app.css", "components_bars.go", "components_bars.rs"),
@@ -57,6 +67,8 @@ export const FAMILIES = Object.freeze({
   settings: workbench("settings-components.js", "settings.css", "components_settings.go", "components_settings.rs"),
   home: workbench("components-home.js", "home.css", "components_home.go", "components_home.rs"),
   debug: workbench("components-debug.js", "app.css", "components_debug.go", "components_debug.rs"),
+  // The clubhouse plugin draws the room in its views, so the room has no file of mygo or gpuikit; the kit copies its page files.
+  room: workbench("components-room.js", "room.css", null, null),
 });
 export const DECLARATION = "packages/workbench/workbench.json";
 
@@ -98,7 +110,16 @@ function onlyKeys(component, where, object, keys) {
 export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
-  const metric = (name, key, value) => {
+  const steps = stepNames(declaration.scale);
+  // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
+  // not have, is refused.
+  const metric = (name, key, value, where = "the look") => {
+    const kind = STEP_KINDS[key];
+    if (kind !== undefined && (steps.has(value) || value.startsWith(`${kind}-`)) && !Object.hasOwn(chrome, value)) {
+      if (!steps.has(value) || !value.startsWith(`${kind}-`)) refuse(name, `${where} ${key} ${value} is no step ${kind}- of the scale`);
+      return;
+    }
+    if (kind !== undefined && steps.has(value)) refuse(name, `${where} ${key} ${value} is no step ${kind}- of the scale`);
     if (!Object.hasOwn(chrome, value)) refuse(name, `look ${key} names ${value}, which is no chrome metric of ${DECLARATION}`);
   };
   const seen = new Set();
@@ -140,11 +161,17 @@ export function readSpec(spec, declaration) {
     };
     const look = (where, value, box = false) => {
       onlyKeys(name, where, value, box ? [...LOOK_KEYS, ...BOX_KEYS] : LOOK_KEYS);
-      for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key]);
+      for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
+      // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
+      if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
+        refuse(name, `${where} line ${value.line} of a size of the scale is no step line- of the scale`);
+      }
+      if (steps.has(value.line) && !steps.has(value.size)) refuse(name, `${where} line ${value.line} of the scale needs a size of the scale`);
       if (value.wrap !== undefined && !["none", "wrap"].includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not none or wrap`);
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
-      if (value.weight !== undefined && !(Number.isInteger(value.weight) && value.weight >= 1 && value.weight <= 1000)) {
+      if (value.weight !== undefined && !(Number.isInteger(value.weight) && value.weight >= 1 && value.weight <= 1000)
+        && !(steps.has(value.weight) && value.weight.startsWith("weight-"))) {
         refuse(name, `${where} weight ${value.weight} is no font weight`);
       }
       if (value.scale !== undefined && !SCALES.includes(value.scale)) refuse(name, `${where} scale ${value.scale} is not caption or small`);
@@ -156,12 +183,21 @@ export function readSpec(spec, declaration) {
       const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
       if (boxKeys.length > 0 && boxKeys.length < BOX_KEYS.length) refuse(name, "a box needs fill, pad and radius");
       if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
-      for (const key of ["pad", "radius"]) if (value[key] !== undefined) metric(name, key, value[key]);
+      for (const key of ["pad", "radius"]) if (value[key] !== undefined) metric(name, key, value[key], where);
     };
     if (kind === "row") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
-      for (const key of ["height", "padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
+      for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
+      // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
+      if (typeof value.height === "string") metric(name, "height", value.height);
+      else if (value.height !== undefined) {
+        onlyKeys(name, "the look height", value.height, ["text", "space"]);
+        if (!steps.has(`line-${value.height.text}`)) refuse(name, `the look height text ${value.height.text} is no text step of the scale`);
+        if (value.height.space !== "u-0" && !(steps.has(value.height.space) && value.height.space.startsWith("u-"))) {
+          refuse(name, `the look height ${value.height.space} is no step u- of the scale`);
+        }
+      }
       if (value.align !== undefined && value.align !== "center") refuse(name, `the look align ${value.align} is not center`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.background !== undefined) color("the look background", value.background);
@@ -272,7 +308,7 @@ function pageDeclarations(component, look) {
   if (look.mono === true) out.push("font-family:var(--font-mono)");
   if (look.size !== undefined) out.push(`font-size:var(--${look.size})`);
   if (look.scale !== undefined) out.push(`font-size:var(--text-${look.scale})`);
-  if (look.weight !== undefined) out.push(`font-weight:${look.weight}`);
+  if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   return out;
@@ -302,7 +338,10 @@ function pageRules(component) {
     if (look.align === "center") out.push("align-items:center");
     if (look.gap !== undefined) out.push(`gap:var(--${look.gap})`);
     if (look.fixed === true) out.push("flex:0 0 auto");
-    if (look.height !== undefined) out.push(`height:var(--${look.height})`);
+    if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
+    else if (look.height !== undefined) {
+      out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + 2 * var(--${look.height.space}))`);
+    }
     if (look.padX !== undefined) out.push(`padding:0 var(--${look.padX})`);
     if (look.borderTop !== undefined) {
       const width = component.params.find((param) => param.name === look.borderTop.width);
@@ -369,16 +408,20 @@ function goColor(component, value) {
 }
 
 /** The builder chain of a text of a look in mygo, after ui.Text. */
+/** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric. */
+const goLength = (value) => (isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`);
+
 function goText(component, look) {
   let chain = "";
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
   if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
-  if (look.size !== undefined) chain += `.FontSize(s.metrics.${goName(look.size)})`;
+  if (look.size !== undefined) chain += `.FontSize(${goLength(look.size)})`;
   if (look.scale !== undefined) chain += `.FontSize(s.text${goName(look.scale, true)}())`;
-  if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(s.metrics.${goName(look.size)}, s.metrics.${goName(look.line)}))`;
-  if (look.weight !== undefined) chain += `.FontWeight(${look.weight})`;
+  if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${goLength(look.line)})`;
+  else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(s.metrics.${goName(look.size)}, s.metrics.${goName(look.line)}))`;
+  if (look.weight !== undefined) chain += `.FontWeight(${isStep(look.weight) ? `s.weight(${JSON.stringify(look.weight)})` : look.weight})`;
   return chain;
 }
 
@@ -414,9 +457,9 @@ function goRow(component) {
   }
   let chain = `ui.Row(s.binder.Name(c, ${component.element}, ""))`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
-  if (look.padX !== undefined) chain += `.Padding(0, s.metrics.${goName(look.padX)}, 0, s.metrics.${goName(look.padX)})`;
+  if (look.padX !== undefined) chain += `.Padding(0, ${goLength(look.padX)}, 0, ${goLength(look.padX)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
-  if (look.gap !== undefined) chain += `.Gap(s.metrics.${goName(look.gap)})`;
+  if (look.gap !== undefined) chain += `.Gap(${goLength(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   chain += `.Role(ui.RoleGroup).Label(${component.element}).Children(${component.parts.children})`;
@@ -477,9 +520,9 @@ function goTextMethod(component) {
     if (look.fill === undefined) lines.push(`\t${textLine(at)}`);
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text.
-      lines.push(`\tpad := s.metrics.${goName(look.pad)}`);
+      lines.push(isStep(look.pad) ? `\tpad := s.stepBox(${JSON.stringify(look.pad)})` : `\tpad := s.metrics.${goName(look.pad)}`);
       const shrink = look.wrap === "none" ? ".Shrink(0)" : "";
-      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.${goName(look.radius)}).Background(${goColor(component, look.fill)}).Children(func() {`,
+      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius)}).Background(${goColor(component, look.fill)}).Children(func() {`,
         `\t\t${textLine("c")}`, "\t})");
     }
   }
@@ -512,20 +555,23 @@ function rustLook(component, look, indent) {
   if (look.font !== undefined) throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws no font yet`);
   const calls = [];
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
-  const size = `declarations().length(${JSON.stringify(look.size)})`;
+  const size = isStep(look.size) ? `self.look.step(${JSON.stringify(look.size)})` : `declarations().length(${JSON.stringify(look.size)})`;
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
-  if (look.line !== undefined) {
+  if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
+  else if (look.line !== undefined) {
     if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
     calls.push(`.line_height(self.look.line(${size}))`);
   }
-  if (look.weight !== undefined) calls.push(`.font_weight(FontWeight(${look.weight}.))`);
+  if (look.weight !== undefined) {
+    calls.push(isStep(look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(look.weight)}))` : `.font_weight(FontWeight(${look.weight}.))`);
+  }
   // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
   // The box of the text: the padding of its four edges, the radius and the fill on the div of the text.
   if (look.fill !== undefined) {
-    calls.push(".pt(top)", ".pr(right)", ".pb(bottom)", ".pl(left)", `.rounded(declarations().length(${JSON.stringify(look.radius)}))`,
+    calls.push(".pt(top)", ".pr(right)", ".pb(bottom)", ".pl(left)", (isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(declarations().length(${JSON.stringify(look.radius)}))`),
       `.bg(${rustColor(component, look.fill)})`);
   }
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
@@ -560,8 +606,9 @@ function rustRow(component) {
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
-  if (look.padX !== undefined) calls.push(`.px(d.length(${JSON.stringify(look.padX)}))`);
-  if (look.gap !== undefined) calls.push(`.gap(d.length(${JSON.stringify(look.gap)}))`);
+  const rowLength = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : `d.length(${JSON.stringify(value)})`);
+  if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
+  if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   if (look.background !== undefined) calls.push(`.bg(p.${rustField(look.background)})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(p.${rustField(look.borderTop.color)})`);
   calls.push(".children(self.children);");
@@ -689,7 +736,10 @@ function rustTextComponent(component) {
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
   const local = press ? "button" : "text";
-  if (look.fill !== undefined) lines.push(`        let [top, right, bottom, left] = declarations().lengths(${JSON.stringify(look.pad)});`);
+  if (look.fill !== undefined) {
+    lines.push(isStep(look.pad) ? `        let [top, right, bottom, left] = [self.look.step(${JSON.stringify(look.pad)}); 4];`
+      : `        let [top, right, bottom, left] = declarations().lengths(${JSON.stringify(look.pad)});`);
+  }
   lines.push(`        let ${local} = div()`);
   if (press) lines.push("            .id(ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.${text.name}).into(),`, "            ))");
   lines.push(...rustLook(component, look, "            "));
@@ -797,6 +847,8 @@ export function componentOutputs(components, root = ROOT) {
   for (const target of TARGETS) {
     for (const component of components) {
       const path = target.file(component.family);
+      // A family that a workbench does not draw has no file of that workbench.
+      if (path === null) continue;
       if (!byFile.has(path)) byFile.set(path, { comment: target.comment, pad: target.pad === true, components: [] });
       byFile.get(path).components.push({ component, text: target.write(component) });
     }

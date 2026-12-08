@@ -45,7 +45,7 @@ A component of the spec has these fields, and the reader refuses any other field
 | Field | Value |
 | --- | --- |
 | `name` | the name of the component, lower camel case: `statusText` |
-| `family` | the component file of each workbench: `bars` is `components-bars.js` of the page, `components_bars.go` of mygo and `components_bars.rs` of gpuikit |
+| `family` | the family of the component, a key of `FAMILIES` of `scripts/generate-components.mjs`, which names the file of each target: `status` is `components-bars.js` and `app.css` of the page, `components_bars.go` of mygo and `components_bars.rs` of gpuikit |
 | `summary` | what one instance is, the text of the documentation comment of each target |
 | `element` | the parameter that gives the element name; an `optional` one records an element only when it is given; `null` for a space, which is no element |
 | `role` | `null`, `button` or `group`, the role of the element; a row is a group |
@@ -63,3 +63,56 @@ Each writer maps the spec to its workbench:
 - **gpuikit.** A component `<Name>` in `components_<family>.rs`, a struct that renders once: `new` takes the binder and the element name, the texts, the colors and the frame look, an optional element name is the builder `named`, and a press is the builder `on_press`. It renders a `div` that `Bound` records with the role, the text and, for a press, the disabled state while it has no press; a press gives the div an id of the element name and the text and a click. The look is the style chain: `wrap: none` is `flex_none` and `whitespace_nowrap`, `size` the declared length, `line` the line of the frame look, and a token a color of its palette; `weight` is `font_weight`, `scale` the text of the frame look at `text-<scale>-at-base`, `wrap: wrap` no call (a div wraps), `mono` the font stack of `mono-system`, and a box a padded `div` with the radius and the fill around the text. A hover is the `hover` style of the div. A row keeps its children, which a page adds through `part` or `ParentElement`, and a space is a unit struct whose div grows (`flex_1`). A font that the spec gives and the target does not inherit is refused until the writer draws it.
 
 A generated block starts with a comment line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file, so the text outside the blocks stays hand-written. A new component marks the place of its block by these two lines once; `node scripts/generate-components.mjs` writes every block. `make check-generated-copies` compares each block with what the writers give now and fails on a block that differs, a missing block and a block that names no component of the spec.
+
+### Targets of the generator
+
+A target is a drawing engine. Core has three: the page (the DOM and CSS that the Wails v3, Tauri v2 and Windows web view hosts share), mygo and gpuikit. The fourth target is the plugin: a plugin draws its views with plain JavaScript or TypeScript, React, Vue, Svelte or another view framework, so the generator writes a binding that no framework owns, from the same spec:
+
+- the design tokens as CSS custom properties, whose values the host sets on the root of each view at run time through the path of the theme tokens of a view (F1867), with the shape and metric tokens that a component reads;
+- each component as a custom element, with the TypeScript declarations of its attributes, properties and events, so every framework uses the same element;
+- a thin wrapper for one framework only where the element cannot carry its types, such as the props and event types of React, written from the same spec.
+
+A sidebar section that a plugin draws uses the plugin binding; the frame of the sidebar that core draws is a core target. The family `room`, which the views of the clubhouse plugin draw, has the plugin target only.
+
+### Values are tokens
+
+Every value of a look names a token: a theme color, a chrome metric of `workbench.json`, or a token that the person sets. The spec holds no number and no color; a value without a token gets a chrome metric first. Names of a kind (`center`, `none`, `caption`) are no values. The generation runs at build time and gives the same text for the same spec; each target reads the value of a token at run time (the page through `var()`, mygo through its metrics and palette, gpuikit through its declarations and look, the plugin binding through the custom properties of the view), and no writer writes a value into the code. When the person changes a token, every component of every target follows it by the same rule.
+
+The radius and the spacing inside a part derive from the tokens that the person sets, by a rule that the spec writes: the radius of a part inside a card is the corner `r` less the inset of the part, and never below zero. The gutter is no padding: a part never takes its padding from the distance between cards, because a gutter of 0 makes the cards share one line and would collapse the part.
+
+| Token | Set by | Changes the look of |
+| --- | --- | --- |
+| `--r` | 모양 › 형태 › 모서리 | the corner of a card, and every radius that a rule derives from it inside the card |
+| `--half-gap` | 모양 › 형태 › 통로 | the distance between cards and the seam between them; no padding of a part |
+| `--bw` | the shape of the theme | the width of every line |
+| `--font` | 모양 › 형태 › 폰트 | the text of every part whose look names the font token |
+| `--size` | 모양 › 형태 › 글자 크기 and the text size step | every text size metric `*-at-base`, scaled by the size over `text-base` |
+| theme colors (`--bg` to `--acc-soft`) | 모양 › 테마 and the mode | every color of every part |
+
+A derived token is declared once in `derived` of `workbench.json`, as `{"<name>": {"op": <op>, "of": <token or tokens>, "by": <factor or token>}}`, and every target computes it at run time from the tokens it reads, so it follows them: `scale` is `of` times the factor `by` (`r-xs` is `r` × .5, `r-sm` is `r` × .75); `inset` is `of` less the token `by`, never below zero (the radius of a part inside a card); `sum` adds the tokens of `of`; `mix` is the color `color-mix` of the two colors of `of` at the percent token `by`; `foreground` is the readable text color on the color `of` (`no-fg` is the foreground of `no`, as `acc-fg` of `rail`). The factor of a rule is part of the rule, not a value of a part; a component names the derived token like any other token.
+
+`scripts/component-coverage.mjs` holds the rules: the spec files hold no literal value, and every part that a plugin draws (the families `controls` and `room`) has its custom element in the plugin binding.
+
+### The scale
+
+The reference of every value of a component is one regular and idempotent scale, not the canvas, a design file or the page: those show what a part means, and its value is the step of the scale nearest to that meaning, even where the step changes a value that a target draws now. The scale is ranked by performance, then idempotence, then regularity, and a value that many parts use gets no step of its own when it breaks the rule.
+
+The person sets five tokens: the gutter, the radius `r`, the text size, the font and the theme colors. `scale` of `packages/workbench/workbench.json` holds the rules as data, and `scaleOf` of `packages/workbench/scale.js` derives every step from the text size and the radius:
+
+| Steps | Rule | At text size 13 and radius 10 |
+| --- | --- | --- |
+| space `u-1` … `u-16` | `k` units of 2px for `k` of 1, 2, 3, 4, 6, 8, 12 and 16; it does not follow the text size | 2, 4, 6, 8, 12, 16, 24, 32 |
+| radius `r-0` … `r-4` | the radius less `k` units, never below zero; a part inside a part takes the outer radius less its inset | 10, 8, 6, 4, 2 |
+| text `size-caption` … `size-heading` | the text size times 1.08 to the power -3, -2, -1, 0, 1, 2 and 4 (caption, small, control, base, lead, title, heading), rounded to the half pixel | 10.5, 11, 12, 13, 14, 15, 17.5 |
+| line `line-<text>` | the text step times the line ratio 1.45 (`line-height` of the chrome metrics), rounded up to the unit | 16, 16, 18, 20, 22, 22, 26 |
+| height | `heightOf`: the line of a text step and twice a space step, or the line alone (`u-0`) | the status bar and a small button 24 (`small`, `u-2`), a field 28 (`base`, `u-2`), a settings row 36 (`base`, `u-4`) |
+| mix `mix-1` … `mix-5` | the percent of a `color-mix` of two theme colors | 8, 15, 25, 40, 55 |
+| alpha `alpha-1` … `alpha-3` | the alpha of a theme color over what is below it | .25, .45, .7 |
+| weight `weight-regular`, `weight-strong` | the weight of a text | 400, 600 |
+| ratio `ratio-<name>` | a named ratio that is no length, such as the offset of a sidebar edge; `ratio` of the scale declares each name | — |
+
+A color is a theme color, a mix of theme colors at a mix step, or a theme color at an alpha step; the scrim is the color of the theme and the mode at an alpha step, never a fixed black. The gutter is only the distance between cards. A look names a step (`u-4`, `r-1`, `size-small`, `line-base`, `weight-strong`, and a height as `{"text": "small", "space": "u-2"}`), each field a step of its kind; the page reads a step as `var(--<step>)`, which the root carries from `scaleProperties` of `scale.js` as a CSS value of `--size` and `--r`, mygo reads it as `s.step` of the shell and gpuikit as `step` of the frame look; and the size of a text is a text step at every target; the size of an icon is a text step too, so an icon grows with the text beside it, while a length that is no icon (the length of a focus mark) is a space step. The height of a part is the line of its text step and twice a space step, by the rule alone: a part with a control text and `u-1` above and below is 22 high, and the status bar with a small text and `u-2` is 24, and no part takes another height for its role. A ratio is no literal: a part names a ratio of the scale, and the coverage allows no other ratio. Every text follows the text size at the page, mygo and gpuikit alike. A value that a target draws between two steps is normalized by one rule for every kind, `nearestStep`: it goes to the nearer step, and a value halfway between two steps goes to the larger one (5 to `u-3`, 10 to `u-6`, a radius of 5 at radius 10 to `r-2`, a text of 12.5 to `size-base`); a value above the top step goes to the top step (a mix of 70 to `mix-5`). A part that needs more than the top mix step takes a theme color instead. A height that no line and space step give goes to the nearer height by the same rule, and the table of the normalization (part, old value, step) records each change; `scripts/component-coverage.mjs` finds every value of a component outside the scale.
+
+Performance. The generation runs once at build time. The page draws a part with the static classes that the generator writes and the custom properties that core sets on the root when a token changes, and sets no style of its own while it draws. mygo and gpuikit compute the steps once when a token changes and keep them, not in each frame. The custom elements of the plugin binding share one adopted stylesheet. A family that moves onto the scale is measured before and after on the same machine with `make benchmark-input-latency`, `make benchmark-layout-redraw`, `make benchmark-idle-tab` and `make benchmark-split-load` (each with `B3_OUT`) for each application, and a figure that grows is a defect of the change.
+
+Idempotence. The same spec and the same scale give the same generated text, and `make check-generated-copies` fails on any difference. The same tokens give the same steps at every target. A token change applies at run time without a new generation or build.
