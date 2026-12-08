@@ -356,26 +356,31 @@ fn a_run_that_a_signal_ends_names_its_time_and_output() {
 // contract: test-support.placed-executable.is-a-file-of-its-own
 #[test]
 fn a_placed_sok_is_a_file_of_its_own() {
-    use std::os::unix::fs::MetadataExt;
+    let platform = soksak_sok::platform::current().expect("current platform");
     let machine = Machine::new("placed-sok");
-    let built = std::fs::metadata(env!("CARGO_BIN_EXE_sok")).expect("built sok");
+    let built_path = env!("CARGO_BIN_EXE_sok");
+    let built = std::fs::File::open(built_path).expect("built sok");
+    let built_length = built.metadata().expect("built sok").len();
     for sok in [
         machine.bundle_sok("Test.app"),
         machine.sok_in(&machine.root.path().join("build")),
     ] {
         let placed = std::fs::metadata(&sok).expect("placed sok");
-        assert_ne!(
-            (placed.dev(), placed.ino()),
-            (built.dev(), built.ino()),
+        assert!(
+            !platform.same_file(&built, &sok).expect("file identity"),
             "{} is a hard link of the built sok",
             sok.display()
         );
         assert_eq!(
             placed.len(),
-            built.len(),
+            built_length,
             "{} holds the bytes of the built sok",
             sok.display()
         );
-        assert_ne!(placed.mode() & 0o111, 0, "{} is executable", sok.display());
+        assert!(
+            platform.executable(&sok, &placed).expect("executable"),
+            "{} is executable",
+            sok.display()
+        );
     }
 }
