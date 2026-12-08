@@ -111,3 +111,22 @@ fn the_stop_ends_the_wait_for_a_service_process() {
     drop(service.stdin.take());
     assert!(service.wait().unwrap().success());
 }
+
+// A connection whose client has gone closes without an error, and a second close of it is no error either: the close cancels the
+// operations of the pipe end, and a pipe end without one answers ERROR_NOT_FOUND, which the close takes as no failure.
+// contract: endpoint.transport.closing-a-disconnected-connection-succeeds
+#[test]
+fn closing_an_already_disconnected_connection_succeeds() {
+    let folder = crate::test_folder::Folder::new();
+    let listener = Windows.endpoint_listen(folder.path(), "test-close").unwrap();
+    let client = Windows.connect_service(&listener.address()).unwrap();
+    let connection = listener.accept().unwrap();
+    drop(client);
+    assert_eq!(connection.close(), Ok(()));
+    assert_eq!(
+        connection.close(),
+        Ok(()),
+        "closing a disconnected connection reported an error"
+    );
+    listener.remove();
+}
