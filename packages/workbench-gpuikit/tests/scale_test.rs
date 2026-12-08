@@ -58,6 +58,20 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("w-debug-card", 640.),
         ("w-launcher", 664.),
         ("w-project-column", 64.),
+        ("w-menu", 208.),
+        ("w-search", 208.),
+        ("w-reading", 600.),
+        ("w-search-min", 200.),
+        ("w-sort", 152.),
+        ("w-order-select", 200.),
+        ("w-account-kind", 112.),
+        ("w-status-badge", 80.),
+        ("w-swatch-min", 80.),
+        ("w-label", 72.),
+        ("w-side-name", 56.),
+        ("bp-row-narrow", 480.),
+        ("bp-row-stack", 320.),
+        ("ratio-row-label", 0.45),
     ];
     assert_eq!(steps.len(), want.len(), "{steps:?}");
     for (name, value) in want {
