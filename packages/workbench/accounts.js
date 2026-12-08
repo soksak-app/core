@@ -128,13 +128,16 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
 
   /**
    * Stores the records that next makes from the stored records, with the stored records as the base, and reads them again when another
-   * window stored first. next throws its refusal against the records that stand.
+   * window stored first. next throws its refusal against the records that stand. committed runs once the records are stored, before
+   * the change is drawn.
    */
-  async function change(plugin, next) {
+  async function change(plugin, next, committed = () => {}) {
     for (let reads = 0; reads < CHANGE_READS; reads += 1) {
       const base = records(plugin);
       const value = next(structuredClone(base));
       if (await data(plugin).replace("accounts", base, value)) {
+        // committed runs before the change is drawn, so what it changes shows with the records in one draw.
+        committed();
         changed();
         return value;
       }
@@ -222,16 +225,17 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     if (names.includes(id)) throw new Error(ACCOUNT_ID_USED);
     await host.call("accountHomeCreate", { plugin, id });
     try {
+      // The add finishes when its record is stored, before the change is drawn: the settings tab empties the identifier of the new
+      // account row then, so no draw shows the stored record with its own identifier as a held one (docs/spec/plugins.md#accounts).
       await change(plugin, (stored) => {
         if (stored.some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
         return [...stored, { id, kind }];
-      });
+      }, () => finished("core.accounts.add", plugin));
     } catch (error) {
       // The home of an identifier that no record holds belongs to no account; a home that a record of another window holds stays.
       if (!records(plugin).some((record) => record.id === id)) await host.call("accountHomeRemove", { plugin, id });
       throw error;
     }
-    finished("core.accounts.add", plugin);
     readState(plugin, id);
     return { id };
   }
