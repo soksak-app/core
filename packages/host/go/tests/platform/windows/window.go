@@ -35,7 +35,9 @@ var (
 	procGetSystemMetrics         = user32.NewProc("GetSystemMetrics")
 	procEnumChildWindows         = user32.NewProc("EnumChildWindows")
 	procGetClassNameW            = user32.NewProc("GetClassNameW")
+	procGetClientRect            = user32.NewProc("GetClientRect")
 	procGetModuleHandleW         = kernel32.NewProc("GetModuleHandleW")
+	procRtlMoveMemory            = kernel32.NewProc("RtlMoveMemory")
 )
 
 // The values of the windows of the interface (winuser.h).
@@ -49,7 +51,8 @@ const (
 	smXVirtualScreen   = 76
 	smCxVirtualScreen  = 78
 	smYVirtualScreen   = 77
-	// testWindowClass is the class of the test windows, whose window procedure is DefWindowProcW.
+	wmSize             = 0x0005
+	// testWindowClass is the class of the test windows, whose window procedure is testWindowProc.
 	testWindowClass = "soksak-test-window"
 	// imageRegionClass is the class of the views of the image regions of the platform (docs/spec/native-surfaces.md#image-regions-on-windows).
 	imageRegionClass = "soksak-image-region"
@@ -78,13 +81,24 @@ var registerTestWindowClass = sync.OnceValue(func() error {
 	if instance == 0 {
 		return fmt.Errorf("the module of the test windows: %w", err)
 	}
-	class := windowClassEx{proc: procDefWindowProcW.Addr(), instance: instance, className: name}
+	class := windowClassEx{proc: syscall.NewCallback(testWindowProc), instance: instance, className: name}
 	class.size = uint32(unsafe.Sizeof(class))
 	if atom, _, err := procRegisterClassExW.Call(uintptr(unsafe.Pointer(&class))); atom == 0 {
 		return fmt.Errorf("the class %s: %w", testWindowClass, err)
 	}
 	return nil
 })
+
+// testWindowProc is the window procedure of the test windows: the main page of a window follows the size of its client area, as the
+// web view of a framework does, and every message goes on to DefWindowProcW.
+func testWindowProc(window, message, wParam, lParam uintptr) uintptr {
+	if message == wmSize {
+		resize(window)
+	}
+	// DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer.
+	result, _, _ := procDefWindowProcW.Call(window, message, wParam, lParam)
+	return result
+}
 
 // Window creates a borderless popup window with a client area of the given size in points at the scale of the window, shown without
 // activation where no part of it lies on a display, and destroys it when the test ends. The windows of the platform belong to its UI
@@ -194,17 +208,18 @@ func destroyWindow(window uintptr) error {
 	return nil
 }
 
-// WindowWithMainPage fails the test: the interface creates no WebView2, so it gives no window a main page.
-func WindowWithMainPage(t testing.TB, _ func(func()), _, _ float64, _ string) platform.Window {
+// WindowWithMainPage creates the window of Window and gives it the main web view that a framework gives its window: a WebView2 that
+// fills the client area and has loaded the page fixture of tests/platform/windows/fixtures, named by its file name, registered as the
+// main web view of the window (main_page.go). The web view closes before the window at the end of the test.
+func WindowWithMainPage(t testing.TB, onMain func(func()), width, height float64, fixture string) platform.Window {
 	t.Helper()
-	t.Fatal("the main page of a native test window is not implemented on windows: the native test interface creates no WebView2")
-	return 0
+	return mainPage(t, onMain, Window(t, onMain, width, height), fixture)
 }
 
-// TitledWindowWithMainPage fails the test as WindowWithMainPage does.
+// TitledWindowWithMainPage is WindowWithMainPage on the window of TitledWindow.
 func TitledWindowWithMainPage(t testing.TB, onMain func(func()), width, height float64, fixture string) platform.Window {
 	t.Helper()
-	return WindowWithMainPage(t, onMain, width, height, fixture)
+	return mainPage(t, onMain, TitledWindow(t, onMain, width, height), fixture)
 }
 
 // ReleaseHeldPresentations fails the test: the platform of Windows has no fault point SOKSAK_FAULT_VIEW_PRESENTATION, because it
@@ -278,8 +293,10 @@ func PresentLeaseFrame(t testing.TB, _ func(func()), _ unsafe.Pointer, _, _ uint
 	t.Fatal("the frame of a lease image region is not implemented on windows: the platform presents no image")
 }
 
-// EndNativeTest has nothing to end: the interface starts no web view and no process, and the windows of a test close with the test.
-func EndNativeTest(func(func())) error { return nil }
+// EndNativeTest ends what the native test interface started, so the test process leaves no process behind when it exits: it runs
+// once after the tests, when every window of the interface is closed, and onMain runs the release on the main thread. The WebView2
+// environment of the main pages ends, the wait lasts until its browser process ended, and its user data folder is removed.
+func EndNativeTest(onMain func(func())) error { return endWebview2(onMain) }
 
 // EndDocumentStore answers that the data store of documents is not implemented: the platform of Windows creates no document region.
 func EndDocumentStore(string) error {
