@@ -462,6 +462,14 @@ pub fn sidecar_install_path(name: &str, version: &str, platform: &str) -> Result
     ))
 }
 
+/// The path in folder of a relative path whose parts `/` separates, the form of the paths that installed.json and the manifests
+/// store: each part is joined on its own, so the path has the separator of the system, as the paths that the sok prints have.
+pub fn join_stored_path(folder: &std::path::Path, stored: &str) -> std::path::PathBuf {
+    stored
+        .split('/')
+        .fold(folder.to_path_buf(), |path, part| path.join(part))
+}
+
 /// The address and hash of a release.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct Release {

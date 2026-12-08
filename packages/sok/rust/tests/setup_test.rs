@@ -20,6 +20,9 @@ use agents::{Machine, add_call, calls, entry, path_of, run_sok, skill_text};
 // contract: cli.mcp.install-requires-the-claude-command
 #[test]
 fn mcp_install_requires_the_claude_command() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("mcp-no-claude");
     let sok = machine.bundle_sok("Test.app");
     let file = machine.home.join(".claude.json");

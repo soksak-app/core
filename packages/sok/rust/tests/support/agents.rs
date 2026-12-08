@@ -85,8 +85,11 @@ impl Machine {
         dunce::canonicalize(built_sok::place_built_sok(folder)).expect("canonical sok")
     }
 
+    /// The folder of the home at the relative path name, whose parts "/" separates, created with its parents.
     pub fn folder(&self, name: &str) -> PathBuf {
-        let folder = self.home.join(name);
+        let folder = name
+            .split('/')
+            .fold(self.home.clone(), |path, part| path.join(part));
         std::fs::create_dir_all(&folder).expect("folder");
         folder
     }

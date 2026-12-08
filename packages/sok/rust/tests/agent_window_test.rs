@@ -126,7 +126,8 @@ fn a_process_outside_every_surface_asks_no_surface() {
     assert_eq!(
         stdout,
         format!(
-            "{{\n  \"configDirectory\": \"{dir}\",\n  \"surface\": null,\n  \"window\": null\n}}\n"
+            "{{\n  \"configDirectory\": {},\n  \"surface\": null,\n  \"window\": null\n}}\n",
+            serde_json::to_string(&dir).expect("JSON text of the folder")
         )
     );
     let folder = Folder::new("outside-messages");
@@ -274,6 +275,10 @@ fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> (i32, Strin
 // contract: cli.config-dir.hands-the-command-to-the-application-sok
 #[test]
 fn hands_the_command_to_the_application_sok() {
+    if let Err(reason) = system::process_replacement() {
+        eprintln!("skipped: {reason}");
+        return;
+    }
     let root = Folder::new("handoff");
     let home = root.path().join("home");
     let config = root.path().join("config");

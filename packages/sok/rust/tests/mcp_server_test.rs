@@ -426,7 +426,7 @@ impl Run {
                     return variable;
                 }
                 let config = self.values["$config"].as_str().expect("$config is a text");
-                Value::String(text.replace("$config", config))
+                Value::String(config_text(text, config))
             }
             Value::Array(items) => {
                 Value::Array(items.iter().map(|item| self.resolve(item)).collect())
@@ -845,7 +845,7 @@ fn the_mcp_server_brings_the_skill_current_at_start() {
     let mut files = Vec::new();
     let mut locked = Vec::new();
     for folder in [".claude", ".agents"] {
-        let skill_folder = home.join(folder).join("skills/soksak");
+        let skill_folder = home.join(folder).join("skills").join("soksak");
         std::fs::create_dir_all(&skill_folder).expect("create the skill folder");
         files.push(skill_folder.join("SKILL.md").display().to_string());
         locked.push(skill_folder);
@@ -865,7 +865,10 @@ fn the_mcp_server_brings_the_skill_current_at_start() {
         access_denied::unlock_folder(folder);
     }
     for file in &files {
-        let line = format!("sok: skill: {file}: permission denied");
+        let line = format!(
+            "sok: skill: {file}: {}",
+            access_denied::denied_read_reason()
+        );
         assert!(
             stderr.contains(&line),
             "standard error {stderr:?} lacks {line:?}"
@@ -876,8 +879,28 @@ fn the_mcp_server_brings_the_skill_current_at_start() {
         events,
         files
             .iter()
-            .map(|file| json!({"file": file, "reason": "permission denied"}))
+            .map(|file| json!({"file": file, "reason": access_denied::denied_read_reason()}))
             .collect::<Vec<_>>(),
         "sok.skill events"
     );
+}
+
+/// The text with `$config` replaced by the configuration directory (docs/spec/cases/endpoint/README.md): `$config/` is the
+/// directory and the path separator of the system, and in a text that is JSON, such as the text of a tool result, the directory is
+/// written as the body of a JSON string.
+fn config_text(text: &str, config: &str) -> String {
+    let mut directory = config.to_string();
+    let mut with_separator = format!("{config}{}", std::path::MAIN_SEPARATOR);
+    if serde_json::from_str::<Value>(&text.replace("$config", "directory")).is_ok() {
+        directory = json_string_body(&directory);
+        with_separator = json_string_body(&with_separator);
+    }
+    text.replace("$config/", &with_separator)
+        .replace("$config", &directory)
+}
+
+/// The text as a JSON string without its quotes.
+fn json_string_body(text: &str) -> String {
+    let quoted = serde_json::to_string(text).expect("JSON text of a string");
+    quoted[1..quoted.len() - 1].to_string()
 }

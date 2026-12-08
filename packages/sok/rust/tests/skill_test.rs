@@ -48,8 +48,13 @@ fn skill_install_writes_only_existing_agent_folders() {
         ],
     );
     assert_eq!((run.code, run.stderr.as_str()), (0, ""), "{}", run.stdout);
-    let first = claude.join("skills/soksak/SKILL.md");
-    let second = machine.home.join(".agents/skills/soksak/SKILL.md");
+    let first = claude.join("skills").join("soksak").join("SKILL.md");
+    let second = machine
+        .home
+        .join(".agents")
+        .join("skills")
+        .join("soksak")
+        .join("SKILL.md");
     assert_eq!(
         run.json(),
         serde_json::json!({"skills": [
@@ -59,10 +64,19 @@ fn skill_install_writes_only_existing_agent_folders() {
     );
     for file in [&first, &second] {
         assert_eq!(std::fs::read(file).expect("skill"), skill_text());
-        let mode = crate::system::mode(file).expect("mode") & 0o777;
-        assert_eq!(mode, 0o644, "{}", file.display());
+        // Windows keeps no Unix mode, so there the file is checked without it.
+        if crate::system::unix_modes().is_ok() {
+            let mode = crate::system::mode(file).expect("mode") & 0o777;
+            assert_eq!(mode, 0o644, "{}", file.display());
+        }
     }
-    assert!(shared.join("skills/soksak/SKILL.md").is_file());
+    assert!(
+        shared
+            .join("skills")
+            .join("soksak")
+            .join("SKILL.md")
+            .is_file()
+    );
     // A home without .agents gets no folder there.
     let only = Machine::new("skill-one-folder");
     let only_sok = only.bundle_sok("Test.app");
@@ -87,8 +101,8 @@ fn skill_install_rewrites_only_a_differing_file() {
     let variables = [("HOME", home.as_str())];
     let first = run_sok(&sok, &["skill", "install"], &variables);
     assert_eq!(first.code, 0, "{}", first.stderr);
-    let current = claude.join("skills/soksak/SKILL.md");
-    let edited = agents.join("skills/soksak/SKILL.md");
+    let current = claude.join("skills").join("soksak").join("SKILL.md");
+    let edited = agents.join("skills").join("soksak").join("SKILL.md");
     let modified = std::fs::metadata(&current)
         .expect("meta")
         .modified()
@@ -165,7 +179,12 @@ fn skill_install_fails_without_an_agent_folder() {
         (
             1,
             "",
-            format!("sok: no agent folder: neither {home}/.claude nor {home}/.agents is a directory; sok skill print writes the skill to standard output\n").as_str()
+            format!(
+                "sok: no agent folder: neither {} nor {} is a directory; sok skill print writes the skill to standard output\n",
+                machine.home.join(".claude").display(),
+                machine.home.join(".agents").display()
+            )
+            .as_str()
         )
     );
     let config = machine
@@ -182,7 +201,9 @@ fn skill_install_fails_without_an_agent_folder() {
     assert_eq!(
         run_config.stderr,
         format!(
-            "sok: no agent folder: neither {home}/.claude nor {config} nor {home}/.agents is a directory; sok skill print writes the skill to standard output\n"
+            "sok: no agent folder: neither {} nor {config} nor {} is a directory; sok skill print writes the skill to standard output\n",
+            machine.home.join(".claude").display(),
+            machine.home.join(".agents").display()
         )
     );
     assert!(!machine.home.join(".claude").exists() && !machine.home.join(".agents").exists());
@@ -204,7 +225,12 @@ fn skill_install_reports_a_failed_write() {
     let locked = machine.folder(".claude/skills/soksak");
     let locked_skills = machine.folder("config/skills");
     machine.folder(".agents");
-    let written = machine.home.join(".agents/skills/soksak/SKILL.md");
+    let written = machine
+        .home
+        .join(".agents")
+        .join("skills")
+        .join("soksak")
+        .join("SKILL.md");
     // The writer is a process of the built sok, because the mode cannot stop a write of this process when it overrides the
     // permissions.
     let writer = access_denied::lock_folders(&sok, &[&locked, &locked_skills]);
@@ -222,14 +248,15 @@ fn skill_install_reports_a_failed_write() {
     for folder in [&locked, &locked_skills] {
         access_denied::unlock_folder(folder);
     }
+    let denied = access_denied::denied_read_reason();
     assert_eq!(
         (run.code, run.stderr.as_str()),
         (
             1,
             format!(
-                "sok: {}: permission denied; {}: permission denied\n",
+                "sok: {}: {denied}; {}: {denied}\n",
                 locked.join("SKILL.md").display(),
-                locked_skills.join("soksak/SKILL.md").display()
+                locked_skills.join("soksak").join("SKILL.md").display()
             )
             .as_str()
         ),
@@ -293,6 +320,10 @@ fn the_skill_and_the_instructions_name_the_arrangement_commands() {
 // contract: cli.test-run.signal-names-time-and-output
 #[test]
 fn a_run_that_a_signal_ends_names_its_time_and_output() {
+    if let Err(reason) = crate::system::script_fixtures() {
+        eprintln!("skipped: {reason}");
+        return;
+    }
     let machine = Machine::new("signal-run");
     let program = machine.root.path().join("ended");
     std::fs::write(&program, "#!/bin/sh\nprintf four\nkill -9 $$\n").expect("program");

@@ -28,7 +28,10 @@ pub fn plugin_catalogs(config_dir: &Path) -> (Vec<PluginCatalog>, Vec<String>) {
     let mut errors = Vec::new();
     // The plugins of the state are in the order of their ids.
     for (id, plugin) in state.plugins.iter().filter(|(_, plugin)| plugin.enabled) {
-        match catalog_classes(&config_dir.join(&plugin.path), id) {
+        match catalog_classes(
+            &crate::install::join_stored_path(config_dir, &plugin.path),
+            id,
+        ) {
             Ok(classes) => catalogs.push(PluginCatalog {
                 plugin: id.clone(),
                 version: plugin.version.clone(),
@@ -58,7 +61,7 @@ fn catalog_classes(folder: &Path, id: &str) -> Result<HashMap<String, Class>, St
     let Some(events) = manifest.get("events").and_then(Value::as_str) else {
         return Ok(HashMap::new());
     };
-    let path = folder.join(events);
+    let path = crate::install::join_stored_path(folder, events);
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {

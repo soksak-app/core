@@ -1,8 +1,12 @@
 //! `sok debug query` (docs/spec/debug.md#timeline-command) prints the same lines as the debug view for the golden files of
 //! docs/spec/cases/log-contract/query, and rejects a file or a value that breaks the contract with an error that names it.
 
+#[path = "support/access_denied.rs"]
+mod access_denied;
 #[path = "log_support_test.rs"]
 mod log_support;
+#[path = "support/platform/system.rs"]
+mod system;
 
 use std::path::Path;
 
@@ -93,9 +97,12 @@ fn query_prints_the_other_files_and_reports_a_rejected_file() {
 #[test]
 fn query_refuses_what_breaks_the_contract() {
     let empty = Folder::new("debug-no-logs");
+    // The reason is the text of the system for a folder that does not exist.
+    let missing = std::fs::read_dir(empty.path().join("logs")).expect_err("no logs folder");
     let (_, stderr, code) = run_query_command(&empty, &[]);
+    let want = format!("logs: {}", access_denied::error_reason(&missing));
     assert!(
-        code == 1 && stderr.contains("logs: no such file or directory"),
+        code == 1 && stderr.contains(&want),
         "no logs folder: code {code} stderr {stderr:?}"
     );
 

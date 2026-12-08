@@ -175,7 +175,8 @@ fn a_catalog_that_cannot_be_used_is_an_error_that_names_its_file_and_the_other_p
         dir.path()
             .join("plugins")
             .join(id)
-            .join("1.0.0/events.json")
+            .join("1.0.0")
+            .join("events.json")
             .display()
             .to_string()
     };
