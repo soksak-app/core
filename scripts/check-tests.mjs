@@ -5267,8 +5267,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/setup_parts.go", symbol: 'later(s, "core.setup.change"' },
     ],
     tests: [
-      { file: "packages/sok/go/tests/platform/darwin/user_path_test.go", id: "TestUserPathRegistrationInstallsOnceAndStaysDisabled" },
-      { file: "packages/sok/go/tests/platform/linux/user_path_test.go", id: "TestUserPathRegistrationInstallsOnceAndStaysDisabled" },
+      { file: "packages/sok/go/tests/platform/unix/user_path_test.go", id: "TestUserPathRegistrationInstallsOnceAndStaysDisabled" },
       { file: "packages/sok/rust/tests/user_path_test.rs", id: "user_path_is_installed_once_and_stays_disabled_after_removal" },
       { file: "packages/host/go/tests/setup_test.go", id: "TestSetupRegistersUserPathOnStart" },
       { file: "packages/host/rust/tests/setup_test.rs", id: "setup_registers_user_path_on_start" },
@@ -5296,8 +5295,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/sok/go/tests/platform/linux/setup_test.go", id: "TestTheSetupRecordIsInTheXdgConfigurationFolder" },
       { file: "packages/sok/rust/tests/platform/linux/setup_test.rs", id: "the_setup_record_is_in_the_xdg_configuration_folder" },
-      { file: "packages/sok/go/tests/platform/darwin/user_path_test.go", id: "TestUserPathEditsTheStartupFilesOfTheLoginShell" },
-      { file: "packages/sok/go/tests/platform/linux/user_path_test.go", id: "TestUserPathEditsTheStartupFilesOfTheLoginShell" },
+      { file: "packages/sok/go/tests/platform/unix/user_path_test.go", id: "TestUserPathEditsTheStartupFilesOfTheLoginShell" },
       { file: "packages/sok/rust/tests/user_path_test.rs", id: "user_path_edits_the_startup_files_of_the_login_shell" },
     ],
     expected: "On Linux the user PATH registration keeps its setup record in the XDG configuration folder of the login shell, and the registration edits the startup files that each login shell reads.",
@@ -7902,7 +7900,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/tests/support/sidecars_outside_group.go", symbol: "func CheckASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput(t *testing.T) {" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_outside_group_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
+      { file: "packages/host/go/tests/platform/unix/sidecars_outside_group_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
     ],
     expected: "The second perl process of the Go check leaves the group before the script reads the request, so the end of the group does not kill it before it writes its process id.",
     levels: ["unit"],
@@ -8533,7 +8531,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/windows_removal_end_test.go", id: "TestARemovalRequestEndsWithTheEndOfTheOwnerPage" },
       { file: "packages/host/rust/src/windows_removal_end_test.rs", id: "a_removal_request_ends_with_the_end_of_the_owner_page" },
       { file: "packages/host/go/tests/sidecars_test.go", id: "TestASidecarThatExitsFailsWhileItsChildKeepsTheOutput" },
-      { file: "packages/host/go/tests/platform/darwin/system/sidecars_outside_group_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
+      { file: "packages/host/go/tests/platform/unix/sidecars_outside_group_test.go", id: "TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput" },
       { file: "packages/host/go/tests/sidecars_test.go", id: "TestAStopEndsBySidecarExitWhileItsChildKeepsTheOutput" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_sidecar_that_exits_fails_while_its_child_keeps_the_output" },
       { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_sidecar_that_exits_fails_while_a_process_outside_its_group_keeps_the_output" },
