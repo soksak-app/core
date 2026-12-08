@@ -57,3 +57,20 @@ test("a hook of another checkout runs the hook of the checkout that it acts in, 
 test("no git hook runs at a push, so a push starts no check and no build", () => {
   assert.equal(existsSync(join(ROOT, ".githooks", "pre-push")), false, "a pre-push hook runs checks at a push (docs/spec/installation.md#release-checks)");
 });
+
+// The commit gate and `make check-docs` judge a record by the same rules: the pre-commit hook runs scripts/check-docs.mjs of the
+// checkout, with the figurative verbs and the specification ids of this repository, before the document check of the kit. A rule
+// that only `make check-docs` held let a record that the rule refuses into a commit of one worktree and out of the commit of another.
+test("the pre-commit hook runs the document check of the repository and refuses what it refuses", { timeout: 20_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const repository = join(holder, "repository");
+  execFileSync("git", ["init", "-q", repository]);
+  mkdirSync(join(repository, ".githooks"));
+  execFileSync("cp", [join(ROOT, ".githooks", "pre-commit"), join(repository, ".githooks", "pre-commit")]);
+  mkdirSync(join(repository, "scripts"));
+  writeFileSync(join(repository, "scripts", "check-docs.mjs"), 'console.error("docs/a.md:1: figurative verb reaches; state the literal action");\nprocess.exit(1);\n');
+  const done = spawnSync("sh", [join(repository, ".githooks", "pre-commit")], { cwd: repository, encoding: "utf8" });
+  assert.equal(done.status, 1, `the hook passed: ${done.stdout}${done.stderr}`);
+  assert.match(done.stderr, /figurative verb reaches/);
+});
