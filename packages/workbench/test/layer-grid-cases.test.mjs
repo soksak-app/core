@@ -129,6 +129,10 @@ for (const kase of CASES.cases) {
       }
       const params = Object.fromEntries(Object.entries(step.params).map(([key, value]) => [key,
         key === "tab" ? named(value) : key === "plugin" ? PLUGINS[value] : value]));
+      if (step.error !== undefined) {
+        await assert.rejects(run(step.command, params), { message: step.error }, `the refusal of ${step.command}`);
+        continue;
+      }
       const answer = await run(step.command, params);
       if (step.answer !== undefined) assert.deepEqual(answer, step.answer, `the answer of ${step.command}`);
     }

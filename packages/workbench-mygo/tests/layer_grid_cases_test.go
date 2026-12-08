@@ -40,6 +40,7 @@ type layerCases struct {
 			Params   map[string]any `json:"params"`
 			Answer   any            `json:"answer"`
 			Modified string         `json:"modified"`
+			Error    string         `json:"error"`
 		} `json:"steps"`
 		Grid   map[string][]layerGridTab `json:"grid"`
 		Layers []layerHome               `json:"layers"`
@@ -162,6 +163,12 @@ func TestLayerGridCases(t *testing.T) {
 					params[key] = value
 				}
 				answer, failure := f.run(outside, step.Command, params)
+				if step.Error != "" {
+					if failure != step.Error {
+						t.Fatalf("%s %v was refused with %q, want %q", step.Command, params, failure, step.Error)
+					}
+					continue
+				}
 				if failure != "" {
 					t.Fatalf("%s %v was refused: %s", step.Command, params, failure)
 				}

@@ -245,6 +245,21 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
         let answered =
             cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, params, cx)));
         redraw(cx);
+        if let Some(error) = step.get("error").and_then(Value::as_str) {
+            match answered {
+                Err(refusal) if refusal == error => continue,
+                Err(refusal) => {
+                    return Err(format!(
+                        "{command} {params} was refused with {refusal:?}, not {error:?}"
+                    ));
+                }
+                Ok(answer) => {
+                    return Err(format!(
+                        "{command} {params} answered {answer}, not the refusal {error:?}"
+                    ));
+                }
+            }
+        }
         let answer =
             answered.map_err(|refusal| format!("{command} {params} was refused: {refusal}"))?;
         if let Some(expected) = step.get("answer")
