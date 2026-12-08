@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-8-23: A panic inside a main-thread step of the Go host tests prints its value and its stack before the reason of the end; before, the test process printed only `a task of runOnMainThread ended without returning`.
 - F1798-90-8-22: The Go host tests on Windows keep one WebView2 browser process from the creation of the environment to the end of the tests and wait for each browser process that ran a page; before, the browser process ended 6 to 8 seconds after each last page, a later page waited for a new one, and the end of the tests failed with `The parameter is incorrect.` when it opened the browser process of the first page after that process had ended.
 - F1798-90-8-2-3: On Windows the Go host fits a region to the device pixels of a window at the DPI of the window, as Linux fits it at the scale factor of GTK; before, `AlignRect` answered `pixel alignment is not implemented on windows`.
 - F1798-90-8-2-2: On Windows the Go host waits for the settled screen of a window: the wait waits for the transactions of the window, asks the presentation of its main page or the function of the host, waits for the reveal of a cloaked window and answers the time of its end, and the settle state lists each wait with its stage; before, `AfterSettled`, `FunctionPresentation` and `InjectSettledFailure` answered `native presentation is not implemented on windows`.

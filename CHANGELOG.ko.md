@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-23: Go host test의 main thread step 안의 panic은 끝의 이유 앞에 그 값과 stack을 출력한다. 전에는 test process가 `a task of runOnMainThread ended without returning`만 출력했다.
 - F1798-90-8-22: Windows의 Go host test는 environment 생성부터 test 끝까지 WebView2 browser process 하나를 두고, page를 실행한 각 browser process를 기다린다. 전에는 browser process가 각 마지막 page 뒤 6초에서 8초에 끝나 이후의 page가 새 process를 기다렸고, test 끝은 이미 끝난 첫 page의 browser process를 열 때 `The parameter is incorrect.`로 실패했다.
 - F1798-90-8-2-3: Windows의 Go host는 Linux가 GTK의 scale factor에서 하듯 region을 창 DPI에서 창의 device pixel에 맞춘다. 전에는 `AlignRect`가 `pixel alignment is not implemented on windows`로 답했다.
 - F1798-90-8-2-2: Windows의 Go host는 창의 settled 화면을 기다린다: wait는 창의 transaction을 기다리고, main page의 presentation이나 host의 function을 요청하며, cloak된 창의 reveal을 기다리고 끝난 시간을 답하며, settle state는 각 wait를 그 stage와 함께 나열한다. 전에는 `AfterSettled`, `FunctionPresentation`, `InjectSettledFailure`가 `native presentation is not implemented on windows`로 답했다.
