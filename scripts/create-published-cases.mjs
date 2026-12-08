@@ -5,17 +5,21 @@
 // removed is removed from the copy. Node copies the files, so the target runs without a shell of Unix on every system.
 import { copyFileSync, cpSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const CASES = join(ROOT, "docs/spec/cases");
-const CONTRACT = join(ROOT, "packages/plugin-api/contract");
-
-for (const folder of ["sidecars", "layout"]) {
-  rmSync(join(CONTRACT, folder), { recursive: true, force: true });
-  cpSync(join(CASES, folder), join(CONTRACT, folder), { recursive: true });
+/** Copies the published cases from the case folder `cases` into the contract folder `contract` of the plugin API. */
+export function createPublishedCases(cases, contract) {
+  for (const folder of ["sidecars", "layout"]) {
+    rmSync(join(contract, folder), { recursive: true, force: true });
+    cpSync(join(cases, folder), join(contract, folder), { recursive: true });
+  }
+  copyFileSync(join(cases, "status-values.json"), join(contract, "status-values.json"));
+  for (const folder of ["page-wire", "view-wire"]) {
+    for (const name of readdirSync(join(contract, folder))) copyFileSync(join(cases, folder, name), join(contract, folder, name));
+  }
 }
-copyFileSync(join(CASES, "status-values.json"), join(CONTRACT, "status-values.json"));
-for (const folder of ["page-wire", "view-wire"]) {
-  for (const name of readdirSync(join(CONTRACT, folder))) copyFileSync(join(CASES, folder, name), join(CONTRACT, folder, name));
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  createPublishedCases(join(root, "docs/spec/cases"), join(root, "packages/plugin-api/contract"));
 }
