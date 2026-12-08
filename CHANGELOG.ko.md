@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-122: Root script의 Node test가 Windows에서 통과한다. macOS와 Linux 동작의 test는 `scripts/test/platform/unix/`에서 실행되고, 경로는 system의 형태로 비교되며, native test fixture와 standalone pnpm은 Go program이고, cargo case는 각 system에서 cargo가 주는 이름을 쓴다.
 - F1798-90-17-2: `make check-tools`가 같은 검사와 fault injection point를 가진 Node audit `scripts/check-tools.mjs`를 실행하므로 Windows에서 `sh` 없이 실행된다. 이전에는 `sh` script `scripts/check-tools.sh`를 실행했고, Windows build는 `make -o check-tools build-<host>`로 실행했다.
 - F1798-90-2-119: Node test의 발견은 깊이와 관계없이 `platform/<os>/` 아래의 file을 그 system에서만, `platform/unix/` 아래의 file을 macOS와 Linux에서 실행한다. 이전에는 system owner만 system으로 골랐다.
 - F1798-90-2-124: 끝난 workspace copy의 sweep test는 fixture program `ended-owner`가 새 process에 주지 않는 process ID를 owner로 쓰므로, Windows가 끝난 owner의 ID를 준 새 process가 더 이상 test 중에 copy를 남기지 않는다.
