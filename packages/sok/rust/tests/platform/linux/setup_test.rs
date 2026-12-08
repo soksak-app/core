@@ -10,6 +10,8 @@ mod agents;
 mod folder;
 #[path = "../../support/signal_end.rs"]
 mod signal_end;
+#[path = "../../support/platform/system.rs"]
+mod system;
 
 use std::ffi::CString;
 use std::os::unix::ffi::OsStrExt;

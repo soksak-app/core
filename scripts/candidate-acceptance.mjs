@@ -8,21 +8,20 @@ import { applicationExecutables, releaseKey } from './platform/platform.js';
 import { hashFile, hashTree } from './candidate-identity.mjs';
 import { archivePaths, extractReleaseFile, RELEASE_PACKAGES, releaseFileName } from './pack-release-packages.mjs';
 
-/** The hosts of a candidate in sorted order: each has a release job and a release artifact on each candidate platform and its applications in the window checks. */
-export const CANDIDATE_HOSTS = Object.freeze(['mygo', 'tauriv2', 'wailsv3']);
-
 /**
  * The platforms of the candidate release artifacts (docs/spec/installation.md#application-forms): each names the platform operations
- * of its release keys, the extension of its release file, the application that the release holds, the function that lists the
+ * of its release keys, the hosts whose applications the release holds on it in sorted order, each with a release job and its
+ * applications in the window checks, the extension of its release file, the application that the release holds, the function that lists the
  * entries of a release and the function that extracts it into a folder. A zip file is read with unzip, and a gzip tar file through the tar
- * library (docs/spec/verification.md#release-files).
+ * library (docs/spec/verification.md#release-files). The gpuikit application is released on macOS, where its window checks pass;
+ * its Linux run is F1798-1-25.
  */
 export const CANDIDATE_PLATFORMS = Object.freeze([
-  Object.freeze({ platform: 'darwin', arch: 'arm64', extension: 'zip', application: 'soksak.app',
+  Object.freeze({ platform: 'darwin', arch: 'arm64', hosts: Object.freeze(['gpuikit', 'mygo', 'tauriv2', 'wailsv3']), extension: 'zip', application: 'soksak.app',
     list: (path) => execFileSync('unzip', ['-Z1', path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean),
     extract: (path, folder) => { execFileSync('unzip', ['-q', path, '-d', folder], { stdio: 'pipe' }); },
     accepted: (entry) => entry.startsWith('soksak.app/') || entry.startsWith('__MACOSX/') }),
-  Object.freeze({ platform: 'linux', arch: 'arm64', extension: 'tar.gz', application: 'soksak',
+  Object.freeze({ platform: 'linux', arch: 'arm64', hosts: Object.freeze(['mygo', 'tauriv2', 'wailsv3']), extension: 'tar.gz', application: 'soksak',
     list: archivePaths, extract: extractReleaseFile,
     accepted: (entry) => entry === 'soksak/' || entry.startsWith('soksak/') }),
 ]);
@@ -36,12 +35,12 @@ async function jsonFile(path) { return JSON.parse(await readFile(path, 'utf8'));
 /** The release file of the application of `host` on the candidate platform `target` for `version`. */
 const applicationFile = (version, host, target) => `soksak-${version}-${releaseKey(host, target)}.${target.extension}`;
 
-/** The exact published release filenames, one application of each candidate host on each candidate platform and the packages, derived from the candidate's own package declarations. */
+/** The exact published release filenames, one application of each host of each candidate platform and the packages, derived from the candidate's own package declarations. */
 export async function candidateAssetNames(root) {
   const manifests = await Promise.all(RELEASE_PACKAGES.map((folder) => jsonFile(join(root, folder, 'package.json'))));
   const version = manifests[0].version;
   if (!/^\d+\.\d+\.\d+$/.test(version) || manifests.some((m) => m.version !== version)) throw new Error('candidate package versions differ');
-  return { version, names: [...CANDIDATE_PLATFORMS.flatMap((target) => CANDIDATE_HOSTS.map((host) => applicationFile(version, host, target))),
+  return { version, names: [...CANDIDATE_PLATFORMS.flatMap((target) => target.hosts.map((host) => applicationFile(version, host, target))),
     ...manifests.map((m) => releaseFileName(m.name, version))].sort() };
 }
 
@@ -53,7 +52,7 @@ export async function candidateFiles(root, directory) {
   const assets = await Promise.all(names.map(async (name) => ({ name, sha256: await hashFile(join(directory, name)) })));
   const bundles = [];
   for (const target of CANDIDATE_PLATFORMS) {
-    for (const app of CANDIDATE_HOSTS) {
+    for (const app of target.hosts) {
       const path = join(directory, applicationFile(version, app, target));
       const entries = target.list(path);
       if (!entries.length || entries.some((entry) => entry.startsWith('/') || entry.includes('\\') || entry.split('/').includes('..')

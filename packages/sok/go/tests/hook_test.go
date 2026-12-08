@@ -224,7 +224,7 @@ func TestRoleIdentityPrintsTheIdentityOfTheTab(t *testing.T) {
 	writeText(t, file, "role text\n")
 	env := []string{"HOME=" + t.TempDir(), "PATH=/usr/bin:/bin", configDirVariable + "=" + player.configDir}
 	code, stdout, stderr := runProgram(t, builtSok(t), env, "role", "identity")
-	want := `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"` + identityFor(file) + `"}}` + "\n"
+	want := `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":` + jsonText(t, identityFor(file)) + `}}` + "\n"
 	if code != 0 || stdout != want || stderr != "" {
 		t.Fatalf("code %d stdout %q stderr %q", code, stdout, stderr)
 	}
@@ -251,7 +251,7 @@ func TestRoleIdentityOfASectionSurfaceReadsTheEncodedFolder(t *testing.T) {
 	writeText(t, file, "role text\n")
 	env = []string{"HOME=" + t.TempDir(), "PATH=/usr/bin:/bin", configDirVariable + "=" + player.configDir}
 	code, stdout, stderr := runProgram(t, builtSok(t), env, "role", "identity")
-	want := `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"` + identityFor(file) + `"}}` + "\n"
+	want := `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":` + jsonText(t, identityFor(file)) + `}}` + "\n"
 	if code != 0 || stdout != want || stderr != "" {
 		t.Fatalf("with a role file: code %d stdout %q stderr %q", code, stdout, stderr)
 	}

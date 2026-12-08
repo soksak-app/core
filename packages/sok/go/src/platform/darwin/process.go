@@ -131,7 +131,7 @@ func (darwin) TryLockFile(file *os.File) (bool, error) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%s: %w", file.Name(), err)
+		return false, platform.FileError(file.Name(), err)
 	}
 	return true, nil
 }
@@ -216,6 +216,11 @@ func (darwin) ReplaceFile(from, to string) error {
 // OpenSharedFile opens the file at path for reading; an open file does not keep it from being replaced or removed.
 func (darwin) OpenSharedFile(path string) (*os.File, error) {
 	return os.Open(path)
+}
+
+// OpenIndexFile opens or creates the index of an event file with mode 0600; an open file does not keep it from being renamed.
+func (darwin) OpenIndexFile(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 }
 
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600).

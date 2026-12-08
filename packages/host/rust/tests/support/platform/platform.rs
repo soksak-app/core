@@ -108,11 +108,8 @@ pub mod window_close_layout;
 pub mod crash_child;
 
 #[cfg(target_os = "linux")]
-#[path = "linux/unsupported.rs"]
-mod unsupported;
-
-#[cfg(target_os = "linux")]
-pub use unsupported::crash_child;
+#[path = "linux/crash_child.rs"]
+pub mod crash_child;
 
 /// The same main-thread targets on Windows, which hold no test.
 #[cfg(windows)]

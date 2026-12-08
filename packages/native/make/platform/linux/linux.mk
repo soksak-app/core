@@ -58,7 +58,7 @@ $(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
 	  'shared_library=$(LINUX_LIBRARY)' \
 	  'Name: soksak-linux' \
 	  'Description: Shared Linux window, webview, and surface layout code on GTK 3, WebKitGTK 4.1 and X11' \
-	  'Version: 0.0.76' \
+	  'Version: 0.0.77' \
 	  'Requires.private: $(LINUX_PACKAGES)' \
 	  'Cflags: -I$(CURDIR)/include' \
 	  'Libs: -L$(BUILD) -lsoksak-linux' > $@.next

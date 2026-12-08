@@ -8,6 +8,7 @@ import (
 	"unsafe"
 )
 
+// contract: platform.windows.person-action.moves-before-press-or-scroll
 func TestTheActionOfAPersonMovesToThePointBeforeItPressesOrScrolls(t *testing.T) {
 	screen := desktop{left: -1920, top: 0, width: 3840, height: 1080}
 	const place = mouseMove | mouseAbsolute | mouseVirtualDesk
@@ -30,6 +31,7 @@ func TestTheActionOfAPersonMovesToThePointBeforeItPressesOrScrolls(t *testing.T)
 	}
 }
 
+// contract: platform.windows.person-action.refuses-an-unknown-action-and-an-empty-desktop
 func TestTheActionOfAPersonRefusesAnUnknownActionAndADesktopWithoutSize(t *testing.T) {
 	if _, err := personEvents("drag", 1, 1, desktop{width: 10, height: 10}); err == nil || err.Error() != "action must be press, move or scroll" {
 		t.Fatalf("an unknown action answered %v", err)
@@ -42,6 +44,7 @@ func TestTheActionOfAPersonRefusesAnUnknownActionAndADesktopWithoutSize(t *testi
 	}
 }
 
+// contract: platform.windows.person-action.absolute-coordinate-names-its-pixel
 func TestTheAbsoluteCoordinateOfAPixelNamesThatPixel(t *testing.T) {
 	for _, length := range []int32{1, 7, 1080, 1366, 3840, 7680} {
 		for offset := int32(0); offset < length; offset++ {
@@ -53,6 +56,7 @@ func TestTheAbsoluteCoordinateOfAPixelNamesThatPixel(t *testing.T) {
 	}
 }
 
+// contract: platform.windows.person-action.window-not-shown-or-not-in-front
 func TestTheActionOfAPersonKeepsTheAnswersOfAWindowThatIsNotShownOrNotInFront(t *testing.T) {
 	cases := []struct {
 		action            string
@@ -74,6 +78,7 @@ func TestTheActionOfAPersonKeepsTheAnswersOfAWindowThatIsNotShownOrNotInFront(t 
 	}
 }
 
+// contract: platform.windows.input.send-input-has-the-layout-of-the-system
 func TestTheMouseInputHasTheLayoutOfINPUT(t *testing.T) {
 	var input systemMouseInput
 	if unsafe.Sizeof(input) != 40 || unsafe.Offsetof(input.dx) != 8 || unsafe.Offsetof(input.extra) != 32 {

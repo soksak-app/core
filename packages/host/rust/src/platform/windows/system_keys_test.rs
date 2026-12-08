@@ -84,6 +84,7 @@ fn a_text_that_no_physical_key_types_goes_as_its_unicode_units() {
     }
 }
 
+// contract: platform.windows.input.system-key-name-must-name-a-key
 #[test]
 fn a_key_name_that_is_no_key_is_refused() {
     assert_eq!(
@@ -101,6 +102,7 @@ fn a_key_goes_through_the_system_only_to_the_foreground_window() {
     assert_eq!(route_key(5, 0, false), KeyRoute::Protocol);
 }
 
+// contract: platform.windows.input.send-input-has-the-layout-of-the-system
 #[test]
 fn the_keyboard_input_has_the_layout_of_input() {
     use ::windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, KEYBDINPUT};

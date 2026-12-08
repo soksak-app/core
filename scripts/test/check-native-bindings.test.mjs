@@ -73,6 +73,12 @@ test("a gtk-rs or muda dependency of a manifest fails with the file and the bind
   assert.match(bindingFindings(uses, [], OPEN)[0], /^packages\/host\/x\/Cargo\.toml: gtk \(\[target\.'cfg\(target_os = "linux"\)'\.dependencies\]\) binds an operating system framework/);
 });
 
+test("muda binds a framework on macOS and Linux, and on Windows it calls the Windows API that the hosts call themselves", { timeout: 1000 }, () => {
+  const manifest = ["[dependencies]", 'muda = "0.22"', "", "[target.'cfg(windows)'.dependencies]", 'muda = "0.22"'].join("\n");
+  const uses = cargoBindings("packages/host/x/Cargo.toml", manifest);
+  assert.deepEqual(uses.map(({ binding, systems }) => [binding, systems]), [["muda", ["macos", "linux"]]]);
+});
+
 test("the systems of a target table follow its cfg expression, and a form that the check does not read is an error", { timeout: 1000 }, () => {
   assert.deepEqual(cfgSystems("a/Cargo.toml", 'cfg(target_os = "linux")'), ["linux"]);
   assert.deepEqual(cfgSystems("a/Cargo.toml", 'cfg(any(target_os = "macos", windows))'), ["macos", "windows"]);

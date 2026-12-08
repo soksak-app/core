@@ -17,6 +17,7 @@ var (
 		`\\`, `\\\server`, `\alpha`, "/a\x00b", "C:\\a\x00b"}
 )
 
+// contract: cli.paths.absolute-path-of-either-system
 func TestAnAbsolutePathIsTheAbsoluteFormOfAPOSIXSystemOrOfWindows(t *testing.T) {
 	for _, path := range absolutePaths {
 		if !IsAbsolutePath(path) {
@@ -56,6 +57,7 @@ func TestAnInstalledPluginTakesTheFolderOfAHostOnAPOSIXSystemOrOnWindows(t *test
 	}
 }
 
+// contract: cli.paths.folder-setting-is-absolute-or-under-the-home
 func TestAFolderSettingValueIsAnAbsolutePathOfEitherSystemOrStartsWithTheHome(t *testing.T) {
 	for _, value := range append(slices.Clone(absolutePaths), "~/Work") {
 		if !isSettingFolder(value) {

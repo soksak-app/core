@@ -600,8 +600,9 @@ type Index struct {
 	Revoked Revoked        `json:"revoked"`
 }
 
-// CoreHosts are the hosts of an application release.
-var CoreHosts = []string{"mygo", "tauriv2", "wailsv3"}
+// CoreHosts are the hosts that a core release key can name: every application of the hosts, also one that a release does not
+// publish yet, which reads its own key from a registry.
+var CoreHosts = []string{"mygo", "tauriv2", "wailsv3", "gpuikit"}
 
 // CoreRelease is one core release of the registry: the zip of the application bundle for each platform and host.
 type CoreRelease struct {

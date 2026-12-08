@@ -205,9 +205,9 @@ test("the fixture registry packs every fixture plugin of its root into the pack 
   const declared = [...globSync("**/plugin.json", { cwd: FIXTURES, exclude: (name) => name === "node_modules" || name === "target" }).map((file) => join(FIXTURES, file)), ...listedManifests().values()]
     .map((file) => JSON.parse(readFileSync(file, "utf8")).id);
   assert.deepEqual([...fixturePluginIds()].sort(), declared.sort());
-  // The module imports only Node.js built-ins, the GitHub stub of the kit, the platform selector, the command supervision and the start of
-  // the Node programs npm and pnpm, which the scripts take from the platform of the window checks (docs/spec/verification.md#node-programs),
-  // and names no address, so it reads no registry index or plugin repository.
+  // The module imports only Node.js built-ins, the GitHub stub of the kit, the platform selectors of the scripts and of the window
+  // checks, which starts a Node program such as pnpm, and the command supervision and names no address, so it reads no registry index
+  // or plugin repository.
   const source = readFileSync(MODULE, "utf8");
   assert.deepEqual([...source.matchAll(/^import .* from "([^"]+)";$/gm)].map(([, from]) => from).filter((from) => !from.startsWith("node:")),
     ["@soksak/kit/github-stub", "./platform/platform.js", "./test-command.mjs", "@soksak/window-check/platform/platform.mjs"]);

@@ -16,6 +16,7 @@ import (
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
+	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 )
 
 // The platform key is the operating system and the architecture of the running sok.
@@ -84,6 +85,9 @@ func TestAReplacementInAMissingFolderIsRefused(t *testing.T) {
 // replaces the file that SOK_LIMITED_REPLACEMENT names.
 // contract: cli.output.replacement-write-failure-names-the-file
 func TestAFailedWriteOfAReplacementNamesTheFile(t *testing.T) {
+	if reason := testplatform.FileSizeLimit(); reason != nil {
+		t.Skip(reason)
+	}
 	if path, ok := os.LookupEnv("SOK_LIMITED_REPLACEMENT"); ok {
 		err := replaceFile(path, []byte("{}"))
 		if err == nil || err.Error() != path+": file too large" {

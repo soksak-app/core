@@ -34,6 +34,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 	sys "golang.org/x/sys/windows"
 )
 
@@ -450,7 +451,7 @@ func requestDueStills(r *recording, now uint64) {
 		r.next++
 		if r.inFlight < captureInFlight {
 			r.inFlight++
-			go takeStill(r, index)
+			routine.Go("capture-still", func() { takeStill(r, index) })
 			continue
 		}
 		r.rows[index].requested = now
@@ -498,6 +499,8 @@ func requestStills(r *recording) {
 			continue
 		}
 		recorder.mu.Unlock()
+		// timer clock capture plan: each still is planned at a fixed instant of the clock after the start, which no event of the system
+		// marks; the close and a new request end the wait through r.wake.
 		timer := time.NewTimer(time.Duration(due - now))
 		select {
 		case <-timer.C:
@@ -646,7 +649,7 @@ func captureStart(directory string, gap, seconds float64, frames int, token uint
 	recorder.current = r
 	recorder.mu.Unlock()
 	emitLifecycle(r, "start", "debug", -1, nil)
-	go writeFrames(r)
+	routine.Go("capture-frames", func() { writeFrames(r) })
 	// The plan starts at the request of still 0; the goroutine of the plan requests stills 1 and later at their planned times whether
 	// or not still 0 has completed.
 	recorder.mu.Lock()
@@ -654,7 +657,7 @@ func captureStart(directory string, gap, seconds float64, frames int, token uint
 	r.next, r.inFlight, r.requestsDone = 1, 1, planned == 1
 	recorder.mu.Unlock()
 	if planned > 1 {
-		go requestStills(r)
+		routine.Go("capture-stills", func() { requestStills(r) })
 	} else {
 		close(r.planEnded)
 	}
@@ -665,7 +668,7 @@ func captureStart(directory string, gap, seconds float64, frames int, token uint
 		recorder.mu.Unlock()
 		settleStill(r, 0, shown)
 	} else {
-		go takeStill(r, 0)
+		routine.Go("capture-still", func() { takeStill(r, 0) })
 	}
 	recorder.mu.Lock()
 	end := ""

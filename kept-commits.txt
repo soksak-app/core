@@ -1,2 +1,10 @@
 # Published commits that the range checks pass over (kit kept-commits.js): `<full commit id> <reason>`.
 4e738ed6668d14ddd200dcd2ae7b25744821abae removed the open items F1798-90-2-34, F1798-90-2-35 and F1798-90-2-36 without a record; F1798-90-11 holds their work
+cdef4634a3796c8f8285be1dd8611f8c94b77e76 was published on the Windows line with a subject that names no item; the merge into main brought it
+337086d6d43aee4e49a1e7627661b7c044b7332a was published on the Windows line without a body; the merge into main brought it
+a9582dd58620a6e249b00a3030aab4f80761aa6b was published on the Windows line with a subject of 64 characters; the merge into main brought it
+30263c22240c230f86698c82037024ff78be2c75 was published on the Windows line with a subject of 61 characters; the merge into main brought it
+1092a7a181c7bf16f662e9ec73f72a9d3eab0e0f was published on the Windows line with a footer; the merge into main brought it
+95191d868e6d9da1f006abdc045d53a6b3a03fe2 was published on the Windows line with a footer; the merge into main brought it
+98b3338021f760544472ef9ca5c59d7ba7982d40 was published on the Windows line with a body line of 73 characters; the merge into main brought it
+5054c3ed942b4cca31fc1ae4233ee53c0cc0e0a8 was published on the Windows line with a footer; the merge into main brought it

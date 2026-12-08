@@ -17,6 +17,7 @@ import (
 	"time"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
@@ -545,6 +546,9 @@ func TestClaudeImageOnlyMessageIsEmittedWithItsKind(t *testing.T) {
 
 // contract: conversation.refuses-a-home-that-is-not-utf-8
 func TestHomeThatIsNotUTF8IsRefusedWithItsBytesEscaped(t *testing.T) {
+	if reason := testplatform.ByteEnvironment(); reason != nil {
+		t.Skip(reason)
+	}
 	newAgentHome(t)
 	t.Setenv("HOME", "/nonexistent/h\xffme")
 

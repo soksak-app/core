@@ -1,6 +1,6 @@
 {
   "name": "@soksak/workbench",
-  "version": "0.0.76",
+  "version": "0.0.77",
   "private": true,
   "description": "Workbench frontend: projects, spaces, cards, tabs, sidebars, settings, and plugin loading.",
   "type": "module",
@@ -173,7 +173,7 @@
     "pointer-state.js",
     "plugin-processes.js",
     "copy-frontend.mjs",
-    "platform/platform.js",
+    "platform/platform.mjs",
     "staged.js",
     "replace-file.mjs",
     "notices.js",

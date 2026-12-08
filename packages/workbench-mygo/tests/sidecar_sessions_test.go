@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // retained reads the surfaces of each sidecarsRetain call of the host.
@@ -245,12 +247,15 @@ func TestAStoredLayoutThatCannotBeReadKeepsTheStoredEntries(t *testing.T) {
 	stored := &storedHost{projects: []map[string]any{broken}, sessionTabs: []string{"tab-gone"}, startFails: true}
 	f := newTabShell(t, stored)
 	equal(t, f.sessionPuts, []string(nil))
-	shown, err := readWorkbenchErrorStatus(f.shell.Registry())
+	// The home screen, which reads the layout of each project at the start, shows its own notice of the store, so the refusal of the
+	// space is one of the shown notices, not always the newest.
+	value, err := f.shell.Registry().Read("core.toasts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if text, ok := shown.(*string); !ok || text == nil || !strings.Contains(*text, "space spc-aaaaaa") {
-		t.Fatalf("the status core.toasts is %v", shown)
+	state, _ := value.(workbench.ToastState)
+	if !slices.ContainsFunc(state.Toasts, func(toast workbench.ToastStatus) bool { return strings.Contains(toast.Title, "space spc-aaaaaa") }) {
+		t.Fatalf("the status core.toasts is %+v", value)
 	}
 }
 

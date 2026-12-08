@@ -454,3 +454,54 @@ func TestE2ETheSettledPresentationWaitsForTheTransactionOfAnotherWindow(t *testi
 		t.Fatal("the settled presentation answered before the window drew")
 	}
 }
+
+// A presentation notice asked outside a layout transaction waits for the release when the transaction of another window starts
+// before its frame presents: the frame of the window presents after that commit, as the end capture of a check asks for the frame
+// of window main while the closing project window prepares its layout (e2e/window-close.test.mjs).
+func TestE2EANoticeAskedBeforeTheTransactionOfAnotherWindowWaitsForItsCommit(t *testing.T) {
+	framework, workbench, first := held(t, "starter")
+	other := framework.NewWindow(host.WindowOptions{Name: "waiter", Title: "soksak", Width: 400, Height: 300}).(*adapter.Frontend)
+	t.Cleanup(other.Window().Destroy)
+	if err := presentation(t, other); err != nil {
+		t.Fatal(err)
+	}
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := make(chan error, 1)
+	ready := make(chan bool, 1)
+	var failed error
+	// The notice asks for a frame of the other window, and the transaction starts in the same step, before that frame.
+	mygo.RunOnMain(func() {
+		if failed = other.AfterPresentation(func(err error) { result <- err }); failed != nil {
+			return
+		}
+		other.Window().Invalidate()
+		failed = system.BeginLayout(first.NativeWindow(), 1, func(allowed bool) { ready <- allowed })
+	})
+	if failed != nil {
+		t.Fatal(failed)
+	}
+	if !<-ready {
+		t.Fatal("the transaction did not start")
+	}
+	before := draws(workbench, "waiter")
+	drawsNothing(t, workbench, other)
+	select {
+	case err := <-result:
+		t.Fatalf("the notice answered %v during the transaction of the other window", err)
+	default:
+	}
+	var committed bool
+	mygo.RunOnMain(func() { committed = system.CommitLayout(first.NativeWindow(), 1) })
+	if !committed {
+		t.Fatal("the transaction did not commit")
+	}
+	if err := <-result; err != nil {
+		t.Fatalf("the notice failed after the commit: %v", err)
+	}
+	if draws(workbench, "waiter") == before {
+		t.Fatal("the notice answered before the window drew")
+	}
+}

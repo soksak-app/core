@@ -88,7 +88,8 @@ type Platform interface {
 	// index exclude each other (docs/spec/logging.md#index). Closing the file releases the lock.
 	LockFile(file *os.File) error
 	// TryLockFile takes an exclusive advisory lock (flock LOCK_EX|LOCK_NB) on the open file without waiting. It reports false when
-	// another open file holds the lock, which is the ownership of the configuration directory (docs/spec/endpoint.md#discovery).
+	// another open file holds the lock, which is the ownership of the configuration directory (docs/spec/endpoint.md#discovery). A
+	// failure is a FileError of the file.
 	TryLockFile(file *os.File) (bool, error)
 	// PrepareLogDirectory creates the missing event-log directories with private access and restricts the final directory to mode 0700.
 	PrepareLogDirectory(path string) error
@@ -105,6 +106,9 @@ type Platform interface {
 	// OpenSharedFile opens the file at path for reading and leaves it free to be replaced or removed while it is open, as a reader of a
 	// file that another process replaces needs (docs/spec/cli.md#operating-systems). A failure is an *os.PathError.
 	OpenSharedFile(path string) (*os.File, error)
+	// OpenIndexFile opens or creates the index of an event file for reading and writing with private access (mode 0600 on Unix), and
+	// leaves it free to be renamed while it is open, as the rotation of the event file moves it (docs/spec/logging.md#index).
+	OpenIndexFile(path string) (*os.File, error)
 	// OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600 on Unix).
 	OpenProcessLockFile(path string) (*os.File, error)
 	// OpenAgentSetupLockFile opens or creates the user setup lock with mode 0600 and refuses symbolic links.

@@ -22,7 +22,7 @@ test("public host parity keeps all three hosts and the declared cross-design geo
   const {publicHostState,comparePublicHostStates}=await api();
   const a=fixture(),b=fixture(),c=fixture();
   b.surfaces[0].declared.x+=0.5;b.surfaces[0].applied.x+=0.5;b.layout.window.surfaces[0].frame.x+=0.5;
-  assert.doesNotThrow(()=>comparePublicHostStates({wailsv3:{fresh:publicHostState(a)},tauriv2:{fresh:publicHostState(b)},mygo:{fresh:publicHostState(c)}}));
+  assert.doesNotThrow(()=>comparePublicHostStates({wailsv3:{fresh:publicHostState(a)},tauriv2:{fresh:publicHostState(b)},mygo:{fresh:publicHostState(c)},gpuikit:{fresh:publicHostState(a)}}));
 });
 for(const [name,change] of [
   ["applied frame differs",i=>{i.surfaces[0].applied.h+=0.000001;}],
@@ -37,13 +37,13 @@ for(const [name,change] of [
 test("public host parity rejects a semantic host difference",{timeout:1000},async()=>{
   const {publicHostState,comparePublicHostStates}=await api();const input=fixture();
   input.grid.cards[0].tabs[0].plugin="probeplain";
-  assert.throws(()=>comparePublicHostStates({wailsv3:{fresh:publicHostState(fixture())},tauriv2:{fresh:publicHostState(fixture())},mygo:{fresh:publicHostState(input)}}),/semantic/i);
+  assert.throws(()=>comparePublicHostStates({wailsv3:{fresh:publicHostState(fixture())},tauriv2:{fresh:publicHostState(fixture())},mygo:{fresh:publicHostState(input)},gpuikit:{fresh:publicHostState(fixture())}}),/semantic/i);
 });
 
 test("public host parity rejects geometry beyond the existing one-point design contract",{timeout:1000},async()=>{
   const {publicHostState,comparePublicHostStates}=await api();const input=fixture();
   input.surfaces[0].declared.x+=1.001;input.surfaces[0].applied.x+=1.001;input.layout.window.surfaces[0].frame.x+=1.001;
-  assert.throws(()=>comparePublicHostStates({wailsv3:{fresh:publicHostState(fixture())},tauriv2:{fresh:publicHostState(fixture())},mygo:{fresh:publicHostState(input)}}),/geometry|design/i);
+  assert.throws(()=>comparePublicHostStates({wailsv3:{fresh:publicHostState(fixture())},tauriv2:{fresh:publicHostState(fixture())},mygo:{fresh:publicHostState(input)},gpuikit:{fresh:publicHostState(fixture())}}),/geometry|design/i);
 });
 
 test("page transcript consumers stay on main-page hosts while public behavior covers every host",{timeout:1000},()=>{

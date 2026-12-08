@@ -101,9 +101,11 @@ func repositoryFile(t *testing.T, relative string) string {
 	}
 }
 
-// copyExecutable copies the file to the path with mode 0755 and creates its folder.
+// copyExecutable copies the file to the program file of the path (support.ExecutablePath) with mode 0755, creates its folder and
+// returns the canonical path of the copy.
 func copyExecutable(t *testing.T, source, path string) string {
 	t.Helper()
+	path = support.ExecutablePath(path)
 	data, err := os.ReadFile(source)
 	if err != nil {
 		t.Fatal(err)

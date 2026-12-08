@@ -76,7 +76,7 @@ func TestARowLabelIsDrawnInTheTextColor(t *testing.T) {
 }
 
 // A declared section draws its rows in the box of the design: a row label starts the edge and set-row-pad-x after the start of the
-// pane content, one edge line stands between two rows, and the section label is in the text color (docs/spec/settings.md#pages).
+// pane content, one rule line (.c-row of the design) stands between two rows, and the section label is in the text color (docs/spec/settings.md#pages).
 func TestADeclaredSectionDrawsItsRowsInABox(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Toggle","label":"WWWWWWWW","key":"wide","default":false},`+
 		`{"component":"Toggle","label":"MMMMMMMM","key":"more","default":false}`)
@@ -97,7 +97,7 @@ func TestADeclaredSectionDrawsItsRowsInABox(t *testing.T) {
 		d := func(x, y uint8) bool { return int(x)-int(y) < by && int(y)-int(x) < by }
 		return d(a.R, b.R) && d(a.G, b.G) && d(a.B, b.B)
 	}
-	edge := opaque(palette.Edge)
+	edge := opaque(palette.Rule)
 	top, bottom := f.box("core.settings-tab.set", "acme.wide"), f.box("core.settings-tab.set", "acme.more")
 	line := false
 	for y := top.Y + top.H; y < bottom.Y; y += 0.5 {
@@ -106,7 +106,7 @@ func TestADeclaredSectionDrawsItsRowsInABox(t *testing.T) {
 		}
 	}
 	if !line {
-		t.Fatalf("no edge line stands between the two rows of the section")
+		t.Fatalf("no rule line stands between the two rows of the section")
 	}
 	fg := opaque(palette.Fg)
 	label, ok := f.tester.Find("S")

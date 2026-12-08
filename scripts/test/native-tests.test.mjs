@@ -149,10 +149,10 @@ test("a native test of a run over its limit leaves the stacks of its processes i
   // A platform that does not implement the records of the processes names that in the result (scripts/platform/platform.js).
   const unimplemented = await processServices(process.pid).then(() => null, (error) => error);
   if (unimplemented instanceof PlatformOperationNotImplemented) {
-    assert.ok(line.includes(`; samples: none; services: none; sample errors: processStacks is not implemented on ${unimplemented.platform};`), JSON.stringify(lines));
+    assert.ok(line.includes(`; samples: none; services: none; locks: none; sample errors: processStacks is not implemented on ${unimplemented.platform};`), JSON.stringify(lines));
     return;
   }
-  const match = /^TIME slow_test [0-9.]+s exceeded 0\.300s and was killed; samples: ([^;]+); services: [^;]+(?:; left running: .*)?$/.exec(line);
+  const match = /^TIME slow_test [0-9.]+s exceeded 0\.300s and was killed; samples: ([^;]+); services: [^;]+; locks: [^;]+(?:; left running: .*)?$/.exec(line);
   assert.ok(match, JSON.stringify(lines));
   for (const path of match[1].split(", ")) {
     assert.ok(path.startsWith(`${runFolder}/`), `${path} is not in the folder of the run`);

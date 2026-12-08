@@ -24,7 +24,7 @@ func TestTheWindowsLayerDeliversTheEndOfThePageToTheListenersOfItsWindow(t *test
 	if !ok {
 		t.Fatal("the Windows layer takes no end of a page")
 	}
-	app := application.New(application.Options{Name: "soksak-page-process-test"})
+	app := application.Get()
 	window, other := app.Window.New(), app.Window.New()
 	ended := make(chan string, 3)
 	layer.WatchPageProcessEnd(window, func() { ended <- "first" })

@@ -38,18 +38,18 @@ func sidecarRelease(t *testing.T, contents map[string]string) []byte {
 	t.Helper()
 	var buffer bytes.Buffer
 	zipped := gzip.NewWriter(&buffer)
-	archive := tar.NewWriter(zipped)
+	release := tar.NewWriter(zipped)
 	for _, name := range slices.Sorted(maps.Keys(contents)) {
 		content := contents[name]
 		header := &tar.Header{Name: packageRoot + name, Mode: 0o755, Size: int64(len(content)), Typeflag: tar.TypeReg}
-		if err := archive.WriteHeader(header); err != nil {
+		if err := release.WriteHeader(header); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := archive.Write([]byte(content)); err != nil {
+		if _, err := release.Write([]byte(content)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := archive.Close(); err != nil {
+	if err := release.Close(); err != nil {
 		t.Fatal(err)
 	}
 	if err := zipped.Close(); err != nil {

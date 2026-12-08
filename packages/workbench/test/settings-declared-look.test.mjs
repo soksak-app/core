@@ -102,7 +102,7 @@ test("the row of an item that depends on a switch is the sub row of the design w
   assert.equal(style(sub).position, "relative");
   const branch = ".set-box > .set-row--indent::before";
   assert.deepEqual(["left", "top", "height", "width", "border-left", "border-bottom", "border-bottom-left-radius"].map((name) => declared(branch, name)), [
-    "var(--set-row-sub-branch-x)", "calc(0px - var(--bw))", "calc(50% + var(--bw))", "var(--set-row-sub-branch-w)",
+    "var(--set-row-sub-branch-x)", "calc(0px - var(--bw))", "calc(var(--center) + var(--bw))", "var(--set-row-sub-branch-w)",
     "var(--bw) solid var(--edge)", "var(--bw) solid var(--edge)", "var(--set-row-sub-branch-r)",
   ]);
   // A narrow box keeps the start of the sub row, so the branch line stays before its label (docs/spec/settings.md#rows).

@@ -4,9 +4,6 @@
 
 #![allow(dead_code)]
 
-#[path = "platform/system.rs"]
-mod system;
-
 #[path = "built_sok.rs"]
 mod built_sok;
 
@@ -21,7 +18,7 @@ use super::signal_end;
 /// Whether the tests of the agent setup run on this system (system::agent_fixtures). A test that does not run ends at once with the
 /// reason on the standard error, because a test cannot be skipped at run time.
 pub fn agent_fixtures_run() -> bool {
-    match system::agent_fixtures() {
+    match crate::system::agent_fixtures() {
         Ok(()) => true,
         Err(reason) => {
             eprintln!("skipped: {reason}");
@@ -33,7 +30,7 @@ pub fn agent_fixtures_run() -> bool {
 /// Whether the tests that run the command of the hook through /bin/sh run on this system (system::hook_shell). A test that does
 /// not run ends at once with the reason on the standard error.
 pub fn hook_shell_runs() -> bool {
-    match system::hook_shell() {
+    match crate::system::hook_shell() {
         Ok(()) => true,
         Err(reason) => {
             eprintln!("skipped: {reason}");
@@ -44,7 +41,7 @@ pub fn hook_shell_runs() -> bool {
 
 /// Sets the Unix mode of the file at path, for a file that only a test that runs on Unix writes.
 pub fn set_mode(path: &Path, mode: u32) {
-    system::set_mode(path, mode).expect("mode");
+    crate::system::set_mode(path, mode).expect("mode");
 }
 
 /// The fixture program of the external commands of the setup operations, found from the manifest folder upwards.
@@ -107,7 +104,7 @@ impl Machine {
         std::fs::create_dir_all(&tools).expect("tools");
         for name in names {
             std::fs::copy(fixture_program(), tools.join(name)).expect("copy fixture");
-            system::set_mode(&tools.join(name), 0o755).expect("mode");
+            crate::system::set_mode(&tools.join(name), 0o755).expect("mode");
         }
         tools
     }
@@ -160,7 +157,7 @@ pub fn run_command(mut command: Command, args: &[&str], variables: &[(&str, &str
         command.env(name, value);
         if *name == "HOME" {
             // The variables through which the sok finds its folders on this system, each in the home folder of the machine.
-            command.envs(system::sok_environment(Path::new(value)));
+            command.envs(crate::system::sok_environment(Path::new(value)));
             let log = Path::new(value).parent().expect("root").join("fixture.log");
             command.env("SETUP_FIXTURE_LOG", log);
         }

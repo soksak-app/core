@@ -71,6 +71,9 @@ func TestProcessWaitUsesThePlatformAndPrintsTheObservedPid(t *testing.T) {
 // only after the answer lets the platform wait return.
 // contract: cli.process-wait.signal-ends-the-wait
 func TestProcessWaitEndsByASignal(t *testing.T) {
+	if reason := testplatform.Signals(); reason != nil {
+		t.Skip(reason)
+	}
 	for _, c := range []struct {
 		name   string
 		signal syscall.Signal

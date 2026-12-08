@@ -20,26 +20,9 @@ import (
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
-// installedFixture is a configuration folder in which two enabled plugins, one disabled plugin, and one sidecar are installed.
+// installedFixture is the configuration folder of support.InstalledFixture.
 func installedFixture(t *testing.T) string {
-	config := t.TempDir()
-	support.WriteInstalled(t, config, map[string]string{
-		"plugins/installed.json": `{"format": 3, "plugins": {
-			"tty": {"version": "0.1.0", "path": "plugins/tty/0.1.0", "enabled": true, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}},
-			"alpha": {"version": "1.0.0", "path": "plugins/alpha/1.0.0", "enabled": true, "sidecars": {}},
-			"off": {"version": "1.0.0", "path": "plugins/off/1.0.0", "enabled": false, "sidecars": {}}},
-			"sidecars": {"@scope/sidecar-worker": {"version": "0.1.2", "path": "sidecars/scope-sidecar-worker/0.1.2/darwin-arm64"}}}`,
-		"plugins/tty/0.1.0/package.json":                                `{"name": "@scope/plugin-tty"}`,
-		"plugins/alpha/1.0.0/package.json":                              `{"name": "plugin-alpha"}`,
-		"plugins/off/1.0.0/package.json":                                `{"name": "plugin-off"}`,
-		"plugins/tty/0.1.0/plugin.json":                                 `{"id": "tty", "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}`,
-		"plugins/tty/0.1.0/ui/tty.js":                                   "export const tty = 1;",
-		"plugins/tty/0.1.0/diagnostics.json":                            "{\n  \"module\": \"ui/d.js\",\n  \"exposes\": {}\n}\n",
-		"plugins/alpha/1.0.0/plugin.json":                               `{"id": "alpha"}`,
-		"plugins/off/1.0.0/plugin.json":                                 `{"id": "off"}`,
-		"sidecars/scope-sidecar-worker/0.1.2/darwin-arm64/sidecar.json": `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe"}`,
-	})
-	return config
+	return support.InstalledFixture(t)
 }
 
 // contract: installed.document.lists-enabled-plugins

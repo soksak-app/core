@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 func runQueryCommand(t *testing.T, configDir string, args ...string) (string, string, int) {
@@ -59,7 +60,10 @@ func TestQueryPrintsTheOtherFilesAndReportsARejectedFile(t *testing.T) {
 
 // contract: cli.debug.query-errors
 func TestQueryRefusesWhatBreaksTheContract(t *testing.T) {
-	if _, stderr, code := runQueryCommand(t, t.TempDir()); code != 1 || !strings.Contains(stderr, "logs: no such file or directory") {
+	// The reason is the text of the system for a file that does not exist.
+	missing := t.TempDir()
+	_, notFound := os.Stat(filepath.Join(missing, "logs"))
+	if _, stderr, code := runQueryCommand(t, missing); code != 1 || !strings.Contains(stderr, "logs: "+sokplatform.Reason(notFound)) {
 		t.Errorf("no logs folder: code %d stderr %q", code, stderr)
 	}
 	broken := t.TempDir()

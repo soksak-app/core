@@ -10,6 +10,7 @@ use super::input_person::{
     Desktop, PersonEvent, WHEEL_DELTA, absolute, dispatch, person_events, person_refusal,
 };
 
+// contract: platform.windows.person-action.moves-before-press-or-scroll
 #[test]
 fn the_action_of_a_person_moves_to_the_point_before_it_presses_or_scrolls() {
     let screen = Desktop {
@@ -46,6 +47,7 @@ fn the_action_of_a_person_moves_to_the_point_before_it_presses_or_scrolls() {
     );
 }
 
+// contract: platform.windows.person-action.refuses-an-unknown-action-and-an-empty-desktop
 #[test]
 fn the_action_of_a_person_refuses_an_unknown_action_and_a_desktop_without_size() {
     let sized = Desktop {
@@ -74,6 +76,7 @@ fn the_action_of_a_person_refuses_an_unknown_action_and_a_desktop_without_size()
     );
 }
 
+// contract: platform.windows.person-action.absolute-coordinate-names-its-pixel
 #[test]
 fn the_absolute_coordinate_of_a_pixel_names_that_pixel() {
     for length in [1, 7, 1080, 1366, 3840, 7680] {
@@ -88,6 +91,7 @@ fn the_absolute_coordinate_of_a_pixel_names_that_pixel() {
     }
 }
 
+// contract: platform.windows.input.send-input-has-the-layout-of-the-system
 #[test]
 fn the_mouse_input_has_the_layout_of_input() {
     use ::windows::Win32::UI::Input::KeyboardAndMouse::INPUT;
@@ -95,6 +99,7 @@ fn the_mouse_input_has_the_layout_of_input() {
     assert_eq!(std::mem::offset_of!(INPUT, Anonymous), 8);
 }
 
+// contract: platform.windows.person-action.window-not-shown-or-not-in-front
 #[test]
 fn the_action_of_a_person_keeps_the_answers_of_a_window_that_is_not_shown_or_not_in_front() {
     let not_shown = Err("the window is not shown".to_string());

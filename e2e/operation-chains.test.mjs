@@ -34,9 +34,9 @@ for (const app of Object.values(APPS)) {
     const s = await open(t, app);
     s.expectNotices([{ kind: "error", match: /application update 99\.0\.0/, reason: "the chain updates to a release whose download fails" }]);
     s.expectRecords([
-      { event: "host.binding.call", match: /"error":"-32603: application update 99\.0\.0: .*"name":"app_update_stage"/, reason: "the chain updates to a release whose download fails" },
-      { event: "workbench.call", match: /"error":"-32603: application update 99\.0\.0: .*"name":"appUpdateStage"/, reason: "the chain updates to a release whose download fails" },
-      { event: "workbench.command", match: /"error":"-32000: application update 99\.0\.0: .*"name":"core\.app\.update"/, reason: "the chain updates to a release whose download fails" },
+      { event: "host.binding.call", match: /^(?=.*"error":"-32603: application update 99\.0\.0: )(?=.*"name":"app_update_stage")/, reason: "the chain updates to a release whose download fails" },
+      { event: "workbench.call", match: /^(?=.*"error":"-32603: application update 99\.0\.0: )(?=.*"name":"appUpdateStage")/, reason: "the chain updates to a release whose download fails" },
+      { event: "workbench.command", match: /^(?=.*"error":"-32000: application update 99\.0\.0: )(?=.*"name":"core\.app\.update")/, reason: "the chain updates to a release whose download fails" },
     ]);
     const chains = declaredChains();
     // The events of the chains are below `error`, which the default policy does not store.

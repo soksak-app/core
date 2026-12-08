@@ -69,7 +69,7 @@ Before the first step the test opens a session of the revision `2025-11-25` with
 - `line`: writes the string as one message line as it is, for a message that a JSON value of the case cannot state, such as a lone surrogate escape or the text of a number; with `server`, waits for a new answer with the `id` that `server` states, the `id` null for a line that the server cannot read, and checks it as `client` does.
 - `hex`: writes the bytes of the hex text as one message line, for a line that a string of the case cannot hold, such as bytes that are not valid UTF-8; `server` is checked as for `line`.
 
-A string of a step that is `$config`, `$version`, `$instructions` or `$tools` stands for the configuration directory of the case, the core version, and the instructions and the tools of `mcp.json`; `$config` inside a string stands for the directory too, and `$<name>` of a case variable stands for its example or the value that the test gives it.
+A string of a step that is `$config`, `$version`, `$instructions` or `$tools` stands for the configuration directory of the case, the core version, and the instructions and the tools of `mcp.json`; `$config` inside a string stands for the directory too: `$config/` is the directory and the path separator of the system, and in a string that is JSON text, such as the text of a tool result, the directory is written as the body of a JSON string; `$<name>` of a case variable stands for its example or the value that the test gives it.
 
 ## Producers
 

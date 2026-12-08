@@ -567,7 +567,7 @@ comma := ,
 WAILS_DEBUG_TAGS     = diagnostics dev
 # The declared core release candidate is the RELEASE constant of scripts/check-versions.mjs, which Node reads on every system.
 DIAGNOSTIC_RELEASE := $(filter 0.0.%,$(shell node --input-type=module -e "import { RELEASE } from './scripts/check-versions.mjs'; console.log(RELEASE)"))
-.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-start-windows test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
+.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-release-gpuikit check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-start-windows test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
 
 # Every recipe runs cargo as $(CARGO), the cargo that the make file of the system resolves with the exported PATH
 # (make/platform/<os>/<os>.mk). The scripts that a recipe starts read the exported CARGO through cargoCommand of
@@ -820,7 +820,7 @@ test-mygo: build-native-mygo build-native-tests copy-frontend-mygo
 # application bundles that the macOS release publishes, so on Linux it builds nothing and fails with the reason
 # (docs/operations/examples.md#release).
 check-release: $(RELEASE_BUILDS)
-	@$(call release-check,,--wailsv3-bundle "$(WAILS_RELEASE_BUNDLE)" --tauriv2-bundle "$(TAURI_RELEASE_BUNDLE)" --mygo-bundle "$(MYGO_RELEASE_BUNDLE)")
+	@$(call release-check,,--wailsv3-bundle "$(WAILS_RELEASE_BUNDLE)" --tauriv2-bundle "$(TAURI_RELEASE_BUNDLE)" --mygo-bundle "$(MYGO_RELEASE_BUNDLE)" --gpuikit-bundle "$(GPUKIT_RELEASE_BUNDLE)")
 
 # Release host checks build and audit only the selected application bundle; the release reads no registry (docs/spec/verification.md).
 # On Linux each builds nothing and fails with the reason of check-release.
@@ -833,14 +833,17 @@ check-release-tauriv2: $(call release-build,tauriv2)
 check-release-mygo: $(call release-build,mygo)
 	@$(call release-check,mygo,--mygo-bundle "$(MYGO_RELEASE_BUNDLE)")
 
+check-release-gpuikit: $(call release-build,gpuikit)
+	@$(call release-check,gpuikit,--gpuikit-bundle "$(GPUKIT_RELEASE_BUNDLE)")
+
 # The window checks drive running applications in sequence through the local endpoint; the harness does not start them.
 # The end-to-end checks (docs/operations/examples.md#test-kinds): the window checks of the running applications and the native
 # end-to-end tests. They need a display, so they run only locally. test-app-activation runs the checks of the input method of the
 # system, which a person approves because they activate the applications and change the input source.
-# Each e2e target builds the three debug applications and the fixture registry of e2e/fixtures, and scripts/test-app.mjs runs the
+# Each e2e target builds the four debug applications and the fixture registry of e2e/fixtures, and scripts/test-app.mjs runs the
 # window-check script and the native end-to-end target of its tier in a new configuration root under target/e2e: it installs every
 # fixture plugin into each application, starts the applications, runs the checks and quits the applications.
-E2E_BUILD = build-wailsv3 build-tauriv2 build-mygo build-fixture-registry
+E2E_BUILD = build-wailsv3 build-tauriv2 build-mygo build-gpuikit build-fixture-registry
 # The registered Go TestE2E cases currently belong to the mygo adapter. The source
 # inventory in test-kinds.test.mjs rejects future cases outside this declared scope.
 # Display and activation requirements remain those of each case.
@@ -868,7 +871,7 @@ test-app-capture-input-close: check-docs check-app-tests check-exposure $(E2E_BU
 # (docs/spec/installation.md#application-forms).
 test-app-start-linux: build-tauriv2 build-wailsv3
 	@$(call linux-host,test-app-start-linux starts the Linux applications on a Linux host)
-	@node scripts/test-app-starts.mjs tauriv2 wailsv3
+	@node scripts/test-app-starts.mjs --script test-app:start tauriv2 wailsv3
 
 # The start check on Windows: builds the four applications, each with the sok.exe of its application folder, and scripts/test-app.mjs
 # starts each in a run of its own, with a configuration folder of its own and without plugins, on the desktop of the logon. The window
@@ -879,7 +882,7 @@ test-app-start-linux: build-tauriv2 build-wailsv3
 # and the target fails when any fails. The recipe runs under cmd.exe, so make runs it on a Windows host without sh.
 test-app-start-windows: build-tauriv2 build-wailsv3 build-mygo build-gpuikit
 	@$(call windows-host,test-app-start-windows starts the Windows applications on a Windows host)
-	@node scripts/test-app-starts.mjs tauriv2 wailsv3 mygo gpuikit
+	@node scripts/test-app-starts.mjs --script test-app:start tauriv2 wailsv3 mygo gpuikit
 
 test-app-activation: $(E2E_BUILD)
 	@node scripts/test-app.mjs --script test-app:activation --native test-app-activation

@@ -52,6 +52,11 @@ const TOOLKIT_CRATES = new Set(["gtk", "gdk", "gdkx11", "glib", "gio", "webkit2g
 /** Whether the package name of a Rust dependency is a binding of the Apple frameworks or of the Linux toolkit. */
 const bindingCrate = (name) => name === "objc2" || name === "block2" || name.startsWith("objc2-") || TOOLKIT_CRATES.has(name);
 
+/** The systems on which a binding crate binds a framework that packages/native holds, for a crate that is no binding on every
+ * system: muda builds its menus with AppKit on macOS and with GTK on Linux, and with the Windows API on Windows, which the hosts call
+ * through the crate windows because packages/native holds no Windows module. */
+const BINDING_SYSTEMS = { muda: ["macos", "linux"] };
+
 const DEPENDENCY_TABLES = ["dependencies", "dev-dependencies", "build-dependencies"];
 
 /** The systems of the hosts, each with the Rust target whose dependency graph the check reads and the cfg values of the system. */
@@ -165,7 +170,9 @@ export function cargoBindings(file, text) {
   for (const { name, table, systems } of dependencyTables(file, manifest)) {
     for (const [key, value] of Object.entries(table)) {
       const crate = typeof value === "object" && typeof value.package === "string" ? value.package : key;
-      if (bindingCrate(crate)) uses.push({ file, binding: crate, where: `[${name}]`, package: pkg, systems, features: declaredFeatures(file, key, value) });
+      if (!bindingCrate(crate)) continue;
+      const bound = systems.filter((system) => BINDING_SYSTEMS[crate]?.includes(system) ?? true);
+      if (bound.length > 0) uses.push({ file, binding: crate, where: `[${name}]`, package: pkg, systems: bound, features: declaredFeatures(file, key, value) });
     }
   }
   return uses;

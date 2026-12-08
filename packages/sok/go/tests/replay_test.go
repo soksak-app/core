@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
+	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 )
 
 const logOpen = `{"ts_us":%d,"mono_ns":%d,"seq":1,"level":"info","layer":"%s","event":"log.open","fields":{"schema":3,"pid":1,"role":"%s","boot":"b1"}}`
@@ -32,6 +33,14 @@ func readReplayFixture() string {
 		panic(fmt.Sprintf("the replay executable of the tests cannot be read: %v", err))
 	}
 	return string(text)
+}
+
+// requireReplayFixture skips a test that runs replayFixture where the system runs no script of sh.
+func requireReplayFixture(t *testing.T) {
+	t.Helper()
+	if reason := testplatform.ScriptFixtures(); reason != nil {
+		t.Skip(reason)
+	}
 }
 
 // replayInputs names the events of the probe sidecar of each kind of replay input.
@@ -132,6 +141,7 @@ func runReplayWith(t *testing.T, run func([]string, io.Writer, io.Writer, sok.Op
 
 // contract: cli.debug.replay-equal
 func TestReplayReportsEqualWhenEveryStoredHashIsTheReplayedOne(t *testing.T) {
+	requireReplayFixture(t)
 	config := replayConfig(t, standardEvents(), replayFixture, "probe")
 	stdout, stderr, code := runReplay(t, config, "s1")
 	if code != 0 || stdout != "replay session s1: 2 sidecar frames and 2 page frames equal in 1 segments\n" || stderr != "" {
@@ -141,6 +151,7 @@ func TestReplayReportsEqualWhenEveryStoredHashIsTheReplayedOne(t *testing.T) {
 
 // contract: cli.debug.reports-a-rejected-file
 func TestReplayReportsARejectedFile(t *testing.T) {
+	requireReplayFixture(t)
 	config := replayConfig(t, standardEvents(), replayFixture, "probe")
 	writeFile(t, filepath.Join(config, "logs", "files-old.jsonl"), oldSchemaOpen)
 	stdout, stderr, code := runReplay(t, config, "s1")
@@ -157,6 +168,7 @@ func TestReplayReportsARejectedFile(t *testing.T) {
 
 // contract: cli.debug.replay-until
 func TestReplayStopsAtTheSequenceOfUntil(t *testing.T) {
+	requireReplayFixture(t)
 	events := standardEvents()
 	events.sidecar[3] = input(1030, 4, 3, "s1", "0d0a0a")
 	config := replayConfig(t, events, replayFixture, "probe")
@@ -197,6 +209,7 @@ func divergence(t *testing.T, config string) string {
 
 // contract: cli.debug.replay-divergence
 func TestReplayReportsTheFirstDivergenceWithItsLayer(t *testing.T) {
+	requireReplayFixture(t)
 	cases := []struct {
 		name   string
 		change func(*replayEvents)
@@ -248,7 +261,19 @@ func TestReplayRefusesWhatItCannotCompare(t *testing.T) {
 		{"the executable prints a line that is not a hash", engineEvents("0bee"), replayFixture, "probe", []string{"s1"}, "sok: replay session s1: replay output line 1 is not {\"sequence\": <integer>, \"hash\": <64 lowercase hexadecimal characters>}: nope\n"},
 		{"the executable prints no hash for a frame record", engineEvents("0ba0"), replayFixture, "probe", []string{"s1"}, "sok: replay session s1: the replay executable reported no hash for the frame record at sequence 2\n"},
 	}
+	// The other cases are refused before the executable starts.
+	runsTheExecutable := map[string]bool{
+		"the executable fails":                             true,
+		"the executable prints a line that is not a hash":  true,
+		"the executable prints no hash for a frame record": true,
+	}
 	for _, c := range cases {
+		if runsTheExecutable[c.name] {
+			if reason := testplatform.ScriptFixtures(); reason != nil {
+				t.Logf("%s: not run: %v", c.name, reason)
+				continue
+			}
+		}
 		config := replayConfig(t, c.events, c.script, c.role)
 		_, stderr, code := runReplay(t, config, c.args...)
 		if code == 0 || !strings.HasPrefix(stderr, c.want) {
@@ -300,6 +325,7 @@ func segmentedConfig(t *testing.T, change func(first, second *replayEvents)) str
 
 // contract: cli.debug.replay-segments
 func TestReplayComparesEachSegmentOfASessionWhoseSequenceRestarts(t *testing.T) {
+	requireReplayFixture(t)
 	config := segmentedConfig(t, nil)
 	stdout, stderr, code := runReplay(t, config, "s1")
 	if code != 0 || stdout != "replay session s1: 5 sidecar frames and 5 page frames equal in 2 segments\n" || stderr != "" {
@@ -327,6 +353,7 @@ func TestReplayComparesEachSegmentOfASessionWhoseSequenceRestarts(t *testing.T) 
 
 // contract: cli.debug.replay-holds-one-segment
 func TestReplayHoldsTheEventLinesOfOneSegmentAtATime(t *testing.T) {
+	requireReplayFixture(t)
 	config := segmentedConfig(t, nil)
 	result, err := sok.ReplayLogs(config, "s1", nil)
 	if err != nil {

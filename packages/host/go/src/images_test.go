@@ -1649,7 +1649,7 @@ func (testImageSupplier) Close() error { return nil }
 // a supplier is answered notFound, a refusal of the platform is the answer of the frame, a taken section is presented by the value
 // of its handle, and a section token with an identifier, a section token without a handle and a memfd token with a handle are
 // malformed (docs/spec/native-surfaces.md#image-frames-on-windows).
-// contract: images.transfer.section-token-takes-the-section-of-its-supplier
+// contract: images.transfer.section-token-is-decided-through-the-platform-ports
 func TestASectionFramePresentsTheSectionOfItsSupplier(t *testing.T) {
 	savedKind, savedTake := imageTokenKind, takeImageSection
 	imageTokenKind = func() (string, error) { return "section", nil }

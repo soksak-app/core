@@ -273,7 +273,7 @@ func TestAPlacedSokIsAFileOfItsOwn(t *testing.T) {
 		if os.SameFile(placed, built) {
 			t.Fatalf("%s is a hard link of %s", sok, source)
 		}
-		if placed.Size() != built.Size() || placed.Mode().Perm()&0o111 == 0 {
+		if placed.Size() != built.Size() || (support.UnixModes() == nil && placed.Mode().Perm()&0o111 == 0) {
 			t.Fatalf("%s holds %d bytes with mode %v, not the %d bytes of %s as an executable", sok, placed.Size(), placed.Mode(), built.Size(), source)
 		}
 	}

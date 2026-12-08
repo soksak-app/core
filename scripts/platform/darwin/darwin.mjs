@@ -12,7 +12,7 @@ export { crashReports, listProcesses, openApplication, openDisplaySession, quitA
   from './end-to-end.mjs';
 export { processExecutable } from './process-executable.mjs';
 export { kernelLog, kernelLogCommand, memoryState } from './signal-end.mjs';
-export { launchdServices as processServices, sampleProcess as processStacks } from '@soksak/window-check/stall-sample.mjs';
+export { flockWait as processLockWait, launchdServices as processServices, sampleProcess as processStacks } from '@soksak/window-check/stall-sample.mjs';
 
 /**
  * The folder of the temporary folders of a test run. The temporary folder of the user has 49 bytes, which leaves the sockets of the
