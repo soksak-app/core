@@ -10,7 +10,7 @@ func TestScaleStepsAreTheStepsOfThePage(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]float64{
-		"u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "u-12": 24, "u-16": 32,
+		"u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "u-12": 24, "u-16": 32, "u-24": 48, "u-32": 64,
 		"r-0": 10, "r-1": 8, "r-2": 6, "r-3": 4, "r-4": 2,
 		"size-caption": 10.5, "size-small": 11, "size-control": 12, "size-base": 13, "size-lead": 14, "size-title": 15, "size-heading": 17.5,
 		"line-caption": 16, "line-small": 16, "line-control": 18, "line-base": 20, "line-lead": 22, "line-title": 22, "line-heading": 26,

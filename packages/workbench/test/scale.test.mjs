@@ -10,7 +10,7 @@ const scaleModule = () => import("../scale.js");
 test("the scale gives the steps of space, radius, text, line, mix and alpha at the default text size and radius", async () => {
   const { scaleOf } = await scaleModule();
   assert.deepEqual(scaleOf({ size: 13, radius: 10 }), {
-    "u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "u-12": 24, "u-16": 32,
+    "u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "u-12": 24, "u-16": 32, "u-24": 48, "u-32": 64,
     "r-0": 10, "r-1": 8, "r-2": 6, "r-3": 4, "r-4": 2,
     "size-caption": 10.5, "size-small": 11, "size-control": 12, "size-base": 13, "size-lead": 14, "size-title": 15, "size-heading": 17.5,
     "line-caption": 16, "line-small": 16, "line-control": 18, "line-base": 20, "line-lead": 22, "line-title": 22, "line-heading": 26,
@@ -51,10 +51,11 @@ test("workbench.json declares the scale once, and its line ratio is the line hei
 test("a value goes to the nearer step of its kind, and a value halfway between two steps goes to the larger", async () => {
   const { scaleOf, nearestStep } = await scaleModule();
   const steps = scaleOf({ size: 13, radius: 10 });
-  assert.deepEqual([1, 3, 5, 7, 9, 10, 40].map((value) => nearestStep(steps, "u", value)), ["u-1", "u-2", "u-3", "u-4", "u-4", "u-6", "u-16"]);
+  assert.deepEqual([1, 3, 5, 7, 9, 10, 40].map((value) => nearestStep(steps, "u", value)), ["u-1", "u-2", "u-3", "u-4", "u-4", "u-6", "u-24"]);
   assert.deepEqual([5, 3, 0].map((value) => nearestStep(steps, "r", value)), ["r-2", "r-3", "r-4"]);
   assert.deepEqual([10, 11.5, 12.5, 16].map((value) => nearestStep(steps, "size", value)), ["size-caption", "size-control", "size-base", "size-title"]);
   assert.deepEqual([nearestStep(steps, "mix", 70), nearestStep(steps, "alpha", 0.5), nearestStep(steps, "alpha", 0.6)], ["mix-5", "alpha-2", "alpha-3"]);
+  assert.deepEqual([36, 44, 56, 80].map((value) => nearestStep(steps, "u", value)), ["u-16", "u-24", "u-32", "u-32"], "a large space and a height");
   assert.throws(() => nearestStep(steps, "gap", 4), /gap/);
 });
 
