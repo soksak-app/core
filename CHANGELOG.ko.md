@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-3-1: Windows에서 Go와 Rust host의 platform은 각 주소 `soksak://<owner>/<path>`에 대해 web view에 `http://soksak.<owner>.localhost/<path>`를 주고, view import map을 그 주소로 보관하며, 요청의 owner를 그 host에서 읽는다. 그 origin의 `@soksak/plugin-api` view page는 거기서 plugin을 읽고 binary path와 기여 module을 같은 형태로 요청한다. 전에는 view 쪽이 `soksak:` origin에서만 plugin을 읽고 WebView2가 cross-origin으로 거절하는 soksak 주소를 가져왔다.
 - F1798-90-2-117: Windows에서 Rust host는 macOS와 Linux에서처럼, 그리고 Go host처럼 endpoint의 connection activity를 잡고 놓을 때 `held`를 가진 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-121: process wait와 status watch를 끝내는 interrupt의 Go `sok` check는 명세가 이제 Windows에 대해 적는 대로 `sok`의 process group에 console의 Ctrl+Break event를 보내며 Windows에서 돈다. 전에는 Windows를 건너뛰었다.
 - F1798-90-2-121: umask 077에서 plugin install mode를 보는 Go와 Rust `sok` check는 contract 행이 이제 적는 대로 `tests/platform/unix/`에서 macOS와 Linux에서만 돈다. 전에는 Windows를 건너뛰었다.

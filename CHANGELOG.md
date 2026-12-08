@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-8-3-1: On Windows the platforms of the Go and the Rust hosts give a web view `http://soksak.<owner>.localhost/<path>` for each address `soksak://<owner>/<path>`, keep the view import map at those addresses, and read the owner of a request from that host; a view page of `@soksak/plugin-api` at that origin reads its plugin there and requests its binary path and its contributed modules at the same form. Before, the view side read its plugin only from a `soksak:` origin and fetched soksak addresses, which WebView2 refuses across origins.
 - F1798-90-2-117: On Windows the Rust host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux and as the Go host does; before, no event recorded the hold on Windows.
 - F1798-90-2-121: The Go `sok` checks of an interrupt that ends the process wait and the status watch run on Windows, where they send the Ctrl+Break event of the console to the process group of `sok`, as the specification now states for Windows; before, they skipped Windows.
 - F1798-90-2-121: The Go and the Rust `sok` checks of the plugin install modes under the umask 077 run only on macOS and Linux from `tests/platform/unix/`, as its contract row now states, where they skipped Windows.
