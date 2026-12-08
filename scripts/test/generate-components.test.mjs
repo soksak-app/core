@@ -367,10 +367,11 @@ test("the page factories of statusBar and statusSpacer draw the elements that th
 test("the mygo writer draws statusBar and statusSpacer with the builder chains of the hand-written components", () => {
   const { files } = componentOutputs(repositorySpec());
   const go = files["packages/workbench-mygo/src/components_bars.go"];
-  // The statements of the hand-written components of components_bars.go before F1990, with m := s.metrics written out.
+  // The statements of the hand-written components of components_bars.go before F1990, with m := s.metrics written out, and the bar,
+  // which is fixed, kept from shrinking as flex:0 0 auto keeps it on the page (F1987-4.7).
   const hand = {
     statusBar: `func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
-	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
+	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Shrink(0).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
 }`,
     statusSpacer: `func statusSpacer(c *ui.Context) {
 	ui.Row(c).Grow(1).Children(func() {})
@@ -476,7 +477,7 @@ const noticeLike = (look, page = { class: "sample-chip" }) => ({
   behaviors: [],
   targets: { page },
 });
-const CHIP_LOOK = { mono: true, size: "notice-src-size", weight: 650, wrap: "none", color: "fg2", fill: "bg4", pad: "notice-chip-pad", radius: "notice-radius-xs" };
+const CHIP_LOOK = { mono: true, size: "notice-src-size", weight: 650, wrap: "none", color: "fg2", fill: "bg4", padding: ["u-0", "u-3"], radius: "notice-radius-xs" };
 
 test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, and refuses their wrong values", () => {
   const read = (look, page) => readSpec({ components: [noticeLike(look, page)] }, DECLARATION);
@@ -489,8 +490,8 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
     [{ ...CHIP_LOOK, mono: false }, undefined, /the look mono is not true/],
     [{ ...CHIP_LOOK, weight: "bold" }, undefined, /the look weight bold is no font weight/],
     [{ ...CHIP_LOOK, wrap: "clip" }, undefined, /the look wrap clip is not none or wrap/],
-    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, pad and radius/],
-    [{ ...CHIP_LOOK, pad: "chip-pad" }, undefined, /look pad names chip-pad, which is no chrome metric/],
+    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, padding and radius/],
+    [{ ...CHIP_LOOK, pad: "u-2" }, undefined, /the look pad is no field: a box names its sides in padding/],
     [{ ...CHIP_LOOK, fill: "bg9" }, undefined, /the look fill bg9 is no theme token/],
     [{ ...CHIP_LOOK, size: undefined, scale: "caption", line: "line-height" }, undefined, /the look line needs a size/],
     [CHIP_LOOK, { class: "sample-chip", tag: "p" }, /the target page has the tag p/],
@@ -507,7 +508,7 @@ const NOTICE_PIECES = [
   ["noticeEntryText", "div", "notice-center__text", { "font-size": "var(--text-small)", color: "var(--fg2)" }],
   ["noticeTime", "time", "notice-center__time", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg3)", "white-space": "nowrap" }],
   ["noticeSource", "span", "notice-center__source", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg2)",
-    padding: "var(--notice-chip-pad)", "border-radius": "var(--notice-radius-xs)", background: "var(--bg4)" }],
+    padding: "0 var(--u-3)", "border-radius": "var(--notice-radius-xs)", background: "var(--bg4)" }],
   ["noticeFootText", "span", "notice-center__foot-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeEmptyText", "span", "notice-center__empty-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeQuietLabel", "span", "notice-center__quiet-label", { "font-size": "var(--text-caption)", color: "var(--fg2)" }],
@@ -563,7 +564,7 @@ ${statements}
     noticeEntryTitle: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg)",
     noticeEntryText: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)",
     noticeTime: `\tui.Text(at, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)`,
-    noticeSource: `\tpad := s.metrics.noticeChipPad
+    noticeSource: `\tpad := [4]float32{0, s.step("u-3"), 0, s.step("u-3")}
 	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
 		ui.Text(c, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg2)
 	})`,
@@ -627,8 +628,8 @@ impl RenderOnce for ${type} {
     noticeEntryTitle: ["NoticeEntryTitle", "", [small, ".font_weight(FontWeight(600.))", color("fg")]],
     noticeEntryText: ["NoticeEntryText", "", [small, color("fg2")]],
     noticeTime: ["NoticeTime", "", [...line, src, mono, color("fg3")]],
-    noticeSource: ["NoticeSource", 'let [top, right, bottom, left] = declarations().lengths("notice-chip-pad");\n        ',
-      [...line, src, mono, color("fg2"), ".pt(top)", ".pr(right)", ".pb(bottom)", ".pl(left)", '.rounded(declarations().length("notice-radius-xs"))',
+    noticeSource: ["NoticeSource", "",
+      [...line, src, mono, color("fg2"), '.pr(self.look.step("u-3"))', '.pl(self.look.step("u-3"))', '.rounded(declarations().length("notice-radius-xs"))',
         ".bg(self.look.palette.bg4)"]],
     noticeFootText: ["NoticeFootText", "", [caption, color("muted")]],
     noticeEmptyText: ["NoticeEmptyText", "", [...line, caption, color("muted")]],
@@ -659,7 +660,7 @@ function scaleBar() {
     text: { font: "ui-mono-font", size: "size-small", line: "line-small", weight: "weight-strong", color: "fg3" } } };
 }
 const SCALE_CHIP_LOOK = { mono: true, size: "size-caption", line: "line-caption", weight: "weight-strong", wrap: "none", color: "fg2", fill: "bg4",
-  pad: "u-2", radius: "r-3" };
+  padding: ["u-2"], radius: "r-3" };
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 
 test("a look that names steps of the scale draws them at the page from the custom properties of the root", () => {
@@ -681,7 +682,7 @@ test("a look that names steps of the scale draws them in mygo and gpuikit from t
   const [chip] = readSpec({ components: [noticeLike(SCALE_CHIP_LOOK)] }, DECLARATION);
   const go = `${writerOf("mygo")(bar)}\n${writerOf("mygo")(chip)}`;
   for (const call of ['.Padding(0, s.step("u-3"), 0, s.step("u-3"))', '.Gap(s.step("u-4"))', '.FontSize(s.step("size-caption"))',
-    '.FixedLineHeight(s.step("line-caption"))', '.FontWeight(s.weight("weight-strong"))', 'pad := s.stepBox("u-2")', '.Radius(s.step("r-3"))']) {
+    '.FixedLineHeight(s.step("line-caption"))', '.FontWeight(s.weight("weight-strong"))', 'pad := [4]float32{s.step("u-2"), s.step("u-2"), s.step("u-2"), s.step("u-2")}', '.Radius(s.step("r-3"))']) {
     assert.ok(go.includes(call), `${call} in mygo`);
   }
   const rust = `${writerOf("gpuikit")(bar)}\n${writerOf("gpuikit")(chip)}`;
@@ -695,7 +696,7 @@ test("the spec reader takes a step only of the kind of its field and refuses a s
   const read = (look) => readSpec({ components: [noticeLike(look)] }, DECLARATION);
   assert.equal(read(SCALE_CHIP_LOOK).length, 1);
   for (const [look, refusal] of [
-    [{ ...SCALE_CHIP_LOOK, pad: "size-small" }, /the look pad size-small is no step u- of the scale/],
+    [{ ...SCALE_CHIP_LOOK, padding: ["size-small"] }, /the look padding size-small is no step u- of the scale/],
     [{ ...SCALE_CHIP_LOOK, radius: "u-2" }, /the look radius u-2 is no step r- of the scale/],
     [{ ...SCALE_CHIP_LOOK, size: "size-huge" }, /the look size size-huge is no step size- of the scale/],
     [{ ...SCALE_CHIP_LOOK, line: "line-height" }, /the look line line-height of a size of the scale is no step line- of the scale/],
@@ -833,4 +834,192 @@ test("every gpuikit component that the writer writes is in the form of rustfmt, 
     if (done.status !== 0) changed.push(`${component.name}:\n${done.stdout}${done.stderr}`);
   }
   assert.deepEqual(changed, []);
+});
+
+/** A row of no element name and no role, as the tools group of the title bar: its look is the center, the gap and no growth. */
+function bareRow(look = { align: "center", gap: "title-bar-tools-gap", fixed: true }) {
+  return { name: "sampleTools", family: "menu", summary: "a sample group of tools", element: null, role: null,
+    params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" }, look, states: [], behaviors: [],
+    targets: { page: { class: "sample-tools" } } };
+}
+
+test("a row may have no element name and then has no role, and a row of an element name is a group", () => {
+  const [row] = readSpec({ components: [bareRow()] }, DECLARATION);
+  assert.equal(row.element, null);
+  assert.equal(writerOf("page", 1)(row), ".sample-tools{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}");
+  assert.throws(() => readSpec({ components: [{ ...bareRow(), role: "group" }] }, DECLARATION), /a row without an element has no role/);
+  const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
+  assert.throws(() => readSpec({ components: [{ ...bar, role: null }] }, DECLARATION), /a row of an element needs the role group/);
+});
+
+test("the mygo writer draws a row of no element name as a ui.Row of the context, with no role and no label", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap" })] }, DECLARATION);
+  assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
+}`));
+});
+
+test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap" })] }, DECLARATION);
+  assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
+pub struct SampleTools {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SampleTools {
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SampleTools {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SampleTools {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("title-bar-tools-gap"))
+            .children(self.children)
+    }
+}`));
+});
+
+// A fixed row neither grows nor shrinks: flex:0 0 auto on the page, and in mygo, whose rows shrink by 1 when nothing sets it, Shrink(0).
+test("the mygo writer keeps a fixed row from shrinking, as flex:0 0 auto keeps it on the page", () => {
+  const [row] = readSpec({ components: [bareRow()] }, DECLARATION);
+  assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
+}`));
+});
+
+// A row of the title bar follows the frame text factor (docs/spec/text-size.md): the page zooms it by --frame-text while the root
+// has data-frame-text, and mygo and gpuikit read its lengths at the frame factor.
+test("a row of the look frame zooms by the frame text factor on the page", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", fixed: true, frame: true })] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(row), [".sample-tools{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}",
+    ":root[data-frame-text] .sample-tools{zoom:var(--frame-text)}"].join("\n"));
+  assert.throws(() => readSpec({ components: [bareRow({ gap: "title-bar-tools-gap", frame: false })] }, DECLARATION), /the look frame is not true/);
+});
+
+test("the mygo writer reads the lengths of a row of the look frame at the frame factor", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
+  assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Padding(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
+}`));
+});
+
+test("the gpuikit writer reads the chrome metrics of a row of the look frame from the frame look", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
+  const rust = writerOf("gpuikit")(row);
+  // The frame look gives a chrome metric and a step of the scale at its frame factor.
+  assert.ok(rust.includes('.gap(self.look.length("title-bar-tools-gap"))'), rust);
+  assert.ok(rust.includes('.px(self.look.step("u-2"))'), rust);
+  assert.ok(!rust.includes("let d = declarations();"), "a row of the frame reads no declared length");
+});
+
+/** A text of no element name, as the head of a menu: it shows its text and records no element. */
+const bareText = (look = { scale: "caption", color: "muted" }) => ({ ...noticeLike(look, { class: "sample-note" }), name: "sampleNote",
+  element: null, params: [{ name: "text", kind: "text" }] });
+
+test("a text may have no element name, and the page factory then creates the text without data-expose", async () => {
+  const [text] = readSpec({ components: [bareText()] }, DECLARATION);
+  const { sampleNoteElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(text))}`);
+  assert.equal(String(sampleNoteElement(fakeDocument(), "최근")), '<span class="sample-note">최근</span>');
+  assert.throws(() => readSpec({ components: [{ ...bareText(), role: "button" }] }, DECLARATION), /a text without an element has no role/);
+});
+
+test("the mygo writer draws a text of no element name as a ui.Text of the context", () => {
+  const [text] = readSpec({ components: [bareText()] }, DECLARATION);
+  assert.deepEqual(goStatements(writerOf("mygo")(text)), goStatements(`func (s *Shell) sampleNote(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}`));
+});
+
+test("the gpuikit writer draws a text of no element name as a div of its look, with no binder, no name and no Bound", () => {
+  const [text] = readSpec({ components: [bareText()] }, DECLARATION);
+  assert.equal(rustTokens(writerOf("gpuikit")(text)), rustTokens(`#[derive(IntoElement)]
+pub struct SampleNote {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SampleNote {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look,
+        }
+    }
+}
+
+impl RenderOnce for SampleNote {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}`));
+});
+
+// chromeTools is the first part of the family menu in the spec: the group of tools at the end of the title bar, a row of no element
+// name that follows the frame text factor (docs/spec/external-sidebars.md#window-tools).
+test("the writers draw chromeTools with the rules and the chains of the hand-written tools group of the title bar", async () => {
+  const tools = repositorySpec().find((component) => component.name === "chromeTools");
+  assert.ok(tools !== undefined, "docs/spec/components/menu.json declares no chromeTools");
+  // The rules of .chrome-bar__acts in app.css before F1987-4.7: its own rule and the zoom of the frame text, which it shared with
+  // the brand, the project tabs and the space tabs.
+  assert.equal(writerOf("page", 1)(tools), [".chrome-bar__acts{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}",
+    ":root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}"].join("\n"));
+  const { chromeToolsElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
+  const root = fakeDocument().createElement("div");
+  assert.equal(String(chromeToolsElement(root)), '<div class="chrome-bar__acts"></div>');
+  // The row of drawChrome in components_chrome.go before F1987-4.7, with the metric named after its chrome metric and the tools as
+  // the children.
+  assert.deepEqual(goStatements(writerOf("mygo")(tools)), goStatements(`func (s *Shell) chromeTools(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
+}`));
+  // The div of the tools in ChromeBar of components_chrome.rs before F1987-4.7.
+  const rust = writerOf("gpuikit")(tools);
+  assert.ok(rustTokens(rust).includes(rustTokens(`div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.length("title-bar-tools-gap"))
+            .children(self.children)`)), rust);
+});
+
+// A paragraph of no element name: the page draws it as p from its role, and mygo and gpuikit draw the text of the paragraph, which
+// they record as no role whether it has a name or not, so a paragraph needs no name.
+test("a text of no element name may be a paragraph, which each writer draws as the paragraph it draws for a named text", async () => {
+  const [paragraph] = readSpec({ components: [{ ...bareText(), role: "paragraph" }] }, DECLARATION);
+  assert.equal(paragraph.role, "paragraph");
+  const { sampleNoteElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(paragraph))}`);
+  assert.equal(String(sampleNoteElement(fakeDocument(), "설명")), '<p class="sample-note">설명</p>');
+  assert.deepEqual(goStatements(writerOf("mygo")(paragraph)), goStatements(`func (s *Shell) sampleNote(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}`));
+  const rust = writerOf("gpuikit")(paragraph);
+  assert.ok(!rust.includes("Bound::new") && !rust.includes(".role("), rust);
+});
+
+// gpuikit records the role heading and its level only through Bound, on the element of a name; a heading of no element name would be a
+// heading on the page and in mygo and none in gpuikit, so the reader refuses it.
+test("a text of no element name is no heading, as gpuikit records a heading only on a named element", () => {
+  assert.throws(() => readSpec({ components: [{ ...bareText(), role: "heading", level: 2 }] }, DECLARATION), /a heading needs an element name/);
 });

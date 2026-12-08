@@ -54,8 +54,8 @@ const text = (look, extra = {}) => ({
 
 // ---- padding of four sides -----------------------------------------------------------------------------------------------------------
 
-// padding is the CSS shorthand of one to four space steps, top, right, bottom and left, where u-0 is no space. A row and a text without
-// a box take it; the box of a text keeps pad, and a row keeps padX for its two sides only.
+// padding is the CSS shorthand of one to four space steps, top, right, bottom and left, where u-0 is no space. A row, a text and the
+// box of a text take it, and a row keeps padX for its two sides only.
 test("padding takes one to four space steps or u-0, and refuses another kind, five sides and a second padding", () => {
   assert.deepEqual(read(row({ padding: ["u-6", "u-6", "u-2", "u-6"] })).look.padding, ["u-6", "u-6", "u-2", "u-6"]);
   assert.deepEqual(read(text({ padding: ["u-0", "u-4"], color: "fg" })).look.padding, ["u-0", "u-4"]);
@@ -64,7 +64,6 @@ test("padding takes one to four space steps or u-0, and refuses another kind, fi
   refused(row({ padding: [] }), /the look padding holds one to four sides/);
   refused(row({ padding: ["u-1", "u-1", "u-1", "u-1", "u-1"] }), /the look padding holds one to four sides/);
   refused(row({ padding: ["u-2"], padX: "u-4" }), /the look has both padding and padX/);
-  refused(text({ padding: ["u-2"], fill: "bg4", pad: "u-2", radius: "r-1" }), /the look has both padding and the pad of a box/);
 });
 
 test("the writers draw the padding of four sides from the space steps", () => {
@@ -193,27 +192,31 @@ test("a width that is no width step is outside the scale", () => {
   assert.deepEqual(outsideScale([text({ width: "set-label-w", maxWidth: "w-reading" })]), ["settings sampleText: the look width set-label-w"]);
 });
 
-// ---- the pad of a box by its sides ---------------------------------------------------------------------------------------------------
+// ---- the padding of a box ------------------------------------------------------------------------------------------------------------
 
-// The pad of the box of a text is one step for its four sides, or one to four sides as padding names them, where u-0 is no space. The
-// chip of a notice source is "0 u-3": no space above and below, u-3 left and right.
-test("the pad of a box takes one to four space steps or u-0, and refuses another kind and five sides", () => {
-  const box = (pad) => text({ fill: "bg4", pad, radius: "r-0", color: "muted" });
-  assert.deepEqual(read(box(["u-0", "u-3"])).look.pad, ["u-0", "u-3"]);
-  refused(box(["u-0", "r-2"]), /the look pad r-2 is no step u- of the scale/);
-  refused(box(["u-0", "u-0", "u-0", "u-0", "u-0"]), /the look pad holds one to four sides/);
+// The box of a text takes its sides in padding, the one field of the sides of every part, where u-0 is no space; pad, a second name of
+// the same sides, is refused. The chip of a notice source is ["u-0", "u-3"]: no space above and below, u-3 left and right.
+test("the padding of a box takes one to four space steps or u-0, a box needs it, and pad is refused", () => {
+  const box = (padding) => text({ fill: "bg4", padding, radius: "r-0", color: "muted" });
+  assert.deepEqual(read(box(["u-0", "u-3"])).look.padding, ["u-0", "u-3"]);
+  refused(box(["u-0", "r-2"]), /the look padding r-2 is no step u- of the scale/);
+  refused(box(["u-0", "u-0", "u-0", "u-0", "u-0"]), /the look padding holds one to four sides/);
+  refused(text({ fill: "bg4", radius: "r-0", color: "muted" }), /a box needs fill, padding and radius/);
+  refused(text({ fill: "bg4", pad: "u-2", radius: "r-0", color: "muted" }), /the look pad is no field: a box names its sides in padding/);
 });
 
-test("the writers draw the pad of a box by its sides, and u-0 as no space", () => {
-  const chip = text({ fill: "bg4", pad: ["u-0", "u-3"], radius: "r-0", color: "muted" });
+test("the writers draw the padding of a box by its sides, and u-0 as no space", () => {
+  const chip = text({ fill: "bg4", padding: ["u-0", "u-3"], radius: "r-0", color: "muted" });
   assert.match(css(chip), /padding:0 var\(--u-3\);border-radius:var\(--r-0\)/);
   assert.match(go(chip), /pad := \[4\]float32\{0, s\.step\("u-3"\), 0, s\.step\("u-3"\)\}/);
-  assert.match(rust(chip), /let \[top, right, bottom, left\] = \[\s*Pixels::ZERO,\s*self\.look\.step\("u-3"\),\s*Pixels::ZERO,\s*self\.look\.step\("u-3"\),?\s*\];/);
+  assert.doesNotMatch(go(chip), /ui\.Text\([^\n]*\.Padding\(/, "the box draws the padding, not its text");
+  assert.match(rust(chip), /\.pr\(self\.look\.step\("u-3"\)\)/);
+  assert.doesNotMatch(rust(chip), /\.pt\(|let \[top, right, bottom, left\]/, "a side of u-0 draws no padding call");
 });
 
-test("a side of the pad of a box that is no space step is outside the scale", () => {
-  assert.deepEqual(outsideScale([text({ fill: "bg4", pad: ["u-0", "notice-chip-pad"], radius: "r-0" })]),
-    ["settings sampleText: the look pad notice-chip-pad"]);
+test("a side of the padding of a box that is no space step is outside the scale", () => {
+  assert.deepEqual(outsideScale([text({ fill: "bg4", padding: ["u-0", "notice-chip-pad"], radius: "r-0" })]),
+    ["settings sampleText: the look padding notice-chip-pad"]);
 });
 
 // ---- the role of a heading and a paragraph -------------------------------------------------------------------------------------------

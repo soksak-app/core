@@ -664,14 +664,7 @@ impl RenderOnce for ChromeBar {
                     .children(self.tabs),
             )
             .children(self.chip)
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .flex_none()
-                    .gap(look.length("title-bar-tools-gap"))
-                    .children(self.tools),
-            );
+            .child(ChromeTools::new(look).children(self.tools));
         Bound::new(self.binder, self.name, bar).role("group")
     }
 }
@@ -802,3 +795,48 @@ impl RenderOnce for WindowRoot {
             .children(self.children)
     }
 }
+
+// generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeTools is the group of tools at the end of the title bar: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ChromeTools {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ChromeTools {
+    /// new returns the group of tools at the end of the title bar.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ChromeTools {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ChromeTools {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.length("title-bar-tools-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end chromeTools

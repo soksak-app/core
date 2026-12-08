@@ -669,7 +669,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/scale.go", symbol: "func (s *Shell) step(name string) float32 {" },
       { file: "packages/workbench-gpuikit/src/declarations.rs", symbol: "pub fn scale_steps(&self, size: f32, radius: f32) -> HashMap<String, f32> {" },
       { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn step(&self, name: &str) -> Pixels {" },
-      { file: "scripts/generate-components.mjs", symbol: "const STEP_KINDS = Object.freeze({ size: \"size\", line: \"line\", weight: \"weight\", pad: \"u\", padX: \"u\", gap: \"u\", radius: \"r\" });" },
+      { file: "scripts/generate-components.mjs", symbol: "const STEP_KINDS = Object.freeze({ size: \"size\", line: \"line\", weight: \"weight\", padX: \"u\", gap: \"u\", radius: \"r\" });" },
     ],
     tests: [
       { file: "scripts/test/generate-components.test.mjs", id: "a look that names steps of the scale draws them at the page from the custom properties of the root" },
