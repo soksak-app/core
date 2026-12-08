@@ -202,10 +202,13 @@ fn sidecars_start_with_the_configuration_directory() {
     persistent.stop();
 }
 
-/// The folders of a PATH joined with the list separator of the system, ";" on Windows and ":" on the other systems.
+/// The folders of a PATH joined with the list separator of the system, ";" on Windows and ":" on the other systems, as the
+/// standard library joins a PATH.
 fn path_list(folders: &[&str]) -> String {
-    let separator = if cfg!(windows) { ";" } else { ":" };
-    folders.join(separator)
+    std::env::join_paths(folders)
+        .unwrap()
+        .into_string()
+        .unwrap()
 }
 
 // The test runs in a child of the same binary whose PATH holds the folder of the executable later and another folder first, as
