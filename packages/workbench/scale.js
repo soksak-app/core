@@ -14,7 +14,8 @@ const roundTo = (value, step, round) => round(Number((value / step).toFixed(9)))
  * The steps of the scale at the text size and the radius in pixels, as one object of step names and numbers:
  * u-k (k units), r-k (the radius less k units, not below zero), size-<text> (size times the ratio to the n, rounded to the half pixel),
  * line-<text> (the size times the line ratio, rounded up to the unit), mix-k (percent), alpha-k, weight-<name> (regular and strong) and
- * ratio-<name>, a named ratio that is no length (the offset of a sidebar edge).
+ * ratio-<name>, a named ratio that is no length (the offset of a sidebar edge), w-<role> and bp-<role>, a width and a container
+ * breakpoint named by their role. A role length that is no multiple of the role step is refused by name.
  */
 export function scaleOf({ size, radius }, scale = SCALE) {
   const { unit, space, inset, text, line, mix, alpha, weight, ratio } = scale;
@@ -27,7 +28,24 @@ export function scaleOf({ size, radius }, scale = SCALE) {
   alpha.forEach((value, at) => { steps[`alpha-${at + 1}`] = value; });
   for (const [name, value] of Object.entries(weight)) steps[`weight-${name}`] = value;
   for (const [name, value] of Object.entries(ratio)) steps[`ratio-${name}`] = value;
+  for (const [name, value] of roleLengths(scale)) steps[name] = value;
   return steps;
+}
+
+/**
+ * The widths and the breakpoints of the scale as pairs of w-<role> or bp-<role> and a length in pixels. A width or a breakpoint is a
+ * length of a role, not a space, and each is a multiple of roleStep units, so it lines up with the space steps; another is refused.
+ */
+function roleLengths({ unit, roleStep, width = {}, breakpoint = {} }) {
+  const step = roleStep * unit;
+  const out = [];
+  for (const [kind, prefix, lengths] of [["width", "w", width], ["breakpoint", "bp", breakpoint]]) {
+    for (const [name, value] of Object.entries(lengths)) {
+      if (!(value > 0) || value % step !== 0) throw new Error(`workbench.json: scale ${kind} ${name} ${value} is no multiple of ${step}`);
+      out.push([`${prefix}-${name}`, value]);
+    }
+  }
+  return out;
 }
 
 /**
@@ -46,6 +64,7 @@ export function scaleProperties(scale = SCALE) {
   alpha.forEach((value, at) => { out[`alpha-${at + 1}`] = `${value}`; });
   for (const [name, value] of Object.entries(weight)) out[`weight-${name}`] = `${value}`;
   for (const [name, value] of Object.entries(ratio)) out[`ratio-${name}`] = `${value}`;
+  for (const [name, value] of roleLengths(scale)) out[name] = `${value}px`;
   return out;
 }
 

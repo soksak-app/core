@@ -918,7 +918,10 @@
     "mix": [8, 15, 25, 40, 55],
     "alpha": [0.25, 0.45, 0.7],
     "weight": {"regular": 400, "strong": 600},
-    "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5}
+    "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5},
+    "roleStep": 4,
+    "width": {},
+    "breakpoint": {}
   },
   "chrome": {
     "set-control-w": "260px",
