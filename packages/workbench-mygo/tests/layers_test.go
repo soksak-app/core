@@ -98,7 +98,7 @@ func tabIDs(data map[string]any) []string {
 
 var defaultLayerFrame = map[string]any{"x": 80.0, "y": 80.0, "width": 640.0, "height": 420.0}
 
-func TestAPlacedTabLeavesItsCardForALayerWithItsHomeAndTheDefaultFrame(t *testing.T) {
+func TestAPlacedTabStaysInItsCardAsALayerWithItsHomeAndTheDefaultFrame(t *testing.T) {
 	f := layerApp(t)
 	result, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
 	if failure != "" {
@@ -111,12 +111,10 @@ func TestAPlacedTabLeavesItsCardForALayerWithItsHomeAndTheDefaultFrame(t *testin
 	if !sameJSON(t, f.statusOf("core.layers"), mustJSON(t, want)) {
 		t.Fatalf("core.layers is %s", f.statusOf("core.layers"))
 	}
-	grid := f.statusOf("core.grid")
-	if strings.Contains(grid, `"tab-aaaaaa"`) {
-		t.Fatalf("the card main still shows the layer tab: %s", grid)
-	}
-	if !strings.Contains(grid, `"tab-bbbbbb"`) {
-		t.Fatalf("the card main lost its other tab: %s", grid)
+	// The tab stays at its place in its card as a layer tab, and the card selects the tab that a close would select.
+	data := f.storedMain()
+	if ids := tabIDs(data); len(ids) != 2 || ids[0] != "tab-aaaaaa" || ids[1] != "tab-bbbbbb" || data["activeId"] != "tab-bbbbbb" {
+		t.Fatalf("the card main holds %v and selects %v, want the layer tab at its place and tab-bbbbbb selected", ids, data["activeId"])
 	}
 }
 
@@ -203,8 +201,12 @@ func TestTheStoredLayoutHoldsTheTabOfALayerInItsHomeCard(t *testing.T) {
 	f := layerApp(t)
 	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
 	data := f.storedMain()
-	if ids := tabIDs(data); len(ids) != 2 || ids[0] != "tab-bbbbbb" || ids[1] != "tab-aaaaaa" {
-		t.Fatalf("the stored card main holds %v, want tab-bbbbbb and then the layer tab", ids)
+	if ids := tabIDs(data); len(ids) != 2 || ids[0] != "tab-aaaaaa" || ids[1] != "tab-bbbbbb" {
+		t.Fatalf("the stored card main holds %v, want the layer tab at its place and then tab-bbbbbb", ids)
+	}
+	mark := data["tabs"].([]any)[0].(map[string]any)["layer"]
+	if !sameJSON(t, mustJSON(t, mark), mustJSON(t, map[string]any{"frame": defaultLayerFrame, "shown": true})) {
+		t.Fatalf("the stored layer tab carries the mark %v", mark)
 	}
 	if data["activeId"] != "tab-bbbbbb" {
 		t.Fatalf("the stored card main selects %v, want the tab that stays in the card", data["activeId"])
@@ -259,8 +261,8 @@ func TestAMoveTakesTheTabOfALayerIntoACardWithItsSurface(t *testing.T) {
 		t.Fatalf("the layer stays after the move: %v", f.layers())
 	}
 	data := f.storedMain()
-	if ids := tabIDs(data); len(ids) != 2 || ids[0] != "tab-bbbbbb" || ids[1] != "tab-aaaaaa" || data["activeId"] != "tab-aaaaaa" {
-		t.Fatalf("the card main holds %v and selects %v, want the moved tab last and selected", ids, data["activeId"])
+	if ids := tabIDs(data); len(ids) != 2 || ids[0] != "tab-aaaaaa" || ids[1] != "tab-bbbbbb" || data["activeId"] != "tab-aaaaaa" {
+		t.Fatalf("the card main holds %v and selects %v, want the returned tab at its place and selected", ids, data["activeId"])
 	}
 	// The surface of the tab stays and is seated in the card again.
 	if seat := f.stored.lastSurfaces(t)["tab-aaaaaa"]; seat == nil || seat["visible"] != true {

@@ -15,8 +15,6 @@ type Space struct {
 	ID     string          `json:"id"`
 	Title  string          `json:"title"`
 	Layout json.RawMessage `json:"layout"`
-	// Layers are the layers of the space, an owned member of format 5 that every write keeps (docs/spec/projects.md#owned-members).
-	Layers json.RawMessage `json:"layers,omitempty"`
 }
 
 // Project is a project record of projects.json. The members that the space functions read and change are fields, and Rest holds

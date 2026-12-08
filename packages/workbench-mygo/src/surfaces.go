@@ -688,18 +688,14 @@ func (s *Shell) surfaceLines() []surfaceLine {
 }
 
 // seatLayer is the layer of the seat of a held surface, which orders its surface host among the hosts of the window
-// (docs/spec/native-surfaces.md#surface-host-container): 30 for a dialog, 20 for the tab of a layer of any space, and 10 for the
-// surface of a card, a sidebar, an overlay or a service.
+// (docs/spec/native-surfaces.md#surface-host-container): 30 for a dialog, 20 for the tab of a layer, whose record carries the mark of the
+// layer, and 10 for the surface of a card, a sidebar, an overlay or a service.
 func (s *Shell) seatLayer(held *heldSurface) int {
 	if held.dialog != nil {
 		return 30
 	}
-	for _, entries := range s.layers {
-		for _, entry := range entries {
-			if entry.tab.ID == held.tab.ID {
-				return 20
-			}
-		}
+	if held.tab.IsLayer() || s.layerOf(held.tab.ID) != nil {
+		return 20
 	}
 	return 10
 }

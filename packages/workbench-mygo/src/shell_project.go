@@ -572,15 +572,10 @@ func (s *Shell) showThen(id string, done func(err error)) {
 	s.options.Invalidate()
 }
 
-// checkStoredSpace checks the stored layout of a space and its layers, an owned member of format 5 (docs/spec/projects.md#owned-members).
+// checkStoredSpace checks the stored layout of a space, whose tabs carry the mark of a layer, an owned member of format 5
+// (docs/spec/projects.md#owned-members).
 func checkStoredSpace(space *layout.Space, units []layout.PluginUnit) error {
-	if err := layout.CheckStoredLayout(space.Layout, units); err != nil {
-		return err
-	}
-	if space.Layers == nil {
-		return nil
-	}
-	return layout.CheckStoredLayers(space.Layers, space.Layout, units)
+	return layout.CheckStoredLayout(space.Layout, units)
 }
 
 // loadSpace makes the plane of the active space of project.
@@ -598,8 +593,8 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 	if err := json.Unmarshal(space.Layout, &stored); err != nil {
 		return fmt.Errorf("space %s: %w", space.ID, err)
 	}
-	// The layers of the space take their tabs out of the cards of the stored layout again (docs/spec/plugins.md#layers).
-	if stored.State, err = s.takeLayersOut(stored.State, spaceKey(project.ID, space.ID)); err != nil {
+	// The layer tabs of the space stay in their home cards with their marks (docs/spec/plugins.md#layers).
+	if stored.State, err = s.layersOnAdopt(stored.State, spaceKey(project.ID, space.ID)); err != nil {
 		return fmt.Errorf("space %s: %w", space.ID, err)
 	}
 	if space.ID != s.planeSpace {
@@ -735,10 +730,6 @@ func (s *Shell) keepPlane(project *projectRecord) error {
 		return err
 	}
 	state, leader, last := s.planes.Stored()
-	// The stored layout keeps the tab of each layer in its home card (docs/spec/plugins.md#layers).
-	if state, err = s.storedWithLayers(state); err != nil {
-		return err
-	}
 	if kept["state"], err = json.Marshal(state); err != nil {
 		return err
 	}
@@ -1437,6 +1428,11 @@ func checkTabParams(plugin *LoadedPlugin, params json.RawMessage) (json.RawMessa
 
 // selectTab shows the tab id in its card.
 func (s *Shell) selectTab(id string) error {
+	// The select of the tab of a layer returns it to its home card at its place (docs/spec/plugins.md#layers).
+	if entry := s.layerOf(id); entry != nil {
+		_, err := s.moveLayerTab(entry, layoutMoveParam{Tab: id, Card: entry.home})
+		return err
+	}
 	card := s.cardOfTab(id)
 	if card == "" {
 		return fmt.Errorf("no tab %s", id)

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -360,6 +361,24 @@ func (s *Shell) dropTab(from, tab string, hit *layout.DropTarget, at int) error 
 		return nil
 	}
 	moving := source.TabList()[index]
+	// The tab of a layer that stays in its home card changes only its place, and one that leaves it ends the layer
+	// (docs/spec/plugins.md#layers).
+	layered := moving.IsLayer()
+	if target, zone := zoneOf(hit); layered && (zone == "strip" || zone == "centre") && len(target) == 1 && target[0] == from {
+		if zone == "strip" {
+			source.RemoveTab(tab)
+			source.InsertTabs(at, moving)
+			if err := s.storeCard(from, source); err != nil {
+				return err
+			}
+		}
+		s.settle()
+		return nil
+	}
+	if layered {
+		moving.Rest = maps.Clone(moving.Rest)
+		moving.SetLayer(nil)
+	}
 	if target, zone := zoneOf(hit); zone == "strip" {
 		return s.dropOnStrip(from, source, moving, target[0], at)
 	} else if zone == "centre" && !s.isGroup(target[0]) {
@@ -377,6 +396,13 @@ func (s *Shell) dropTab(from, tab string, hit *layout.DropTarget, at int) error 
 	if !single {
 		source.RemoveTab(tab)
 		source.SettleActiveTab()
+		if err := s.storeCard(from, source); err != nil {
+			return err
+		}
+	} else if layered {
+		// The only tab of a card moves its card, whose id stays: the tab ends its layer and the card selects it.
+		source.Tabs[index] = moving
+		source.SelectTab(moving.ID)
 		if err := s.storeCard(from, source); err != nil {
 			return err
 		}

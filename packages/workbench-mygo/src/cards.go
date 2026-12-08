@@ -258,7 +258,8 @@ const tabCloseMark = "✕"
 // (.chrome of packages/workbench/app.css).
 func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides cardSides, width, height float32) {
 	m := s.metrics
-	tabs := data.TabList()
+	// The tab row draws the tabs of the card without the tabs of its layers (docs/spec/plugins.md#layers).
+	tabs := data.DrawnTabs()
 	active := data.ActiveTab()
 	size, family := s.tabText()
 	mark := textWidth(c, tabCloseMark, size, family)
@@ -460,7 +461,7 @@ func (s *Shell) drawAbsentCard(c *ui.Context, id string, data *layout.CardData, 
 		}
 		s.binder.Absent(c, "core.card.tab-list", "core.card.tab-list", id, cardParam{Card: id})
 		s.binder.Absent(c, "core.card.space-apps", "core.space.apps", id, cardParam{Card: id})
-		s.drawAbsentTabs(c, data.TabList())
+		s.drawAbsentTabs(c, data.DrawnTabs())
 		s.drawAbsentTools(c, id, sides, nil)
 		s.binder.Absent(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id})
 	})
@@ -1119,6 +1120,9 @@ func (s *Shell) registerLayout() {
 		card, tab, err := s.layoutTab(value.Tab)
 		if err != nil {
 			return nil, err
+		}
+		if entry := s.layerOf(tab); entry != nil {
+			return s.moveLayerTab(entry, layoutMoveParam{Tab: tab, Card: card})
 		}
 		if err := s.showLayoutTab(card, tab); err != nil {
 			return nil, err

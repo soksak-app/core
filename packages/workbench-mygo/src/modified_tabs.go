@@ -133,6 +133,11 @@ func (s *Shell) saveTab(tab, save string, answered func(settled bool)) {
 // askedCloseTab closes the tab id when it is not modified and asks about it otherwise. It tells whether the tab closed. While the
 // question about the tab is open, a close opens no other question.
 func (s *Shell) askedCloseTab(id string) (bool, error) {
+	// The close of the tab of a layer is core.layer.off of it, because the question of a close stands at a card, which a layer has not.
+	if s.layerOf(id) != nil {
+		_, err := s.offLayer(tabParam{id})
+		return err == nil, err
+	}
 	tab, err := s.tabOf(id)
 	if err != nil {
 		return false, err

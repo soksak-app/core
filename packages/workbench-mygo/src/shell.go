@@ -668,9 +668,9 @@ type Shell struct {
 	modals       []*modalEntry
 	modalCount   int
 	modalsOpened map[string]bool
-	// layers holds the layers of each space of the window by the key of the space, in the order of their places
-	// (docs/spec/plugins.md#layers).
-	layers map[string][]*layerEntry
+	// adoptedSpaces holds the keys of the spaces whose stored layout the plane adopted, so a space shown again keeps its layers shown
+	// (docs/spec/projects.md#owned-members).
+	adoptedSpaces map[string]bool
 	// layerDrag is the drag of the chip of the head of a layer, or nil.
 	layerDrag *layerDragging
 	debugView debugViewState

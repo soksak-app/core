@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 
@@ -12,12 +13,13 @@ import (
 )
 
 // The layers of a window (docs/spec/plugins.md#layers): core.layer.place turns a tab of a content card of the shown space, whose plugin
-// declares the presentation layer, into a layer, the tab surface itself in a floating frame over the cards. A layer belongs to a space of
-// the window and keeps its tab record, so its surface, its view and its session stay. The stored layout keeps the tab of a layer in its
-// home card, so its format does not change, and a space that is shown again takes its layers out of their cards again.
+// declares the presentation layer, into a layer, the tab surface itself in a floating frame over the cards. One model holds it: the tab
+// stays in the data of its home card at its place with the mark layer {frame, shown}, which the stored layout and core.grid carry, so no
+// second list of layers can disagree with the card. The card neither selects nor draws the tab; the surface keeps its id, its view and
+// its session.
 
-// layerEntry is one layer of a space: the tab record, its frame in points of the content of the window, whether it is shown, and the card
-// that it left.
+// layerEntry is one layer of the shown space as its home card holds it: the tab record, its frame in points of the content of the
+// window, whether it is shown, and the card that holds it.
 type layerEntry struct {
 	tab   layout.Tab
 	frame layerFrame
@@ -26,12 +28,7 @@ type layerEntry struct {
 }
 
 // layerFrame is the frame of a layer, in points of the content of the window from its top-left corner.
-type layerFrame struct {
-	X      float64 `json:"x"`
-	Y      float64 `json:"y"`
-	Width  float64 `json:"width"`
-	Height float64 `json:"height"`
-}
+type layerFrame = layout.LayerFrame
 
 // defaultLayerFrame is the frame of a layer placed without one, and layerLeast the least size of a frame.
 var defaultLayerFrame = layerFrame{X: 80, Y: 80, Width: 640, Height: 420}
@@ -85,25 +82,27 @@ func checkLayerFrame(value *layerFrameParam) (layerFrame, error) {
 	return layerFrame{X: *value.X, Y: *value.Y, Width: *value.Width, Height: *value.Height}, nil
 }
 
-// spaceKey is the key of the space of a project among the layers of the window: two projects may have spaces of the same id.
+// spaceKey is the key of the space of a project among the spaces that the window adopted.
 func spaceKey(project, space string) string { return project + "\x00" + space }
 
-// shownSpaceKey is the key of the shown space, and "" while the window shows no plane.
-func (s *Shell) shownSpaceKey() string {
-	project := s.opened()
-	if project == nil || s.plane == nil {
-		return ""
-	}
-	return spaceKey(project.ID, s.planeSpace)
-}
-
-// shownLayers are the layers of the shown space in the order of their places.
+// shownLayers are the layers of the shown space in the order of core.grid, the order of the content cards and of their tabs.
 func (s *Shell) shownLayers() []*layerEntry {
-	key := s.shownSpaceKey()
-	if key == "" {
+	if s.plane == nil || s.opened() == nil {
 		return nil
 	}
-	return s.layers[key]
+	var layers []*layerEntry
+	for _, card := range s.contentCards() {
+		data, err := layout.DecodeCardData(card.Data)
+		if err != nil || data == nil {
+			continue // A place card has no tabs, and the shell refuses a stored card that does not read when it loads the space.
+		}
+		for _, tab := range data.TabList() {
+			if mark := tab.Layer(); mark != nil {
+				layers = append(layers, &layerEntry{tab: tab, frame: mark.Frame, shown: mark.Shown, home: card.ID})
+			}
+		}
+	}
+	return layers
 }
 
 // layerOf returns the layer of the shown space whose tab is tab, or nil.
@@ -116,13 +115,65 @@ func (s *Shell) layerOf(tab string) *layerEntry {
 	return nil
 }
 
+// markLayer changes the mark of the layer entry in the data of its home card to mark, and takes the mark away for nil.
+func (s *Shell) markLayer(entry *layerEntry, mark *layout.LayerMark) error {
+	data, err := s.cardData(entry.home)
+	if err != nil {
+		return err
+	}
+	index := slices.IndexFunc(data.Tabs, func(tab layout.Tab) bool { return tab.ID == entry.tab.ID })
+	if index < 0 {
+		return fmt.Errorf("no tab %s", entry.tab.ID)
+	}
+	data.Tabs[index].SetLayer(mark)
+	return s.storeCard(entry.home, data)
+}
+
+// layersOnAdopt returns the stored state of the space key as the plane adopts it: the first adoption of the space in this window closes
+// every layer, so a window that opens a project shows its stored layers closed, and a space that the window shows again shows its layers
+// as they were (docs/spec/projects.md#owned-members); a layer tab whose plugin is not loaded or does not declare the presentation layer
+// loses its mark and is a tab of its card again.
+func (s *Shell) layersOnAdopt(state layout.State, key string) (layout.State, error) {
+	first := !s.adoptedSpaces[key]
+	if s.adoptedSpaces == nil {
+		s.adoptedSpaces = map[string]bool{}
+	}
+	s.adoptedSpaces[key] = true
+	return layout.WithCardData(state, func(_ string, raw json.RawMessage) (json.RawMessage, error) {
+		data, err := layout.DecodeCardData(raw)
+		if err != nil || data == nil {
+			return raw, err
+		}
+		changed := false
+		for index := range data.Tabs {
+			mark := data.Tabs[index].Layer()
+			if mark == nil {
+				continue
+			}
+			if unit := s.units[data.Tabs[index].Plugin]; unit == nil || !unit.Layer || len(unit.Composition) == 0 {
+				data.Tabs[index].SetLayer(nil)
+				changed = true
+			} else if first && mark.Shown {
+				mark.Shown = false
+				data.Tabs[index].SetLayer(mark)
+				changed = true
+			}
+		}
+		if !changed {
+			return raw, nil
+		}
+		data.SettleActiveTab()
+		return json.Marshal(data)
+	})
+}
+
 // noLayer is the refusal of a tab that is no layer of the shown space.
 func (s *Shell) noLayer(tab string) error {
 	return fmt.Errorf("tab %s is no layer of window %s", tab, s.options.Name)
 }
 
-// placeLayer serves core.layer.place: a tab of a content card of the shown space leaves its card for a shown layer at the frame, or at
-// the default frame, whose home is the card it left; on a layer it changes only the frame.
+// placeLayer serves core.layer.place: a tab of a content card of the shown space stays at its place in its card, its home, as the tab of
+// a shown layer at the frame, or at the default frame; on a layer it changes only the frame and whether it is shown.
 func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 	// The frame is checked first, as every workbench checks it.
 	frame := defaultLayerFrame
@@ -134,15 +185,20 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 		frame = checked
 	}
 	if entry := s.layerOf(value.Tab); entry != nil {
-		if value.Frame != nil && frame != entry.frame {
-			entry.frame = frame
+		mark := layout.LayerMark{Frame: entry.frame, Shown: entry.shown}
+		if value.Frame != nil {
+			mark.Frame = frame
+		}
+		if value.Shown != nil {
+			mark.Shown = *value.Shown
+		}
+		if mark.Frame != entry.frame || mark.Shown != entry.shown {
+			if err := s.markLayer(entry, &mark); err != nil {
+				return nil, err
+			}
 			s.options.Invalidate()
 		}
-		if value.Shown != nil && *value.Shown != entry.shown {
-			entry.shown = *value.Shown
-			s.options.Invalidate()
-		}
-		return map[string]any{"tab": entry.tab.ID, "frame": entry.frame}, nil
+		return map[string]any{"tab": entry.tab.ID, "frame": mark.Frame}, nil
 	}
 	card, id, err := s.layoutTab(value.Tab)
 	if err != nil {
@@ -160,25 +216,20 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 	if unit := s.units[tab.Plugin]; unit == nil || !unit.Layer || len(unit.Composition) == 0 {
 		return nil, fmt.Errorf("plugin %s does not declare the presentation layer", tab.Plugin)
 	}
-	// The card selects the tab that a close selects, or becomes an empty card; the surface of the tab stays held.
-	data.RemoveTab(id)
+	// The tab stays at its place in its card, the home of the layer, which selects the tab that a close selects or, without another drawn
+	// tab, draws the empty state; the surface of the tab stays held.
+	data.Tabs[index].SetLayer(&layout.LayerMark{Frame: frame, Shown: value.Shown == nil || *value.Shown})
 	data.SettleActiveTab()
 	if err := s.storeCard(card, data); err != nil {
 		return nil, err
 	}
-	if s.layers == nil {
-		s.layers = map[string][]*layerEntry{}
-	}
-	key := s.shownSpaceKey()
-	shown := value.Shown == nil || *value.Shown
-	s.layers[key] = append(s.layers[key], &layerEntry{tab: tab, frame: frame, shown: shown, home: card})
 	s.settle()
 	return map[string]any{"tab": id, "frame": frame}, nil
 }
 
 // moveLayerTab serves core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): the layer ends and its tab record joins
-// card as its last tab, or a new card of the group card, or with a side a new card that a split of card toward the side makes, as a drop
-// of the tab does; an empty card splits as every card does. The tab keeps its record and its surface id, so the view stays. A refusal
+// card as its last tab, or keeps its place when card is its home, or joins a new card of the group card, or with a side a new card that a
+// split of card toward the side makes, as a drop of the tab does; an empty card splits as every card does. The tab keeps its record and its surface id, so the view stays. A refusal
 // keeps the layer, and a repeat finds the tab in its target as a move of the tab of a card does.
 func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[string]string, error) {
 	card, err := s.layoutCard(value.Card)
@@ -189,6 +240,28 @@ func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[stri
 		return nil, err
 	}
 	tab := entry.tab
+	// A return into the home card keeps the place of the tab, which the card selects again.
+	if value.Side == nil && card == entry.home {
+		if err := s.markLayer(entry, nil); err != nil {
+			return nil, err
+		}
+		if err := s.selectTab(tab.ID); err != nil {
+			return nil, err
+		}
+		return map[string]string{"card": card, "tab": tab.ID}, nil
+	}
+	tab.Rest = maps.Clone(tab.Rest)
+	tab.SetLayer(nil)
+	// The tab leaves its home card once the move is known to fit, so a refusal keeps the layer.
+	leaveHome := func() error {
+		home, err := s.cardData(entry.home)
+		if err != nil {
+			return err
+		}
+		home.RemoveTab(tab.ID)
+		home.SettleActiveTab()
+		return s.storeCard(entry.home, home)
+	}
 	at := card
 	switch {
 	case value.Side != nil || s.isGroup(card):
@@ -207,6 +280,9 @@ func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[stri
 		if err != nil {
 			return nil, fmt.Errorf("tab %s cannot move to the %s of %s", tab.ID, zone, card)
 		}
+		if err := leaveHome(); err != nil {
+			return nil, err
+		}
 		at = born
 	default:
 		held, ok := s.findCard(card)
@@ -221,13 +297,14 @@ func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[stri
 		if data == nil {
 			data = &layout.CardData{}
 		}
+		if err := leaveHome(); err != nil {
+			return nil, err
+		}
 		data.AppendTab(tab)
 		if err := s.storeCard(card, data); err != nil {
 			return nil, err
 		}
 	}
-	key := s.shownSpaceKey()
-	s.layers[key] = slices.DeleteFunc(s.layers[key], func(item *layerEntry) bool { return item == entry })
 	// The select focuses the card and settles the plane, which seats the surface in the card.
 	if err := s.selectTab(tab.ID); err != nil {
 		return nil, err
@@ -336,10 +413,12 @@ func (s *Shell) showLayer(value tabParam, shown bool) (any, error) {
 		return nil, s.noLayer(value.Tab)
 	}
 	if entry.shown != shown {
-		entry.shown = shown
+		if err := s.markLayer(entry, &layout.LayerMark{Frame: entry.frame, Shown: shown}); err != nil {
+			return nil, err
+		}
 		s.options.Invalidate()
 	}
-	return map[string]any{"tab": entry.tab.ID, "shown": entry.shown}, nil
+	return map[string]any{"tab": entry.tab.ID, "shown": shown}, nil
 }
 
 // offLayer serves core.layer.off: the layer ends with its tab as a close ends a tab. A tab with changes that are not saved is kept,
@@ -352,13 +431,21 @@ func (s *Shell) offLayer(value tabParam) (any, error) {
 	if s.tabModified(entry.tab.ID) {
 		return nil, fmt.Errorf("tab %s holds changes that are not saved", entry.tab.ID)
 	}
-	key := s.shownSpaceKey()
-	s.layers[key] = slices.DeleteFunc(s.layers[key], func(item *layerEntry) bool { return item == entry })
+	// The tab leaves its home card, which stays as it is, also without a tab, as it stood while the layer floated.
+	home, err := s.cardData(entry.home)
+	if err != nil {
+		return nil, err
+	}
+	home.RemoveTab(entry.tab.ID)
+	home.SettleActiveTab()
+	if err := s.storeCard(entry.home, home); err != nil {
+		return nil, err
+	}
 	s.settleThen(s.droppedTabs([]string{entry.tab.ID}))
 	return closed(true), nil
 }
 
-// layersStatus returns the value of core.layers: the layers of the shown space in the order of their places.
+// layersStatus returns the value of core.layers: the layers of the shown space in the order of core.grid.
 func (s *Shell) layersStatus() any {
 	layers := s.shownLayers()
 	list := make([]layerStatusEntry, 0, len(layers))
@@ -380,76 +467,6 @@ func (s *Shell) layersStatus() any {
 			Home: home, Activity: optionalText(activities[entry.tab.ID])})
 	}
 	return list
-}
-
-// storedWithLayers returns the stored form of the state of the shown space: the tab of each layer is the last tab of its home card, or of
-// the focused card when its home is no content card of the space, or of the first content card, and it is selected only in a card
-// without another tab, so the format of the layout does not change and a restart returns the tab of a layer as a tab.
-func (s *Shell) storedWithLayers(state layout.State) (layout.State, error) {
-	layers := s.shownLayers()
-	if len(layers) == 0 {
-		return state, nil
-	}
-	cards := s.contentCards()
-	content := func(id string) bool {
-		return id != "" && slices.ContainsFunc(cards, func(card layout.Card) bool { return card.ID == id })
-	}
-	held := map[string][]layout.Tab{}
-	for _, entry := range layers {
-		target := entry.home
-		switch {
-		case content(target):
-		case content(s.focused):
-			target = s.focused
-		case len(cards) > 0:
-			target = cards[0].ID
-		default:
-			continue
-		}
-		held[target] = append(held[target], entry.tab)
-	}
-	return layout.WithCardData(state, func(id string, raw json.RawMessage) (json.RawMessage, error) {
-		tabs := held[id]
-		if len(tabs) == 0 {
-			return raw, nil
-		}
-		data, err := layout.DecodeCardData(raw)
-		if err != nil || data == nil {
-			return raw, err
-		}
-		alone := len(data.TabList()) == 0
-		data.InsertTabs(len(data.TabList()), tabs...)
-		if alone {
-			data.SelectTab(tabs[0].ID)
-		}
-		return json.Marshal(data)
-	})
-}
-
-// takeLayersOut returns the stored state of the space key without the tabs of its layers, which the stored layout holds in their cards.
-func (s *Shell) takeLayersOut(state layout.State, key string) (layout.State, error) {
-	layers := s.layers[key]
-	if len(layers) == 0 {
-		return state, nil
-	}
-	return layout.WithCardData(state, func(_ string, raw json.RawMessage) (json.RawMessage, error) {
-		data, err := layout.DecodeCardData(raw)
-		if err != nil || data == nil {
-			return raw, err
-		}
-		taken := false
-		for _, entry := range layers {
-			if slices.ContainsFunc(data.TabList(), func(tab layout.Tab) bool { return tab.ID == entry.tab.ID }) {
-				data.RemoveTab(entry.tab.ID)
-				taken = true
-			}
-		}
-		if !taken {
-			return raw, nil
-		}
-		data.SettleActiveTab()
-		return json.Marshal(data)
-	})
 }
 
 // drawLayerSeats seats the layers of the shown space: the surface of a shown layer stands at its frame, and the surface of a hidden layer

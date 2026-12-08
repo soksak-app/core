@@ -91,6 +91,10 @@ type gridTabStatus struct {
 	Program *ProgramState `json:"program"`
 	// Overlays are the tab overlays of the tab, [] when it has none (docs/spec/plugins.md#tab-overlays).
 	Overlays []tabOverlayStatus `json:"overlays"`
+	// Layer tells whether the tab is the tab of a layer, which its home card holds at its place (docs/spec/plugins.md#layers).
+	Layer bool `json:"layer"`
+	// Visible tells whether the person sees the tab now: the tab of a shown layer or the active tab of a drawn card.
+	Visible bool `json:"visible"`
 }
 
 // cardTool is a tool of a card head of core.grid.
@@ -303,8 +307,15 @@ func (s *Shell) gridState() (any, error) {
 			pane++
 		}
 		if data != nil {
+			active := data.ActiveTab()
 			for _, tab := range data.TabList() {
-				entry.Tabs = append(entry.Tabs, s.gridTab(data, tab))
+				described := s.gridTab(data, tab)
+				if mark := tab.Layer(); mark != nil {
+					described.Layer, described.Visible = true, mark.Shown && s.drawnPlaneShown()
+				} else {
+					described.Visible = entry.Acts != nil && active != nil && active.ID == tab.ID
+				}
+				entry.Tabs = append(entry.Tabs, described)
 			}
 			if active := data.ActiveTab(); active != nil {
 				entry.Active = &active.ID

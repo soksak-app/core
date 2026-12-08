@@ -462,7 +462,6 @@ func TestStoredCases(t *testing.T) {
 			Name    string          `json:"name"`
 			Check   string          `json:"check"`
 			Layout  json.RawMessage `json:"layout"`
-			Layers  json.RawMessage `json:"layers"`
 			Records json.RawMessage `json:"records"`
 			Returns json.RawMessage `json:"returns"`
 			Throws  *string         `json:"throws"`
@@ -476,8 +475,6 @@ func TestStoredCases(t *testing.T) {
 				switch kase.Check {
 				case "storedLayout":
 					return nil, false, layout.CheckStoredLayout(kase.Layout, file.Plugins)
-				case "storedLayers":
-					return nil, false, layout.CheckStoredLayers(kase.Layers, kase.Layout, file.Plugins)
 				case "windowSidebars":
 					records, err := layout.RestoreWindowSidebars(kase.Records)
 					return records, err == nil, err
