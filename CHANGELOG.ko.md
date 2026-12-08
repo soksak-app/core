@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1983-1: activity `attention`의 이름은 세 workbench에서 `확인 필요`다.
 - F2010-1: page의 로그 폴더 저장 막대는 form component의 Progress다.
 - F2010: 작업 수의 막대와 알림 막대는 page, mygo, gpuikit workbench에서 트랙 `bg4`, 끝난 부분 `rail`인 방 디자인의 막대를 그린다.
 - F1985: view component kit의 `Progress`가 작업 수의 막대를 그리며, 이 막대는 알림 센터의 막대이고 알림 센터도 이제 같은 component로 막대를 그린다.

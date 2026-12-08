@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1983-1: The activity `attention` is named `확인 필요` in the three workbenches.
 - F2010-1: The bar of a save of the logs folder on the page is the Progress of the form components.
 - F2010: The bar of a count of work and the notice bar draw the bar of the room design, the track in `bg4` and the done part in `rail`, in the page, mygo and gpuikit workbenches.
 - F1985: `Progress` of the view component kit draws the bar of a count of work, the bar of the notice center, which now draws its bar through the same component.

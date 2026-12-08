@@ -829,7 +829,7 @@
     "notice-read": "<path d=\"M3 12.75l3.75 3.75L13.5 9M10.5 16.5l1.5 1.5 8.25-9.75\"/>"
   },
   "activities": {
-    "attention": "응답 대기",
+    "attention": "확인 필요",
     "failed": "실패",
     "running": "실행 중",
     "idle": "유휴"
