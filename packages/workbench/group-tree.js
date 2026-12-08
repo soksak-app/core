@@ -99,6 +99,8 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 
 /** A drawn size in whole points. */
 const sizeText = (w, h) => `${Math.round(w)}x${Math.round(h)}`;
+/** The text of a size below the minimum, whole points down, so it reads below the minimum that it does not reach. */
+const shortText = (w, h) => `${Math.floor(w)}x${Math.floor(h)}`;
 
 /** The identifier of a member: a content card id, or the id of a group node. */
 export const memberId = (member) => (typeof member === "string" ? member : member.card);
@@ -522,7 +524,7 @@ export class GroupTree {
   /** The text of a content card drawn below its minimum. */
   minimumText(card) {
     const { minWidth, minHeight } = this.options;
-    return `card ${card.id} would be ${sizeText(card.rect.w, card.rect.h)}, below its minimum ${sizeText(minWidth, minHeight)}`;
+    return `card ${card.id} would be ${shortText(card.rect.w, card.rect.h)}, below its minimum ${sizeText(minWidth, minHeight)}`;
   }
 
   /**

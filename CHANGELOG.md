@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2022: A split whose halves would be half a point below the minimum is refused, and a refusal writes the size below the minimum rounded down.
 - F2019: Shared cases state that a split draws two equal halves, and the layout cut no longer computes a clamped position that no split read.
 - F2018: A card head too narrow for every tab keeps the tabs that fit and folds the others into the chip +N, which opens the tab list and marks a folded tab that needs you; the tab strip no longer scrolls.
 - F2016: The fallbacks check finds a Go assignment that drops a leading result and keeps a later one, and each place in product Go now uses the value or states why it is not needed.

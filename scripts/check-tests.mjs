@@ -476,6 +476,24 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2022",
+    implementation: [
+      { file: "packages/soksak/src/soksak.ts", symbol: "if (w >= nx - 1e-6 && h >= ny - 1e-6) return null;" },
+      { file: "packages/workbench-mygo/src/layout/cuts.go", symbol: "if w >= nx-1e-6 && h >= ny-1e-6 {" },
+      { file: "packages/workbench-gpuikit/src/layout/grid.rs", symbol: "if w >= nx - 1e-6 && h >= ny - 1e-6 {" },
+      { file: "packages/workbench/group-tree.js", symbol: "const shortText = (w, h) =>" },
+      { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func shortText(w, h float64) string {" },
+    ],
+    tests: [
+      { file: "packages/soksak/test/layout-cases.test.mjs", id: "grid: ${kase.name}" },
+      { file: "packages/workbench/test/groups-cases.test.mjs", id: "groups: ${kase.name}" },
+      { file: "packages/workbench/test/layout-operations.test.mjs", id: "a refused core.layout.open fails with its error and leaves the layout" },
+      { file: "packages/workbench-mygo/tests/layout/cases_test.go", id: "TestGridCases" },
+    ],
+    expected: "The minimum check of the layout compares drawn sizes before any rounding, so a split into halves of 126.5 at the minimum 127 is refused, and a refusal writes the size below the minimum rounded down and the minimum rounded to the nearest point, in the JavaScript, Go and Rust libraries and the group refusals alike.",
+    levels: ["unit"],
+  },
+  {
     id: "F2019",
     implementation: [
       { file: "packages/soksak/src/soksak.ts", symbol: "private cutAt(card: Card, axis: Axis, newLine = false): { line: number } | null {" },

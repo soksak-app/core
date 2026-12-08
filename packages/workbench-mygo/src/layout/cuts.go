@@ -1084,6 +1084,8 @@ func (g *Grid) measure(now, before map[string]Rect) (func(n *Node) extent, func(
 func (g *Grid) belowMinimum(before map[string]Rect) string {
 	now := g.Rects()
 	text := func(v float64) string { return jsString(jsRound(v)) }
+	// A size below the minimum is written whole points down, so it reads below the minimum that it does not reach.
+	short := func(v float64) string { return jsString(math.Floor(v)) }
 	extentOfNode, need := g.measure(now, before)
 	// Only a node whose rectangle changes is judged (docs/spec/groups.md#minimum-size): a card by its rectangle, and a box by the extent
 	// of the cards inside it, which a change of a card inside it that keeps that extent leaves as it was.
@@ -1130,7 +1132,9 @@ func (g *Grid) belowMinimum(before map[string]Rect) string {
 		has := extentOfNode(n)
 		w, h := has.x1-has.x0, has.y1-has.y0
 		nx, ny := need(n, "x"), need(n, "y")
-		if w >= nx-0.5 && h >= ny-0.5 {
+		// The sizes are compared as drawn, before any rounding, so a half of 126.5 is below a minimum of 127; the slack only takes the error
+		// of the floating sums.
+		if w >= nx-1e-6 && h >= ny-1e-6 {
 			return ""
 		}
 		// A card is named at the size of its content, the heads drawn inside the top of its rectangle taken out of what it has and of what
@@ -1139,7 +1143,7 @@ func (g *Grid) belowMinimum(before map[string]Rect) string {
 			h -= g.above[n.Card]
 			ny -= g.above[n.Card]
 		}
-		return fmt.Sprintf("card %s would be %sx%s, below its minimum %sx%s", n.id(), text(w), text(h), text(nx), text(ny))
+		return fmt.Sprintf("card %s would be %sx%s, below its minimum %sx%s", n.id(), short(w), short(h), text(nx), text(ny))
 	}
 	return visit(g.root)
 }

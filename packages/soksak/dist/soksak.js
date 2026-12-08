@@ -1450,6 +1450,8 @@ export class Soksak {
         const now = this.rects();
         const { extentOf, need } = this.measure(now, before);
         const text = (n) => String(Math.round(n));
+        // A size below the minimum is written whole points down, so it reads below the minimum that it does not reach.
+        const short = (n) => String(Math.floor(n));
         // Only a node whose rectangle changes is judged (docs/spec/groups.md#minimum-size): a card by its rectangle, and a box by the extent
         // of the cards inside it, which a change of a card inside it that keeps that extent leaves as it was.
         const moved = (node) => {
@@ -1496,7 +1498,9 @@ export class Soksak {
             let h = has.y1 - has.y0;
             const nx = need(node, 'x');
             let ny = need(node, 'y');
-            if (w >= nx - 0.5 && h >= ny - 0.5)
+            // The sizes are compared as drawn, before any rounding, so a half of 126.5 is below a minimum of 127; the slack only takes the
+            // error of the floating sums.
+            if (w >= nx - 1e-6 && h >= ny - 1e-6)
                 return null;
             // A card is named at the size of its content, the heads drawn inside the top of its rectangle taken out of what it has
             // and of what it needs.
@@ -1504,7 +1508,7 @@ export class Soksak {
                 h -= this.headsAbove(node.card);
                 ny -= this.headsAbove(node.card);
             }
-            return `card ${isBox(node) ? node.box : node.card} would be ${text(w)}x${text(h)}, below its minimum ${text(nx)}x${text(ny)}`;
+            return `card ${isBox(node) ? node.box : node.card} would be ${short(w)}x${short(h)}, below its minimum ${text(nx)}x${text(ny)}`;
         };
         return visit(this.root);
     }
@@ -1743,7 +1747,7 @@ export class Soksak {
             const r = this.rect(id);
             const w = axis === 'x' ? 0 : r.w;
             const h = axis === 'y' ? 0 : r.h - this.headsAbove(id);
-            const size = `${Math.round(w)}x${Math.round(h)}`;
+            const size = `${Math.floor(w)}x${Math.floor(h)}`;
             // A minimum of zero is no minimum to fall below: the refusal is the area that the half would not have.
             if (this.minOn(axis) === 0)
                 throw new Error(`card ${id} would be ${size} and have no area`);

@@ -1946,7 +1946,9 @@ impl Grid {
         let mut h = has.y1 - has.y0;
         let nx = self.need(now, before, node, Axis::X);
         let mut ny = self.need(now, before, node, Axis::Y);
-        if w >= nx - 0.5 && h >= ny - 0.5 {
+        // The sizes are compared as drawn, before any rounding, so a half of 126.5 is below a minimum of 127; the
+        // slack only takes the error of the floating sums.
+        if w >= nx - 1e-6 && h >= ny - 1e-6 {
             return None;
         }
         let id = match self.arena.get(node) {
@@ -1958,10 +1960,11 @@ impl Grid {
             Item::Box { id, .. } => id.clone(),
             Item::Cut { .. } => String::new(),
         };
+        // A size below the minimum is written whole points down, so it reads below the minimum that it does not reach.
         Some(format!(
             "card {id} would be {}x{}, below its minimum {}x{}",
-            text(js_round(w)),
-            text(js_round(h)),
+            text(w.floor()),
+            text(h.floor()),
             text(js_round(nx)),
             text(js_round(ny))
         ))
@@ -2129,7 +2132,7 @@ impl Grid {
             } else {
                 r.h - self.above[id]
             };
-            let size = format!("{}x{}", text(js_round(w)), text(js_round(h)));
+            let size = format!("{}x{}", text(w.floor()), text(h.floor()));
             if self.min_on(axis) == 0.0 {
                 return Err(format!("card {id} would be {size} and have no area"));
             }

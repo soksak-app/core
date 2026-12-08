@@ -607,7 +607,7 @@ func (t *GroupTree) try(id, op string, change func() error) error {
 	}
 	if card, rect := t.below(before); card != "" {
 		t.restore(kept)
-		return fmt.Errorf("card %s cannot %s: card %s would be %s, below its minimum %s", id, op, card, sizeText(rect.W, rect.H),
+		return fmt.Errorf("card %s cannot %s: card %s would be %s, below its minimum %s", id, op, card, shortText(rect.W, rect.H),
 			sizeText(t.grid.MinWidth(), t.grid.MinHeight()))
 	}
 	return nil
@@ -644,6 +644,11 @@ func (t *GroupTree) issue() string {
 // sizeText is a drawn size in whole points.
 func sizeText(w, h float64) string {
 	return strconv.Itoa(int(math.Round(w))) + "x" + strconv.Itoa(int(math.Round(h)))
+}
+
+// shortText is the text of a size below the minimum, whole points down, so it reads below the minimum that it does not reach.
+func shortText(w, h float64) string {
+	return strconv.Itoa(int(math.Floor(w))) + "x" + strconv.Itoa(int(math.Floor(h)))
 }
 
 func idSet(ids []string) map[string]bool {
@@ -1386,7 +1391,7 @@ func (t *GroupTree) Balance(arrange bool) error {
 	}
 	if card, rect := t.below(before); card != "" {
 		t.restore(kept)
-		return fmt.Errorf("the layout cannot balance: card %s would be %s, below its minimum %s", card, sizeText(rect.W, rect.H),
+		return fmt.Errorf("the layout cannot balance: card %s would be %s, below its minimum %s", card, shortText(rect.W, rect.H),
 			sizeText(t.grid.MinWidth(), t.grid.MinHeight()))
 	}
 	return nil

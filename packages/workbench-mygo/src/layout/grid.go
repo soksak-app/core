@@ -1160,7 +1160,7 @@ func (g *Grid) splitAt(id string, axis Axis, init SplitInit, first bool) (string
 		} else {
 			h = 0
 		}
-		size := jsString(jsRound(w)) + "x" + jsString(jsRound(h))
+		size := jsString(math.Floor(w)) + "x" + jsString(math.Floor(h))
 		// A minSize of zero is no minimum to fall below: the refusal is the area that the half would not have.
 		if g.minOn(axis) == 0 {
 			return "", fmt.Errorf("card %s would be %s and have no area", id, size)
