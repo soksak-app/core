@@ -6,6 +6,12 @@
 //! button, whose pixels carry their alpha (UpdateLayeredWindow), so the page shows around the glyphs. Its hit test answers HTMINBUTTON,
 //! HTMAXBUTTON and HTCLOSE, so the default window procedure of the non-client move over the maximize button opens the Snap layouts of
 //! Windows 11, and the release of the left button over the pressed button sends the window its system command.
+//!
+//! Each button is also a child window of the class BUTTON of the window of the buttons, at the place of the button, named by its command,
+//! so UI Automation reads a button element with that name and the Invoke pattern, as it reads the caption buttons of the system. A
+//! layered window that takes its pixels from UpdateLayeredWindow shows no child window, so the BUTTON windows draw nothing; their hit
+//! test answers HTTRANSPARENT, so the pointer reaches the window of the buttons; and the click that Invoke sends (BM_CLICK) sends the
+//! window the system command of the button without the focus that a click of a BUTTON takes.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -24,17 +30,20 @@ use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use ::windows::Win32::UI::Controls::WM_MOUSELEAVE;
 use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
 use ::windows::Win32::UI::Input::KeyboardAndMouse::{
-    TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent,
+    EnableWindow, IsWindowEnabled, TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent,
 };
+use ::windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, GA_PARENT, GWL_EXSTYLE, GWL_STYLE, GetAncestor,
-    GetClientRect, GetWindowLongPtrW, HTCLIENT, HTCLOSE, HTMAXBUTTON, HTMINBUTTON, HWND_TOP,
-    IsIconic, IsZoomed, RegisterClassExW, SC_CLOSE, SC_MAXIMIZE, SC_MINIMIZE, SC_RESTORE,
-    SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW,
-    SendMessageW, SetWindowPos, ULW_ALPHA, UpdateLayeredWindow, WM_NCHITTEST, WM_NCLBUTTONDBLCLK,
+    BM_CLICK, BN_CLICKED, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow, GA_PARENT,
+    GW_CHILD, GW_HWNDNEXT, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClientRect, GetDlgCtrlID,
+    GetWindow, GetWindowLongPtrW, GetWindowTextW, HMENU, HTCLIENT, HTCLOSE, HTMAXBUTTON,
+    HTMINBUTTON, HTTRANSPARENT, HWND_TOP, IsIconic, IsZoomed, RegisterClassExW, SC_CLOSE,
+    SC_MAXIMIZE, SC_MINIMIZE, SC_RESTORE, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SWP_SHOWWINDOW, SendMessageW, SetWindowPos, SetWindowTextW, ULW_ALPHA,
+    UpdateLayeredWindow, WINDOW_STYLE, WM_COMMAND, WM_NCHITTEST, WM_NCLBUTTONDBLCLK,
     WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK,
     WM_NCRBUTTONDOWN, WM_NCRBUTTONUP, WM_SYSCOMMAND, WNDCLASSEXW, WS_CHILD, WS_CLIPSIBLINGS,
-    WS_EX_LAYERED, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
+    WS_EX_LAYERED, WS_EX_NOPARENTNOTIFY, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_VISIBLE,
 };
 use ::windows::core::{PCWSTR, w};
 
@@ -77,6 +86,16 @@ impl Button {
             Self::Minimize => HTMINBUTTON,
             Self::Maximize => HTMAXBUTTON,
             Self::Close => HTCLOSE,
+        }
+    }
+
+    /// The name of the button, the name of its command.
+    fn name(self, maximized: bool) -> &'static str {
+        match self {
+            Self::Minimize => "Minimize",
+            Self::Maximize if maximized => "Restore",
+            Self::Maximize => "Maximize",
+            Self::Close => "Close",
         }
     }
 
@@ -225,6 +244,7 @@ pub(super) fn layout_buttons(window: HWND) -> Result<(), String> {
         .map_err(|e| error("hide", e));
     }
     let (left, width, height) = buttons_area(window)?;
+    place_elements(window, buttons, width, height)?;
     // HWND_TOP places the buttons above the windows of the web views, which the framework creates before and after them.
     unsafe {
         SetWindowPos(
@@ -589,6 +609,148 @@ pub(super) fn set_buttons_dark(window: Handle, dark: bool) -> Result<(), String>
     paint_buttons(native)
 }
 
+/// The BUTTON child windows of the window of the buttons buttons, from the first child.
+fn element_windows(buttons: HWND) -> Vec<HWND> {
+    let mut children = Vec::new();
+    // default: GetWindow answers a null window, which windows reports as an error, after the last child window.
+    let mut child = unsafe { GetWindow(buttons, GW_CHILD) }.ok();
+    while let Some(current) = child {
+        children.push(current);
+        child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
+    }
+    children
+}
+
+/// Gives the window of the buttons buttons of window, width by height pixels, one BUTTON child window for each shown button at its place,
+/// with the name of its command and enabled when window takes the command; it creates and destroys the BUTTON windows that the shown
+/// buttons need.
+fn place_elements(window: HWND, buttons: HWND, width: i32, height: i32) -> Result<(), String> {
+    let shown = shown_buttons(window);
+    let maximized = unsafe { IsZoomed(window) }.as_bool();
+    let mut children = element_windows(buttons);
+    while children.len() > shown.len() {
+        if let Some(extra) = children.pop() {
+            unsafe { DestroyWindow(extra) }.map_err(|e| error("destroy a button element", e))?;
+        }
+    }
+    let each = width / shown.len() as i32;
+    for (index, button) in shown.iter().enumerate() {
+        let name: Vec<u16> = button.name(maximized).encode_utf16().chain([0]).collect();
+        let child = match children.get(index) {
+            Some(child) => *child,
+            None => {
+                // WS_EX_NOPARENTNOTIFY keeps the creation from the parent notice, which lays the buttons out again.
+                let child = unsafe {
+                    CreateWindowExW(
+                        WS_EX_NOPARENTNOTIFY,
+                        w!("BUTTON"),
+                        PCWSTR(name.as_ptr()),
+                        WS_CHILD | WS_VISIBLE | WINDOW_STYLE(BS_PUSHBUTTON as u32),
+                        0,
+                        0,
+                        0,
+                        0,
+                        Some(buttons),
+                        Some(HMENU(index as *mut c_void)),
+                        None,
+                        None,
+                    )
+                }
+                .map_err(|e| error("button element", e))?;
+                if !unsafe {
+                    SetWindowSubclass(child, Some(element_procedure), ELEMENT_SUBCLASS, 0)
+                }
+                .as_bool()
+                {
+                    return Err(error(
+                        "button element subclass",
+                        ::windows::core::Error::from_thread(),
+                    ));
+                }
+                child
+            }
+        };
+        let mut current = [0u16; 16];
+        let length = unsafe { GetWindowTextW(child, &mut current) } as usize;
+        if current[..length] != name[..name.len() - 1] {
+            unsafe { SetWindowTextW(child, PCWSTR(name.as_ptr())) }
+                .map_err(|e| error("button element name", e))?;
+        }
+        let take = enabled(window, *button);
+        if unsafe { IsWindowEnabled(child) }.as_bool() != take {
+            // EnableWindow answers whether the window was disabled before, not a failure.
+            let _was_disabled = unsafe { EnableWindow(child, take) };
+        }
+        unsafe {
+            SetWindowPos(
+                child,
+                None,
+                index as i32 * each,
+                0,
+                each,
+                height,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+        }
+        .map_err(|e| error("place a button element", e))?;
+    }
+    Ok(())
+}
+
+/// The id of the subclass of the BUTTON windows of the window buttons.
+const ELEMENT_SUBCLASS: usize = 0x736f_6b62;
+
+/// The subclass of a BUTTON window of the window buttons: its hit test passes the pointer to the window of the buttons, and its click
+/// tells the window of the buttons that the button was clicked without taking the focus or the mouse capture.
+unsafe extern "system" fn element_procedure(
+    element: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _data: usize,
+) -> LRESULT {
+    match message {
+        WM_NCHITTEST => LRESULT(HTTRANSPARENT as isize),
+        BM_CLICK => {
+            if unsafe { IsWindowEnabled(element) }.as_bool() {
+                let id = unsafe { GetDlgCtrlID(element) } as usize;
+                let buttons = unsafe { GetAncestor(element, GA_PARENT) };
+                // The window of the buttons runs the command, and the window may close during the call.
+                let _handled = unsafe {
+                    SendMessageW(
+                        buttons,
+                        WM_COMMAND,
+                        Some(WPARAM(id | ((BN_CLICKED as usize) << 16))),
+                        Some(LPARAM(element.0 as isize)),
+                    )
+                };
+            }
+            LRESULT(0)
+        }
+        _ => unsafe { DefSubclassProc(element, message, wparam, lparam) },
+    }
+}
+
+/// Sends window the system command of its shown button index, as the caption buttons of the system send it, when window takes it.
+fn run_command(window: HWND, index: usize) {
+    let shown = shown_buttons(window);
+    let Some(button) = shown.get(index).filter(|button| enabled(window, **button)) else {
+        return;
+    };
+    let maximized = unsafe { IsZoomed(window) }.as_bool();
+    // Sent, as the caption buttons of the system send it; the window may close during the call, and its answer is 0 for a handled
+    // command.
+    let _handled = unsafe {
+        SendMessageW(
+            window,
+            WM_SYSCOMMAND,
+            Some(WPARAM(button.command(maximized) as usize)),
+            None,
+        )
+    };
+}
+
 /// The index of the button of window under the screen point of a non-client mouse message.
 fn button_at(window: HWND, buttons: HWND, lparam: LPARAM) -> Option<usize> {
     let mut point = POINT {
@@ -686,21 +848,14 @@ unsafe extern "system" fn procedure(
         WM_NCLBUTTONUP => {
             let index = button_at(window, buttons, lparam);
             set_button_state(window, index, None);
-            if let Some(index) = index
-                .filter(|index| state.pressed == Some(*index) && enabled(window, shown[*index]))
-            {
-                let maximized = unsafe { IsZoomed(window) }.as_bool();
-                // Sent, as the caption buttons of the system send it; the window may close during the call, and its answer is 0 for a
-                // handled command.
-                let _handled = unsafe {
-                    SendMessageW(
-                        window,
-                        WM_SYSCOMMAND,
-                        Some(WPARAM(shown[index].command(maximized) as usize)),
-                        None,
-                    )
-                };
+            if let Some(index) = index.filter(|index| state.pressed == Some(*index)) {
+                run_command(window, index);
             }
+            return LRESULT(0);
+        }
+        WM_COMMAND if (wparam.0 >> 16) as u32 == BN_CLICKED => {
+            // The click of a BUTTON window of the buttons, which UI Automation sends through the Invoke pattern.
+            run_command(window, wparam.0 & 0xFFFF);
             return LRESULT(0);
         }
         WM_NCRBUTTONDOWN | WM_NCRBUTTONUP | WM_NCRBUTTONDBLCLK => return LRESULT(0),
