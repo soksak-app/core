@@ -410,7 +410,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestOpeningASpaceRefusesALayoutMemberThatTheStorageDoesNotDefine" },
       { file: "packages/workbench-mygo/tests/sidecar_sessions_test.go", id: "TestAStoredLayoutThatCannotBeReadKeepsTheStoredEntries" },
     ],
-    expected: "The tests of the mygo settings tab want the rule color of the section box and row line, the chip line moved from line2, and the ring of an item that Tab reached; the layout tests count the home record and notice of a refused layout.",
+    expected: "The tests of the mygo settings tab want the rule color of the section box and row line, the chip line moved from line2, and the ring of an item that Tab focused; the layout tests count the home record and notice of a refused layout.",
     levels: ["unit"],
   },
   {
