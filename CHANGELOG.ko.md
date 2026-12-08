@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-3-9-1: Windows에서 Rust host가 document region을 surface host 안의 windowed WebView2 controller로, data store directory마다 하나의 WebView2 environment 안에 Go region의 동작과 text로 만든다. region은 controller가 오기 전에 host가 정한 placement, appearance, address를 받고, host의 DPI의 pixel로 inset에 자리 잡으며 host의 크기가 바뀌면 다시 자리 잡고, http, https, file, soksak 주소를 load하고, zoom하고, 뒤와 앞으로, history의 entry로 가고 reload하며, 주소, title, load, error, scroll, history를 알리고, host와 함께 닫힌다. 각 region과 view는 local host의 요청에 plugin의 파일, view import map을 담은 view page, view의 core root로 답하고, 다른 owner, 안전하지 않은 경로, 없는 파일은 error record와 함께 404로 거절하며, WebView2의 기본 icon 요청에는 record 없이 404로 답한다. 이전에는 `create_document`가 `document view is not implemented on windows`를 답했다.
 - F1798-90-2-121-g-2: Go host가 Windows에서 `input.pointer.attributes-the-press-to-the-view-it-reached`를 선언한다. Windows 테스트가, 전달된 press나 release는 그것을 전달한 input queue의 web view를 답하고, 전달되지 않은 input이나 press도 release도 아닌 input은 web view를 답하지 않음을 확인한다.
 - F1798-90-2-121-g-1: Go host가 Windows에서 `view.overlays.native-mask-values`를 선언한다. Windows 테스트가 surface host의 window region 각 가장자리에서, 보이는 overlay는 네 inset을 그 순서대로 빼고 숨은 overlay는 아무것도 빼지 않음을 읽는다.
 - F1798-90-8-4-7: Windows에서 Go region이 document script를 더한다. 각 script는 더해진 뒤 load되는 각 main frame document의 시작에서 page world에서 첫 page script보다 먼저, 더한 순서로 돌고, frame document에서는 돌지 않으며, controller 전에 더해진 script는 첫 문서에서 돈다. NUL을 담은 source, UTF-8이 아닌 source, 닫힌 region은 거절된다. 전에는 각 script가 view channel이 Windows에서 구현되지 않았다고 답했다.

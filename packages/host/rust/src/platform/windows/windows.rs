@@ -498,7 +498,7 @@ impl Platform for Windows {
         options: DocumentOptions<'_>,
         changed: Box<dyn Fn(String)>,
     ) -> Result<Handle, String> {
-        unsupported::create_document(surface, options, changed)
+        document::create_document(surface, options, changed)
     }
     fn set_view_message(
         &self,
@@ -567,13 +567,13 @@ impl Platform for Windows {
         unsupported::set_document_event(document, event)
     }
     fn load_document(&self, document: Handle, url: &str) -> Result<bool, String> {
-        unsupported::load_document(document, url)
+        document::load_document(document, url)
     }
     fn zoom_document(&self, document: Handle, zoom: f64) -> Result<bool, String> {
-        unsupported::zoom_document(document, zoom)
+        document::zoom_document(document, zoom)
     }
     fn go_document(&self, document: Handle, action: i32, offset: i32) -> Result<bool, String> {
-        unsupported::go_document(document, action, offset)
+        document::go_document(document, action, offset)
     }
     fn query_document(
         &self,
@@ -612,7 +612,7 @@ impl Platform for Windows {
         insets: Insets,
         visible: bool,
     ) -> Result<(), String> {
-        unsupported::place_document(document, insets, visible)
+        document::place_document(document, insets, visible)
     }
     #[cfg(feature = "diagnostics")]
     fn draw_documents_covered(&self, _window: Handle, _draw: bool) -> Result<(), String> {
@@ -630,10 +630,10 @@ impl Platform for Windows {
         unsupported::set_document_background(document, enabled)
     }
     fn set_document_appearance(&self, document: Handle, dark: bool) -> Result<(), String> {
-        unsupported::set_document_appearance(document, dark)
+        document::set_document_appearance(document, dark)
     }
     fn close_document(&self, document: Handle) -> Result<(), String> {
-        unsupported::close_document(document)
+        document::close_document(document)
     }
     fn view_id(&self, view: &PlatformWebview) -> Result<Handle, String> {
         webview::id(view)

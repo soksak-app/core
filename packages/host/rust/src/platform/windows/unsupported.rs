@@ -4,7 +4,7 @@
 use crate::framework::PlatformWebview;
 use serde_json::Value;
 
-use super::super::{DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets};
+use super::super::{Frame, Handle, Hit, ImagePresentation};
 
 /// Returns an error that contains operation in its name.
 fn missing<T>(operation: &str) -> Result<T, String> {
@@ -92,14 +92,6 @@ pub fn focus_webview(_view: &PlatformWebview) -> Result<(), String> {
     missing("webview focus")
 }
 
-pub fn create_document(
-    _surface: Handle,
-    _options: DocumentOptions<'_>,
-    _changed: Box<dyn Fn(String)>,
-) -> Result<Handle, String> {
-    missing("document view")
-}
-
 pub fn set_view_message(
     _document: Handle,
     _message: Box<dyn Fn(String) + Send>,
@@ -167,18 +159,6 @@ pub fn set_document_event(
     missing("document events")
 }
 
-pub fn load_document(_document: Handle, _url: &str) -> Result<bool, String> {
-    missing("document navigation")
-}
-
-pub fn zoom_document(_document: Handle, _zoom: f64) -> Result<bool, String> {
-    missing("document zoom")
-}
-
-pub fn go_document(_document: Handle, _action: i32, _offset: i32) -> Result<bool, String> {
-    missing("document history")
-}
-
 pub fn query_document(
     _document: Handle,
     _reply: Box<dyn FnOnce(String) + Send>,
@@ -212,20 +192,8 @@ pub fn restore_document(_document: Handle, _state: &str) -> Result<(), String> {
     missing("document restore")
 }
 
-pub fn place_document(_document: Handle, _insets: Insets, _visible: bool) -> Result<(), String> {
-    missing("document placement")
-}
-
 pub fn set_document_background(_document: Handle, _enabled: bool) -> Result<(), String> {
     missing("document background")
-}
-
-pub fn set_document_appearance(_document: Handle, _dark: bool) -> Result<(), String> {
-    missing("document appearance")
-}
-
-pub fn close_document(_document: Handle) -> Result<(), String> {
-    missing("document removal")
 }
 
 pub fn after_refresh(

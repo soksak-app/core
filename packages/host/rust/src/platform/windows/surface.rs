@@ -24,8 +24,8 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsWindow, RegisterClassExW,
     SW_HIDE, SW_SHOWNA, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
     SWP_SHOWWINDOW, SetWindowPos, ShowWindow, WINDOW_EX_STYLE, WINDOWPOS, WM_CREATE, WM_DESTROY,
-    WM_NCDESTROY, WM_PARENTNOTIFY, WM_SHOWWINDOW, WM_WINDOWPOSCHANGED, WNDCLASSEXW, WS_CHILD,
-    WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_VISIBLE,
+    WM_NCDESTROY, WM_PARENTNOTIFY, WM_SHOWWINDOW, WM_SIZE, WM_WINDOWPOSCHANGED, WNDCLASSEXW,
+    WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_VISIBLE,
 };
 use ::windows::core::{PCWSTR, w};
 
@@ -74,7 +74,7 @@ fn hwnd(window: Handle) -> HWND {
 
 /// The window of the surface host surface, or an error that names what for a handle that names no surface host, such as a host that was
 /// destroyed.
-fn host_of(surface: Handle, what: &str) -> Result<HWND, String> {
+pub(super) fn host_of(surface: Handle, what: &str) -> Result<HWND, String> {
     if HOSTS.with(|hosts| hosts.borrow().contains_key(&surface)) {
         return Ok(hwnd(surface));
     }
@@ -137,9 +137,12 @@ unsafe extern "system" fn host_procedure(
         WM_SHOWWINDOW if wparam.0 != 0 => {
             set_region_reported(window, HWND::default(), Content::Unchanged);
         }
+        // The document regions take their insets in the client area of the host, so a change of its size places them again.
+        WM_SIZE => super::document::place_documents_of(window),
         WM_NCDESTROY => {
             HOSTS.with(|hosts| hosts.borrow_mut().remove(&(window.0 as Handle)));
             image_region::close_all(window);
+            super::document::close_documents_of(window);
         }
         _ => {}
     }
