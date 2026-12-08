@@ -8,7 +8,7 @@ use gpui_kit::{App, Context, IntoElement, ParentElement, Render, TestAppContext,
 use serde_json::json;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
-    components::{Icon, Look, Palette},
+    components::{Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
         FilterChoice, HeadButton, NoticeText, NoticeTextLook, Section, notice_bar,
@@ -215,6 +215,9 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
     let binder = Rc::new(Binder::default());
     let log = Rc::new(RefCell::new(Vec::new()));
     let mut app = TestAppContext::single();
+    // The source chip draws in the font stack of mono-system, so the font families of the text system are read first, as the shell
+    // of a window reads them before a component draws.
+    app.update(|cx| read_font_families(cx));
     let (_, cx) = app.add_window_view(|_, _| Bar {
         binder: binder.clone(),
         log: log.clone(),
