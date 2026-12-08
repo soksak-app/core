@@ -70,17 +70,28 @@ func (windows) FolderCaseForm() string { return "windows" }
 func (windows) HookCaseForm() string { return "windows" }
 
 // HookCommand is the process of the shell that the entry names: powershell.exe with -Command for the shell powershell, as Claude
-// Code runs it, and cmd.exe /C with the line of commandWindows in quotes, as Codex runs it.
+// Code runs it, and cmd.exe /C with the line of commandWindows in quotes, as Codex runs it. Its environment holds the PATHEXT of the
+// test process, because both shells find a program on PATH by the extensions that PATHEXT names, as in the session of an agent.
+// Each shell is the program of the system, PowerShell of %SystemRoot% and the command processor of %ComSpec%, as Codex takes it,
+// since the PATH of the test names no folder of the system.
 func (windows) HookCommand(entry map[string]string) (*exec.Cmd, error) {
-	if entry["shell"] == "powershell" {
-		return exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", entry["command"]), nil
+	extensions, root, processor := os.Getenv("PATHEXT"), os.Getenv("SystemRoot"), os.Getenv("ComSpec")
+	if extensions == "" || root == "" || processor == "" {
+		return nil, errors.New("%PATHEXT%, %SystemRoot% or %ComSpec% of the test process is not defined")
 	}
-	if line := entry["commandWindows"]; line != "" {
-		command := exec.Command("cmd.exe")
-		command.SysProcAttr = &syscall.SysProcAttr{CmdLine: `cmd.exe /C "` + line + `"`}
-		return command, nil
+	var command *exec.Cmd
+	switch {
+	case entry["shell"] == "powershell":
+		powershell := filepath.Join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+		command = exec.Command(powershell, "-NoProfile", "-NonInteractive", "-Command", entry["command"])
+	case entry["commandWindows"] != "":
+		command = exec.Command(processor)
+		command.SysProcAttr = &syscall.SysProcAttr{CmdLine: `cmd.exe /C "` + entry["commandWindows"] + `"`}
+	default:
+		return nil, fmt.Errorf("the hook entry %v names no shell of windows", entry)
 	}
-	return nil, fmt.Errorf("the hook entry %v names no shell of windows", entry)
+	command.Env = []string{"PATHEXT=" + extensions}
+	return command, nil
 }
 
 // ExecutablePath is path with .exe, the file that the hosts and the sok start for a path that names a program without it.

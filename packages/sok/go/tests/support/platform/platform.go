@@ -40,7 +40,8 @@ type System interface {
 	// the install bytes of this system, or "" for the command and the install bytes of the file itself.
 	HookCaseForm() string
 	// HookCommand is the process with which its agent runs the hook entry, whose members are entry, on this system
-	// (docs/spec/agent-roles.md#session-restart-hook).
+	// (docs/spec/agent-roles.md#session-restart-hook), with an environment that holds only the variables that the shell needs to
+	// find a program on PATH, to which a test adds its own.
 	HookCommand(entry map[string]string) (*exec.Cmd, error)
 	// ExecutablePath is the program file of a path that names a program without the extension of Windows, such as the executable
 	// path of a sidecar.json (docs/spec/sidecars.md) or a built sok: the path itself on macOS and Linux, and the path with .exe on

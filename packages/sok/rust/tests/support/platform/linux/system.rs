@@ -192,12 +192,13 @@ pub fn hook_case_form() -> Option<&'static str> {
 }
 
 /// The process with which its agent runs the hook entry on this system: /bin/sh -c with the command of the entry, as Claude Code
-/// and Codex run a hook here (docs/spec/agent-roles.md#session-restart-hook).
+/// and Codex run a hook here (docs/spec/agent-roles.md#session-restart-hook), with an empty environment, to which a test adds its
+/// own: sh finds a program on PATH by its name alone.
 pub fn hook_command(entry: &serde_json::Value) -> Result<std::process::Command, String> {
     let command = entry["command"]
         .as_str()
         .ok_or_else(|| format!("the hook entry {entry} has no command"))?;
     let mut process = std::process::Command::new("/bin/sh");
-    process.arg("-c").arg(command);
+    process.arg("-c").arg(command).env_clear();
     Ok(process)
 }

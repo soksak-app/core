@@ -27,7 +27,8 @@ func SessionFolder(folder string) string { return system().SessionFolder(folder)
 // the file itself (docs/spec/cases/setup/hook-files.json).
 func HookCaseForm() string { return system().HookCaseForm() }
 
-// HookCommand is the process with which its agent runs the hook entry, whose members are entry, on this system.
+// HookCommand is the process with which its agent runs the hook entry, whose members are entry, on this system, with the
+// environment that its shell needs to find a program on PATH.
 func HookCommand(entry map[string]string) (*exec.Cmd, error) { return system().HookCommand(entry) }
 
 // ExecutablePath is the program file of a path that names a program without the extension of Windows: path, and on Windows

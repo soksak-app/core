@@ -245,7 +245,7 @@ func runHookEntry(t *testing.T, entry map[string]string, path string, variables 
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd.Env = append(append(env, "PATH="+path), variables...)
+	cmd.Env = append(append(append(cmd.Env, env...), "PATH="+path), variables...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err = cmd.Run()
@@ -463,7 +463,7 @@ func TestHookCommandRunsTheSokOfPATH(t *testing.T) {
 		// A configuration directory without a sok: the sok of PATH runs, here the fixture program, which records its arguments.
 		config := filepath.Join(t.TempDir(), "Application Support", "app")
 		mkdirs(t, config)
-		onPath := setupFixture(t, filepath.Base(support.ExecutablePath("sok")))
+		onPath := setupFixture(t, "sok")
 		log := filepath.Join(t.TempDir(), "commands.log")
 		stdout, stderr, err := runHookEntry(t, entry, onPath, configDirVariable+"="+config, "SETUP_FIXTURE_LOG="+log)
 		if err != nil || stdout != "" || stderr != "" {

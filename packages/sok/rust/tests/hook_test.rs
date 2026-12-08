@@ -209,7 +209,6 @@ fn run_hook_entry(
     let home = folder::Folder::new("hook-home");
     let mut command = system::hook_command(entry).expect("hook command");
     command
-        .env_clear()
         .envs(system::sok_environment(home.path()))
         .env("PATH", path)
         .envs(variables.iter().copied());
