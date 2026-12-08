@@ -45,3 +45,21 @@ test("workbench.json declares the scale once, and its line ratio is the line hei
   assert.deepEqual(Object.keys(scale), ["unit", "space", "inset", "text", "line", "mix", "alpha"]);
   assert.equal(Number(chrome["line-height"]), scale.line);
 });
+
+test("a value goes to the nearer step of its kind, and a value halfway between two steps goes to the larger", async () => {
+  const { scaleOf, nearestStep } = await scaleModule();
+  const steps = scaleOf({ size: 13, radius: 10 });
+  assert.deepEqual([1, 3, 5, 7, 9, 10, 40].map((value) => nearestStep(steps, "u", value)), ["u-1", "u-2", "u-3", "u-4", "u-4", "u-6", "u-16"]);
+  assert.deepEqual([5, 3, 0].map((value) => nearestStep(steps, "r", value)), ["r-2", "r-3", "r-4"]);
+  assert.deepEqual([10, 11.5, 12.5, 16].map((value) => nearestStep(steps, "size", value)), ["size-caption", "size-control", "size-base", "size-title"]);
+  assert.deepEqual([nearestStep(steps, "mix", 70), nearestStep(steps, "alpha", 0.5), nearestStep(steps, "alpha", 0.6)], ["mix-5", "alpha-2", "alpha-3"]);
+  assert.throws(() => nearestStep(steps, "gap", 4), /gap/);
+});
+
+test("a height may take no space step, so a line alone is a height", async () => {
+  const { scaleOf, heightOf } = await scaleModule();
+  const steps = scaleOf({ size: 13, radius: 10 });
+  assert.equal(heightOf(steps, "caption", "u-0"), 16, "an order badge");
+  assert.equal(heightOf(steps, "caption", "u-1"), 20, "a card button");
+  assert.equal(heightOf(steps, "lead", "u-1"), 26, "a space row of the canvas");
+});
