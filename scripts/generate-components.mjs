@@ -150,9 +150,9 @@ export function readSpec(spec, declaration) {
     }
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
-    // A space is no element, a row may be no element, as a group of the title bar that has no name, and every other part is the element
-    // of a parameter of the kind element.
-    const bare = component.element === null && kind === "row";
+    // A space is no element; a row and a text may be no element, as a group of the title bar or the head of a menu that has no name; a
+    // button is the element of a parameter of the kind element, as every other named part.
+    const bare = component.element === null && (kind === "row" || kind === "text");
     if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
       refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
@@ -164,7 +164,7 @@ export function readSpec(spec, declaration) {
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (kind === "button" && component.role !== "button") refuse(name, "a button part needs the role button");
-    if (bare && component.role !== null) refuse(name, "a row without an element has no role");
+    if (bare && component.role !== null) refuse(name, `a ${kind} without an element has no role`);
     if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
     const color = (where, value) => {
       // A color of a mix step mixes two theme colors, and a color of an alpha step is a theme color at that opacity.
@@ -307,15 +307,18 @@ function pageTextFactory(component) {
     return param.name;
   };
   const tag = component.parts.kind === "button" ? "button" : (component.targets.page.tag ?? "span");
-  const exposed = element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`;
+  // A text of no element name is exposed as no element.
+  const exposed = element === undefined ? "" : `, exposed ${element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`}`;
   const lines = [
-    `/** Creates ${component.summary} in the document doc, showing ${text.name}, exposed ${exposed}. */`,
-    `export function ${component.name}Element(doc, ${[text, element].map(arg).join(", ")}) {`,
+    `/** Creates ${component.summary} in the document doc, showing ${text.name}${exposed}. */`,
+    `export function ${component.name}Element(doc, ${[text, ...(element === undefined ? [] : [element])].map(arg).join(", ")}) {`,
     `  const el = doc.createElement(${JSON.stringify(tag)});`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
   ];
   if (tag === "button") lines.push(`  el.type = "button";`);
-  lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
+  if (element !== undefined) {
+    lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
+  }
   lines.push(`  el.textContent = ${text.name};`, "  return el;", "}");
   return lines.join("\n");
 }
