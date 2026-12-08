@@ -290,9 +290,9 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update, of the plugin state and of the role status that the shell makes when the window
-    /// opens, the tellings of the diagnostic settings, and the checks of the folders of the projects of the workspace, which the
-    /// project home makes each time it is shown.
+    /// of the system, of the application update, of the plugin state, of the role status and of the tab state store that the shell
+    /// makes when the window opens, the tellings of the diagnostic settings, and the checks of the folders of the projects of the
+    /// workspace, which the project home makes each time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
         self.all()
             .into_iter()
@@ -304,6 +304,7 @@ impl Host {
                     && name != "log"
                     && name != "performance"
                     && !roles::is_read(name, argument)
+                    && !(name == "workspace" && argument["kind"] == "tabState")
                     && !checks_folder(name, argument)
             })
             .collect()
@@ -925,7 +926,7 @@ fn a_tab_overlay_keeps_its_state_in_the_tab_state_store() {
         "the first read answers the stored state"
     );
     let reads = host
-        .made()
+        .all()
         .iter()
         .filter(|(name, argument)| name == "workspace" && argument["kind"] == "tabState")
         .count();

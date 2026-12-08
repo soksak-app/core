@@ -485,6 +485,8 @@ fn open(app: &mut TestAppContext, stored: Result<Value, String>, model: Model) -
                 _ if roles::is_read(name, &argument) => Ok(roles::status()),
                 "appearance" => Ok(json!({"mode": "dark"})),
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+                // The tab state store that the window reads when it opens is empty.
+                "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
                 "workspace" if argument["kind"] == "notices" => stored.clone(),
                 "workspace" if argument["kind"] == "noticesPut" => {
                     writes

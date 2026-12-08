@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-09
+- F2049: gpuikit workbench가 어느 tab도 남기지 않는 tab state 저장소 항목을 지운다. 창이 시작할 때 저장소를 읽어 workspace의 레이아웃이 남기지 않는 항목을 `workbench.tab.state.orphan`과 함께 지우고, tab을 빼는 레이아웃 쓰기가 확인된 뒤 그 tab과 tab overlay의 항목을 지운다. page와 mygo와 같다.
+
 ## 2026-12-08
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.
 - F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.

@@ -96,6 +96,8 @@ fn host() -> Calls {
         "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
         // The event writer of the workbench delivers its batches through log, which the host answers with null.
         "log" => Ok(Value::Null),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         _ => Err(format!(
             "the confirm state calls no host call {name} {argument}"
         )),

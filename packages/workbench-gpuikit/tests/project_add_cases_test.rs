@@ -95,6 +95,8 @@ fn host(added: Arc<Mutex<Vec<Value>>>, saves: Arc<Mutex<Vec<Value>>>) -> Calls {
                 );
                 Ok(json!({"root": root, "identity": format!("identity of {root}")}))
             }
+            // The tab state store that the window reads when it opens is empty.
+            ("workspace", Some("tabState")) => Ok(Value::Null),
             ("workspace", Some("add")) => {
                 stored.push(argument["project"].clone());
                 Ok(argument["project"].clone())

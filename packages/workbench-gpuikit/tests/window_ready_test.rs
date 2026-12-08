@@ -74,7 +74,8 @@ fn model(modified: &[&str]) -> Model {
     model
 }
 
-/// open opens a window of 1200 by 800 whose shell shows model, records each host call into the returned record, and draws a frame.
+/// open opens a window of 1200 by 800 whose shell shows model, records each host call but the reads of the role status and of the
+/// tab state store into the returned record, and draws a frame.
 /// The host answers `windowState` with [geometry], a preparation with an empty placement, a `workspace tabStatePut` with the size
 /// 120, and every other call with null.
 fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext, Record) {
@@ -86,6 +87,10 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
         // The role status that the shell reads when the window opens is that of a host without roles.
         if roles::is_read(name, &argument) {
             return Ok(roles::status());
+        }
+        // The tab state store that the window reads when it opens is empty, and the record leaves that read out.
+        if name == "workspace" && argument["kind"] == "tabState" {
+            return Ok(Value::Null);
         }
         into.lock()
             .expect("the record of the calls")

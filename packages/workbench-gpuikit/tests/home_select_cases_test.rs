@@ -104,6 +104,8 @@ fn host() -> Calls {
             ("projectOpen", _) => Ok(json!({"local": true, "staged": true})),
             // The home checks the folder of each project, which is readable.
             ("projectFolder", _) => Ok(json!({"root": argument, "identity": "1:1"})),
+            // The tab state store that the window reads when it opens is empty.
+            ("workspace", Some("tabState")) => Ok(Value::Null),
             ("projectShown", _) | ("workspace", Some("patch")) => Ok(Value::Null),
             // The event writer of the workbench delivers its batches through log, which the host answers with null.
             ("log", _) => Ok(Value::Null),

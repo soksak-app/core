@@ -103,6 +103,16 @@ impl Model {
         ));
     }
 
+    /// record_tab_state_orphan queues `workbench.tab.state.orphan` with the key tab of the entry that the reconcile of the tab state
+    /// store at load removed ([memory saver events](../../../docs/spec/logging.md#memory-saver-events)).
+    pub fn record_tab_state_orphan(&mut self, tab: &str) {
+        self.events.push(Event::now(
+            "info",
+            "workbench.tab.state.orphan",
+            json!({"tab": tab}),
+        ));
+    }
+
     /// record_tab_state_stored queues `workbench.tab.state.stored` with the key tab of the entry that the tab state store wrote and
     /// bytes, the size of the written file ([memory saver events](../../../docs/spec/logging.md#memory-saver-events)).
     pub fn record_tab_state_stored(&mut self, tab: &str, bytes: u64) {

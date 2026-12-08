@@ -74,6 +74,8 @@ fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
             ("appUpdateState", _) if argument.is_null() => {
                 Ok(json!({"version": "1.0.0", "available": null}))
             }
+            // The tab state store that the window reads when it opens is empty.
+            ("workspace", Some("tabState")) => Ok(Value::Null),
             ("workspace", Some("settings")) => {
                 decode::<workspace::Request>("request", &argument)?;
                 writes.lock().expect("the writes").push(argument);

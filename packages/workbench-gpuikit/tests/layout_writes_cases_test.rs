@@ -121,6 +121,8 @@ fn host(record: Arc<Mutex<Value>>) -> Calls {
         "appUpdateState" if argument.is_null() => {
             Ok(json!({"version": "1.0.0", "available": null}))
         }
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         "workspace" if argument["kind"] == "patch" => {
             let mut stored = record.lock().map_err(|error| error.to_string())?;
             if argument["id"] != stored["id"] {
