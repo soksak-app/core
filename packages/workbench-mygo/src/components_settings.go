@@ -284,7 +284,8 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		s.drawAccountRow(c, control, pane)
 	case controlChip:
 		// The chip of a section: its name in a box of the card edge (docs/spec/settings.md#pages). A section of a plugin that is
-		// not loaded has a dashed edge in the muted tone and its name struck through, with the tooltip that names the plugin.
+		// not loaded is .set-chip--missing: a dashed edge, the whole chip at set-miss-opacity and its name struck through in fg at
+		// set-miss-line-mix, with the tooltip that names the plugin (docs/spec/plugins.md#missing-plugins).
 		// A chip is the .set-chip of the component set: chipH high, the border of the rule color, the chipR corner, and the set-text-help name.
 		// A removable chip ends set-chip-rm-pad after its × (.set-chip--rm).
 		end := pane.fieldPadX
@@ -294,12 +295,12 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Height(pane.chipH).Padding(0, end, 0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).
 			BorderColor(s.palette.Rule).Background(s.palette.Bg4).Radius(pane.chipR).Role(ui.RoleGroup).Label(control.Label)
 		if control.missingTip != "" {
-			chip.BorderColor(s.palette.Muted).BorderStyle(ui.BorderDashed).Tooltip(control.missingTip)
+			chip.BorderStyle(ui.BorderDashed).Opacity(float32(s.options.Declared.ChromeNumber("set-miss-opacity", ""))).Tooltip(control.missingTip)
 		}
 		chip.Row().AlignItems(ui.Center).Gap(pane.chipGap).Children(func() {
 			name := ui.Text(c, control.Label).NoWrap().FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
 			if control.missingTip != "" {
-				name.Strikethrough().TextColor(s.palette.Muted)
+				name.Strikethrough().DecorationColor(faded(s.palette.Fg, s.chromePercent("set-miss-line-mix")))
 			}
 			// The × of a removable chip runs its command with the value of the chip (docs/spec/settings.md#controls).
 			if remove := control.remove; remove != nil {

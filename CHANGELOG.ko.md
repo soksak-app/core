@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2009-1: mygo 설정 탭에서 plugin이 load되지 않은 section의 chip은 page처럼 miss opacity로 서고, rule 테두리는 점선, 이름에는 취소선을 긋는다.
 - F2009-2: gpuikit workbench Segmented에서 선택되지 않은 칸의 글자는 page처럼 fg2로 그려진다.
 - F2009-3: mygo 설정 탭의 비활성 Segmented는 press를 받지 않고 각 칸을 input의 비활성 opacity로 흐리게 그린다.
 - F2008-2: gpuikit workbench의 notice center는 제목, label, entry 글, 시각, source chip, foot, 조용히 label을 page의 크기, 굵기, 색, font로 그린다.

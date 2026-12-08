@@ -404,6 +404,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2009-1",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "chip.BorderStyle(ui.BorderDashed).Opacity(float32(s.options.Declared.ChromeNumber(\"set-miss-opacity\", \"\"))).Tooltip(control.missingTip)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_missing_chip_test.go", id: "TestAMissingSectionChipDrawsAtTheMissOpacity" },
+    ],
+    expected: "The chip of a missing section in mygo draws the fill of a loaded chip at set-miss-opacity over the page.",
+    levels: ["unit"],
+  },
+  {
     id: "F2009-2",
     implementation: [
       { file: "packages/workbench-gpuikit/src/components_controls.rs", symbol: "pub fn segment_ink(look: &Look, on: bool) -> Rgba {" },
