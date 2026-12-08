@@ -728,7 +728,7 @@ function goTextMethod(component) {
     if (state.look.weight !== undefined) names.push("weight"), values.push(goWeight(state.look.weight));
     lines.push(`\tif ${state.state} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
   }
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : ""}`;
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     const role = component.role === "radio" ? `.Role(ui.RoleRadio).Label(${text.name})` : `.Role(ui.RoleButton).Label(${text.name})`;
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
@@ -1075,12 +1075,12 @@ function rustTextComponent(component) {
   lines.push(`            .child(self.${text.name}.clone());`);
   if (named) {
     lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`,
-      ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []), `                .text(self.${text.name})`,
+      ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []),
+      ...(component.role === "paragraph" ? ['                .role("paragraph")'] : []), `                .text(self.${text.name})`,
       "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
   } else {
     lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
-    // A paragraph is a text of the element tree, which records no role for it.
-    if (component.role !== null && component.role !== "paragraph") lines.push(`            .role(${JSON.stringify(component.role)})`);
+    if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
     if (component.role === "heading") lines.push(`            .level(${component.level})`);
     if (component.role === "radio") lines.push("            .checked(self.checked)");
     if (component.states.some((state) => state.state === "expanded")) lines.push("            .expanded(self.expanded)");

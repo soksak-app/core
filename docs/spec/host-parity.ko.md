@@ -74,7 +74,7 @@ look은 구조 field도 받는다. 구조 field는 scale의 단계와 theme toke
 - `columns`는 row의 항목을 각각 한 track에 놓는다. track은 `fr`(너비 0까지 늘고 준다), `auto`(내용에 맞춘다), 또는 폭 단계 `w-`이다. page는 grid로 쓴다. mygo는 `ColumnTracks`를 가진 `ui.Grid`로 쓴다. gpuikit의 grid는 같은 폭의 열만 가지므로, gpuikit은 flex row 안에 track마다 칸 하나를 쓴다. reader는 `columns`를 `direction`과 함께 거부한다.
 - row의 `border`는 `{sides, color, style?}`이다. `sides`는 `top`, `right`, `bottom`, `left` 중 일부이다. `color`는 color parameter나 theme token이다. `style`은 `dashed`이고, 없으면 실선이다. 선의 폭은 theme의 `bw`이다. row의 `radius`는 radius 단계 `r-`이다.
 - 글과 row의 `width`, `minWidth`, `maxWidth`는 폭 단계 `w-`이다. reader는 size parameter를 가진 row의 `width`를 거부한다.
-- 글의 role `heading`은 1에서 6까지의 `level`이 필요하고, role `paragraph`는 문단이다. 둘 다 `page.tag`를 받지 않는다. page는 `h<level>`과 `p`로 그린다. mygo는 `RoleHeading`과 그 level을 기록한다. gpuikit은 role `heading`과 그 level을 binder element의 facts에 기록한다. 문단은 mygo와 gpuikit에서 글이다.
+- 글의 role `heading`은 1에서 6까지의 `level`이 필요하고, role `paragraph`는 문단이다. 둘 다 `page.tag`를 받지 않는다. page는 `h<level>`과 `p`로 그린다. mygo는 `RoleHeading`과 그 level을 기록한다. gpuikit은 role `heading`과 그 level을 binder element의 facts에 기록한다. mygo는 문단을 `RoleParagraph`로, gpuikit은 role `paragraph`로 기록하고, page는 `p`에서 role `paragraph`를 읽는다.
 
 - flag의 state(`checked`, `expanded`, `disabled`, `active`, `highlighted`)는 같은 이름의 flag parameter가 켜진 동안 자기 `color`와 `weight`를 그린다. reader는 그 flag가 없는 state와 어떤 state도 읽지 않는 flag를 거부한다. `expanded`와 `disabled`는 button part가 필요하고, `checked`는 role `radio`가 필요하다. page는 요소에 `aria-checked`, `aria-expanded`, `disabled`, `data-active`, `data-highlighted`를 표시하고 그 표시로 state를 그린다. mygo는 누르는 요소에 `Checked`, `Expanded`, `Disabled`를 표시한다. gpuikit은 flag가 켜진 동안 state를 그리고, `checked`와 `expanded`를 binder element의 facts에 기록한다. 꺼진 button은 누름을 실행하지 않고 `disabled`를 기록한다.
 
