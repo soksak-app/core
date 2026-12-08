@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-63: B3 run test의 fixture sok는 test가 그 system용으로 build하는 Go program이어서 run의 quit 단계가 Windows에서도 그것을 시작하며, Windows에서 test는 36개 중 36개 통과한다.
 - F1798-90-2-99-6: Windows의 mygo 창 단추도 mygo fork `v0.7.4-244-g4abb83d-soksak.39`를 통해 UI Automation의 button element이다.
 - F1798-90-2-99-6: Windows에서 Go와 Rust host가 그리는 창 단추는 system의 caption 단추처럼 command 이름과 Invoke pattern을 가진 UI Automation의 button element이다.
 - F1798-90-2-120: Windows에서 `@soksak/window-check`의 `trusted`와 `readWindowElements`는 UI Automation으로 application 창의 element를 읽는다. 전에는 `automationScript is not implemented on win32`로 실패했다.

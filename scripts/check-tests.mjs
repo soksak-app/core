@@ -91,7 +91,8 @@ lane("temporary folder audit", "js-ts", ["scripts/check-temp-files.mjs"], ["scri
 lane("event source check", "declaration", ["scripts/event-sources.json"], ["scripts/test/event-sources.test.mjs"], { testLanguage: "js-ts" }),
 lane("performance goals", "declaration", ["docs/spec/performance-goals.json"], ["scripts/test/performance-goals.test.mjs"], { testLanguage: "js-ts" }),
 lane("three-host benchmark judge", "js-ts", ["scripts/b3-judge.mjs"], ["scripts/test/b3-judge.test.mjs"]),
-lane("three-host benchmark", "js-ts", ["scripts/benchmark-b3.mjs"], ["scripts/test/benchmark-b3.test.mjs", "scripts/test/fixtures/b3/application.mjs", "scripts/test/fixtures/b3/sok.mjs"]),
+// .go: the fixture sok of the B3 run tests (scripts/test/fixtures/b3/sok/main.go) is a program that the test builds for its system.
+lane("three-host benchmark", "js-ts", ["scripts/benchmark-b3.mjs"], ["scripts/test/benchmark-b3.test.mjs", "scripts/test/fixtures/b3/application.mjs", "scripts/test/fixtures/b3/sok/main.go"], { testExtensions: new Set([".mjs", ".go"]) }),
 lane("process identity build", "build", ["packages/process-identity/Makefile"], ["scripts/test/process-identity-build.test.mjs", "scripts/test/platform/darwin/system/process-identity-build.test.mjs", "scripts/test/platform/linux/system/process-identity-build.test.mjs"], { testLanguage: "js-ts" }),
 lane("package bin audit", "js-ts", ["scripts/check-package-bins.mjs"], ["scripts/test/package-bins.test.mjs"]),
 lane("failure table", "js-ts", ["scripts/check-failure-table.mjs"], ["scripts/test/check-failure-table.test.mjs"]),
