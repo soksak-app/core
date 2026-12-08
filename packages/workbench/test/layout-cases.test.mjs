@@ -37,7 +37,7 @@ assert.deepEqual(installErrors, [], "the plugins of the cases are not loaded");
 const { checkStoredLayout } = await import("../stored-layout.js");
 const { restoreWindowSidebars } = await import("../window-sidebars.js");
 const spaces = await import("../spaces.js");
-const { fitHead, tabRow } = await import("../head-fit.js");
+const { fitHead, stripIndex, tabRow } = await import("../head-fit.js");
 const cardData = await import("../card-data.js");
 const cardSidebars = await import("../card-sidebars.js");
 
@@ -84,6 +84,9 @@ for (const kase of read("spaces.json").cases) {
 const heads = read("head.json");
 for (const kase of heads.cases) {
   test(`head: ${kase.name}`, () => check(() => fitHead(kase.head), kase, "fitHead"));
+}
+for (const kase of heads.drops) {
+  test(`head drop: ${kase.name}`, () => check(() => stripIndex(kase.tabs, kase.tab, kase.x), kase, "stripIndex"));
 }
 for (const kase of heads.rows) {
   test(`head row: ${kase.name}`, () => check(() => tabRow(kase.tabs, kase.active, kase.fit, kase.kept), kase, "tabRow"));

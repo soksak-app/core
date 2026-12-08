@@ -68,6 +68,22 @@ export function tabRow(tabs, active, fit, kept) {
 }
 
 /**
+ * The index in the tab list at which a tab dropped at the point x of a tab strip joins it (docs/spec/groups.md#target-search), from the
+ * tabs of the strip in their order, each {id, drawn} with drawn its box {left, width} or null for a tab that the chip +N folds, and the id
+ * of the moving tab, which the index leaves out: the place of the first drawn tab whose middle lies at or after x.
+ */
+export function stripIndex(tabs, tab, x) {
+  const others = tabs.filter((other) => other.id !== tab);
+  let after = 0;
+  for (const [index, other] of others.entries()) {
+    if (other.drawn === null) continue;
+    if (other.drawn.left + other.drawn.width / 2 >= x) return index;
+    after = index + 1;
+  }
+  return after;
+}
+
+/**
  * The width of the elements that lead a card head before its tabs: the accent dot (card-head-dot), the head gap after it and the leading
  * button (card-button), as cardHead draws them (docs/spec/groups.md#minimum-size).
  */

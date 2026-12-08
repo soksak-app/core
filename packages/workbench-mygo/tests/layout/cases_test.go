@@ -661,12 +661,26 @@ func TestHeadCases(t *testing.T) {
 			Kept    int              `json:"kept"`
 			Returns json.RawMessage  `json:"returns"`
 		} `json:"rows"`
+		Drops []struct {
+			Name    string            `json:"name"`
+			Tabs    []layout.StripTab `json:"tabs"`
+			Tab     string            `json:"tab"`
+			X       float64           `json:"x"`
+			Returns json.RawMessage   `json:"returns"`
+		} `json:"drops"`
 	}
 	caseFile(t, "head.json", &file)
 	for _, kase := range file.Cases {
 		t.Run(kase.Name, func(t *testing.T) {
 			checkStep(t, step{Call: "fitHead", Returns: kase.Returns}, "fitHead", func() (any, bool, error) {
 				return layout.FitHead(kase.Head), true, nil
+			})
+		})
+	}
+	for _, kase := range file.Drops {
+		t.Run("drop "+kase.Name, func(t *testing.T) {
+			checkStep(t, step{Call: "stripIndex", Returns: kase.Returns}, "stripIndex", func() (any, bool, error) {
+				return layout.StripIndex(kase.Tabs, kase.Tab, kase.X), true, nil
 			})
 		})
 	}

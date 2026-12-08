@@ -58,6 +58,10 @@ const FILES: &[(&str, &[List], &[&str], Runner)] = &[
                 fields: &["head", "returns"],
             },
             List {
+                name: "drops",
+                fields: &["tabs", "tab", "x", "returns"],
+            },
+            List {
                 name: "rows",
                 fields: &["tabs", "active", "fit", "kept", "returns"],
             },
@@ -258,6 +262,9 @@ fn run_head(_: &CaseFile, case: &Case) -> Result<(), String> {
     if case.list == "rows" {
         return run_tab_row(case);
     }
+    if case.list == "drops" {
+        return run_strip_index(case);
+    }
     let head = &case.fields["head"];
     let widths = head::HeadWidths {
         width: number(head, "width")?,
@@ -323,6 +330,31 @@ fn run_tab_row(case: &Case) -> Result<(), String> {
             "more": row.more.map(|more| json!({"count": more.count, "alert": more.alert})),
         }))),
     )
+}
+
+/// A case of the list `drops` of `head.json`: the index at which a tab dropped at a point of a strip joins it.
+fn run_strip_index(case: &Case) -> Result<(), String> {
+    let tabs = case.fields["tabs"]
+        .as_array()
+        .ok_or("tabs is not a list")?
+        .iter()
+        .map(|tab| {
+            let drawn = match &tab["drawn"] {
+                Value::Null => None,
+                drawn => Some(head::StripBox {
+                    left: number(drawn, "left")?,
+                    width: number(drawn, "width")?,
+                }),
+            };
+            Ok(head::StripTab {
+                id: text(&tab["id"], "id")?.to_string(),
+                drawn,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let x = case.fields["x"].as_f64().ok_or("x is not a number")?;
+    let index = head::strip_index(&tabs, text(&case.fields["tab"], "tab")?, x);
+    expect("stripIndex", &case.fields, Ok(Some(json!(index))))
 }
 
 fn run_outline(_: &CaseFile, case: &Case) -> Result<(), String> {

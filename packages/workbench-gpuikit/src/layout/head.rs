@@ -233,3 +233,32 @@ pub fn tab_row(tabs: &[HeadTab], active: &str, fit: TabsFit, kept: usize) -> Tab
     });
     TabRow { shown, more }
 }
+
+/// The drawn box of a tab in its strip: its left edge and its width.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StripBox {
+    pub left: f64,
+    pub width: f64,
+}
+
+/// A tab of a tab strip for [`strip_index`]: its id and its drawn box, None for a tab that the chip `+N` folds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StripTab {
+    pub id: String,
+    pub drawn: Option<StripBox>,
+}
+
+/// The index in the tab list at which a tab dropped at the point `x` of a tab strip joins it, as `stripIndex` of
+/// `packages/workbench/head-fit.js` reads it ([target search](../../../../docs/spec/groups.md#target-search)): the place
+/// of the first drawn tab, the moving tab left out, whose middle lies at or after `x`.
+pub fn strip_index(tabs: &[StripTab], tab: &str, x: f64) -> usize {
+    let mut after = 0;
+    for (index, other) in tabs.iter().filter(|other| other.id != tab).enumerate() {
+        let Some(drawn) = other.drawn else { continue };
+        if drawn.left + drawn.width / 2.0 >= x {
+            return index;
+        }
+        after = index + 1;
+    }
+    after
+}

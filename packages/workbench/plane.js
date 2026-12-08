@@ -11,7 +11,7 @@ import { applyFrameText, chromeRow, measureAt } from "./frame-text.js";
 import { alignPlane, gridScale } from "./device-grid.js";
 import { CHROME, THEME_BORDER_WIDTHS, gripMetrics, placeFocusMark } from "./chrome-metrics.js";
 import { activeTab, appendTab, cardTextSize, noticeTargetIn, removeTab, settleActiveTab, tabDescription, tabsOf } from "./card-data.js";
-import { fitHead, headLead, minimumCardWidth, tabRow } from "./head-fit.js";
+import { fitHead, headLead, minimumCardWidth, stripIndex as stripPlace, tabRow } from "./head-fit.js";
 import { hasPlugin, isPlace, overlay as registeredOverlay, plugin, plugins } from "./registry.js";
 import { sectionSurfaceShown } from "./section-surfaces.js";
 import { clearSet, drawSet, restoreSidebarChoices, setSidebarsHidden, sidebarChoices } from "./sidebar-sections.js";
@@ -1150,7 +1150,7 @@ function dropRect(fromId, hit) {
  * The drop target of a point of the plane in a tab drag, {card, zone, index?} or null: the target search of the group tree resolves it by
  * the bands of the nodes that end on the line of the point, from the outermost in (docs/spec/groups.md#target-search). card is one id or
  * the ids of the kids of a cut, and zone the side of an add, the centre of a content card, or strip, the tab strip of a content card at
- * index, the number of its tabs whose middle lies before the point. band is the measures that dropBands gave.
+ * index, the place that stripIndex of head-fit.js reads at the point. band is the measures that dropBands gave.
  */
 export function dropHit(x, y, band) {
   return dragHit(null, x, y, band, null).hit;
@@ -1178,15 +1178,13 @@ export function dragHit(anchor, x, y, band, tabId) {
  */
 function stripIndex(cardId, x, tabId) {
   const host = plane.getBoundingClientRect();
-  const tabs = [...cardElement(cardId).querySelectorAll(".chrome__tabs .tab[data-tab-id]")].filter((b) => b.dataset.tabId !== tabId);
-  let after = 0;
-  for (const [index, b] of tabs.entries()) {
-    if (b.dataset.folded === "true") continue;
+  const tabs = [...cardElement(cardId).querySelectorAll(".chrome__tabs .tab[data-tab-id]")].map((b) => {
+    // A tab that the chip +N folds is not drawn, so it has no box.
+    if (b.dataset.folded === "true") return { id: b.dataset.tabId, drawn: null };
     const r = b.getBoundingClientRect();
-    if (r.left - host.left + r.width / 2 >= x) return index;
-    after = index + 1;
-  }
-  return after;
+    return { id: b.dataset.tabId, drawn: { left: r.left - host.left, width: r.width } };
+  });
+  return stripPlace(tabs, tabId, x);
 }
 
 /**

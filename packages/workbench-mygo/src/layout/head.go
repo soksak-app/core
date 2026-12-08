@@ -157,3 +157,35 @@ func TabRow(tabs []HeadTab, active, fit string, kept int) TabsShown {
 	}
 	return TabsShown{Shown: shown, More: more}
 }
+
+// StripBox is the drawn box of a tab in its strip: its left edge and its width.
+type StripBox struct {
+	Left  float64 `json:"left"`
+	Width float64 `json:"width"`
+}
+
+// StripTab is a tab of a tab strip: its id and its drawn box, nil for a tab that the chip +N folds.
+type StripTab struct {
+	ID    string    `json:"id"`
+	Drawn *StripBox `json:"drawn"`
+}
+
+// StripIndex is the index in the tab list at which a tab dropped at the point x of a tab strip joins it, as
+// packages/workbench/head-fit.js stripIndex reads it (docs/spec/groups.md#target-search): the place of the first drawn tab, the moving
+// tab left out, whose middle lies at or after x.
+func StripIndex(tabs []StripTab, tab string, x float64) int {
+	index, after := 0, 0
+	for _, other := range tabs {
+		if other.ID == tab {
+			continue
+		}
+		if other.Drawn != nil {
+			if other.Drawn.Left+other.Drawn.Width/2 >= x {
+				return index
+			}
+			after = index + 1
+		}
+		index++
+	}
+	return after
+}
