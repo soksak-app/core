@@ -171,7 +171,9 @@ export function readSpec(spec, declaration) {
         refuse(name, `${where} line ${value.line} of a size of the scale is no step line- of the scale`);
       }
       if (steps.has(value.line) && !steps.has(value.size)) refuse(name, `${where} line ${value.line} of the scale needs a size of the scale`);
-      if (value.wrap !== undefined && !["none", "wrap"].includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not none or wrap`);
+      // ellipsis is one line that takes no width of its own and ends in … where its row cuts it (F1987-6.5).
+      if (value.wrap !== undefined && !["none", "wrap", "ellipsis"].includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not none or wrap or ellipsis`);
+      if (value.wrap === "ellipsis" && value.fill !== undefined) refuse(name, `${where}: a text that elides draws no box`);
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
       if (value.weight !== undefined && !(Number.isInteger(value.weight) && value.weight >= 1 && value.weight <= 1000)
@@ -325,6 +327,7 @@ function pageDeclarations(component, look) {
   if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
+  if (look.wrap === "ellipsis") out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
   return out;
 }
 
@@ -431,6 +434,7 @@ function goText(component, look, weight = undefined) {
   let chain = "";
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
+  if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
   if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   if (look.size !== undefined) chain += `.FontSize(${goLength(look.size)})`;
@@ -611,6 +615,7 @@ function rustLook(component, look, indent) {
   if (look.font !== undefined) throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws no font yet`);
   const calls = [];
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
+  if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
   const size = isStep(look.size) ? `self.look.step(${JSON.stringify(look.size)})` : `declarations().length(${JSON.stringify(look.size)})`;
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
