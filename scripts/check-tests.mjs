@@ -191,7 +191,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("native binding audit", "js-ts", ["scripts/check-native-bindings.mjs"], ["scripts/test/check-native-bindings.test.mjs"], { sharedTests: true }),
   lane("real path audit", "js-ts", ["scripts/check-real-paths.mjs"], ["scripts/test/check-real-paths.test.mjs"]),
   lane("component boundary audit", "js-ts", ["scripts/check-boundaries.mjs"], ["scripts/test/check-boundaries.test.mjs", "scripts/test/soksak-scripts.test.mjs", "scripts/test/fixtures/check-boundaries/**/*"], { sharedTests: true }),
-  lane("plugin API", "js-ts", ["packages/plugin-api/*.js"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),
+  lane("plugin API", "js-ts", ["packages/plugin-api/*.js", "packages/plugin-api/ui-elements.d.ts"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),
   lane("log contract", "js-ts", ["packages/log-contract/*.js"], ["packages/log-contract/test/**/*.mjs"]),
   lane("workbench", "js-ts", ["packages/workbench/*.js", "packages/workbench/*.mjs", "packages/workbench/platform/*.mjs"], ["packages/workbench/test/**/*.js", "packages/workbench/test/**/*.mjs", "packages/workbench/test/fixtures/**/*.json"], { sharedTests: true, testExtensions: new Set([".js", ".mjs", ".json"]) }),
   lane("client", "js-ts", [

@@ -84,6 +84,7 @@ A target is a drawing engine. Core has three: the page (the DOM and CSS that the
 
 - the design tokens as CSS custom properties, whose values the host sets on the root of each view at run time through the path of the theme tokens of a view (F1867), with the shape and metric tokens that a component reads;
 - each component as a custom element, with the TypeScript declarations of its attributes, properties and events, so every framework uses the same element;
+  `@soksak/plugin-api/ui-elements` defines the element `sok-<name>` of each component, which draws the shape of the page factory in an open shadow root that adopts the one stylesheet of the kit. The CSS of a plugin does not change the shape of a component, so a component looks the same in every host; a plugin changes only the theme tokens, the CSS custom properties, which pass the shadow boundary;
 - a thin wrapper for one framework only where the element cannot carry its types, such as the props and event types of React, written from the same spec.
 
 A sidebar section that a plugin draws uses the plugin binding; the frame of the sidebar that core draws is a core target. The family `room`, which the views of the clubhouse plugin draw, has the plugin target only.

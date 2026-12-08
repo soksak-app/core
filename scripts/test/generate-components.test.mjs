@@ -58,13 +58,15 @@ test("each family of the inventory names the target files of the page, mygo and 
   // The room is drawn by the clubhouse plugin in its views, so its components go into the plugin kit only: the page files of the family
   // room, which scripts/generate-view-ui.mjs copies into @soksak/plugin-api, and no file of mygo or gpuikit.
   assert.deepEqual(generator.FAMILIES.room, { page: "packages/workbench/components-room.js", css: "packages/workbench/room.css", mygo: null, gpuikit: null });
-  assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css", null, null]);
+  // The room has the custom elements of the plugin binding, as the controls have.
+  assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css", null, null,
+    "packages/plugin-api/ui-elements.js", "packages/plugin-api/ui-elements.d.ts"]);
   assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
   assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
   const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
   assert.throws(() => readSpec({ components: [{ ...bar, family: "bars" }] }, DECLARATION), /component statusBar: has the family bars, which is no family of/);
   const files = generator.TARGETS.map((target) => target.file("menu"));
-  assert.deepEqual(files, [generator.FAMILIES.menu.page, generator.FAMILIES.menu.css, generator.FAMILIES.menu.mygo, generator.FAMILIES.menu.gpuikit]);
+  assert.deepEqual(files, [generator.FAMILIES.menu.page, generator.FAMILIES.menu.css, generator.FAMILIES.menu.mygo, generator.FAMILIES.menu.gpuikit, null, null]);
 });
 
 /** A document whose elements keep the fields that the factories write, and print them as the page would. */

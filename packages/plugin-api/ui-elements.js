@@ -1,0 +1,90 @@
+// The custom elements of the plugin binding (docs/spec/host-parity.md#targets-of-the-generator): an element sok-<name> for each component
+// of the families that a plugin draws (controls and room), so a view of plain JavaScript, React, Vue, Svelte or another framework draws a
+// component with the element that every framework uses. scripts/generate-components.mjs writes the block of each component from its spec;
+// the rest of this file is the runtime that the blocks share.
+//
+// Each element draws its part with the page factory of its component (ui-shapes.js, ui-room.js) in an open shadow root, so the plugin
+// draws the shape, the role and the state of the page, and the binder of a view finds its element name through the open shadow roots of
+// the document. Every element of a window adopts the one stylesheet of the kit, so the CSS of a plugin does not change the shape of a
+// component; the theme tokens, the CSS custom properties of the view, pass the shadow boundary and set its colors and metrics.
+import * as room from "./ui-room.js";
+import { ROOM_STYLE } from "./ui-room-style.js";
+import * as shapes from "./ui-shapes.js";
+import { UI_STYLE } from "./ui-style.js";
+
+/** The elements by element name: each generated block adds the function of the base class of a window to the class of its element. */
+export const ELEMENTS = new Map();
+
+const STYLE = `${UI_STYLE}\n${ROOM_STYLE}`;
+// The one stylesheet of the kit of each window, which every element of the window adopts.
+const sheets = new WeakMap();
+// The base class of the elements of each window.
+const bases = new WeakMap();
+
+/** The stylesheet of the kit of a window, built once. */
+function kitSheet(view) {
+  if (!sheets.has(view)) {
+    const sheet = new view.CSSStyleSheet();
+    sheet.replaceSync(STYLE);
+    sheets.set(view, sheet);
+  }
+  return sheets.get(view);
+}
+
+/**
+ * The base class of the elements of a window. An element draws its part when it is connected and again when an observed attribute
+ * changes, and draws nothing while an attribute of static required is missing. A shadow root without adoptedStyleSheets holds the rules
+ * of the kit in a style element.
+ */
+function baseElement(view) {
+  if (!bases.has(view)) {
+    bases.set(view, class extends view.HTMLElement {
+      static required = [];
+      #styles = [];
+
+      constructor() {
+        super();
+        const shadow = this.attachShadow({ mode: "open" });
+        if (Array.isArray(shadow.adoptedStyleSheets) && typeof view.CSSStyleSheet?.prototype?.replaceSync === "function") {
+          shadow.adoptedStyleSheets = [kitSheet(view)];
+        } else {
+          const style = this.ownerDocument.createElement("style");
+          style.textContent = STYLE;
+          this.#styles = [style];
+        }
+      }
+
+      connectedCallback() {
+        this.render();
+      }
+
+      attributeChangedCallback() {
+        if (this.isConnected) this.render();
+      }
+
+      /** Draws the part of the element in its shadow root. */
+      render() {
+        const shown = this.constructor.required.every((name) => this.hasAttribute(name));
+        this.shadowRoot.replaceChildren(...this.#styles, ...(shown ? [this.draw(this.ownerDocument)] : []));
+      }
+
+      /** Makes a press of the drawn element the event press of the element, which leaves the shadow root, and returns el. */
+      pressOn(el) {
+        el.addEventListener("click", () => this.dispatchEvent(new view.CustomEvent("press", { bubbles: true, composed: true, detail: null })));
+        return el;
+      }
+    });
+  }
+  return bases.get(view);
+}
+
+// The generated blocks of the components follow, one for each component of controls and room.
+
+/** Defines each element of elements in the window view whose name the window does not define yet. */
+export function defineElements(view = globalThis.window, elements = ELEMENTS) {
+  const base = baseElement(view);
+  for (const [name, element] of elements) if (view.customElements.get(name) === undefined) view.customElements.define(name, element(base));
+}
+
+// A view that imports the module uses the elements by their names.
+if (globalThis.window?.customElements !== undefined) defineElements(globalThis.window);

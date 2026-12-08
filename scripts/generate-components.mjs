@@ -46,9 +46,10 @@ export const specFile = (family) => `${SPEC_DIR}/${family}.json`;
 /**
  * The families of the components, the families of docs/spec/component-inventory.json, and the file of each family that each writer
  * fills: the page factories (page) and rules (css), the draw methods of mygo and the components of gpuikit. A new family adds its row
- * here and its spec file. The plugin kit of @soksak/plugin-api is no writer of its own: scripts/generate-view-ui.mjs copies the page files
+ * here and its spec file. The plugin kit of @soksak/plugin-api copies the page files: scripts/generate-view-ui.mjs copies the page files
  * of the family controls into ui-shapes.js (components-form.js, byte for byte) and ui-style.js (the kit rules of settings.css), and this
- * script writes them after the blocks, so a view draws the controls that core draws.
+ * script writes them after the blocks, so a view draws the controls that core draws. The plugin target writes the custom element of each
+ * component of controls and room into ui-elements.js and ui-elements.d.ts, which draw those copied factories.
  */
 const workbench = (page, css, go, rust) => Object.freeze({
   page: `packages/workbench/${page}`,
@@ -1114,6 +1115,103 @@ function rustTextComponent(component) {
   return lines.join("\n");
 }
 
+// ---- plugin --------------------------------------------------------------------------------------------------------------------------
+
+// The families that a plugin draws, each with the module of packages/plugin-api/ui-elements.js that holds its page factories: ui-shapes.js
+// copies components-form.js and ui-room.js copies components-room.js (scripts/generate-view-ui.mjs).
+const PLUGIN_SHAPES = Object.freeze({ controls: "shapes", room: "room" });
+/** The file of the plugin binding of a family, or null for a family that only core draws. */
+const pluginFile = (name) => (family) => (Object.hasOwn(PLUGIN_SHAPES, family) ? `packages/plugin-api/${name}` : null);
+const kebab = (name) => name.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+/** The name of the custom element of a component: sok- and the kebab name of the component. */
+const elementTag = (component) => `sok-${kebab(component.name)}`;
+const elementType = (component) => `Sok${rustType(component.name)}`;
+const pressed = (component) => component.parts.kind === "button" && component.behaviors.includes("press");
+
+/**
+ * The parameters of a component that its element takes as attributes, each by its kebab name: the element name, the texts and the flags.
+ * A size or a length is no attribute, since the element takes the size of its box. A color parameter is refused until the binding names
+ * how its attribute names a theme token.
+ */
+function pluginParams(component) {
+  const color = component.params.find((param) => param.kind === "color");
+  if (color !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no color parameter ${color.name} yet`);
+  return component.params.filter((param) => ["element", "text", "flag"].includes(param.kind));
+}
+
+/** The property of a parameter on the element: its getter and setter over the attribute of the same name. */
+function pluginProperty(param) {
+  const attr = JSON.stringify(kebab(param.name));
+  if (param.kind === "flag") {
+    return `  get ${param.name}() { return this.hasAttribute(${attr}); }\n  set ${param.name}(value) { this.toggleAttribute(${attr}, Boolean(value)); }`;
+  }
+  if (param.kind === "element" || param.optional) {
+    return `  get ${param.name}() { return this.getAttribute(${attr}); }\n`
+      + `  set ${param.name}(value) { if (value === null) this.removeAttribute(${attr}); else this.setAttribute(${attr}, value); }`;
+  }
+  return `  get ${param.name}() { return this.getAttribute(${attr}) ?? ${JSON.stringify(param.default ?? "")}; }\n`
+    + `  set ${param.name}(value) { this.setAttribute(${attr}, value); }`;
+}
+
+/** The statements of the draw method of an element: the part of the page factory, with the press of a button. */
+function pluginDraw(component) {
+  const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
+  if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
+  if (component.parts.kind === "row") {
+    // A row holds the children of the element in its slot.
+    return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];
+  }
+  const element = component.params.find((param) => param.name === component.element);
+  const text = component.params.find((param) => param.name === component.parts.text);
+  const args = [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag")].map((param) => `this.${param.name}`);
+  const call = `${factory}(doc, ${args.join(", ")})`;
+  return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
+}
+
+/**
+ * The custom element of a component in ui-elements.js: a function of the base class of the file to the class of the element, which the
+ * file defines under the element name. The element draws its part with the page factory, so the plugin draws the shape of the page.
+ */
+function pluginElement(component) {
+  const params = pluginParams(component);
+  const list = (names) => `[${names.map((name) => JSON.stringify(name)).join(", ")}]`;
+  const required = params.filter((param) => param.kind === "element" && !param.optional);
+  return [
+    `/** <${elementTag(component)}>: ${component.summary}. */`,
+    `ELEMENTS.set(${JSON.stringify(elementTag(component))}, (Base) => class extends Base {`,
+    `  static observedAttributes = ${list(params.map((param) => kebab(param.name)))};`,
+    `  static required = ${list(required.map((param) => kebab(param.name)))};`,
+    ...params.map(pluginProperty),
+    "  draw(doc) {",
+    ...pluginDraw(component),
+    "  }",
+    "});",
+  ].join("\n");
+}
+
+/** The TypeScript declarations of the element of a component: its properties, its events and its entry of the tag names. */
+function pluginTypes(component) {
+  const type = elementType(component);
+  const tag = elementTag(component);
+  const typeOf = (param) => (param.kind === "flag" ? "boolean" : param.kind === "element" || param.optional ? "string | null" : "string");
+  const lines = [`/** <${tag}>: ${component.summary}. */`, `export interface ${type}Element extends HTMLElement {`,
+    ...pluginParams(component).map((param) => `  ${param.name}: ${typeOf(param)};`)];
+  const events = pressed(component);
+  if (events) {
+    lines.push(
+      `  addEventListener<K extends keyof ${type}EventMap>(type: K, listener: (this: ${type}Element, event: ${type}EventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;`,
+      "  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;",
+    );
+  }
+  lines.push("}");
+  if (events) {
+    lines.push(`/** The events of <${tag}>: press, when the person presses it. */`, `export interface ${type}EventMap extends HTMLElementEventMap {`,
+      "  press: CustomEvent<null>;", "}");
+  }
+  lines.push("declare global {", "  interface HTMLElementTagNameMap {", `    ${JSON.stringify(tag)}: ${type}Element;`, "  }", "}");
+  return lines.join("\n");
+}
+
 // ---- targets -------------------------------------------------------------------------------------------------------------------------
 
 /** A comment line in the syntax of a file. */
@@ -1128,6 +1226,8 @@ export const TARGETS = Object.freeze([
   { target: "page", file: (family) => FAMILIES[family].css, comment: "css", write: pageRules },
   { target: "mygo", file: (family) => FAMILIES[family].mygo, comment: "go", pad: true, write: goMethod },
   { target: "gpuikit", file: (family) => FAMILIES[family].gpuikit, comment: "rust", pad: true, write: rustComponent },
+  { target: "plugin", file: pluginFile("ui-elements.js"), comment: "js", write: pluginElement },
+  { target: "plugin", file: pluginFile("ui-elements.d.ts"), comment: "js", write: pluginTypes },
 ]);
 
 const BEGIN = "generated:begin";
