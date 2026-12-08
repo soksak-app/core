@@ -896,7 +896,10 @@
     "mix": [8, 15, 25, 40, 55],
     "alpha": [0.25, 0.45, 0.7],
     "weight": {"regular": 400, "strong": 600},
-    "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5}
+    "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5, "row-label": 0.45},
+    "roleStep": 4,
+    "width": {"action": 56, "control": 264, "debug-card": 640, "launcher": 664, "project-column": 64, "menu": 208, "search": 208, "reading": 600, "search-min": 200, "sort": 152, "order-select": 200, "account-kind": 112, "status-badge": 80, "swatch-min": 80, "label": 72, "side-name": 56},
+    "breakpoint": {"row-narrow": 480, "row-stack": 320}
   },
   "chrome": {
     "set-control-w": "260px",

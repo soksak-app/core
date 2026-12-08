@@ -265,6 +265,7 @@ impl Declarations {
             .collect::<Result<_, String>>()?;
         let mut chrome = object("workbench.json", &mut workbench, "chrome")?;
         let scale = object("workbench.json", &mut workbench, "scale")?;
+        Self::steps_of_scale(&scale, 13., 10.)?;
         // A space step of the scale does not follow the text size or the radius, so a reader of a chrome length reads it by its name
         // ([the scale](../../../docs/spec/host-parity.md#the-scale)).
         let unit = scale
@@ -589,11 +590,22 @@ impl Declarations {
         }
     }
 
-    /// scale_steps returns the steps of the scale at the text size and the radius in points, by the names of scaleOf of
-    /// packages/workbench/scale.js: u-k, r-k, size-<text>, line-<text>, mix-k, alpha-k, weight-<name> and ratio-<name>
-    /// ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+    /// scale_steps returns the steps of the scale of the declarations at the text size and the radius in points, by
+    /// [Declarations::steps_of_scale]. The declarations refused a scale that it refuses when they were read.
     pub fn scale_steps(&self, size: f32, radius: f32) -> HashMap<String, f32> {
-        let scale = &self.scale;
+        Self::steps_of_scale(&self.scale, size, radius)
+            .unwrap_or_else(|refusal| panic!("{refusal}"))
+    }
+
+    /// steps_of_scale returns the steps of scale at the text size and the radius in points, by the names of scaleOf of
+    /// packages/workbench/scale.js: u-k, r-k, size-<text>, line-<text>, mix-k, alpha-k, weight-<name>, ratio-<name>, w-<role> and
+    /// bp-<role> ([the scale](../../../docs/spec/host-parity.md#the-scale)). A width or a breakpoint that is no multiple of the role
+    /// step is refused, by the first in the order of the names, with the message of scaleOf.
+    pub fn steps_of_scale(
+        scale: &Map<String, Value>,
+        size: f32,
+        radius: f32,
+    ) -> Result<HashMap<String, f32>, String> {
         let number = |value: &Value, what: &str| {
             value
                 .as_f64()
@@ -655,7 +667,23 @@ impl Declarations {
         for (name, value) in named(scale.get("ratio"), "ratio") {
             steps.insert(format!("ratio-{name}"), value as f32);
         }
-        steps
+        let role_step = number(&scale["roleStep"], "roleStep") * unit;
+        let mut refused = Vec::new();
+        for (kind, prefix) in [("width", "w"), ("breakpoint", "bp")] {
+            for (role, value) in named(scale.get(kind), kind) {
+                if value <= 0. || value % role_step != 0. {
+                    refused.push(format!(
+                        "workbench.json: scale {kind} {role} {value} is no multiple of {role_step}"
+                    ));
+                }
+                steps.insert(format!("{prefix}-{role}"), value as f32);
+            }
+        }
+        refused.sort();
+        match refused.into_iter().next() {
+            Some(refusal) => Err(refusal),
+            None => Ok(steps),
+        }
     }
 
     /// length returns the chrome token name, a length in points.

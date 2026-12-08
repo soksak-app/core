@@ -319,6 +319,9 @@ func ReadDeclarations() (*Declarations, error) {
 	if values.Scale.Unit <= 0 || len(values.Scale.Space) == 0 || len(values.Scale.Text.Steps) == 0 {
 		return nil, fmt.Errorf("workbench.json: scale declares no unit, space or text step")
 	}
+	if err := values.Scale.Check(); err != nil {
+		return nil, err
+	}
 	// A space step of the scale does not follow the text size or the radius, so a reader of a chrome length reads it by its name
 	// (docs/spec/host-parity.md#the-scale).
 	for _, k := range values.Scale.Space {
