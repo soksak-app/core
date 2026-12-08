@@ -692,3 +692,173 @@ func TestARegionAnswersItsQueryItsBoxesAndItsInteractionState(t *testing.T) {
 		t.Error("a closed region answered an interaction state")
 	}
 }
+
+// procPrintRegionWindow is PrintWindow, through which a region test reads the pixels of its window as the system composes them.
+var procPrintRegionWindow = user32.NewProc("PrintWindow")
+
+// printWindowFullContent is PW_RENDERFULLCONTENT, which prints the content that the desktop window manager composes, the WebView2
+// and the layered child windows included.
+const printWindowFullContent = 2
+
+// showRegionHost shows the test window of the surface host of surface and the host, so the regions of the host draw.
+func showRegionHost(t *testing.T, surface unsafe.Pointer) {
+	t.Helper()
+	root, _, _ := procGetAncestor.Call(pointerWindow(surface), gaRoot)
+	// silent: ShowWindow answers whether the window was visible before, which the test does not judge.
+	procShowWindow.Call(root, swShowNoActivate)
+	implementation{}.SetSurfaceHiddenHandle(surface, false)
+}
+
+// printedRow returns the red, green and blue of each pixel of the row y of the client area of host from x 0 to width, as the
+// system composes the window of the host.
+func printedRow(t *testing.T, host uintptr, y, width int32) [][3]uint8 {
+	t.Helper()
+	root, _, _ := procGetAncestor.Call(host, gaRoot)
+	frame, err := windowRect(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	section, err := newDIBSection(frame.right-frame.left, frame.bottom-frame.top)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer section.free()
+	if printed, _, err := procPrintRegionWindow.Call(root, section.context, printWindowFullContent); printed == 0 {
+		t.Fatalf("PrintWindow %#x: %v", root, err)
+	}
+	pixels := section.pixels()
+	origin := [2]int32{}
+	if done, _, err := procClientToScreen.Call(host, uintptr(unsafe.Pointer(&origin))); done == 0 {
+		t.Fatalf("ClientToScreen %#x: %v", host, err)
+	}
+	row := make([][3]uint8, width)
+	for x := range width {
+		pixel := pixels[(origin[1]-frame.top+y)*section.width+origin[0]-frame.left+x]
+		row[x] = [3]uint8{uint8(pixel >> 16), uint8(pixel >> 8), uint8(pixel)}
+	}
+	return row
+}
+
+// layeredWindowsOf returns the child windows of host with the style WS_EX_LAYERED.
+func layeredWindowsOf(host uintptr) []uintptr {
+	var layered []uintptr
+	for _, child := range childrenFromTop(host) {
+		if style, _, _ := procGetWindowLongPtrW.Call(child, gwlExStyle); style&wsExLayered != 0 {
+			layered = append(layered, child)
+		}
+	}
+	return layered
+}
+
+// regionScreenBounds returns the bounds of the controller of region in the coordinates of the screen.
+func regionScreenBounds(t *testing.T, region *documentRegion) rect {
+	t.Helper()
+	var bounds rect
+	if result := comCall(region.controller, controllerGetBounds, uintptr(unsafe.Pointer(&bounds))); failedResult(result) {
+		t.Fatal(resultError("get_Bounds", result))
+	}
+	origin := [2]int32{}
+	if done, _, err := procClientToScreen.Call(region.host, uintptr(unsafe.Pointer(&origin))); done == 0 {
+		t.Fatalf("ClientToScreen %#x: %v", region.host, err)
+	}
+	return rect{left: bounds.left + origin[0], top: bounds.top + origin[1], right: bounds.right + origin[0], bottom: bounds.bottom + origin[1]}
+}
+
+// gray tells whether each channel of pixel lies between from and to.
+func gray(pixel [3]uint8, from, to uint8) bool {
+	for _, channel := range pixel {
+		if channel < from || channel > to {
+			return false
+		}
+	}
+	return true
+}
+
+// contract: platform.windows.document-region.blurred-still-while-a-dialog-is-open
+func TestARegionShowsABlurredStillOfItselfWhileADialogIsOpen(t *testing.T) {
+	holdDesktop(t)
+	surface := testRegionHost(t)
+	host := pointerWindow(surface)
+	showRegionHost(t, surface)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	states := &regionStates{}
+	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Plugin: "probe", Label: "probe"},
+		func(text string) {
+			var state regionState
+			if err := json.Unmarshal([]byte(text), &state); err != nil {
+				panic(fmt.Sprintf("the state of the region is not JSON: %v: %s", err, text))
+			}
+			states.last = state
+			states.all = append(states.all, state)
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	region := documentRegionOf(document)
+	// The dialog is open before the region has a controller, so the region captures itself at the end of its first load.
+	implementation{}.SetDocumentBackground(document, true)
+	implementation{}.PlaceDocument(document, 0, 0, 0, 0, true)
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-edge.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the load of the edge page", func(s regionState) bool { return s.Title == "edge" && !s.Loading })
+	browser.hold(t, region)
+	waitForBlur := func(step string) uintptr {
+		t.Helper()
+		t.Logf("waiting for the blurred still %s", step)
+		runRegionMessages(func() bool { layered := layeredWindowsOf(host); return len(layered) == 1 && isShown(layered[0]) })
+		blur := layeredWindowsOf(host)[0]
+		if top := childrenFromTop(host)[0]; top != blur {
+			t.Errorf("%s: the top child window of the host is %#x, not the blurred still %#x", step, top, blur)
+		}
+		if frame, err := windowRect(blur); err != nil || frame != regionScreenBounds(t, region) {
+			t.Errorf("%s: the blurred still lies at %+v (%v), want the bounds of the region %+v", step, frame, err, regionScreenBounds(t, region))
+		}
+		return blur
+	}
+	dpi, _, _ := procGetDpiForWindow.Call(host)
+	scale := float64(dpi) / 96
+	edge := int32(math.Round(200 * scale))
+	reach := int32(math.Ceil(5 * 3 * scale))
+	middle := int32(math.Round(150 * scale))
+	requireBlurred := func(step string) {
+		t.Helper()
+		row := printedRow(t, host, middle, int32(math.Round(400*scale)))
+		if !gray(row[edge-1], 32, 223) || !gray(row[edge], 32, 223) {
+			t.Errorf("%s: the edge of the page shows %v and %v, want the gray of a blur", step, row[edge-1], row[edge])
+		}
+		if !gray(row[edge-reach], 0, 15) || !gray(row[edge+reach], 240, 255) {
+			t.Errorf("%s: the page shows %v and %v away from the edge, want black and white", step, row[edge-reach], row[edge+reach])
+		}
+	}
+	first := waitForBlur("of the first load")
+	requireBlurred("the first load")
+
+	implementation{}.SetDocumentBackground(document, false)
+	if exists, _, _ := procIsWindow.Call(first); exists != 0 || len(layeredWindowsOf(host)) != 0 {
+		t.Fatalf("the clear of the background left the blurred still %#x", first)
+	}
+	row := printedRow(t, host, middle, int32(math.Round(400*scale)))
+	if !gray(row[edge-2], 0, 15) || !gray(row[edge+1], 240, 255) {
+		t.Errorf("the edge of the unblurred page shows %v and %v, want black and white", row[edge-2], row[edge+1])
+	}
+
+	// A loaded region captures itself at the set of the background.
+	implementation{}.SetDocumentBackground(document, true)
+	second := waitForBlur("of the loaded region")
+	requireBlurred("the loaded region")
+	implementation{}.PlaceDocument(document, 0, 0, 100, 0, true)
+	if frame, err := windowRect(second); err != nil || frame != regionScreenBounds(t, region) {
+		t.Errorf("the placed blurred still lies at %+v (%v), want the bounds of the region %+v", frame, err, regionScreenBounds(t, region))
+	}
+	implementation{}.PlaceDocument(document, 0, 0, 100, 0, false)
+	if isShown(second) {
+		t.Error("the blurred still of a hidden region shows")
+	}
+	implementation{}.CloseDocument(document)
+	if exists, _, _ := procIsWindow.Call(second); exists != 0 {
+		t.Errorf("the close of the region left the blurred still %#x", second)
+	}
+}
