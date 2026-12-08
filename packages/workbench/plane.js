@@ -3350,6 +3350,7 @@ const planOperations = {
   withdraw: (id) => grid.withdraw(id),
   insert: (target, side, node) => grid.insert(target, side, node),
   group: (target, side, node, init) => grid.group(target, side, node, init),
+  wrap: (target, init) => grid.wrap(target, init),
   // A kept group card keeps the members of its owner, which the data of its box holds until this write (docs/spec/groups.md#storage).
   setData: (id, data) => grid.setData(id, { ...data, ...ownedOf(boxDataIn(grid.toJSON().root, id)) }),
   head: () => tree.headStep(),
@@ -3470,9 +3471,12 @@ export function planInLayout(params, caller = CORE_CALLER) {
   return answer;
 }
 
-/** Whether the group card of scope is a group card of the space that is owned after a request whose owner is owner, or null. */
+/**
+ * Whether the group card of scope is owned after a request whose owner is owner, or null: a group card of the space or a new group card
+ * with the owner of the request, or a group card of the space that records an owner.
+ */
 function ownedAfter(scope, owner) {
-  return scope?.box !== undefined && (owner !== null || groupOwner(scope.box) !== null);
+  return scope !== null && (owner !== null || (scope.box !== undefined && groupOwner(scope.box) !== null));
 }
 
 /** The caller of a run that the workbench makes itself (docs/spec/exposure.md#the-caller-of-a-command). */

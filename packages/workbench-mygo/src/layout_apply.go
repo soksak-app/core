@@ -25,10 +25,11 @@ type layoutApplyParam struct {
 	Owner json.RawMessage `json:"owner,omitempty"`
 }
 
-// markOwned marks scope Owned when its group card is a group card of the space that is owned after a request whose owner is owner, or "".
+// markOwned marks scope Owned when its group card is owned after a request whose owner is owner, or "": a group card of the space or a
+// new group card with the owner of the request, or a group card of the space that records an owner.
 func (s *Shell) markOwned(scope *planScope, owner string) {
-	if scope != nil && scope.Box != "" {
-		scope.Owned = owner != "" || s.GroupOwner(scope.Box) != ""
+	if scope != nil {
+		scope.Owned = owner != "" || (scope.Box != "" && s.GroupOwner(scope.Box) != "")
 	}
 }
 
@@ -151,6 +152,9 @@ func (s *Shell) planOperations() planOperations {
 		unwrap: s.plane.Unwrap,
 		group: func(target, side string, node *layout.Node, box string) error {
 			return s.plane.Group(target, side, node, layout.GroupInit{Box: box, Head: head})
+		},
+		wrap: func(target, box string) error {
+			return s.plane.Wrap(target, layout.GroupInit{Box: box, Head: head})
 		},
 		inside: func(id string) ([]string, []string) {
 			return planBoxInside(s.plane.ToJSON().Root, id)

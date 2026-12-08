@@ -483,12 +483,16 @@ impl Model {
         owner_value(params)?;
         let mut space = self.plan_space(plane, params.get("group"))?;
         let owner = self.request_owner(params, &space, caller)?;
-        // A group card of the space that is owned after the request may hold one card
+        // A group card that is owned after the request may hold one card: a group card of the space with the requested or the
+        // recorded owner, or a new group card with the requested owner
         // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
-        if let Some(scope) = space.scope.as_mut()
-            && let Some(group) = scope.group.clone()
-        {
-            scope.owner = owner.clone().or_else(|| self.group_owner(&group));
+        if let Some(scope) = space.scope.as_mut() {
+            scope.owner = owner.clone().or_else(|| {
+                scope
+                    .group
+                    .as_deref()
+                    .and_then(|group| self.group_owner(group))
+            });
         }
         match command {
             "core.layout.plan" => {
@@ -1749,12 +1753,14 @@ fn build(
         }
     };
     let mut root = keep_owned(&old, &root);
-    // The group card of a scope with an owner records it before the tree is read, so a group card of one card reads as owned.
+    // The group card of a scope with an owner records it before the tree is read, so a group card of one card reads as owned; a new
+    // group card is the first group that the build made.
     if let Some(Scope {
-        group: Some(group),
+        group,
         owner: Some(owner),
         ..
     }) = &space.scope
+        && let Some(group) = group.as_ref().or(groups.first())
     {
         root = with_owner(&root, group, owner);
     }

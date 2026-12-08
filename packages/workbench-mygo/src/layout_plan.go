@@ -576,6 +576,8 @@ type planOperations struct {
 	boxes  func() []string
 	unwrap func(id string) error
 	group  func(target, side string, node *layout.Node, box string) error
+	// wrap puts the box of a group card around the card target alone (docs/spec/groups.md#owned-groups).
+	wrap func(target, box string) error
 	// inside is the content cards and the boxes inside the box id of the grid at every depth, each box before the boxes inside it.
 	inside func(id string) (cards, boxes []string)
 }
@@ -625,7 +627,12 @@ func buildGroupPlanTree(ops planOperations, tree *planNode, ids []string, place 
 		return nil, fmt.Errorf("the tree holds %d cards and %d identifiers were given", len(leaves), len(ids))
 	}
 	box, inner := tree.Group.Box, tree.Group.Tree
-	if place != "" {
+	// A new owned group card of one card is a box around the card of the place (docs/spec/groups.md#owned-groups).
+	if place != "" && inner.Direction == "" && inner.Group == nil {
+		if err := ops.wrap(place, box); err != nil {
+			return nil, err
+		}
+	} else if place != "" {
 		other := ""
 		for _, id := range ids {
 			if id != place {

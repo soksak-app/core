@@ -18,7 +18,7 @@
  */
 import { SIDES, SPAN, axisOf, fixedSize, isAhead, measure, other, valueText } from './card.js';
 import { cardInset, crossing, dividers, frameOf, linesRead, halfCorridor, heldSizes, holdsSizes, inset, linePositions, rectIn, rectOf, rules, sharePerSpan, zoneAt, } from './geometry.js';
-import { evenCuts, exchangeNodes, groupNode, insertBeside, insertNode, unwrapNode, vacatedSlotOf, vacatesNode, weighNode, withdrawNode } from './cuts.js';
+import { evenCuts, exchangeNodes, groupNode, insertBeside, insertNode, unwrapNode, vacatedSlotOf, vacatesNode, weighNode, withdrawNode, wrapNode } from './cuts.js';
 import { EPS, cardsOf, checkState, cloneNode, isBox, isCard, isCut } from './tree.js';
 export { checkState } from './tree.js';
 /** Refuses a value that is no frame mode, naming it. */
@@ -1251,6 +1251,33 @@ export class Soksak {
             try {
                 this.byCuts((input) => {
                     const root = groupNode(input, target, side, node, init.box, init.data);
+                    this.heads = new Map(heads).set(init.box, init.head);
+                    return root;
+                });
+            }
+            catch (error) {
+                this.heads = heads;
+                this.derive();
+                throw error;
+            }
+        });
+    }
+    /**
+     * The wrap of the card or box `target` (packages/soksak/docs/layout.md#add-and-remove): the box `init.box` with the payload `init.data`
+     * and a head of `init.head` px takes the place of `target` in its cut, with its fraction, and its inner node is `target` alone. The result
+     * is judged once with the head and the frames of the new box, so a refusal names the deepest node that the box would draw below its
+     * minimum. Throws its refusal and changes nothing.
+     */
+    wrap(target, init) {
+        this.run(() => {
+            if (!init.box)
+                throw new Error('soksak: a wrap names no box');
+            if (!Number.isFinite(init.head) || init.head < 0)
+                throw new Error(`soksak: the head of ${JSON.stringify(init.box)} is ${String(init.head)}`);
+            const heads = this.heads;
+            try {
+                this.byCuts((input) => {
+                    const root = wrapNode(input, target, init.box, init.data);
                     this.heads = new Map(heads).set(init.box, init.head);
                     return root;
                 });

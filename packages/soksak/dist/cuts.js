@@ -308,6 +308,23 @@ export function groupNode(input, target, side, node, box, data) {
     return index.root;
 }
 /**
+ * The wrap (packages/soksak/docs/layout.md#add-and-remove): the stored tree with the box `box` and its `data` in the place of `target`,
+ * with its fraction, around `target` alone.
+ */
+export function wrapNode(input, target, box, data) {
+    if (input.taken(box))
+        throw new Error(`card ${box} is a member of the layout`);
+    const index = new Index(input.root, input);
+    const at = index.byId.get(target);
+    if (!at)
+        throw new Error(`card ${target} is not a member of the layout`);
+    const wrapped = { box, inner: at };
+    if (data !== undefined)
+        wrapped.data = data;
+    index.replace(at, wrapped);
+    return index.root;
+}
+/**
  * The inverse of the group split: the stored tree with the inner node of the box `id` in its place; a cut along the axis of the cut
  * that holds the box joins that cut with every kid drawn at the size it had.
  */

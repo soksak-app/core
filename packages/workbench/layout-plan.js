@@ -317,9 +317,11 @@ export function buildTree(ops, tree, ids, groupIds, scope = null) {
   if (scope !== null) {
     const box = groupIds[0];
     if (scope.card !== undefined) {
-      // default: a tree of a group holds at least two cards, so another card than the one of the place exists.
-      const other = ids.find((id) => id !== scope.card);
-      ops.group(scope.card, side(tree.tree), arriving(other), { box, data: { name: tree.group.name, leader: scope.card }, head: ops.head() });
+      const init = { box, data: { name: tree.group.name, leader: scope.card }, head: ops.head() };
+      // A new owned group card of one card is a box around the card of the place (docs/spec/groups.md#owned-groups).
+      if (!tree.tree.direction) ops.wrap(scope.card, init);
+      // default: a split holds at least two cards, so another card than the one of the place exists.
+      else ops.group(scope.card, side(tree.tree), arriving(ids.find((id) => id !== scope.card)), init);
       kept.add(box);
     }
     for (const inner of within(box)) if (!kept.has(inner)) ops.unwrap(inner);
