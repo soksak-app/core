@@ -1,10 +1,11 @@
 //go:build !windows
 
-// Package platform gives the checks of sok the advisory lock and the signals of their operating system.
+// Package platform gives the checks of sok the advisory lock and the interrupt of their operating system.
 package platform
 
 import (
 	"os"
+	"os/exec"
 	"syscall"
 )
 
@@ -13,13 +14,11 @@ func HoldLock(file *os.File) error {
 	return syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 }
 
-// SignalSelf sends signal to the process of the test.
-func SignalSelf(signal syscall.Signal) error {
-	return syscall.Kill(os.Getpid(), signal)
-}
+// PrepareInterrupt prepares nothing: Interrupt sends its signal to the process alone.
+func PrepareInterrupt(*exec.Cmd) {}
 
-// Signals is nil: the test sends a signal to a process.
-func Signals() error { return nil }
+// Interrupt sends SIGINT to process.
+func Interrupt(process *os.Process) error { return process.Signal(syscall.SIGINT) }
 
 // ByteEnvironment is nil: a value of the environment is bytes, so it can hold bytes that are not UTF-8.
 func ByteEnvironment() error { return nil }

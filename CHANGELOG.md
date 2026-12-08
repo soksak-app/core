@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-121: The Go `sok` checks of an interrupt that ends the process wait and the status watch run on Windows, where they send the Ctrl+Break event of the console to the process group of `sok`, as the specification now states for Windows; before, they skipped Windows.
 - F1798-90-2-121: The Go and the Rust `sok` checks of the plugin install modes under the umask 077 run only on macOS and Linux from `tests/platform/unix/`, as its contract row now states, where they skipped Windows.
 - F1798-90-10: On Windows the Rust `sok` starts the application `sok-<host>.exe` of the folder for `sok app update` and `sok app relaunch`, with the arguments in a new process group without a console, `NUL` as its standard input and output, only its standard streams inherited, and a first show without activation when the start does not activate; before, it answered `application bundles are not implemented on windows`.
 
