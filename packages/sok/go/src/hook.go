@@ -20,6 +20,8 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // hookMark ends the command of every hook entry that soksak registered. An install removes every entry whose command ends with it,
@@ -45,21 +47,36 @@ func pathKey(key string) string {
 	return strings.NewReplacer(`\`, `\\`, `.`, `\.`, `*`, `\*`, `?`, `\?`, `|`, `\|`, `#`, `\#`, `@`, `\@`).Replace(key)
 }
 
+// hookFile is a hook file and the agent that reads it.
+type hookFile struct {
+	path  string
+	agent platform.HookAgent
+}
+
+// hookEntry is the members after the member type of the soksak entry of the hook file of the agent on this system.
+func hookEntry(agent platform.HookAgent) ([]platform.HookMember, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	return system.HookEntry(agent, hookCommand), nil
+}
+
 // hookFiles are the hook files of the user agent folders that exist (docs/spec/agent-roles.md#session-restart-hook): settings.json of
 // each Claude folder, <home>/.claude and CLAUDE_CONFIG_DIR, and hooks.json of the Codex folder, CODEX_HOME or <home>/.codex.
-func (s Setup) hookFiles() ([]string, error) {
+func (s Setup) hookFiles() ([]hookFile, error) {
 	home, err := s.Environment.home()
 	if err != nil {
 		return nil, err
 	}
-	var files []string
+	var files []hookFile
 	claude := []string{filepath.Join(home, ".claude")}
 	if dir := s.Environment.claudeConfigDir(); dir != "" && dir != claude[0] {
 		claude = append(claude, dir)
 	}
 	for _, dir := range claude {
 		if isDirectory(dir) {
-			files = append(files, filepath.Join(dir, "settings.json"))
+			files = append(files, hookFile{filepath.Join(dir, "settings.json"), platform.HookClaude})
 		}
 	}
 	codex := filepath.Join(home, ".codex")
@@ -67,7 +84,7 @@ func (s Setup) hookFiles() ([]string, error) {
 		codex = dir
 	}
 	if isDirectory(codex) {
-		files = append(files, filepath.Join(codex, "hooks.json"))
+		files = append(files, hookFile{filepath.Join(codex, "hooks.json"), platform.HookCodex})
 	}
 	return files, nil
 }
@@ -192,13 +209,21 @@ func withoutSoksakHooks(doc []byte) ([]byte, error) {
 	return out, nil
 }
 
-// withSoksakHook returns doc with the group of the command added to the SessionStart array, which it creates when it is absent.
-func withSoksakHook(doc []byte, command string) ([]byte, error) {
-	quoted, err := json.Marshal(command)
-	if err != nil {
-		return nil, err
+// withSoksakHook returns doc with the group of the entry added to the SessionStart array, which it creates when it is absent.
+func withSoksakHook(doc []byte, entry []platform.HookMember) ([]byte, error) {
+	hook := `{"type":"command"`
+	for _, member := range entry {
+		key, err := json.Marshal(member.Key)
+		if err != nil {
+			return nil, err
+		}
+		value, err := json.Marshal(member.Value)
+		if err != nil {
+			return nil, err
+		}
+		hook += "," + string(key) + ":" + string(value)
 	}
-	group := `{"matcher":"","hooks":[{"type":"command","command":` + string(quoted) + `}]}`
+	group := `{"matcher":"","hooks":[` + hook + `}]}`
 	hooks := gjson.GetBytes(doc, "hooks")
 	if !hooks.Exists() {
 		return sjson.SetRawBytes(doc, "hooks", []byte(`{"`+hookEvent+`":[`+group+`]}`))
@@ -218,14 +243,23 @@ func formatHookDocument(doc []byte) ([]byte, error) {
 	return append(bytes.TrimRight(buf.Bytes(), " \t\r\n"), '\n'), nil
 }
 
-// soksakHookEntries returns the event and the command of each entry that soksak registered in the document.
-func soksakHookEntries(doc []byte) []struct{ event, command string } {
-	var entries []struct{ event, command string }
+// soksakHookEntries returns the event and the entry of each entry that soksak registered in the document.
+func soksakHookEntries(doc []byte) []struct {
+	event string
+	hook  gjson.Result
+} {
+	var entries []struct {
+		event string
+		hook  gjson.Result
+	}
 	gjson.GetBytes(doc, "hooks").ForEach(func(event, events gjson.Result) bool {
 		events.ForEach(func(_, group gjson.Result) bool {
 			group.Get("hooks").ForEach(func(_, hook gjson.Result) bool {
 				if isSoksakHook(hook) {
-					entries = append(entries, struct{ event, command string }{event.String(), hook.Get("command").String()})
+					entries = append(entries, struct {
+						event string
+						hook  gjson.Result
+					}{event.String(), hook})
 				}
 				return true
 			})
@@ -236,21 +270,38 @@ func soksakHookEntries(doc []byte) []struct{ event, command string } {
 	return entries
 }
 
+// isHookEntry reports whether the hook is the entry of type command with exactly the members of entry, each a string.
+func isHookEntry(hook gjson.Result, entry []platform.HookMember) bool {
+	if len(hook.Map()) != len(entry)+1 || hook.Get("type").String() != "command" {
+		return false
+	}
+	for _, member := range entry {
+		value := hook.Get(pathKey(member.Key))
+		if value.Type != gjson.String || value.String() != member.Value {
+			return false
+		}
+	}
+	return true
+}
+
 // hookPart reads the state of the hook file, whose install step names <sok>: ok when the file holds exactly the current soksak entry
-// under SessionStart.
-func hookPart(file, sok string) (SetupPart, error) {
-	command := hookCommand
-	part := SetupPart{Part: "hook", File: file, Step: StepOf(sok) + " setup install hook"}
-	data, err := os.ReadFile(file)
+// of its agent under SessionStart.
+func hookPart(file hookFile, sok string) (SetupPart, error) {
+	entry, err := hookEntry(file.agent)
+	if err != nil {
+		return SetupPart{}, err
+	}
+	part := SetupPart{Part: "hook", File: file.path, Step: StepOf(sok) + " setup install hook"}
+	data, err := os.ReadFile(file.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		part.State, part.Reason = "missing", "absent"
 		return part, nil
 	}
 	if err != nil {
-		part.State, part.Error = "error", fileError(file, err).Error()
+		part.State, part.Error = "error", fileError(file.path, err).Error()
 		return part, nil
 	}
-	if err := hookDocument(file, data); err != nil {
+	if err := hookDocument(file.path, data); err != nil {
 		part.State, part.Error = "error", err.Error()
 		return part, nil
 	}
@@ -258,7 +309,7 @@ func hookPart(file, sok string) (SetupPart, error) {
 	switch {
 	case len(entries) == 0:
 		part.State, part.Reason = "missing", "absent"
-	case len(entries) == 1 && entries[0].event == hookEvent && entries[0].command == command:
+	case len(entries) == 1 && entries[0].event == hookEvent && isHookEntry(entries[0].hook, entry):
 		part.State = "ok"
 	default:
 		part.State, part.Reason = "missing", "differs"
@@ -268,7 +319,7 @@ func hookPart(file, sok string) (SetupPart, error) {
 
 // installHookFile writes the current soksak entry into file, creating a missing file and keeping the other entries, and reports
 // whether the file changed.
-func installHookFile(file, command string) (bool, error) {
+func installHookFile(file string, entry []platform.HookMember) (bool, error) {
 	info, statErr := os.Stat(file)
 	created := errors.Is(statErr, fs.ErrNotExist)
 	var data []byte
@@ -288,7 +339,7 @@ func installHookFile(file, command string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", file, err)
 	}
-	added, err := withSoksakHook(stripped, command)
+	added, err := withSoksakHook(stripped, entry)
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", file, err)
 	}
@@ -373,8 +424,12 @@ func (s Setup) InstallHooks() (map[string]bool, error) {
 	changed := map[string]bool{}
 	var failures []string
 	for _, file := range files {
-		ok, err := installHookFile(file, hookCommand)
-		changed[file] = ok
+		entry, err := hookEntry(file.agent)
+		if err != nil {
+			return changed, err
+		}
+		ok, err := installHookFile(file.path, entry)
+		changed[file.path] = ok
 		if err != nil {
 			failures = append(failures, err.Error())
 		}
@@ -394,8 +449,8 @@ func (s Setup) RemoveHooks() (map[string]bool, error) {
 	changed := map[string]bool{}
 	var failures []string
 	for _, file := range files {
-		ok, err := removeHookFile(file)
-		changed[file] = ok
+		ok, err := removeHookFile(file.path)
+		changed[file.path] = ok
 		if err != nil {
 			failures = append(failures, err.Error())
 		}

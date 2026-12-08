@@ -89,7 +89,7 @@ test("normal shutdown fails when the host keeps its endpoint file after the end 
 test("service shutdown fails when the service process ended at the quit", { timeout: 20000 }, async (t) => {
   const { app } = await startApp(t, "normal-shutdown-service-quit");
   // The service process is a real process that ended: the quit keeps the service, so a gone PID is the failure.
-  const service = spawnSync(process.execPath, ["--eval", ""]);
+  const service = spawnSync(process.execPath, ["--version"]);
   serviceEndpoint(app.configDir, { protocol: 1, pid: service.pid, socket: "unused", token: "unused" });
   await assert.rejects(runNormalShutdown({ app, env: { SOKSAK_SHUTDOWN_SERVICE: "1" }, write: QUIET }),
     new RegExp(`service PID ${service.pid} ended at the quit, which keeps the service`));
@@ -120,7 +120,7 @@ test("service process wait rejects malformed CLI output", { timeout: 10000 }, as
 test("service process wait invokes the bundled CLI with the original PID", { timeout: 10000 }, async () => {
   const { configDir, binary } = bundledSok((sok) => copyFileSync(SOK_FIXTURE, sok));
   // The service process of the wait is a real process that ended: its PID is gone, which the CLI reports as the end.
-  const service = spawnSync(process.execPath, ["--eval", ""]);
+  const service = spawnSync(process.execPath, ["--version"]);
   try {
     await runSokProcessWait({ binary, configDir, pid: service.pid });
     // A process that still runs is not ended: the CLI refuses, and the refusal is the error of the wait.

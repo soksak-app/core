@@ -220,6 +220,9 @@ fn sidecars_start_with_the_folder_of_sok_first_on_the_path() {
     let executable = std::env::current_exe().unwrap();
     let folder = executable.parent().unwrap().to_str().unwrap().to_string();
     if std::env::var_os(AGENT_ENVIRONMENT_CHILD).is_none() {
+        // The PATH of the child names no folder of the go command, so the child cannot build the sidecar fixture program; this
+        // process builds it into the cache root of cargo, where the child finds it (folder::fixture_program).
+        folder::fixture_program();
         let output = std::process::Command::new(&executable)
             .args(["--exact", NAME, "--nocapture", "--test-threads=1"])
             .env(AGENT_ENVIRONMENT_CHILD, "1")

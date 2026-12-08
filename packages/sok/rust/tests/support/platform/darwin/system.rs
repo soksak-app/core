@@ -179,7 +179,20 @@ pub fn interrupt(pid: u32) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Whether the tests run the command of the hook: it is a command of sh, which this system runs as /bin/sh.
-pub fn hook_shell() -> Result<(), String> {
-    Ok(())
+/// The member of docs/spec/cases/setup/hook-files.json and of each of its cases that holds the hook entries and the install bytes of
+/// this system: none, the file itself holds those of macOS and Linux.
+pub fn hook_case_form() -> Option<&'static str> {
+    None
+}
+
+/// The process with which its agent runs the hook entry on this system: /bin/sh -c with the command of the entry, as Claude Code
+/// and Codex run a hook here (docs/spec/agent-roles.md#session-restart-hook), with an empty environment, to which a test adds its
+/// own: sh finds a program on PATH by its name alone.
+pub fn hook_command(entry: &serde_json::Value) -> Result<std::process::Command, String> {
+    let command = entry["command"]
+        .as_str()
+        .ok_or_else(|| format!("the hook entry {entry} has no command"))?;
+    let mut process = std::process::Command::new("/bin/sh");
+    process.arg("-c").arg(command).env_clear();
+    Ok(process)
 }

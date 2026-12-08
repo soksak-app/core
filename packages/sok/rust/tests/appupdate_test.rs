@@ -709,6 +709,13 @@ impl Platform for WaitedPlatform {
     fn exec(&self, program: &std::path::Path, arguments: &[String]) -> String {
         self.system.exec(program, arguments)
     }
+    fn hook_entry(
+        &self,
+        agent: soksak_sok::platform::HookAgent,
+        line: &str,
+    ) -> Vec<(&'static str, String)> {
+        self.system.hook_entry(agent, line)
+    }
 }
 
 /// Registers a WaitedPlatform whose wait returns at once, and returns whether the wait was entered and returned. The

@@ -124,10 +124,27 @@ type Platform interface {
 	// RegisteredSok checks that the sok that the MCP registration names belongs to an application of this platform: on macOS it is
 	// in Contents/MacOS of a folder whose name ends in .app (docs/spec/cli.md#mcp-registration).
 	RegisteredSok(path string) error
+	// HookEntry is the members after the member type of the entry of the session restart hook that sok setup writes into the hook
+	// file of the agent, where line is the shell line of the hook (docs/spec/agent-roles.md#session-restart-hook): the member command
+	// with the line on macOS and Linux, and on Windows the members of the entry that names a shell of Windows.
+	HookEntry(agent HookAgent, line string) []HookMember
 	// ReplaceProcess replaces the running process with the executable at path, with the arguments and the environment
 	// (docs/spec/cli.md#the-window-of-an-agent). It returns only when the replacement fails.
 	ReplaceProcess(path string, args, env []string) error
 }
+
+// HookAgent is the agent whose hook file holds an entry of the session restart hook.
+type HookAgent int
+
+const (
+	// HookClaude is Claude Code, whose hook file is settings.json of a Claude folder.
+	HookClaude HookAgent = iota
+	// HookCodex is Codex, whose hook file is hooks.json of the Codex folder.
+	HookCodex
+)
+
+// HookMember is one member of a hook entry, a key with a string value.
+type HookMember struct{ Key, Value string }
 
 var current Platform
 
