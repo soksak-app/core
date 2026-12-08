@@ -281,7 +281,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `diagnostics.crash.unreadable-report-is-an-error` | header나 body를 읽을 수 없거나 body에 `pid`가 없는 report는 파일과 원인을 밝힌 오류이며, ledger에 올라 다시 보고하지 않고 event를 만들지 않는다. | all |
 | `diagnostics.crash.ledger-exists-only-with-reports` | 애플리케이션의 report를 하나도 남기지 않는 lookup(report가 없는 폴더에서, 또는 ledger가 적은 report를 시스템이 지운 뒤)은 ledger를 지우고 빈 ledger를 쓰지 않는다. report를 남기는 lookup은 그 경로와 줄바꿈을 쓴다. | all |
 | `diagnostics.crash.missing-folder-has-no-reports` | 없는 crash report 폴더는 report가 없는 것이다. 오류도 event도 없다. | all |
-| `diagnostics.crash.folder-that-cannot-be-read-is-an-error` | 나열할 수 없는 crash report 경로는 그 경로를 밝힌 오류다. | all |
+| `diagnostics.crash.folder-that-cannot-be-read-is-an-error` | 나열할 수 없는 crash report 경로는 그 경로를 밝힌 오류다. Windows가 찾을 수 없는 경로로 보고하는 파일인 경로도 그렇다. | all |
 | `diagnostics.crash.folder-is-named-by-the-platform` | platform은 crash report 폴더를 절대 경로로 알린다: macOS에서는 `Library/Logs/DiagnosticReports`로 끝나는 경로, Linux에서는 kernel의 core dump pattern이 가리키는 폴더이며 상대 pattern은 프로세스 작업 폴더 안의 폴더이고, Windows에서는 Windows Error Reporting의 local dump 폴더(`platform.windows.crash.folder-is-the-local-dumps-folder`)이며 `LocalDumps` key가 없으면 그 key를 드는 error다. | all |
 | `diagnostics.stderr.leaves-out-asset-request-lines` | host가 프레임워크 logger에 준 level에서 logger는 asset server의 `Handling request` 줄을 쓰지 않고 warning과 error는 남긴다. | wailsv3 only: Tauri host는 그런 줄을 쓰지 않는다 |
 | `endpoint.input.close-releases-presses` | Endpoint connection이 닫히면 그 connection의 `down`이 열고 어떤 `up`도 끝내지 않은 각 누름의 `up`을 그 누름이 마지막으로 전달된 입력의 점에서 전달하므로 다른 connection의 `down`이 전달된다. 1007로 거부된 뗌은 다음 `host.buttons` mask 0에서 전달한다. | all |
