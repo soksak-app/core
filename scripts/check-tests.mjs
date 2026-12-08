@@ -403,6 +403,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2009",
+    implementation: [
+      { file: "scripts/test-runner.mjs", symbol: "const LINKER_TELEMETRY = 'vctip.exe';" },
+    ],
+    tests: [
+      { file: "scripts/test/test-runner.test.mjs", id: "a process named VCTIP.EXE that outlives its test process is ended with the group and is no leftover, and a process of another name is one" },
+    ],
+    expected: "The test runner ends a process named VCTIP.EXE, the telemetry process of the MSVC linker, with the group of a test, names it in the kill line and fails no test for it, while any other process that remains in the group is a leftover.",
+    levels: ["unit"],
+  },
+  {
     id: "F2008",
     implementation: [
       { file: "scripts/test-discovery.mjs", symbol: "return relative(root, path).split(sep).join('/') || '.';" },

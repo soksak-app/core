@@ -158,16 +158,29 @@ function validate(options) {
 }
 
 /**
- * The processes of the group of a test that still run, except `leader`, as `pid <n> <command>` names. A test process that ends while a
- * process it started keeps running (an open timer, a listener, a child) leaves that process in the group, so the group names it.
+ * The executable name of the telemetry process of the MSVC linker, which link.exe starts for the whole session of the user and a link of
+ * a test can start in its group. It is no leftover of the test, and nothing but its name separates it from one
+ * (docs/spec/verification.md#process-groups).
+ */
+const LINKER_TELEMETRY = 'vctip.exe';
+
+/**
+ * The processes of the group of a test that still run, except `leader`, as `pid <n> <command>` names: `leftovers`, and `telemetry`, the
+ * telemetry processes of the MSVC linker, which are no leftovers. A test process that ends while a process it started keeps running (an
+ * open timer, a listener, a child) leaves that process in the group, so the group names it.
  */
 function leftoverNames(pgid, leader, escaped, table) {
   const inGroup = runningMembers(pgid, table.filter((row) => row.pgid === pgid));
   const members = [...inGroup.filter((member) => member.pid !== leader), ...escaped.map((pid) => ({ pid }))];
-  if (members.length === 0) return [];
+  if (members.length === 0) return { leftovers: [], telemetry: [] };
   const wanted = new Set(members.map((member) => member.pid));
-  const commands = new Map(processes({ command: true }).filter((row) => wanted.has(row.pid)).map((row) => [row.pid, row.command]));
-  return members.map((member) => `pid ${member.pid} ${commands.get(member.pid) ?? '(ended while it was named)'}`);
+  const rows = new Map(processes({ command: true }).filter((row) => wanted.has(row.pid)).map((row) => [row.pid, row]));
+  const named = (member) => `pid ${member.pid} ${rows.get(member.pid)?.command ?? '(ended while it was named)'}`;
+  const isTelemetry = (member) => rows.get(member.pid)?.name.toLowerCase() === LINKER_TELEMETRY;
+  return {
+    leftovers: members.filter((member) => !isTelemetry(member)).map(named),
+    telemetry: members.filter(isTelemetry).map((member) => `${named(member)} (the telemetry process of the MSVC linker, no leftover)`),
+  };
 }
 
 /**
@@ -202,7 +215,7 @@ function stopEscapedDescendants(pgid, stopped, readTable) {
 /**
  * Ends the group of a test in the order stop, list, kill: the stop comes first, so no process of the group runs while the process table is
  * read, which takes seconds under load. The descendants that run in another group are stopped, named and ended with the group. It returns
- * the leftovers except `leader`. The kill follows the list even when the list fails, so a failed list never leaves the group stopped; the
+ * the leftovers except `leader`; a telemetry process of the MSVC linker is ended and named in the announcement, and is no leftover. The kill follows the list even when the list fails, so a failed list never leaves the group stopped; the
  * error of the list is thrown after the kill, and a failed kill names it too. A group without a process has nothing to end, and its end
  * reads no process table: a test process that exits and leaves nothing is the common end of a test. macOS refuses the check with EPERM
  * for a group that holds only zombies, which the table then shows as ended. `announce(leftovers)` is called before the kill when the kill
@@ -220,15 +233,18 @@ function endGroup(pgid, leader, readTable, announce = () => {}) {
   }
   stopGroup(pgid);
   let leftovers;
+  let telemetry = [];
   let leaderKilled = false;
   let listError = null;
   const escaped = new Set();
   try {
     const table = groupKind() === 'process group' ? stopEscapedDescendants(pgid, escaped, readTable) : readTable();
-    leftovers = leftoverNames(pgid, leader, [...escaped], table);
+    ({ leftovers, telemetry } = leftoverNames(pgid, leader, [...escaped], table));
     leaderKilled = leader !== null && table.some((row) => row.pid === leader && row.pgid === pgid && !hasEnded(row.state));
   } catch (error) { listError = error; }
-  if (leader !== null || (leftovers?.length ?? 0) > 0 || listError) announce(leftovers ?? [`the processes of the group, which could not be listed: ${listError.message}`]);
+  if (leader !== null || (leftovers?.length ?? 0) > 0 || telemetry.length > 0 || listError) {
+    announce(leftovers ? [...leftovers, ...telemetry] : [`the processes of the group, which could not be listed: ${listError.message}`]);
+  }
   try {
     killGroup(pgid);
     for (const pid of escaped) {
