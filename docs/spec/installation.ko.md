@@ -26,7 +26,7 @@ Version은 숫자 부분으로 된 `x.y.z`이며 앞자리 0을 쓰지 않고, �
 
 ## Release checks
 
-CI의 검사는 분명한 의도가 있을 때만 돈다. 사람이 시작하고 tag를 만드는 release workflow가 release하는 커밋에서 검사를 돌리고, 사람이 CI workflow를 직접 시작할 수 있다. push, pull request, branch 삭제는 어떤 검사나 build도 시작하지 않고, push 때 검사를 돌리는 git hook도 없다. commit-msg와 pre-commit hook은 커밋을 만들 때 그 커밋을 검사한다. 실행은 이전 release tag(`git describe --tags --abbrev=0`) 이후 커밋의 메시지, 체크리스트 이력, 바뀐 owner를 검사한다.
+CI의 검사는 분명한 의도가 있을 때만 돈다. 사람이 시작하고 tag를 만드는 release workflow가 release하는 커밋에서 검사를 돌리고, 사람이 CI workflow를 직접 시작할 수 있다. push, pull request, branch 삭제는 어떤 검사나 build도 시작하지 않고, push 때 검사를 돌리는 git hook도 없다. commit-msg와 pre-commit hook은 커밋을 만들 때 그 커밋을 검사한다. 실행은 이전 release tag(`git describe --tags --abbrev=0`) 이후 커밋의 메시지, 체크리스트 이력, 바뀐 owner를 검사한다. 메시지는 문서의 낱말 규칙을 따른다: commit-msg hook과 `make check-commits`는 `make check-docs`가 문서에서 거부하는 비유 동사를 메시지에서도 거부해서, hook을 건너뛴 커밋도 release 전에 거부된다. 범위 검사는 그 규칙을 만든 커밋 66c3b5f89f(2026-12-09)의 자손인 커밋을 읽고, 그 전 메시지는 읽지 않는다.
 
 ## Plugin release
 
