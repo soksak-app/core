@@ -450,7 +450,7 @@ const FEATURE_LINKS = [
   {
     id: "F2008-1",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeGroupLabel(c *ui.Context, s *Shell, text string) {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeGroupText(c *ui.Context, s *Shell, text string) {" },
       { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeSourceChip(c *ui.Context, s *Shell, text string) {" },
     ],
     tests: [

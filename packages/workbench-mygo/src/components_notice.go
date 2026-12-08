@@ -65,8 +65,8 @@ func noticeMutedLine(c *ui.Context, s *Shell, text string) {
 	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 }
 
-// noticeGroupLabel draws the label of a group in fg3 at the caption size and weight 650 (.notice-center__label).
-func noticeGroupLabel(c *ui.Context, s *Shell, text string) {
+// noticeGroupText draws the label of a group in fg3 at the caption size and weight 650 (.notice-center__label).
+func noticeGroupText(c *ui.Context, s *Shell, text string) {
 	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(650).TextColor(s.palette.Fg3)
 }
 

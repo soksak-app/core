@@ -136,7 +136,7 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 	for _, group := range order {
 		noticeColumn(c, s, func() {
 			noticeBar(c, s, s.metrics.noticeGroupPad, func() {
-				noticeGroupLabel(c, s, groupLabel(group))
+				noticeGroupText(c, s, groupLabel(group))
 				noticeSpacer(c)
 				if group != "progress" {
 					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
