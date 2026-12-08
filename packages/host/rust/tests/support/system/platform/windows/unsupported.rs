@@ -21,8 +21,3 @@ pub fn local_time(_format: &str) -> String {
 pub unsafe fn inherited_file(_fd: i32) -> std::fs::File {
     panic!("inherited descriptor is not implemented on windows")
 }
-
-/// The error by which Windows refuses every footprint reading: the footprint is not implemented on it.
-pub fn footprint_failure_prefix(_pid: u32) -> String {
-    "process footprint is not implemented on windows".to_string()
-}
