@@ -1185,3 +1185,20 @@ test("runtime.program.run with a signal sends the cancel of its view call when t
   assert.deepEqual(posted.at(-1), { sok: 1, id: 1, cancel: true });
 });
 
+
+test("a view at the local host of its plugin reads its plugin there and imports contributed modules from the local host of core", async (t) => {
+  const { posted, host } = setup(t, { url: "http://soksak.probe.localhost/ui/page.html" });
+  assert.equal(posted[0].plugin, "probe", "the injected script reads the plugin of the local host");
+  const bridge = createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });
+  const read = bridge.contributions("language");
+  host({ sok: 1, id: lastId(posted), result: [{ plugin: "one", index: 0, item: { name: "one" }, module: "soksak://core/modules/one.js?v=1" }] });
+  assert.deepEqual((await read).map(({ module }) => module), ["http://soksak.core.localhost/modules/one.js?v=1"]);
+});
+
+test("a view page at a local host that names no plugin is refused", (t) => {
+  for (const url of ["http://soksak.localhost/probe/ui/page.html", "http://probe.localhost/ui/page.html", "https://soksak.probe.localhost/ui/page.html"]) {
+    setup(t, { url, script: false });
+    assert.throws(() => createViewBridge({ handler: viewHandler(() => {}), report: () => {} }),
+      { message: `view channel requires a view page on soksak://<plugin id>, got ${url}` });
+  }
+});

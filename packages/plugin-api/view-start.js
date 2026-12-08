@@ -10,7 +10,11 @@
 (() => {
   const QUEUE_LIMIT = 256;
   const MARKER = 1;
-  const plugin = window.location.host;
+  // The plugin is the host of a soksak: origin, or the owner of an http://soksak.<owner>.localhost origin
+  // (docs/spec/native-host.md#application-addresses).
+  const plugin = window.location.protocol === "http:"
+    ? /^soksak\.([^.]+)\.localhost$/.exec(window.location.host)?.[1] ?? window.location.host
+    : window.location.host;
   const handler = window.webkit.messageHandlers["sok-view"];
   // Host messages waiting for the listener, in arrival order.
   const queue = [];

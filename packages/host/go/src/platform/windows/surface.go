@@ -161,11 +161,14 @@ func surfaceHostProc(window, message, wParam, lParam uintptr) uintptr {
 		if wParam != 0 {
 			setSurfaceRegion(window, 0, surfaceContentUnchanged)
 		}
+	case wmSize:
+		placeDocumentsOf(window)
 	case wmNcDestroy:
 		surfaceHosts.Lock()
 		delete(surfaceHosts.of, window)
 		surfaceHosts.Unlock()
 		closeImagesOf(window)
+		closeDocumentsOf(window)
 	}
 	// default: DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer and the error of Call holds nothing.
 	result, _, _ := procDefWindowProcW.Call(window, message, wParam, lParam)
