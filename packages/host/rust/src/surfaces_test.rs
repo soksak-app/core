@@ -59,8 +59,8 @@ use super::{
     create_in_open_window, create_registered_surface, end_page_layout, end_run, mark_first_commit,
     prepare_surface_visibility, pressed_surface, removed_surfaces, set_run,
     surface_dispatch_clock_from, surface_dispatch_context_with, surface_dispatch_fields,
-    surface_dispatch_result_with, surface_raster_wait_with, take_layer, uncommitted_presentation,
-    when_settled, with_registered_surface,
+    surface_dispatch_result_with, surface_raster_wait_with, take_layer, take_seat,
+    uncommitted_presentation, when_settled, with_registered_surface,
 };
 
 // contract: view.start-values.omitted-keeps-held
@@ -1629,5 +1629,41 @@ fn a_surface_host_takes_the_layer_of_its_surface_at_each_change() {
         given,
         [30],
         "after a refusal the host gave the layers {given:?}"
+    );
+}
+
+// A surface host is raised when the raise of its surface changes and at no other request, and a host takes the raise of its surface
+// with its layer without a raise, because the layer puts it at the top already; a failed raise keeps the earlier raise, so the next
+// request raises the host again (docs/spec/native-surfaces.md#surface-host-container).
+// contract: surface-host.a-raise-puts-a-host-at-the-top-of-its-layer
+#[test]
+fn a_surface_host_is_raised_at_each_change_of_the_raise_of_its_surface() {
+    let mut taken = HashMap::new();
+    let given = std::cell::RefCell::new(Vec::new());
+    let layer = |layer: u8| {
+        given.borrow_mut().push(layer.to_string());
+        Ok(())
+    };
+    let raise = || {
+        given.borrow_mut().push("raise".to_string());
+        Ok(())
+    };
+    for (seat, lift) in [(20, 3), (20, 3), (20, 4), (20, 4), (10, 5), (20, 5)] {
+        take_seat(&mut taken, "tab-1", seat, lift, layer, raise).expect("the seat was refused");
+    }
+    assert_eq!(*given.borrow(), ["20", "raise", "10", "20"]);
+    given.borrow_mut().clear();
+    assert_eq!(
+        take_seat(&mut taken, "tab-1", 20, 6, layer, || Err(
+            "refused".to_string()
+        )),
+        Err("refused".to_string())
+    );
+    take_seat(&mut taken, "tab-1", 20, 6, layer, raise).expect("the raise was refused");
+    assert_eq!(
+        *given.borrow(),
+        ["raise"],
+        "after a refusal the host gave {:?}",
+        given.borrow()
     );
 }

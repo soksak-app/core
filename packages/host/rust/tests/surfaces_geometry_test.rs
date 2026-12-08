@@ -217,6 +217,42 @@ fn a_surface_without_a_layer_of_its_seat_is_refused() {
     }
 }
 
+// contract: surface-host.a-raise-puts-a-host-at-the-top-of-its-layer
+#[test]
+fn a_surface_with_a_raise_below_zero_or_not_whole_is_refused() {
+    let composition = serde_json::from_value(surface("tab-1", 10.0)["composition"].clone())
+        .expect("the composition fixture is valid");
+    let held = HashMap::from([("tab-1".to_string(), composition)]);
+    let plugins = HashMap::from([("tab-1".to_string(), "page".to_string())]);
+    let request = |raise: Option<serde_json::Value>| {
+        let mut value = surface("tab-1", 10.0);
+        let object = value
+            .as_object_mut()
+            .expect("the surface fixture is an object");
+        object.insert("layer".to_string(), serde_json::json!(20));
+        if let Some(raise) = raise {
+            object.insert("raise".to_string(), raise);
+        }
+        sync_request(serde_json::json!({
+            "settled": true, "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0},
+            "declarations": [{"commands": []}], "surfaces": [value],
+        }))
+    };
+    for raise in [None, Some(serde_json::json!(0)), Some(serde_json::json!(7))] {
+        assert!(
+            check_sync_request(&request(raise.clone()), &held, &plugins).is_ok(),
+            "the surface with the raise {raise:?} was refused"
+        );
+    }
+    for raise in [serde_json::json!(-1), serde_json::json!(1.5)] {
+        assert_eq!(
+            check_sync_request(&request(Some(raise.clone())), &held, &plugins).unwrap_err(),
+            "surface tab-1 needs a raise of 0 or more",
+            "the surface with the raise {raise}"
+        );
+    }
+}
+
 // contract: view.placement.requires-current-page-declaration
 #[test]
 fn sync_request_check_rejects_a_view_without_a_current_page_declaration() {

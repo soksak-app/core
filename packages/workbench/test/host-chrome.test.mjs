@@ -83,7 +83,7 @@ test("the preparation carries the title bar height and the presented chrome is t
   const calls = wire.calls;
   const record = (titlebar, drawn, viewport = { width: 800, height: 600 }) => ({
     surfaces: [{
-      id: "surface", layer: 20, dim: false, visible: true,
+      id: "surface", layer: 20, raise: 2, dim: false, visible: true,
       surface: { module: "surface-module", composition: { kind: "dom" } },
       applied: { x: 1, y: 2, w: 3, h: 4 },
     }],
@@ -100,6 +100,7 @@ test("the preparation carries the title bar height and the presented chrome is t
     assert.equal(calls[0].payload.titlebar, 54, "the preparation carries the row of the next draw");
     // The host orders the surface hosts by the layer of their seats (docs/spec/native-surfaces.md#surface-host-container).
     assert.equal(calls[0].payload.surfaces[0].layer, 20, "the preparation carries the layer of the seat of each surface");
+    assert.equal(calls[0].payload.surfaces[0].raise, 2, "the preparation carries the raise of a raised layer");
     assert.deepEqual(calls[0].payload.viewport, { width: 800, height: 600 }, "the preparation carries the viewport of its layout");
     assert.deepEqual(calls[0].payload.declarations, [], "a request without views must carry its empty declaration table");
     assert.equal(chrome.presented(), null, "a preparation is not the committed state before its presentation");

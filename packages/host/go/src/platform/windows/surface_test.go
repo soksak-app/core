@@ -101,6 +101,18 @@ func childrenFromTop(parent uintptr) []uintptr {
 	return children
 }
 
+// hostsFromTop returns the child windows of parent from the top of their order without the shadow hosts.
+func hostsFromTop(t *testing.T, parent uintptr) []uintptr {
+	t.Helper()
+	var hosts []uintptr
+	for _, child := range childrenFromTop(parent) {
+		if windowClassName(t, child) != surfaceShadowClass {
+			hosts = append(hosts, child)
+		}
+	}
+	return hosts
+}
+
 // contract: platform.windows.surface-host.hidden-child-of-the-holder
 func TestASurfaceHostIsAHiddenChildOfTheWindowOfItsMainWebView(t *testing.T) {
 	holdDesktop(t)
@@ -168,7 +180,7 @@ func TestTheSurfaceHostsStandInTheOrderOfTheirLayers(t *testing.T) {
 	}
 	expect := func(what string, want ...uintptr) {
 		t.Helper()
-		if order := childrenFromTop(view); !slices.Equal(order, want) {
+		if order := hostsFromTop(t, view); !slices.Equal(order, want) {
 			t.Fatalf("%s: the order from the top is %#x, want %#x", what, order, want)
 		}
 	}
@@ -183,6 +195,98 @@ func TestTheSurfaceHostsStandInTheOrderOfTheirLayers(t *testing.T) {
 	expect("the layer that a host holds moves it nowhere", dialog, first, layer, sidebar, content)
 	take(dialog, 10)
 	expect("a host that takes a lower layer stands at the top of that layer", first, layer, dialog, sidebar, content)
+}
+
+// contract: surface-host.a-raise-puts-a-host-at-the-top-of-its-layer
+func TestARaisePutsASurfaceHostAtTheTopOfItsLayer(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	view := handleOf(implementation{}.NativeView(window))
+	layered := func(layer int) uintptr {
+		t.Helper()
+		host := testSurface(t, window)
+		if err := (implementation{}).SetSurfaceLayer(windowPointer(host), layer); err != nil {
+			t.Fatalf("the layer %d of the host %#x failed: %v", layer, host, err)
+		}
+		return host
+	}
+	card := layered(10)
+	first := layered(20)
+	second := layered(20)
+	dialog := layered(30)
+	if err := (implementation{}).RaiseSurface(windowPointer(first)); err != nil {
+		t.Fatal(err)
+	}
+	if order, want := hostsFromTop(t, view), []uintptr{dialog, first, second, card}; !slices.Equal(order, want) {
+		t.Fatalf("the order from the top is %#x, want the raised host at the top of its layer %#x", order, want)
+	}
+	procDestroyWindow.Call(card)
+	if err := (implementation{}).RaiseSurface(windowPointer(card)); err == nil {
+		t.Fatal("the raise of a closed host succeeded")
+	}
+}
+
+// contract: surface-host.a-layer-host-has-rounded-corners-and-a-shadow-host
+func TestALayerHostHasRoundedCornersAndAShadowHostBelowIt(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	view := handleOf(implementation{}.NativeView(window))
+	host := testSurface(t, window)
+	if err := (implementation{}).SetSurfaceLayer(windowPointer(host), 20); err != nil {
+		t.Fatal(err)
+	}
+	children := childrenFromTop(view)
+	at := slices.Index(children, host)
+	if at < 0 || at+1 >= len(children) || windowClassName(t, children[at+1]) != surfaceShadowClass {
+		t.Fatalf("the children from the top are %#x, want a shadow host directly below the host %#x", children, host)
+	}
+	shadow := children[at+1]
+	if style, _, _ := procGetWindowLongPtrW.Call(shadow, gwlExStyle); style&(wsExLayered|wsExTransparent) != wsExLayered|wsExTransparent {
+		t.Fatalf("the shadow host has the extended style %#x, want a layered window that takes no input", style)
+	}
+	dpi, _, _ := procGetDpiForWindow.Call(uintptr(window))
+	scale := float64(dpi) / 96
+	implementation{}.SetSurfaceBounds(windowPointer(host), 100, 80, 200, 120)
+	frame, err := windowRect(host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := windowRect(shadow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels := func(points float64) int32 { return int32(math.Round(points * scale)) }
+	want := rect{frame.left - pixels(40), frame.top - pixels(26), frame.right + pixels(40), frame.bottom + pixels(54)}
+	if got != want {
+		t.Fatalf("the shadow host lies at %+v, want the frame of its host widened by 40, 26 and 54 points %+v", got, want)
+	}
+	testChild(t, host, wsChildShown, 0, 0, frame.right-frame.left, frame.bottom-frame.top)
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), false)
+	if !isShown(shadow) {
+		t.Fatal("the shadow host does not show with its host")
+	}
+	if kind, _ := regionOf(t, host); kind != complexRegion {
+		t.Fatalf("the region of the host of layer 20 is of kind %d, want the rounded rectangle of kind %d", kind, complexRegion)
+	}
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), true)
+	if isShown(shadow) {
+		t.Fatal("the shadow host shows while its host is hidden")
+	}
+	if err := (implementation{}).SetSurfaceLayer(windowPointer(host), 10); err != nil {
+		t.Fatal(err)
+	}
+	if exists, _, _ := procIsWindow.Call(shadow); exists != 0 {
+		t.Fatal("a host that left layer 20 kept its shadow host")
+	}
+	if err := (implementation{}).SetSurfaceLayer(windowPointer(host), 20); err != nil {
+		t.Fatal(err)
+	}
+	children = childrenFromTop(view)
+	shadow = children[slices.Index(children, host)+1]
+	procDestroyWindow.Call(host)
+	if exists, _, _ := procIsWindow.Call(shadow); exists != 0 {
+		t.Fatal("the close of a layer host kept its shadow host")
+	}
 }
 
 // contract: platform.windows.surface-host.frame-in-pixels-of-the-window

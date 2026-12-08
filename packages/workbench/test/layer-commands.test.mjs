@@ -351,3 +351,32 @@ test("core.layer.drag refuses a tab that is no layer and a tab that is not dragg
   await run("core.layer.off", { tab: ids.layered });
   assert.equal(await dragStatus(), null);
 });
+
+test("a press on a shown layer below another shown layer gives it the next raise of the window, and a press on the top layer none", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  // A second layer of the same plugin, in the card that holds the plain tab.
+  const second = `tab-two${String(issued).padStart(3, "0")}`;
+  const state = { root: { cut: "x", kids: [
+    { share: 0.5, node: { card: "main", data: { tabs: [view(ids.layered, LAYERED), view(ids.other, PLAIN)], activeId: ids.layered } } },
+    { share: 0.5, node: { card: "card-2", data: { tabs: [view(ids.side, PLAIN), view(second, LAYERED)], activeId: ids.side } } },
+  ] } };
+  plane.adopt({ focusedId: "main", named: 0, windowSidebars: {}, sidebars: {}, leader: "main", lastCard: 2, state }, SPACE);
+  await run("core.layer.place", { tab: ids.layered });
+  await run("core.layer.place", { tab: second });
+  const raises = () => [seatOf(ids.layered)?.dataset.nativeRaise, seatOf(second)?.dataset.nativeRaise];
+  assert.deepEqual(raises(), ["0", "0"], "a layer that was never raised carries the raise 0");
+  plane.pressSurface(second);
+  assert.deepEqual(raises(), ["0", "0"], "a press on the top layer raises nothing");
+  plane.pressSurface(ids.layered);
+  const [first] = raises().map(Number);
+  assert.ok(first > 0, `a press on the layer below the other gave it no raise (${raises()})`);
+  plane.pressSurface(ids.layered);
+  assert.equal(Number(raises()[0]), first, "a second press on the raised layer, now on top, raises nothing");
+  plane.pressSurface(second);
+  assert.ok(Number(raises()[1]) > first, `the next raise is larger than every raise before it (${raises()})`);
+  await run("core.layer.hide", { tab: second });
+  plane.pressSurface(ids.layered);
+  assert.equal(Number(raises()[0]), first, "a hidden layer stands above no layer, so the press raises nothing");
+  assert.deepEqual((await layers()).map((layer) => layer.tab), [ids.layered, second], "core.layers keeps the order of the places");
+  await run("core.layer.off", { tab: second });
+});

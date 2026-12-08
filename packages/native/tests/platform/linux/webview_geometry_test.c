@@ -201,6 +201,32 @@ int main(int argc, char **argv) {
     settle(window.window, 40, 50, green, "a host that takes the layer 30 stands at the top of that layer");
     check(factSurfaces(window.window) == 3, "the facts list every surface host", NULL);
 
+    // A raise puts a host at the top of its layer (contract surface-host.a-raise-puts-a-host-at-the-top-of-its-layer), and a host of
+    // layer 20 cuts its corners and has a shadow host below it that takes no pointer
+    // (contract surface-host.a-layer-host-has-rounded-corners-and-a-shadow-host, docs/spec/native-surfaces.md#surface-host-container).
+    void *lower = main_sp_surface_create((uintptr_t)window.window);
+    main_sp_surface_set_layer(lower, 20);
+    putRegion(lower, red, 100, 80);
+    main_webviewSetFrame(lower, 150, 40, 100, 80);
+    main_webviewSetSurfaceHidden(lower, false);
+    void *upper = main_sp_surface_create((uintptr_t)window.window);
+    main_sp_surface_set_layer(upper, 20);
+    GtkWidget *upperRegion = putRegion(upper, blue, 100, 80);
+    main_webviewSetFrame(upper, 170, 60, 100, 80);
+    main_webviewSetSurfaceHidden(upper, false);
+    settle(window.window, 200, 90, blue, "the later layer host stands above the earlier one");
+    main_sp_surface_raise(lower);
+    settle(window.window, 200, 90, red, "a raised layer host stands at the top of its layer");
+    check(widgetAt(window.window, 200, 90) != upperRegion, "the raised host takes the pointer where it covers the other", NULL);
+    check(mainWindowPixel(window.window, 150, 40) != red, "the host of layer 20 cuts its corners", NULL);
+    check(mainWindowPixel(window.window, 220, 148) != page, "the shadow host draws the shadow below the layer host", NULL);
+    check(inWidget(widgetAt(window.window, 220, 148), main), "the shadow host takes no pointer", NULL);
+    main_webviewSetSurfaceHidden(lower, true);
+    main_webviewSetSurfaceHidden(upper, true);
+    settle(window.window, 220, 148, page, "the shadow host hides with its layer host");
+    main_sp_surface_close(lower);
+    main_sp_surface_close(upper);
+
     main_sp_surface_close(later);
     settle(window.window, 10, 10, page, "the close removes the host");
     check(factSurfaces(window.window) == 2, "the facts no longer list a closed host", NULL);

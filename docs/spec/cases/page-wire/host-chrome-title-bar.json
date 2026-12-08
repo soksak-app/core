@@ -14,6 +14,7 @@
             {
               "id": "surface",
               "layer": 20,
+              "raise": 2,
               "dim": false,
               "composition": {
                 "kind": "dom"
@@ -106,6 +107,7 @@
             {
               "id": "surface",
               "layer": 20,
+              "raise": 2,
               "dim": false,
               "composition": {
                 "kind": "dom"
@@ -198,6 +200,7 @@
             {
               "id": "surface",
               "layer": 20,
+              "raise": 2,
               "dim": false,
               "composition": {
                 "kind": "dom"

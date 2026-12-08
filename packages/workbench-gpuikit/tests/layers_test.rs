@@ -580,3 +580,81 @@ fn a_drag_of_the_chip_of_a_layer_keeps_the_layer_and_refuses_a_tab_that_is_not_d
         "the end of the layer ends its drag"
     );
 }
+
+/// raises returns the raise of each layer of the window, in the order of the places.
+fn raises(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<(String, u64)> {
+    cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .layers
+            .iter()
+            .map(|layer| (layer.id().to_string(), layer.raise))
+            .collect()
+    })
+}
+
+/// press presses the surface id as the event `surface-pressed` of the host does, and draws the next frame.
+fn press(shell: &Entity<Shell>, cx: &mut VisualTestContext, id: &str) {
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.press_surface(id, cx)));
+    redraw(cx);
+}
+
+// A press on a shown layer below another shown layer gives it the next raise of the window, a press on the top layer or with no shown
+// layer above raises nothing, and core.layers keeps the order of the places (docs/spec/native-surfaces.md#surface-host-container).
+// contract: surface-host.a-raise-puts-a-host-at-the-top-of-its-layer
+#[gpui_kit::test]
+fn a_press_on_a_layer_below_another_gives_it_the_next_raise(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    for tab in ["a1", "b1"] {
+        answer(&shell, cx, "core.layer.place", json!({"tab": tab}))
+            .unwrap_or_else(|refusal| panic!("the place of {tab}: {refusal}"));
+    }
+    let pair = |a: u64, b: u64| vec![("a1".to_string(), a), ("b1".to_string(), b)];
+    assert_eq!(
+        raises(&shell, cx),
+        pair(0, 0),
+        "a layer that was never raised has the raise 0"
+    );
+    press(&shell, cx, "b1");
+    assert_eq!(
+        raises(&shell, cx),
+        pair(0, 0),
+        "a press on the top layer raises nothing"
+    );
+    press(&shell, cx, "a1");
+    let first = raises(&shell, cx)[0].1;
+    assert!(
+        first > 0,
+        "a press on the layer below the other gave it no raise"
+    );
+    press(&shell, cx, "a1");
+    assert_eq!(
+        raises(&shell, cx)[0].1,
+        first,
+        "a second press on the raised layer raises nothing"
+    );
+    press(&shell, cx, "b1");
+    assert!(
+        raises(&shell, cx)[1].1 > first,
+        "the next raise is not larger than every raise before it"
+    );
+    answer(&shell, cx, "core.layer.hide", json!({"tab": "b1"})).expect("the hide of b1");
+    press(&shell, cx, "a1");
+    assert_eq!(
+        raises(&shell, cx)[0].1,
+        first,
+        "a press with no shown layer above raised the layer"
+    );
+    let order: Vec<Value> = layers(&shell, cx)
+        .as_array()
+        .expect("core.layers is a list")
+        .iter()
+        .map(|layer| layer["tab"].clone())
+        .collect();
+    assert_eq!(
+        order,
+        [json!("a1"), json!("b1")],
+        "core.layers does not keep the order of the places"
+    );
+}

@@ -258,6 +258,15 @@ static void checkWorkbenchHit(void) {
     [window release];
 }
 
+// The surface hosts of a container from the lowest, without the shadow hosts.
+static NSArray<NSView *> *surfaceHostsOf(NSView *container) {
+    NSMutableArray<NSView *> *hosts = [NSMutableArray array];
+    for (NSView *view in container.subviews) {
+        if (sp_surface_is_host(view)) [hosts addObject:view];
+    }
+    return hosts;
+}
+
 // contract: surface-host.hosts-stand-in-the-order-of-their-layers
 // The surface hosts of a container stand in the order of their layers, and the hosts of one layer in the order in which they took it:
 // a host created while a host of a higher layer exists stands below it, a change of layer puts a host at the top of its new layer, the
@@ -275,24 +284,24 @@ static void checkLayerOrder(void) {
     sp_surface_set_layer(sidebar, 10);
     NSView *layer = (NSView *)sp_surface_create(holder);
     sp_surface_set_layer(layer, 20);
-    NSArray<NSView *> *order = dialog.superview.subviews;
+    NSArray<NSView *> *order = surfaceHostsOf(dialog.superview);
     check([order isEqualToArray:@[card, sidebar, layer, dialog]],
         [NSString stringWithFormat:@"the hosts stand by their layers and a host made after the dialog host stands below it (order %@)", order]);
     WKWebView *web = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)] autorelease];
     check(sp_surface_place_view(card, web), @"the layer check places a web view in the card host");
     [window makeFirstResponder:web];
     sp_surface_set_layer(card, 20);
-    order = dialog.superview.subviews;
+    order = surfaceHostsOf(dialog.superview);
     check([order isEqualToArray:@[sidebar, layer, card, dialog]],
         [NSString stringWithFormat:@"a host that takes a higher layer stands at the top of that layer (order %@)", order]);
     check(card.superview == dialog.superview && [(NSView *)window.firstResponder isDescendantOf:web],
         [NSString stringWithFormat:@"the reorder keeps the host in its container and the keyboard in its web view (%@)", window.firstResponder]);
     sp_surface_set_layer(layer, 20);
-    order = dialog.superview.subviews;
+    order = surfaceHostsOf(dialog.superview);
     check([order isEqualToArray:@[sidebar, layer, card, dialog]],
         [NSString stringWithFormat:@"the layer that a host holds moves it nowhere (order %@)", order]);
     sp_surface_set_layer(dialog, 10);
-    order = card.superview.subviews;
+    order = surfaceHostsOf(card.superview);
     check([order isEqualToArray:@[sidebar, dialog, layer, card]],
         [NSString stringWithFormat:@"a host that takes a lower layer stands at the top of that layer (order %@)", order]);
     sp_surface_unplace_view(web);
@@ -300,6 +309,97 @@ static void checkLayerOrder(void) {
     sp_surface_close(dialog);
     sp_surface_close(sidebar);
     sp_surface_close(layer);
+    [window close];
+    [window release];
+}
+
+// contract: surface-host.a-raise-puts-a-host-at-the-top-of-its-layer
+// A raise puts a host at the top of its layer and above no host of a higher layer, and keeps the keyboard in the web view of the host
+// (docs/spec/native-surfaces.md#surface-host-container).
+static void checkLayerRaise(void) {
+    SPScaledWindow *window = makeWindow(NSMakeRect(0, 0, 400, 300), 2);
+    NSView *holder = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    [window.contentView addSubview:holder];
+    NSView *card = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(card, 10);
+    NSView *first = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(first, 20);
+    NSView *second = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(second, 20);
+    NSView *dialog = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(dialog, 30);
+    WKWebView *web = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)] autorelease];
+    check(sp_surface_place_view(first, web), @"the raise check places a web view in the first layer host");
+    [window makeFirstResponder:web];
+    sp_surface_raise(first);
+    NSArray<NSView *> *hosts = surfaceHostsOf(card.superview);
+    check([hosts isEqualToArray:@[card, second, first, dialog]],
+        [NSString stringWithFormat:@"a raised host stands at the top of its layer and below the dialog host (order %@)", hosts]);
+    check([(NSView *)window.firstResponder isDescendantOf:web],
+        [NSString stringWithFormat:@"the raise keeps the keyboard in the web view of the host (%@)", window.firstResponder]);
+    sp_surface_raise(card);
+    hosts = surfaceHostsOf(card.superview);
+    check([hosts isEqualToArray:@[card, second, first, dialog]],
+        [NSString stringWithFormat:@"the raise of the only host of a layer stands it nowhere else (order %@)", hosts]);
+    sp_surface_unplace_view(web);
+    for (NSView *host in @[card, first, second, dialog]) sp_surface_close(host);
+    [window close];
+    [window release];
+}
+
+// contract: surface-host.a-layer-host-has-rounded-corners-and-a-shadow-host
+// A host of layer 20 cuts its corners to 10 points and has a shadow host directly below it that takes no pointer, draws the shadow of
+// canvas 9 and follows the frame, the visibility and the order of its host; a host that leaves layer 20 and a closed host leave no
+// shadow host (docs/spec/native-surfaces.md#surface-host-container).
+static void checkLayerShadow(void) {
+    SPScaledWindow *window = makeWindow(NSMakeRect(0, 0, 400, 300), 2);
+    NSView *holder = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    [window.contentView addSubview:holder];
+    NSView *card = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(card, 10);
+    NSView *layer = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(layer, 20);
+    layer.frame = NSMakeRect(60, 50, 200, 120);
+    NSArray<NSView *> *views = card.superview.subviews;
+    check(views.count == 3 && views[0] == card && views[2] == layer && ![views[1] isKindOfClass:layer.class],
+        [NSString stringWithFormat:@"a shadow host stands directly below the host of layer 20 (views %@)", views]);
+    NSView *shadow = views.count == 3 ? views[1] : nil;
+    check(NSEqualRects(shadow.frame, NSMakeRect(20, 24, 280, 200)),
+        [NSString stringWithFormat:@"the shadow host is the frame of its host widened by 40, 26 and 54 points (frame %@)",
+            NSStringFromRect(shadow.frame)]);
+    check([shadow hitTest:NSMakePoint(100, 100)] == nil, @"the shadow host takes no pointer");
+    CALayer *drawn = shadow.layer;
+    CGFloat red = 0, green = 0, blue = 0, alpha = 0;
+    [[NSColor colorWithCGColor:drawn.shadowColor] getRed:&red green:&green blue:&blue alpha:&alpha];
+    check(drawn.shadowPath != NULL && fabs(drawn.shadowOpacity - 0.28) < 1e-6 && drawn.shadowRadius == 20 &&
+            fabs(red * 255 - 20) < 0.5 && fabs(green * 255 - 24) < 0.5 && fabs(blue * 255 - 40) < 0.5,
+        [NSString stringWithFormat:@"the shadow host draws the shadow 0 14px 40px rgba(20, 24, 40, 0.28) (opacity %f radius %f)",
+            drawn.shadowOpacity, drawn.shadowRadius]);
+    check(layer.layer.cornerRadius == 10 && layer.layer.masksToBounds,
+        [NSString stringWithFormat:@"the host of layer 20 cuts its corners to 10 points (radius %f)", layer.layer.cornerRadius]);
+    layer.frame = NSMakeRect(100, 80, 240, 160);
+    check(NSEqualRects(shadow.frame, NSMakeRect(60, 54, 320, 240)),
+        [NSString stringWithFormat:@"the shadow host follows the frame of its host (frame %@)", NSStringFromRect(shadow.frame)]);
+    layer.hidden = YES;
+    check(shadow.hidden, @"the shadow host hides with its host");
+    layer.hidden = NO;
+    check(!shadow.hidden, @"the shadow host shows with its host");
+    NSView *later = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(later, 20);
+    sp_surface_raise(layer);
+    views = card.superview.subviews;
+    NSUInteger at = [views indexOfObject:layer];
+    check(at != NSNotFound && at > 0 && views[at - 1] == shadow && at == views.count - 1,
+        [NSString stringWithFormat:@"a raise takes the shadow host with its host (views %@)", views]);
+    sp_surface_set_layer(layer, 10);
+    check(shadow.superview == nil && layer.layer.cornerRadius == 0,
+        @"a host that leaves layer 20 loses its shadow host and its corners");
+    sp_surface_set_layer(layer, 20);
+    sp_surface_close(later);
+    sp_surface_close(layer);
+    views = card.superview.subviews;
+    check([views isEqualToArray:@[card]], [NSString stringWithFormat:@"a closed layer host leaves no shadow host (views %@)", views]);
+    sp_surface_close(card);
     [window close];
     [window release];
 }
@@ -315,5 +415,7 @@ int main(void) { @autoreleasepool {
     checkNativeView();
     checkWorkbenchHit();
     checkLayerOrder();
+    checkLayerRaise();
+    checkLayerShadow();
     return failures == 0 ? 0 : 1;
 } }

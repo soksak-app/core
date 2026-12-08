@@ -2,6 +2,7 @@ package workbench_test
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -420,5 +421,64 @@ func TestThePlacementGivesEachSurfaceTheLayerOfItsSeat(t *testing.T) {
 	}
 	if layer := layerOf("tab-aaaaaa"); layer != 10.0 {
 		t.Fatalf("the surface of the moved tab has the layer %v, want 10", layer)
+	}
+}
+
+// A press on a shown layer below another shown layer gives it the next raise of the window, a press on the top layer or on a layer that
+// is the only shown one raises nothing, and core.layers keeps the order of the places
+// (docs/spec/native-surfaces.md#surface-host-container).
+// contract: surface-host.a-raise-puts-a-host-at-the-top-of-its-layer
+func TestAPressOnALayerBelowAnotherGivesItTheNextRaise(t *testing.T) {
+	stored := &surfaceHost{}
+	stored.installed = layerDocument
+	stored.projects = []map[string]any{storedProject(
+		map[string]any{"id": "tab-aaaaaa", "plugin": "notes", "title": "a", "role": nil, "origin": map[string]any{"directory": nil}},
+		map[string]any{"id": "tab-cccccc", "plugin": "notes", "title": "c", "role": nil, "origin": map[string]any{"directory": nil}},
+		map[string]any{"id": "tab-bbbbbb", "plugin": "plain", "title": "b", "role": nil, "origin": map[string]any{"directory": nil}})}
+	f := newTabApp(t, stored, layerDocument)
+	f.command("core.project.activate", map[string]string{"id": "prj-a"})
+	raiseOf := func(id string) float64 {
+		t.Helper()
+		seat := f.stored.lastSurfaces(t)[id]
+		if seat == nil {
+			t.Fatalf("the placement holds no surface %s", id)
+		}
+		// default: a surface without raise carries 0 (docs/spec/native-surfaces.md#surface-host-container).
+		raise, _ := seat["raise"].(float64)
+		return raise
+	}
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-cccccc"})
+	if a, c := raiseOf("tab-aaaaaa"), raiseOf("tab-cccccc"); a != 0 || c != 0 {
+		t.Fatalf("the layers that were never raised carry the raises %v and %v, want 0", a, c)
+	}
+	f.shell.Event("surface-pressed", []any{"tab-cccccc"})
+	if c := raiseOf("tab-cccccc"); c != 0 {
+		t.Fatalf("a press on the top layer gave it the raise %v", c)
+	}
+	f.shell.Event("surface-pressed", []any{"tab-aaaaaa"})
+	first := raiseOf("tab-aaaaaa")
+	if first <= 0 {
+		t.Fatalf("a press on the layer below the other gave it the raise %v", first)
+	}
+	f.shell.Event("surface-pressed", []any{"tab-aaaaaa"})
+	if a := raiseOf("tab-aaaaaa"); a != first {
+		t.Fatalf("a second press on the raised layer changed its raise to %v", a)
+	}
+	f.shell.Event("surface-pressed", []any{"tab-cccccc"})
+	if c := raiseOf("tab-cccccc"); c <= first {
+		t.Fatalf("the next raise %v is not larger than the raise %v before it", c, first)
+	}
+	f.run(outside, "core.layer.hide", map[string]any{"tab": "tab-cccccc"})
+	f.shell.Event("surface-pressed", []any{"tab-aaaaaa"})
+	if a := raiseOf("tab-aaaaaa"); a != first {
+		t.Fatalf("a press with no shown layer above changed the raise to %v", a)
+	}
+	var order []any
+	for _, layer := range f.layers() {
+		order = append(order, layer["tab"])
+	}
+	if want := []any{"tab-aaaaaa", "tab-cccccc"}; !slices.Equal(order, want) {
+		t.Fatalf("core.layers lists %v, want the order of the places %v", order, want)
 	}
 }

@@ -590,6 +590,7 @@ fn layer_model() -> Model {
         },
         shown: true,
         home: "a".to_string(),
+        raise: 4,
     });
     model
 }
@@ -628,6 +629,11 @@ fn a_shown_layer_stands_at_its_frame_and_a_hidden_one_keeps_its_view_invisibly()
         ),
         (json!(20), json!(10)),
         "the surface of a layer has the layer 20 and the surface of a card 10"
+    );
+    assert_eq!(
+        entry(&first, "a1")["raise"],
+        json!(4),
+        "the surface of a layer carries the raise of the layer"
     );
     assert_eq!(
         entry(&first, "a1")["start"]["origin"],
