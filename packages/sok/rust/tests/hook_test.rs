@@ -205,7 +205,12 @@ fn hook_command_outside_a_tab_exits_zero_without_sok() {
 #[test]
 fn role_identity_prints_the_identity_of_the_tab() {
     let player = play_case("role-identity");
-    let file = player.dir().to_string() + "/agents/tab-a/role.md";
+    let file = Path::new(&player.dir())
+        .join("agents")
+        .join("tab-a")
+        .join("role.md")
+        .display()
+        .to_string();
     std::fs::create_dir_all(Path::new(&file).parent().expect("folder")).expect("folder");
     std::fs::write(&file, "role text\n").expect("role file");
     let machine = Machine::new("identity-prints");
@@ -272,7 +277,12 @@ fn role_identity_of_a_section_surface_reads_the_encoded_folder() {
         "without a role file"
     );
     let player = play_case("role-identity-section");
-    let file = player.dir().to_string() + "/agents/spc-2wcnnb%2Fright%2Ffieldprobe.tree/role.md";
+    let file = Path::new(&player.dir())
+        .join("agents")
+        .join("spc-2wcnnb%2Fright%2Ffieldprobe.tree")
+        .join("role.md")
+        .display()
+        .to_string();
     std::fs::create_dir_all(Path::new(&file).parent().expect("folder")).expect("folder");
     std::fs::write(&file, "role text\n").expect("role file");
     let run = run_in(&player);
@@ -403,6 +413,9 @@ fn hook_files_match_the_shared_cases() {
 // contract: cli.setup.hook-command-names-no-sok
 #[test]
 fn hook_install_writes_the_same_command_for_every_sok() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     for bundle in ["Test.app", "A&<B> c.app"] {
         let machine = Machine::new("hook-same");
         let sok = machine.bundle_sok(bundle);

@@ -50,7 +50,7 @@ fn the_release_files_are_the_last_segments_of_the_release_urls() {
         plugin_names(folder.path()).expect_err("a version without a URL"),
         format!(
             "{} has a version without a release URL",
-            folder.path().join("plugins/broken.json").display()
+            folder.path().join("plugins").join("broken.json").display()
         )
     );
 }

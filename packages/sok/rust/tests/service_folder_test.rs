@@ -113,7 +113,8 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
                 (
                     "package.json",
                     &format!(
-                        r#"{{"name": "{sidecar}", "version": "0.1.0", "files": ["sidecar.json", "build/worker"]}}"#
+                        r#"{{"name": "{sidecar}", "version": "0.1.0", "files": ["sidecar.json", "{}"]}}"#,
+                        crate::system::executable_path("build/worker")
                     ),
                 ),
                 (
@@ -122,7 +123,10 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
                         r#"{{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/{id}"{transport}}}"#
                     ),
                 ),
-                ("build/worker*", &format!("binary {id}")),
+                (
+                    &format!("{}*", crate::system::executable_path("build/worker")),
+                    &format!("binary {id}"),
+                ),
             ],
         );
         let released = package_release::pack(release.path(), releases.path());
@@ -180,9 +184,13 @@ fn an_installation_refuses_a_second_persistent_sidecar_with_the_executable_base_
     assert_eq!(std::fs::read_to_string(&installed).unwrap(), before);
     // An installed sidecar.json whose executable has no base name names no service folder, and the installation refuses it.
     let platform = soksak_sok::current_platform().expect("platform");
-    let file = config.path().join(format!(
-        "sidecars/scope-sidecar-one/0.1.0/{platform}/sidecar.json"
-    ));
+    let file = config
+        .path()
+        .join("sidecars")
+        .join("scope-sidecar-one")
+        .join("0.1.0")
+        .join(&platform)
+        .join("sidecar.json");
     std::fs::write(
         &file,
         r#"{"executable": "", "protocol": 1, "displayName": "soksak://sidecar/one", "transport": "persistent"}"#,
