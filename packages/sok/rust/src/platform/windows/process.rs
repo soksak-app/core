@@ -36,7 +36,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTimePrecise;
 use windows::core::{PCWSTR, PWSTR};
 
-use super::super::{Connection, Platform};
+use super::super::{Connection, HookAgent, Platform};
 use super::Windows;
 use super::application;
 use super::unsupported;
@@ -968,6 +968,10 @@ impl Platform for Windows {
 
     fn exec(&self, program: &Path, arguments: &[String]) -> String {
         unsupported::exec(program, arguments)
+    }
+
+    fn hook_entry(&self, agent: HookAgent, line: &str) -> Vec<(&'static str, String)> {
+        super::hook::entry(agent, line)
     }
 }
 

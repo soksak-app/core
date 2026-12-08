@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-121: On Windows `sok setup install hook` writes a Claude Code hook entry that PowerShell runs (`"shell": "powershell"`) and a Codex hook entry with `commandWindows`, which Codex runs through `cmd.exe`, where it wrote a line of `sh`, which a plain Windows cannot run; `sok setup check` reports an entry of another system as `differs`. The Go and the Rust `sok` hook checks run each entry as its agent runs it, also on Windows, where they skipped it.
 - F1798-90-2-121: The Go `sok` checks of an interrupt that ends the process wait and the status watch run on Windows, where they send the Ctrl+Break event of the console to the process group of `sok`, as the specification now states for Windows; before, they skipped Windows.
 - F1798-90-2-121: The Go and the Rust `sok` checks of the plugin install modes under the umask 077 run only on macOS and Linux from `tests/platform/unix/`, as its contract row now states, where they skipped Windows.
 - F1798-90-2-117: On Windows the event writer of the Rust host waits for the wake of the native ring on one auto-reset event object of the process, without a timer, as the Go host does; before, each wake was a new event of its own that nothing set.

@@ -6,6 +6,8 @@ use std::path::PathBuf;
 
 use super::Connection;
 
+#[path = "hook.rs"]
+mod hook;
 #[path = "process.rs"]
 mod process;
 

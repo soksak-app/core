@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use super::super::{Connection, Platform};
+use super::super::{Connection, HookAgent, Platform};
 use super::Darwin;
 
 unsafe extern "C" {
@@ -569,5 +569,9 @@ impl Platform for Darwin {
             program.display(),
             crate::files::os_reason(&error)
         )
+    }
+
+    fn hook_entry(&self, agent: HookAgent, line: &str) -> Vec<(&'static str, String)> {
+        super::hook::entry(agent, line)
     }
 }

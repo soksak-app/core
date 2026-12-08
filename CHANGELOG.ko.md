@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-121: Windows에서 `sok setup install hook`은 PowerShell이 실행하는 Claude Code hook 항목(`"shell": "powershell"`)과 Codex가 `cmd.exe`로 실행하는 `commandWindows`를 가진 Codex hook 항목을 쓴다. 전에는 기본 Windows가 실행할 수 없는 `sh` 줄을 썼다. `sok setup check`는 다른 시스템의 항목을 `differs`로 보고한다. Go와 Rust `sok` hook check는 각 항목을 그 agent가 실행하는 방식으로 실행하며, 전에 건너뛰던 Windows에서도 실행한다.
 - F1798-90-2-121: process wait와 status watch를 끝내는 interrupt의 Go `sok` check는 명세가 이제 Windows에 대해 적는 대로 `sok`의 process group에 console의 Ctrl+Break event를 보내며 Windows에서 돈다. 전에는 Windows를 건너뛰었다.
 - F1798-90-2-121: umask 077에서 plugin install mode를 보는 Go와 Rust `sok` check는 contract 행이 이제 적는 대로 `tests/platform/unix/`에서 macOS와 Linux에서만 돈다. 전에는 Windows를 건너뛰었다.
 - F1798-90-2-117: Windows에서 Rust host의 event writer는 Go host처럼 timer 없이 프로세스의 auto-reset event object 하나에서 native ring의 wake를 기다린다. 전에는 각 wake가 아무것도 set하지 않는 자기만의 새 event였다.
