@@ -71,11 +71,6 @@ pub fn signals() -> Result<(), String> {
     Err("windows sends no signal to a process".to_string())
 }
 
-/// The reason that a test sets no file size limit: Windows has no file size limit of a process.
-pub fn file_size_limit() -> Result<(), String> {
-    Err("windows has no file size limit of a process".to_string())
-}
-
 /// The reason that a test reads no Unix mode: Windows keeps no Unix mode of a file, and a process has no umask.
 pub fn unix_modes() -> Result<(), String> {
     Err("windows keeps no unix mode of a file, and a process has no umask".to_string())

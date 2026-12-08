@@ -55,11 +55,6 @@ pub fn signals() -> Result<(), String> {
     Ok(())
 }
 
-/// Whether a test sets the file size limit of a process: a shell sets it (ulimit -f), past which a write fails with EFBIG.
-pub fn file_size_limit() -> Result<(), String> {
-    Ok(())
-}
-
 /// Whether a test reads Unix modes: this system keeps the Unix mode of a file, and a process has a umask.
 pub fn unix_modes() -> Result<(), String> {
     Ok(())
