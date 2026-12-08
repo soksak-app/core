@@ -64,6 +64,20 @@ spec의 component는 아래 field를 가진다. reader는 다른 field, 모르�
 
 생성된 block은 주석 줄 `generated:begin <name>`으로 시작해 `generated:end <name>` 줄로 끝나며, 주석 문법은 그 file의 것을 따른다. 그래서 block 밖의 글은 손으로 쓴 채 남는다. 새 component는 이 두 줄로 block의 자리를 한 번 표시하고, `node scripts/generate-components.mjs`가 모든 block을 쓴다. `make check-generated-copies`는 각 block을 지금 writer가 주는 것과 비교하고, 다른 block, 없는 block, spec의 component를 이름하지 않는 block에서 실패한다.
 
+### 구조 field
+
+look은 구조 field도 받는다. 구조 field는 scale의 단계와 theme token만 이름한다(F1987):
+
+- `padding`은 CSS 축약형 순서의 한 변에서 네 변까지이고, 각 변은 공간 단계 `u-`이거나 공간이 없는 `u-0`이다. 글과 row가 받는다. reader는 이것을 `padX`나 box의 `pad`와 함께 거부한다. page는 `padding`, mygo는 `Padding`, gpuikit은 `pt`, `pr`, `pb`, `pl`로 쓴다.
+- box의 `pad`는 네 변에 하나의 값이거나, `padding`처럼 한 변에서 네 변까지이다.
+- `direction: column`은 row의 항목을 위에서부터 쌓는다. page는 `flex-direction:column`, mygo는 `ui.Column`, gpuikit은 `flex_col`이다.
+- `columns`는 row의 항목을 각각 한 track에 놓는다. track은 `fr`(너비 0까지 늘고 준다), `auto`(내용에 맞춘다), 또는 폭 단계 `w-`이다. page는 grid로 쓴다. mygo는 `ColumnTracks`를 가진 `ui.Grid`로 쓴다. gpuikit의 grid는 같은 폭의 열만 가지므로, gpuikit은 flex row 안에 track마다 칸 하나를 쓴다. reader는 `columns`를 `direction`과 함께 거부한다.
+- row의 `border`는 `{sides, color, style?}`이다. `sides`는 `top`, `right`, `bottom`, `left` 중 일부이다. `color`는 color parameter나 theme token이다. `style`은 `dashed`이고, 없으면 실선이다. 선의 폭은 theme의 `bw`이다. row의 `radius`는 radius 단계 `r-`이다.
+- 글과 row의 `width`, `minWidth`, `maxWidth`는 폭 단계 `w-`이다. reader는 size parameter를 가진 row의 `width`를 거부한다.
+- 글의 role `heading`은 1에서 6까지의 `level`이 필요하고, role `paragraph`는 문단이다. 둘 다 `page.tag`를 받지 않는다. page는 `h<level>`과 `p`로 그린다. mygo는 `RoleHeading`과 그 level을 기록한다. gpuikit은 role `heading`을 기록하고, 그 binder는 아직 level을 갖지 않는다. 문단은 mygo와 gpuikit에서 글이다.
+
+coverage는 그 종류의 단계가 아닌 padding 변, track, 폭, row radius를 scale 밖으로 센다.
+
 ### 생성기의 target
 
 target은 그리는 engine이다. core에는 셋이 있다: page(Wails v3, Tauri v2, Windows web view host가 함께 쓰는 DOM과 CSS), mygo, gpuikit. 네 번째 target은 plugin이다. plugin은 view를 순수 JavaScript나 TypeScript, React, Vue, Svelte 같은 view framework로 그리므로, 생성기는 같은 spec에서 어느 framework에도 속하지 않는 binding을 쓴다:

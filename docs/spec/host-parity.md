@@ -64,6 +64,20 @@ Each writer maps the spec to its workbench:
 
 A generated block starts with a comment line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file, so the text outside the blocks stays hand-written. A new component marks the place of its block by these two lines once; `node scripts/generate-components.mjs` writes every block. `make check-generated-copies` compares each block with what the writers give now and fails on a block that differs, a missing block and a block that names no component of the spec.
 
+### Structure fields
+
+A look also takes structure fields, which name steps of the scale and theme tokens only (F1987):
+
+- `padding` is one to four sides in the order of the CSS shorthand, each a space step `u-` or `u-0` for no space. A text and a row take it. The reader refuses it together with `padX` or the `pad` of a box. The page writes `padding`, mygo `Padding` and gpuikit `pt`, `pr`, `pb` and `pl`.
+- The `pad` of a box is one value for its four sides, or one to four sides as `padding` names them.
+- `direction: column` stacks the items of a row from the top: `flex-direction:column` on the page, `ui.Column` in mygo and `flex_col` in gpuikit.
+- `columns` lays the items of a row in one track each. A track is `fr` (it grows and shrinks to no width), `auto` (it fits its content) or a width step `w-`. The page writes a grid. mygo writes `ui.Grid` with `ColumnTracks`. gpuikit writes one cell for each track in a flex row, as its grid has equal columns only. The reader refuses `columns` together with `direction`.
+- `border` of a row is `{sides, color, style?}`. `sides` is a subset of `top`, `right`, `bottom` and `left`. `color` is a color parameter or a theme token. `style` is `dashed`, and solid when it is absent. The line has the width `bw` of the theme. `radius` of a row is a radius step `r-`.
+- `width`, `minWidth` and `maxWidth` of a text or a row are width steps `w-`. The reader refuses `width` on a row with a size parameter.
+- The role `heading` of a text needs `level`, one to six, and the role `paragraph` is a paragraph. Neither takes `page.tag`. The page draws `h<level>` and `p`. mygo records `RoleHeading` and its level. gpuikit records the role `heading`; its binder holds no level yet. A paragraph is a text in mygo and gpuikit.
+
+The coverage counts a padding side, a track, a width and a row radius that is no step of its kind as outside the scale.
+
 ### Targets of the generator
 
 A target is a drawing engine. Core has three: the page (the DOM and CSS that the Wails v3, Tauri v2 and Windows web view hosts share), mygo and gpuikit. The fourth target is the plugin: a plugin draws its views with plain JavaScript or TypeScript, React, Vue, Svelte or another view framework, so the generator writes a binding that no framework owns, from the same spec:
