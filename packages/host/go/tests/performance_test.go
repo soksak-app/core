@@ -303,6 +303,56 @@ func TestSurfaceLifecycleEventsHoldTheGeometry(t *testing.T) {
 	}
 }
 
+// contract: performance.sampler.reads-the-graphics-process
+func TestTheSamplerReadsTheGraphicsProcessOnce(t *testing.T) {
+	config := t.TempDir()
+	log := support.StartWriter(t, config)
+	traceOn(t)
+	// The sampler that the switch started stores its first sample at once; the check starts after it.
+	waitForFirstSample(t)
+	graphics := exec.Command("sleep", "30")
+	if err := graphics.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = graphics.Process.Kill(); _ = graphics.Wait() })
+	// Two windows name the one GPU process of the application, and a third names none.
+	for _, window := range []string{"window-a", "window-b"} {
+		host.PerformanceWindowAdd(window, func() (host.PerformanceWindowProcesses, error) {
+			return host.PerformanceWindowProcesses{Graphics: &graphics.Process.Pid}, nil
+		})
+	}
+	host.PerformanceWindowAdd("window-c", func() (host.PerformanceWindowProcesses, error) {
+		return host.PerformanceWindowProcesses{}, nil
+	})
+	t.Cleanup(func() {
+		for _, window := range []string{"window-a", "window-b", "window-c"} {
+			host.PerformanceWindowRemove(window)
+		}
+	})
+	host.PerformanceSample()
+	var found []map[string]any
+	for _, fields := range traceFields(t, config, log, "host.sampler.memory") {
+		if fields["role"] == "graphics" {
+			found = append(found, fields)
+		}
+	}
+	if len(found) != 1 {
+		t.Fatalf("graphics samples are %v, want one", found)
+	}
+	if pid, _ := found[0]["pid"].(float64); int(pid) != graphics.Process.Pid {
+		t.Fatalf("the graphics sample names pid %v, want %d: %v", found[0]["pid"], graphics.Process.Pid, found[0])
+	}
+	if _, named := found[0]["window"]; named {
+		t.Fatalf("the graphics sample names a window: %v", found[0])
+	}
+	if size, _ := found[0]["footprint_kb"].(float64); size <= 0 {
+		t.Fatalf("the graphics sample holds no footprint: %v", found[0])
+	}
+	if size, _ := found[0]["rss_kb"].(float64); size <= 0 {
+		t.Fatalf("the graphics sample holds no resident size: %v", found[0])
+	}
+}
+
 // contract: performance.sampler.reads-every-window-process
 func TestTheSamplerReadsTheProcessesOfEveryWindow(t *testing.T) {
 	config := t.TempDir()

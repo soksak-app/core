@@ -4210,6 +4210,10 @@ mod activation_observation_tests;
 mod pageless_processes_tests;
 
 #[cfg(test)]
+#[path = "window_graphics_process_test.rs"]
+mod window_graphics_process_test;
+
+#[cfg(test)]
 #[path = "window_cursor_test.rs"]
 mod cursor_tests;
 

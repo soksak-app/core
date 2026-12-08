@@ -244,6 +244,13 @@ int main(void) { @autoreleasepool {
     pid_t pageProcess = [[main valueForKey:@"_webProcessIdentifier"] intValue];
     check(pageProcess > 0 && [pageFacts[@"pageProcess"] intValue] == pageProcess,
         [NSString stringWithFormat:@"the app page's WebContent process is reported: %@ for %d", pageFacts[@"pageProcess"], pageProcess]);
+    // The GPU process that draws the web views is reported, so the sampler attributes the backing stores of every web view; the
+    // view names it through its own private property, which is a second reading of the same process. null while it does not exist.
+    pid_t graphicsProcess = [[main valueForKey:@"_gpuProcessIdentifier"] intValue];
+    id graphicsFact = pageFacts[@"graphicsProcess"];
+    check(graphicsFact != nil && (graphicsProcess > 0 ? [graphicsFact isKindOfClass:NSNumber.class] && [graphicsFact intValue] == graphicsProcess
+            : graphicsFact == (id)NSNull.null),
+        [NSString stringWithFormat:@"the GPU process of the web views is reported: %@ for %d", graphicsFact, graphicsProcess]);
     // Each web view row reports the WebContent process of its view, so the memory of a document web view is attributed to
     // its surface.
     NSArray *pageRows = pageFacts[@"webviews"];

@@ -76,6 +76,7 @@ fn the_sampler_and_its_registries_answer_when_their_locks_are_poisoned() {
         Arc::new(|| {
             Ok(WindowProcesses {
                 page: Some(0),
+                graphics: None,
                 documents: Vec::new(),
             })
         }),

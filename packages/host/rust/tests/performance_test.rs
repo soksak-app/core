@@ -349,6 +349,7 @@ fn the_sampler_reads_the_processes_of_every_window() {
             std::sync::Arc::new(move || {
                 Ok(performance::WindowProcesses {
                     page: Some(page_pid),
+                    graphics: None,
                     documents: vec![
                         performance::DocumentProcess {
                             surface: "surface-a".into(),
@@ -470,6 +471,69 @@ const FOOTPRINT_PARTS: [&str; 7] = [
     "neural_kb",
 ];
 
+// contract: performance.sampler.reads-the-graphics-process
+#[test]
+fn the_sampler_reads_the_graphics_process_once() {
+    if let Some(config) = std::env::var_os(CHILD) {
+        let config = std::path::PathBuf::from(config);
+        let writer = records::start_writer(&config);
+        performance::command(json!({"action": "on"})).unwrap();
+        records::wait_for_first_sample(&config, &writer);
+        let mut graphics = Command::new("sleep").arg("30").spawn().unwrap();
+        let graphics_pid = graphics.id();
+        // Two windows name the one GPU process of the application, and a third names none.
+        for window in ["window-a", "window-b"] {
+            performance::window_add(
+                window,
+                std::sync::Arc::new(move || {
+                    Ok(performance::WindowProcesses {
+                        page: None,
+                        graphics: Some(graphics_pid),
+                        documents: Vec::new(),
+                    })
+                }),
+            );
+        }
+        performance::window_add(
+            "window-c",
+            std::sync::Arc::new(|| {
+                Ok(performance::WindowProcesses {
+                    page: None,
+                    graphics: None,
+                    documents: Vec::new(),
+                })
+            }),
+        );
+        performance::sample();
+        for window in ["window-a", "window-b", "window-c"] {
+            performance::window_remove(window);
+        }
+        performance::command(json!({"action": "off"})).unwrap();
+        graphics.kill().unwrap();
+        graphics.wait().unwrap();
+        writer.flush().unwrap();
+        return;
+    }
+    let config = in_child("the_sampler_reads_the_graphics_process_once");
+    let samples = trace_fields(config.path(), "host.sampler.memory");
+    let graphics: Vec<_> = samples.iter().filter(|s| s["role"] == "graphics").collect();
+    assert_eq!(graphics.len(), 1, "graphics samples: {samples:?}");
+    assert!(
+        graphics[0]["pid"].as_u64().is_some_and(|pid| pid > 0)
+            && graphics[0].get("window").is_none(),
+        "the graphics sample names its process and no window: {}",
+        graphics[0]
+    );
+    assert!(
+        graphics[0]["footprint_kb"]
+            .as_u64()
+            .is_some_and(|size| size > 0)
+            && graphics[0]["rss_kb"].as_u64().is_some_and(|size| size > 0),
+        "the graphics sample holds no footprint: {}",
+        graphics[0]
+    );
+}
+
 // contract: performance.sampler.divides-the-footprint
 #[test]
 fn the_sampler_divides_the_footprint_of_each_process() {
@@ -485,6 +549,7 @@ fn the_sampler_divides_the_footprint_of_each_process() {
             std::sync::Arc::new(move || {
                 Ok(performance::WindowProcesses {
                     page: Some(page_pid),
+                    graphics: None,
                     documents: vec![performance::DocumentProcess {
                         surface: "surface-b".into(),
                         document: "page".into(),
