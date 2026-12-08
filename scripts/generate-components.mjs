@@ -831,6 +831,7 @@ function rustTextComponent(component) {
   } else {
     lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
     if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
+    if (component.role === "radio") lines.push("            .checked(self.checked)");
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
     if (press) {
       lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
