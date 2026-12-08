@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-128: Windows에서 Go host의 activity observer는 다른 thread가 요청해도 설치된 뒤에 돌아오므로, host의 시작은 적용한 policy 아래 그 등록을 저장한다. 전에는 설치가 UI thread에 queue되기만 해서 그 기록이 시작의 flush 뒤에 올 수 있었다.
 - F1798-90-2-128: Windows에서 Go `sok`은 application folder `soksak/`를 파일 `version`으로 알아보고, version을 읽고, specification의 거부와 함께 zip release를 풀고, folder를 복사하며, Go host는 update와 relaunch에 실행 중인 실행 파일 옆의 `sok.exe`를 복사하고 시작하며, folder 자신을 원래 위치로 삼는다. 전에는 각각 `application bundles are not implemented on windows`나 `bundle original path is not implemented on windows`로 답했다.
 - F1798-90-2-128: Go host test는 Windows에서 Windows API로 native test window를 만들고 platform에서 window의 image region과 key wait를 읽는다. 전에는 native test interface의 모든 window가 `the native test interface is not implemented on windows`로 실패했다. `make build-native-tests`는 Windows에서 아무것도 build하지 않고, Windows에서 main web view 등록 실패의 cause는 모든 창에 같은 text이다.
 - F1798-90-2-126: CI의 job `build-native`는 `packages/process-identity`의 Node test를 test runner로 실행하므로, macOS의 native test는 macOS runner에서 실행되고 Linux의 것은 실행되지 않는다.
