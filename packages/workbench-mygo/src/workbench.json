@@ -1008,6 +1008,7 @@
     "set-seg-on-mix": "50%",
     "set-danger-edge-mix": "40%",
     "set-danger-hover-mix": "12%",
+    "set-primary-hover-mix": "8%",
     "set-badge-mix": "15%",
     "set-miss-line-mix": "40%",
     "set-disabled-opacity": ".45",

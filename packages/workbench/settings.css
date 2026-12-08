@@ -1017,6 +1017,14 @@
   color: var(--acc-fg);
 }
 
+/* The primary Button keeps the accent under the pointer, a step lighter: the design lights it by filter:brightness(1.08)
+   (.c-btn.primary:hover), which would light the label too, so the fill and the edge mix acc-fg into rail. The rule outranks
+   .set-btn:hover:not(:disabled), whose bg4 would lie under the acc-fg label. */
+.set-btn[data-variant="primary"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--acc-fg) var(--set-primary-hover-mix), var(--rail));
+  background: color-mix(in srgb, var(--acc-fg) var(--set-primary-hover-mix), var(--rail));
+}
+
 .set-btn[data-variant="ghost"] {
   border-color: transparent;
   background: transparent;
