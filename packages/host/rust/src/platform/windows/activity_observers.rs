@@ -59,8 +59,14 @@ pub(super) fn observe_activity() -> Result<(), String> {
     let (installed, wait) = std::sync::mpsc::channel();
     post(Box::new(move || {
         install();
-        // The caller waits for this message; it ends its wait only when it receives it.
-        let _ = installed.send(());
+        // The caller waits for this message; a send fails only when the caller no longer waits, which the log of the application
+        // records.
+        if let Err(error) = installed.send(()) {
+            super::application_log::log_error(
+                "the end of the installation of the activity observers",
+                error,
+            );
+        }
     }))?;
     // The message loop of the UI thread runs the task; the host runs that loop for its whole life.
     wait.recv()
