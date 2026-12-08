@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-40: On Windows the Go `sok` takes the home of the agents from `USERPROFILE`, as Claude Code does, and registers itself on the user PATH by adding the folder of `sok.exe` to the user variable `Path`, announced to Explorer with `WM_SETTINGCHANGE`; before, every setup part failed with `HOME is not set` and the registration was not implemented.
 - F1798-90-2-121: On Windows the Go host reads the outputs of a sidecar from overlapped named pipes, ends a group that its termination could not ask with `STATUS_CONTROL_C_EXIT` and takes that exit as the exit by the termination, reads the process footprint as the private commit with the working set, and ends the walk of a process chain at a parent that has ended.
 - F1798-90-2-121: The host tests start the native sidecar fixture `fixture.go`, which speaks the control language of `fixture.sh` on every system; the FIFO of a Go host check is a named pipe on Windows.
 - F1798-90-2-121: The Go host writes `endpoint.json`, the settings files and `log-policy.json` on Windows through a new file with the private access of a replacement, where the new file took the access list of its folder; the Go host tests of private files judge the access of each system.

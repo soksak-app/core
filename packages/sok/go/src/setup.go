@@ -13,9 +13,12 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
-// AgentEnvironment is HOME, PATH and CLAUDE_CONFIG_DIR of the environment of a run, where nil is a variable that is not set, and
+// AgentEnvironment is the home, PATH and CLAUDE_CONFIG_DIR of the environment of a run, the home being the value of HOME, on
+// Windows of USERPROFILE (docs/spec/cli.md#operating-systems), where nil is a variable that is not set, and
 // every variable of that environment, from which the host builds the environment of its sidecars
 // (docs/spec/cli.md#agents-in-the-application). `sok setup environment` prints it as one JSON line, which the host reads from the
 // login shell of the person.
@@ -27,7 +30,11 @@ type AgentEnvironment struct {
 }
 
 // ProcessAgentEnvironment is the agent environment of this process.
-func ProcessAgentEnvironment() AgentEnvironment {
+func ProcessAgentEnvironment() (AgentEnvironment, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return AgentEnvironment{}, err
+	}
 	lookup := func(name string) *string {
 		if value, ok := os.LookupEnv(name); ok {
 			return &value
@@ -39,13 +46,18 @@ func ProcessAgentEnvironment() AgentEnvironment {
 		name, value, _ := strings.Cut(entry, "=") // silent: an entry of the environment has the form name=value.
 		variables[name] = value
 	}
-	return AgentEnvironment{Home: lookup("HOME"), Path: lookup("PATH"), ClaudeConfigDir: lookup("CLAUDE_CONFIG_DIR"), Variables: variables}
+	return AgentEnvironment{Home: lookup(system.HomeVariable()), Path: lookup("PATH"), ClaudeConfigDir: lookup("CLAUDE_CONFIG_DIR"),
+		Variables: variables}, nil
 }
 
 // home is <home>, which a command that needs it requires.
 func (e AgentEnvironment) home() (string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return "", err
+	}
 	if e.Home == nil || *e.Home == "" {
-		return "", errors.New("HOME is not set")
+		return "", fmt.Errorf("%s is not set", system.HomeVariable())
 	}
 	return *e.Home, nil
 }
@@ -65,24 +77,30 @@ func (e AgentEnvironment) claudeConfigDir() string {
 	return *e.ClaudeConfigDir
 }
 
-// applied is the environment of a child process: env with HOME, PATH and CLAUDE_CONFIG_DIR of the agent environment.
-func (e AgentEnvironment) applied(env []string) []string {
+// applied is the environment of a child process: env with the home, PATH and CLAUDE_CONFIG_DIR of the agent environment, the
+// home in the variable of the home of the system.
+func (e AgentEnvironment) applied(env []string) ([]string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	home := system.HomeVariable()
 	out := []string{}
 	for _, entry := range env {
 		name, _, _ := strings.Cut(entry, "=") // silent: an entry of the environment has the form name=value.
-		if name != "HOME" && name != "PATH" && name != "CLAUDE_CONFIG_DIR" {
+		if !strings.EqualFold(name, home) && !strings.EqualFold(name, "PATH") && name != "CLAUDE_CONFIG_DIR" {
 			out = append(out, entry)
 		}
 	}
 	for _, variable := range []struct {
 		name  string
 		value *string
-	}{{"HOME", e.Home}, {"PATH", e.Path}, {"CLAUDE_CONFIG_DIR", e.ClaudeConfigDir}} {
+	}{{home, e.Home}, {"PATH", e.Path}, {"CLAUDE_CONFIG_DIR", e.ClaudeConfigDir}} {
 		if variable.value != nil {
 			out = append(out, variable.name+"="+*variable.value)
 		}
 	}
-	return out
+	return out, nil
 }
 
 // Setup is the input of the setup operations: the agent environment, <sok>, the canonical path of the sok of the application, and
@@ -289,7 +307,11 @@ func commandSetup(options Options) (Setup, error) {
 	if err != nil {
 		return Setup{}, err
 	}
-	return Setup{Environment: ProcessAgentEnvironment(), Sok: sok, Identifier: options.Identifier}, nil
+	environment, err := ProcessAgentEnvironment()
+	if err != nil {
+		return Setup{}, err
+	}
+	return Setup{Environment: environment, Sok: sok, Identifier: options.Identifier}, nil
 }
 
 // runAgentSetup runs `sok skill`, `sok mcp install` and `sok setup`, and reports false for another command.
@@ -321,7 +343,11 @@ func runAgentSetup(a arguments, stdout io.Writer, options Options) (bool, error)
 		_, err := io.WriteString(stdout, SkillText)
 		return true, err
 	case "setup environment":
-		line, err := encodeJSON(ProcessAgentEnvironment())
+		environment, err := ProcessAgentEnvironment()
+		if err != nil {
+			return true, err
+		}
+		line, err := encodeJSON(environment)
 		if err == nil {
 			_, err = stdout.Write(append(line, '\n'))
 		}

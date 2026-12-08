@@ -260,6 +260,12 @@ func (darwin) ReplaceProcess(path string, args, env []string) error {
 // UserPath is nil: the login shells of macOS read the startup files that the user PATH registration edits.
 func (darwin) UserPath() error { return nil }
 
+// HomeVariable is HOME, the home of the person on this system.
+func (darwin) HomeVariable() string { return "HOME" }
+
+// UserPathVariable is nil: the login shells read the user PATH registration from startup files.
+func (darwin) UserPathVariable() platform.UserPathVariable { return nil }
+
 // OwnsFolder compares the owner that lstat reads with the effective uid.
 func (darwin) OwnsFolder(path string) (bool, error) {
 	var stat unix.Stat_t

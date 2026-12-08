@@ -33,6 +33,12 @@ type Platform interface {
 	// UserPath is nil when this operating system has the user PATH registration, and otherwise the reason that it has none
 	// (docs/spec/cli.md#user-path-registration).
 	UserPath() error
+	// HomeVariable is the variable of the environment that names the home of the person: HOME on macOS and Linux, USERPROFILE on
+	// Windows (docs/spec/cli.md#operating-systems).
+	HomeVariable() string
+	// UserPathVariable is the user PATH variable of the system, which the user PATH registration edits in place of startup files and
+	// links, or nil where the login shells read the registration from startup files (docs/spec/cli.md#user-path-registration).
+	UserPathVariable() UserPathVariable
 	// OwnsFolder reports whether the effective user of this process owns the folder at path, read without following a symbolic
 	// link at path.
 	OwnsFolder(path string) (bool, error)
@@ -162,4 +168,14 @@ func Current() (Platform, error) {
 		return nil, errors.New("no platform implementation is registered for this operating system")
 	}
 	return current, nil
+}
+
+// UserPathVariable is the variable PATH of the user that the system keeps apart from a shell, the value Path of HKCUEnvironment
+// on Windows (docs/spec/cli.md#user-path-registration).
+type UserPathVariable interface {
+	// Read returns the value as the system keeps it, without expanding its references, whether the value expands references
+	// (REG_EXPAND_SZ), and whether the value exists.
+	Read() (value string, expands bool, present bool, err error)
+	// Write stores the value with its kind of expansion and announces the change to the programs of the session.
+	Write(value string, expands bool) error
 }

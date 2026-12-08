@@ -189,10 +189,14 @@ func RequireWritableVolume(sok string) error {
 // runClaude runs the claude command with the arguments in the environment of the setup operations.
 func (s Setup) runClaude(claude, subcommand string, args ...string) error {
 	command := exec.Command(claude, append([]string{"mcp", subcommand}, args...)...)
-	command.Env = s.Environment.applied(os.Environ())
+	env, err := s.Environment.applied(os.Environ())
+	if err != nil {
+		return err
+	}
+	command.Env = env
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	err := command.Run()
+	err = command.Run()
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
 		line, _, _ := strings.Cut(stderr.String(), "\n") // silent: a standard error without a line feed is its own first line.
@@ -208,11 +212,15 @@ func (s Setup) runClaude(claude, subcommand string, args ...string) error {
 // none. codex exits with status 1 and "No MCP server named" for a name that is not registered.
 func (s Setup) codexEntry(codex string) (json.RawMessage, error) {
 	command := exec.Command(codex, "mcp", "get", registrationName, "--json")
-	command.Env = s.Environment.applied(os.Environ())
+	env, err := s.Environment.applied(os.Environ())
+	if err != nil {
+		return nil, err
+	}
+	command.Env = env
 	var stdout, stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	err := command.Run()
+	err = command.Run()
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && strings.Contains(stderr.String(), "No MCP server named") {
 		return nil, nil
@@ -278,10 +286,14 @@ func (s Setup) installCodexMCP(sok string) (string, error) {
 // runCodex runs the codex command with the subcommand mcp and the arguments.
 func (s Setup) runCodex(codex, subcommand string, args ...string) error {
 	command := exec.Command(codex, append([]string{"mcp", subcommand}, args...)...)
-	command.Env = s.Environment.applied(os.Environ())
+	env, err := s.Environment.applied(os.Environ())
+	if err != nil {
+		return err
+	}
+	command.Env = env
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	err := command.Run()
+	err = command.Run()
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
 		line, _, _ := strings.Cut(stderr.String(), "\n") // silent: a standard error without a line feed is its own first line.
