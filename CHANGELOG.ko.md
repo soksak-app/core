@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2016: Rust discovery는 각 test executable을 system 형식의 경로로 이름한다. Windows의 cargo는 그것을 `target\debug\build\<package>/<hash>\out\...`로 보고하고, 이제 `cargoTestExecutables`가 그 경로를 normalize한다. `scripts/test/test-discovery.test.mjs`의 list step test는 pattern을 `join`과 `sep`으로 만들고 `.exe`를 받으므로 Windows에서 통과한다.
 - F2015: `scripts/test/test-discovery.test.mjs`의 Rust test는 repository의 `rust-toolchain.toml`을 Cargo package의 임시 folder에 복사하므로 rustup이 선언된 toolchain으로 build한다. 전에는 선언된 것보다 오래된 기본 toolchain이 lock file version 4에서 그 build를 실패시켰다.
 - F2014: `scripts/node-tests.mjs`는 실행 중인 system을 window-check platform의 `runPlatform`으로 읽으므로 `make check-platform-files`가 통과한다. F2011은 platform folder 밖에서 `process.platform`을 읽었다.
 - F2013: cargo와 Node program 찾기는 environment object의 `PATH`, `PATHEXT`, `CARGO`, `CARGO_HOME`, `HOME`을 `environmentValue`로 읽는다. 이것은 Windows에서 이름을 대소문자 구분 없이 읽고, 대소문자가 다른 두 key가 다른 값을 가지면 실패한다. 전에는 Windows에서 `cargoCommand({ ...process.env, ...env })`가 PATH의 folder를 하나도 읽지 않았다. 그 copy는 search path를 `Path`로 이름하기 때문이다.

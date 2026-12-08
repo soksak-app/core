@@ -318,8 +318,10 @@ test("a test executable that cargo reports with mixed separators is named by its
 });
 
 test("a cargo line that starts with a brace but is not JSON fails with the line", async () => {  const { cargoTestExecutables } = await import("../test-discovery.mjs");
-  const artifact = JSON.stringify({ reason: "compiler-artifact", profile: { test: true }, executable: "/t/a", manifest_path: "/p/Cargo.toml", target: { name: "a", src_path: "/p/tests/a.rs" } });
-  assert.deepEqual(cargoTestExecutables(artifact), [{ executable: "/t/a", dir: "/p", target: "a", srcPath: "/p/tests/a.rs" }]);
+  // The executable is named in the form of the system, which separates the folders of /t/a with "\" on Windows.
+  const executable = join(sep, "t", "a");
+  const artifact = JSON.stringify({ reason: "compiler-artifact", profile: { test: true }, executable, manifest_path: "/p/Cargo.toml", target: { name: "a", src_path: "/p/tests/a.rs" } });
+  assert.deepEqual(cargoTestExecutables(artifact), [{ executable, dir: "/p", target: "a", srcPath: "/p/tests/a.rs" }]);
   const missingTargetSource = JSON.stringify({ reason: "compiler-artifact", profile: { test: true }, executable: "/t/a", manifest_path: "/p/Cargo.toml", target: { name: "a" } });
   assert.throws(() => cargoTestExecutables(missingTargetSource), /missing or has invalid manifest path, target name or source path/);
   assert.throws(() => cargoTestExecutables(`${artifact}\n{not json\n`), (error) => error.message.includes("{not json"));

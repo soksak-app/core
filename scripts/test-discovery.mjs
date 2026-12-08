@@ -4,7 +4,7 @@
 // `go test` and `cargo test` give it.
 import { execFile } from 'node:child_process';
 import { mkdirSync, realpathSync, rmSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 import { runTests } from './test-runner.mjs';
@@ -207,7 +207,9 @@ function isInside(dir, path) {
 
 /**
  * The test executables of the cargo JSON messages. A line that starts with a brace must parse: a line that does not is an
- * error that names the line, because a skipped message would hide a test executable.
+ * error that names the line, because a skipped message would hide a test executable. Each executable is named by its path in the form
+ * of the system: cargo on Windows reports one in its build folder with "/" between the package and the hash of the unit
+ * (`target\debug\build\<package>/<hash>\out\...`), which `normalize` gives with "\".
  */
 export function cargoTestExecutables(output) {
   const executables = [];
@@ -223,7 +225,7 @@ export function cargoTestExecutables(output) {
           || typeof message.target?.src_path !== 'string' || !isAbsolute(message.target.src_path)) {
         throw new Error(`cargo test artifact is missing or has invalid manifest path, target name or source path: ${line}`);
       }
-      executables.push({ executable: message.executable, dir: dirname(message.manifest_path), target: message.target.name, srcPath: message.target.src_path });
+      executables.push({ executable: normalize(message.executable), dir: dirname(message.manifest_path), target: message.target.name, srcPath: message.target.src_path });
     }
   }
   return executables;

@@ -403,6 +403,18 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2016",
+    implementation: [
+      { file: "scripts/test-discovery.mjs", symbol: "executables.push({ executable: normalize(message.executable), dir:" },
+    ],
+    tests: [
+      { file: "scripts/test/test-discovery.test.mjs", id: "a test executable that cargo reports with mixed separators is named by its path in the form of the system" },
+      { file: "scripts/test/test-discovery.test.mjs", id: "each Rust list step reports its start and elapsed time, and a list that exits with a failure fails with its exit status and the executable" },
+    ],
+    expected: "The Rust discovery names each test executable by its path in the form of the system, so an executable that cargo reports on Windows with \"/\" between the package and the hash of the unit is named with \"\\\" only.",
+    levels: ["unit"],
+  },
+  {
     id: "F2013",
     implementation: [
       { file: "packages/window-check/platform/windows/node-programs.mjs", symbol: "export function environmentValue(environment, name)" },

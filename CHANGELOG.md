@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2016: The Rust discovery names each test executable by its path in the form of the system: cargo on Windows reports it as `target\debug\build\<package>/<hash>\out\...`, and `cargoTestExecutables` now normalizes that path. The list step test of `scripts/test/test-discovery.test.mjs` builds its patterns with `join` and `sep` and takes `.exe`, so it passes on Windows.
 - F2015: The Rust tests of `scripts/test/test-discovery.test.mjs` copy `rust-toolchain.toml` of the repository into the temporary folder of their Cargo package, so rustup builds it with the declared toolchain; before, a default toolchain older than the declared one failed their builds on the lock file of version 4.
 - F2014: `scripts/node-tests.mjs` reads the running system through `runPlatform` of the window-check platform, so `make check-platform-files` passes; F2011 had read `process.platform` outside a platform folder.
 - F2013: The search for cargo and for the Node programs reads `PATH`, `PATHEXT`, `CARGO`, `CARGO_HOME` and `HOME` of an environment object through `environmentValue`, which on Windows reads a name without regard to case and fails for two keys of different case with different values. Before, `cargoCommand({ ...process.env, ...env })` on Windows read no folder of PATH, because the copy names the search path `Path`.
