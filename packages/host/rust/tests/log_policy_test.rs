@@ -376,6 +376,43 @@ fn the_stop_of_the_watch_returns_after_the_loads_that_it_started() {
     );
 }
 
+/// A load that panics ends as a running load too, so the stop of the watch returns after it (docs/spec/logging.md#policy). The load
+/// of a notification panics in `applied`; a count of the running loads that the panic leaves up makes the stop wait without end,
+/// and the limit of the runner reports it. In the host the panic hook records the panic and ends the process.
+// contract: log.policy.file-is-watched
+#[test]
+fn the_stop_of_the_watch_returns_after_a_load_that_panicked() {
+    let config = folder::Folder::new();
+    let policy_path = config.path().join("log-policy.json");
+    let log = Arc::new(
+        event_log::start(options(
+            &config.path().join("logs"),
+            Some(policy_path.clone()),
+        ))
+        .unwrap(),
+    );
+    let loads = Arc::new(AtomicUsize::new(0));
+    let (entered_sender, entered) = channel::<()>();
+    let entered_sender = Mutex::new(entered_sender);
+    let counted = Arc::clone(&loads);
+    let watch = start_log_policy(
+        &log,
+        Some(Box::new(move |_source: &str, _detail: &str| {
+            // The first call is the load of the start, which runs before start_log_policy returns.
+            if counted.fetch_add(1, Ordering::SeqCst) == 1 {
+                entered_sender.lock().unwrap().send(()).unwrap();
+                panic!("the load of the test panics");
+            }
+        })),
+    )
+    .unwrap();
+    let replacement = config.path().join("log-policy.json.new");
+    fs::write(&replacement, EVERYTHING).unwrap();
+    soksak_sok::platform::replace_file(&replacement, &policy_path).unwrap();
+    entered.recv().unwrap();
+    drop(watch);
+}
+
 /// Writes 200 policies that alternate between two, and then a third, with `write`, and returns what the loads applied up to the
 /// load that put the third in force. The third policy differs from the two, so only a load of its whole file applies it.
 fn write_policies(write: impl Fn(&Path, &str)) -> Vec<(String, String)> {
@@ -448,14 +485,15 @@ fn a_write_in_place_puts_the_whole_file_in_force_at_its_end() {
 }
 
 // A writer that replaces the file through a rename gives every read the whole previous or the whole new file
-// (docs/spec/logging.md#policy).
+// (docs/spec/logging.md#policy). The rename is the one of the platform, which renames with POSIX semantics on Windows, where a
+// rename of std::fs::rename fails while a read holds the file.
 // contract: log.policy.file-is-watched
 #[test]
 fn a_replacement_through_a_rename_is_never_refused() {
     let loads = write_policies(|path, policy| {
         let new = path.with_extension("json.new");
         fs::write(&new, policy).unwrap();
-        fs::rename(&new, path).unwrap();
+        soksak_sok::platform::replace_file(&new, path).unwrap();
     });
     let refused: Vec<&String> = loads
         .iter()

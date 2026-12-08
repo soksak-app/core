@@ -509,6 +509,27 @@ fn missing(error: &std::io::Error) -> bool {
     )
 }
 
+/// Joins path to directory as `filepath.Join` of Go does: the elements are joined with the separator of the system, and the `.`
+/// and `..` elements are resolved in the text (docs/spec/native-surfaces.md#program-runs). A `..` of a root is the root.
+fn join_clean(directory: &Path, path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut joined = PathBuf::new();
+    for component in directory.join(path).components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => match joined.components().next_back() {
+                Some(Component::Normal(_)) => {
+                    joined.pop();
+                }
+                Some(Component::RootDir | Component::Prefix(_)) => {}
+                _ => joined.push(".."),
+            },
+            other => joined.push(other),
+        }
+    }
+    joined
+}
+
 /// resolve with the rules of the platform that lookup gives. A path holds "/" or a separator of the system.
 fn resolve_with(
     program: &str,
@@ -521,7 +542,7 @@ fn resolve_with(
         let resolved = if path.is_absolute() {
             path.to_path_buf()
         } else {
-            directory.join(path)
+            join_clean(directory, path)
         };
         return match std::fs::metadata(&resolved) {
             Ok(_) => Ok(Some(resolved)),

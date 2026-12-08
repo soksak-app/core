@@ -325,12 +325,12 @@ func RunProgram(ctx context.Context, run ProgramRun) (ProgramOutcome, error) {
 	outcome.StdoutTruncated = stdout.truncated()
 	outcome.StderrTruncated = stderr.truncated()
 	if outcome.Result != "exited" {
-		outcome.Signal = syscall.SIGKILL.String()
+		outcome.Signal = signalName(syscall.SIGKILL)
 		return outcome, nil
 	}
 	state := command.ProcessState
 	if status, ok := state.Sys().(syscall.WaitStatus); ok && status.Signaled() {
-		outcome.Signal = status.Signal().String()
+		outcome.Signal = signalName(status.Signal())
 	} else {
 		code := state.ExitCode()
 		outcome.Code = &code
@@ -802,4 +802,22 @@ func (h *Host) ProgramCancel(ctx context.Context, reqJSON json.RawMessage) error
 	}
 	s.programs.cancel(req.Surface, req.ID)
 	return nil
+}
+
+// signalNames are the SIG names of the signals that end a program, by their number on the system.
+var signalNames = map[syscall.Signal]string{
+	syscall.SIGHUP: "SIGHUP", syscall.SIGINT: "SIGINT", syscall.SIGQUIT: "SIGQUIT", syscall.SIGILL: "SIGILL",
+	syscall.SIGTRAP: "SIGTRAP", syscall.SIGABRT: "SIGABRT", syscall.SIGBUS: "SIGBUS", syscall.SIGFPE: "SIGFPE",
+	syscall.SIGKILL: "SIGKILL", syscall.SIGSEGV: "SIGSEGV", syscall.SIGPIPE: "SIGPIPE", syscall.SIGALRM: "SIGALRM",
+	syscall.SIGTERM: "SIGTERM",
+}
+
+// signalName is the name of a signal that ended a program, as the event host.program.end writes it: the SIG name of the signal, or
+// signal <n> for a signal without one (docs/spec/native-surfaces.md#program-runs). Signal.String of Go is the description of the
+// signal, such as killed, which is not its name.
+func signalName(signal syscall.Signal) string {
+	if name, ok := signalNames[signal]; ok {
+		return name
+	}
+	return fmt.Sprintf("signal %d", int(signal))
 }

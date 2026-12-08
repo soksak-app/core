@@ -52,6 +52,11 @@ pub fn bind_listener(path: &Path) -> std::io::Result<Listener> {
     LocalListener::bind(path)
 }
 
+/// Connects to the local socket at address, the name of its pipe.
+pub fn connect_local(address: &str) -> std::io::Result<LocalStream> {
+    LocalStream::connect(address)
+}
+
 /// The pipe of a listener and the connections that its accept thread took. A client connects to a Unix socket before the
 /// listener accepts it, because the system queues the connection; the accept thread gives a pipe that queue, so a test that
 /// accepts after its client connected sees the same order on every system. The last clone of the listener stops the pipe,

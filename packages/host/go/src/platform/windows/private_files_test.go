@@ -392,3 +392,42 @@ func TestTheSokLinkWritesNothingOnWindows(t *testing.T) {
 		t.Fatalf("the sok link left %v in the configuration directory", entries)
 	}
 }
+
+// The index of a file is its file index in its volume, which a hard link of the file shares, and a new file at the path has another.
+// contract: diagnostics.crash.file-index-is-the-number-of-the-file
+func TestTheIndexOfAFileIsItsFileIndex(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "report")
+	if err := os.WriteFile(path, []byte("one"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// A second name keeps the file of the first in use, so the file written after the removal gets another index.
+	kept := filepath.Join(t.TempDir(), "kept")
+	if err := os.Link(path, kept); err != nil {
+		t.Fatal(err)
+	}
+	index := func(path string) uint64 {
+		t.Helper()
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		index, err := implementation{}.FileIndex(path, info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return index
+	}
+	first := index(path)
+	if link := index(kept); link != first {
+		t.Fatalf("the index of %s is %d, want the index %d of its other name %s", kept, link, first, path)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("two"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if second := index(path); second == first {
+		t.Fatalf("a new file at %s has the index %d of the removed one", path, first)
+	}
+}

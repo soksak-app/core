@@ -190,7 +190,10 @@ fn installed_grants_fails_the_read_of_a_plugin_json_that_does_not_parse() {
         "{}: plugin.json does not parse: ",
         config
             .path()
-            .join("plugins/tty/0.1.0/plugin.json")
+            .join("plugins")
+            .join("tty")
+            .join("0.1.0")
+            .join("plugin.json")
             .display()
     );
     assert!(error.starts_with(&want), "error = {error}, want {want}");

@@ -325,6 +325,10 @@ func TestProgramRunCancelKillsTheProgramGroup(t *testing.T) {
 		if answer.outcome.Result != "cancelled" {
 			t.Fatalf("result %q, want cancelled", answer.outcome.Result)
 		}
+		// The signal is named as the event host.program.end writes it on every system (docs/spec/native-surfaces.md#program-runs).
+		if answer.outcome.Signal != "SIGKILL" || answer.outcome.Code != nil {
+			t.Fatalf("signal %q and code %v, want SIGKILL and no code", answer.outcome.Signal, answer.outcome.Code)
+		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("the run did not end: the child of the program kept the pipes open")
 	}

@@ -1,18 +1,25 @@
-//! Tests of the account runs and the account homes of a plugin (docs/spec/native-surfaces.md#account-runs). Each test starts real programs without a
-//! shell and carries the contract row that it checks.
+//! Tests of the account runs and the account homes of a plugin (docs/spec/native-surfaces.md#account-runs). Each test starts real
+//! programs without a shell and carries the contract row that it checks. The program of a run is this test binary in a program
+//! child role (program_child_test.rs), placed in the plugin folder, which runs on every system.
 
 use std::ffi::OsString;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::Duration;
 
 use crate::account_run::{create, homes, remove};
+use crate::program_child_test::{
+    child_environment, place_child_program, program_file, start_group_run,
+};
 use crate::program_run::{Declaration, Declarations, End, Finished, ProgramRuns, Request, Slot};
 
 use crate::test_folder as folder;
 
 const PLUGIN: &str = "plugin-a";
+
+/// The home that an account run names, a literal path as the Go tests write it: the pattern of its slot takes a path with a
+/// leading `/`, and the program of a test does not read it.
+const HOME: &str = "/data/plugin-x/accounts/account-1";
 
 fn declarations(program: &str) -> Declarations {
     Declarations::from([(
@@ -27,84 +34,85 @@ fn declarations(program: &str) -> Declarations {
     )])
 }
 
-/// An account run of plugin in the data folder data, whose plugin folder is the folder plugin of data.
-fn account_request(plugin: &str, run: u64, data: &Path, program: &str, home: &Path) -> Request {
+/// Places the program child in the folder `plugin/bin` of data under the program file name of `account` and answers its plugin
+/// path.
+fn plugin_program(data: &Path) -> String {
+    let name = program_file("account");
+    place_child_program(&data.join("plugin").join("bin"), &name);
+    format!("plugin:bin/{name}")
+}
+
+/// An account run of plugin in the data folder data, whose plugin folder is the folder plugin of data, with the program child in
+/// the role and the arguments `claude` and home.
+fn account_request(
+    plugin: &str,
+    run: u64,
+    data: &Path,
+    program: &str,
+    role: &str,
+    home: &str,
+) -> Request {
     Request {
         surface: plugin.to_string(),
         plugin: plugin.to_string(),
         id: run,
         name: "account-status".to_string(),
-        args: vec!["claude".to_string(), home.to_string_lossy().into_owned()],
+        args: vec!["claude".to_string(), home.to_string()],
         project: Some(data.to_path_buf()),
         plugin_folder: Ok(data.join("plugin")),
-        environment: vec![("PATH".into(), OsString::from("/usr/bin:/bin"))],
+        environment: child_environment(role, vec![("PATH".into(), OsString::new())]),
         account: Some(declarations(program)),
     }
 }
 
-fn plugin_script(data: &Path, body: &str) {
-    let path = data.join("plugin/bin/account");
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    crate::platform::current()
-        .unwrap()
-        .set_file_mode(&path, 0o755)
-        .unwrap();
-}
-
-/// A program that writes its working folder to the file of its second argument and waits for its background child.
-const HOLDING: &str = "pwd > \"$2\"\nsleep 60 & wait";
-
+/// Starts an account run of plugin in the group role and returns after the role started its sleeper.
 fn start(
     runs: &Arc<ProgramRuns>,
     plugin: &str,
     run: u64,
     data: &Path,
-    marker: &Path,
+    program: &str,
 ) -> JoinHandle<Result<Finished, String>> {
-    let runs = Arc::clone(runs);
-    let request = account_request(plugin, run, data, "plugin:bin/account", marker);
-    std::thread::spawn(move || runs.run(request))
-}
-
-fn wait_for(marker: &Path) -> String {
-    // The start of the program is judged by its marker and by nothing else: no timer judges it, and the limit of the test bounds the
-    // wait (docs/spec/verification.md#agent-verification-rules). A new program file can take seconds to start on a loaded machine.
-    loop {
-        if let Ok(text) = std::fs::read_to_string(marker)
-            && let Some(line) = text.strip_suffix('\n')
-        {
-            return line.to_string();
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    start_group_run(
+        runs,
+        &data.join(format!("started-{plugin}-{run}")),
+        |role| account_request(plugin, run, data, program, &role, HOME),
+    )
 }
 
 // contract: account.run.working-folder-is-the-plugin-data-folder
 #[test]
 fn an_account_run_starts_in_the_plugin_data_folder() {
     let data = folder::Folder::new();
-    plugin_script(data.path(), "pwd\necho \"$1\"");
+    let program = plugin_program(data.path());
     let runs = ProgramRuns::new();
-    let home = data.path().join("accounts/account-1");
     let finished = runs
         .run(account_request(
             PLUGIN,
             1,
             data.path(),
-            "plugin:bin/account",
-            &home,
+            &program,
+            "directory",
+            HOME,
         ))
         .unwrap();
     let real = dunce::canonicalize(data.path()).unwrap();
-    assert_eq!(
-        finished.stdout.text,
-        format!("{}\nclaude\n", real.display())
-    );
+    assert_eq!(finished.stdout.text, format!("{}\n", real.display()));
+    let finished = runs
+        .run(account_request(
+            PLUGIN,
+            2,
+            data.path(),
+            &program,
+            "arguments",
+            HOME,
+        ))
+        .unwrap();
+    assert_eq!(finished.stdout.text, format!("claude\n{HOME}\n"));
     let refused = runs
         .run(Request {
             args: vec!["Claude".to_string(), "/h".to_string()],
-            ..account_request(PLUGIN, 2, data.path(), "plugin:bin/account", &home)
+            ..account_request(PLUGIN, 3, data.path(), &program, "arguments", HOME)
         })
         .unwrap_err();
     assert_eq!(
@@ -124,7 +132,8 @@ fn an_account_run_refuses_a_program_path() {
             1,
             data.path(),
             "bin/account",
-            &data.path().join("h"),
+            "arguments",
+            HOME,
         ))
         .unwrap_err();
     assert_eq!(
@@ -137,37 +146,23 @@ fn an_account_run_refuses_a_program_path() {
 #[test]
 fn the_fifth_and_a_repeated_account_run_are_refused_and_the_window_ends_the_rest() {
     let data = folder::Folder::new();
-    plugin_script(data.path(), HOLDING);
+    let program = plugin_program(data.path());
     let runs = Arc::new(ProgramRuns::new());
-    let markers: Vec<_> = (1..=4)
-        .map(|run| data.path().join(format!("marker-{run}")))
+    let handles: Vec<_> = (1..=4)
+        .map(|run| start(&runs, PLUGIN, run, data.path(), &program))
         .collect();
-    let handles: Vec<_> = markers
-        .iter()
-        .enumerate()
-        .map(|(index, marker)| start(&runs, PLUGIN, index as u64 + 1, data.path(), marker))
-        .collect();
-    for marker in &markers {
-        wait_for(marker);
-    }
     let fifth = runs
         .run(account_request(
             PLUGIN,
             5,
             data.path(),
-            "plugin:bin/account",
-            &data.path().join("m5"),
+            &program,
+            "say:fifth",
+            HOME,
         ))
         .unwrap_err();
     assert_eq!(fifth, "program run: 4 runs are open on plugin plugin-a");
-    let other = start(
-        &runs,
-        "plugin-b",
-        1,
-        data.path(),
-        &data.path().join("other"),
-    );
-    wait_for(&data.path().join("other"));
+    let other = start(&runs, "plugin-b", 1, data.path(), &program);
     // The end of a surface of the same name leaves the account run open, so its run identifier stays refused.
     runs.end_surface("plugin-b");
     runs.end_view("plugin-b");
@@ -176,8 +171,9 @@ fn the_fifth_and_a_repeated_account_run_are_refused_and_the_window_ends_the_rest
             "plugin-b",
             1,
             data.path(),
-            "plugin:bin/account",
-            &data.path().join("m7"),
+            &program,
+            "say:again",
+            HOME,
         ))
         .unwrap_err();
     assert_eq!(
@@ -195,11 +191,9 @@ fn the_fifth_and_a_repeated_account_run_are_refused_and_the_window_ends_the_rest
 #[test]
 fn a_repeated_account_run_cancel_ends_the_run_once() {
     let data = folder::Folder::new();
-    plugin_script(data.path(), HOLDING);
+    let program = plugin_program(data.path());
     let runs = Arc::new(ProgramRuns::new());
-    let marker = data.path().join("marker");
-    let handle = start(&runs, PLUGIN, 1, data.path(), &marker);
-    wait_for(&marker);
+    let handle = start(&runs, PLUGIN, 1, data.path(), &program);
     runs.cancel(PLUGIN, 1);
     runs.cancel_account(PLUGIN, 9);
     assert!(
@@ -221,7 +215,11 @@ fn names(config: &std::path::Path) -> Vec<String> {
 fn account_homes_are_listed_created_and_removed() {
     let config = folder::Folder::new();
     let listed = homes(config.path(), "plugin-x").unwrap();
-    let accounts = config.path().join("plugin-data/plugin-x/accounts");
+    let accounts = config
+        .path()
+        .join("plugin-data")
+        .join("plugin-x")
+        .join("accounts");
     assert_eq!(listed["folder"], accounts.to_string_lossy().as_ref());
     assert!(names(config.path()).is_empty());
     for id in ["account-2", "account-1"] {
