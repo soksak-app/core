@@ -15,6 +15,7 @@ import (
 	"time"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
@@ -351,9 +352,8 @@ func TestThePageSetsThePolicyThroughTheLogCallAndTheHostWritesTheFile(t *testing
 	if written.Allows(host.ClassCall, host.LevelInfo) || !written.Allows(host.ClassCall, host.LevelWarn) || written.Allows(host.ClassFrame, host.LevelError) {
 		t.Fatalf("the file holds %s", data)
 	}
-	info, err := os.Stat(options.PolicyPath)
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("the policy file: %v, %v", info, err)
+	if err := testplatform.PrivateFile(options.PolicyPath); err != nil {
+		t.Fatalf("the policy file: %v", err)
 	}
 	// A request that names a class twice, a class that does not exist or a level outside the contract is refused and writes nothing.
 	for name, bad := range map[string]map[string]any{

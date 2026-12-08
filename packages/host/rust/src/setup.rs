@@ -5,7 +5,7 @@
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitStatus, Stdio};
+use std::process::ExitStatus;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Condvar, Mutex, Once, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
@@ -40,8 +40,10 @@ const LOGIN_SHELL_BOUND: Duration = Duration::from_secs(10);
 pub trait LoginShellProcesses: Send + Sync {
     fn login_shell(&self) -> Result<String, String>;
     fn logon_environment(&self) -> Result<Option<Vec<(OsString, OsString)>>, String>;
-    fn new_process_group(&self, command: &mut Command) -> Result<(), String>;
-    fn join_process_group(&self, child: &std::process::Child) -> Result<(), String>;
+    fn start_process_group(
+        &self,
+        program: crate::platform::ProgramStart<'_>,
+    ) -> Result<crate::platform::StartedProgram, std::io::Error>;
     fn end_process_group(&self, pid: u32) -> Result<(), String>;
 }
 
@@ -55,11 +57,11 @@ impl LoginShellProcesses for SystemProcesses {
     fn logon_environment(&self) -> Result<Option<Vec<(OsString, OsString)>>, String> {
         self.0.logon_environment()
     }
-    fn new_process_group(&self, command: &mut Command) -> Result<(), String> {
-        self.0.new_process_group(command)
-    }
-    fn join_process_group(&self, child: &std::process::Child) -> Result<(), String> {
-        self.0.join_process_group(child)
+    fn start_process_group(
+        &self,
+        program: crate::platform::ProgramStart<'_>,
+    ) -> Result<crate::platform::StartedProgram, std::io::Error> {
+        self.0.start_process_group(program)
     }
     fn end_process_group(&self, pid: u32) -> Result<(), String> {
         self.0.end_process_group(pid)
@@ -480,25 +482,23 @@ impl Inner {
     fn read_environment(&self) -> Result<Environment, String> {
         let shell = self.processes.login_shell()?;
         let fail = |reason: String| format!("login shell {shell}: {reason}");
-        let mut command = match self.processes.logon_environment().map_err(&fail)? {
+        let (path, args, environment) = match self.processes.logon_environment().map_err(&fail)? {
             Some(logon) => {
                 // The system holds the environment of a new logon apart from a shell, so `sok setup environment` starts with it
                 // and no shell runs (docs/spec/cli.md#agents-in-the-application).
-                let mut command = Command::new(&self.sok);
-                command
-                    .args(["setup", "environment"])
-                    .env_clear()
-                    .envs(logon);
-                command
+                (
+                    self.sok.clone(),
+                    vec![OsString::from("setup"), OsString::from("environment")],
+                    logon,
+                )
             }
             None => {
-                let mut command = Command::new(&shell);
-                command.env_clear();
-                for name in SESSION_VARIABLES {
-                    if let Some(value) = std::env::var_os(name) {
-                        command.env(name, value);
-                    }
-                }
+                let environment = SESSION_VARIABLES
+                    .iter()
+                    .filter_map(|name| {
+                        std::env::var_os(name).map(|value| (OsString::from(name), value))
+                    })
+                    .collect();
                 let sok = setup::step_of(&self.sok.display().to_string());
                 let line = if Path::new(&shell)
                     .file_name()
@@ -509,36 +509,32 @@ impl Inner {
                 } else {
                     format!("{sok} setup environment")
                 };
-                command.args(["-l", "-i", "-c"]).arg(line);
-                command
+                (
+                    PathBuf::from(&shell),
+                    vec!["-l".into(), "-i".into(), "-c".into(), line.into()],
+                    environment,
+                )
             }
         };
-        command
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        self.processes
-            .new_process_group(&mut command)
-            .map_err(fail)?;
-        let mut child = command
-            .spawn()
+        let started = self
+            .processes
+            .start_process_group(crate::platform::ProgramStart {
+                path: &path,
+                name: path.as_os_str(),
+                args: &args,
+                directory: None,
+                environment: &environment,
+                input: crate::platform::ProgramInput::Null,
+            })
             .map_err(|error| fail(format!("start: {}", os_reason(&error))))?;
-        if let Err(error) = self.processes.join_process_group(&child) {
-            // The join ended the process that it could not place, which the wait reaps.
-            return Err(fail(match child.wait() {
-                Ok(_) => error,
-                Err(wait) => format!("{error}; wait: {wait}"),
-            }));
-        }
+        let crate::platform::StartedProgram {
+            process: mut child,
+            stdout,
+            mut stderr,
+            end_outputs,
+            ..
+        } = started;
         let group = child.id();
-        // default: a child spawned with piped standard output and error has both pipes.
-        let (Some(stdout), Some(mut stderr)) = (child.stdout.take(), child.stderr.take()) else {
-            let ended = self.processes.end_process_group(group);
-            return Err(fail(match ended {
-                Ok(()) => "the shell has no output pipes".into(),
-                Err(ended) => format!("the shell has no output pipes\n{ended}"),
-            }));
-        };
         let (send, receive) = mpsc::channel();
         let sender = send.clone();
         crate::routine::spawn_named("login-shell-stdout", move || {
@@ -555,6 +551,8 @@ impl Inner {
         });
         let read = self.read_output(&receive, group).map_err(fail);
         let ended = self.processes.end_process_group(group).map_err(fail);
+        // A process that left the group can hold an output open; the reads take what the outputs hold and end.
+        end_outputs();
         match (read, ended) {
             (read, Ok(())) => read,
             (Ok(_), Err(ended)) => Err(ended),

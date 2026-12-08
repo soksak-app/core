@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
 	"os/exec"
 	"strings"
 	"syscall"
@@ -14,14 +15,17 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// NewProcessGroup makes command the leader of a new process group with setpgid.
-func (implementation) NewProcessGroup(command *exec.Cmd) error {
+// StartProcessGroup starts command as the leader of a new process group with setpgid. Its standard streams are files or nil, as
+// on Windows.
+func (implementation) StartProcessGroup(command *exec.Cmd) error {
+	for i, stream := range []any{command.Stdin, command.Stdout, command.Stderr} {
+		if _, isFile := stream.(*os.File); stream != nil && !isFile {
+			return fmt.Errorf("start process group %s: standard stream %d is a %T, not a file", command.Path, i, stream)
+		}
+	}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	return nil
+	return command.Start()
 }
-
-// JoinProcessGroup changes nothing: setpgid at the start made command the leader of its group.
-func (implementation) JoinProcessGroup(*exec.Cmd) error { return nil }
 
 // EndProcessGroup sends SIGKILL to the process group pid; ESRCH, or EPERM while no process of the group runs, means that the group
 // has ended (signalProcessGroup).
@@ -138,4 +142,9 @@ func (implementation) WaitProcessExit(pid int) error {
 		}
 		return fmt.Errorf("wait for the exit of process %d: %w", pid, errno)
 	}
+}
+
+// OutputPipe is a pipe of the system, whose read end the runtime poller reads, so a read deadline ends a read that waits.
+func (implementation) OutputPipe() (*os.File, *os.File, error) {
+	return os.Pipe()
 }

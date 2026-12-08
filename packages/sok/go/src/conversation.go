@@ -17,6 +17,8 @@ import (
 	"time"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // The agents whose session files the command reads.
@@ -72,12 +74,17 @@ func runConversation(args []string, stdout io.Writer) error {
 	if !filepath.IsAbs(cwd) {
 		return fmt.Errorf("cwd is not an absolute path: %s", cwd)
 	}
-	home := os.Getenv("HOME")
+	system, err := platform.Current()
+	if err != nil {
+		return err
+	}
+	variable := system.HomeVariable()
+	home := os.Getenv(variable)
 	if home == "" {
-		return fmt.Errorf("HOME is not set")
+		return fmt.Errorf("%s is not set", variable)
 	}
 	if !utf8.ValidString(home) {
-		return fmt.Errorf("HOME is not UTF-8: %s", escapedBytes(home))
+		return fmt.Errorf("%s is not UTF-8: %s", variable, escapedBytes(home))
 	}
 	file, messages, skipped, err := readConversation(agent, home, cwd)
 	if err != nil {

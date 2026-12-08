@@ -2,18 +2,21 @@
 
 package windows
 
-// The process group of a child process that the host starts as a sidecar (docs/spec/sidecars.md#declaration-and-startup). The
-// process group of Windows is a job object: the system puts each process that a process of the job starts into the job, and
-// TerminateJobObject ends them all. The standard library cannot name a job at the start of a process, so NewProcessGroup starts
-// the process suspended and JoinProcessGroup assigns it to a new job before its first instruction runs, then resumes it. The job
-// ends its processes when its last handle closes (JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE), so a host that ends leaves no process of
-// a sidecar behind. A process that leads a session (NewSession) has no job and is a group of itself.
+// The process group of a child process that the host starts as a sidecar, as the setup or as a program run
+// (docs/spec/sidecars.md#declaration-and-startup). The process group of Windows is a job object: the system puts each process that a
+// process of the job starts into the job, and TerminateJobObject ends them all. The process of a group is in its job from its
+// creation, and the job ends its processes when its last handle closes (JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE), so a host that ends
+// at any moment leaves no process of a group behind. A process that leads a session (NewSession) has no job and is a group of
+// itself.
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -43,108 +46,173 @@ func consoleProcesses() []uint32 {
 	}
 }
 
-// NewProcessGroup makes command start suspended as the leader of a new console process group, without a console window of its own
-// when the host has no console, so JoinProcessGroup can assign it to its job before it runs.
-func (implementation) NewProcessGroup(command *exec.Cmd) error {
-	flags := uint32(windows.CREATE_SUSPENDED | windows.CREATE_NEW_PROCESS_GROUP)
+// procThreadAttributeJobList is PROC_THREAD_ATTRIBUTE_JOB_LIST of Windows 10, the jobs that a new process is in from its creation.
+const procThreadAttributeJobList = 0x0002000D
+
+// StartProcessGroup starts command as the leader of a new console process group in a new job object that ends its processes
+// when it closes, without a console window of its own when the host has no console. The process is in its job from its creation
+// (PROC_THREAD_ATTRIBUTE_JOB_LIST), so a host that ends at any moment leaves no process of the group behind; the standard
+// library names no job at the start, so the platform creates the process with CreateProcessW and gives command the process.
+// The standard streams of command are files or nil, which is the null device; the process inherits these three handles and no
+// other (PROC_THREAD_ATTRIBUTE_HANDLE_LIST). Wait of command reaps the process.
+func (implementation) StartProcessGroup(command *exec.Cmd) (err error) {
+	if command.Process != nil {
+		return errors.New("start process group: the command has started")
+	}
+	// The error of the lookup of exec.Command, such as a program that is not on the path, fails the start as it fails Start.
+	if command.Err != nil {
+		return fmt.Errorf("start process group: %w", command.Err)
+	}
+	fail := func(err error) error { return fmt.Errorf("start process group %s: %w", command.Path, err) }
+	streams := [3]any{command.Stdin, command.Stdout, command.Stderr}
+	inherited := make([]windows.Handle, 0, 3)
+	defer func() {
+		for _, handle := range inherited {
+			if closeErr := windows.CloseHandle(handle); closeErr != nil {
+				err = errors.Join(err, fail(fmt.Errorf("close an inherited handle: %w", closeErr)))
+			}
+		}
+	}()
+	self := windows.CurrentProcess()
+	for i, stream := range streams {
+		var source windows.Handle
+		switch file := stream.(type) {
+		case nil:
+			null, openErr := os.OpenFile(os.DevNull, []int{os.O_RDONLY, os.O_WRONLY, os.O_WRONLY}[i], 0)
+			if openErr != nil {
+				return fail(openErr)
+			}
+			defer null.Close()
+			source = windows.Handle(null.Fd())
+		case *os.File:
+			source = windows.Handle(file.Fd())
+		default:
+			return fail(fmt.Errorf("standard stream %d is a %T, not a file", i, stream))
+		}
+		// The process inherits a copy of the handle that may be inherited, so the handle of the host stays private.
+		var copied windows.Handle
+		if dupErr := windows.DuplicateHandle(self, source, self, &copied, 0, true, windows.DUPLICATE_SAME_ACCESS); dupErr != nil {
+			return fail(fmt.Errorf("standard stream %d: %w", i, dupErr))
+		}
+		inherited = append(inherited, copied)
+	}
+	job, err := newGroupJob()
+	if err != nil {
+		return fail(err)
+	}
+	attributes, err := windows.NewProcThreadAttributeList(2)
+	if err != nil {
+		windows.CloseHandle(job)
+		return fail(err)
+	}
+	defer attributes.Delete()
+	err = attributes.Update(windows.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, unsafe.Pointer(&inherited[0]), uintptr(len(inherited))*unsafe.Sizeof(inherited[0]))
+	if err == nil {
+		err = attributes.Update(procThreadAttributeJobList, unsafe.Pointer(&job), unsafe.Sizeof(job))
+	}
+	if err != nil {
+		windows.CloseHandle(job)
+		return fail(err)
+	}
+	startup := windows.StartupInfoEx{
+		StartupInfo: windows.StartupInfo{
+			Flags:     windows.STARTF_USESTDHANDLES,
+			StdInput:  inherited[0],
+			StdOutput: inherited[1],
+			StdErr:    inherited[2],
+		},
+		ProcThreadAttributeList: attributes.List(),
+	}
+	startup.Cb = uint32(unsafe.Sizeof(startup))
+	flags := uint32(windows.CREATE_NEW_PROCESS_GROUP | windows.CREATE_UNICODE_ENVIRONMENT | windows.EXTENDED_STARTUPINFO_PRESENT)
 	if len(consoleProcesses()) == 0 {
 		flags |= windows.CREATE_NO_WINDOW
 	}
-	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: flags}
-	return nil
-}
-
-// JoinProcessGroup assigns the suspended process of the started command to a new job object that ends its processes when it
-// closes, and resumes the process. When the assignment fails, it ends the process, which ran no instruction, and returns the
-// failure; the caller still reaps the process.
-func (implementation) JoinProcessGroup(command *exec.Cmd) error {
-	pid := command.Process.Pid
-	process, err := windows.OpenProcess(windows.PROCESS_SET_QUOTA|windows.PROCESS_TERMINATE|windows.PROCESS_QUERY_LIMITED_INFORMATION,
-		false, uint32(pid))
-	if err != nil {
-		return fmt.Errorf("join process group %d: open the process: %w", pid, err)
+	// A relative path names a file of the working directory of the process, as the start of the standard library takes it.
+	path := command.Path
+	if !filepath.IsAbs(path) && command.Dir != "" {
+		path = filepath.Join(command.Dir, path)
 	}
-	defer windows.CloseHandle(process)
-	job, err := newGroupJob(process, uint32(pid))
+	application, err := windows.UTF16PtrFromString(path)
 	if err != nil {
-		if endErr := windows.TerminateProcess(process, 1); endErr != nil {
-			err = errors.Join(err, fmt.Errorf("end the suspended process: %w", endErr))
+		windows.CloseHandle(job)
+		return fail(err)
+	}
+	line, err := windows.UTF16PtrFromString(windows.ComposeCommandLine(command.Args))
+	if err != nil {
+		windows.CloseHandle(job)
+		return fail(err)
+	}
+	environment, err := environmentBlock(command.Environ())
+	if err != nil {
+		windows.CloseHandle(job)
+		return fail(err)
+	}
+	var directory *uint16
+	if command.Dir != "" {
+		if directory, err = windows.UTF16PtrFromString(command.Dir); err != nil {
+			windows.CloseHandle(job)
+			return fail(err)
 		}
-		return fmt.Errorf("join process group %d: %w", pid, err)
 	}
+	var created windows.ProcessInformation
+	if err := windows.CreateProcess(application, line, nil, nil, true, flags, &environment[0], directory, &startup.StartupInfo,
+		&created); err != nil {
+		windows.CloseHandle(job)
+		return fail(err)
+	}
+	windows.CloseHandle(created.Thread)
+	pid := int(created.ProcessId)
+	// The handle of the creation keeps the process id from naming another process until the process of command holds its own.
+	process, findErr := os.FindProcess(pid)
+	closeErr := windows.CloseHandle(created.Process)
+	if findErr != nil {
+		windows.TerminateJobObject(job, 1)
+		windows.CloseHandle(job)
+		return fail(errors.Join(findErr, closeErr))
+	}
+	command.Process = process
 	processGroups.mu.Lock()
 	if processGroups.jobs == nil {
 		processGroups.jobs = map[int]windows.Handle{}
 	}
 	processGroups.jobs[pid] = job
 	processGroups.mu.Unlock()
+	if closeErr != nil {
+		return fail(fmt.Errorf("close the process handle of the creation: %w", closeErr))
+	}
 	return nil
 }
 
-// newGroupJob creates the job of the suspended process pid, assigns the process to it and resumes its thread.
-func newGroupJob(process windows.Handle, pid uint32) (windows.Handle, error) {
+// environmentBlock is the environment block of CreateProcessW: each entry and NUL, and a NUL at the end.
+func environmentBlock(environment []string) ([]uint16, error) {
+	block := []uint16{}
+	for _, entry := range environment {
+		text, err := windows.UTF16FromString(entry)
+		if err != nil {
+			return nil, fmt.Errorf("environment entry %q: %w", entry, err)
+		}
+		block = append(block, text...)
+	}
+	if len(block) == 0 {
+		block = append(block, 0)
+	}
+	return append(block, 0), nil
+}
+
+// newGroupJob creates the job of a group, which ends its processes when its last handle closes.
+func newGroupJob() (windows.Handle, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return 0, fmt.Errorf("CreateJobObject: %w", err)
 	}
 	limits := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
 	limits.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-	_, err = windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&limits)),
-		uint32(unsafe.Sizeof(limits)))
-	if err == nil {
-		err = windows.AssignProcessToJobObject(job, process)
-	}
-	if err == nil {
-		err = resumeProcess(pid)
-	}
-	if err != nil {
-		if closeErr := windows.CloseHandle(job); closeErr != nil {
-			err = errors.Join(err, fmt.Errorf("close the job: %w", closeErr))
-		}
-		return 0, err
+	if _, err := windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&limits)),
+		uint32(unsafe.Sizeof(limits))); err != nil {
+		return 0, errors.Join(fmt.Errorf("SetInformationJobObject: %w", err), windows.CloseHandle(job))
 	}
 	return job, nil
-}
-
-// resumeProcess resumes the threads of the suspended process pid: a process that starts suspended has one thread, its main
-// thread, which the standard library does not return.
-func resumeProcess(pid uint32) (err error) {
-	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPTHREAD, 0)
-	if err != nil {
-		return fmt.Errorf("thread snapshot: %w", err)
-	}
-	defer func() {
-		if closeErr := windows.CloseHandle(snapshot); closeErr != nil {
-			err = errors.Join(err, fmt.Errorf("close the thread snapshot: %w", closeErr))
-		}
-	}()
-	entry := windows.ThreadEntry32{Size: uint32(unsafe.Sizeof(windows.ThreadEntry32{}))}
-	resumed := 0
-	for err = windows.Thread32First(snapshot, &entry); err == nil; err = windows.Thread32Next(snapshot, &entry) {
-		if entry.OwnerProcessID != pid {
-			continue
-		}
-		thread, openErr := windows.OpenThread(windows.THREAD_SUSPEND_RESUME, false, entry.ThreadID)
-		if openErr != nil {
-			return fmt.Errorf("open thread %d: %w", entry.ThreadID, openErr)
-		}
-		_, resumeErr := windows.ResumeThread(thread)
-		closeErr := windows.CloseHandle(thread)
-		if resumeErr != nil {
-			return fmt.Errorf("resume thread %d: %w", entry.ThreadID, resumeErr)
-		}
-		if closeErr != nil {
-			return fmt.Errorf("close thread %d: %w", entry.ThreadID, closeErr)
-		}
-		resumed++
-	}
-	if !errors.Is(err, windows.ERROR_NO_MORE_FILES) {
-		return fmt.Errorf("thread list: %w", err)
-	}
-	if resumed == 0 {
-		return errors.New("the process has no thread to resume")
-	}
-	return nil
 }
 
 // groupJob returns the job of the group pid, or 0 for a process that leads no job.
@@ -154,20 +222,30 @@ func groupJob(pid int) windows.Handle {
 	return processGroups.jobs[pid]
 }
 
-// EndProcessGroup ends every process of the job of the group pid and closes the job, or ends the process pid when it leads no
-// job. A process that does not exist has ended.
+// EndProcessGroup ends every process of the job of the group pid with the exit code 1 and closes the job, or ends the process pid
+// when it leads no job. A process that does not exist has ended.
 func (implementation) EndProcessGroup(pid int) error {
+	return endProcessGroup(pid, 1)
+}
+
+// statusControlCExit is STATUS_CONTROL_C_EXIT, the exit code of a console process that ends at CTRL_BREAK_EVENT without a handler,
+// which is the exit by the termination (docs/spec/sidecars.md#declaration-and-startup).
+const statusControlCExit = 0xC000013A
+
+// endProcessGroup ends every process of the job of the group pid with code and closes the job, or ends the process pid with code
+// when it leads no job.
+func endProcessGroup(pid int, code uint32) error {
 	processGroups.mu.Lock()
 	job, ok := processGroups.jobs[pid]
 	delete(processGroups.jobs, pid)
 	processGroups.mu.Unlock()
 	if !ok {
-		if err := endProcess(pid); err != nil {
+		if err := endProcess(pid, code); err != nil {
 			return fmt.Errorf("end process group %d: %w", pid, err)
 		}
 		return nil
 	}
-	err := windows.TerminateJobObject(job, 1)
+	err := windows.TerminateJobObject(job, code)
 	if closeErr := windows.CloseHandle(job); closeErr != nil {
 		err = errors.Join(err, fmt.Errorf("close the job: %w", closeErr))
 	}
@@ -178,7 +256,7 @@ func (implementation) EndProcessGroup(pid int) error {
 }
 
 // endProcess ends the process pid; OpenProcess answers ERROR_INVALID_PARAMETER for a process that does not exist, which has ended.
-func endProcess(pid int) error {
+func endProcess(pid int, code uint32) error {
 	if pid <= 0 || pid > 0xFFFFFFFF {
 		return errors.New("out of range")
 	}
@@ -189,7 +267,7 @@ func endProcess(pid int) error {
 	if err != nil {
 		return err
 	}
-	err = windows.TerminateProcess(process, 1)
+	err = windows.TerminateProcess(process, code)
 	// An ended process answers ERROR_ACCESS_DENIED to TerminateProcess; its handle still waits for its object.
 	if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
 		if event, waitErr := windows.WaitForSingleObject(process, 0); waitErr == nil && event == windows.WAIT_OBJECT_0 {
@@ -229,8 +307,8 @@ func groupProcesses(job windows.Handle, pid int) ([]uint32, error) {
 
 // TerminateProcessGroup asks the processes of the group pid to end: it posts WM_CLOSE to each of their top-level windows, and sends
 // CTRL_BREAK_EVENT to the console process group pid when the group shares the console of the host. A group to which neither
-// is delivered cannot be asked, as a process without a handler of SIGTERM ends at it on Linux, so the termination ends it.
-// A group without a process has ended.
+// is delivered cannot be asked, as a process without a handler of SIGTERM ends at it on Linux, so the termination ends it with
+// STATUS_CONTROL_C_EXIT, the exit of a console process at CTRL_BREAK_EVENT without a handler. A group without a process has ended.
 func (implementation) TerminateProcessGroup(pid int) error {
 	if err := terminateProcessGroup(pid); err != nil {
 		return fmt.Errorf("terminate process group %d: %w", pid, err)
@@ -259,7 +337,7 @@ func terminateProcessGroup(pid int) error {
 	if asked {
 		return nil
 	}
-	return implementation{}.EndProcessGroup(pid)
+	return endProcessGroup(pid, statusControlCExit)
 }
 
 // windowClose is the state of one enumeration of closeWindowsOf. The callback of EnumWindows is one callback of the process,
@@ -306,9 +384,12 @@ func closeWindowsOf(members []uint32) (bool, error) {
 	return windowClose.posted, windowClose.err
 }
 
-// ExitedByTermination is false: Windows has no terminate signal, and a process that the termination asked to end exits with the
-// code that it chooses.
-func (implementation) ExitedByTermination(*os.ProcessState) bool { return false }
+// ExitedByTermination tells whether state is the exit by the termination: Windows has no terminate signal, so the exit with
+// STATUS_CONTROL_C_EXIT, which a process without a handler of CTRL_BREAK_EVENT and a group that the termination ends take, is
+// that exit, and a process that the termination asked by WM_CLOSE exits with the code that it chooses.
+func (implementation) ExitedByTermination(state *os.ProcessState) bool {
+	return uint32(state.ExitCode()) == statusControlCExit
+}
 
 // WaitProcessExit waits for the handle of the child process pid, which the system signals when the process ends, without closing
 // the handle of its owner, so its owner still reads its exit. A process that does not exist has exited; OpenProcess answers
@@ -337,4 +418,34 @@ func (implementation) WaitProcessExit(pid int) (err error) {
 		return fmt.Errorf("wait for the exit of process %d: the wait answered %#x", pid, event)
 	}
 	return nil
+}
+
+// outputPipeBuffer is the size in bytes of the buffer of an output pipe, the buffer of a pipe of the other systems.
+const outputPipeBuffer = 64 << 10
+
+// OutputPipe is a named pipe `\\.\pipe\soksak-output-<pid>-<random>` with one instance, which refuses the clients of other
+// computers. The read end is the server, opened for overlapped I/O, which the runtime reads through its completion port, so a
+// read deadline ends a read that waits; a read of an anonymous pipe that waits cannot be ended. The write end is the client,
+// opened for ordinary I/O, which a child writes as its standard output or standard error.
+func (implementation) OutputPipe() (*os.File, *os.File, error) {
+	var random [8]byte
+	if _, err := rand.Read(random[:]); err != nil {
+		return nil, nil, fmt.Errorf("output pipe: %w", err)
+	}
+	path := fmt.Sprintf(`\\.\pipe\soksak-output-%d-%s`, os.Getpid(), hex.EncodeToString(random[:]))
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("output pipe %s: %w", path, err)
+	}
+	server, err := windows.CreateNamedPipe(name, windows.PIPE_ACCESS_INBOUND|windows.FILE_FLAG_OVERLAPPED|windows.FILE_FLAG_FIRST_PIPE_INSTANCE,
+		windows.PIPE_TYPE_BYTE|windows.PIPE_WAIT|windows.PIPE_REJECT_REMOTE_CLIENTS, 1, outputPipeBuffer, outputPipeBuffer, 0, nil)
+	if err != nil {
+		return nil, nil, fmt.Errorf("output pipe %s: CreateNamedPipe: %w", path, err)
+	}
+	// The pipe listens from its creation, so the open of the client connects it.
+	client, err := windows.CreateFile(name, windows.GENERIC_WRITE, 0, nil, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		return nil, nil, errors.Join(fmt.Errorf("output pipe %s: CreateFile: %w", path, err), windows.CloseHandle(server))
+	}
+	return os.NewFile(uintptr(server), path), os.NewFile(uintptr(client), path), nil
 }

@@ -664,30 +664,71 @@ pub trait CoreRootHost {
     fn set_view_import_map(&self, map: &str) -> Result<(), String>;
 }
 
-/// The start of a declared program.
+/// The start of a process as the leader of a new process group: a sidecar on standard input and output, the setup environment
+/// of the login shell or a program run (docs/spec/sidecars.md#declaration-and-startup).
 pub struct ProgramStart<'a> {
     /// The file of the program.
     pub path: &'a Path,
     /// The name that the program receives as its first argument.
-    pub name: &'a str,
+    pub name: &'a std::ffi::OsStr,
     /// The arguments after the name.
-    pub args: &'a [String],
-    /// The working directory.
-    pub directory: &'a Path,
+    pub args: &'a [std::ffi::OsString],
+    /// The working directory, or None for the working directory of the host.
+    pub directory: Option<&'a Path>,
     /// The complete environment of the program.
     pub environment: &'a [(std::ffi::OsString, std::ffi::OsString)],
+    /// Whether the host writes to the standard input of the program; otherwise it reads the null device.
+    pub input: ProgramInput,
 }
 
-/// A started program in its own process group.
+/// The standard input of a started program.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProgramInput {
+    /// The null device, which ends at once.
+    Null,
+    /// A pipe whose write end the host keeps.
+    Pipe,
+}
+
+/// A started program, the leader of its own process group.
 pub struct StartedProgram {
-    /// The process identifier, which leads the process group.
-    pub id: u32,
-    /// The read end of its standard output.
-    pub stdout: Box<dyn std::io::Read + Send>,
-    /// The read end of its standard error.
-    pub stderr: Box<dyn std::io::Read + Send>,
-    /// Waits for the end of the process and answers its status.
-    pub wait: Box<dyn FnOnce() -> std::io::Result<std::process::ExitStatus> + Send>,
+    /// The process, which leads the process group.
+    pub process: GroupProcess,
+    /// The write end of its standard input, for the input ProgramInput::Pipe.
+    pub stdin: Option<std::fs::File>,
+    /// The reads of its standard output, which end at the end of the output or at end_outputs.
+    pub stdout: Box<dyn Read + Send>,
+    /// The reads of its standard error, which end at the end of the output or at end_outputs.
+    pub stderr: Box<dyn Read + Send>,
+    /// Ends the reads of both outputs: a read then takes what the pipe holds at that moment and returns the end of the output,
+    /// although another process keeps the pipe open.
+    pub end_outputs: OutputEnd,
+}
+
+/// The process of a started program.
+pub struct GroupProcess {
+    id: u32,
+    wait: Box<dyn FnMut() -> std::io::Result<std::process::ExitStatus> + Send>,
+}
+
+impl GroupProcess {
+    /// A process with its identifier and its wait, which a later call repeats with the same status.
+    pub fn new(
+        id: u32,
+        wait: Box<dyn FnMut() -> std::io::Result<std::process::ExitStatus> + Send>,
+    ) -> Self {
+        Self { id, wait }
+    }
+
+    /// The process identifier, which names the process group.
+    pub fn id(&self) -> u32 {
+        self.id
+    }
+
+    /// Waits for the end of the process, reaps it and answers its status.
+    pub fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        (self.wait)()
+    }
 }
 
 /// How the receipt of the deep links of later starts ended.
@@ -1679,19 +1720,17 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Writes the end of an ended process as `exit status <code>` or `signal <number>`. Both hosts write the end of a
     /// sidecar to the log with the same text (docs/spec/sidecars.md#declaration-and-startup).
     fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String>;
-    /// Makes command start as the leader of a new process group, so the processes that it starts belong to that group
-    /// unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before command starts, and call
-    /// `join_process_group` right after the start.
-    fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String>;
-    /// Completes the group of the started child of `new_process_group`. On Windows the group is a job object, which the
-    /// standard library cannot name at the start, so the process starts suspended and this assigns it to its job and resumes
-    /// it; when that fails, it ends the process, which the caller still reaps. On Linux and macOS the start made the group,
-    /// so it changes nothing.
-    fn join_process_group(&self, child: &std::process::Child) -> Result<(), String>;
-    /// Starts a declared program: the file at its path with its name as the first argument that it receives, its arguments,
-    /// its working directory and its complete environment, in a new process group (as `new_process_group` and
-    /// `join_process_group` make one), with its standard input on the null device and its output in two pipes.
-    fn spawn_program(&self, program: ProgramStart<'_>) -> Result<StartedProgram, String>;
+    /// Starts a program as the leader of a new process group, so the processes that it starts belong to that group unless
+    /// they leave it (docs/spec/sidecars.md#declaration-and-startup): the file at its path with its name as the first argument
+    /// that it receives, its arguments, its working directory and its complete environment, with its standard input on the
+    /// null device or in a pipe and its output in two pipes. On Windows the group is a job object, and the process is in its
+    /// job from its creation, so a host that ends at any moment leaves no process of the group behind; on Linux and macOS
+    /// setpgid at the start makes the group.
+    /// A process that the system cannot create fails with the error of the system.
+    fn start_process_group(
+        &self,
+        program: ProgramStart<'_>,
+    ) -> Result<StartedProgram, std::io::Error>;
     /// The number of the signal that ended an ended process, or None when the process exited with a code. A system
     /// without signals ends no process by a signal, so it answers None for every process.
     fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32>;
@@ -1704,18 +1743,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn exited_by_termination(&self, status: std::process::ExitStatus) -> bool;
     /// Waits until the child process `pid` exits, without reaping it, so its owner still reaps it.
     fn wait_process_exit(&self, pid: u32) -> Result<(), String>;
-    /// Makes the reads of an output pipe of a child process end with the function that it returns: a read then takes what
-    /// the pipe holds at that moment and returns the end of the output, although another process keeps the pipe open.
-    fn exit_output(&self, output: OutputPipe) -> Result<(Box<dyn Read + Send>, OutputEnd), String>;
 }
 
-/// An output pipe of a child process.
-pub enum OutputPipe {
-    Stdout(std::process::ChildStdout),
-    Stderr(std::process::ChildStderr),
-}
-
-/// Ends the reads of an output pipe that `exit_output` made.
+/// Ends the reads of the outputs of a started program.
 pub type OutputEnd = Box<dyn Fn() + Send + Sync>;
 
 /// What `native_event_wake` returns.

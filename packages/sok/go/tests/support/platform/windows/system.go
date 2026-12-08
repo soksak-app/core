@@ -87,7 +87,7 @@ func (windows) UnixModes() error {
 // DeniedRead is ERROR_ACCESS_DENIED.
 func (windows) DeniedRead() error { return sys.ERROR_ACCESS_DENIED }
 
-// SokEnvironment is HOME, under which the sok finds the folders of the agents, AppData in home, under which it finds its
+// SokEnvironment is USERPROFILE, the home under which the sok finds the folders of the agents, AppData in home, under which it finds its
 // configuration directory (docs/spec/cli.md#operating-systems), and the SystemRoot of the test process, which Windows needs to load
 // the libraries of the system into a program.
 func (windows) SokEnvironment(home string) ([]string, error) {
@@ -95,7 +95,7 @@ func (windows) SokEnvironment(home string) ([]string, error) {
 	if root == "" {
 		return nil, errors.New("%SystemRoot% of the test process is not defined")
 	}
-	return []string{"HOME=" + home, "AppData=" + filepath.Join(home, "AppData", "Roaming"), "SystemRoot=" + root}, nil
+	return []string{"USERPROFILE=" + home, "AppData=" + filepath.Join(home, "AppData", "Roaming"), "SystemRoot=" + root}, nil
 }
 
 // setAccessList sets on the file at path the protected access list of the security descriptor text, in which %[1]s names the

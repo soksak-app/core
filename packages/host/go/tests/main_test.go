@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
+	"github.com/soksak-app/core/packages/host/go/tests/support"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // An init function runs on the main thread, and the lock keeps the main goroutine there, so a child that runs the start of the
@@ -17,8 +19,19 @@ func init() { runtime.LockOSThread() }
 // TestMain installs the test main-thread function for both functions, because the tests of this package run the darwin layer
 // without a framework adapter and a call of a function that is not installed ends the process (main_thread.h).
 func TestMain(m *testing.M) {
-	// The test binary started under the name of the process sidecar is that sidecar (process_identity_test.go).
-	if filepath.Base(os.Args[0]) == processSidecarName {
+	// The test binary started with a process child role is a process of the process sidecar (process_identity_test.go), also when it
+	// runs from the link of the sidecar.
+	if role := os.Getenv(processChildRole); role != "" {
+		os.Exit(runProcessChild(role))
+	}
+	// The test binary started from its link under the name of the process sidecar is that sidecar (process_identity_test.go). The
+	// file of the program names it: the first argument of a process on Windows is the text of its command line, not that file.
+	self, err := os.Executable()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	if system, err := sokplatform.Current(); err == nil && filepath.Base(self) == system.ProgramFile(processSidecarName) {
 		os.Exit(runProcessSidecar())
 	}
 	// The test binary started with a run ledger is a run that records itself and crashes (crash_report_test.go).
@@ -56,5 +69,11 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	}
-	os.Exit(m.Run())
+	code := m.Run()
+	// The sidecar fixture program that the tests built is removed with its folder.
+	if err := support.RemoveFixtureProgram(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		code = 1
+	}
+	os.Exit(code)
 }

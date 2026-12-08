@@ -889,15 +889,12 @@ type Platform interface {
 	// so it does not receive the signals of the process group and the terminal of the application. Call it before starting
 	// command.
 	NewSession(command *exec.Cmd) error
-	// NewProcessGroup makes command start as the leader of a new process group, so the processes that it starts belong to that
-	// group unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before starting command, and call
-	// JoinProcessGroup right after the start.
-	NewProcessGroup(command *exec.Cmd) error
-	// JoinProcessGroup completes the group of the started command of NewProcessGroup. On Windows the group is a job object, which
-	// the standard library cannot name at the start, so the process starts suspended and this assigns it to its job and resumes
-	// it; when that fails, it ends the process, which the caller still reaps. On Linux and macOS the start made the group, so it
-	// changes nothing.
-	JoinProcessGroup(command *exec.Cmd) error
+	// StartProcessGroup starts command as the leader of a new process group, so the processes that it starts belong to that group
+	// unless they leave it (docs/spec/sidecars.md#declaration-and-startup); Wait of command reaps it. The standard streams of
+	// command are files or nil, the null device. On Windows the group is a job object, and the process is in its job from its
+	// creation, so a host that ends at any moment leaves no process of the group behind; on Linux and macOS setpgid at the start
+	// makes the group.
+	StartProcessGroup(command *exec.Cmd) error
 	// EndProcessGroup sends the force-kill signal to the process group whose leader is pid. A group without a process has ended.
 	EndProcessGroup(pid int) error
 	// PeerProcess is the process that made the connection conn of the endpoint listener, read from the socket and not from a
@@ -913,6 +910,9 @@ type Platform interface {
 	ExitedByTermination(state *os.ProcessState) bool
 	// WaitProcessExit waits until the child process pid exits, without reaping it, so its owner still reaps it.
 	WaitProcessExit(pid int) error
+	// OutputPipe makes the pipe of an output of a child: the child writes its write end, and a read of its read end ends at a
+	// read deadline, so the host ends a read that waits (docs/spec/sidecars.md#declaration-and-startup).
+	OutputPipe() (read *os.File, write *os.File, err error)
 	// ReadAvailable reads into buffer what the pipe file holds now, without waiting: it returns io.EOF when the pipe holds
 	// nothing or its writers closed it. Clear the read deadline of file before calling it.
 	ReadAvailable(file *os.File, buffer []byte) (int, error)

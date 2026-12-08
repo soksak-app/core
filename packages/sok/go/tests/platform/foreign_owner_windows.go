@@ -1,8 +1,16 @@
 package platform
 
-import "errors"
+import (
+	"errors"
+	"os"
+)
 
-// ForeignOwnerDirectory fails: the owner check of the home of the user PATH registration is not implemented on Windows.
+// ForeignOwnerDirectory answers the folder of Windows, %SystemRoot%, which TrustedInstaller owns and no account of a person,
+// administrators included; the parent is not used.
 func ForeignOwnerDirectory(string) (string, error) {
-	return "", errors.New("the directory of another user is not implemented on windows")
+	root := os.Getenv("SystemRoot")
+	if root == "" {
+		return "", errors.New("%SystemRoot% of the test process is not defined")
+	}
+	return root, nil
 }

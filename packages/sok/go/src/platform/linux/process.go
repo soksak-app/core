@@ -344,6 +344,12 @@ func (linux) ReplaceProcess(path string, args, env []string) error {
 // UserPath is nil: the login shells of Linux read the startup files that the user PATH registration edits.
 func (linux) UserPath() error { return nil }
 
+// HomeVariable is HOME, the home of the person on this system.
+func (linux) HomeVariable() string { return "HOME" }
+
+// UserPathVariable is nil: the login shells read the user PATH registration from startup files.
+func (linux) UserPathVariable() platform.UserPathVariable { return nil }
+
 // OwnsFolder compares the owner that lstat reads with the effective uid.
 func (linux) OwnsFolder(path string) (bool, error) {
 	var stat unix.Stat_t

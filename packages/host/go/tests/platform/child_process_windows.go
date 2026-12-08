@@ -2,7 +2,8 @@ package platform
 
 import "errors"
 
-// EndChildProcess fails: Windows, a held platform, has no signal and no wait of a child process for the checks.
-func EndChildProcess(int) error {
-	return errors.New("the end of a child process is not supported on windows")
+// EndChildProcess ends the child process pid and waits for its exit. Windows has no zombie to reap: the process object ends with
+// its last handle, so the end is KillProcess and the wait is WaitProcessExit, and a process that already ended needs neither.
+func EndChildProcess(pid int) error {
+	return errors.Join(KillProcess(pid), WaitProcessExit(pid))
 }

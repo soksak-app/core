@@ -91,12 +91,11 @@ func TestOpenLogAppendsToASmallerFileAndCreatesAPrivateFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	info, err := os.Stat(path)
-	if err != nil {
-		t.Fatal(err)
+	if string(data) != "first\nsecond\n" {
+		t.Fatalf("log %q", data)
 	}
-	if string(data) != "first\nsecond\n" || info.Mode().Perm() != 0o600 {
-		t.Fatalf("log %q with mode %v", data, info.Mode().Perm())
+	if err := testplatform.PrivateFile(path); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := os.Stat(path + ".1"); !os.IsNotExist(err) {
 		t.Fatalf("a file below the bound was rotated: %v", err)

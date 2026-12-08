@@ -39,7 +39,7 @@ func writeHarnessEndpoint(t *testing.T, directory, socket string) {
 		t.Fatal(err)
 	}
 	endpoint, err := json.Marshal(map[string]any{
-		"protocol": 1, "pid": os.Getpid(), "socket": socket, "token": "harness-token",
+		"protocol": 1, "pid": os.Getpid(), "socket": testplatform.EndpointAddress(socket), "token": "harness-token",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -132,7 +132,7 @@ func runHarnessReconnect(t *testing.T, sequential bool) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +228,7 @@ func TestPersistentStopDoesNotLogItsOwnCloseAsAReadError(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -311,7 +311,7 @@ func TestPersistentTransportHarnessAuthFailure(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -342,7 +342,7 @@ func TestPersistentTransportRejectsUnsupportedHelloProtocolWithoutReplacingEndpo
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -400,7 +400,7 @@ func TestPersistentTransportReplacesEndpointLeftByDeadService(t *testing.T) {
 	}
 	socketDir := support.SocketParent(t)
 	socket := filepath.Join(socketDir, "service.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -415,7 +415,7 @@ func TestPersistentTransportReplacesEndpointLeftByDeadService(t *testing.T) {
 	}
 	writeHarnessEndpoint(t, configDir, socket)
 	staleEndpoint := map[string]any{
-		"protocol": 1, "pid": stalePID, "socket": socket, "token": "stale-token",
+		"protocol": 1, "pid": stalePID, "socket": testplatform.EndpointAddress(socket), "token": "stale-token",
 	}
 	encoded, err := json.Marshal(staleEndpoint)
 	if err != nil {
@@ -426,7 +426,7 @@ func TestPersistentTransportReplacesEndpointLeftByDeadService(t *testing.T) {
 	}
 
 	replacement := map[string]any{
-		"protocol": 1, "pid": 1, "socket": socket, "token": "replacement-token",
+		"protocol": 1, "pid": 1, "socket": testplatform.EndpointAddress(socket), "token": "replacement-token",
 	}
 	replacementJSON, err := json.Marshal(replacement)
 	if err != nil {
@@ -505,7 +505,7 @@ func replacesTheEndpointOfAnotherProcess(t *testing.T, pid int, published time.T
 	serviceDir := filepath.Join(configDir, "services", "service")
 	socketDir := support.SocketParent(t)
 	socket := filepath.Join(socketDir, "service.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -513,7 +513,7 @@ func replacesTheEndpointOfAnotherProcess(t *testing.T, pid int, published time.T
 	writeHarnessEndpoint(t, configDir, socket)
 	endpointPath := filepath.Join(serviceDir, "endpoint.json")
 	stale, err := json.Marshal(map[string]any{
-		"protocol": 1, "pid": pid, "socket": filepath.Join(socketDir, "missing.sock"), "token": "stale-token",
+		"protocol": 1, "pid": pid, "socket": testplatform.EndpointAddress(filepath.Join(socketDir, "missing.sock")), "token": "stale-token",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -526,7 +526,7 @@ func replacesTheEndpointOfAnotherProcess(t *testing.T, pid int, published time.T
 	}
 
 	replacement, err := json.Marshal(map[string]any{
-		"protocol": 1, "pid": 1, "socket": socket, "token": "replacement-token",
+		"protocol": 1, "pid": 1, "socket": testplatform.EndpointAddress(socket), "token": "replacement-token",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -639,7 +639,7 @@ func TestPersistentTransportReportsLiveButUnreachableEndpointWithoutReplacement(
 	}
 	endpointPath := filepath.Join(serviceDir, "endpoint.json")
 	endpoint := map[string]any{
-		"protocol": 1, "pid": os.Getpid(), "socket": missingSocket, "token": "live-token",
+		"protocol": 1, "pid": os.Getpid(), "socket": testplatform.EndpointAddress(missingSocket), "token": "live-token",
 	}
 	encoded, err := json.Marshal(endpoint)
 	if err != nil {
@@ -676,7 +676,7 @@ func TestPersistentRetainSendsOnlyLayoutSurfaces(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -772,7 +772,7 @@ func TestPersistentRetainKeepsTheServicesOfOpenWindows(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -864,7 +864,7 @@ func TestPersistentRetainInterruptedByStopSendsNothing(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -948,7 +948,7 @@ func TestAnUnansweredRetainEndsWithItsConnection(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1038,7 +1038,7 @@ func TestPersistentTransportRevivesLostConnectionWithoutSend(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1132,7 +1132,7 @@ func TestPersistentTransportReportsFailedReviveToOwner(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1216,7 +1216,7 @@ func TestPersistentConnectionNoticeReachesOnlyTheSurfacesThatSent(t *testing.T) 
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1282,7 +1282,7 @@ func TestPersistentConnectionNoticeReachesOnlyTheSurfacesThatSent(t *testing.T) 
 	}
 
 	// The send that connects again announces the connection before it returns.
-	revived, err := net.Listen("unix", filepath.Join(socketDirectory, "r.sock"))
+	revived, err := testplatform.ListenLocal(filepath.Join(socketDirectory, "r.sock"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1347,7 +1347,7 @@ func serveOneBadLine(t *testing.T, payload []byte) (root string, closed <-chan s
 	root = t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1418,7 +1418,7 @@ func TestPersistentStartDoesNotDelayOtherSidecars(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1503,7 +1503,7 @@ func TestPersistentStartDoesNotDelayOtherSidecars(t *testing.T) {
 func TestTheStopDoesNotWaitForAStart(t *testing.T) {
 	root := t.TempDir()
 	socket := filepath.Join(support.SocketParent(t), "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1559,31 +1559,12 @@ func TestTheStopDoesNotWaitForAStart(t *testing.T) {
 	<-ended
 }
 
-// holdPipe makes the FIFO path and holds its write end until the check ends. A fixture process that reads it ends at the end
-// of the check, also when the check is killed, because the kernel then closes the write end.
-func holdPipe(t *testing.T, path string) {
-	t.Helper()
-	if err := testplatform.MakeFifo(path); err != nil {
-		t.Fatal(err)
-	}
-	// A read-write open does not wait for a reader, and the check holds the only writer.
-	hold, err := os.OpenFile(path, os.O_RDWR, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := hold.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-}
-
 // unansweredHelloService serves one connection whose hello it reads and does not answer: it signals read after the hello and
 // closes the connection when end closes.
 func unansweredHelloService(t *testing.T, root string) (read, end chan struct{}) {
 	t.Helper()
 	socket := filepath.Join(support.SocketParent(t), "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1660,13 +1641,9 @@ func TestAStopEndsAStartWhoseHelloIsNotAnswered(t *testing.T) {
 // contract: sidecars-transport.startup.ends-by-the-line-the-exit-or-the-stop
 func TestAStopEndsAStartWhoseServicePrintsNoEndpoint(t *testing.T) {
 	folder := t.TempDir()
-	started := filepath.Join(folder, "started")
-	if err := testplatform.MakeFifo(started); err != nil {
-		t.Fatal(err)
-	}
-	hold := filepath.Join(folder, "hold")
-	holdPipe(t, hold)
-	support.Fixture(t, folder, "service", "record-pid "+started+"\nhold "+hold+"\n")
+	started := childFIFO(t, folder, "started")
+	hold := holdFIFO(t, folder, "hold")
+	support.Fixture(t, folder, "service", "record-pid "+started.Path()+"\nhold "+hold.Path()+"\n")
 	root := t.TempDir()
 	sidecars, err := NewSidecars(support.HarnessDeclarations(folder), root)
 	if err != nil {
@@ -1678,7 +1655,7 @@ func TestAStopEndsAStartWhoseServicePrintsNoEndpoint(t *testing.T) {
 		sent <- owner.Send(sidecars, "fixture-service", "surface", json.RawMessage(`{"operation":"open"}`))
 	}()
 	// The read ends when the service wrote its pid.
-	data, err := os.ReadFile(started)
+	data, err := started.ReadAll()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1809,7 +1786,7 @@ func TestAMessageOfAPersistentServiceReachesItsOwnerWithTheIdentifiersOfItsReque
 	support.StartWriter(t, t.TempDir())
 	root := t.TempDir()
 	socket := filepath.Join(support.SocketParent(t), "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1847,7 +1824,7 @@ func TestPersistentServiceOfAnotherVersionIsReportedOutdated(t *testing.T) {
 			root := t.TempDir()
 			socketDirectory := support.SocketParent(t)
 			socket := filepath.Join(socketDirectory, "s.sock")
-			listener, err := net.Listen("unix", socket)
+			listener, err := testplatform.ListenLocal(socket)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1907,7 +1884,7 @@ func TestPersistentTransportWritesAnErrorLineForALostConnection(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1988,7 +1965,7 @@ func serveReplaceService(t *testing.T, root, oldVersion, installedVersion string
 	t.Helper()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2022,7 +1999,7 @@ func serveReplaceService(t *testing.T, root, oldVersion, installedVersion string
 	}
 	folder := t.TempDir()
 	installedPID := filepath.Join(folder, "installed.pid")
-	support.Fixture(t, folder, "service", "record-pid "+installedPID+"\nendpoint "+socket+" harness-token\nsleep 20\n")
+	support.Fixture(t, folder, "service", "record-pid "+installedPID+"\nendpoint "+testplatform.EndpointAddress(socket)+" harness-token\nsleep 20\n")
 	// The installed service process that the host starts for the fixture ends with the test.
 	t.Cleanup(func() {
 		data, err := os.ReadFile(installedPID)
@@ -2405,7 +2382,7 @@ func TestTheHelloCarriesTheConfigurationDirectoryAsClient(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2461,7 +2438,7 @@ func TestAPersistentConnectionHasNoDeadlineAfterItsHello(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2619,7 +2596,7 @@ func TestPersistentConnectionsAreRecordedAsEvents(t *testing.T) {
 	root := t.TempDir()
 	socketDirectory := support.SocketParent(t)
 	socket := filepath.Join(socketDirectory, "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2740,14 +2717,14 @@ func TestPersistentSpawnedServiceFirstAnswerAfterSpawnIsRecorded(t *testing.T) {
 	config := t.TempDir()
 	folder := t.TempDir()
 	socket := filepath.Join(support.SocketParent(t), "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// The service that the host spawns prints its endpoint and records its process id; the listener of this check serves it.
 	// It stays alive until the check ends, so the host does not treat it as a stale endpoint (ServiceProcessExists).
 	pidPath := filepath.Join(folder, "pid")
-	support.Fixture(t, folder, "service", "record-pid "+pidPath+"\nendpoint "+socket+" harness-token\nsleep 600\n")
+	support.Fixture(t, folder, "service", "record-pid "+pidPath+"\nendpoint "+testplatform.EndpointAddress(socket)+" harness-token\nsleep 600\n")
 	// The spawned service is ended by this check when the check ends, whatever its result.
 	t.Cleanup(func() {
 		data, err := os.ReadFile(pidPath)
@@ -2845,7 +2822,12 @@ func requireConnectionNotice(t *testing.T, owner *support.SidecarRecorder, surfa
 // deadProcessID is the process id of a process that has ended and has been reaped.
 func deadProcessID(t *testing.T) int {
 	t.Helper()
-	command := exec.Command("/usr/bin/true")
+	// The test binary that runs no test ends at once on every system.
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command(self, "-test.run=^$")
 	if err := command.Run(); err != nil {
 		t.Fatal(err)
 	}
@@ -2894,7 +2876,7 @@ func TestPersistentServiceEndStopsTheRestartsBeforeTheSpawn(t *testing.T) {
 
 	// A live service: its first connection echoes one request and ends, and the second ends when cut is closed.
 	socket := filepath.Join(support.SocketParent(t), "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2938,7 +2920,7 @@ func TestPersistentServiceEndStopsTheRestartsBeforeTheSpawn(t *testing.T) {
 	// The service process ends: its endpoint names a process that no longer exists. The revival counts the fourth failure
 	// and stops before it spawns the service.
 	service := filepath.Join(root, "services", "service")
-	endpoint, err := json.Marshal(map[string]any{"protocol": 1, "pid": deadProcessID(t), "socket": socket, "token": "harness-token"})
+	endpoint, err := json.Marshal(map[string]any{"protocol": 1, "pid": deadProcessID(t), "socket": testplatform.EndpointAddress(socket), "token": "harness-token"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3011,7 +2993,7 @@ func TestPersistentServiceEndStopsTheRestartsBeforeTheSpawn(t *testing.T) {
 func TestPersistentProtocolViolationsStopTheRestarts(t *testing.T) {
 	root := t.TempDir()
 	socket := filepath.Join(support.SocketParent(t), "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3085,7 +3067,7 @@ func TestAPersistentLineIsDecodedOnceBeforeItsDispatch(t *testing.T) {
 	support.StartWriter(t, t.TempDir())
 	root := t.TempDir()
 	socket := filepath.Join(support.SocketParent(t), "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3265,7 +3247,7 @@ func TestAnOutdatedServiceConnectionRecordsItsEvent(t *testing.T) {
 			host.UseHostEventLog(log)
 			t.Cleanup(func() { host.UseHostEventLog(nil); log.Close() })
 			socket := filepath.Join(support.SocketParent(t), "s.sock")
-			listener, err := net.Listen("unix", socket)
+			listener, err := testplatform.ListenLocal(socket)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -3301,14 +3283,14 @@ func TestPersistentServiceStartsInANewSession(t *testing.T) {
 	executableDir := t.TempDir()
 	socketDir := support.SocketParent(t)
 	socket := filepath.Join(socketDir, "service.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer listener.Close()
 	pidPath := filepath.Join(executableDir, "pid")
 	environmentPath := filepath.Join(executableDir, "display-name")
-	support.Fixture(t, executableDir, "service", "record-pid "+pidPath+"\nrecord-env SOKSAK_SIDECAR_DISPLAY_NAME "+environmentPath+"\nendpoint "+socket+" harness-token\nsleep 600\n")
+	support.Fixture(t, executableDir, "service", "record-pid "+pidPath+"\nrecord-env SOKSAK_SIDECAR_DISPLAY_NAME "+environmentPath+"\nendpoint "+testplatform.EndpointAddress(socket)+" harness-token\nsleep 600\n")
 	serverDone := make(chan error, 1)
 	go func() {
 		connection, err := listener.Accept()
@@ -3369,13 +3351,12 @@ func TestPersistentServiceStartsInANewSession(t *testing.T) {
 			t.Errorf("end the service %d: %v", pid, err)
 		}
 	}()
-	session, err := testplatform.SessionOf(pid)
+	own, err := testplatform.LeadsOwnSession(pid)
 	if err != nil {
 		t.Fatalf("session of the service %d: %v", pid, err)
 	}
-	if session != pid {
-		own, _ := testplatform.SessionOf(0)
-		t.Fatalf("the service %d is in session %d (the test is in session %d), want its own session", pid, session, own)
+	if !own {
+		t.Fatalf("the service %d runs in the session of the test, want its own session", pid)
 	}
 	// The stop ends the connection at once, so the test takes the echo of the open before it stops.
 	owner.Next(t)

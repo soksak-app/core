@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use crate::event_log::Level;
 use crate::event_record::emit_host;
-use crate::platform::{ProgramStart, StartedProgram, current};
+use crate::platform::{ProgramInput, ProgramStart, StartedProgram, current};
 
 /// The number of bytes that a run keeps of each output stream.
 pub const OUTPUT_LIMIT: usize = 1 << 20;
@@ -576,13 +576,20 @@ fn spawn(
     };
     current()
         .and_then(|platform| {
-            platform.spawn_program(ProgramStart {
-                path,
-                name: &declaration.program,
-                args: &request.args,
-                directory,
-                environment: &request.environment,
-            })
+            platform
+                .start_process_group(ProgramStart {
+                    path,
+                    name: std::ffi::OsStr::new(&declaration.program),
+                    args: &request
+                        .args
+                        .iter()
+                        .map(std::ffi::OsString::from)
+                        .collect::<Vec<_>>(),
+                    directory: Some(directory),
+                    environment: &request.environment,
+                    input: ProgramInput::Null,
+                })
+                .map_err(|error| error.to_string())
         })
         .map_err(|error| start_failed(&error))
 }
@@ -703,17 +710,19 @@ fn execute(
             "cwd": directory.to_string_lossy(),
         })),
     );
+    // The run reads each output to its end, so it never ends the reads; a program has no standard input to write.
     let StartedProgram {
-        id: pid,
+        mut process,
         stdout,
         stderr,
-        wait,
+        ..
     } = child;
+    let pid = process.id();
     let stdout_reader = crate::routine::spawn_named("program-stdout", move || capture(stdout));
     let stderr_reader = crate::routine::spawn_named("program-stderr", move || capture(stderr));
     let exit_sender = sender;
     crate::routine::spawn_named("program-wait", move || {
-        if exit_sender.send(Event::Exited(wait())).is_err() {
+        if exit_sender.send(Event::Exited(process.wait())).is_err() {
             // default: a send fails only after the run dropped its receiver, so the exit arrived after the run ended without it.
         }
     });

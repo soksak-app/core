@@ -101,13 +101,7 @@ func TestAGroupEndsBeforeItsLeaderIsReaped(t *testing.T) {
 		t.Fatal(err)
 	}
 	leader := exec.Command("true")
-	if err := current.NewProcessGroup(leader); err != nil {
-		t.Fatal(err)
-	}
-	if err := leader.Start(); err != nil {
-		t.Fatal(err)
-	}
-	if err := current.JoinProcessGroup(leader); err != nil {
+	if err := current.StartProcessGroup(leader); err != nil {
 		t.Fatal(err)
 	}
 	pid := leader.Process.Pid

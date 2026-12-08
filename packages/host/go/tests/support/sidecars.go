@@ -2,7 +2,9 @@ package support
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -12,6 +14,7 @@ import (
 	"time"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // EchoSidecar is the name of the sidecar that Declare declares.
@@ -29,21 +32,86 @@ func Declare(directory, sidecar string) []host.SidecarDeclaration {
 	return []host.SidecarDeclaration{{Name: EchoSidecar, Folder: directory, Data: []byte(sidecar)}}
 }
 
-// Fixture installs the sidecar fixture program (docs/spec/cases/sidecars/fixture.sh) in directory as the executable named
-// executable: a symbolic link of that name points to the program, and the file control of the folder holds the control text
-// that the program reads beside its link. It fails the test on any error.
+// fixtureProgram is the sidecar fixture program that FixtureProgram built for this test process, in a folder of its own.
+var fixtureProgram struct {
+	once   sync.Once
+	folder string
+	path   string
+	err    error
+}
+
+// The go command, the environment and the temporary folder of the test process at its start, before a check changes PATH, HOME
+// or the temporary folder: the build of FixtureProgram runs with them, whichever check asks for the program first.
+var (
+	goCommand, goCommandErr = exec.LookPath("go")
+	buildEnvironment        = os.Environ()
+	buildFolder             = os.TempDir()
+)
+
+// FixtureProgram builds the sidecar fixture program (docs/spec/cases/sidecars/fixture.go) once for this test process into a
+// temporary folder and returns the path of the program. RemoveFixtureProgram removes the folder. It fails the test on any error.
+func FixtureProgram(t *testing.T) string {
+	t.Helper()
+	fixtureProgram.once.Do(func() {
+		// The source is found from this file: support, tests, go, host, packages and the repository root.
+		_, here, _, _ := runtime.Caller(0)
+		root := filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "..")
+		source, err := filepath.Abs(filepath.Join(root, "docs", "spec", "cases", "sidecars"))
+		if err != nil {
+			fixtureProgram.err = err
+			return
+		}
+		system, err := sokplatform.Current()
+		if err != nil {
+			fixtureProgram.err = err
+			return
+		}
+		if goCommandErr != nil {
+			fixtureProgram.err = goCommandErr
+			return
+		}
+		folder, err := os.MkdirTemp(buildFolder, "sidecar-fixture-")
+		if err != nil {
+			fixtureProgram.err = err
+			return
+		}
+		fixtureProgram.folder = folder
+		path := filepath.Join(folder, system.ProgramFile("fixture"))
+		// The program is a module of its own outside the workspace of the repository.
+		build := exec.Command(goCommand, "build", "-o", path, ".")
+		build.Dir = source
+		build.Env = append(buildEnvironment, "GOWORK=off")
+		if output, err := build.CombinedOutput(); err != nil {
+			fixtureProgram.err = fmt.Errorf("build the sidecar fixture program: %w: %s", err, output)
+			return
+		}
+		fixtureProgram.path = path
+	})
+	if fixtureProgram.err != nil {
+		t.Fatal(fixtureProgram.err)
+	}
+	return fixtureProgram.path
+}
+
+// RemoveFixtureProgram removes the folder of the program that FixtureProgram built, when it built one.
+func RemoveFixtureProgram() error {
+	if fixtureProgram.folder == "" {
+		return nil
+	}
+	return os.RemoveAll(fixtureProgram.folder)
+}
+
+// Fixture installs the sidecar fixture program (FixtureProgram) in directory as the executable named executable: a hard link of
+// the program file of that name (ProgramFile of the platform) points to the program, and the file control of the folder holds
+// the control text that the program reads beside its link. It fails the test on any error.
 func Fixture(t *testing.T, directory, executable, control string) {
 	t.Helper()
-	// The program is found from this file: support, tests, go, host, packages and the repository root.
-	_, here, _, _ := runtime.Caller(0)
-	program, err := filepath.Abs(filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "..", "docs", "spec", "cases", "sidecars", "fixture.sh"))
+	program := FixtureProgram(t)
+	system, err := sokplatform.Current()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(program); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(program, filepath.Join(directory, executable)); err != nil {
+	if err := os.Link(program, system.ProgramFile(filepath.Join(directory, executable))); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(directory, "control"), []byte(control), 0o644); err != nil {

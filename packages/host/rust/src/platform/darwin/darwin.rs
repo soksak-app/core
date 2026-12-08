@@ -20,8 +20,7 @@ use super::DocumentViewportMarker;
 use super::{
     CoreRootHost, CoreRootResolver, DOMOverlay, Delivery, DocumentOptions, Frame, FullscreenResult,
     Handle, Hit, ImagePresentation, ImageReleased, Insets, Key, Listener, NativeEventWait,
-    OutputEnd, OutputPipe, PersistentStream, Platform, Pointer, ProcessFootprint, Raster,
-    TextInput, WindowOverlay,
+    PersistentStream, Platform, Pointer, ProcessFootprint, Raster, TextInput, WindowOverlay,
 };
 
 #[cfg(feature = "diagnostics")]
@@ -1286,19 +1285,11 @@ impl Platform for Darwin {
     ) -> Result<super::TransferImage, super::ImageRefusal> {
         match *supplier {}
     }
-    fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
-        child_process::new_process_group(command);
-        Ok(())
-    }
-    fn join_process_group(&self, _child: &std::process::Child) -> Result<(), String> {
-        // The start made the child the leader of its group, so nothing remains to do.
-        Ok(())
-    }
-    fn spawn_program(
+    fn start_process_group(
         &self,
         program: super::ProgramStart<'_>,
-    ) -> Result<super::StartedProgram, String> {
-        child_process::spawn_program(program)
+    ) -> Result<super::StartedProgram, std::io::Error> {
+        child_process::start_process_group(program)
     }
     fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32> {
         child_process::exit_signal(status)
@@ -1314,14 +1305,6 @@ impl Platform for Darwin {
     }
     fn wait_process_exit(&self, pid: u32) -> Result<(), String> {
         child_process::wait_process_exit(pid)
-    }
-    fn exit_output(&self, output: OutputPipe) -> Result<(Box<dyn Read + Send>, OutputEnd), String> {
-        let descriptor = match output {
-            OutputPipe::Stdout(pipe) => std::os::fd::OwnedFd::from(pipe),
-            OutputPipe::Stderr(pipe) => std::os::fd::OwnedFd::from(pipe),
-        };
-        let (reads, end) = child_process::exit_output(descriptor)?;
-        Ok((Box::new(reads), Box::new(move || end.end())))
     }
 }
 

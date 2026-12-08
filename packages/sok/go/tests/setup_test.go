@@ -407,7 +407,7 @@ func TestSetupInstallInstallsMissingParts(t *testing.T) {
 
 // contract: cli.setup.environment-prints-the-variables
 func TestSetupEnvironmentPrintsTheVariables(t *testing.T) {
-	t.Setenv("HOME", `/home/a "b"`)
+	t.Setenv(homeVariable(), `/home/a "b"`)
 	t.Setenv("PATH", "/x:/y")
 	t.Setenv("OTHER", "a=b")
 	unsetenv(t, "CLAUDE_CONFIG_DIR")
@@ -420,14 +420,14 @@ func TestSetupEnvironmentPrintsTheVariables(t *testing.T) {
 		t.Fatal(err)
 	}
 	// environment holds every variable of the run, also one that the setup operations do not read.
-	if line.Variables["HOME"] != `/home/a "b"` || line.Variables["PATH"] != "/x:/y" || line.Variables["OTHER"] != "a=b" {
+	if line.Variables[homeVariable()] != `/home/a "b"` || line.Variables["PATH"] != "/x:/y" || line.Variables["OTHER"] != "a=b" {
 		t.Fatalf("environment %v", line.Variables)
 	}
 	if _, present := line.Variables["CLAUDE_CONFIG_DIR"]; present {
 		t.Fatalf("environment %v holds CLAUDE_CONFIG_DIR, which is not set", line.Variables)
 	}
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
-	unsetenv(t, "HOME")
+	unsetenv(t, homeVariable())
 	if _, stdout, _ := run("setup", "environment"); !strings.HasPrefix(stdout, `{"HOME":null,"PATH":"/x:/y","CLAUDE_CONFIG_DIR":"","environment":{`) {
 		t.Fatalf("stdout %q", stdout)
 	}

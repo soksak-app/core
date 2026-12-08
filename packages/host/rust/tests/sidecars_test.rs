@@ -3129,16 +3129,22 @@ drain /dev/null
 #[test]
 fn the_end_of_a_group_whose_processes_have_ended_is_no_error() {
     let platform = soksak_host::platform::current().expect("platform");
-    // The leader reads its input, whose write end the Child holds, so it runs until the test kills it.
-    let mut leader = std::process::Command::new("cat");
-    leader.stdin(std::process::Stdio::piped());
-    platform
-        .new_process_group(&mut leader)
+    // The leader reads its input, whose write end the test holds, so it runs until the test closes it.
+    let leader = platform
+        .start_process_group(soksak_host::platform::ProgramStart {
+            path: std::path::Path::new("/bin/cat"),
+            name: std::ffi::OsStr::new("cat"),
+            args: &[],
+            directory: None,
+            environment: &[],
+            input: soksak_host::platform::ProgramInput::Pipe,
+        })
         .expect("the leader starts a process group");
-    let mut leader = leader.spawn().expect("spawn the leader");
-    platform
-        .join_process_group(&leader)
-        .expect("the leader joins its process group");
+    let soksak_host::platform::StartedProgram {
+        process: mut leader,
+        stdin: leader_input,
+        ..
+    } = leader;
     let group = leader.id();
     // The member joins the group of the leader and ends at once; the test reaps it last, so it stays in the group as a zombie.
     let mut member = std::process::Command::new("true");
@@ -3150,7 +3156,7 @@ fn the_end_of_a_group_whose_processes_have_ended_is_no_error() {
     platform
         .wait_process_exit(member.id())
         .expect("wait for the exit of the member");
-    leader.kill().expect("kill the leader");
+    drop(leader_input);
     leader.wait().expect("reap the leader");
     // The premise: the group holds only the zombie member, and the system answers a signal to it as it answers a group of
     // ended processes.

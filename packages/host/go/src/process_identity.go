@@ -47,13 +47,19 @@ func (c *Sidecars) ProcessSurface(ctx context.Context, peer int) (string, error)
 	sidecars := c.sidecarProcesses()
 	var chain []chainLink
 	var owner *sidecar
+	outside := &ProcessIdentityError{Text: fmt.Sprintf("process %d is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface", peer)}
 	for pid := peer; ; {
 		entry, found, err := current.ProcessEntry(pid)
 		if err != nil {
 			return "", err
 		}
-		if !found {
+		if !found && pid == peer {
 			return "", &ProcessIdentityError{Text: fmt.Sprintf("process %d changed while its surface was checked", peer)}
+		}
+		// A parent that the table does not list, or that started after its child, is no parent of the chain: Windows keeps the id
+		// of an ended parent and gives it to a later process.
+		if pid != peer && (!found || entry.Started > chain[len(chain)-1].entry.Started) {
+			return "", outside
 		}
 		chain = append(chain, chainLink{pid: pid, entry: entry})
 		if process, ok := sidecars[entry.Parent]; ok {
@@ -61,7 +67,7 @@ func (c *Sidecars) ProcessSurface(ctx context.Context, peer int) (string, error)
 			break
 		}
 		if entry.Parent <= 1 {
-			return "", &ProcessIdentityError{Text: fmt.Sprintf("process %d is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface", peer)}
+			return "", outside
 		}
 		pid = entry.Parent
 	}

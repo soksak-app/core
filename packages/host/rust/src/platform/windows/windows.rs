@@ -1200,18 +1200,11 @@ impl Platform for Windows {
     ) -> Result<TransferImage, super::ImageRefusal> {
         image::take_image_section(supplier, handle, width, height)
     }
-    fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
-        child_process::new_process_group(command);
-        Ok(())
-    }
-    fn join_process_group(&self, child: &std::process::Child) -> Result<(), String> {
-        child_process::join_process_group(child)
-    }
-    fn spawn_program(
+    fn start_process_group(
         &self,
         program: super::ProgramStart<'_>,
-    ) -> Result<super::StartedProgram, String> {
-        child_process::spawn_program(program)
+    ) -> Result<super::StartedProgram, std::io::Error> {
+        child_process::start_process_group(program)
     }
     fn exit_signal(&self, _status: std::process::ExitStatus) -> Option<i32> {
         // Windows has no signals: every process ends with an exit code.
@@ -1229,16 +1222,5 @@ impl Platform for Windows {
     }
     fn wait_process_exit(&self, pid: u32) -> Result<(), String> {
         child_process::wait_process_exit(pid)
-    }
-    fn exit_output(
-        &self,
-        output: super::OutputPipe,
-    ) -> Result<(Box<dyn std::io::Read + Send>, super::OutputEnd), String> {
-        let handle = match output {
-            super::OutputPipe::Stdout(pipe) => std::os::windows::io::OwnedHandle::from(pipe),
-            super::OutputPipe::Stderr(pipe) => std::os::windows::io::OwnedHandle::from(pipe),
-        };
-        let (reads, end) = child_process::exit_output(handle)?;
-        Ok((Box::new(reads), Box::new(move || end.end())))
     }
 }

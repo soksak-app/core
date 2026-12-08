@@ -550,11 +550,11 @@ func TestHomeThatIsNotUTF8IsRefusedWithItsBytesEscaped(t *testing.T) {
 		t.Skip(reason)
 	}
 	newAgentHome(t)
-	t.Setenv("HOME", "/nonexistent/h\xffme")
+	t.Setenv(homeVariable(), "/nonexistent/h\xffme")
 
 	code, stdout, stderr := convRun(t, "--agent", "claude-code", "--cwd", support.SessionCwd("/work/project"))
 
-	if code != 1 || stdout != "" || stderr != "sok: HOME is not UTF-8: /nonexistent/h\\xffme\n" {
+	if code != 1 || stdout != "" || stderr != "sok: "+homeVariable()+" is not UTF-8: /nonexistent/h\\xffme\n" {
 		t.Fatalf("status %d stdout %q stderr %q", code, stdout, stderr)
 	}
 }
