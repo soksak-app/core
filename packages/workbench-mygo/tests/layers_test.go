@@ -454,25 +454,30 @@ func TestAPressOnALayerBelowAnotherGivesItTheNextRaise(t *testing.T) {
 	if a, c := raiseOf("tab-aaaaaa"), raiseOf("tab-cccccc"); a != 0 || c != 0 {
 		t.Fatalf("the layers that were never raised carry the raises %v and %v, want 0", a, c)
 	}
-	f.shell.Event("surface-pressed", []any{"tab-cccccc"})
+	f.app.Emit(f.window, "surface-pressed", "tab-cccccc")
+	f.settle()
 	if c := raiseOf("tab-cccccc"); c != 0 {
 		t.Fatalf("a press on the top layer gave it the raise %v", c)
 	}
-	f.shell.Event("surface-pressed", []any{"tab-aaaaaa"})
+	f.app.Emit(f.window, "surface-pressed", "tab-aaaaaa")
+	f.settle()
 	first := raiseOf("tab-aaaaaa")
 	if first <= 0 {
 		t.Fatalf("a press on the layer below the other gave it the raise %v", first)
 	}
-	f.shell.Event("surface-pressed", []any{"tab-aaaaaa"})
+	f.app.Emit(f.window, "surface-pressed", "tab-aaaaaa")
+	f.settle()
 	if a := raiseOf("tab-aaaaaa"); a != first {
 		t.Fatalf("a second press on the raised layer changed its raise to %v", a)
 	}
-	f.shell.Event("surface-pressed", []any{"tab-cccccc"})
+	f.app.Emit(f.window, "surface-pressed", "tab-cccccc")
+	f.settle()
 	if c := raiseOf("tab-cccccc"); c <= first {
 		t.Fatalf("the next raise %v is not larger than the raise %v before it", c, first)
 	}
 	f.run(outside, "core.layer.hide", map[string]any{"tab": "tab-cccccc"})
-	f.shell.Event("surface-pressed", []any{"tab-aaaaaa"})
+	f.app.Emit(f.window, "surface-pressed", "tab-aaaaaa")
+	f.settle()
 	if a := raiseOf("tab-aaaaaa"); a != first {
 		t.Fatalf("a press with no shown layer above changed the raise to %v", a)
 	}
