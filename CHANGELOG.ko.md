@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-17-6: `@soksak/window-check`의 `cargoCommand`는 Windows에서 platform의 `executableName`이 주는 이름인 `cargo.exe`를 찾는다.
+- F1798-90-2-119: 경로를 읽거나, `/bin/sh`나 `perl`을 시작하거나, Windows에 없는 동작을 판정하는 `@soksak/window-check`의 test는 Windows에서 통과하거나 이유와 함께 skip한다.
 - F1798-90-2-119: Windows에서 `@soksak/client/testing/sok-build.js`의 test `sok`은 접미사 `.exe`를 가지므로 그것으로 연결하는 test가 시작되고, `@soksak/window-check`의 `mainPageApplications`는 `wailsv3`와 `tauriv2`를 나열한다.
 - F1798-90-3-3-10: Windows에서 mygo 창은 fork tag `v0.7.4-244-g4abb83d-soksak.38`로 host에 menu를 `soksak.menu`로 주므로, 그곳에서 mygo application의 `host.menu`와 `host.menu.select`가 동작한다.
 - F1798-90-2-116: 완료: Windows에서 mygo application의 실행 test, bundle된 executable, test process 안의 host test가 Go `sok`의 endpoint 읽기 test와 함께 통과한다.
