@@ -52,7 +52,7 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 // drawPickerHead draws the question of the layer over its items, in the caption style with the section tracking.
 func (s *Shell) drawPickerHead(c *ui.Context, title string, metrics pickerMetrics) {
 	ui.Box(c).Padding(metrics.headTop, metrics.headX, metrics.headBottom, metrics.headX).Children(func() {
-		ui.Text(c, title).FontSize(s.textCaption()).LetterSpacing(s.textCaption() * s.sectionTracking()).TextColor(s.palette.Muted)
+		ui.Text(c, title).FontSize(metrics.caption).LetterSpacing(metrics.caption * s.sectionTracking()).TextColor(s.palette.Muted)
 	})
 }
 
@@ -81,7 +81,7 @@ func (s *Shell) drawPickerGroup(c *ui.Context, id string, metrics pickerMetrics)
 		slot.Children(func() {
 			ui.Icon(c, group.Map).Size(metrics.groupedIcon, metrics.groupedIcon*pickerMapHeight/pickerMapWidth).TextColor(s.palette.Muted)
 		})
-		ui.Text(s.binder.Name(c, "core.picker.group-name", id), group.Name).FontSize(s.textCaption()).SingleLine().Ellipsis("…").TextColor(s.palette.Muted)
+		ui.Text(s.binder.Name(c, "core.picker.group-name", id), group.Name).FontSize(metrics.caption).SingleLine().Ellipsis("…").TextColor(s.palette.Muted)
 	})
 }
 
@@ -123,12 +123,12 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem, metric
 					ui.Icon(c, icon).Size(metrics.icon, metrics.iconH)
 				}
 			})
-			ui.Text(s.binder.Name(c, "core.picker.item-name", item.Key), item.Name).FontSize(s.textControl()).SingleLine().Ellipsis("…")
+			ui.Text(s.binder.Name(c, "core.picker.item-name", item.Key), item.Name).FontSize(metrics.control).SingleLine().Ellipsis("…")
 			// The exposed name is intrinsic. The note stands as .picker__item small of app.css: one gap after the name, its own
 			// note gap, and the spare row space before the mark (margin-left:auto), also when the item has no mark.
 			ui.Row(c).Grow(1).Justify(ui.End).AlignItems(ui.Center).PaddingStart(metrics.noteGap).Children(func() {
 				if item.Mark != "" {
-					ui.Text(c, item.Mark).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+					ui.Text(c, item.Mark).FontSize(metrics.caption).TextColor(s.palette.Muted)
 				}
 			})
 		})

@@ -6,7 +6,7 @@
 //! component takes its measures from the chrome tokens of `workbench.json` and its colors from the look; the radius setting comes
 //! from the caller.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
 
 use gpui_kit::{
     Anchor, AnyElement, App, Bounds, BoxShadow, FocusHandle, InteractiveElement, IntoElement,
@@ -28,6 +28,50 @@ use crate::{
 /// metric returns the picker chrome token `picker-<name>`, a length in points.
 fn metric(name: &str) -> Pixels {
     declarations().length(&format!("picker-{name}"))
+}
+
+/// PICKER_CHROME names the chrome metric `picker-<metric>` of each length of the layer by its name in the case
+/// `docs/spec/cases/picker-lengths.json`.
+const PICKER_CHROME: [(&str, &str); 23] = [
+    ("minW", "min-w"),
+    ("maxW", "max-w"),
+    ("groupedMaxW", "grouped-max-w"),
+    ("maxH", "max-h"),
+    ("groupedMaxH", "grouped-max-h"),
+    ("groupedMargin", "grouped-margin"),
+    ("anchorGap", "anchor-gap"),
+    ("outerPad", "outer-pad"),
+    ("shadowY", "shadow-y"),
+    ("shadowBlur", "shadow-blur"),
+    ("headTop", "head-pad-top"),
+    ("headX", "head-pad-x"),
+    ("headBottom", "head-pad-bottom"),
+    ("gap", "gap"),
+    ("groupTop", "group-pad-top"),
+    ("groupBottom", "group-pad-bottom"),
+    ("pad", "pad"),
+    ("indent", "indent"),
+    ("icon", "icon"),
+    ("iconH", "icon-h"),
+    ("groupedIcon", "grouped-icon"),
+    ("itemPadY", "item-pad-y"),
+    ("noteGap", "item-note-gap"),
+];
+
+/// picker_lengths returns the lengths and the texts of the layer by their names in the case `docs/spec/cases/picker-lengths.json` at
+/// the text size size, the radius radius and the frame factor frame: the chrome metric `picker-<name>` of each length, and the text
+/// size times the chrome ratio of the caption and of the control text.
+pub fn picker_lengths(size: f32, _radius: f32, frame: f32) -> HashMap<&'static str, Pixels> {
+    let declared = declarations();
+    let mut out: HashMap<&'static str, Pixels> = PICKER_CHROME
+        .iter()
+        .map(|(name, name_of)| (*name, metric(name_of)))
+        .collect();
+    let text =
+        |at_base: &str| px(size * frame * declared.number(at_base) / declared.number("text-base"));
+    out.insert("caption", text("text-caption-at-base"));
+    out.insert("control", text("text-control-at-base"));
+    out
 }
 
 /// rounded returns the radius setting radius by the chrome ratio ratio, rounded to a point (`--r-sm` and `--r-xs`).
