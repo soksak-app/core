@@ -20,6 +20,9 @@ hex = "0.4"
 # The real path of the fixture program without the verbatim prefix of Windows, as the host resolves paths
 # (docs/spec/hosts.md#real-paths).
 dunce = "1.0.5"
+# The program file of a sidecar fixture and the file: URL of a path, as the platform of sok names them (folder.rs), and on
+# Windows the named pipe of the local socket of the tests (system/platform/windows/local_socket.rs).
+soksak-sok = { path = "../../../../sok/rust" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
@@ -38,12 +41,12 @@ flate2 = "1"
 # a FIFO and read the user of the token of the test; the local socket of the tests is the named pipe of soksak-sok, the pipe of
 # the endpoint and the services (system/platform/windows/local_socket.rs).
 [target.'cfg(windows)'.dependencies]
-soksak-sok = { path = "../../../../sok/rust" }
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Security",
   "Win32_Storage_FileSystem",
   "Win32_System_Console",
+  "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_IO",
   "Win32_System_Pipes",
   "Win32_System_Threading",
