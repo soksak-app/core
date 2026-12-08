@@ -6,7 +6,8 @@ use gpui_kit::{point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     declarations::declarations,
-    placement::{Built, Held, build, services_pending},
+    layers::{Frame, Layer},
+    placement::{Built, Held, build, layers_pending, services_pending},
     shell::{Model, Project},
     surfaces::{Placement, Shape, Slot},
 };
@@ -562,5 +563,122 @@ fn the_overlay_of_a_refused_tab_stays_out_of_the_placement_without_a_second_refu
         ),
         Ok(None),
         "the overlay adds no surface and no refusal"
+    );
+}
+
+/// layer_model returns the window of model whose tab a1 left the card a, which selects a2, and is a shown layer of the space s1 at
+/// the default frame with the home a.
+fn layer_model() -> Model {
+    let mut model = model();
+    let layer = first_tab(&mut model).clone();
+    let card = &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]
+        ["data"];
+    card["tabs"]
+        .as_array_mut()
+        .expect("the tabs of a")
+        .remove(0);
+    card["activeId"] = json!("a2");
+    model.layers.push(Layer {
+        project: "p".to_string(),
+        space: "s1".to_string(),
+        tab: layer,
+        frame: Frame {
+            x: 80.,
+            y: 80.,
+            width: 640.,
+            height: 420.,
+        },
+        shown: true,
+        home: "a".to_string(),
+    });
+    model
+}
+
+#[test]
+fn a_shown_layer_stands_at_its_frame_and_a_hidden_one_keeps_its_view_invisibly() {
+    let mut model = layer_model();
+    let first = built(&model, &lines(&[("a2", 0.)]), &Held::default());
+    let seat = |placed: &Built| {
+        let entry = entry(placed, "a1");
+        (
+            entry["x"].clone(),
+            entry["y"].clone(),
+            entry["w"].clone(),
+            entry["h"].clone(),
+            entry["visible"].clone(),
+        )
+    };
+    assert_eq!(
+        seat(&first),
+        (
+            json!(80.),
+            json!(80.),
+            json!(640.),
+            json!(420.),
+            json!(true)
+        ),
+        "a shown layer stands at its frame"
+    );
+    assert_eq!(
+        entry(&first, "a1")["start"]["origin"],
+        json!({"directory": "/work"}),
+        "the view of a layer starts with the origin of its tab"
+    );
+    assert!(
+        first
+            .declares
+            .iter()
+            .any(|declare| declare["surface"] == "a1"),
+        "the view of the layer is declared"
+    );
+    assert!(
+        !layers_pending(&model, &first.held),
+        "the host holds the seat of the layer"
+    );
+    model.layers[0].shown = false;
+    assert!(
+        layers_pending(&model, &first.held),
+        "a hide changes the seat of the layer"
+    );
+    let hidden = built(&model, &lines(&[("a2", 0.)]), &first.held);
+    assert_eq!(
+        seat(&hidden),
+        (
+            json!(80.),
+            json!(80.),
+            json!(640.),
+            json!(420.),
+            json!(false)
+        ),
+        "a hidden layer keeps its view with a seat that is not visible"
+    );
+    model.layers[0].frame.x = 300.;
+    assert!(
+        layers_pending(&model, &hidden.held),
+        "a place changes the seat of the layer"
+    );
+}
+
+#[test]
+fn the_layout_write_keeps_the_tab_of_a_layer_in_its_home_card() {
+    let model = layer_model();
+    let written = model.layout_write().expect("a layout write");
+    let card = &written["patch"]["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"];
+    let ids: Vec<&str> = card["tabs"]
+        .as_array()
+        .expect("the tabs of a")
+        .iter()
+        .filter_map(|tab| tab["id"].as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        vec!["a2", "a1"],
+        "the tab of the layer is the last tab of its home card"
+    );
+    assert_eq!(card["activeId"], "a2", "the card keeps its selected tab");
+    assert_eq!(
+        card["tabs"][1]["origin"],
+        json!({"directory": "/work"}),
+        "the stored tab keeps its origin"
     );
 }

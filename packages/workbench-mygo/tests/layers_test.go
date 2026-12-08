@@ -1,0 +1,193 @@
+package workbench_test
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+// The layers of a window (docs/spec/plugins.md#layers): core.layer.place turns a tab of a plugin that declares the presentation layer
+// into a layer of the shown space, core.layer.show and core.layer.hide show and hide it, core.layer.off ends it with its tab, core.layers
+// lists the layers, the placement seats a shown layer at its frame and a hidden one invisibly, and the stored layout keeps the tab of a
+// layer in its home card.
+
+// layerDocument is a plugin notes whose surface declares the presentations tab and layer, beside a plugin plain whose surface declares
+// only the tab.
+const layerDocument = `{"plugins": [
+	{"id": "notes", "package": "@scope/plugin-notes", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "notes", "name": "노트", "description": "notes",
+		"mark": "n", "icon": "<path d=\"M1 1h14\"/>", "surface": {"presentations": ["tab", "layer"], "composition": {"kind": "view", "page": "ui/index.html"}}}},
+	{"id": "plain", "package": "@scope/plugin-plain", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "plain", "name": "plain", "description": "plain",
+		"mark": "p", "icon": "<path d=\"M1 1h14\"/>", "surface": {"composition": {"kind": "view", "page": "ui/index.html"}}}}
+]}`
+
+// layerApp is a window of an application whose project shows one card main with the tab tab-aaaaaa of notes, which is active, and the
+// tab tab-bbbbbb of plain.
+func layerApp(t *testing.T) *tabApp {
+	t.Helper()
+	stored := &surfaceHost{}
+	stored.installed = layerDocument
+	stored.projects = []map[string]any{storedProject(
+		map[string]any{"id": "tab-aaaaaa", "plugin": "notes", "title": "a", "role": nil, "origin": map[string]any{"directory": nil}},
+		map[string]any{"id": "tab-bbbbbb", "plugin": "plain", "title": "b", "role": nil, "origin": map[string]any{"directory": nil}})}
+	f := newTabApp(t, stored, layerDocument)
+	f.command("core.project.activate", map[string]string{"id": "prj-a"})
+	return f
+}
+
+// layers reads core.layers.
+func (f *tabApp) layers() []map[string]any {
+	f.t.Helper()
+	var list []map[string]any
+	if err := json.Unmarshal([]byte(f.statusOf("core.layers")), &list); err != nil {
+		f.t.Fatal(err)
+	}
+	return list
+}
+
+// storedMain reads the data of the card main of the stored layout of the space spc-aaaaaa.
+func (f *tabApp) storedMain() map[string]any {
+	f.t.Helper()
+	text, err := json.Marshal(f.stored.projects[0]["spaces"])
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	var spaces []struct {
+		Layout struct {
+			State struct {
+				Root map[string]any `json:"root"`
+			} `json:"state"`
+		} `json:"layout"`
+	}
+	if err := json.Unmarshal(text, &spaces); err != nil {
+		f.t.Fatal(err)
+	}
+	root := spaces[0].Layout.State.Root
+	if root["card"] != "main" {
+		f.t.Fatalf("the stored root is no card main: %v", root)
+	}
+	return root["data"].(map[string]any)
+}
+
+// tabIDs are the ids of the tabs of stored card data.
+func tabIDs(data map[string]any) []string {
+	ids := []string{}
+	for _, tab := range data["tabs"].([]any) {
+		ids = append(ids, tab.(map[string]any)["id"].(string))
+	}
+	return ids
+}
+
+var defaultLayerFrame = map[string]any{"x": 80.0, "y": 80.0, "width": 640.0, "height": 420.0}
+
+func TestAPlacedTabLeavesItsCardForALayerWithItsHomeAndTheDefaultFrame(t *testing.T) {
+	f := layerApp(t)
+	result, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	if failure != "" {
+		t.Fatalf("the place failed: %s", failure)
+	}
+	if !sameJSON(t, mustJSON(t, result), mustJSON(t, map[string]any{"tab": "tab-aaaaaa", "frame": defaultLayerFrame})) {
+		t.Fatalf("the place answered %v", result)
+	}
+	want := []map[string]any{{"tab": "tab-aaaaaa", "plugin": "notes", "title": nil, "frame": defaultLayerFrame, "shown": true, "home": "main", "activity": nil}}
+	if !sameJSON(t, f.statusOf("core.layers"), mustJSON(t, want)) {
+		t.Fatalf("core.layers is %s", f.statusOf("core.layers"))
+	}
+	grid := f.statusOf("core.grid")
+	if strings.Contains(grid, `"tab-aaaaaa"`) {
+		t.Fatalf("the card main still shows the layer tab: %s", grid)
+	}
+	if !strings.Contains(grid, `"tab-bbbbbb"`) {
+		t.Fatalf("the card main lost its other tab: %s", grid)
+	}
+}
+
+func TestAPlaceOnALayerChangesOnlyItsFrame(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	f.run(outside, "core.layer.hide", map[string]any{"tab": "tab-aaaaaa"})
+	frame := map[string]any{"x": 300.0, "y": 120.0, "width": 400.0, "height": 260.0}
+	result, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa", "frame": frame})
+	if failure != "" || !sameJSON(t, mustJSON(t, result), mustJSON(t, map[string]any{"tab": "tab-aaaaaa", "frame": frame})) {
+		t.Fatalf("the place on a layer answered %v %q", result, failure)
+	}
+	layers := f.layers()
+	if len(layers) != 1 || !sameJSON(t, mustJSON(t, layers[0]["frame"]), mustJSON(t, frame)) || layers[0]["shown"] != false || layers[0]["home"] != "main" {
+		t.Fatalf("the place on a layer changed more than its frame: %v", layers)
+	}
+	// A place without a frame changes nothing.
+	if result, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"}); failure != "" ||
+		!sameJSON(t, mustJSON(t, result), mustJSON(t, map[string]any{"tab": "tab-aaaaaa", "frame": frame})) {
+		t.Fatalf("a place without a frame answered %v %q", result, failure)
+	}
+}
+
+func TestShowAndHideFlipTheLayerAndOffEndsItsTab(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	if result, failure := f.run(outside, "core.layer.hide", map[string]any{"tab": "tab-aaaaaa"}); failure != "" ||
+		!sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","shown":false}`) || f.layers()[0]["shown"] != false {
+		t.Fatalf("the hide answered %v %q, layers %v", result, failure, f.layers())
+	}
+	if result, failure := f.run(outside, "core.layer.show", map[string]any{"tab": "tab-aaaaaa"}); failure != "" ||
+		!sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","shown":true}`) || f.layers()[0]["shown"] != true {
+		t.Fatalf("the show answered %v %q, layers %v", result, failure, f.layers())
+	}
+	if result, failure := f.run(outside, "core.layer.off", map[string]any{"tab": "tab-aaaaaa"}); failure != "" || !sameJSON(t, mustJSON(t, result), `{"closed":true}`) {
+		t.Fatalf("the off answered %v %q", result, failure)
+	}
+	if len(f.layers()) != 0 {
+		t.Fatalf("the layer stays after off: %v", f.layers())
+	}
+	if _, held := f.stored.lastSurfaces(t)["tab-aaaaaa"]; held {
+		t.Fatal("the surface of the ended layer is still placed")
+	}
+	if ids := tabIDs(f.storedMain()); len(ids) != 1 || ids[0] != "tab-bbbbbb" {
+		t.Fatalf("the stored card main holds %v after off", ids)
+	}
+}
+
+func TestALayerRefusesAPluginWithoutTheLayerAndATabThatIsNoLayer(t *testing.T) {
+	f := layerApp(t)
+	if _, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-bbbbbb"}); failure != "plugin plain does not declare the presentation layer" {
+		t.Fatalf("the place of plain failed with %q", failure)
+	}
+	small := map[string]any{"x": 0.0, "y": 0.0, "width": 199.0, "height": 400.0}
+	if _, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa", "frame": small}); failure != "frame needs finite x and y and a size of at least 200 by 120" {
+		t.Fatalf("the place with a small frame failed with %q", failure)
+	}
+	for _, name := range []string{"core.layer.show", "core.layer.hide", "core.layer.off"} {
+		if _, failure := f.run(outside, name, map[string]any{"tab": "tab-aaaaaa"}); !strings.HasPrefix(failure, "tab tab-aaaaaa is no layer of window ") {
+			t.Fatalf("%s of a tab failed with %q", name, failure)
+		}
+	}
+	if len(f.layers()) != 0 {
+		t.Fatalf("a refused place made a layer: %v", f.layers())
+	}
+}
+
+func TestAShownLayerIsSeatedAtItsFrameAndAHiddenOneInvisibly(t *testing.T) {
+	f := layerApp(t)
+	frame := map[string]any{"x": 300.0, "y": 120.0, "width": 400.0, "height": 260.0}
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa", "frame": frame})
+	seat := f.stored.lastSurfaces(t)["tab-aaaaaa"]
+	if seat == nil || seat["visible"] != true || seat["x"] != 300.0 || seat["y"] != 120.0 || seat["w"] != 400.0 || seat["h"] != 260.0 {
+		t.Fatalf("the shown layer is seated at %v", seat)
+	}
+	f.run(outside, "core.layer.hide", map[string]any{"tab": "tab-aaaaaa"})
+	seat = f.stored.lastSurfaces(t)["tab-aaaaaa"]
+	if seat == nil || seat["visible"] != false {
+		t.Fatalf("the hidden layer is seated at %v, want a held seat that is not visible", seat)
+	}
+}
+
+func TestTheStoredLayoutHoldsTheTabOfALayerInItsHomeCard(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	data := f.storedMain()
+	if ids := tabIDs(data); len(ids) != 2 || ids[0] != "tab-bbbbbb" || ids[1] != "tab-aaaaaa" {
+		t.Fatalf("the stored card main holds %v, want tab-bbbbbb and then the layer tab", ids)
+	}
+	if data["activeId"] != "tab-bbbbbb" {
+		t.Fatalf("the stored card main selects %v, want the tab that stays in the card", data["activeId"])
+	}
+}

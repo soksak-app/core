@@ -1,0 +1,307 @@
+//! The layers of a window run as [layers](../../../docs/spec/plugins.md#layers) states them: `core.layer.place` turns a tab of a
+//! content card of the shown space into a shown layer whose home is the card it left and on a layer changes only its frame,
+//! `core.layer.show|hide|off` show, hide and end a layer, `core.layers` lists the layers of the shown space, and the layout write
+//! keeps the tab of a layer as the last tab of its home card.
+
+use std::{rc::Rc, sync::Arc};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    host_calls::Calls,
+    registry::Changed,
+    shell::{Model, Project, Shell},
+};
+
+/// manifests are the plugins of the window: board declares the presentation layer, and plain declares none.
+fn manifests() -> Vec<Value> {
+    vec![
+        json!({"id": "board", "name": "Board", "mark": "B", "icon": r#"<path d="M2 2h12"/>"#, "surface": {
+            "composition": {"kind": "view", "page": "index.html"},
+            "presentations": ["tab", "layer"],
+        }}),
+        json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+    ]
+}
+
+/// tab returns the stored tab id of plugin with the title id and the origin `{directory: null}`.
+fn tab(id: &str, plugin: &str) -> Value {
+    json!({"id": id, "plugin": plugin, "title": id, "role": null, "origin": {"directory": null}})
+}
+
+/// model returns the model of the window main that shows the project p, whose active space s1 holds the card a with the tabs a1
+/// of board, active, and a2 of plain, and the card b with the tab b1 of board, a focused.
+fn model() -> Model {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "plain", "title": "Plain"}]},
+    }}});
+    let mut model =
+        Model::declared("main", &environment, &manifests()).expect("the declared model");
+    model.projects = vec![Project {
+        id: "p".into(),
+        title: "project p".into(),
+        root: "/projects/p".into(),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({
+            "activeSpaceId": "s1",
+            "spaces": [{"id": "s1", "title": "space 1", "layout": {
+                "state": {"root": {"cut": "x", "kids": [
+                    {"share": 0.5, "node": {"card": "a", "data": {"activeId": "a1", "tabs": [tab("a1", "board"), tab("a2", "plain")]}}},
+                    {"share": 0.5, "node": {"card": "b", "data": {"activeId": "b1", "tabs": [tab("b1", "board")]}}},
+                ]}},
+                "leader": "a", "lastCard": 2, "focusedId": "a",
+            }}],
+        }),
+    }];
+    model.open = vec!["p".into()];
+    model.shown = Some("p".into());
+    model
+}
+
+/// open opens a window of 1200 by 800 whose shell shows the model and calls a host that answers every call with null, and draws a
+/// frame.
+fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(|name, _| match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        _ => Ok(Value::Null),
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model(), calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    (shell, cx)
+}
+
+/// redraw runs the pending work of the window and draws the next frame.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+    cx.run_until_parked();
+}
+
+/// answer runs command with params as a request of the endpoint does, draws the next frame and returns the answer.
+fn answer(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let answered =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)));
+    redraw(cx);
+    answered
+}
+
+/// layers reads the status `core.layers` of the window.
+fn layers(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": "core.layers"}), &changed)
+        })
+    })
+    .unwrap_or_else(|refusal| panic!("the status core.layers: {refusal:?}"))
+}
+
+/// card returns the data of the card id of the layout of the space s1 of the window and of its layout write.
+fn card(shell: &Entity<Shell>, cx: &mut VisualTestContext, id: &str) -> (Value, Value) {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        let find = |layout: &Value| {
+            layout["state"]["root"]["kids"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|kid| &kid["node"])
+                .find(|node| node["card"] == id)
+                .map(|node| node["data"].clone())
+                .unwrap_or_else(|| panic!("no card {id}"))
+        };
+        let written = model.layout_write().expect("a layout write");
+        (
+            find(&model.projects[0].record["spaces"][0]["layout"]),
+            find(&written["patch"]["spaces"][0]["layout"]),
+        )
+    })
+}
+
+/// ids returns the ids of the tabs of the card data data.
+fn ids(data: &Value) -> Vec<&str> {
+    data["tabs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|tab| tab["id"].as_str())
+        .collect()
+}
+
+/// DEFAULT is the frame of a layer placed without frame.
+fn default_frame() -> Value {
+    json!({"x": 80., "y": 80., "width": 640., "height": 420.})
+}
+
+#[gpui_kit::test]
+fn a_place_turns_a_tab_into_a_shown_layer_whose_home_is_its_card(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    assert_eq!(layers(&shell, cx), json!([]), "no layer before a place");
+    let placed = answer(&shell, cx, "core.layer.place", json!({"tab": "a1"}));
+    assert_eq!(
+        placed,
+        Ok(json!({"tab": "a1", "frame": default_frame()})),
+        "a place without frame answers the default frame"
+    );
+    assert_eq!(
+        layers(&shell, cx),
+        json!([{"tab": "a1", "plugin": "board", "title": "a1", "frame": default_frame(),
+            "shown": true, "home": "a", "activity": null}]),
+        "core.layers lists the layer with its home"
+    );
+    let (shown, stored) = card(&shell, cx, "a");
+    assert_eq!(ids(&shown), vec!["a2"], "the tab left its card");
+    assert_eq!(
+        shown["activeId"], "a2",
+        "the card selects the tab that a close selects"
+    );
+    assert_eq!(
+        ids(&stored),
+        vec!["a2", "a1"],
+        "the layout write holds the tab of the layer as the last tab of its home card"
+    );
+    assert_eq!(
+        stored["activeId"], "a2",
+        "the stored tab of a layer is not selected while its card has another tab"
+    );
+}
+
+#[gpui_kit::test]
+fn the_only_tab_of_a_card_leaves_an_empty_card_and_is_stored_selected(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    let frame = json!({"x": 10., "y": 20., "width": 300., "height": 200.});
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.layer.place",
+            json!({"tab": "b1", "frame": frame})
+        ),
+        Ok(json!({"tab": "b1", "frame": frame})),
+        "a place at frame answers it"
+    );
+    let (shown, stored) = card(&shell, cx, "b");
+    assert_eq!(
+        (ids(&shown), shown["activeId"].clone()),
+        (vec![], Value::Null),
+        "the card that its only tab left is an empty card"
+    );
+    assert_eq!(
+        (ids(&stored), stored["activeId"].clone()),
+        (vec!["b1"], json!("b1")),
+        "the stored layout selects the tab of the layer in a card without another tab"
+    );
+}
+
+#[gpui_kit::test]
+fn a_place_on_a_layer_changes_only_its_frame(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    answer(&shell, cx, "core.layer.hide", json!({"tab": "a1"})).expect("the hide");
+    let frame = json!({"x": 300., "y": 150., "width": 500., "height": 400.});
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.layer.place",
+            json!({"tab": "a1", "frame": frame})
+        ),
+        Ok(json!({"tab": "a1", "frame": frame}))
+    );
+    assert_eq!(
+        layers(&shell, cx),
+        json!([{"tab": "a1", "plugin": "board", "title": "a1", "frame": frame,
+            "shown": false, "home": "a", "activity": null}]),
+        "the place kept the home and the hidden layer"
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})),
+        Ok(json!({"tab": "a1", "frame": frame})),
+        "a place without frame on a layer changes nothing"
+    );
+}
+
+#[gpui_kit::test]
+fn show_and_hide_flip_the_shown_layer(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    assert_eq!(
+        answer(&shell, cx, "core.layer.hide", json!({"tab": "a1"})),
+        Ok(json!({"tab": "a1", "shown": false}))
+    );
+    assert_eq!(layers(&shell, cx)[0]["shown"], false, "the layer is hidden");
+    assert_eq!(
+        answer(&shell, cx, "core.layer.show", json!({"tab": "a1"})),
+        Ok(json!({"tab": "a1", "shown": true}))
+    );
+    assert_eq!(layers(&shell, cx)[0]["shown"], true, "the layer is shown");
+}
+
+#[gpui_kit::test]
+fn off_ends_the_layer_and_its_tab(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    assert_eq!(
+        answer(&shell, cx, "core.layer.off", json!({"tab": "a1"})),
+        Ok(json!({"closed": true}))
+    );
+    assert_eq!(layers(&shell, cx), json!([]), "the layer ended");
+    let (shown, stored) = card(&shell, cx, "a");
+    assert_eq!(ids(&shown), vec!["a2"]);
+    assert_eq!(ids(&stored), vec!["a2"], "the tab of the layer ended");
+}
+
+#[gpui_kit::test]
+fn a_place_refuses_a_plugin_without_layer_and_a_small_frame(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    assert_eq!(
+        answer(&shell, cx, "core.layer.place", json!({"tab": "a2"})),
+        Err("plugin plain does not declare the presentation layer".to_string())
+    );
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.layer.place",
+            json!({"tab": "a1", "frame": {"x": 0., "y": 0., "width": 199., "height": 300.}})
+        ),
+        Err("frame needs finite x and y and a size of at least 200 by 120".to_string())
+    );
+    assert_eq!(
+        layers(&shell, cx),
+        json!([]),
+        "a refused place makes no layer"
+    );
+    let (shown, _) = card(&shell, cx, "a");
+    assert_eq!(
+        ids(&shown),
+        vec!["a1", "a2"],
+        "a refused place moves no tab"
+    );
+}
+
+#[gpui_kit::test]
+fn show_hide_and_off_refuse_a_tab_that_is_no_layer(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    for command in ["core.layer.show", "core.layer.hide", "core.layer.off"] {
+        assert_eq!(
+            answer(&shell, cx, command, json!({"tab": "a2"})),
+            Err("tab a2 is no layer of window main".to_string()),
+            "{command} refuses a tab of a card"
+        );
+    }
+}
