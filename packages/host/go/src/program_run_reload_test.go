@@ -24,9 +24,10 @@ func TestAWindowReloadEndsTheOpenRunsOfItsViews(t *testing.T) {
 		contexts = append(contexts, runContext)
 		started := make(chan struct{})
 		directory := t.TempDir()
+		program := childProgram(t)
 		go func() {
 			outcome, _ := RunProgram(runContext, ProgramRun{
-				Name: "hold", Program: "/bin/sleep", Args: []string{"600"}, Directory: directory, Environment: programRunEnvironment,
+				Name: "hold", Program: program, Directory: directory, Environment: childEnvironment("sleeper", programRunEnvironment...),
 				OnStart: func(int) { close(started) },
 			})
 			// The outcome is sent after the run is removed, as ProgramRun removes it before it answers.

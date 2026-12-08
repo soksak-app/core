@@ -215,6 +215,42 @@ fn store_event(
         event: name.to_string(),
         fields,
     });
+    #[cfg(test)]
+    BUFFERED.notify_all();
+}
+
+/// The notice of each record that the start buffer takes, which a test that waits for a record waits on under the lock of the
+/// records.
+#[cfg(test)]
+static BUFFERED: std::sync::Condvar = std::sync::Condvar::new();
+
+/// Waits until a record after the first `from` records of the start buffer matches its name and fields, and returns its index.
+/// Each record that the buffer takes ends a wait, so the wait has no bound of its own: the runner of the tests ends a test that
+/// waits beyond its limit. matches runs under the lock of the records, so it writes no record.
+#[cfg(test)]
+pub(crate) fn wait_buffered_event(
+    from: usize,
+    matches: impl Fn(&str, &serde_json::Value) -> bool,
+) -> usize {
+    let mut records = records();
+    loop {
+        let found = records
+            .buffer
+            .iter()
+            .enumerate()
+            .skip(from)
+            .find(|(_, record)| {
+                let fields = serde_json::from_str(record.fields.text.get())
+                    .expect("a buffered record is JSON");
+                matches(&record.event, &fields)
+            });
+        if let Some((index, _)) = found {
+            return index;
+        }
+        records = BUFFERED
+            .wait(records)
+            .expect("a thread panicked while it held the lock of the records");
+    }
 }
 
 /// The fields of each record of event name that the start buffer holds, in the order of the buffer. The tests of the host read them

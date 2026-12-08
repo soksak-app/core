@@ -6,22 +6,17 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
 
 use soksak_host::platform::{self, Handle, Platform};
 use soksak_host::windows::{WindowClose, WindowData};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CW_USEDEFAULT, CreateWindowExW, DestroyWindow, DispatchMessageW, MSG,
-    MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, TranslateMessage,
-    WINDOW_EX_STYLE, WS_OVERLAPPEDWINDOW,
+    CW_USEDEFAULT, CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::w;
 
 use crate::main_thread::{self, MainTest};
-
-/// The longest time that the test waits for the works of the UI queue; a wait that ends later is a failure of the test.
-const WAIT: Duration = Duration::from_secs(10);
+use crate::platform::messages::run_messages_until;
 
 /// A hidden top-level window of the test thread with the title bar of a framework window, which is destroyed when the value is
 /// dropped.
@@ -70,24 +65,7 @@ fn drain_ui_queue(platform: &dyn Platform) -> Result<(), String> {
     let ran = Arc::new(AtomicBool::new(false));
     let marked = ran.clone();
     platform.enqueue_ui(Box::new(move || marked.store(true, Ordering::SeqCst)))?;
-    let start = Instant::now();
-    while !ran.load(Ordering::SeqCst) {
-        let Some(rest) = WAIT.checked_sub(start.elapsed()) else {
-            return Err(format!(
-                "the UI queue did not run its works within {WAIT:?}"
-            ));
-        };
-        // SAFETY: the wait returns at the next message of the thread or after the rest of the time.
-        unsafe { MsgWaitForMultipleObjects(None, false, rest.as_millis() as u32, QS_ALLINPUT) };
-        let mut message = MSG::default();
-        // SAFETY: message receives each message of the test thread, which the loop dispatches to its window.
-        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-            // default: the answer of TranslateMessage tells only whether the message was a key that gave a character.
-            let _translated = unsafe { TranslateMessage(&message) };
-            // SAFETY: the message came from PeekMessageW of this thread.
-            unsafe { DispatchMessageW(&message) };
-        }
-    }
+    run_messages_until(|| ran.load(Ordering::SeqCst));
     Ok(())
 }
 
