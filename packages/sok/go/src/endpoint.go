@@ -88,10 +88,11 @@ func (e notRunning) Error() string        { return e.text }
 func (e notRunning) Is(target error) bool { return target == ErrNotRunning }
 
 // ReadEndpoint reads endpoint.json of configDir and checks that its transport belongs to this platform and that its
-// process is running.
+// process is running. The host replaces the file when it publishes the endpoint, so the read shares its deletion
+// (docs/spec/cli.md#operating-systems).
 func ReadEndpoint(configDir string) (Endpoint, error) {
 	file := filepath.Join(configDir, "endpoint.json")
-	data, err := os.ReadFile(file)
+	data, err := platform.ReadSharedFile(file)
 	if errors.Is(err, os.ErrNotExist) {
 		return Endpoint{}, notRunning{fmt.Sprintf("%s does not exist; the application is not running", file)}
 	}
