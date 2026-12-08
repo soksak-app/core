@@ -25,12 +25,21 @@ type layoutApplyParam struct {
 	Owner json.RawMessage `json:"owner,omitempty"`
 }
 
+// markOwned marks scope Owned when its group card is a group card of the space that is owned after a request whose owner is owner, or "".
+func (s *Shell) markOwned(scope *planScope, owner string) {
+	if scope != nil && scope.Box != "" {
+		scope.Owned = owner != "" || s.GroupOwner(scope.Box) != ""
+	}
+}
+
 // planScope is the group card of a request with group (docs/spec/cli.md#a-group-of-the-plane): Box, a group card of the shown space, or
 // Place, the content card in whose place a new group card named Name is made.
 type planScope struct {
 	Box   string
 	Place string
 	Name  string
+	// Owned tells that Box is owned after the request, so its tree may be one card (docs/spec/groups.md#owned-groups).
+	Owned bool
 }
 
 // readPlanScope reads group of a request: the identifier of a group card of the shown space, or {name, card} for a new group card in the
@@ -247,7 +256,7 @@ func (s *Shell) planSpace(scope *planScope) (planSpace, error) {
 	}
 	space := planSpace{plane: size, minimum: minimum, tabs: []planTab{}, parent: parent, groupName: s.planes.GroupName}
 	if scope != nil {
-		space.scope = &planScopeSpace{group: scope.Box, outside: func(tab string) string {
+		space.scope = &planScopeSpace{group: scope.Box, owned: scope.Owned, outside: func(tab string) string {
 			switch {
 			case !everyTab[tab]:
 				return fmt.Sprintf("tab %s is not a tab of the active space", tab)
@@ -362,9 +371,11 @@ func (s *Shell) planLayout(request planRequest, caller json.RawMessage) (planAns
 	if err != nil {
 		return planAnswer{}, err
 	}
-	if _, err := s.requestOwner(request.Owner, scope, caller); err != nil {
+	owner, err := s.requestOwner(request.Owner, scope, caller)
+	if err != nil {
 		return planAnswer{}, err
 	}
+	s.markOwned(scope, owner)
 	space, err := s.planSpace(scope)
 	if err != nil {
 		return planAnswer{}, err
@@ -387,6 +398,7 @@ func (s *Shell) applyLayout(value layoutApplyParam, caller json.RawMessage) (map
 	if err != nil {
 		return nil, err
 	}
+	s.markOwned(scope, owner)
 	space, err := s.planSpace(scope)
 	if err != nil {
 		return nil, err
@@ -765,5 +777,9 @@ func (s *Shell) releaseGroups() {
 			continue
 		}
 		s.planes.SetOwned(box, nil)
+		// A released group of one member is no group of the person, so its member takes its place (docs/spec/groups.md#owned-groups).
+		if err := s.planes.Collapse(box); err != nil {
+			s.fail(err)
+		}
 	}
 }

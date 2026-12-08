@@ -317,6 +317,9 @@ struct Scope {
     place: Option<String>,
     name: String,
     size: (f64, f64),
+    /// owner is the owner of the group card `group` after the request, the requested or the recorded one; a group card with an owner
+    /// may hold one card ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    owner: Option<String>,
 }
 
 impl Space {
@@ -478,8 +481,15 @@ impl Model {
         // default: a plan without the member close runs as close false.
         let close = params["close"].as_bool().unwrap_or(false);
         owner_value(params)?;
-        let space = self.plan_space(plane, params.get("group"))?;
+        let mut space = self.plan_space(plane, params.get("group"))?;
         let owner = self.request_owner(params, &space, caller)?;
+        // A group card of the space that is owned after the request may hold one card
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        if let Some(scope) = space.scope.as_mut()
+            && let Some(group) = scope.group.clone()
+        {
+            scope.owner = owner.clone().or_else(|| self.group_owner(&group));
+        }
         match command {
             "core.layout.plan" => {
                 let shape = request_shape(self, &space, params);
@@ -609,6 +619,7 @@ impl Model {
                 place: None,
                 name,
                 size: size(id),
+                owner: None,
             }));
         }
         let form = || "group must be a group card identifier or {name, card}".to_string();
@@ -656,6 +667,7 @@ impl Model {
                 place: None,
                 name,
                 size: size(held),
+                owner: None,
             }));
         }
         Ok(Some(Scope {
@@ -663,6 +675,7 @@ impl Model {
             size: size(&place),
             place: Some(place),
             name,
+            owner: None,
         }))
     }
 
@@ -672,8 +685,14 @@ impl Model {
         if let Some(reason) = self.fullscreen_reason(space) {
             return Err(reason);
         }
-        // The tree of a group holds its members, so it is a split.
-        if space.scope.is_some() && tree.get("direction").is_none() {
+        // The tree of a group holds its members, so it is a split, unless the group card is owned
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        if space
+            .scope
+            .as_ref()
+            .is_some_and(|scope| scope.owner.is_none())
+            && tree.get("direction").is_none()
+        {
             return Err("a group of the tree holds at least two cards".to_string());
         }
         let mut shape = read_shape(tree, "")?;
@@ -796,9 +815,9 @@ impl Model {
         let fitting = |count: usize| most_even(space, count, true).ok().flatten();
         let total = entries.len();
         // The members of a group card are at least two cards, so a proposal of a group holds two cards or more.
-        let floor = match space.scope {
-            Some(_) => 2,
-            None => 1,
+        let floor = match &space.scope {
+            Some(scope) if scope.owner.is_none() => 2,
+            _ => 1,
         };
         let (count, rows) = match fitting(total) {
             Some(rows) => (total, rows),
@@ -1042,6 +1061,17 @@ impl Model {
         for (group, _) in gone {
             if let Some(Value::Object(data)) = box_data_mut(&mut layout["state"]["root"], &group) {
                 data.retain(|key, _| !OWNED_MEMBERS.contains(&key.as_str()));
+            }
+            // A released group of one member is no group of the person, so its member takes its place and its leader mark
+            // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+            let root = layout["state"]["root"].take();
+            let (root, member) = unwrap_single(root, &group);
+            layout["state"]["root"] = root;
+            if let Some(member) = member
+                && !lead_moved(&mut layout["state"]["root"], &group, &member)
+                && layout["leader"] == group.as_str()
+            {
+                layout["leader"] = json!(member);
             }
         }
         true
@@ -1711,7 +1741,16 @@ fn build(
             replace_scope(&root, scope, &canonical(content))?
         }
     };
-    let root = keep_owned(&old, &root);
+    let mut root = keep_owned(&old, &root);
+    // The group card of a scope with an owner records it before the tree is read, so a group card of one card reads as owned.
+    if let Some(Scope {
+        group: Some(group),
+        owner: Some(owner),
+        ..
+    }) = &space.scope
+    {
+        root = with_owner(&root, group, owner);
+    }
     let members = level_ids(&root);
     let stored_leader = space.layout["leader"]
         .as_str()
@@ -1940,6 +1979,80 @@ fn node_of(
                 inner: Box::new(inner),
             })
         }
+    }
+}
+
+/// unwrap_single returns node with the box group replaced by its inner node when that node is no cut, the one member of the box, and
+/// the identifier of that member; node unchanged and None otherwise.
+fn unwrap_single(mut node: Value, group: &str) -> (Value, Option<String>) {
+    if node["box"] == group {
+        if node["inner"].get("cut").is_some() {
+            return (node, None);
+        }
+        let inner = node["inner"].take();
+        // default: an inner node is a card or a box, and each names itself.
+        let member = inner["card"]
+            .as_str()
+            .or(inner["box"].as_str())
+            .map(str::to_string);
+        return (inner, member);
+    }
+    if node.get("inner").is_some() {
+        let (inner, member) = unwrap_single(node["inner"].take(), group);
+        node["inner"] = inner;
+        return (node, member);
+    }
+    let mut found = None;
+    if let Some(kids) = node["kids"].as_array_mut() {
+        for kid in kids {
+            let (child, member) = unwrap_single(kid["node"].take(), group);
+            kid["node"] = child;
+            found = found.or(member);
+        }
+    }
+    (node, found)
+}
+
+/// lead_moved gives the leader mark of the box group to member in the box whose data names group as its leader, and reports whether
+/// such a box was found.
+fn lead_moved(node: &mut Value, group: &str, member: &str) -> bool {
+    if node.get("box").is_some() {
+        if node["data"]["leader"] == group {
+            node["data"]["leader"] = json!(member);
+            return true;
+        }
+        return lead_moved(&mut node["inner"], group, member);
+    }
+    node["kids"].as_array_mut().is_some_and(|kids| {
+        kids.iter_mut()
+            .any(|kid| lead_moved(&mut kid["node"], group, member))
+    })
+}
+
+/// with_owner returns root with owner recorded in the data of the box group.
+fn with_owner(root: &Node, group: &str, owner: &str) -> Node {
+    match root {
+        Node::Box { id, data, inner } => {
+            let mut data = data.clone();
+            if id == group
+                && let Some(Value::Object(fields)) = data.as_mut()
+            {
+                fields.insert("owner".to_string(), json!(owner));
+            }
+            Node::Box {
+                id: id.clone(),
+                data,
+                inner: Box::new(with_owner(inner, group, owner)),
+            }
+        }
+        Node::Cut { axis, kids } => Node::Cut {
+            axis: *axis,
+            kids: kids
+                .iter()
+                .map(|(share, kid)| (*share, with_owner(kid, group, owner)))
+                .collect(),
+        },
+        Node::Card(card) => Node::Card(card.clone()),
     }
 }
 

@@ -3386,7 +3386,7 @@ function planScope(group) {
  * The active space as planArrangement reads it (packages/workbench/layout-plan.js). With a scope of planScope, the plane is the group card
  * of the scope, or the card in whose place a new group card is made, and its tabs, cards and group cards are those inside it.
  */
-function planSpace(scope = null) {
+function planSpace(scope = null, owned = false) {
   if (!grid) return { refusal: `window ${nameOfWindow()} shows no space`, plane: null, minimum: null };
   const minimum = { width: grid.minWidth, height: grid.minHeight };
   const everyCard = contentCards();
@@ -3426,6 +3426,8 @@ function planSpace(scope = null) {
     ...(scope === null ? {} : { scope: {
       // default: a new group card has no identifier before the apply makes it.
       group: scope.box ?? null,
+      // An owned group card of the space may hold one card (docs/spec/groups.md#owned-groups).
+      owned,
       outside: (tab) => {
         if (!everyCard.some((card) => tabsOf(card).some((t) => t.id === tab))) return `tab ${tab} is not a tab of the active space`;
         return scope.box !== undefined ? `tab ${tab} is not a tab of the group ${scope.box}` : `tab ${tab} is not a tab of card ${scope.card}`;
@@ -3463,9 +3465,14 @@ const scopeBuild = (scope) => (scope.card !== undefined ? { card: scope.card } :
 export function planInLayout(params, caller = CORE_CALLER) {
   const { owner, ...request } = params;
   const scope = planScope(request.group);
-  requestOwner(owner, request.group, scope, caller);
-  const { ids, groupIds, ...answer } = planArrangement(request, planSpace(scope));
+  const recorded = requestOwner(owner, request.group, scope, caller);
+  const { ids, groupIds, ...answer } = planArrangement(request, planSpace(scope, ownedAfter(scope, recorded)));
   return answer;
+}
+
+/** Whether the group card of scope is a group card of the space that is owned after a request whose owner is owner, or null. */
+function ownedAfter(scope, owner) {
+  return scope?.box !== undefined && (owner !== null || groupOwner(scope.box) !== null);
 }
 
 /** The caller of a run that the workbench makes itself (docs/spec/exposure.md#the-caller-of-a-command). */
@@ -3609,6 +3616,8 @@ function releaseGroups() {
     grid.setData(box, { name: data.name, leader: data.leader });
     released = true;
   }
+  // A released group of one member is no group of the person, so its member takes its place (docs/spec/groups.md#owned-groups).
+  if (released) tree.collapse();
   return released;
 }
 
@@ -3623,7 +3632,7 @@ export function applyInLayout(params, check = () => {}, opened = () => {}, calle
   params = request;
   const scope = planScope(params.group);
   const owner = requestOwner(asked, params.group, scope, caller);
-  const planned = planArrangement(params, planSpace(scope));
+  const planned = planArrangement(params, planSpace(scope, ownedAfter(scope, owner)));
   if (!planned.feasible) throw new Error(planned.reason);
   const entries = (node) => (node.group ? entries(node.tree) : node.direction ? node.children.flatMap(entries) : node.tabs);
   for (const entry of entries(planned.tree)) if (entry.tab === undefined) check(entry);

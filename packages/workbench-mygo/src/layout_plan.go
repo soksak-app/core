@@ -919,7 +919,9 @@ type planSpace struct {
 // planScopeSpace is the group card of a plan of one group card: group, its identifier or "" for a new group card, and outside, the
 // refusal of an entry {tab} that names no tab of the group.
 type planScopeSpace struct {
-	group   string
+	group string
+	// owned tells that the group card is owned after the request, so its tree may be one card (docs/spec/groups.md#owned-groups).
+	owned   bool
 	outside func(tab string) string
 }
 
@@ -989,8 +991,8 @@ func planArrangement(request planRequest, space planSpace) (planAnswer, error) {
 		if err := decoder.Decode(&value); err != nil {
 			return planAnswer{}, fmt.Errorf("tree: %w", err)
 		}
-		// The tree of a group holds its members, so it is a split.
-		if space.scope != nil {
+		// The tree of a group holds its members, so it is a split, unless the group card is owned (docs/spec/groups.md#owned-groups).
+		if space.scope != nil && !space.scope.owned {
 			object, ok := value.(map[string]any)
 			if _, split := object["direction"]; !ok || !split {
 				return refusedPlan(space, "a group of the tree holds at least two cards"), nil

@@ -344,7 +344,8 @@ fn read_level(node: &Node, seen: &mut Vec<String>) -> Result<(), String> {
             if let Some(side) = members.iter().find(|member| is_place(member)) {
                 return Err(format!("group {id} holds the window sidebar {side}"));
             }
-            if !matches!(**inner, Node::Cut { .. }) {
+            // An owned group may hold one member ([owned groups](../../../../docs/spec/groups.md#owned-groups)).
+            if !matches!(**inner, Node::Cut { .. }) && !fields.contains_key("owner") {
                 return Err(format!("group {id} holds fewer than two cards"));
             }
             read_leader(&format!("group {id}"), fields.get("leader"), &members)?;
@@ -883,11 +884,12 @@ impl GroupTree {
     }
 
     /// Replaces the group card `key`, when it holds one member, with that member, which takes its place and its leader
-    /// mark ([closing](../../../../docs/spec/groups.md#closing)).
+    /// mark ([closing](../../../../docs/spec/groups.md#closing)). An owned group keeps its one member
+    /// ([owned groups](../../../../docs/spec/groups.md#owned-groups)).
     fn collapse(&mut self, key: Option<&str>) -> Result<(), String> {
         let Some(key) = key else { return Ok(()) };
         let members = self.members(Some(key));
-        if !self.is_group(key) || members.len() != 1 {
+        if !self.is_group(key) || members.len() != 1 || self.owned_tools(key).is_some() {
             return Ok(());
         }
         let outer = self.parent(key);
