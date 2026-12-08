@@ -1,5 +1,6 @@
-// The owner's input, submit and read of an owned session, and the program state that the sidecar reports to the owner
-// (docs/spec/plugins.md#owned-sessions, docs/spec/persistent-services.md#owned-session-messages).
+// The owner's input, send, sendnow and read of an owned session, the input that core.session.open declares, which core.sessions lists
+// and an adopted session keeps, and the program state that the sidecar reports to the owner (docs/spec/plugins.md#owned-sessions,
+// docs/spec/persistent-services.md#owned-session-messages, docs/spec/persistent-services.md#owned-sessions).
 package workbench_test
 
 import (
@@ -70,29 +71,66 @@ func TestARefusedInputNamesTheRuleAndReasonOfTheSidecar(t *testing.T) {
 	}
 }
 
-func TestSubmitRefusesTextWithALineEndBeforeAnyRequest(t *testing.T) {
+func TestSendAndSendNowRefuseTextWithALineEndBeforeAnyRequest(t *testing.T) {
 	f := newOwnedFixture(t)
-	openFixtureSession(t, f)
-	err := f.run(func(answer func(error)) { f.sessions.Submit("owner-tab", "s-1", "ls\n", answer) })
-	if err == nil || err.Error() != "core.session.submit text must not contain CR or LF" {
-		t.Fatalf("submit error = %v", err)
+	openFixtureSessionWith(t, f, `{"steer":"\r","sendNow":"\u0018\u0013"}`)
+	err := f.run(func(answer func(error)) { f.sessions.Send("owner-tab", "s-1", "ls\n", answer) })
+	if err == nil || err.Error() != "core.session.send text must not contain CR or LF" {
+		t.Fatalf("send error = %v", err)
+	}
+	err = f.run(func(answer func(error)) { f.sessions.SendNow("owner-tab", "s-1", "ls\r", answer) })
+	if err == nil || err.Error() != "core.session.sendnow text must not contain CR or LF" {
+		t.Fatalf("sendnow error = %v", err)
 	}
 	equal(t, len(f.host.sent()), 0)
 }
 
-func TestSubmitByTheOwnerPastesTheTextThenSendsEnter(t *testing.T) {
+// A session whose open declared no input has the steer input Enter and no sendNow: send pastes the text and then sends Enter, and
+// sendnow is refused before any request (docs/spec/plugins.md#owned-sessions).
+func TestSendByTheOwnerPastesTheTextThenSendsEnterWithoutADeclaredInput(t *testing.T) {
 	f := newOwnedFixture(t)
 	openFixtureSession(t, f)
 	f.host.reply = func(op string, body map[string]any) map[string]any {
 		return map[string]any{"session": body["session"]}
 	}
-	if err := f.run(func(answer func(error)) { f.sessions.Submit("owner-tab", "s-1", "ls", answer) }); err != nil {
-		t.Fatalf("submit: %v", err)
+	if err := f.run(func(answer func(error)) { f.sessions.Send("owner-tab", "s-1", "ls", answer) }); err != nil {
+		t.Fatalf("send: %v", err)
 	}
 	sends := f.host.sent()
 	equal(t, len(sends), 2)
 	equal(t, sends[0].body, map[string]any{"operation": "paste", "session": "s-1", "text": "ls"})
 	equal(t, sends[1].body, map[string]any{"operation": "input", "session": "s-1", "text": "\r"})
+	err := f.run(func(answer func(error)) { f.sessions.SendNow("owner-tab", "s-1", "ls", answer) })
+	if err == nil || err.Error() != "session s-1 declares no sendNow input" {
+		t.Fatalf("sendnow error = %v", err)
+	}
+	equal(t, len(f.host.sent()), 2)
+}
+
+// The input that the open declared is what send and sendnow type after the paste, each as a separate input after the reply of the paste.
+func TestSendAndSendNowTypeTheDeclaredInputAfterThePaste(t *testing.T) {
+	f := newOwnedFixture(t)
+	openFixtureSessionWith(t, f, `{"steer":"\u001b\r","sendNow":"\u0018\u0013"}`)
+	f.host.reply = func(op string, body map[string]any) map[string]any {
+		return map[string]any{"session": body["session"]}
+	}
+	if err := f.run(func(answer func(error)) { f.sessions.Send("owner-tab", "s-1", "ls", answer) }); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	if err := f.run(func(answer func(error)) { f.sessions.SendNow("owner-tab", "s-1", "stop", answer) }); err != nil {
+		t.Fatalf("sendnow: %v", err)
+	}
+	sends := f.host.sent()
+	equal(t, len(sends), 4)
+	equal(t, sends[0].body, map[string]any{"operation": "paste", "session": "s-1", "text": "ls"})
+	equal(t, sends[1].body, map[string]any{"operation": "input", "session": "s-1", "text": "\x1b\r"})
+	equal(t, sends[2].body, map[string]any{"operation": "paste", "session": "s-1", "text": "stop"})
+	equal(t, sends[3].body, map[string]any{"operation": "input", "session": "s-1", "text": "\x18\x13"})
+	err := f.run(func(answer func(error)) { f.sessions.SendNow("other-tab", "s-1", "stop", answer) })
+	if err == nil || err.Error() != "session s-1 is owned by owner-tab" {
+		t.Fatalf("sendnow of another surface = %v", err)
+	}
+	equal(t, len(f.host.sent()), 4)
 }
 
 func TestReadByAnotherSurfaceIsRefusedBeforeARequest(t *testing.T) {
@@ -373,4 +411,118 @@ func equalJSON(a, b any) bool {
 	left, errLeft := json.Marshal(a)
 	right, errRight := json.Marshal(b)
 	return errLeft == nil && errRight == nil && string(left) == string(right)
+}
+
+const inputOpenParams = `{"plugin":"term","params":{},"size":{"width":640,"height":384,"scale":2},"input":{"steer":"\r","sendNow":"\u0018\u0013"}}`
+
+func TestOpenSendsTheDeclaredInputAndTheStatusListsIt(t *testing.T) {
+	f, owned, _ := deferredShell(t)
+	if _, err := runOn(t, f, "core.session.open", "tab-owner", inputOpenParams); err != nil {
+		t.Fatalf("core.session.open: %v", err)
+	}
+	equal(t, owned.sent()[0].body["input"], map[string]any{"steer": "\r", "sendNow": "\x18\x13"})
+	equal(t, f.status("core.sessions"), `[{"input":{"sendNow":"\u0018\u0013","steer":"\r"},"owner":"tab-owner","params":{},"plugin":"term","program":null,"session":"s-1","shownBy":null}]`)
+}
+
+func TestOpenWithoutInputSendsNoInputMemberAndListsEnter(t *testing.T) {
+	f, owned, _ := deferredShell(t)
+	if _, err := runOn(t, f, "core.session.open", "tab-owner", plainOpenParams); err != nil {
+		t.Fatalf("core.session.open: %v", err)
+	}
+	if input, has := owned.sent()[0].body["input"]; has {
+		t.Fatalf("the open message carries input %v; want no input member", input)
+	}
+	equal(t, f.status("core.sessions"), `[{"input":{"steer":"\r"},"owner":"tab-owner","params":{},"plugin":"term","program":null,"session":"s-1","shownBy":null}]`)
+}
+
+func TestOpenRefusesAnInputThatIsNotSteerAndSendNowTextsBeforeAnyRequest(t *testing.T) {
+	// An input that is no object is refused by the params schema of the command (invalid params for core.session.open), before the
+	// command runs; an object is checked by the command.
+	for _, input := range []string{`{}`, `{"steer":""}`, `{"steer":13}`, `{"steer":"\r","sendNow":""}`,
+		`{"steer":"\r","sendNow":null}`, `{"steer":"\r","queue":"\t"}`} {
+		f, owned, _ := deferredShell(t)
+		_, err := runOn(t, f, "core.session.open", "tab-owner", `{"plugin":"term","params":{},"size":{"width":640,"height":384,"scale":2},"input":`+input+`}`)
+		if err == nil || err.Error() != "core.session.open input must be {steer, sendNow?} with non-empty texts" {
+			t.Fatalf("core.session.open input %s error = %v", input, err)
+		}
+		equal(t, len(owned.sent()), 0)
+	}
+}
+
+func TestSendAndSendNowTypeTheInputOfTheOpenAfterThePaste(t *testing.T) {
+	f, owned, _ := deferredShell(t)
+	if _, err := runOn(t, f, "core.session.open", "tab-owner", inputOpenParams); err != nil {
+		t.Fatalf("core.session.open: %v", err)
+	}
+	if value, err := runOn(t, f, "core.session.send", "tab-owner", `{"session":"s-1","text":"ls"}`); err != nil {
+		t.Fatalf("core.session.send: %v", err)
+	} else {
+		equal(t, value, map[string]any{})
+	}
+	if _, err := runOn(t, f, "core.session.sendnow", "tab-owner", `{"session":"s-1","text":"stop"}`); err != nil {
+		t.Fatalf("core.session.sendnow: %v", err)
+	}
+	sends := owned.sent()[1:]
+	equal(t, len(sends), 4)
+	equal(t, sends[0].body, map[string]any{"operation": "paste", "session": "s-1", "text": "ls"})
+	equal(t, sends[1].body, map[string]any{"operation": "input", "session": "s-1", "text": "\r"})
+	equal(t, sends[2].body, map[string]any{"operation": "paste", "session": "s-1", "text": "stop"})
+	equal(t, sends[3].body, map[string]any{"operation": "input", "session": "s-1", "text": "\x18\x13"})
+}
+
+func TestSendNowOfASessionWithoutSendNowIsRefusedBeforeAnyRequest(t *testing.T) {
+	f, owned, _ := deferredShell(t)
+	if _, err := runOn(t, f, "core.session.open", "tab-owner", plainOpenParams); err != nil {
+		t.Fatalf("core.session.open: %v", err)
+	}
+	if _, err := runOn(t, f, "core.session.sendnow", "tab-owner", `{"session":"s-1","text":"stop"}`); err == nil || err.Error() != "session s-1 declares no sendNow input" {
+		t.Fatalf("core.session.sendnow error = %v", err)
+	}
+	equal(t, len(owned.sent()), 1)
+}
+
+// core.session.submit was renamed core.session.send without an alias.
+func TestSubmitIsNoCommand(t *testing.T) {
+	f, _, _ := deferredShell(t)
+	if _, err := runOn(t, f, "core.session.submit", "tab-owner", `{"session":"s-1","text":"ls"}`); err == nil {
+		t.Fatal("core.session.submit answered; want no such command")
+	}
+}
+
+func TestAdoptionKeepsTheInputThatTheServiceListsAndTheDefaultWithoutIt(t *testing.T) {
+	f := newOwnedFixture(t)
+	size := map[string]any{"width": 640, "height": 384, "scale": 2}
+	f.host.sessions = []map[string]any{
+		{"session": "s-3", "deferred": false, "started": true, "surface": "kept-tab", "root": "/work", "creation": "c3", "size": size, "plugin": "terminal", "program": nil, "params": nil,
+			"input": map[string]any{"steer": "\r", "sendNow": "\x18\x13"}},
+		{"session": "s-4", "deferred": false, "started": true, "surface": "kept-tab", "root": "/work", "creation": "c4", "size": size, "plugin": "terminal", "program": nil, "params": nil},
+	}
+	if err := f.run(func(answer func(error)) {
+		f.sessions.Adopt(func(surface string) bool { return surface == "kept-tab" }, answer)
+	}); err != nil {
+		t.Fatalf("adopt = %v", err)
+	}
+	equal(t, f.sessions.Status(), []map[string]any{
+		{"session": "s-3", "plugin": "terminal", "owner": "kept-tab", "shownBy": nil, "program": nil, "params": nil, "input": map[string]any{"steer": "\r", "sendNow": "\x18\x13"}},
+		{"session": "s-4", "plugin": "terminal", "owner": "kept-tab", "shownBy": nil, "program": nil, "params": nil, "input": map[string]any{"steer": "\r"}},
+	})
+	err := f.run(func(answer func(error)) { f.sessions.SendNow("kept-tab", "s-4", "stop", answer) })
+	if err == nil || err.Error() != "session s-4 declares no sendNow input" {
+		t.Fatalf("sendnow of the session without sendNow = %v", err)
+	}
+}
+
+func TestAdoptionRefusesAListedInputThatIsNotSteerAndSendNowTexts(t *testing.T) {
+	f := newOwnedFixture(t)
+	f.host.sessions = []map[string]any{
+		{"session": "s-3", "deferred": false, "started": true, "surface": "kept-tab", "root": "/work", "creation": "c3", "size": map[string]any{"width": 640, "height": 384, "scale": 2},
+			"plugin": "terminal", "program": nil, "params": nil, "input": map[string]any{"steer": ""}},
+	}
+	err := f.run(func(answer func(error)) {
+		f.sessions.Adopt(func(surface string) bool { return surface == "kept-tab" }, answer)
+	})
+	if err == nil || err.Error() != "invalid message: sessions input is not {steer, sendNow?} with non-empty texts" {
+		t.Fatalf("adopt = %v", err)
+	}
+	equal(t, f.sessions.Status(), []map[string]any{})
 }

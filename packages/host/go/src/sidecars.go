@@ -4341,6 +4341,10 @@ func validateSessions(sessions json.RawMessage, answered bool) (json.RawMessage,
 		if err := json.Unmarshal(entry["params"], &params); err != nil {
 			return nil, errors.New("invalid message: sessions params is not an object or null")
 		}
+		// The input of a session whose open declared it: {steer, sendNow?}, each a non-empty text; an entry without input has none.
+		if raw, listed := entry["input"]; listed && !sessionInput(raw) {
+			return nil, errors.New("invalid message: sessions input is not {steer, sendNow?} with non-empty texts")
+		}
 		// A member that is not a JSON boolean is refused; null and a missing member are not booleans (docs/spec/persistent-services.md#owned-sessions).
 		for _, flag := range []string{"deferred", "started"} {
 			if value := strings.TrimSpace(string(entry[flag])); value != "true" && value != "false" {
@@ -4349,6 +4353,25 @@ func validateSessions(sessions json.RawMessage, answered bool) (json.RawMessage,
 		}
 	}
 	return sessions, nil
+}
+
+// sessionInput tells whether raw is the input of an owned session: an object of steer and an optional sendNow, each a non-empty
+// string, and no other member (docs/spec/persistent-services.md#owned-sessions).
+func sessionInput(raw json.RawMessage) bool {
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &members); err != nil || members == nil {
+		return false
+	}
+	if _, steered := members["steer"]; !steered {
+		return false
+	}
+	for name, value := range members {
+		var text string
+		if (name != "steer" && name != "sendNow") || json.Unmarshal(value, &text) != nil || text == "" {
+			return false
+		}
+	}
+	return true
 }
 
 // awaitSend sends a request that awaits its reply: it registers the waiter of cids for surface before send queues the line, so a reply

@@ -731,6 +731,83 @@ fn service_sessions_refuses_params_that_is_not_an_object_or_null() {
     );
 }
 
+// contract: sidecars-transport.sessions.keeps-the-input-of-an-entry
+#[test]
+fn service_sessions_keeps_the_input_of_an_entry() {
+    let executable = folder::Folder::new();
+    let config = folder::Folder::new();
+    let listener = service_endpoint(config.path());
+    let mut declared = session_entry("session-1", "tab-a", 640.0, 384.0);
+    declared["input"] = serde_json::json!({"steer": "\r", "sendNow": "\u{18}\u{13}"});
+    let entries = vec![declared, session_entry("session-2", "tab-b", 640.0, 384.0)];
+    let answered = entries.clone();
+    let (_received, thread) = sessions_service(listener, move |request| {
+        Some(serde_json::json!({
+            "operation": "sessions",
+            "request": request["request"],
+            "ok": true,
+            "sessions": answered
+        }))
+    });
+    let sidecars =
+        Sidecars::<SidecarRecorder>::new(&declare(executable.path()), config.path().to_path_buf())
+            .unwrap();
+
+    let sessions = sidecars.service_sessions(ECHO).unwrap();
+    sidecars.stop();
+    thread.join().unwrap();
+    let values: Vec<serde_json::Value> = sessions
+        .iter()
+        .map(|session| serde_json::to_value(session).unwrap())
+        .collect();
+    assert_eq!(
+        values, entries,
+        "an entry keeps its input, and an entry without input has none"
+    );
+}
+
+// contract: sidecars-transport.sessions.refuses-an-invalid-input
+#[test]
+fn service_sessions_refuses_an_entry_with_an_invalid_input() {
+    for input in [
+        serde_json::json!(null),
+        serde_json::json!(3),
+        serde_json::json!({}),
+        serde_json::json!({"steer": ""}),
+        serde_json::json!({"steer": "\r", "sendNow": ""}),
+        serde_json::json!({"steer": "\r", "sendNow": 3}),
+        serde_json::json!({"steer": "\r", "queue": "\t"}),
+    ] {
+        let executable = folder::Folder::new();
+        let config = folder::Folder::new();
+        let listener = service_endpoint(config.path());
+        let listed = input.clone();
+        let (_received, thread) = sessions_service(listener, move |request| {
+            let mut entry = session_entry("session-1", "tab-a", 640.0, 384.0);
+            entry["input"] = listed.clone();
+            Some(serde_json::json!({
+                "operation": "sessions",
+                "request": request["request"],
+                "ok": true,
+                "sessions": [entry]
+            }))
+        });
+        let sidecars = Sidecars::<SidecarRecorder>::new(
+            &declare(executable.path()),
+            config.path().to_path_buf(),
+        )
+        .unwrap();
+
+        let error = sidecars.service_sessions(ECHO).unwrap_err();
+        sidecars.stop();
+        thread.join().unwrap();
+        assert_eq!(
+            error, "invalid message: sessions input is not {steer, sendNow?} with non-empty texts",
+            "input {input}"
+        );
+    }
+}
+
 // contract: sidecars-transport.sessions.refuses-a-size-that-is-not-an-object
 #[test]
 fn service_sessions_refuses_a_size_that_is_not_an_object() {

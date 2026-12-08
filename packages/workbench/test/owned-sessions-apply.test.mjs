@@ -87,7 +87,7 @@ test("a new tab of a layout apply that names a session shows it and sends the si
   const { session } = await openOwnedSession({ plugin: SESSION, params: { name: "agent" }, size: OPEN_SIZE }, OWNER);
   const applied = plane.applyInLayout(tree(session), applySessionCheck, applySessionShow);
   const shown = applied.cards[1].tabs[0].tab;
-  assert.deepEqual(ownedSessionsState(), [{ session, plugin: SESSION, owner: OWNER, shownBy: shown, program: null, params: { name: "agent" } }]);
+  assert.deepEqual(ownedSessionsState(), [{ session, plugin: SESSION, owner: OWNER, shownBy: shown, program: null, params: { name: "agent" }, input: { steer: "\r" } }]);
   // F1970: a second tab for the shown session is refused before the layout changes, by core.layout.open in a card that
   // does not hold the showing tab and by a new tab of core.layout.apply; an open in the card of the showing tab selects it.
   const before = plane.layoutDescription();

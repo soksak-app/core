@@ -90,26 +90,45 @@ function checkEnv(env) {
   });
 }
 
-/** The status core.sessions: each open session with its plugin, owner surface, showing tab (or null) and program state (or null). */
-export const ownedSessionsState = () => [...sessions.values()].map(({ session, plugin: id, owner, shownBy, program, params }) =>
-  ({ session, plugin: id, owner, shownBy, program, params }));
+const INPUT_REFUSAL = "core.session.open input must be {steer, sendNow?} with non-empty texts";
+
+/** The input of a session whose open declares none: send types Enter after the paste, and the session declares no sendNow. */
+const defaultInput = () => ({ steer: "\r" });
+
+/**
+ * Checks the input of core.session.open before any request: {steer, sendNow?}, each a non-empty text of the input bytes that send and
+ * sendnow type after the paste, and no other member (docs/spec/plugins.md#owned-sessions). Returns the input as the open message sends it.
+ */
+function checkInput(input) {
+  const text = (value) => typeof value === "string" && value !== "";
+  if (input === null || typeof input !== "object" || Array.isArray(input)) throw new Error(INPUT_REFUSAL);
+  if (Object.keys(input).some((key) => key !== "steer" && key !== "sendNow")) throw new Error(INPUT_REFUSAL);
+  if (!text(input.steer) || ("sendNow" in input && !text(input.sendNow))) throw new Error(INPUT_REFUSAL);
+  return "sendNow" in input ? { steer: input.steer, sendNow: input.sendNow } : { steer: input.steer };
+}
+
+/** The status core.sessions: each open session with its plugin, owner surface, showing tab (or null), program state (or null), params and input. */
+export const ownedSessionsState = () => [...sessions.values()].map(({ session, plugin: id, owner, shownBy, program, params, input }) =>
+  ({ session, plugin: id, owner, shownBy, program, params, input: { ...input } }));
 
 /**
  * core.session.open: the caller surface opens a session of the named plugin with the size and the params. The page names the session with a
  * creation identifier, so the sidecar returns the same session for a repeated request. Resolves with {session}.
  */
-export async function openOwnedSession({ plugin: id, params, size, env, deferred }, surface) {
+export async function openOwnedSession({ plugin: id, params, size, env, deferred, input }, surface) {
   if (env !== undefined) checkEnv(env);
+  const declared = input === undefined ? null : checkInput(input);
   if (!hasPlugin(id)) throw new Error(`plugin ${id} is not loaded`);
   const sidecar = plugin(id).sessions;
   if (!sidecar) throw new Error(`plugin ${id} declares no sessions`);
   if (surface === undefined) throw new Error("core.session.open requires the surface of its caller");
   if (!isSize(size)) throw new Error(SIZE_REFUSAL);
   const creation = crypto.randomUUID();
-  // default: an open without params sends null, the value of an absent parameter set. env and deferred are sent only when the request gives them.
+  // default: an open without params sends null, the value of an absent parameter set. env, deferred and input are sent only when the request gives them.
   const body = { operation: "open", session: { creation }, plugin: id, size: sizeBody(size), params: params ?? null };
   if (env !== undefined) body.env = env;
   if (deferred === true) body.deferred = true;
+  if (declared !== null) body.input = declared;
   const reply = await ownerSend(sidecar, surface, body);
   const failure = ownedReplyFailure("core.session.open", reply);
   if (failure) throw failure;
@@ -117,7 +136,8 @@ export async function openOwnedSession({ plugin: id, params, size, env, deferred
     throw new Error(`core.session.open: the sidecar reply names no session of creation ${creation}`);
   }
   // default: an open without params records null, the value that the sidecar received.
-  sessions.set(reply.session, { session: reply.session, plugin: id, owner: surface, shownBy: null, program: null, params: params ?? null, sidecar, size: sizeBody(size), pending: null, deferred: deferred === true, started: deferred !== true, ...screenState() });
+  sessions.set(reply.session, { session: reply.session, plugin: id, owner: surface, shownBy: null, program: null, params: params ?? null,
+    input: declared === null ? defaultInput() : declared, sidecar, size: sizeBody(size), pending: null, deferred: deferred === true, started: deferred !== true, ...screenState() });
   listenOwner(surface, windowSidecar(sidecar));
   emitEvent("info", "workbench.session.open", { session: reply.session, plugin: id, owner: surface, size: sizeBody(size) });
   return { session: reply.session };
@@ -243,15 +263,25 @@ export async function inputOwnedSession({ session, text }, surface) {
   return {};
 }
 
-/** core.session.submit: the owner pastes text into its session and then sends Enter, so the text holds no line end. */
-export async function submitOwnedSession({ session, text }, surface) {
-  const entry = requireOwner("core.session.submit", session, surface);
-  if (typeof text !== "string") throw new Error("core.session.submit text must be a string");
-  if (/[\r\n]/.test(text)) throw new Error("core.session.submit text must not contain CR or LF");
-  await ownerRequest(entry, { operation: "paste", session, text }, "core.session.submit");
-  await ownerRequest(entry, { operation: "input", session, text: "\r" }, "core.session.submit");
+/**
+ * Pastes text into the session of the owner and then types the input member of the session as a separate input, so the text holds no
+ * line end. A session whose input declares no such member is refused before any request.
+ */
+async function pasteAndType(command, member, { session, text }, surface) {
+  const entry = requireOwner(command, session, surface);
+  if (typeof text !== "string") throw new Error(`${command} text must be a string`);
+  if (!(member in entry.input)) throw new Error(`session ${session} declares no ${member} input`);
+  if (/[\r\n]/.test(text)) throw new Error(`${command} text must not contain CR or LF`);
+  await ownerRequest(entry, { operation: "paste", session, text }, command);
+  await ownerRequest(entry, { operation: "input", session, text: entry.input[member] }, command);
   return {};
 }
+
+/** core.session.send: the owner pastes text into its session and then types the steer input of the session, Enter by default. */
+export const sendOwnedSession = (params, surface) => pasteAndType("core.session.send", "steer", params, surface);
+
+/** core.session.sendnow: the owner pastes text into its session and then types the sendNow input that the open of the session declared. */
+export const sendNowOwnedSession = (params, surface) => pasteAndType("core.session.sendnow", "sendNow", params, surface);
 
 /**
  * core.session.read: the owner reads the screen of its session, or with from and count those retained rows of it; the sidecar reply
@@ -596,7 +626,9 @@ export async function reconcileOwnedSessions() {
         if (declared && owners(item.surface)) {
           // A program reports its state only when it changes, so the adopted session takes the state that the sidecar kept.
           const program = item.program === null ? null : { state: item.program };
-          sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, sidecar: name, size: sizeBody(item.size), pending: null, deferred: item.deferred, started: item.started, ...screenState() });
+          // default: the service lists input only for a session whose open declared it, so an entry without it has the default input.
+          const input = item.input === undefined ? defaultInput() : { ...item.input };
+          sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, input, sidecar: name, size: sizeBody(item.size), pending: null, deferred: item.deferred, started: item.started, ...screenState() });
           listening.push(listenOwner(item.surface, windowSidecar(name)));
           continue;
         }

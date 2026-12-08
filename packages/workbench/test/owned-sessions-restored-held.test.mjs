@@ -70,7 +70,7 @@ await startPageStores(new HostWorkspaceStore(host), projects);
 
 test("a restored held session stays held until its start, which the owner sends once", async () => {
   await startOwnedSessions();
-  assert.deepEqual(ownedSessionsState(), [{ session: "ses-held", plugin: SESSION, owner: OWNER, shownBy: null, program: null, params: { name: "agent" } }]);
+  assert.deepEqual(ownedSessionsState(), [{ session: "ses-held", plugin: SESSION, owner: OWNER, shownBy: null, program: null, params: { name: "agent" }, input: { steer: "\r" } }]);
   await startOwnedSession({ session: "ses-held" }, OWNER);
   await assert.rejects(startOwnedSession({ session: "ses-held" }, OWNER), /session already started/);
   await flushEvents();

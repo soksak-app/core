@@ -88,10 +88,76 @@ type OwnedSession struct {
 	Program string
 	// Params are the decoded parameters of the open request, which the sidecar stores and lists; nil when the open named none.
 	Params any
+	// Input is the input that send and sendnow type after the paste, which the open declared or the default input.
+	Input SessionInput
 	// Deferred is true when the open held the session until its start, and Started is true once the process of the session was asked to start.
 	Deferred, Started bool
 	// screen holds the screen watches of the views of the owner (docs/spec/persistent-services.md#owned-session-messages).
 	screen screenWatch
+}
+
+// SessionInput is the input of a session (docs/spec/plugins.md#owned-sessions): Steer is what core.session.send types after the paste,
+// and SendNow what core.session.sendnow types, "" for a session whose open declared none.
+type SessionInput struct {
+	Steer, SendNow string
+}
+
+// defaultInput is the input of a session whose open declared none: send types Enter, and the session has no sendNow.
+var defaultInput = SessionInput{Steer: "\r"}
+
+// body returns the input as the open message and the status core.sessions state it.
+func (i SessionInput) body() map[string]any {
+	body := map[string]any{"steer": i.Steer}
+	if i.SendNow != "" {
+		body["sendNow"] = i.SendNow
+	}
+	return body
+}
+
+// inputOf reads an input {steer, sendNow?}, each a non-empty text and no other member, or answers false.
+func inputOf(raw json.RawMessage) (SessionInput, bool) {
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &members); err != nil || members == nil {
+		return SessionInput{}, false
+	}
+	text := func(name string) (string, bool) {
+		var value string
+		if err := json.Unmarshal(members[name], &value); err != nil || value == "" {
+			return "", false
+		}
+		return value, true
+	}
+	var input SessionInput
+	for name := range members {
+		value, ok := text(name)
+		switch {
+		case !ok:
+			return SessionInput{}, false
+		case name == "steer":
+			input.Steer = value
+		case name == "sendNow":
+			input.SendNow = value
+		default:
+			return SessionInput{}, false
+		}
+	}
+	if input.Steer == "" {
+		return SessionInput{}, false
+	}
+	return input, true
+}
+
+// sessionInput checks the input of core.session.open and returns it with whether the request gave it; the checks are those of
+// checkInput in packages/workbench/owned-sessions.js, with the same text (docs/spec/plugins.md#owned-sessions).
+func sessionInput(raw json.RawMessage) (SessionInput, bool, error) {
+	if len(raw) == 0 {
+		return defaultInput, false, nil
+	}
+	input, ok := inputOf(raw)
+	if !ok {
+		return SessionInput{}, false, errors.New("core.session.open input must be {steer, sendNow?} with non-empty texts")
+	}
+	return input, true, nil
 }
 
 // screenWatch is the screen watch state of a session: the listeners of the views that watch it, whether the sidecar holds the
@@ -176,11 +242,16 @@ func sessionEnv(raw json.RawMessage) (any, error) {
 	return items, nil
 }
 
-// Open opens a session of plugin that owner owns, with the size, the parameters params, the secret environment env (nil when none) and
-// deferred, which holds the session until Start. It answers with the session identifier that the service allocated
-// (docs/spec/persistent-services.md#owned-session-messages).
-func (o *OwnedSessions) Open(owner, plugin string, params json.RawMessage, size Size, envRaw json.RawMessage, deferred bool, answer func(session string, err error)) {
+// Open opens a session of plugin that owner owns, with the size, the parameters params, the secret environment env (nil when none),
+// deferred, which holds the session until Start, and the input inputRaw (nil when none) that Send and SendNow type after the paste. It
+// answers with the session identifier that the service allocated (docs/spec/persistent-services.md#owned-session-messages).
+func (o *OwnedSessions) Open(owner, plugin string, params json.RawMessage, size Size, envRaw json.RawMessage, deferred bool, inputRaw json.RawMessage, answer func(session string, err error)) {
 	env, err := sessionEnv(envRaw)
+	if err != nil {
+		answer("", err)
+		return
+	}
+	input, given, err := sessionInput(inputRaw)
 	if err != nil {
 		answer("", err)
 		return
@@ -209,12 +280,15 @@ func (o *OwnedSessions) Open(owner, plugin string, params json.RawMessage, size 
 	}
 	creation := o.ports.Random()
 	body := map[string]any{"operation": "open", "session": map[string]any{"creation": creation}, "plugin": plugin, "size": size.body(), "params": params}
-	// env and deferred are sent only when the request gives them.
+	// env, deferred and input are sent only when the request gives them.
 	if env != nil {
 		body["env"] = env
 	}
 	if deferred {
 		body["deferred"] = true
+	}
+	if given {
+		body["input"] = input.body()
 	}
 	o.request(o.ports.Port(name), owner, body, func(reply json.RawMessage, err error) {
 		if err != nil {
@@ -233,7 +307,7 @@ func (o *OwnedSessions) Open(owner, plugin string, params json.RawMessage, size 
 			answer("", fmt.Errorf("the open reply of plugin %s names no session of creation %s", plugin, creation))
 			return
 		}
-		o.add(&OwnedSession{Session: answered.Session, Plugin: plugin, Owner: owner, Size: size, Params: decoded, Deferred: deferred, Started: !deferred})
+		o.add(&OwnedSession{Session: answered.Session, Plugin: plugin, Owner: owner, Size: size, Params: decoded, Input: input, Deferred: deferred, Started: !deferred})
 		o.ports.Emit("info", "workbench.session.open", map[string]any{"session": answered.Session, "plugin": plugin, "owner": owner, "size": size.body()})
 		o.ports.Changed()
 		answer(answered.Session, nil)
@@ -310,16 +384,35 @@ func (o *OwnedSessions) Input(caller, session, text string, answer func(error)) 
 	o.named(current, map[string]any{"operation": "input", "session": session, "text": text}, answer)
 }
 
-// Submit pastes text into session and then sends Enter as a separate input. A text with CR or LF is refused before any request, so
-// that Enter is the only line end. Only its owner may call it.
-func (o *OwnedSessions) Submit(caller, session, text string, answer func(error)) {
+// Send pastes text into session and then types the steer input of the session as a separate input. Only its owner may call it.
+func (o *OwnedSessions) Send(caller, session, text string, answer func(error)) {
+	o.pasteAndType("core.session.send", caller, session, text, false, answer)
+}
+
+// SendNow pastes text into session and then types the sendNow input that the open of the session declared as a separate input. A
+// session without sendNow is refused before any request. Only its owner may call it.
+func (o *OwnedSessions) SendNow(caller, session, text string, answer func(error)) {
+	o.pasteAndType("core.session.sendnow", caller, session, text, true, answer)
+}
+
+// pasteAndType pastes text into session and then types its steer input, or its sendNow input when now is set. A text with CR or LF is
+// refused before any request, so that the typed input is the only line end (docs/spec/plugins.md#owned-sessions).
+func (o *OwnedSessions) pasteAndType(command, caller, session, text string, now bool, answer func(error)) {
 	current, err := o.ownedBy(caller, session)
 	if err != nil {
 		answer(err)
 		return
 	}
+	typed := current.Input.Steer
+	if now {
+		if current.Input.SendNow == "" {
+			answer(fmt.Errorf("session %s declares no sendNow input", session))
+			return
+		}
+		typed = current.Input.SendNow
+	}
 	if strings.ContainsAny(text, "\r\n") {
-		answer(errors.New("core.session.submit text must not contain CR or LF"))
+		answer(fmt.Errorf("%s text must not contain CR or LF", command))
 		return
 	}
 	o.named(current, map[string]any{"operation": "paste", "session": session, "text": text}, func(err error) {
@@ -327,7 +420,7 @@ func (o *OwnedSessions) Submit(caller, session, text string, answer func(error))
 			answer(err)
 			return
 		}
-		o.named(current, map[string]any{"operation": "input", "session": session, "text": "\r"}, answer)
+		o.named(current, map[string]any{"operation": "input", "session": session, "text": typed}, answer)
 	})
 }
 
@@ -528,8 +621,8 @@ func (o *OwnedSessions) IsOpen(session string) bool {
 	return o.sessions[session] != nil
 }
 
-// Status returns each open session as {session, plugin, owner, shownBy, program, params}, where shownBy is the tab that shows it or nil
-// and params are the parameters of its open (docs/spec/plugins.md#owned-sessions).
+// Status returns each open session as {session, plugin, owner, shownBy, program, params, input}, where shownBy is the tab that shows it
+// or nil, params are the parameters of its open and input is its input (docs/spec/plugins.md#owned-sessions).
 func (o *OwnedSessions) Status() []map[string]any {
 	list := []map[string]any{}
 	for _, id := range o.order {
@@ -542,7 +635,7 @@ func (o *OwnedSessions) Status() []map[string]any {
 		if current.Program != "" {
 			program = map[string]any{"state": current.Program}
 		}
-		list = append(list, map[string]any{"session": current.Session, "plugin": current.Plugin, "owner": current.Owner, "shownBy": shown, "program": program, "params": current.Params})
+		list = append(list, map[string]any{"session": current.Session, "plugin": current.Plugin, "owner": current.Owner, "shownBy": shown, "program": program, "params": current.Params, "input": current.Input.body()})
 	}
 	return list
 }
@@ -668,6 +761,19 @@ type ownedEntry struct {
 	// Deferred and Started are the flags of the entry, which the host refuses unless they are booleans.
 	Deferred any `json:"deferred"`
 	Started  any `json:"started"`
+	// Input is the input of the session, which the service lists for a session whose open declared it; nil when the entry has none.
+	Input json.RawMessage `json:"input"`
+}
+
+// input returns the input of the entry. The checkRestoredFlags check refused an entry whose input is not {steer, sendNow?}.
+func (e ownedEntry) input() SessionInput {
+	// default: the service lists input only for a session whose open declared it, so an entry without it has the default input.
+	if len(e.Input) == 0 {
+		return defaultInput
+	}
+	// silent: checkRestoredFlags refused every listed input that inputOf does not read.
+	input, _ := inputOf(e.Input)
+	return input
 }
 
 // checkRestoredFlags refuses the first entry whose deferred or started flag is not a boolean, before any entry is adopted or ended, as the
@@ -679,6 +785,9 @@ func checkRestoredFlags(listed []ownedEntry) error {
 		}
 		if _, ok := item.Started.(bool); !ok {
 			return errors.New("invalid message: sessions started is not a boolean")
+		}
+		if _, ok := inputOf(item.Input); len(item.Input) > 0 && !ok {
+			return errors.New("invalid message: sessions input is not {steer, sendNow?} with non-empty texts")
 		}
 	}
 	return nil
@@ -705,7 +814,7 @@ func (o *OwnedSessions) endAbsent(name string, port OwnedSidecar, listed []owned
 		reason = "plugin-absent"
 	} else if live(item.Surface) {
 		// A held session that its open deferred keeps the held state until its start; a started session refuses another start.
-		adopted := &OwnedSession{Session: item.Session, Plugin: item.Plugin, Owner: item.Surface, Size: item.Size, Params: item.Params,
+		adopted := &OwnedSession{Session: item.Session, Plugin: item.Plugin, Owner: item.Surface, Size: item.Size, Params: item.Params, Input: item.input(),
 			Deferred: item.Deferred.(bool), Started: item.Started.(bool)}
 		// A program reports its state only when it changes, so the adopted session takes the state that the sidecar kept.
 		if item.Program != nil {

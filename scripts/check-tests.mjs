@@ -403,6 +403,26 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1972",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export const sendNowOwnedSession = (params, surface) => pasteAndType(\"core.session.sendnow\", \"sendNow\", params, surface);" },
+      { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) SendNow(caller, session, text string, answer func(error)) {" },
+      { file: "packages/workbench-gpuikit/src/owned_sessions.rs", symbol: "\"core.session.send\" | \"core.session.sendnow\" => {" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn session_input(value: &Value) -> bool {" },
+      { file: "packages/host/go/src/sidecars.go", symbol: "func sessionInput(raw json.RawMessage) bool {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-open.test.mjs", id: "the owned session messages open, resize and end a session through the owner surface" },
+      { file: "packages/workbench/test/owned-sessions-open.test.mjs", id: "core.session.open refuses an input that is not {steer, sendNow?} with non-empty texts before any sidecar request" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_io_test.go", id: "TestSendAndSendNowTypeTheInputOfTheOpenAfterThePaste" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_io_test.go", id: "TestAdoptionKeepsTheInputThatTheServiceListsAndTheDefaultWithoutIt" },
+      { file: "packages/workbench-gpuikit/tests/owned_sessions_test.rs", id: "the_owner_opens_a_session_and_acts_on_it_through_the_sidecar" },
+      { file: "packages/workbench-gpuikit/tests/session_recovery_test.rs", id: "an_adopted_session_keeps_the_input_that_its_entry_lists" },
+    ],
+    expected: "core.session.open takes input {steer, sendNow?}, core.sessions lists it, core.session.send types steer and core.session.sendnow types sendNow after the paste, a session without sendNow is refused, and an adopted session keeps the input that the service lists.",
+    levels: ["unit"],
+  },
+  {
     id: "F1970",
     implementation: [
       { file: "packages/workbench/owned-sessions.js", symbol: "export function refuseShownSession(session) {" },
@@ -6791,7 +6811,7 @@ const FEATURE_LINKS = [
   {
     id: "F1131",
     implementation: [
-      { file: "packages/workbench/owned-sessions.js", symbol: "export async function openOwnedSession({ plugin: id, params, size, env, deferred }, surface) {" },
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function openOwnedSession({ plugin: id, params, size, env, deferred, input }, surface) {" },
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) Status() []map[string]any {" },
     ],
     tests: [
@@ -21156,8 +21176,8 @@ const FEATURE_LINKS = [
   {
     id: "F1000-1",
     implementation: [{ file: "packages/sok/go/src/agents/SKILL.md", symbol: "Agents talk through messages" }],
-    tests: [{ file: "scripts/test/skill-delegation.test.mjs", id: "the agent skill and the MCP instructions state the purpose of a submit command and that agents talk through messages" }],
-    expected: "The agent skill and the MCP instructions state that a submit command imitates the input of a person and that agents talk through messages, wait at the prompt for the injected answer and poll nothing for a result.",
+    tests: [{ file: "scripts/test/skill-delegation.test.mjs", id: "the agent skill and the MCP instructions state the purpose of a send command and that agents talk through messages" }],
+    expected: "The agent skill and the MCP instructions state that a send command imitates the input of a person and that agents talk through messages, wait at the prompt for the injected answer and poll nothing for a result.",
     levels: ["unit"],
   },
   {
@@ -21190,9 +21210,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F932",
-    implementation: [{ file: "packages/sok/go/src/sok.go", symbol: "A declared submit command sends its text as one paste" }],
-    tests: [{ file: "scripts/test/submit-guidance.test.mjs", id: "the submit guidance sentence is identical in both sok usage texts, the agent skill and the command reference" }],
-    expected: "The sok usage texts, the agent skill and the command reference state the contract of a declared submit command.",
+    implementation: [{ file: "packages/sok/go/src/sok.go", symbol: "A declared send command sends its text as one paste" }],
+    tests: [{ file: "scripts/test/submit-guidance.test.mjs", id: "the send guidance sentence is identical in both sok usage texts, the agent skill and the command reference" }],
+    expected: "The sok usage texts, the agent skill and the command reference state the contract of a declared send command and a declared sendnow command.",
     levels: ["unit"],
   },
   {

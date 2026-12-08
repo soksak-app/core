@@ -53,9 +53,12 @@ test("core.session.open refuses a plugin that declares no sessions", async () =>
     /plugin fixture-plain declares no sessions/);
 });
 
-test("core.session.input, submit and read refuse a session that is not open", async () => {
+test("core.session.input, send, sendnow and read refuse a session that is not open", async () => {
   await assert.rejects(registry.run("core.session.input", { session: "fixture-missing", text: "ls" }), /session fixture-missing is not open/);
-  await assert.rejects(registry.run("core.session.submit", { session: "fixture-missing", text: "ls" }), /session fixture-missing is not open/);
+  await assert.rejects(registry.run("core.session.send", { session: "fixture-missing", text: "ls" }), /session fixture-missing is not open/);
+  await assert.rejects(registry.run("core.session.sendnow", { session: "fixture-missing", text: "ls" }), /session fixture-missing is not open/);
+  // core.session.submit was renamed core.session.send; no command keeps the old name.
+  await assert.rejects(registry.run("core.session.submit", { session: "fixture-missing", text: "ls" }), /core.session.submit/);
   await assert.rejects(registry.run("core.session.read", { session: "fixture-missing" }), /session fixture-missing is not open/);
 });
 

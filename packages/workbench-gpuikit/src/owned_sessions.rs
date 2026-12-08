@@ -1,6 +1,6 @@
 //! The owned sessions of a window ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)): a surface of any plugin opens a
 //! session of a plugin that declares `sessions`, which the persistent sidecar of that plugin runs, and the surface is its owner. The
-//! commands `core.session.open`, `start`, `resize`, `end`, `input`, `submit` and `read` check their caller and their parameters in the
+//! commands `core.session.open`, `start`, `resize`, `end`, `input`, `send`, `sendnow` and `read` check their caller and their parameters in the
 //! model and send the owned session messages of [persistent services](../../../docs/spec/persistent-services.md#owned-session-messages)
 //! to the sidecar through the host calls `sidecarSend` or `viewSidecarSend`; the status `core.sessions` lists the open sessions, and
 //! the surface events `session.program` and `session.ended` of an owner change them.
@@ -12,8 +12,8 @@ use serde_json::{Map, Value, json};
 use crate::{events::Event, host_calls::Calls, projects::issue_id, shell::Model};
 
 /// OwnedSession is an open session of the window: its identifier, the plugin that opened it and the sidecar of that plugin, its owner
-/// surface, its program state (None for the state null), the params of its open, and whether its open deferred it and whether its
-/// process started.
+/// surface, its program state (None for the state null), the params and the input of its open, and whether its open deferred it and
+/// whether its process started.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OwnedSession {
     pub session: String,
@@ -22,8 +22,65 @@ pub struct OwnedSession {
     pub owner: String,
     pub program: Option<String>,
     pub params: Value,
+    pub input: SessionInput,
     pub deferred: bool,
     pub started: bool,
+}
+
+/// SessionInput is the input of a session ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)): `steer` is what
+/// `core.session.send` types after the paste, and `send_now` what `core.session.sendnow` types, None for a session whose open declared
+/// none. The default is the input of an open that declares none: Enter, and no sendNow.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SessionInput {
+    pub steer: String,
+    pub send_now: Option<String>,
+}
+
+impl Default for SessionInput {
+    fn default() -> Self {
+        SessionInput {
+            steer: "\r".to_string(),
+            send_now: None,
+        }
+    }
+}
+
+/// INPUT_REFUSAL is the refusal of an input of `core.session.open` that is not `{steer, sendNow?}` with non-empty texts.
+const INPUT_REFUSAL: &str =
+    "core.session.open input must be {steer, sendNow?} with non-empty texts";
+
+impl SessionInput {
+    /// of reads an input `{steer, sendNow?}`, each a non-empty text and no other member, or None.
+    pub fn of(value: &Value) -> Option<SessionInput> {
+        let members = value.as_object()?;
+        let text = |name: &str| {
+            members
+                .get(name)
+                .and_then(Value::as_str)
+                .filter(|text| !text.is_empty())
+                .map(str::to_string)
+        };
+        if members.keys().any(|key| key != "steer" && key != "sendNow") {
+            return None;
+        }
+        let send_now = match members.get("sendNow") {
+            None => None,
+            Some(_) => Some(text("sendNow")?),
+        };
+        Some(SessionInput {
+            steer: text("steer")?,
+            send_now,
+        })
+    }
+
+    /// body returns the input as the open message and the status `core.sessions` state it.
+    pub fn body(&self) -> Value {
+        let mut body = json!({"steer": self.steer});
+        if let Some(send_now) = &self.send_now {
+            body["sendNow"] = json!(send_now);
+        }
+        body
+    }
 }
 
 /// Sessions holds the owned sessions of a window: the sidecars of each plugin that declares `sessions`, by plugin id, the open
@@ -76,7 +133,7 @@ pub enum Taken {
     /// Open adds the session that the reply names for the creation of the request.
     Open {
         creation: String,
-        session: OwnedSession,
+        session: Box<OwnedSession>,
         size: Value,
     },
     /// Start marks the session started.
@@ -85,7 +142,7 @@ pub enum Taken {
     Resize { session: String, size: Value },
     /// End removes the session with the reason `ended`.
     End { session: String },
-    /// Written answers `{}` for the text of an input or a submit.
+    /// Written answers `{}` for the text of an input, a send or a sendnow.
     Written,
     /// Read answers the screen of the session that the reply carries.
     Read,
@@ -295,16 +352,24 @@ impl Model {
                     Taken::Written,
                 )
             }
-            "core.session.submit" => {
+            "core.session.send" | "core.session.sendnow" => {
                 owner_only()?;
                 let text = text(command)?;
+                let typed = match command {
+                    "core.session.send" => current.input.steer.clone(),
+                    _ => current
+                        .input
+                        .send_now
+                        .clone()
+                        .ok_or_else(|| format!("session {id} declares no sendNow input"))?,
+                };
                 if text.contains(['\r', '\n']) {
-                    return Err("core.session.submit text must not contain CR or LF".to_string());
+                    return Err(format!("{command} text must not contain CR or LF"));
                 }
                 (
                     vec![
                         json!({"operation": "paste", "session": id, "text": text}),
-                        json!({"operation": "input", "session": id, "text": "\r"}),
+                        json!({"operation": "input", "session": id, "text": typed}),
                     ],
                     Taken::Written,
                 )
@@ -346,10 +411,14 @@ impl Model {
         })
     }
 
-    /// session_open checks `core.session.open {plugin, params, size, env?, deferred?}` of the surface owner and returns its open message,
-    /// whose creation the window draws for the request.
+    /// session_open checks `core.session.open {plugin, params, size, env?, deferred?, input?}` of the surface owner and returns its open
+    /// message, whose creation the window draws for the request.
     fn session_open(&mut self, params: &Value, owner: &str) -> Result<SessionSend, String> {
         let env = params.get("env").map(checked_env).transpose()?;
+        let input = params
+            .get("input")
+            .map(|input| SessionInput::of(input).ok_or(INPUT_REFUSAL))
+            .transpose()?;
         let plugin = params["plugin"]
             .as_str()
             .ok_or("core.session.open: the parameter plugin is no text")?;
@@ -371,12 +440,15 @@ impl Model {
         let creation = issue_id("cre-", &|_| false, self.random)?;
         let mut body = json!({"operation": "open", "session": {"creation": creation}, "plugin": plugin,
             "size": size, "params": opened});
-        // env and deferred are sent only when the request gives them.
+        // env, deferred and input are sent only when the request gives them.
         if let Some(env) = env {
             body["env"] = env;
         }
         if deferred {
             body["deferred"] = json!(true);
+        }
+        if let Some(input) = &input {
+            body["input"] = input.body();
         }
         let listen = !self
             .sessions
@@ -387,16 +459,18 @@ impl Model {
             listen,
             taken: Taken::Open {
                 creation,
-                session: OwnedSession {
+                session: Box::new(OwnedSession {
                     session: String::new(),
                     plugin: plugin.to_string(),
                     sidecar: sidecar.clone(),
                     owner: owner.to_string(),
                     program: None,
                     params: opened,
+                    // default: an open without input has the input Enter and no sendNow.
+                    input: input.unwrap_or_default(),
                     deferred,
                     started: !deferred,
-                },
+                }),
                 size,
             },
             sidecar,
@@ -410,7 +484,7 @@ impl Model {
     }
 
     /// take_session_reply takes what the request command that send sent did, and keeps the answer of the command: `{session}` of an
-    /// open or a start, `{session, size}` of a resize, null of an end, `{}` of an input or a submit, and the screen of a read.
+    /// open or a start, `{session, size}` of a resize, null of an end, `{}` of an input, a send or a sendnow, and the screen of a read.
     pub fn take_session_reply(
         &mut self,
         command: &str,
@@ -443,7 +517,7 @@ impl Model {
                     json!({"session": id, "plugin": session.plugin, "owner": session.owner, "size": size}),
                 ));
                 let answer = json!({"session": id});
-                self.sessions.open.push(session);
+                self.sessions.open.push(*session);
                 answer
             }
             Taken::Start { session } => {
@@ -586,7 +660,8 @@ impl Model {
     }
 
     /// sessions_status answers the status `core.sessions`: each open session in the order of its open as
-    /// `{owner, params, plugin, program, session, shownBy}`, with `program` `{state}` or null and `shownBy` the tab that shows it or null.
+    /// `{input, owner, params, plugin, program, session, shownBy}`, with `program` `{state}` or null and `shownBy` the tab that shows it or
+    /// null.
     pub fn sessions_status(&self) -> Value {
         Value::Array(
             self.sessions
@@ -594,6 +669,7 @@ impl Model {
                 .iter()
                 .map(|open| {
                     let mut entry = Map::new();
+                    entry.insert("input".into(), open.input.body());
                     entry.insert("owner".into(), json!(open.owner));
                     entry.insert("params".into(), open.params.clone());
                     entry.insert("plugin".into(), json!(open.plugin));

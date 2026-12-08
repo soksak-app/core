@@ -64,7 +64,7 @@ import { PLACEMENT_LAST, placementLast } from "./page-layout.js";
 import { errorToasts } from "./shown-errors.js";
 import { stateCards } from "./layout-tree.js";
 import { windowSidebar } from "./window-sidebars.js";
-import { bindShown, cardFramesRedrawn, checkShowOwnedSession, refuseShownSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, startOwnedSession, submitOwnedSession } from "./owned-sessions.js";
+import { bindShown, cardFramesRedrawn, checkShowOwnedSession, refuseShownSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, sendNowOwnedSession, sendOwnedSession, startOwnedSession } from "./owned-sessions.js";
 
 /* Receivers of the watched core statuses. */
 const watchers = new Set();
@@ -1118,7 +1118,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.session.resize", (params, { surface }) => resizeOwnedSession(params, surface));
   registry.command("core.session.end", (params, { surface }) => endOwnedSession(params, surface));
   registry.command("core.session.input", (params, { surface }) => inputOwnedSession(params, surface));
-  registry.command("core.session.submit", (params, { surface }) => submitOwnedSession(params, surface));
+  registry.command("core.session.send", (params, { surface }) => sendOwnedSession(params, surface));
+  registry.command("core.session.sendnow", (params, { surface }) => sendNowOwnedSession(params, surface));
   registry.command("core.session.read", (params, { surface }) => readOwnedSession(params, surface));
   registry.command("core.tab.read", ({ tab }) => readBackgroundTab(tab));
   registry.command("core.layout.select", (params) => selectInLayout(params));

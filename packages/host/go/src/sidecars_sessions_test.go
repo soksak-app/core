@@ -172,6 +172,34 @@ func TestSessionsRefusesAnEntryWithInvalidParams(t *testing.T) {
 	}
 }
 
+// contract: sidecars-transport.sessions.keeps-the-input-of-an-entry
+func TestSessionsKeepsTheInputOfAnEntry(t *testing.T) {
+	c, process := sessionsFixture(t)
+	entry := `{"session":"s1","surface":"tab-a","root":"/work","creation":"c1","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":"idle","params":null,"input":{"steer":"\r","sendNow":"\u0018\u0013"},"deferred":false,"started":true}`
+	sessions, err := answerSessions(t, c, process, func(request string) string {
+		return `{"operation":"sessions","request":"` + request + `","ok":true,"sessions":[` + entry + `]}`
+	})
+	if err != nil {
+		t.Fatalf("Sessions: %v", err)
+	}
+	if string(sessions) != `[`+entry+`]` {
+		t.Fatalf("Sessions = %s, want [%s]", sessions, entry)
+	}
+}
+
+// contract: sidecars-transport.sessions.refuses-an-invalid-input
+func TestSessionsRefusesAnEntryWithAnInvalidInput(t *testing.T) {
+	for _, input := range []string{`null`, `3`, `{}`, `{"steer":""}`, `{"steer":"\r","sendNow":""}`, `{"steer":"\r","sendNow":3}`, `{"steer":"\r","queue":"\t"}`} {
+		c, process := sessionsFixture(t)
+		_, err := answerSessions(t, c, process, func(request string) string {
+			return `{"operation":"sessions","request":"` + request + `","ok":true,"sessions":[{"session":"s1","surface":"tab-a","root":"/work","creation":"c1","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":"idle","params":null,"input":` + input + `,"deferred":false,"started":true}]}`
+		})
+		if err == nil || err.Error() != "invalid message: sessions input is not {steer, sendNow?} with non-empty texts" {
+			t.Fatalf("Sessions error for input %s = %v", input, err)
+		}
+	}
+}
+
 // contract: sidecars-transport.sessions.refuses-a-size-that-is-not-an-object
 func TestSessionsRefusesASizeThatIsNotAnObject(t *testing.T) {
 	c, process := sessionsFixture(t)
