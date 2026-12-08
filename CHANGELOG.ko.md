@@ -17,6 +17,7 @@
 - F1798-90-2-123: Windows에서 실패하던 `scripts/` 밖의 Node test가 Windows에서 통과한다. 경로는 각 system의 구분자로 비교하고 보고하며, normal shutdown 검사의 fixture sok program은 Go program이고, 읽을 수 없는 test 파일은 Windows에서 access list를 쓰고, 끝난 workspace copy의 sweep은 각 copy를 rename으로 차지하며, macOS와 Linux의 process가 필요한 case는 `platform/<os>/system/`에 있다.
 - F1798-90-2-119: `@soksak/window-check`의 `test/cargo.test.mjs`는 cargo의 이름을 platform layer에서 얻고 모든 system에서 cargo tree를 build한다.
 - F1798-90-2-63: B3 run test의 fixture sok는 test가 그 system용으로 build하는 Go program이어서 run의 quit 단계가 Windows에서도 그것을 시작하며, Windows에서 test는 36개 중 36개 통과한다.
+- F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.
 - F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.
 - F1970: layout command가 다른 탭이 보이는 세션의 두 번째 탭을 layout이 바뀌기 전에 거절하므로, terminal 없는 탭이 남지 않는다.
 - F1969: agent GUI overlay처럼 tab surface가 없는 plugin의 view도 `unknown plugin`으로 실패하지 않고, 의존하는 plugin의 status를 따른다.

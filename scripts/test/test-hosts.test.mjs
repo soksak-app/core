@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 import { currentSystem } from '../platform/platform.js';
-import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, WORKBENCH_HOST_CALL_TESTS, goTestList, groupResults, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, rustFilePlatforms, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
+import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, WORKBENCH_HOST_CALL_TESTS, goTestList, groupResults, goBuildPlatforms, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, rustFilePlatforms, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
 
 const SPEC = `# Hosts
 
@@ -1039,8 +1039,8 @@ test('the platforms of a Rust source follow its folder platform/<os>/ and the cf
     assert.deepEqual(shared.get('src/platform/darwin/bindings.rs'), ['darwin', 'windows'], order.join(' then '));
     assert.deepEqual(shared.get('tests/platform/darwin/bindings_test.rs'), ['darwin', 'windows'], order.join(' then '));
   }
-  assert.throws(() => rustFilePlatforms([{ file: 'tests/platform/unix/a_test.rs', source: '' }]),
-    /^Error: tests\/platform\/unix\/a_test\.rs is in the folder platform\/unix\/, which names no platform of darwin, linux, windows$/);
+  assert.throws(() => rustFilePlatforms([{ file: 'tests/platform/freebsd/a_test.rs', source: '' }]),
+    /^Error: tests\/platform\/freebsd\/a_test\.rs is in the folder platform\/freebsd\/, which names no platform of darwin, linux, windows, unix$/);
 });
 
 test('the static check lists the Go test sources of the darwin target on any system', { timeout: 60000 }, async () => {
@@ -1068,4 +1068,57 @@ test('a failed build of a contract run rejects only after every other build of t
   await assert.rejects(allEnded([Promise.reject(new Error('the build failed')), slow]), /the build failed/);
   assert.deepEqual(ended, ['slow'], 'the slow build ended before the rejection');
   assert.deepEqual(await allEnded([Promise.resolve(1), Promise.resolve(2)]), [1, 2]);
+});
+
+// platform/unix/ and the Go build constraint `unix` name darwin and linux in this repository, never windows (F1998).
+test('a test of a folder platform/unix/ or of a Go build constraint unix runs on darwin and linux, and never on windows', { timeout: 1000 }, () => {
+  assert.deepEqual(goBuildPlatforms('//go:build unix\n\npackage tests\n'), ['darwin', 'linux']);
+  assert.deepEqual(goBuildPlatforms('//go:build windows\n\npackage tests\n'), ['windows']);
+  const platforms = rustFilePlatforms([{ file: 'tests/platform/unix/endpoint_socket_test.rs', source: '' }]);
+  assert.deepEqual(platforms.get('tests/platform/unix/endpoint_socket_test.rs'), ['darwin', 'linux']);
+  const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${[
+    '| `a.unix` | Two hosts do this on macOS and Linux. | wailsv3, mygo only on darwin, linux: a reason |',
+    '| `a.darwin` | Two hosts do this on macOS. | wailsv3, mygo only on darwin: a reason |',
+  ].join('\n')}\n`);
+  const folder = parseDeclarations('// contract: a.unix\nfunc TestPath(t *testing.T) {}\n', 'go', 'packages/sok/go/tests/platform/unix/path_test.go');
+  const constraint = parseDeclarations('//go:build unix\n\n// contract: a.unix\nfunc TestGroup(t *testing.T) {}\n', 'go', 'packages/host/mygo/tests/group_test.go');
+  for (const declarations of [folder, constraint]) {
+    for (const platform of ['darwin', 'linux']) {
+      const audit = auditDeclarations(cases, [staticHost('mygo', 'go', declarations)], platform);
+      assert.deepEqual(audit.errors, [], platform);
+      assert.deepEqual([...audit.declared.get('mygo')], ['a.unix'], platform);
+    }
+    const windows = auditDeclarations(cases, [staticHost('mygo', 'go', declarations)], 'windows');
+    assert.deepEqual([...windows.declared.get('mygo')], [], 'a unix test counts on windows');
+  }
+  const darwinOnly = parseDeclarations('// contract: a.darwin\nfunc TestPath(t *testing.T) {}\n', 'go', 'packages/sok/go/tests/platform/unix/path_test.go');
+  assert.deepEqual(auditDeclarations(cases, [staticHost('mygo', 'go', darwinOnly)], 'darwin').errors,
+    ['mygo: packages/sok/go/tests/platform/unix/path_test.go:2 TestPath declares a.darwin, which the specification limits to the platform darwin']);
+});
+
+test('the static check counts a Rust test of platform/unix/ on darwin and linux, and fails a path that platform/unix/ and platform/darwin/ both hold', { timeout: 60000 }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'host-contract-static-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeStaticRepository(root, {
+    'packages/host/tauriv2/tests/tauri_test.rs': '',
+    'packages/host/tauriv2/tests/platform/unix/tauri_test.rs': '// contract: area.tauri\n#[test]\nfn tauri() {}\n',
+  });
+  const counts = (tauri) => ['wailsv3: 2 of 2 contract cases declared; 3 tests', `tauriv2: ${tauri} of 2 contract cases declared; 3 tests`,
+    'mygo: 2 of 2 contract cases declared; 3 tests', 'gpuikit: 2 of 2 contract cases declared; 3 tests'];
+  for (const platform of ['darwin', 'linux']) {
+    assert.deepEqual(runStaticCheck(root, platform), {
+      status: 0, output: [...counts(2), 'Host contract declarations passed: 5 contract cases', ''].join('\n'), errors: '',
+    }, platform);
+  }
+  assert.deepEqual(runStaticCheck(root, 'windows'), {
+    status: 1, output: [...counts(1), ''].join('\n'),
+    errors: ['Host contract declarations failed: 1 issue(s)', '- tauriv2 declares no test for contract case area.tauri', ''].join('\n'),
+  });
+  mkdirSync(join(root, 'packages/host/tauriv2/tests/platform/darwin'), { recursive: true });
+  writeFileSync(join(root, 'packages/host/tauriv2/tests/platform/darwin/tauri_test.rs'), '');
+  const { status, errors } = runStaticCheck(root, 'darwin');
+  assert.equal(status, 1);
+  assert.deepEqual(errors.split('\n').filter((line) => line.startsWith('- ')), [
+    '- packages/host/tauriv2/tests/platform/unix/tauri_test.rs and packages/host/tauriv2/tests/platform/darwin/tauri_test.rs have the same path; platform/unix/ already runs on darwin',
+  ]);
 });

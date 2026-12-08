@@ -232,7 +232,7 @@ host는 각 platform 기능을, 그 기능의 계약을 만족하는 다음 출�
 - 코드는 `src/`에 둔다. 테스트는 `tests/`에 두며, 두 언어 모두 테스트 파일 이름은 `_test`로 끝난다. `tests/`의 Go 테스트는 자기 language host library나 framework adapter의 패키지를 가져온다. Cargo는 각 `tests/*_test.rs` 파일을 크레이트의 통합 테스트로 빌드한다.
 - 각 디렉터리의 대표 파일은 디렉터리 이름과 같다: `host.*`, `platform/platform.*`, `darwin/darwin.*`, `windows/windows.*`.
 - Rust 모듈은 `#[path = "..."]` 속성을 사용하므로 크레이트에 `lib.rs`와 `mod.rs`가 없다.
-- 플랫폼 코드는 `src/platform/<os>/` 아래에만 있으며 `os`는 `darwin`, `windows`, `linux` 중 하나다.
+- 플랫폼 코드는 `src/platform/<os>/` 아래에만 있으며 `os`는 `darwin`, `windows`, `linux`, `unix` 중 하나다. `platform/unix/`는 이 저장소에서 darwin과 linux를 뜻하며, 이는 검사 스크립트의 정의다. Go `unix` 빌드 태그가 포함하는 freebsd 등은 이 저장소가 빌드하지 않는다. `platform/unix/` 안의 Go 파일은 정확히 `//go:build unix`를, 그 Rust module은 `#[cfg(unix)]`를 단다. `platform/unix/` 아래의 test는 darwin과 linux에서 돌고 거기서 집계되며, 같은 경로가 `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있으면 검사가 실패한다(`scripts/test-hosts.mjs`).
 - 대체(stand-in) 파일은 없다. 플랫폼이 구현하지 않은 연산은 `src/platform/<os>/unsupported.*`에서 오류를 반환한다. host API 함수에 공통 오류 경로가 없는 C library `packages/native`에서는 그런 함수가 그 오류와 함께 process를 끝낸다. language host library가 그런 함수를 부르기 전에 오류를 돌려주므로, 그 함수의 호출은 binding의 결함이기 때문이다.
 - `packages/native`가 내보내는 C 이름이 프레임워크의 이름과 겹치면 `sp_`로 시작한다. Wails는 자기 `windowFullscreen`을 컴파일하고, 링커가 둘 중 하나를 골라 호출이 프레임워크 함수로 갔으며 호스트는 그 반환값을 실패로 읽었다.
 

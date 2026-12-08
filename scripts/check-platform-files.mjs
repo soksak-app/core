@@ -67,6 +67,8 @@ const MODULE_CONDITIONS = {
   darwin: /target_os = "macos"/,
   windows: /\bwindows\b/,
   linux: /target_os = "linux"/,
+  // platform/unix/ holds the code of darwin and linux (F1998).
+  unix: /\bunix\b/,
 };
 const RULES = [
   { what: "Go runtime.GOOS", pattern: /\bruntime\.GOOS\b/ },
@@ -317,7 +319,7 @@ export function auditPlatformSelection(path, source) {
         errors.push(`${path}:${index + 1}: Rust OS cfg on an item other than mod or use: ${target.trim()}`);
       }
     }
-    const module = line.match(/^\s*(pub(\([^)]*\))?\s+)?mod (darwin|windows|linux)\b/);
+    const module = line.match(/^\s*(pub(\([^)]*\))?\s+)?mod (darwin|windows|linux|unix)\b/);
     if (!module) return;
     let first = index;
     while (first > 0 && attribute(lines[first - 1])) first -= 1;
