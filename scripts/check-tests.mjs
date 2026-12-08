@@ -110,7 +110,7 @@ lane("Linux system packages", "js-ts", ["scripts/platform/linux/system-packages.
 // The display session: its files are judged by a script test, and its Secret Service by a native test that runs on the session bus
 // of the display run.
 lane("Linux display session", "js-ts", ["scripts/platform/linux/session.mjs"], ["scripts/test/platform/linux/end-to-end.test.mjs", "scripts/test/platform/linux/session-sockets.test.mjs", "scripts/test/platform/linux/system/display-session.test.mjs", "packages/native/tests/platform/linux/display_session_secret_test.c"], { testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
-lane("candidate identity", "js-ts", ["scripts/candidate-identity.mjs"], ["scripts/test/candidate-identity.test.mjs"]),
+lane("candidate identity", "js-ts", ["scripts/candidate-identity.mjs"], ["scripts/test/candidate-identity.test.mjs", "scripts/test/platform/unix/candidate-identity.test.mjs"]),
 lane("candidate acceptance gate", "js-ts", ["scripts/candidate-acceptance.mjs"], ["scripts/test/candidate-acceptance.test.mjs"]),
 lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scripts/test/pack-release-packages.test.mjs"]),
   lane("workspace version audit", "js-ts", ["scripts/check-versions.mjs"], ["scripts/test/versions.test.mjs", "scripts/test/entry-guards.test.mjs"]),
@@ -9277,7 +9277,8 @@ const FEATURE_LINKS = [
       { file: ".github/workflows/release.yml", symbol: "candidate-acceptance.mjs files" },
     ],
     tests: [
-      { file: "scripts/test/candidate-identity.test.mjs", id: "candidate tree identity binds every file, executable mode and symlink target without extraction timestamps" },
+      { file: "scripts/test/candidate-identity.test.mjs", id: "candidate tree identity binds every file and symlink target without extraction timestamps" },
+      { file: "scripts/test/platform/unix/candidate-identity.test.mjs", id: "candidate tree identity binds the executable mode of a file" },
       { file: "scripts/test/candidate-acceptance.test.mjs", id: "candidate publication hashes the exact downloaded files and complete bundle contents", covers: ["normal"] },
       { file: "scripts/test/candidate-acceptance.test.mjs", id: "candidate publication refuses a release file set with an extra or a missing file", covers: ["failure"] },
       { file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" },
