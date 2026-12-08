@@ -288,6 +288,37 @@ test("a process that outlives its test process is ended at that exit, and the fa
   assert.match(result.detail, /^left running after exit: pid \d+ /, result.detail);
 });
 
+test("a process named VCTIP.EXE that outlives its test process is ended with the group and is no leftover, and a process of another name is one", { timeout: 60000 }, async (t) => {
+  // The MSVC linker starts its telemetry process VCTIP.EXE for the whole session of the user, and a link of a test can start it in the
+  // group (docs/spec/verification.md#process-groups). Copies of the Node of the run, named VCTIP.EXE and linger.exe, stand for it and for
+  // a process that the test left. Each test process starts its copy and exits while the copy runs: Node on Windows ends at its exit each
+  // child that it started without detached, so there the copy starts detached, which keeps it in the job of the group; in a process group
+  // a detached child would leave the group, so there it starts without detached.
+  const folder = mkdtempSync(join(tmpdir(), "runner-telemetry-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const detached = groupKind() === "job object";
+  const outliving = (name) => {
+    const copy = join(folder, name);
+    copyFileSync(process.execPath, copy);
+    const pidFile = join(folder, `${name}.pid`);
+    const source = `const child = require("node:child_process").spawn(${JSON.stringify(copy)}, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore", detached: ${detached} });
+      require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(child.pid)); child.unref();`;
+    return { item: { name, command: process.execPath, args: ["-e", source], timeoutMs: 20000 }, pidFile };
+  };
+  const telemetry = outliving("VCTIP.EXE");
+  const other = outliving("linger.exe");
+  const { results, lines } = await run([telemetry.item, other.item], { concurrency: 1, defaultTimeoutMs: 20000 });
+  const telemetryPid = Number(readFileSync(telemetry.pidFile, "utf8"));
+  const otherPid = Number(readFileSync(other.pidFile, "utf8"));
+  assert.equal(results.get("VCTIP.EXE").status, "pass", results.get("VCTIP.EXE").detail);
+  assert.ok(!processRuns(telemetryPid), "the runner left VCTIP.EXE running");
+  const kill = lines.find((line) => line.startsWith("KILL VCTIP.EXE "));
+  assert.match(kill ?? "", new RegExp(`; it ends the test process \\d+; pid ${telemetryPid} .*VCTIP\\.EXE.* \\(the telemetry process of the MSVC linker, no leftover\\)$`), JSON.stringify(lines));
+  assert.equal(results.get("linger.exe").status, "fail", results.get("linger.exe").detail);
+  assert.match(results.get("linger.exe").detail, new RegExp(`^left running after exit: pid ${otherPid} `), results.get("linger.exe").detail);
+  assert.ok(!processRuns(otherPid), "the runner left linger.exe running");
+});
+
 test("a test that writes its stacks at its own limit is a timeout whose output keeps the stacks, and it receives no signal", async () => {
   // The process ends itself at its limit with its stacks, as a Go test binary with -test.timeout does; its limit starts with the process,
   // after the runner's. A signal from the runner during that write ends a Go runtime with no stacks, so the process records any signal.
