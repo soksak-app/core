@@ -450,6 +450,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2011-2",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/notice_filter_look_test.go", id: "TestTheNoticeFiltersDrawTheLookOfThePage" },
+      { file: "packages/workbench-mygo/tests/notice_center_look_test.go", id: "TestTheCenterFiltersAreRadiosAndQuietIsASwitchAtTheRightEnd" },
+    ],
+    expected: "The filters of the mygo notice center draw no fill and no ring, notice-seg-h high, muted caption labels after notice-filter-pad and the chosen one in fg at weight 600, in a row padded with notice-bar-pad.",
+    levels: ["unit"],
+  },
+  {
     id: "F2011-1",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function pageBox(look) {" },

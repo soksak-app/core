@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2011-2: mygo notice center의 filter는 page처럼 바탕과 ring 없이 caption 크기 muted 글로, 선택된 것은 fg와 굵기 600으로 그리고, 그 줄은 notice-bar-pad로 여백을 둔다.
 - F2011-1: page, mygo, gpuikit workbench의 notice center 글 조각 아홉 개를 component spec `docs/spec/components.json`으로 쓰고, 그 글 look은 굵기, scale, wrap, mono, box, page tag를 얻는다.
 - F2009-5: mygo와 gpuikit workbench Segmented에서 선택된 칸은 page처럼 acc-soft로 채운다.
 - F2009-1: mygo 설정 탭에서 plugin이 load되지 않은 section의 chip은 page처럼 miss opacity로 서고, rule 테두리는 점선, 이름에는 취소선을 긋는다.

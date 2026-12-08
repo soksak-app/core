@@ -35,10 +35,28 @@ func noticeColumn(c *ui.Context, s *Shell, children func()) {
 }
 
 // noticeSpacer draws the empty box that takes the free width of a row.
-// noticeFilterRow draws the row of the notice filters: a radio group that stands with the padding of the filters, and holds children.
+// noticeFilterRow draws the row of the notice filters: a radio group with the padding notice-bar-pad of .notice-center__filters, which
+// holds children.
 func noticeFilterRow(c *ui.Context, s *Shell, children func()) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(s.metrics.noticeFilterPad[0], s.metrics.noticeFilterPad[1],
-		s.metrics.noticeFilterPad[2], s.metrics.noticeFilterPad[3]).Role(ui.RoleRadioGroup).Label("거르기").Children(children)
+	pad := s.metrics.noticeBarPad
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Role(ui.RoleRadioGroup).
+		Label("거르기").Children(children)
+}
+
+// noticeFilterChoice draws a filter of the center as the page draws .notice-center__filters button: no fill and no ring, notice-seg-h
+// high, its label at the caption size with notice-filter-pad at each side, muted, and the chosen filter in fg at weight 600.
+func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {
+	m := s.metrics
+	pad := m.noticeFilterPad
+	color, weight := s.palette.Muted, 400
+	if on {
+		color, weight = s.palette.Fg, 600
+	}
+	// The button holds the size and the weight of its label, because the element tree folds the label into it.
+	button.Row().Height(m.noticeSegH).Padding(pad[0], pad[1], pad[2], pad[3]).AlignItems(ui.Center).Label(label).FontSize(s.textCaption()).
+		FontWeight(weight).Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(s.textCaption()).FontWeight(weight).TextColor(color)
+	})
 }
 
 func noticeSpacer(c *ui.Context) {
