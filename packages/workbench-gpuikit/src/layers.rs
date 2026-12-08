@@ -323,6 +323,7 @@ impl Model {
             f64::from(f32::from(origin.x)),
             f64::from(f32::from(origin.y)),
         );
+        // silent: a plane whose tree does not read has no drop target; the drawing of the plane reports the error of the tree.
         let tree = self.plane_tree(plane).ok()?;
         tree.cards()
             .into_iter()
