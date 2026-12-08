@@ -206,6 +206,14 @@ export function untestedModules(tracked, pairs, read) {
       const test = `${module}_test.${ext}`;
       const folders = [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
       if (folders.some((place) => files.has(`${root}/${place}${test}`))) continue;
+      // A module whose behavior only one system shows has its test file in the test folder of that system (docs/spec/hosts.md).
+      const systemFolder = `${root}/tests/platform/`;
+      const inSystem = (path) => {
+        if (!path.startsWith(systemFolder)) return false;
+        const place = path.slice(systemFolder.length).replace(/^[^/]+\/(system\/)?/, "");
+        return place === `${folder}${test}`;
+      };
+      if (tracked.some(inSystem)) continue;
       errors.push(`${path}: no test file ${test} in ${folders.slice(0, -1).join(", ")} or ${folders.at(-1)}`);
     }
   }
