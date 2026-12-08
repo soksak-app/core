@@ -186,7 +186,7 @@ func applicationExecutable(folder string) (string, error) {
 // other than SW_HIDE, so the start calls CreateProcess with the startup information itself, and passes the process only the
 // three handles of its standard streams through PROC_THREAD_ATTRIBUTE_HANDLE_LIST, as os/exec does. The application outlives
 // sok, which ends after the update.
-func (windows) OpenApplication(bundle string, arguments []string, activate bool) error {
+func (windows) OpenApplication(bundle string, arguments []string, activate bool) (err error) {
 	executable, err := applicationExecutable(bundle)
 	if err != nil {
 		return err
@@ -205,11 +205,11 @@ func (windows) OpenApplication(bundle string, arguments []string, activate bool)
 	for index, handle := range []sys.Handle{sys.Handle(null.Fd()), sys.Handle(null.Fd()), errorOutput} {
 		if err := sys.DuplicateHandle(sys.CurrentProcess(), handle, sys.CurrentProcess(), &streams[index], 0, true,
 			sys.DUPLICATE_SAME_ACCESS); err != nil {
-			closeHandles(streams[:index])
-			return fmt.Errorf("start %s: the standard streams: %w", executable, err)
+			return errors.Join(fmt.Errorf("start %s: the standard streams: %w", executable, err), closeHandles(streams[:index]))
 		}
 	}
-	defer closeHandles(streams[:])
+	// A duplicate that fails to close stays open in sok, which ends after the start, and the failure is reported with the start.
+	defer func() { err = errors.Join(err, closeHandles(streams[:])) }()
 	attributes, err := sys.NewProcThreadAttributeList(1)
 	if err != nil {
 		return fmt.Errorf("start %s: %w", executable, err)
@@ -243,10 +243,13 @@ func (windows) OpenApplication(bundle string, arguments []string, activate bool)
 	return errors.Join(sys.CloseHandle(process.Thread), sys.CloseHandle(process.Process))
 }
 
-// closeHandles closes the handles that the start duplicated; a handle that fails to close is no failure of the start.
-func closeHandles(handles []sys.Handle) {
+// closeHandles closes the handles that the start duplicated and returns the failure of each close.
+func closeHandles(handles []sys.Handle) error {
+	var failures []error
 	for _, handle := range handles {
-		// silent: the start already succeeded or failed, and a duplicate that stays open only holds NUL or the standard error.
-		_ = sys.CloseHandle(handle)
+		if err := sys.CloseHandle(handle); err != nil {
+			failures = append(failures, fmt.Errorf("close a standard stream of the application: %w", err))
+		}
 	}
+	return errors.Join(failures...)
 }
