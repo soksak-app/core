@@ -604,11 +604,17 @@ function rustRow(component) {
   const element = component.element;
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
-  const fields = ["binder: Rc<Binder>", `${element}: SharedString`, ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  // A row of no element name keeps no binder and no name, and Bound records nothing of it.
+  const bare = element === null;
+  const named = (items) => (bare ? [] : items);
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
-  const args = ["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`, ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook"];
-  const values = ["binder: binder.clone()", `${element}: ${element}.into()`, ...(hasSize ? ["size"] : []), ...lengths, "look", "children: Vec::new()"];
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, "look",
+    "children: Vec::new()"];
+  // The formatter keeps a signature of at most 100 columns on one line.
+  const signature = `    pub fn new(${args.join(", ")}) -> Self {`;
   const calls = [".flex()"];
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
@@ -618,19 +624,19 @@ function rustRow(component) {
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   if (look.background !== undefined) calls.push(`.bg(p.${rustField(look.background)})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(p.${rustField(look.borderTop.color)})`);
-  calls.push(".children(self.children);");
+  calls.push(bare ? ".children(self.children)" : ".children(self.children);");
+  const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
+    : `${type} is ${component.summary}: a row of its size in ${look.background} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`;
   return [
-    ...rustDoc("", `${type} is ${component.summary}: a row of its size in ${look.background} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`),
+    ...rustDoc("", doc),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map((field) => `    ${field},`),
     "}",
     "",
     `impl ${type} {`,
-    `    /// new returns ${component.summary} of the element name ${element}.`,
-    "    pub fn new(",
-    ...args.map((arg) => `        ${arg},`),
-    "    ) -> Self {",
+    bare ? `    /// new returns ${component.summary}.` : `    /// new returns ${component.summary} of the element name ${element}.`,
+    ...(signature.length <= 100 ? [signature] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"]),
     "        Self {",
     ...values.map((value) => `            ${value},`),
     "        }",
@@ -655,9 +661,10 @@ function rustRow(component) {
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
-    "        let row = div()",
-    ...calls.map((call) => `            ${call}`),
-    `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`,
+    // A row of no element name is its div, which the render returns as it is.
+    ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
+      : ["        let row = div()", ...calls.map((call) => `            ${call}`),
+        `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
     "    }",
     "}",
   ].join("\n");
