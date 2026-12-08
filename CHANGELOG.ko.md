@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1982: sync 요청의 각 surface는 seat의 `layer`인 10, 20, 30을 싣고, host는 그것이 없는 surface를 거부한다. 창의 surface host는 layer 순서로 서고, 같은 layer의 host는 그 layer를 받은 순서로 선다. dialog host는 layer 30의 host이며, 어떤 host도 surface의 id로 dialog host를 알아보지 않는다.
 - F1980: `core.layer.place {tab, frame?}`은 `layer`를 선언한 plugin의 탭을 보이는 space의 떠 있는 틀 속 레이어로 바꾸고, 떠난 카드를 `home`으로 둔다. `core.layer.show`, `core.layer.hide`, `core.layer.off`는 레이어를 보이고, 숨기고, 끝내며, `core.layers`는 보이는 space의 레이어를 나열한다. 저장된 layout은 레이어의 탭을 home 카드에 둔다. `core.layout.move`는 레이어의 탭을 같은 surface로 카드에 돌려놓고, `core.layer.drag`는 레이어의 칩을 포인터 아래 카드에 놓는다.
 - F1995: `@soksak/plugin-api`는 레이어의 view 안에 머리줄을 그린다. grip, plugin 아이콘, 제목을 가진 탭 칩, 선언된 activity 배지, 이동 자리, `카드로 돌려놓기`, `닫기`, `끄기`, 그리고 레이어 크기를 바꾸는 가장자리 여덟 개이며, 각각 자기 core 명령을 실행한다.
 - F1995: 탭의 view는 plugin 아이콘인 start 값 `icon`으로 시작하고, 레이어 머리줄이 이를 그린다. host는 텍스트가 아닌 start 값 `icon`을 거부한다.
