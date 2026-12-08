@@ -1,0 +1,58 @@
+// The scale: the steps that every component takes its space, radius, text, line, height, mix and alpha from
+// (docs/spec/host-parity.md#the-scale). scale of workbench.json holds the rules as data; scaleOf derives the steps from the text size and
+// the radius that the person set, so the same settings give the same steps, and a setting change gives new steps without a new build.
+
+import declaration from "./workbench.json" with { type: "json" };
+
+/** The rules of the scale, declared in workbench.json. */
+export const SCALE = declaration.scale;
+
+/** value rounded to step, after an error of the floating point below 1e-9 is dropped. */
+const roundTo = (value, step, round) => round(Number((value / step).toFixed(9))) * step;
+
+/**
+ * The steps of the scale at the text size and the radius in pixels, as one object of step names and numbers:
+ * u-k (k units), r-k (the radius less k units, not below zero), size-<text> (size times the ratio to the n, rounded to the half pixel),
+ * line-<text> (the size times the line ratio, rounded up to the unit), mix-k (percent) and alpha-k.
+ */
+export function scaleOf({ size, radius }, scale = SCALE) {
+  const { unit, space, inset, text, line, mix, alpha } = scale;
+  const steps = {};
+  for (const k of space) steps[`u-${k}`] = k * unit;
+  for (const k of inset) steps[`r-${k}`] = Math.max(0, radius - k * unit);
+  for (const [name, n] of Object.entries(text.steps)) steps[`size-${name}`] = roundTo(size * text.ratio ** n, text.round, Math.round);
+  for (const name of Object.keys(text.steps)) steps[`line-${name}`] = roundTo(steps[`size-${name}`] * line, unit, Math.ceil);
+  mix.forEach((value, at) => { steps[`mix-${at + 1}`] = value; });
+  alpha.forEach((value, at) => { steps[`alpha-${at + 1}`] = value; });
+  return steps;
+}
+
+/**
+ * The height of a part: the line of the text step and the space step above and below it, where u-0 is no space. An unknown step is
+ * refused by name.
+ */
+export function heightOf(steps, text, space) {
+  const line = steps[`line-${text}`];
+  if (line === undefined) throw new Error(`the scale has no text step ${text}`);
+  if (space === "u-0") return line;
+  if (!/^u-\d+$/.test(space) || steps[space] === undefined) throw new Error(`the scale has no space step ${space}`);
+  return line + 2 * steps[space];
+}
+
+/** The kinds of steps whose values nearestStep compares: space, radius, text, line, mix and alpha. */
+const KINDS = new Set(["u", "r", "size", "line", "mix", "alpha"]);
+
+/**
+ * The name of the step of kind nearest to value: a value goes to the nearer step, and a value halfway between two steps goes to the
+ * larger one (docs/spec/host-parity.md#the-scale). An unknown kind is refused by name.
+ */
+export function nearestStep(steps, kind, value) {
+  if (!KINDS.has(kind)) throw new Error(`the scale has no kind of step ${kind}`);
+  let best = null;
+  for (const [name, step] of Object.entries(steps)) {
+    if (!name.startsWith(`${kind}-`)) continue;
+    const distance = Number(Math.abs(step - value).toFixed(9));
+    if (best === null || distance < best.distance || (distance === best.distance && step > best.step)) best = { name, step, distance };
+  }
+  return best.name;
+}

@@ -88,3 +88,26 @@ test("every part of the inventory is written from the components spec in the thr
   const hand = repositoryCoverage().filter((state) => !state.fromSpec);
   assert.deepEqual(hand.map(({ name, family, hosts }) => `${family} ${name} ${hosts.page}/${hosts.mygo}/${hosts.gpuikit}/${hosts.plugin}`), []);
 });
+
+// Every value of a look names a token, so a token that the person changes reaches every component of every target
+// (docs/spec/host-parity.md#values-are-tokens). A number or a color in a spec file is a literal (F1987).
+test("the spec files hold no literal value", async () => {
+  assert.equal(typeof coverageModule.literals, "function", "component-coverage.mjs has no check of the literal values");
+  const { repositorySpec } = await import("../generate-components.mjs");
+  assert.deepEqual(coverageModule.literals(repositorySpec()), []);
+});
+
+// Every value of a look is a step of the scale or a token that the person sets, so a part follows the text size and the radius by the
+// rules of scale in workbench.json (docs/spec/host-parity.md#the-scale). A chrome metric of a fixed value is outside the scale (F1987-1-2).
+test("every value of the spec files is a step of the scale", async () => {
+  assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
+  const { repositorySpec } = await import("../generate-components.mjs");
+  assert.deepEqual(coverageModule.outsideScale(repositorySpec()), []);
+});
+
+// The plugin draws the parts of the families controls and room with the plugin binding, a custom element of each component
+// (docs/spec/host-parity.md#targets-of-the-generator), so such a part is done only when its element exists (F1987).
+test("every part that a plugin draws has its custom element in the plugin binding", () => {
+  const missing = repositoryCoverage().filter((state) => ["controls", "room"].includes(state.family) && state.binding !== true);
+  assert.deepEqual(missing.map((state) => `${state.family} ${state.name}`), []);
+});
