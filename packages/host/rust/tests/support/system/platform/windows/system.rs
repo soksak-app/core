@@ -17,6 +17,8 @@ use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
 #[path = "fifo.rs"]
 mod fifo;
+#[path = "files.rs"]
+mod files;
 #[path = "local_socket.rs"]
 mod local_socket;
 #[path = "processes.rs"]
@@ -27,8 +29,11 @@ mod unsupported;
 // The library tests include this file and use the FIFO only in a diagnostic build (src/stall_fault_test.rs).
 #[allow(unused_imports)]
 pub use fifo::*;
+pub use files::*;
 pub use local_socket::*;
 pub use processes::*;
+// The library tests include this file and use none of the calls that are not implemented.
+#[allow(unused_imports)]
 pub use unsupported::*;
 
 /// The flag of a process that leads a process group of its own (CREATE_NEW_PROCESS_GROUP).

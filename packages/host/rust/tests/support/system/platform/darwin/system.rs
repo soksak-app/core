@@ -231,10 +231,12 @@ pub fn process_probe(pid: i32) -> std::io::Result<bool> {
     }
 }
 
-/// The inode of the file that metadata describes, which changes when a write replaces the file.
-pub fn file_inode(metadata: &std::fs::Metadata) -> u64 {
+/// The inode of the file at path, which changes when a write replaces the file.
+pub fn file_inode(path: &Path) -> u64 {
     use std::os::unix::fs::MetadataExt;
-    metadata.ino()
+    std::fs::metadata(path)
+        .unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+        .ino()
 }
 
 /// Makes command start in the existing process group group.
