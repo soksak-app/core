@@ -39,6 +39,8 @@ pub(super) struct View {
     /// Whether the first navigation of the main web view completed, and whether reveal_after_load cloaked the window until then.
     pub(super) loaded: Cell<bool>,
     pub(super) reveal_pending: Cell<bool>,
+    /// The settled waits that wait for the reveal; they run on the UI thread when it ended or the window ended.
+    pub(super) reveal_waits: RefCell<Vec<RevealWait>>,
     /// The drawing notices of the main page and the waits for them (drawing_notice.rs).
     pub(super) notices: super::drawing_notice::Notices,
     /// The page process of the main web view: the renderer process that runs its main frame, 0 before one runs it. page_reads
@@ -326,10 +328,45 @@ fn load_ended(window: Handle) {
         Err(failure) => return log_error("window reveal", failure),
     };
     view.loaded.set(true);
-    if view.reveal_pending.replace(false)
-        && let Err(failure) = super::window::set_cloaked(window, false)
-    {
-        log_error("window reveal", failure);
+    if !view.reveal_pending.replace(false) {
+        return;
+    }
+    let revealed = super::window::set_cloaked(window, false).map_err(|failure| {
+        log_error("window reveal", &failure);
+        format!("window reveal: {failure}")
+    });
+    let waits = std::mem::take(&mut *view.reveal_waits.borrow_mut());
+    for wait in waits {
+        wait(revealed.clone());
+    }
+}
+
+/// A settled wait that waits for the reveal of its window.
+pub(super) type RevealWait = Box<dyn FnOnce(Result<(), String>)>;
+
+/// Calls revealed on the UI thread when the reveal of window that waits for the first load of its main page ended, and answers false
+/// when no reveal waits. A window that ends first ends the wait with its failure. Call it on the UI thread.
+pub(super) fn after_reveal(window: Handle, revealed: RevealWait) -> bool {
+    let Ok(view) = view_of(window) else {
+        return false;
+    };
+    if !view.reveal_pending.get() {
+        return false;
+    }
+    view.reveal_waits.borrow_mut().push(revealed);
+    true
+}
+
+/// Ends the reveal waits of window with their failure, at the end of the window.
+pub(super) fn end_reveal_waits(window: Handle) {
+    let Ok(view) = view_of(window) else {
+        return;
+    };
+    let waits = std::mem::take(&mut *view.reveal_waits.borrow_mut());
+    for wait in waits {
+        wait(Err(
+            "window reveal: the web view ended before its window was revealed".into(),
+        ));
     }
 }
 
@@ -359,6 +396,7 @@ fn new_view(window: HWND, controller: ICoreWebView2Controller) -> Result<Rc<View
         marked: RefCell::default(),
         loaded: Cell::default(),
         reveal_pending: Cell::default(),
+        reveal_waits: RefCell::default(),
         notices: Default::default(),
         page_process: Cell::default(),
         page_reads: Cell::default(),
