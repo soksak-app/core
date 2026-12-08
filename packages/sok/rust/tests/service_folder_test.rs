@@ -97,7 +97,7 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
                 "license": "MIT", "repository": "https://github.com/{owner}/{id}", "versions": [{{"version": "1.0.0",
                 "release": {{"url": "{}", "sha256": "{}"}}, "engines": {{"soksak": "^0.0.2"}},
                 "sidecars": {{"{sidecar}": "^0.1.0"}}}}]}}"#,
-                file_url(&packed["release"].as_str().unwrap()),
+                file_url(packed["release"].as_str().unwrap()),
                 packed["sha256"].as_str().unwrap()
             ),
         ));
@@ -135,7 +135,7 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
             format!(
                 r#"{{"name": "{sidecar}", "repository": "https://github.com/{owner}/{id}", "versions": [{{"version": "0.1.0",
                 "protocol": 1, "releases": {{"{platform}": {{"url": "{}", "sha256": "{}"}}}}}}]}}"#,
-                file_url(&released["release"].as_str().unwrap()),
+                file_url(released["release"].as_str().unwrap()),
                 released["sha256"].as_str().unwrap()
             ),
         ));

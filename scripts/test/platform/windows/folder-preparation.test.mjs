@@ -7,6 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import { RELEASE } from "../../../check-versions.mjs";
 import { installFolder, prepareFolder, stagingFolder } from "../../../platform/windows/prepare-app-folder.mjs";
 
 const prepare = (folder, application, options = {}) => prepareFolder(folder, application, { ...options, platform: "win32" });
@@ -48,7 +49,7 @@ test("Windows folder preparation refuses a folder that a process executes from a
   }
 });
 
-test("Windows folder preparation writes the staging folder anew with the pages, and installation replaces the folder", { timeout: 10000 }, (t) => {
+test("Windows folder preparation writes the staging folder anew with the version and the pages, and installation replaces the folder", { timeout: 10000 }, (t) => {
   const { pages, folder } = workFolder(t);
   const staging = stagingFolder(folder);
   assert.equal(staging, join(dirname(folder), ".staging", "soksak"));
@@ -57,7 +58,16 @@ test("Windows folder preparation writes the staging folder anew with the pages, 
   mkdirSync(staging, { recursive: true });
   writeFileSync(join(staging, "stale"), "an earlier staging folder\n");
   assert.equal(prepare(folder, "tauriv2"), staging);
-  assert.deepEqual(readdirSync(staging), []);
+  assert.deepEqual(readdirSync(staging), ["version"]);
+  assert.equal(readFileSync(join(staging, "version"), "utf8"), `${RELEASE}\n`);
+  // A version file without the version and one newline does not verify, and the folder stays.
+  writeFileSync(join(staging, "version"), "0.0.1");
+  assert.throws(() => install(folder), (error) => {
+    assert.equal(error.message, `refusing to install ${staging} at ${folder}: the application folder ${staging} does not verify: `
+      + `${join(staging, "version")}: the version file must hold the version and one newline, found "0.0.1"`);
+    return true;
+  });
+  writeFileSync(join(staging, "version"), `${RELEASE}\n`);
   assert.deepEqual(readdirSync(folder), ["earlier"]);
   // A staging folder without the executables does not verify, and the folder stays.
   assert.throws(() => install(folder), (error) => {
@@ -74,7 +84,7 @@ test("Windows folder preparation writes the staging folder anew with the pages, 
   assert.throws(() => install(folder), /sok\.exe is not a regular file$/);
   writeFileSync(join(staging, "sok.exe"), "command line\n");
   install(folder);
-  assert.deepEqual(readdirSync(folder).sort(), ["sok-tauriv2.exe", "sok.exe"]);
+  assert.deepEqual(readdirSync(folder).sort(), ["sok-tauriv2.exe", "sok.exe", "version"]);
   assert.deepEqual(readdirSync(dirname(staging)), []);
   // A folder that does not exist yet is installed as well, with the pages of an application that reads them beside its executable.
   const other = join(dirname(dirname(folder)), "gpuikit", "soksak");
@@ -82,7 +92,7 @@ test("Windows folder preparation writes the staging folder anew with the pages, 
   writeFileSync(join(stagingFolder(other), "sok-gpuikit.exe"), "executable\n");
   writeFileSync(join(stagingFolder(other), "sok.exe"), "command line\n");
   install(other);
-  assert.deepEqual(readdirSync(other).sort(), ["frontend", "sok-gpuikit.exe", "sok.exe"]);
+  assert.deepEqual(readdirSync(other).sort(), ["frontend", "sok-gpuikit.exe", "sok.exe", "version"]);
   assert.equal(readFileSync(join(other, "frontend", "page", "index.html"), "utf8"), "<!doctype html>\n");
 });
 

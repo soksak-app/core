@@ -11,12 +11,12 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
-	"syscall"
 	"testing"
 	"testing/fstest"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
@@ -160,6 +160,7 @@ func TestTerminationSignalRequestsQuitOnceAndTheNextEndsTheProcess(t *testing.T)
 	}
 	command := exec.Command(os.Args[0], "-test.run=^TestTerminationSignalRequestsQuitOnceAndTheNextEndsTheProcess$")
 	command.Env = append(os.Environ(), terminationChild+"=1")
+	testplatform.PrepareQuitRequest(command)
 	// The child waits while it reads standard input. The parent keeps the writing side open, so it does not end without a signal.
 	stdin, err := command.StdinPipe()
 	if err != nil {
@@ -171,9 +172,8 @@ func TestTerminationSignalRequestsQuitOnceAndTheNextEndsTheProcess(t *testing.T)
 	if !errors.As(err, &exit) {
 		t.Fatalf("child ended with %v, output %q", err, output)
 	}
-	status := exit.Sys().(syscall.WaitStatus)
-	if !status.Signaled() || status.Signal() != syscall.SIGTERM || string(output) != "quit requested\n" {
-		t.Fatalf("child status %v, output %q", status, output)
+	if !testplatform.EndedByQuitRequest(exit.ProcessState) || string(output) != "quit requested\n" {
+		t.Fatalf("child status %v, output %q", exit.ProcessState, output)
 	}
 }
 
@@ -189,13 +189,13 @@ func terminate() {
 		fmt.Println(err)
 		os.Exit(2)
 	}
-	if err := self.Signal(syscall.SIGTERM); err != nil {
+	if err := testplatform.RequestQuit(self); err != nil {
 		fmt.Println(err)
 		os.Exit(2)
 	}
 	<-quit
 	fmt.Println("quit requested")
-	if err := self.Signal(syscall.SIGTERM); err != nil {
+	if err := testplatform.RequestQuit(self); err != nil {
 		fmt.Println(err)
 		os.Exit(2)
 	}
@@ -211,6 +211,7 @@ func TestATerminationSignalAfterTheStartQuitsTheFramework(t *testing.T) {
 	command := exec.Command(os.Args[0])
 	// The start makes the socket folder `soksak` in the temporary folder of the child and keeps it, so the child gets a folder of the test.
 	command.Env = append(os.Environ(), terminationStart+"="+directory, "TMPDIR="+support.SocketParent(t))
+	testplatform.PrepareQuitRequest(command)
 	output, err := command.Output()
 	if err == nil && string(output) == "quit requested\n" {
 		return
@@ -231,23 +232,28 @@ func TestATerminationSignalAfterTheStartQuitsTheFramework(t *testing.T) {
 }
 
 // quitAfterTheStart runs the start of the host with quitFramework, delivers the termination signal and reports whether the
-// framework received the quit. The start of the host runs on the main thread, so TestMain calls it.
+// framework received the quit. TestMain calls it while the main thread runs the main loop of the system, and the start of the host
+// runs on the thread that starts a host on the platform.
 func quitAfterTheStart(directory string) {
 	quit := make(chan struct{})
-	session, err := host.Prepare(quitFramework{quit: quit}, startAssets(), host.Options{ConfigDir: directory})
-	if err != nil {
-		fmt.Println(err)
-		os.Exit(2)
-	}
-	defer session.End()
-	if err := session.Open(); err != nil {
-		fmt.Println(err)
-		os.Exit(2)
-	}
-	session.Started()[0]()
+	var session *host.Session
+	testplatform.OnHostStartThread(func() {
+		var err error
+		session, err = host.Prepare(quitFramework{quit: quit}, startAssets(), host.Options{ConfigDir: directory})
+		if err != nil {
+			fmt.Println(err)
+			os.Exit(2)
+		}
+		if err := session.Open(); err != nil {
+			fmt.Println(err)
+			os.Exit(2)
+		}
+		session.Started()[0]()
+	})
+	defer testplatform.OnHostStartThread(session.End)
 	self, err := os.FindProcess(os.Getpid())
 	if err == nil {
-		err = self.Signal(syscall.SIGTERM)
+		err = testplatform.RequestQuit(self)
 	}
 	if err != nil {
 		fmt.Println(err)
@@ -318,11 +324,12 @@ func TestTerminationSignalRecordsLogClosedBeforeQuit(t *testing.T) {
 	directory := t.TempDir()
 	command := exec.Command(os.Args[0], "-test.run=^TestTerminationSignalRecordsLogClosedBeforeQuit$")
 	command.Env = append(os.Environ(), terminationChild+"=1", terminationDirectory+"="+directory)
+	testplatform.PrepareQuitRequest(command)
 	output, err := command.Output()
 	if err != nil {
 		t.Fatalf("child ended with %v, output %q", err, output)
 	}
-	if !strings.Contains(string(output), `log.closed: {"cause":"signal","signal":15}`) {
+	if !strings.Contains(string(output), fmt.Sprintf(`log.closed: {"cause":"signal","signal":%d}`, testplatform.QuitRequestSignal)) {
 		t.Fatalf("output %q", output)
 	}
 }
@@ -343,7 +350,7 @@ func recordClosedOnSignal(t *testing.T, directory string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := self.Signal(syscall.SIGTERM); err != nil {
+	if err := testplatform.RequestQuit(self); err != nil {
 		t.Fatal(err)
 	}
 	<-quit
@@ -375,6 +382,7 @@ func TestTerminationSignalBeginsTheQuitStateBeforeQuit(t *testing.T) {
 	}
 	command := exec.Command(os.Args[0], "-test.run=^TestTerminationSignalBeginsTheQuitStateBeforeQuit$")
 	command.Env = append(os.Environ(), terminationChild+"=1")
+	testplatform.PrepareQuitRequest(command)
 	output, err := command.Output()
 	var exit *exec.ExitError
 	if err == nil {
@@ -399,7 +407,7 @@ func quitDuringSignal() {
 		fmt.Println(err)
 		os.Exit(2)
 	}
-	if err := self.Signal(syscall.SIGTERM); err != nil {
+	if err := testplatform.RequestQuit(self); err != nil {
 		fmt.Println(err)
 		os.Exit(2)
 	}

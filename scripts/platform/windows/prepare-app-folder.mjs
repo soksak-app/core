@@ -1,12 +1,13 @@
 // Builds a Windows application folder beside the folder and installs it, only when no process is executing from that folder
 // (docs/spec/installation.md#application-forms). Preparation creates the staging folder `<parent>/.staging/<name>` anew, with the
-// folder `frontend` of the pages of an application that reads its pages beside its executable; the build adds the executables;
+// file `version` and the folder `frontend` of the pages of an application that reads its pages beside its executable; the build adds the executables;
 // installation verifies the staging folder and puts it in the place of the folder. The make file of Windows runs this script, so a
 // recipe changes no folder with a command of sh or of cmd.exe (make/platform/windows/windows.mk).
-import { cpSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
+import { RELEASE } from "../../check-versions.mjs";
 import { verifyApplicationArtifact } from "./artifacts.mjs";
 
 const APPLICATIONS = new Set(["gpuikit", "mygo", "tauriv2", "wailsv3"]);
@@ -34,7 +35,8 @@ function refuseRunning(folder) {
 }
 
 /**
- * Creates the staging folder of `folder` for `application` anew and returns its path, unless a process executes from `folder`.
+ * Creates the staging folder of `folder` for `application` anew with the file `version`, which holds the core version of this
+ * checkout and one newline, and returns its path, unless a process executes from `folder`.
  * `frontend`, when given, is the folder of the pages that the application reads beside its executable, which the staging folder
  * takes as `frontend`. The folder itself does not change. `platform` is the system that the folder is prepared on; a test passes it.
  */
@@ -48,6 +50,7 @@ export function prepareFolder(folder, application, { frontend, platform = proces
   const staging = stagingFolder(folder);
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(staging, { recursive: true });
+  writeFileSync(join(staging, "version"), `${RELEASE}\n`);
   if (frontend !== undefined) cpSync(frontend, join(staging, "frontend"), { recursive: true, errorOnExist: true, force: false });
   return staging;
 }

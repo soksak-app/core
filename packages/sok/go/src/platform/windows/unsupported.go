@@ -6,10 +6,6 @@ import (
 	"errors"
 )
 
-func (windows) OpenApplication(string, []string, bool) error {
-	return errors.New("application bundles are not implemented on windows")
-}
-
 func (windows) ReplaceProcess(string, []string, []string) error {
 	return errors.New("process replacement is not implemented on windows")
 }

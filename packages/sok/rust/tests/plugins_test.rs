@@ -111,7 +111,7 @@ fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
         entries.push(format!(
             r#"{{"version": "{version}", "release": {{"url": "{}", "sha256": "{}"}},
             "engines": {{"soksak": "^{core}"}}, "sidecars": {{"@scope/sidecar-worker": "^0.1.0"}}}}"#,
-            file_url(&result["release"].as_str().unwrap()),
+            file_url(result["release"].as_str().unwrap()),
             result["sha256"].as_str().unwrap()
         ));
         work.push(dir);
@@ -149,7 +149,7 @@ fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
         r#"{{"name": "@scope/sidecar-worker", "repository": "https://github.com/{owner}/worker",
         "versions": [{{"version": "0.1.0", "protocol": 1, "releases": {{"{platform}":
         {{"url": "{}", "sha256": "{}"}}}}}}]}}"#,
-        file_url(&released["release"].as_str().unwrap()),
+        file_url(released["release"].as_str().unwrap()),
         released["sha256"].as_str().unwrap()
     );
     write_tree(
@@ -768,7 +768,7 @@ fn plugins_state_reports_the_registry_and_the_installation() {
     )
     .expect("install");
     let state: Value = serde_json::from_str(&state_json(&config)).unwrap();
-    assert_eq!(state["registry"], file_url(&registry.index()));
+    assert_eq!(state["registry"], file_url(registry.index()));
     assert_eq!(state["index"]["plugins"][0]["id"], "probe");
     assert_eq!(state["installed"]["plugins"]["probe"]["version"], "0.2.0");
     assert_eq!(state["installed"]["plugins"]["probe"]["enabled"], true);
@@ -840,7 +840,7 @@ fn starter_job_transitions_are_durable_and_bound_to_the_snapshot() {
     let request = StarterJobRequest {
         state: "pending".into(),
         pack: "starter".into(),
-        registry: file_url(&registry.index()),
+        registry: file_url(registry.index()),
         plugins: vec!["probe".into()],
     };
     let job = write_starter_job(config.path(), request.clone()).expect("pending job");
@@ -928,7 +928,7 @@ fn starter_job_transitions_are_durable_and_bound_to_the_snapshot() {
     let pending = StarterJobRequest {
         state: "pending".into(),
         pack: "starter".into(),
-        registry: file_url(&registry.index()),
+        registry: file_url(registry.index()),
         plugins: vec!["probe".into()],
     };
     assert!(write_starter_job(legacy.path(), pending).is_err());
@@ -1236,7 +1236,7 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
                 "repository": format!("https://github.com/{owner}/{}", item.id), "versions": []})
         });
         entry["versions"].as_array_mut().unwrap().push(json!({"version": item.version,
-            "release": {"url": file_url(&result["release"].as_str().unwrap()), "sha256": result["sha256"]},
+            "release": {"url": file_url(result["release"].as_str().unwrap()), "sha256": result["sha256"]},
             "engines": {"soksak": "^0.0.2"}, "sidecars": sidecars}));
         work.push(dir);
     }
@@ -1264,7 +1264,7 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
     let released = package_release::pack(sidecar.path(), releases.path());
     let worker = json!({"name": "@scope/sidecar-worker", "repository": format!("https://github.com/{owner}/worker"),
         "versions": [{"version": "0.1.0", "protocol": 1, "releases": {platform.as_str():
-        {"url": file_url(&released["release"].as_str().unwrap()), "sha256": released["sha256"]}}}]});
+        {"url": file_url(released["release"].as_str().unwrap()), "sha256": released["sha256"]}}}]});
     let revoked = json!({"plugins": [], "sidecars": []});
     let mut files = vec![
         (
@@ -1668,7 +1668,7 @@ fn mismatched_index() -> Registry {
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
         "description": "검사용 plugin.", "license": "MIT", "repository": format!("https://github.com/{owner}/probe"), "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7,
         "versions": [{"version": "0.2.0",
-            "release": {"url": file_url(&result["release"].as_str().unwrap()), "sha256": result["sha256"]},
+            "release": {"url": file_url(result["release"].as_str().unwrap()), "sha256": result["sha256"]},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
     let index_json = json!({"format": 4, "plugins": [plugin], "sidecars": [], "packs": [],
         "revoked": {"plugins": [], "sidecars": []}});
