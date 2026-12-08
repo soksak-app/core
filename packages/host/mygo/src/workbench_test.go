@@ -3,6 +3,8 @@ package adapter
 import (
 	"errors"
 	"fmt"
+	"os"
+	"runtime"
 	"slices"
 	"sync"
 	"testing"
@@ -12,6 +14,24 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
+
+// An init function runs on the main thread, and the lock keeps the main goroutine there, so TestMain checks the main thread on it.
+func init() { runtime.LockOSThread() }
+
+// TestMain checks the main thread of the process before the tests, as the host requires it at its start: a test runs on a goroutine
+// of its own, which Windows does not run on the main thread that the framework locks for its message loop. The record of a start
+// failure takes its time from the native library, which that check loads.
+func TestMain(m *testing.M) {
+	system, err := platform.Current()
+	if err == nil {
+		err = system.RequireMainThread()
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	os.Exit(m.Run())
+}
 
 // startRecord is a workbench that records what the window tells it about its start.
 type startRecord struct {
@@ -39,14 +59,6 @@ func (w *startRecord) StartFailed(window host.Frontend, err error) {
 // window cannot cancel its open layout, is not told that it started (docs/spec/native-host.md#page-start).
 // contract: mygo.framework.failed-start-shows-its-failure
 func TestAWorkbenchWhoseStartFailsIsNotShown(t *testing.T) {
-	// The record of the failure takes its time from the native library, which the first check of the main thread loads.
-	system, err := platform.Current()
-	if err == nil {
-		err = system.RequireMainThread()
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
 	workbench := &startRecord{}
 	framework := NewFramework(workbench)
 	cancel := fmt.Errorf("page reload: %w", errors.New("the layout of the window is not cancelled"))
