@@ -11,14 +11,20 @@ test("the layer choices of the timeline are every layer of the event contract, t
     await ui.showDebugTimeline();
     const layers = ["all", "native", "host", "workbench", "page", "plugin", "sidecar", "sok"];
     const select = document.querySelector('[data-expose="core.debug.timeline.layer"]');
-    assert.deepEqual([...select.querySelectorAll("option")].map((option) => option.value), layers);
+    assert.ok(select.matches("button.set-select[aria-haspopup=listbox]"), select.outerHTML);
+    assert.deepEqual(JSON.parse(select.dataset.choices).map(([value]) => value), layers);
     const exposure = JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8"));
     const status = exposure.exposes.status.find(({ name }) => name === "core.debug");
     const command = exposure.exposes.commands.find(({ name }) => name === "core.debug.timeline.filter");
     assert.deepEqual(status.schema.properties.timeline.properties.layer.enum, layers);
     assert.deepEqual(command.params.properties.layer.enum, layers);
-    await ui.filterDebugTimeline({ layer: "workbench" });
+    // The choice of an option of the open list runs the filter with its value, and the box shows the chosen layer.
+    select.click();
+    select.parentElement.querySelector(".set-pop").children[layers.indexOf("workbench")].click();
+    await new Promise((resolve) => setImmediate(resolve));
     assert.equal(ui.debugState().timeline.layer, "workbench");
+    assert.equal(select.getAttribute("value"), "workbench");
+    assert.equal(select.querySelector(".set-select__v").textContent, "workbench");
   } finally {
     await close();
   }

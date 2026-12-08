@@ -49,7 +49,9 @@ test("a state file is shown as a tree and two state files are compared", async (
     const select = document.querySelector('[data-expose="core.debug.state.with"]');
     assert.equal(select.dataset.command, "core.debug.state.compare");
     assert.equal(select.dataset.value, "with");
-    assert.deepEqual([...select.options].map((option) => option.value), ["", "logs/state-2.json"]);
+    assert.ok(select.matches("button.set-select[aria-haspopup=listbox]"), select.outerHTML);
+    assert.deepEqual(JSON.parse(select.dataset.choices).map(([value]) => value), ["", "logs/state-2.json"]);
+    assert.equal(select.getAttribute("value"), "logs/state-2.json");
     await ui.compareDebugState("");
     assert.equal(ui.debugState().state.with, null);
     assert.deepEqual(diffText(), []);

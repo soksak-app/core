@@ -12,7 +12,10 @@ test("every interactive element of the timeline points to a declared command and
       assert.ok(el.dataset.expose, `${el.outerHTML} has no element name`);
     }
     assert.equal(document.querySelector('[data-expose="core.debug.timeline.older"]').dataset.command, "core.debug.timeline.older");
+    // The filters are the Text and Select parts of the settings (docs/spec/settings.md#controls), not controls of the card.
+    assert.equal(document.querySelectorAll(".dbg-card select, .dbg-card .set-text").length, 0);
     const filters = [...document.querySelectorAll(".dbg-card__timeline [data-set]")];
+    for (const el of filters) assert.ok(el.matches("input.set-input, button.set-select[aria-haspopup=listbox]"), el.outerHTML);
     assert.deepEqual(filters.map((el) => el.dataset.set).toSorted(), ["channel", "cid", "class", "event", "event_prefix", "from", "layer", "level", "run", "session", "surface", "text", "to"]);
     for (const el of filters) {
       assert.equal(el.dataset.command, "core.debug.timeline.filter");
