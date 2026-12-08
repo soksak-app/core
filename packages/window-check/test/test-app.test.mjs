@@ -63,22 +63,24 @@ test("the run downloads only the applications that a core release publishes", ()
   }
 });
 
-// A system whose core release publishes no application, such as Windows, has no application to select or to check.
-const NO_RELEASE = RELEASED_APPS.length === 0 && `the core release publishes no application for ${runPlatform()}`;
-
-test("the checks of a run cover the applications that the core release publishes", { skip: NO_RELEASE }, () => {
+test("the checks of a run cover the applications that the core release publishes", () => {
   // The checks of the run cover the applications of the run, which SOKSAK_APP names when they are not every application.
-  const executables = new Map(RELEASED_APPS.map((host) => [host, { application: `/c/${host}`, sok: `/c/${host}-sok` }]));
-  assert.deepEqual(requiredApps(checkEnv("/root", executables)), RELEASED_APPS);
+  for (const released of Object.values(RELEASED_APPS_OF)) {
+    const executables = new Map(released.map((host) => [host, { application: `/c/${host}`, sok: `/c/${host}-sok` }]));
+    assert.deepEqual(requiredApps(checkEnv("/root", executables)), released);
+  }
 });
 
-test("the options select the applications, the pack command, the checks and their time limit", { skip: NO_RELEASE }, () => {
-  assert.deepEqual(parseTestAppOptions([], {}),
-    { apps: [...RELEASED_APPS], pack: DEFAULT_PACK, index: undefined, checkTimeout: 3_600_000, checks: undefined });
-  assert.deepEqual(parseTestAppOptions(["--app", "mygo"], {}).apps, ["mygo"]);
-  assert.deepEqual(parseTestAppOptions([], { SOKSAK_APP: "wailsv3" }).apps, ["wailsv3"]);
-  assert.deepEqual(parseTestAppOptions(["--pack", "pnpm pack --pack-destination {out}", "--check-timeout", "60", "e2e/a.test.mjs"], {}),
-    { apps: [...RELEASED_APPS], pack: "pnpm pack --pack-destination {out}", index: undefined, checkTimeout: 60_000, checks: ["e2e/a.test.mjs"] });
+test("the options select the applications, the pack command, the checks and their time limit", () => {
+  // The applications are those of the release of the given platform, macOS here, so the case holds on every system.
+  const darwin = { platform: "darwin" };
+  assert.deepEqual(parseTestAppOptions([], {}, darwin),
+    { apps: [...RELEASED_APPS_OF.darwin], pack: DEFAULT_PACK, index: undefined, checkTimeout: 3_600_000, checks: undefined });
+  assert.deepEqual(parseTestAppOptions(["--app", "mygo"], {}, darwin).apps, ["mygo"]);
+  assert.deepEqual(parseTestAppOptions([], { SOKSAK_APP: "wailsv3" }, darwin).apps, ["wailsv3"]);
+  assert.throws(() => parseTestAppOptions(["--app", "mygo"], {}, { platform: "win32" }), /^Error: the core release publishes no mygo application; a run takes $/);
+  assert.deepEqual(parseTestAppOptions(["--pack", "pnpm pack --pack-destination {out}", "--check-timeout", "60", "e2e/a.test.mjs"], {}, darwin),
+    { apps: [...RELEASED_APPS_OF.darwin], pack: "pnpm pack --pack-destination {out}", index: undefined, checkTimeout: 60_000, checks: ["e2e/a.test.mjs"] });
   assert.throws(() => parseTestAppOptions(["--app", "other"], {}), /unknown SOKSAK_APP: other/);
   // Every check runs with the input that the host emulates inside the application, so no option selects checks of real input.
   assert.throws(() => parseTestAppOptions(["--real"], {}), /Unknown option '--real'/);
