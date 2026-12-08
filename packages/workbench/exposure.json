@@ -593,9 +593,30 @@
                       "fit": {
                         "enum": [
                           "strip",
+                          "some",
                           "one",
                           "ham"
                         ]
+                      },
+                      "kept": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "more": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "count": {
+                            "type": "integer"
+                          },
+                          "alert": {
+                            "type": "boolean"
+                          }
+                        }
                       },
                       "tools": {
                         "enum": [
@@ -6899,6 +6920,11 @@
       {
         "name": "core.card.tab-list",
         "description": "The tab list buttons of the cards, in card order.",
+        "many": true
+      },
+      {
+        "name": "core.card.more-tabs",
+        "description": "The chips +N of the folded tabs of the card heads in the stage some, in card order; a press opens the tab list of the card.",
         "many": true
       },
       {

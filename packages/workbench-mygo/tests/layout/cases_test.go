@@ -653,12 +653,27 @@ func TestHeadCases(t *testing.T) {
 			Head    layout.Head     `json:"head"`
 			Returns json.RawMessage `json:"returns"`
 		} `json:"cases"`
+		Rows []struct {
+			Name    string           `json:"name"`
+			Tabs    []layout.HeadTab `json:"tabs"`
+			Active  string           `json:"active"`
+			Fit     string           `json:"fit"`
+			Kept    int              `json:"kept"`
+			Returns json.RawMessage  `json:"returns"`
+		} `json:"rows"`
 	}
 	caseFile(t, "head.json", &file)
 	for _, kase := range file.Cases {
 		t.Run(kase.Name, func(t *testing.T) {
 			checkStep(t, step{Call: "fitHead", Returns: kase.Returns}, "fitHead", func() (any, bool, error) {
 				return layout.FitHead(kase.Head), true, nil
+			})
+		})
+	}
+	for _, kase := range file.Rows {
+		t.Run("row "+kase.Name, func(t *testing.T) {
+			checkStep(t, step{Call: "tabRow", Returns: kase.Returns}, "tabRow", func() (any, bool, error) {
+				return layout.TabRow(kase.Tabs, kase.Active, kase.Fit, kase.Kept), true, nil
 			})
 		})
 	}

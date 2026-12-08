@@ -512,6 +512,23 @@ fn head(
     (binder, cx)
 }
 
+/// chip_width draws the head from wide to narrow and returns the width of the chip +N at the first width that draws it. The heads
+/// of these tests hold two tabs, so the chip reads +1, its widest text, which the fold counts
+/// ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+fn chip_width(binder: &Binder, width: &Rc<Cell<f32>>, cx: &mut VisualTestContext) -> f64 {
+    for head_width in (60..=900).rev() {
+        width.set(head_width as f32);
+        redraw(cx);
+        if let Some(chip) = named(binder, "core.card.more-tabs")
+            .into_iter()
+            .find(|chip| chip.bounds.is_some())
+        {
+            return span(&chip).1 - span(&chip).0;
+        }
+    }
+    panic!("no width of the head draws the chip +1 of its folded tab");
+}
+
 /// acts returns the stage and the tools that the head of the card a reported in the last frame.
 fn acts(binder: &Binder) -> Value {
     binder
@@ -612,6 +629,7 @@ fn a_card_head_folds_by_the_widths_that_it_draws(app: &mut TestAppContext) {
     let tools_width = span(&named(&binder, "core.card.close")[0]).1
         - span(&named(&binder, "core.card.add")[0]).0
         + 2. * frame;
+    let tab_more_width = chip_width(&binder, &width, cx);
     let measured = |width: f64| HeadWidths {
         width,
         padding_left: length("card-head-pad"),
@@ -623,7 +641,7 @@ fn a_card_head_folds_by_the_widths_that_it_draws(app: &mut TestAppContext) {
         more_width: length("card-button"),
         kept_width: length("card-button") + length("card-head-gap"),
         tab_gap: length("card-tabs-gap"),
-        peek: length("tab-peek-w"),
+        tab_more_width,
         min_tab: length("tab-min-w"),
         grab: length("tab-grab-w"),
         tab_widths: tab_widths.clone(),
@@ -632,8 +650,21 @@ fn a_card_head_folds_by_the_widths_that_it_draws(app: &mut TestAppContext) {
     for head_width in (60..=900).rev() {
         width.set(head_width as f32);
         redraw(cx);
-        let (fit, tools, overlays) = fold(&measured(f64::from(head_width)));
+        let folded = fold(&measured(f64::from(head_width)));
+        let (fit, tools, overlays) = (folded.tabs, folded.tools, folded.overlays);
         let reported = acts(&binder);
+        assert_eq!(
+            reported["kept"].as_array().map(Vec::len),
+            Some(folded.kept),
+            "the kept tabs of a head {head_width} wide"
+        );
+        assert_eq!(
+            named(&binder, "core.card.more-tabs")
+                .first()
+                .is_some_and(|chip| chip.bounds.is_some()),
+            fit.name() == "some",
+            "a head {head_width} wide draws the chip +N only in the stage some"
+        );
         assert_eq!(
             (&reported["fit"], &reported["tools"], &reported["overlays"]),
             (
@@ -648,7 +679,7 @@ fn a_card_head_folds_by_the_widths_that_it_draws(app: &mut TestAppContext) {
             .collect();
         let expected = match fit.name() {
             "strip" => [true, true],
-            "one" => [true, false],
+            "some" | "one" => [true, false],
             _ => [false, false],
         };
         assert_eq!(drawn, expected, "the tabs of a head {head_width} wide");
@@ -912,6 +943,7 @@ fn a_card_head_folds_its_toggles_into_the_menu_before_its_active_tab(app: &mut T
     let tools_width = span(&named(&binder, "core.card.close")[0]).1
         - span(&named(&binder, "core.card.add")[0]).0
         + 2. * frame;
+    let tab_more_width = chip_width(&binder, &width, cx);
     let measured = |width: f64| HeadWidths {
         width,
         padding_left: length("card-head-pad"),
@@ -923,7 +955,7 @@ fn a_card_head_folds_its_toggles_into_the_menu_before_its_active_tab(app: &mut T
         more_width: length("card-button"),
         kept_width: length("card-button") + length("card-head-gap"),
         tab_gap: length("card-tabs-gap"),
-        peek: length("tab-peek-w"),
+        tab_more_width,
         min_tab: length("tab-min-w"),
         grab: length("tab-grab-w"),
         tab_widths: tab_widths.clone(),
@@ -932,8 +964,21 @@ fn a_card_head_folds_its_toggles_into_the_menu_before_its_active_tab(app: &mut T
     for head_width in (60..=900).rev() {
         width.set(head_width as f32);
         redraw(cx);
-        let (fit, tools, overlays) = fold(&measured(f64::from(head_width)));
+        let folded = fold(&measured(f64::from(head_width)));
+        let (fit, tools, overlays) = (folded.tabs, folded.tools, folded.overlays);
         let reported = acts(&binder);
+        assert_eq!(
+            reported["kept"].as_array().map(Vec::len),
+            Some(folded.kept),
+            "the kept tabs of a head {head_width} wide"
+        );
+        assert_eq!(
+            named(&binder, "core.card.more-tabs")
+                .first()
+                .is_some_and(|chip| chip.bounds.is_some()),
+            fit.name() == "some",
+            "a head {head_width} wide draws the chip +N only in the stage some"
+        );
         assert_eq!(
             (&reported["fit"], &reported["tools"], &reported["overlays"]),
             (

@@ -171,9 +171,11 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
 // which the tab strip folds (docs/spec/settings.md#values). A value in the code of each workbench would be a second copy.
 test("the layout values that the plane reads are chrome metrics of workbench.json", () => {
   const { chrome } = declared();
-  const layout = ["head-h", "foot-h", "tab-peek-w", "tab-min-w"];
+  const layout = ["head-h", "foot-h", "tab-min-w", "tab-grab-w"];
   assert.deepEqual(layout.filter((name) => !(name in chrome)), [], "missing chrome metrics");
   for (const name of layout) assert.match(chrome[name], /^\d+px$/, name);
+  // The strip folds the tabs that do not fit into the chip +N and never scrolls, so no spare width keeps it (docs/spec/example-model.md#card-tabs).
+  assert.equal("tab-peek-w" in chrome, false, "tab-peek-w is no chrome metric");
 });
 
 test("the workbench sets the chrome metrics as custom properties of the document root", async () => {

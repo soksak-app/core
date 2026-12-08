@@ -52,10 +52,16 @@ type Runner = fn(&CaseFile, &Case) -> Result<(), String>;
 const FILES: &[(&str, &[List], &[&str], Runner)] = &[
     (
         "layout/head.json",
-        &[List {
-            name: "cases",
-            fields: &["head", "returns"],
-        }],
+        &[
+            List {
+                name: "cases",
+                fields: &["head", "returns"],
+            },
+            List {
+                name: "rows",
+                fields: &["tabs", "active", "fit", "kept", "returns"],
+            },
+        ],
         &[],
         run_head,
     ),
@@ -249,6 +255,9 @@ fn steps(case: &Case) -> Vec<Map<String, Value>> {
 }
 
 fn run_head(_: &CaseFile, case: &Case) -> Result<(), String> {
+    if case.list == "rows" {
+        return run_tab_row(case);
+    }
     let head = &case.fields["head"];
     let widths = head::HeadWidths {
         width: number(head, "width")?,
@@ -261,7 +270,7 @@ fn run_head(_: &CaseFile, case: &Case) -> Result<(), String> {
         more_width: number(head, "moreWidth")?,
         kept_width: number(head, "keptWidth")?,
         tab_gap: number(head, "tabGap")?,
-        peek: number(head, "peek")?,
+        tab_more_width: number(head, "tabMoreWidth")?,
         min_tab: number(head, "minTab")?,
         grab: number(head, "grab")?,
         tab_widths: head["tabWidths"]
@@ -271,13 +280,48 @@ fn run_head(_: &CaseFile, case: &Case) -> Result<(), String> {
             .filter_map(Value::as_f64)
             .collect(),
     };
-    let (fit, tools, overlays) = head::fold(&widths);
+    let folded = head::fold(&widths);
     expect(
         "fold",
         &case.fields,
-        Ok(Some(
-            json!({"fit": fit.name(), "tools": tools.name(), "overlays": overlays.name()}),
-        )),
+        Ok(Some(json!({
+            "fit": folded.tabs.name(),
+            "tools": folded.tools.name(),
+            "overlays": folded.overlays.name(),
+            "kept": folded.kept,
+        }))),
+    )
+}
+
+/// A case of the list `rows` of `head.json`: the tabs that a head shows and its chip `+N`.
+fn run_tab_row(case: &Case) -> Result<(), String> {
+    let tabs = case.fields["tabs"]
+        .as_array()
+        .ok_or("tabs is not a list")?
+        .iter()
+        .map(|tab| {
+            Ok(head::HeadTab {
+                id: text(&tab["id"], "id")?.to_string(),
+                activity: tab["activity"].as_str().map(str::to_string),
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let fit = match text(&case.fields["fit"], "fit")? {
+        "strip" => head::TabsFit::Strip,
+        "some" => head::TabsFit::Some,
+        "one" => head::TabsFit::One,
+        "ham" => head::TabsFit::Ham,
+        other => return Err(format!("fit {other} is no stage")),
+    };
+    let kept = case.fields["kept"].as_u64().ok_or("kept is not a count")? as usize;
+    let row = head::tab_row(&tabs, text(&case.fields["active"], "active")?, fit, kept);
+    expect(
+        "tabRow",
+        &case.fields,
+        Ok(Some(json!({
+            "shown": row.shown,
+            "more": row.more.map(|more| json!({"count": more.count, "alert": more.alert})),
+        }))),
     )
 }
 
