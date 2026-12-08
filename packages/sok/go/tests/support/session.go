@@ -19,9 +19,6 @@ func SessionCwd(path string) string { return system().SessionCwd(path) }
 // SessionFolder is the encoded cwd of Claude Code for the working directory of SessionCwd whose Unix form encodes to folder.
 func SessionFolder(folder string) string { return system().SessionFolder(folder) }
 
-// AgentFixtures is nil where the tests of the agent setup run, and otherwise the reason that they do not.
-func AgentFixtures() error { return system().AgentFixtures() }
-
 // HookShell is nil where the tests run the command of the hook through /bin/sh, and otherwise the reason that they do not.
 func HookShell() error { return system().HookShell() }
 

@@ -1,7 +1,7 @@
 package tests
 
 // Shared helpers of the tests of the agent commands (docs/spec/cli.md#agents): a disposable home, the fixture program of the
-// external commands (docs/spec/cases/setup/fixture.sh), folders of application bundles that hold a sok, and the sok executable
+// external commands (docs/spec/cases/setup/fixture.go), folders of application bundles that hold a sok, and the sok executable
 // that the tests build once.
 
 import (
@@ -127,11 +127,8 @@ func copyExecutable(t *testing.T, source, path string) string {
 // setupFixture copies the fixture program of the external commands into a new folder under each name and returns the folder.
 func setupFixture(t *testing.T, names ...string) string {
 	t.Helper()
-	if reason := support.AgentFixtures(); reason != nil {
-		t.Skip(reason)
-	}
 	dir := t.TempDir()
-	source := repositoryFile(t, "docs/spec/cases/setup/fixture.sh")
+	source := support.SetupFixture(t)
 	for _, name := range names {
 		copyExecutable(t, source, filepath.Join(dir, name))
 	}

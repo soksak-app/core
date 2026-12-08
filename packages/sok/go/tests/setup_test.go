@@ -1,7 +1,7 @@
 package tests
 
 // Checks the MCP registration and the setup parts (docs/spec/cli.md#mcp-registration, docs/spec/cli.md#setup-parts) with the
-// fixture program of the claude command (docs/spec/cases/setup/fixture.sh) in a disposable home.
+// fixture program of the claude command (docs/spec/cases/setup/fixture.go) in a disposable home.
 
 import (
 	"bytes"
@@ -90,7 +90,7 @@ func newRegistrationFixture(t *testing.T) registrationFixture {
 	t.Helper()
 	h := newAgentHome(t)
 	claudeDir := setupFixture(t, "claude")
-	sok := bundleSok(t, repositoryFile(t, "docs/spec/cases/setup/fixture.sh"), "First")
+	sok := bundleSok(t, support.SetupFixture(t), "First")
 	t.Setenv("PATH", filepath.Dir(sok)+string(os.PathListSeparator)+claudeDir)
 	running := bundleSok(t, testExecutable(t), "Running")
 	return registrationFixture{agentHome: h, claudeDir: claudeDir, sok: sok, running: running, config: filepath.Join(h.home, ".claude.json")}
@@ -232,12 +232,12 @@ func TestMcpInstallRegistersTheRunningSok(t *testing.T) {
 func TestMcpInstallRegistersAMovedExecutableAgain(t *testing.T) {
 	for _, entry := range []string{
 		`{"type": "stdio", "command": "/Applications/Old.app/Contents/MacOS/sok", "args": ["mcp"], "env": {}}`,
-		`{"type": "stdio", "command": "%s", "args": ["mcp", "--window", "main"]}`,
-		`{"type": "stdio", "command": "%s", "args": ["mcp"], "env": {"A": "1"}}`,
+		`{"type": "stdio", "command": %s, "args": ["mcp", "--window", "main"]}`,
+		`{"type": "stdio", "command": %s, "args": ["mcp"], "env": {"A": "1"}}`,
 	} {
 		f := newRegistrationFixture(t)
 		if strings.Contains(entry, "%s") {
-			entry = fmt.Sprintf(entry, f.running)
+			entry = fmt.Sprintf(entry, jsonText(t, f.running))
 		}
 		writeRegistration(t, f.config, entry)
 		code, stdout, stderr := f.run(t, "mcp", "install")
@@ -318,7 +318,7 @@ func TestSetupCheckReportsEachPart(t *testing.T) {
 	if code != 1 || describeParts(parts) != "skill missing absent\nmcp missing absent\nhook missing absent" {
 		t.Fatalf("code %d parts %s", code, stdout)
 	}
-	if parts[0].File != skill || parts[1].File != f.config || parts[0].Step != running+" skill install" || parts[1].Step != running+" mcp install" {
+	if parts[0].File != skill || parts[1].File != f.config || parts[0].Step != sok.StepOf(running)+" skill install" || parts[1].Step != sok.StepOf(running)+" mcp install" {
 		t.Fatalf("parts %s", stdout)
 	}
 	settings := filepath.Join(f.home, ".claude", "settings.json")
@@ -354,8 +354,12 @@ func TestSetupCheckReportsEachPart(t *testing.T) {
 	if err := support.UnlockFile(skill); err != nil {
 		t.Fatal(err)
 	}
+	denied, err := support.DeniedReadReason()
+	if err != nil {
+		t.Fatal(err)
+	}
 	parts = decodeParts(t, stdout)
-	if parts[0].State != "error" || parts[0].Error != skill+": permission denied" || parts[1].State != "error" || parts[1].Error != f.config+" is not valid JSON at line 1 column 2" {
+	if parts[0].State != "error" || parts[0].Error != skill+": "+denied || parts[1].State != "error" || parts[1].Error != f.config+" is not valid JSON at line 1 column 2" {
 		t.Fatalf("parts %s", stdout)
 	}
 	// The check changed no file.
