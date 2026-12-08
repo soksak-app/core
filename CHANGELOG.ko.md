@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-121-g: Windows에서 사람의 누름, 이동, scroll은 macOS와 Linux에서처럼 Go host의 열린 synthetic press를 모두 끝낸다. 첫 synthetic press에서 자기 thread에 설치되는 low-level mouse hook이 사람의 입력을 UI thread에 post하고, web view는 각 press의 button 없는 release를 받으며, interruption은 info로 기록되고, 다음 drag나 up은 macOS의 메시지와 함께 1013을 한 번 반환한다. injected 입력은 `diagnostics.input.person`의 표시가 있을 때만 사람의 입력이다. 전에는 Windows에서 사람의 입력이 synthetic gesture를 끝내지 않았다.
+- F1798-90-2-121-g: Go Windows system test는 멈춘 main thread를 기록한다. message loop의 2초 wait는 아무것도 저장하지 않고, 멈춘 main thread는 priority와 함께 stall, 그 표본, CPU 시간과 함께 그 끝을 저장한다. Rust Windows test와 같다. worker protocol의 main-thread case 두 개와 mygo step 이름 case는 그 장치가 있는 system에서만 성립한다.
 - F1798-90-2-121-g: Windows에서 Go input reference는 macOS와 Linux에서처럼, 그리고 Rust host처럼 action이나 document의 NUL을 "input reference action and document cannot contain NUL"로 거부한다. 전에는 action을 action 목록으로 거부했고 NUL이 있는 document를 기다릴 text로 받았다.
 - F1798-90-2-117-7: main run loop가 기다리는 동안 감시 thread가 heartbeat를 보내지 않는 케이스는 macOS와 Linux에서 성립한다. Windows에서는 감시 thread가 message loop의 대기 중에도 박자를 보내고, 그 dispatch가 박자에 바로 답한다.
 - F1798-90-2-117-7: Rust `sok`은 Windows에서 읽기 전용 volume의 `sok`을 거부하는지, `FILE_READ_ONLY_VOLUME`을 답하는 volume flag query를 가진 Windows platform으로 확인한다. 관리자만 읽기 전용 volume을 mount하기 때문이다. 제품의 platform은 여전히 `GetVolumeInformationW`로 flag를 읽는다.
