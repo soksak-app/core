@@ -117,10 +117,14 @@ pub enum NoticeLine {
 }
 
 /// notice_line returns the color of the line of the border width that the center draws at line in look, or none where it draws none:
-/// the center draws no line.
+/// the border of the panel in line2 (`.notice-center`), and the line under the filter row and above an entry and the foot in rule
+/// (`.notice-center__filters`, `.notice-center__entry`, `.notice-center__foot`).
 pub fn notice_line(look: &Look, line: NoticeLine) -> Option<Rgba> {
-    let _ = (look, line);
-    None
+    let p = &look.palette;
+    Some(match line {
+        NoticeLine::Panel => p.line2,
+        NoticeLine::Filters | NoticeLine::Entry | NoticeLine::Foot => p.rule,
+    })
 }
 
 /// NoticeButton is a text button of the center: the clear button of a group, the clear-all button of the foot or the action of an
@@ -130,6 +134,8 @@ pub enum NoticeButton {
     Clear,
     ClearAll,
     Action,
+    /// The action of the status line of a card, which keeps its look until the line moves to the page.
+    LineAction,
 }
 
 /// NoticeButtonLook is the look of a text button of the center: the size of its label, its weight or none for the regular weight, its
@@ -142,22 +148,36 @@ pub struct NoticeButtonLook {
     pub hover: Option<Rgba>,
 }
 
-/// notice_button_look returns the look of the text button button of the center in look: the clear buttons in muted at the caption
-/// size, fg while the pointer is over them, and an action in rail at the caption size.
+/// notice_button_look returns the look of the text button button of the center in look, the text buttons of the page without a frame,
+/// a fill or a hover: the clear button of a group in fg3 at the caption size and weight 650 of its label (`.notice-center__label
+/// button`), the clear-all button in rail at the caption size of the foot (`.notice-center__foot button`), and an action in focus at the
+/// small size and weight 600 (`.toast__action`).
 pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook {
     let p = &look.palette;
     let caption = look.text("text-caption-at-base");
     match button {
-        NoticeButton::Clear | NoticeButton::ClearAll => NoticeButtonLook {
+        NoticeButton::Clear => NoticeButtonLook {
             size: caption,
-            weight: None,
-            color: p.muted,
-            hover: Some(p.fg),
+            weight: Some(650.),
+            color: p.fg3,
+            hover: None,
         },
-        NoticeButton::Action => NoticeButtonLook {
+        NoticeButton::ClearAll => NoticeButtonLook {
             size: caption,
             weight: None,
             color: p.rail,
+            hover: None,
+        },
+        NoticeButton::LineAction => NoticeButtonLook {
+            size: caption,
+            weight: None,
+            color: p.rail,
+            hover: None,
+        },
+        NoticeButton::Action => NoticeButtonLook {
+            size: look.text("text-small-at-base"),
+            weight: Some(600.),
+            color: p.focus,
             hover: None,
         },
     }
@@ -824,18 +844,19 @@ pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
         )
 }
 
-/// notice_action draws an action of a notice, a text button named `core.notices.action` with the role `button` in the caption size
-/// and the accent color rail, which runs press when a person or the binder presses it. id is the id of the notice and label the text
+/// notice_action draws an action of a notice, a text button named `core.notices.action` with the role `button` in the look of
+/// `notice_button_look` for kind, `Action` in a toast and an entry (`.toast__action`), which runs press when a person or the binder presses it. id is the id of the notice and label the text
 /// of the action.
 pub fn notice_action(
     binder: &Rc<Binder>,
     look: &Look,
+    kind: NoticeButton,
     id: impl Into<SharedString>,
     label: impl Into<SharedString>,
     press: Press,
 ) -> impl IntoElement {
     let (id, label): (SharedString, SharedString) = (id.into(), label.into());
-    let drawn = notice_button_look(look, NoticeButton::Action);
+    let drawn = notice_button_look(look, kind);
     let click = press.clone();
     let button = Button::new(SharedString::from(format!(
         "core.notices.action:{id}:{label}"
@@ -990,9 +1011,9 @@ pub fn notice_filters(
     group
 }
 
-/// notice_text_button draws a text button of the center, named name with the role `button` and the params params, in the caption size
-/// and the muted color, fg while the pointer is over it, which runs press when a person or the binder presses it: the button
-/// Clear of a group and the button Clear all of the foot.
+/// notice_text_button draws the text button kind of the center in the look of `notice_button_look`, named name with the role `button`
+/// and the params params, which runs press when a person or the binder presses it: the button Clear of a group and the button Clear all
+/// of the foot.
 pub fn notice_text_button(
     binder: &Rc<Binder>,
     look: &Look,

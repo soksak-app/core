@@ -450,6 +450,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2011-4",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeTextButton(c *ui.Context, button ui.Element, label string, size float32, weight int, color ui.Color) {" },
+      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/notice_lines_look_test.go", id: "TestTheNoticeCenterDrawsTheLinesAndTextButtonsOfThePage" },
+      { file: "packages/workbench-mygo/tests/notice_lines_look_test.go", id: "TestTheNoticeActionInTheCenterIsTheTextButtonOfThePage" },
+      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_notice_lines_and_text_buttons_draw_the_look_of_the_page" },
+    ],
+    expected: "The mygo and gpuikit notice centers draw the panel border in line2, rule lines under the filters and above each entry and the foot, and the clear, clear-all and action buttons as the text buttons of the page.",
+    levels: ["unit"],
+  },
+  {
     id: "F2011-5",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) toggleLook(c *ui.Context, body ui.Element, on bool, pane settingsPane) {" },

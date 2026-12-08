@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2011-4: The mygo and gpuikit notice centers draw the panel border and the lines under the filters and above each entry and the foot, and their clear, clear-all and action buttons as the text buttons of the page.
 - F2011-5: The switch 조용히 of the notice center of the page and mygo is the shared Toggle of the component set after its label, so it shows whether it is on.
 - F2011-3: The filters of the gpuikit notice center draw as the page: no box around them, no fill, muted labels and the chosen one in fg at weight 600.
 - F2011-2: The filters of the mygo notice center draw as the page: no fill and no ring, muted caption labels and the chosen one in fg at weight 600, in a row padded with notice-bar-pad.

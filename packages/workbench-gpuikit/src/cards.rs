@@ -16,7 +16,7 @@ use crate::{
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
     components_errors::toast_close,
-    components_notice::{notice_action, notice_card_line, notice_icon},
+    components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
     components_plane::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
@@ -664,6 +664,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             notice_action(
                 draw.binder,
                 &draw.look,
+                NoticeButton::LineAction,
                 entry.id.clone(),
                 // default: check_action_form requires a text label of each action.
                 action["label"].as_str().unwrap_or_default().to_string(),

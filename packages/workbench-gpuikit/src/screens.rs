@@ -78,6 +78,7 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             toast_action_row(notice_action(
                 draw.binder,
                 &draw.look,
+                NoticeButton::Action,
                 toast.id.clone(),
                 "카드로 가기",
                 draw.press("core.card.focus", json!({"card": card})),
@@ -393,6 +394,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
             notice_action(
                 draw.binder,
                 &draw.look,
+                NoticeButton::Action,
                 entry.id.clone(),
                 // default: the check of an action admits only a text label and a text command, so the defaults are not reached.
                 action["label"].as_str().unwrap_or_default().to_string(),
