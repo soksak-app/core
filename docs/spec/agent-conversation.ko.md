@@ -65,7 +65,7 @@ Codex는 `<home>/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`에 쓴다. 각 파�
 | `--agent`가 `claude-code` 또는 `codex`가 아니다 | `unknown agent <agent>` |
 | `--cwd`가 절대 경로가 아니다 | `cwd is not an absolute path: <cwd>` |
 | home의 변수, `HOME`이나 Windows에서 `USERPROFILE`이 설정되지 않았거나 비어 있다 | `<variable> is not set` |
-| home의 변수에 UTF-8이 아닌 byte가 있다 | `<variable> is not UTF-8: <escaped>` |
+| home의 변수에 UTF-8이 아닌 byte가 있거나, 환경을 UTF-16 unit으로 유지하는 Windows에서 짝이 없는 surrogate가 있다. Go와 Rust의 표준 library는 그런 unit을 code point를 UTF-8 형식으로 쓴 세 byte(WTF-8)로 읽으므로, `<escaped>`는 U+D800을 `\xed\xa0\x80`으로 보여 준다 | `<variable> is not UTF-8: <escaped>` |
 | reader가 나열하는 folder의 항목 이름에 UTF-8이 아닌 byte가 있다 | `<escaped>: the path is not UTF-8`, 전체 path |
 | 어느 후보도 작업 디렉터리와 일치하지 않는다 | `no <agent> session file has the working directory <cwd>` |
 | 후보 또는 선택된 파일을 읽을 수 없다 | `<path>: <reason>`, 운영체제 사유를 소문자로 쓴다 |
