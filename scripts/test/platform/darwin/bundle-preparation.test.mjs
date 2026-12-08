@@ -55,10 +55,13 @@ test("bundle preparation creates the Contents of the staging bundle anew and lea
   mkdirSync(dirname(sentinel), { recursive: true });
   copyFileSync(join(FIXTURES, "remove-me.txt"), sentinel);
   try {
-    // The Makefile prepares a bundle with this script.
-    const planned = spawnSync("make", ["-n", "--no-print-directory", "-f", join(ROOT, "Makefile"), "-f", join(FIXTURES, "bundle-preparation.mk"), "bundle-preparation-test", `BUNDLE=${bundle}`, "ACTOOL=/Applications/Xcode.app/Contents/Developer/usr/bin/actool"], { cwd: ROOT, encoding: "utf8" });
-    assert.equal(planned.status, 0, planned.stderr);
-    assert.equal(planned.stdout.trim(), `node scripts/platform/darwin/prepare-app-bundle.mjs --bundle "${bundle}" --app "tauriv2" --actool "/Applications/Xcode.app/Contents/Developer/usr/bin/actool"`);
+    // The Makefile of macOS prepares a bundle with this script; the Makefile reads make/platform/darwin/darwin.mk, which defines
+    // bundle-info, only on macOS, so the plan is checked there.
+    if (process.platform === "darwin") {
+      const planned = spawnSync("make", ["-n", "--no-print-directory", "-f", join(ROOT, "Makefile"), "-f", join(FIXTURES, "bundle-preparation.mk"), "bundle-preparation-test", `BUNDLE=${bundle}`, "ACTOOL=/Applications/Xcode.app/Contents/Developer/usr/bin/actool"], { cwd: ROOT, encoding: "utf8" });
+      assert.equal(planned.status, 0, planned.stderr);
+      assert.equal(planned.stdout.trim(), `node scripts/platform/darwin/prepare-app-bundle.mjs --bundle "${bundle}" --app "tauriv2" --actool "/Applications/Xcode.app/Contents/Developer/usr/bin/actool"`);
+    }
     const earlier = join(staged(bundle), "Contents", "Resources", "remove-me.txt");
     mkdirSync(dirname(earlier), { recursive: true });
     copyFileSync(join(FIXTURES, "remove-me.txt"), earlier);
