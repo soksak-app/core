@@ -65,7 +65,7 @@ Each refusal is an explicit error with exit status 1. Nothing is dropped silentl
 | `--agent` is not `claude-code` or `codex` | `unknown agent <agent>` |
 | `--cwd` is not an absolute path | `cwd is not an absolute path: <cwd>` |
 | The variable of the home, `HOME` or on Windows `USERPROFILE`, is not set or empty | `<variable> is not set` |
-| The variable of the home holds bytes that are not UTF-8, or on Windows, which keeps the environment as UTF-16 units, an unpaired surrogate. The standard libraries of Go and Rust read such a unit as the three bytes of its code point in the form of UTF-8 (WTF-8), so `<escaped>` shows U+D800 as `\xed\xa0\x80` | `<variable> is not UTF-8: <escaped>` |
+| The variable of the home holds bytes that are not UTF-8, or on Windows, which keeps the environment as UTF-16 units, an unpaired surrogate. The standard libraries of Go and Rust read such a unit as the three bytes of its code point in the form of UTF-8 (WTF-8), so `<escaped>` shows U+D800 as `\xed\xa0\x80`, the same bytes in Go and in Rust. The [home case](cases/conversation-home-not-utf8.json) holds a value of each form and its exact refusal | `<variable> is not UTF-8: <escaped>` |
 | The name of an entry of a folder that the reader lists holds bytes that are not UTF-8 | `<escaped>: the path is not UTF-8`, the whole path |
 | No candidate matches the working directory | `no <agent> session file has the working directory <cwd>` |
 | A candidate or the chosen file cannot be read | `<path>: <reason>`, the operating system reason in lower case |
