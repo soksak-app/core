@@ -612,8 +612,8 @@ fn a_card_head_draws_the_tab_list_its_tabs_and_its_tools_while_they_fit(app: &mu
     );
     assert_eq!(
         reported.as_object().map(|acts| acts.len()),
-        Some(TOOLS.len() + 3),
-        "acts holds each tool, fit, tools and overlays"
+        Some(TOOLS.len() + 5),
+        "acts holds each tool, fit, tools, overlays, kept and more"
     );
 }
 
@@ -711,6 +711,7 @@ fn a_card_head_folds_by_the_widths_that_it_draws(app: &mut TestAppContext) {
             ("one", "all"),
             ("one", "bar"),
             ("one", "menu"),
+            ("some", "bar"),
             ("strip", "bar")
         ]),
         "the widths pass every stage of the fold"

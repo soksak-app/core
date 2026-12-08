@@ -2149,7 +2149,15 @@ fn the_head_of_each_card_reports_its_tools_from_the_layout_of_its_space() {
     let members = |leader: bool| {
         let mut members = vec!["add", "split-x", "split-y", "group-x", "group-y"];
         members.extend(leader.then_some("leader"));
-        members.extend(["fullscreen", "close", "fit", "tools", "overlays"]);
+        members.extend([
+            "fullscreen",
+            "close",
+            "fit",
+            "tools",
+            "overlays",
+            "kept",
+            "more",
+        ]);
         Some(members.into_iter().map(str::to_string).collect::<Vec<_>>())
     };
     let (keys, close, leader) = names("a");
