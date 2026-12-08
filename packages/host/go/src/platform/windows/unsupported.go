@@ -265,10 +265,6 @@ func (implementation) FocusModal(unsafe.Pointer, bool) {
 	unreachable("modal focus")
 }
 
-func (implementation) AlignRect(platform.Window, platform.Rect) (platform.Rect, float64, error) {
-	return platform.Rect{}, 0, unsupported("pixel alignment")
-}
-
 func (implementation) AfterViewPresentation(unsafe.Pointer, func()) bool {
 	return false
 }

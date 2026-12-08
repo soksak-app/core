@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-2-3: Windows의 Go host는 Linux가 GTK의 scale factor에서 하듯 region을 창 DPI에서 창의 device pixel에 맞춘다. 전에는 `AlignRect`가 `pixel alignment is not implemented on windows`로 답했다.
 - F1798-90-8-2-2: Windows의 Go host는 창의 settled 화면을 기다린다: wait는 창의 transaction을 기다리고, main page의 presentation이나 host의 function을 요청하며, cloak된 창의 reveal을 기다리고 끝난 시간을 답하며, settle state는 각 wait를 그 stage와 함께 나열한다. 전에는 `AfterSettled`, `FunctionPresentation`, `InjectSettledFailure`가 `native presentation is not implemented on windows`로 답했다.
 - F1798-90-8-5-7: Windows의 Go test 실행 파일의 manifest test는 case `platform.windows.test-executable.may-make-layered-child-windows`를 선언한다. 전에는 host test의 static check가 그것을 case 없는 test로 보고했다.
 - F1798-90-8-21: Windows의 Go host test는 native test window에 WebView2 main page를 주고 platform은 그것을 window의 main web view로 가지며, test 뒤에 WebView2의 browser process를 끝내고 그 user data folder를 지운다. 전에는 main page가 필요한 모든 test가 `the native test interface creates no WebView2`로 실패했다.
