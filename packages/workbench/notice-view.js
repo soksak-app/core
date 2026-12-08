@@ -230,11 +230,12 @@ export function mountNoticeView(document, store) {
     filters.append(noticeCenterSpacer(document));
     const quiet = settingValue("quietToasts") === true;
     // The switch Quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
-    const quietButton = noticeButton(document, "notice-center__quiet", undefined, "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
-    quietButton.append(noticeQuietLabelElement(document, "조용히"));
+    // The switch is the shared Toggle of the component set (.set-toggle) after its label, which names it.
+    const quietButton = noticeButton(document, "notice-center__quiet set-toggle", undefined, "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
     quietButton.setAttribute("role", "switch");
     quietButton.setAttribute("aria-checked", String(quiet));
-    filters.append(quietButton);
+    quietButton.setAttribute("aria-label", "조용히");
+    filters.append(noticeQuietLabelElement(document, "조용히"), quietButton);
     const groups = noticeCenterGroups(document);
     const shownEntries = entries.filter((e) => status.filter === "all" || (status.filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress"));
     const order = ["progress", ...new Set(shownEntries.map((e) => e.group).filter((g) => g !== "progress"))];

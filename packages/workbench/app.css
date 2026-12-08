@@ -726,7 +726,6 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
 .notice-center__filters button { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0 var(--notice-filter-pad); height: var(--notice-seg-h); }
 .notice-center__filters button[aria-checked="true"] { color: var(--fg); font-weight: 600; }
 .notice-center__spacer { flex: 1; }
-.notice-center__quiet { display: inline-flex; align-items: center; gap: var(--toast-gap); border: 0; background: none; color: var(--fg2); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0; }
 /* generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
 .notice-center__quiet-label{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--fg2)}
 /* generated:end noticeQuietLabel */
