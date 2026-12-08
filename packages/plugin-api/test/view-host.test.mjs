@@ -178,6 +178,9 @@ const FIXTURES = {
     { ...base(), plugin: "probe-bare", surface: "probe-bare-surface", declarations: {} },
   ],
   "view-calls-tab-state-read": () => ({ ...base(), state: { read: () => ({ count: 2 }), write: () => {} } }),
+  // The plugin of the view declares surface.unload, so its view keeps tab files (docs/spec/native-surfaces.md#data-files); the plugin of
+  // view-calls-data-file-tab-refused declares none, as the base.
+  "view-calls-data-file-tab": () => ({ ...base(), state: { read: () => null, write: () => {} } }),
   "view-calls-tab-state-write": () => ({ ...base(), state: { read: () => null, write: () => {} } }),
   "view-calls-text-size": () => ({ ...base(), textSize: 1.5 }),
   "view-calls-status-unwatch-closed-surface": () => ({

@@ -126,10 +126,12 @@ type storedHost struct {
 	extra map[string]workbench.HostCall
 	calls []string
 	shown []any
-	// tabState is the document of the tab state store, and sessionTabs the tabs with a stored session.
-	tabState    any
-	notices     any
-	sessionTabs []string
+	// tabState is the document of the tab state store, sessionTabs the tabs with a stored session, and tabFileSurfaces the surfaces with
+	// a folder of tab files (docs/spec/projects.md#persistence).
+	tabState        any
+	notices         any
+	sessionTabs     []string
+	tabFileSurfaces []string
 	// startFails tells that the start of the shell shows an error, so the fixture does not audit it.
 	startFails bool
 	// refusedFiles are the errors of refused stored files that the snapshot carries, projectsError and settingsError.

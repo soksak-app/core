@@ -1113,3 +1113,61 @@ func TestARefusedPluginDataFileIsReportedAndRefusesWrites(t *testing.T) {
 		}
 	}
 }
+
+// The tab files of the surfaces (docs/spec/projects.md#persistence, F2043): the workbench lists the surfaces that have a folder and removes
+// the folder of a surface on the paths that remove its tab state.
+// contract: workspace.tab-files.list-and-remove
+func TestTabFilesListAndRemoveTheFoldersOfSurfaces(t *testing.T) {
+	config := t.TempDir()
+	store := host.NewWorkspace(config)
+	apply := func(req host.WorkspaceRequest) any {
+		t.Helper()
+		result, err := store.Apply(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	if listed := apply(host.WorkspaceRequest{Kind: "tabFiles"}); !reflect.DeepEqual(listed, []string{}) {
+		t.Fatalf("an absent folder listed %v, want []", listed)
+	}
+	surfaces := []string{"tab-b", "tab-a", "spc-abcdef/left/notes.tree", "overlay/tab-a/guiprobe.gui"}
+	for _, surface := range surfaces {
+		if _, err := host.TabFileAppend(config, surface, "room.jsonl", "x\n"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := []string{"overlay/tab-a/guiprobe.gui", "spc-abcdef/left/notes.tree", "tab-a", "tab-b"}
+	if listed := apply(host.WorkspaceRequest{Kind: "tabFiles"}); !reflect.DeepEqual(listed, want) {
+		t.Fatalf("the listing is %v, want %v", listed, want)
+	}
+	if removed := apply(host.WorkspaceRequest{Kind: "tabFilesRemove", Tab: "tab-a"}); removed != nil {
+		t.Fatalf("a remove answered %v, want nil", removed)
+	}
+	if _, err := os.Stat(filepath.Join(config, "tab-files", "tab-a")); !os.IsNotExist(err) {
+		t.Fatalf("the removed folder stays: %v", err)
+	}
+	want = []string{"overlay/tab-a/guiprobe.gui", "spc-abcdef/left/notes.tree", "tab-b"}
+	if listed := apply(host.WorkspaceRequest{Kind: "tabFiles"}); !reflect.DeepEqual(listed, want) {
+		t.Fatalf("after the remove the listing is %v, want %v", listed, want)
+	}
+	if removed := apply(host.WorkspaceRequest{Kind: "tabFilesRemove", Tab: "tab-gone"}); removed != nil {
+		t.Fatalf("a remove of a surface without a folder answered %v, want nil", removed)
+	}
+	if listed := apply(host.WorkspaceRequest{Kind: "tabFiles"}); !reflect.DeepEqual(listed, want) {
+		t.Fatalf("a remove of a surface without a folder changed the listing to %v", listed)
+	}
+}
+
+// contract: workspace.tab-files.list-refuses-other-name
+func TestTabFilesListRefusesAFolderOfAnotherName(t *testing.T) {
+	config := t.TempDir()
+	store := host.NewWorkspace(config)
+	if err := os.MkdirAll(filepath.Join(config, "tab-files", "left%2Fprobe.tree"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	_, err := store.Apply(host.WorkspaceRequest{Kind: "tabFiles"})
+	if err == nil || err.Error() != "tab-files/left%2Fprobe.tree does not name a tab id, a section surface id or a tab overlay id" {
+		t.Fatalf("the listing returned %v, want the refusal of the folder", err)
+	}
+}

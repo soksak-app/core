@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
@@ -44,10 +45,11 @@ type dataFileAnswer struct {
 	err    string
 }
 
-// dataFileCalls reads the view calls of the shared case, with the surface of the case, which the replay replaces by the surface of the view.
-func dataFileCalls(t *testing.T) (string, []dataFileCall) {
+// dataFileCalls reads the view calls of the shared case name, with the surface and the plugin of the case, which the replay replaces by the
+// surface and the plugin of the view.
+func dataFileCalls(t *testing.T, name string) (string, string, []dataFileCall) {
 	t.Helper()
-	text, err := os.ReadFile("../../../docs/spec/cases/page-wire/view-calls-data-file.json")
+	text, err := os.ReadFile("../../../docs/spec/cases/page-wire/" + name + ".json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,12 +57,13 @@ func dataFileCalls(t *testing.T) (string, []dataFileCall) {
 	if err := json.Unmarshal(text, &shared); err != nil {
 		t.Fatal(err)
 	}
-	surface := ""
+	surface, plugin := "", ""
 	var calls []dataFileCall
 	for i, step := range shared.Steps {
 		switch {
 		case step.Notice != nil && step.Notice.Event == "view-call":
 			surface, _ = step.Notice.Payload["surface"].(string)
+			plugin, _ = step.Notice.Payload["plugin"].(string)
 			calls = append(calls, dataFileCall{notice: step.Notice.Payload})
 		case step.Call != nil && len(calls) > 0 && calls[len(calls)-1].reply == nil:
 			current := &calls[len(calls)-1]
@@ -80,7 +83,7 @@ func dataFileCalls(t *testing.T) (string, []dataFileCall) {
 	if surface == "" || len(calls) == 0 {
 		t.Fatal("the case has no view call")
 	}
-	return surface, calls
+	return surface, plugin, calls
 }
 
 // dataFileHostError is the refusal of a host call, whose text the reply of the view carries.
@@ -88,10 +91,32 @@ type dataFileHostError string
 
 func (e dataFileHostError) Error() string { return string(e) }
 
+// tabFilesDocument is installedDocument whose plugin textprobe declares surface.unload, so its view keeps tab files
+// (docs/spec/native-surfaces.md#data-files).
+func tabFilesDocument() string {
+	return strings.Replace(installedDocument, `"surface": {"menu"`, `"surface": {"unload": {"format": 1, "maxBytes": 1024}, "menu"`, 1)
+}
+
 // Each view call of the shared case of the data files reaches the host as its host call with the surface of the view, and the view gets
 // the answer of the host, or the refusal of the workbench before any host call (docs/spec/native-surfaces.md#data-files).
 func TestEachSharedDataFileCallReachesTheHost(t *testing.T) {
-	caseSurface, calls := dataFileCalls(t)
+	replayDataFileCase(t, "view-calls-data-file", installedDocument)
+}
+
+// A view of a plugin that declares surface.unload reaches the tab files of its surface with tab true, as the page does.
+func TestEachSharedTabFileCallReachesTheHost(t *testing.T) {
+	replayDataFileCase(t, "view-calls-data-file-tab", tabFilesDocument())
+}
+
+// A view of a plugin that declares no surface.unload keeps no tab files, as the page refuses them.
+func TestASharedTabFileCallOfAPluginWithoutTabStateIsRefused(t *testing.T) {
+	replayDataFileCase(t, "view-calls-data-file-tab-refused", installedDocument)
+}
+
+// replayDataFileCase replays the view calls of the shared case name on the view of textprobe in a shell with the plugins of document.
+func replayDataFileCase(t *testing.T, name, document string) {
+	t.Helper()
+	caseSurface, casePlugin, calls := dataFileCalls(t, name)
 	type received struct {
 		name    string
 		payload map[string]any
@@ -122,7 +147,7 @@ func TestEachSharedDataFileCallReachesTheHost(t *testing.T) {
 		"dataFileRead":   host("dataFileRead"),
 		"dataFileRemove": host("dataFileRemove"),
 	}
-	f := surfaceShellOn(t, installedDocument, stored)
+	f := surfaceShellOn(t, document, stored)
 	f.followCalls()
 	f.settle()
 	surface := pluginSurface(t, stored, "textprobe")
@@ -162,7 +187,9 @@ func TestEachSharedDataFileCallReachesTheHost(t *testing.T) {
 		want := call.reply
 		if wantError, ok := want["error"].(map[string]any); ok {
 			gotError, _ := reply["error"].(map[string]any)
-			if gotError["message"] != wantError["message"] || gotError["code"] != wantError["code"] {
+			message, _ := wantError["message"].(string)
+			message = strings.ReplaceAll(message, "plugin "+casePlugin+" ", "plugin textprobe ")
+			if gotError["message"] != message || gotError["code"] != wantError["code"] {
 				t.Fatalf("call %v %s replied the error %v, want %v", id, command, reply["error"], wantError)
 			}
 			continue

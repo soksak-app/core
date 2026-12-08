@@ -81,6 +81,7 @@ pub mod framework;
 pub use framework::{Framework, Frontend};
 pub mod account_run;
 pub mod data_file;
+pub mod tab_file;
 pub mod appearance;
 pub mod event_record;
 pub mod event_relay;

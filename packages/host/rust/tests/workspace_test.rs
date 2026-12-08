@@ -1134,3 +1134,61 @@ fn a_refused_plugin_data_file_is_reported_and_refuses_writes() {
         assert_eq!(fs::read_to_string(&path).unwrap(), text);
     }
 }
+
+// The tab files of the surfaces (docs/spec/projects.md#persistence, F2043): the workbench lists the surfaces that have a folder and
+// removes the folder of a surface on the paths that remove its tab state.
+// contract: workspace.tab-files.list-and-remove
+#[test]
+fn tab_files_list_and_remove_the_folders_of_surfaces() {
+    let config = tempfile::tempdir().unwrap();
+    let store = Workspace::new(config.path().into());
+    assert_eq!(apply(&store, json!({"kind": "tabFiles"})), json!([]));
+    for surface in [
+        "tab-b",
+        "tab-a",
+        "spc-abcdef/left/notes.tree",
+        "overlay/tab-a/guiprobe.gui",
+    ] {
+        soksak_host::tab_file::append(config.path(), surface, "room.jsonl", "x\n").unwrap();
+    }
+    assert_eq!(
+        apply(&store, json!({"kind": "tabFiles"})),
+        json!([
+            "overlay/tab-a/guiprobe.gui",
+            "spc-abcdef/left/notes.tree",
+            "tab-a",
+            "tab-b"
+        ])
+    );
+    assert_eq!(
+        apply(&store, json!({"kind": "tabFilesRemove", "tab": "tab-a"})),
+        Value::Null
+    );
+    assert!(!config.path().join("tab-files/tab-a").exists());
+    let left = json!([
+        "overlay/tab-a/guiprobe.gui",
+        "spc-abcdef/left/notes.tree",
+        "tab-b"
+    ]);
+    assert_eq!(apply(&store, json!({"kind": "tabFiles"})), left);
+    assert_eq!(
+        apply(&store, json!({"kind": "tabFilesRemove", "tab": "tab-gone"})),
+        Value::Null
+    );
+    assert_eq!(apply(&store, json!({"kind": "tabFiles"})), left);
+}
+
+// contract: workspace.tab-files.list-refuses-other-name
+#[test]
+fn tab_files_list_refuses_a_folder_of_another_name() {
+    let config = tempfile::tempdir().unwrap();
+    let store = Workspace::new(config.path().into());
+    fs::create_dir_all(config.path().join("tab-files/left%2Fprobe.tree")).unwrap();
+    let error = store
+        .apply(serde_json::from_value(json!({"kind": "tabFiles"})).unwrap())
+        .unwrap_err();
+    assert_eq!(
+        error,
+        "tab-files/left%2Fprobe.tree does not name a tab id, a section surface id or a tab overlay id"
+    );
+}

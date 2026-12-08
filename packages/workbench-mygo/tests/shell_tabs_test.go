@@ -60,9 +60,11 @@ type tabShell struct {
 	// building runs once in the next build of the window, after the view of the shell, as input that the platform delivers while the
 	// window builds a frame (InBuild).
 	building func()
-	// sessionPuts holds the tab of each write of the stored sessions, and sessionReads the tab of each read of them.
-	sessionPuts  []string
-	sessionReads []string
+	// sessionPuts holds the tab of each write of the stored sessions, sessionReads the tab of each read of them, and tabFilesRemoved the
+	// surface of each removal of a folder of tab files.
+	sessionPuts     []string
+	sessionReads    []string
+	tabFilesRemoved []string
 	// reads counts the reads of the interaction state of a document region. While readGate is set, each read waits at it after it
 	// counted itself, and readEntered receives the surface of each read that began.
 	reads       atomic.Int32
@@ -110,6 +112,13 @@ func newTabShellWithState(t *testing.T, stored *storedHost, refused error) *tabS
 		case "tabSessionPut":
 			f.sessionPuts = append(f.sessionPuts, request.Tab)
 			return 1, nil
+		// The folders of tab files: the listing gives the surfaces that have one, and a removal takes the surface out of it.
+		case "tabFiles":
+			return append([]string{}, stored.tabFileSurfaces...), nil
+		case "tabFilesRemove":
+			f.tabFilesRemoved = append(f.tabFilesRemoved, request.Tab)
+			stored.tabFileSurfaces = slices.DeleteFunc(stored.tabFileSurfaces, func(surface string) bool { return surface == request.Tab })
+			return nil, nil
 		}
 		return base(ctx, argument)
 	}

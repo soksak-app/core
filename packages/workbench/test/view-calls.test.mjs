@@ -17,6 +17,8 @@ const importing = selectPageWire("log-import-view-calls");
 // The host replies of each view-calls case, by the case name. A reply is declared as the case holds it: a sequence holds one reply per
 // call in order, and `held` counts the calls of the key whose reply the host holds until the test releases it.
 const NULL_REPLY = { result: null };
+// The line of a room that the data file cases append (docs/spec/cases/page-wire/view-calls-data-file-tab.json).
+const ROOM_LINE = '{"speaker":"owner","text":"안녕"}\n';
 const CASE_REPLIES = {
   "cancel-pending": { compositionDeclare: { replies: NULL_REPLY }, viewSidecarSend: { replies: NULL_REPLY, held: 1 },
     viewReply: { replies: [NULL_REPLY, NULL_REPLY] }, linkOpen: { replies: NULL_REPLY } },
@@ -43,6 +45,11 @@ const CASE_REPLIES = {
   "links-open": { compositionDeclare: { replies: NULL_REPLY }, linkOpen: { replies: NULL_REPLY }, viewReply: { replies: NULL_REPLY } },
   "native-call": { compositionDeclare: { replies: NULL_REPLY }, exposureReply: { replies: NULL_REPLY }, viewReply: { replies: NULL_REPLY } },
   "pending-id-refused": { compositionDeclare: { replies: NULL_REPLY }, viewSidecarSend: { replies: NULL_REPLY, held: 1 },
+    viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "data-file-tab": { compositionDeclare: { replies: NULL_REPLY }, dataFileAppend: { replies: { result: { offset: 0, size: 36 } } },
+    dataFileRead: { replies: { result: { text: ROOM_LINE, size: 36 } } }, dataFileRemove: { replies: NULL_REPLY },
+    viewReply: { replies: Array.from({ length: 4 }, () => NULL_REPLY) } },
+  "data-file-tab-refused": { compositionDeclare: { replies: NULL_REPLY }, dataFileAppend: { replies: { result: { offset: 0, size: 36 } } },
     viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
   "program-run": { compositionDeclare: { replies: NULL_REPLY }, programRun: { replies: [{ result: null },
     { result: { code: 0, stdout: "ok", stderr: "", truncated: { stdout: false, stderr: false } } }], held: 1 },
@@ -1476,4 +1483,34 @@ test("surface.menu runs core.surface.menu at the window point of a right click i
     frames.clear();
     await h.close();
   }
+});
+
+// The tab files of a view (docs/spec/native-surfaces.md#data-files, F2043): a view of a plugin that declares surface.unload names a tab file of
+// its surface with tab true, which the page passes to the host; a tab that is not a boolean is refused before any host call.
+test("a view of a plugin that declares surface.unload reaches its tab files with tab true", { timeout: 5000 }, async () => {
+  const h = await mountView("data-file-tab", { id: "tab-view", plugin: "fixture-unload", unload: UNLOAD });
+  const from = wire.calls.length;
+  const call = (id, command, params) => h.call({ event: "view-call", payload: { surface: "tab-view", plugin: "fixture-unload", generation: 1, id, command, params } });
+  assert.deepEqual((await call(5, "runtime.dataFile.append", { name: "room.jsonl", text: ROOM_LINE, tab: true })).result, { offset: 0, size: 36 });
+  assert.deepEqual((await call(6, "runtime.dataFile.read", { name: "room.jsonl", from: 0, to: 36, tab: true })).result, { text: ROOM_LINE, size: 36 });
+  assert.equal((await call(7, "runtime.dataFile.remove", { name: "room.jsonl", tab: true })).result, null);
+  assert.equal((await call(8, "runtime.dataFile.append", { name: "room.jsonl", text: ROOM_LINE, tab: "yes" })).error.message,
+    "view call runtime.dataFile.append requires tab as a boolean");
+  assert.deepEqual(h.sent(from, ["dataFileAppend", "dataFileRead", "dataFileRemove"]), [
+    ["dataFileAppend", { surface: "tab-view", name: "room.jsonl", text: ROOM_LINE, tab: true }],
+    ["dataFileRead", { surface: "tab-view", name: "room.jsonl", from: 0, to: 36, tab: true }],
+    ["dataFileRemove", { surface: "tab-view", name: "room.jsonl", tab: true }],
+  ]);
+  await h.close();
+});
+
+test("a view of a plugin that declares no surface.unload keeps no tab files", { timeout: 5000 }, async () => {
+  const h = await mountView("data-file-tab-refused");
+  const from = wire.calls.length;
+  const call = (id, params) => h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id, command: "runtime.dataFile.append", params } });
+  assert.equal((await call(5, { name: "room.jsonl", text: ROOM_LINE, tab: true })).error.message,
+    "view call runtime.dataFile.append: plugin probe declares no surface.unload, so its view keeps no tab files");
+  assert.deepEqual((await call(6, { name: "room.jsonl", text: ROOM_LINE })).result, { offset: 0, size: 36 });
+  assert.deepEqual(h.sent(from, ["dataFileAppend"]), [["dataFileAppend", { surface: "probe-surface", name: "room.jsonl", text: ROOM_LINE }]]);
+  await h.close();
 });
