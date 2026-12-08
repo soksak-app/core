@@ -408,7 +408,7 @@ fn dependency_tree(plugins: Plugins) -> (Folder, Folder) {
             .collect();
         let entry = json!({"id": id, "package": format!("@scope/plugin-{id}"), "name": id,
             "description": "검사용 plugin.", "license": "MIT", "repository": format!("https://github.com/{owner}/{id}"),
-            "versions": [{"version": "1.0.0", "release": {"url": file_url(&result["release"].as_str().unwrap()),
+            "versions": [{"version": "1.0.0", "release": {"url": file_url(result["release"].as_str().unwrap()),
             "sha256": result["sha256"]}, "engines": {"soksak": "^0.0.2"}, "sidecars": sidecars}]});
         write_tree(
             dir.path(),
@@ -433,7 +433,7 @@ fn dependency_tree(plugins: Plugins) -> (Folder, Folder) {
     let released = package_release::pack(sidecar.path(), releases.path());
     let worker = json!({"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker",
         "versions": [{"version": "0.1.0", "protocol": 1, "releases": {platform.as_str():
-        {"url": file_url(&released["release"].as_str().unwrap()), "sha256": released["sha256"]}}}]});
+        {"url": file_url(released["release"].as_str().unwrap()), "sha256": released["sha256"]}}}]});
     write_tree(
         dir.path(),
         &[
@@ -810,7 +810,7 @@ fn registry_build_rejects_a_previous_index_that_is_missing_invalid_or_of_another
         .unwrap()
         .remove("plugins");
     let locations = [
-        file_url(&folder.path().join("missing.json")),
+        file_url(folder.path().join("missing.json")),
         write("invalid.json", r#"{"format": 1}"#.to_string()),
         write(
             "format1.json",
@@ -880,7 +880,7 @@ fn registry_build_rejects_malformed_core_releases_without_writing_the_index() {
             |r, release| {
                 let twice = format!(
                     r#""versions": [{{"version": "0.0.9", "releases": {{"darwin-arm64-tauriv2": {{"url": "{}", "sha256": "{}"}}}}}}, "#,
-                    file_url(&release),
+                    file_url(release),
                     "a".repeat(64)
                 );
                 replace_in(&r.dir.path().join("core.json"), r#""versions": ["#, &twice)
