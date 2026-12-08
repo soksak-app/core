@@ -784,7 +784,7 @@ The settings files are read only in their current form, and the page does not co
 
 ## Stored sets and links
 
-`sets` and `links` are settings. Their default values come from normalized plugin sidebar declarations, replaced by explicit `environment.json` `sidebars` when present. A change writes the whole list to the scope that the [scope rule](#scope-of-a-control) gives, like any other setting. A project override of `sets` or `links` replaces the common list.
+`sets` and `links` are settings. Their default values come from normalized plugin sidebar declarations, beside which explicit `environment.json` `sidebars` stand when present: an environment set replaces only the default set of the same id, an environment link only the default link of the same `{place, plugin}`, and the other defaults stay ([default sidebar sets](plugins.md#default-sidebar-sets)). A change writes the whole list to the scope that the [scope rule](#scope-of-a-control) gives, like any other setting. A project override of `sets` or `links` replaces the common list.
 
 A set is `{id, title, sections, layout}`:
 

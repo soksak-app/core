@@ -785,7 +785,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 
 ## 저장되는 세트와 연결
 
-`sets`와 `links`는 설정이다. 기본값은 정규화된 플러그인 사이드바 선언에서 온다. `environment.json`의 명시적 `sidebars`가 있으면 그것이 기본값을 대신한다. 변경은 다른 설정처럼 [범위 규칙](#컨트롤의-범위)이 주는 범위에 목록 전체를 쓴다. 프로젝트가 `sets`나 `links`를 덮어쓰면 전역 목록을 대체한다.
+`sets`와 `links`는 설정이다. 기본값은 정규화된 플러그인 사이드바 선언에서 온다. `environment.json`의 명시적 `sidebars`가 있으면 그 곁에 함께 선다. 환경 세트는 같은 id의 기본 세트만, 환경 연결은 같은 `{place, plugin}`의 기본 연결만 교체하고, 나머지 기본값은 남는다([기본 사이드바 세트](plugins.ko.md#기본-사이드바-세트)). 변경은 다른 설정처럼 [범위 규칙](#컨트롤의-범위)이 주는 범위에 목록 전체를 쓴다. 프로젝트가 `sets`나 `links`를 덮어쓰면 전역 목록을 대체한다.
 
 세트는 `{id, title, sections, layout}`이다.
 
