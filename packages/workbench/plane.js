@@ -3686,7 +3686,9 @@ export function applyInLayout(params, check = () => {}, opened = () => {}, calle
   settle();
   for (const [tab, entry] of created) opened(tab, entry);
   if (scope !== null) {
-    const applied = planArrangement({ group: box, tree: result }, planSpace(planScope(box)));
+    // The answer reads the group card as it is now, owned when the apply recorded its owner (docs/spec/groups.md#owned-groups).
+    const after = planScope(box);
+    const applied = planArrangement({ group: box, tree: result }, planSpace(after, ownedAfter(after, null)));
     return { tree: applied.tree, cards: applied.cards, kept: planned.kept, closed: planned.closed, group: box };
   }
   const applied = planArrangement({ tree: result }, planSpace());

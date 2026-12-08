@@ -969,7 +969,14 @@ impl Model {
         }
         // A request of one group card answers the group card that it built, a new group card by its new identifier.
         let group = space.scope.as_ref().map(|_| json!(built.groups.first()));
-        let after = self.plan_space(plane, group.as_ref())?;
+        let mut after = self.plan_space(plane, group.as_ref())?;
+        // The answer reads the group card as it is now, owned when the apply recorded its owner
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        if let Some(scope) = after.scope.as_mut()
+            && let Some(group) = scope.group.clone()
+        {
+            scope.owner = self.group_owner(&group);
+        }
         let tree = tree_value(&resolved_with(&resolved, &tabs));
         let shape = self.checked_shape(&after, &tree)?;
         let plan = self.plan(&after, shape, false, false);

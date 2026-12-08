@@ -630,6 +630,8 @@ func (s *Shell) applyLayout(value layoutApplyParam, caller json.RawMessage) (map
 	var group json.RawMessage
 	if scope != nil {
 		after = &planScope{Box: built.Group.Box, Name: built.Group.Name}
+		// The answer reads the group card as it is now, owned when the apply recorded its owner (docs/spec/groups.md#owned-groups).
+		s.markOwned(after, "")
 		if group, err = json.Marshal(built.Group.Box); err != nil {
 			return nil, err
 		}
