@@ -232,14 +232,15 @@ func (e *ShownErrors) SetFocusSource(focusOf func() string) {
 	e.focusOf = focusOf
 }
 
-// quietFor reports whether a new notice of source shows no toast: a card sidebar's notice while its card has the focus, which keeps the entry
-// and the status line of the sidebar.
-func (e *ShownErrors) quietFor(source NoticeSource) bool {
-	if source.Kind != "sidebar" {
+// quietFor reports whether a new notice of kind from source shows no toast, which keeps its entry and its status line: a notice of a card or
+// of a card sidebar shows as a toast only when it is a warning or an error and its card does not have the focus, and a window sidebar's
+// notice never does (docs/spec/notifications.md#places, docs/spec/notifications.md#sidebar-notice).
+func (e *ShownErrors) quietFor(kind string, source NoticeSource) bool {
+	if source.Kind != "card" && source.Kind != "sidebar" {
 		return false
 	}
-	// A window sidebar has no card, and its notice shows on its status line only (docs/spec/notifications.md#sidebar-notice).
-	if source.Card == "" {
+	// A window sidebar has no card, and its notice shows on its status line only.
+	if source.Card == "" || (kind != "warning" && kind != "error") {
 		return true
 	}
 	if e.focusOf == nil {

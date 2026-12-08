@@ -35,7 +35,7 @@ use crate::{
         state::{Axis, read_state},
         tree::is_place,
     },
-    notices::{Line, Notice},
+    notices::{Line, Notice, counted_title},
     program_state::ProgramState,
     shell::{Draw, Model, Project},
     tab_overlays::TabOverlayState,
@@ -644,10 +644,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         "progress" => (p.muted, None),
         _ => (p.rail, None),
     };
-    let mut title = match entry.count {
-        1 => entry.title.clone(),
-        count => format!("{} ×{count}", entry.title),
-    };
+    let mut title = counted_title(&entry.title, entry.count);
     let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
     if active.as_deref() != Some(line.tab.as_str()) {
         // default: a source without a text label shows the empty label before the title.

@@ -60,7 +60,7 @@ func (e *ShownErrors) reopen(toast *errorToast) {
 	e.seq++
 	toast.id = fmt.Sprintf("notice-%d", e.seq)
 	toast.closed = false
-	toast.quiet = e.quietFor(toast.source)
+	toast.quiet = e.quietFor(toast.kind, toast.source)
 }
 
 // NoticeFields are the fields of a notice of the store, checked as tab.notify checks them (docs/spec/notifications.md#commands-and-statuses).
@@ -119,7 +119,7 @@ func (e *ShownErrors) Notify(fields noticeFields, source NoticeSource) string {
 	e.seq++
 	toast := &errorToast{id: fmt.Sprintf("notice-%d", e.seq), kind: fields.Kind, title: fields.Title, text: fields.Text, count: 1,
 		origins: map[errorOrigin]struct{}{}, source: source, actions: actionsOf(fields), at: e.now()}
-	toast.quiet = e.quietFor(source)
+	toast.quiet = e.quietFor(fields.Kind, source)
 	e.toasts = append(e.toasts, toast)
 	e.scheduleNotice(toast)
 	e.logNotice(toast)

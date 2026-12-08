@@ -5,7 +5,7 @@
 
 use serde_json::{Value, json};
 
-use crate::shell::Model;
+use crate::{notices::counted_title, shell::Model};
 
 /// TITLE_MAX is the most characters of the title of a notice.
 const TITLE_MAX: usize = 120;
@@ -37,19 +37,19 @@ impl Model {
         Ok(Value::Null)
     }
 
-    /// toasts returns the notices that the window shows as toasts, the newest first: the errors of the window, and the `warning` and
-    /// `error` notices of the status lines of the cards that do not have the focus
-    /// ([places](../../../docs/spec/notifications.md#places)).
+    /// toasts returns the notices that the window shows as toasts, the newest first: the errors of the window, the `warning` and
+    /// `error` notices of the status lines of the cards that do not have the focus, and the notices of no card, such as the notices of
+    /// the plugins ([places](../../../docs/spec/notifications.md#places)).
     pub fn toasts(&self) -> Vec<Toast> {
         // While the notice center is open, no toast appears ([toasts](../../../docs/spec/notifications.md#toasts)).
         if self.notices.open {
             return Vec::new();
         }
-        // Each toast sorts by the number of errors shown before it: an error by its own number, and a card notice right after the
+        // Each toast sorts by the number of errors shown before it: an error by its own number, and another notice right after the
         // error that the window showed last before it arrived.
         // The errors of one notice are one toast, at the place of the newest of them, with the count of the notice
         // ([notices](../../../docs/spec/notifications.md#notices)).
-        let mut toasts: Vec<(u64, u8, Toast)> = self
+        let mut toasts: Vec<(u64, u8, usize, Toast)> = self
             .failures
             .iter()
             .filter(|failure| {
@@ -72,7 +72,7 @@ impl Model {
                         .map_or(1, |entry| entry.count),
                     card: None,
                 };
-                (failure.id, 0, toast)
+                (failure.id, 0, 0, toast)
             })
             .collect();
         let focused = self.focused_card();
@@ -89,16 +89,40 @@ impl Model {
                     count: entry.count,
                     card: Some(line.card.clone()),
                 };
-                (line.after, 1, toast)
+                (line.after, 1, self.arrival(&line.id), toast)
             })
         }));
-        // The sort is stable, so the card notices after one error keep the order of their arrival.
-        toasts.sort_by_key(|(after, card, _)| (*after, *card));
+        // A notice of no card, such as a notice of a plugin, shows as a toast whatever its kind
+        // ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+        toasts.extend(self.notices.apps.iter().filter_map(|shown| {
+            let entry = self.notices.entry(&shown.id)?;
+            let toast = Toast {
+                id: entry.id.clone(),
+                kind: entry.kind.clone(),
+                title: entry.title.clone(),
+                text: entry.text.clone(),
+                count: entry.count,
+                card: None,
+            };
+            Some((shown.after, 1, self.arrival(&shown.id), toast))
+        }));
+        // The notices after one error keep the order of their latest occurrence, which is the order of their entries.
+        toasts.sort_by_key(|(after, card, arrival, _)| (*after, *card, *arrival));
         toasts
             .into_iter()
             .rev()
-            .map(|(_, _, toast)| toast)
+            .map(|(_, _, _, toast)| toast)
             .collect()
+    }
+
+    /// arrival returns the place of the entry id among the entries, which an occurrence moves to the newest place.
+    fn arrival(&self, id: &str) -> usize {
+        // default: a shown notice keeps its entry, so no toast takes the place after the entries.
+        self.notices
+            .entries
+            .iter()
+            .position(|entry| entry.id == id)
+            .unwrap_or(self.notices.entries.len())
     }
 
     /// toasts_status returns the value of `core.toasts`: the shown toasts newest first, each with its id, its kind, its title, its
@@ -109,7 +133,8 @@ impl Model {
             .into_iter()
             .map(|toast| {
                 json!({
-                    "id": toast.id, "kind": toast.kind, "title": toast.title, "count": toast.count, "remaining": null,
+                    "id": toast.id, "kind": toast.kind, "title": counted_title(&toast.title, toast.count), "count": toast.count,
+                    "remaining": null,
                 })
             })
             .collect();

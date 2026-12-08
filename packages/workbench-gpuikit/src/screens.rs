@@ -31,7 +31,7 @@ use crate::{
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
     declarations::declarations,
-    notices::{Filter, Notice},
+    notices::{Filter, Notice, counted_title},
     shell::Draw,
     toasts::{CARD_SHOWN, Toast},
 };
@@ -64,12 +64,11 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
     let parts = |toast: &Toast| {
         let tone = match toast.kind.as_str() {
             "warning" => p.warn,
-            _ => p.no,
+            "error" => p.no,
+            "success" => p.ok,
+            _ => p.fg,
         };
-        let title = match toast.count {
-            1 => toast.title.clone(),
-            count => format!("{} ×{count}", toast.title),
-        };
+        let title = counted_title(&toast.title, toast.count);
         let mut parts = vec![
             toast_title(tone, title).into_any_element(),
             toast_text(&draw.look, toast.text.clone()).into_any_element(),
@@ -364,10 +363,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
             notice_icon(&format!("notice-{kind}"), glyph, color).into_any_element()
         }
     };
-    let title = match entry.count {
-        1 => entry.title.clone(),
-        count => format!("{} ×{count}", entry.title),
-    };
+    let title = counted_title(&entry.title, entry.count);
     let mut body = vec![notice_title_text(&draw.look, title).into_any_element()];
     if !entry.text.is_empty() {
         body.push(notice_body_text(&draw.look, entry.text.clone()).into_any_element());

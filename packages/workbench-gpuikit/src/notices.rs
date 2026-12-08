@@ -312,6 +312,24 @@ pub struct Line {
     pub after: u64,
 }
 
+/// AppToast is a notice of no card that the window shows as a toast, such as a notice of a plugin: the id of its entry and the
+/// number of the errors that the window had shown when it arrived, which places it among the toasts
+/// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct AppToast {
+    pub id: String,
+    pub after: u64,
+}
+
+/// counted_title returns the title of a notice as the center, the toasts, the status lines and `core.notices` show it:
+/// `<title> ×<count>` once occurrences merged into it ([notices](../../../docs/spec/notifications.md#notices)).
+pub fn counted_title(title: &str, count: u64) -> String {
+    match count {
+        1 => title.to_string(),
+        count => format!("{title} ×{count}"),
+    }
+}
+
 /// CardNotice is a notice that a tab of a card gives: its card and its tab, its kind, its title, its text and its actions
 /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
 #[derive(Clone, Debug, PartialEq)]
@@ -325,8 +343,8 @@ pub struct CardNotice {
 }
 
 /// Notices is the notice center of a window: whether it is open, its filter, the entries in the order of their arrival, the id of
-/// the shown entry, the card notices that the status lines show in the order of their arrival, the state of its file and whether a
-/// change waits for its write.
+/// the shown entry, the card notices that the status lines show in the order of their arrival, the notices of no card that show as
+/// toasts in the order of their arrival, the state of its file and whether a change waits for its write.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notices {
     pub open: bool,
@@ -334,6 +352,7 @@ pub struct Notices {
     pub entries: Vec<Notice>,
     pub shown: Option<String>,
     pub lines: Vec<Line>,
+    pub apps: Vec<AppToast>,
     pub store: Store,
     pub unwritten: bool,
     /// prefix starts the id of each notice of the window, a random id drawn when the window starts, so a notice of this window takes
@@ -351,6 +370,7 @@ impl Notices {
             entries: Vec::new(),
             shown: None,
             lines: Vec::new(),
+            apps: Vec::new(),
             store: Store::Unread,
             unwritten: false,
             prefix,
@@ -412,14 +432,16 @@ impl Notices {
         id
     }
 
-    /// remove removes the entries that gone names, the status lines of their notices, and the mark of the shown entry when it is
-    /// removed.
+    /// remove removes the entries that gone names, the status lines and the toasts of their notices, and the mark of the shown entry
+    /// when it is removed.
     fn remove(&mut self, gone: impl Fn(&Notice) -> bool) {
         let before = self.entries.len();
         self.entries.retain(|entry| !gone(entry));
         let entries = &self.entries;
         self.lines
             .retain(|line| entries.iter().any(|entry| entry.id == line.id));
+        self.apps
+            .retain(|toast| entries.iter().any(|entry| entry.id == toast.id));
         if self
             .shown
             .as_ref()
@@ -666,19 +688,30 @@ impl Model {
         self.notices.occur(notice, &shown)
     }
 
-    /// shown_notices returns the ids of the notices that the window shows, as toasts of its errors or on the status lines of the cards.
+    /// shown_notices returns the ids of the notices that the window shows, as toasts of its errors or of the notices of no card, or on
+    /// the status lines of the cards.
     fn shown_notices(&self) -> Vec<String> {
         self.failures
             .iter()
             .map(|failure| failure.notice.clone())
             .chain(self.notices.lines.iter().map(|line| line.id.clone()))
+            .chain(self.notices.apps.iter().map(|toast| toast.id.clone()))
             .collect()
     }
 
     /// notices_status returns the value of `core.notices`.
     pub fn notices_status(&self) -> Value {
         let center = &self.notices;
-        let entries: Vec<Value> = center.ordered().into_iter().map(Notice::value).collect();
+        // Each entry reports its title with its count, as the center shows it ([notices](../../../docs/spec/notifications.md#notices)).
+        let entries: Vec<Value> = center
+            .ordered()
+            .into_iter()
+            .map(|entry| {
+                let mut value = entry.value();
+                value["title"] = json!(counted_title(&entry.title, entry.count));
+                value
+            })
+            .collect();
         json!({
             "open": center.open,
             "style": self.applied("noticeCenterStyle").0,
@@ -909,7 +942,18 @@ impl Model {
             read: false,
         };
         let shown = self.shown_notices();
+        let kind = notice.kind.clone();
         let id = self.notices.occur(notice, &shown);
+        // A notice of the plugin shows as a toast, the newest, unless the center is open or the setting Quiet keeps every notice but an
+        // error from the toasts ([toasts](../../../docs/spec/notifications.md#toasts)).
+        let quiet = self.applied("quietToasts").0.as_bool() == Some(true);
+        self.notices.apps.retain(|toast| toast.id != id);
+        if !self.notices.open && !(quiet && kind != "error") {
+            self.notices.apps.push(AppToast {
+                id: id.clone(),
+                after: self.next_failure,
+            });
+        }
         if let Some(entry) = self.notices.entry(&id).cloned() {
             self.record_occurrence(&format!("plugin {plugin}"), &entry);
         }
@@ -1022,10 +1066,21 @@ impl Model {
     /// close_notice runs `core.notices.close {id}`: it removes the notice from the toasts and the status lines and keeps its entry. An
     /// id that neither shows fails with `notice <id> is not shown`.
     pub(crate) fn close_notice(&mut self, id: &str) -> Result<(), String> {
-        let (failures, lines) = (self.failures.len(), self.notices.lines.len());
+        let shown = (
+            self.failures.len(),
+            self.notices.lines.len(),
+            self.notices.apps.len(),
+        );
         self.failures.retain(|failure| failure.notice != id);
         self.notices.lines.retain(|line| line.id != id);
-        if self.failures.len() == failures && self.notices.lines.len() == lines {
+        self.notices.apps.retain(|toast| toast.id != id);
+        if shown
+            == (
+                self.failures.len(),
+                self.notices.lines.len(),
+                self.notices.apps.len(),
+            )
+        {
             return Err(format!("notice {id} is not shown"));
         }
         Ok(())
@@ -1047,6 +1102,7 @@ impl Model {
     pub fn notice_shown(&self, id: &str) -> bool {
         self.failures.iter().any(|failure| failure.notice == id)
             || self.notices.lines.iter().any(|line| line.id == id)
+            || self.notices.apps.iter().any(|toast| toast.id == id)
     }
 
     /// notice_card returns the card of the card entry entry while that card exists: a press on the entry focuses it and the entry
