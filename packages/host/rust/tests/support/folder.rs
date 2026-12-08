@@ -72,7 +72,8 @@ fn fixture_source() -> PathBuf {
 /// process that finds the program of its source uses it; one that builds it builds under a name of its own in that folder and
 /// renames the build into place, and one whose rename fails uses the program that another process renamed there first. The
 /// temporary folder of the system is not used: the test runner gives each test process a folder of its own there and fails a
-/// test that leaves an entry in it.
+/// test that leaves an entry in it, and a Rust test binary has no step after its tests that could remove the program, as the
+/// TestMain of a Go test package removes the program of the Go fixture (tests/support/sidecars.go of the Go host).
 pub fn fixture_program() -> PathBuf {
     static PROGRAM: OnceLock<Result<PathBuf, String>> = OnceLock::new();
     PROGRAM

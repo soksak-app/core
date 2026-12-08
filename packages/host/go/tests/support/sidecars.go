@@ -53,6 +53,9 @@ var (
 
 // FixtureProgram builds the sidecar fixture program (docs/spec/cases/sidecars/fixture.go) once for this test process into a
 // temporary folder and returns the path of the program. RemoveFixtureProgram removes the folder. It fails the test on any error.
+// The folder is a temporary one because TestMain of each test package calls RemoveFixtureProgram before the process ends, so the
+// test runner finds no entry left in the temporary folder of the process. A Rust test binary has no such step, so the Rust
+// fixture keeps its program in the cache root of cargo instead (tests/support/folder.rs of the Rust host).
 func FixtureProgram(t *testing.T) string {
 	t.Helper()
 	fixtureProgram.once.Do(func() {
