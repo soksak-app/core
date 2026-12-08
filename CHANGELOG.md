@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117: On Windows the Rust host surface tests wait for the WebView2 browser process and the main page without a time bound, and the wait for a drawing state wakes at a message of the main thread or at a change notification of the folder of the echo sidecar requests, where it waited in turns of 10 ms before; each new observation that does not end the wait is logged once.
 - F1798-90-2-117: The checks use kit 0.0.25, whose term list allows the reader type `zip::ZipArchive` of the Rust zip crate, so the Windows bundle extraction of the Rust `sok` passes the term check.
 - F1798-90-2-117: The Rust host surface tests build on Windows with test windows and a WebView2 main page of the test support, and on Windows the failed registration of a main web view is `the main web view was not registered: <cause>`, as the contract states.
 - F1798-90-2-117: The Rust host tests answer the crash of a child on Windows as its debugger, as the Go tests do, and check the abort of a panic that cannot unwind there; the check of a fatal signal runs only on macOS and Linux, as its row now states.

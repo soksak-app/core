@@ -3,13 +3,18 @@
 //! main thread, the UI thread of the platform, whose messages the waits of the support dispatch.
 
 use std::ffi::c_void;
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
 
 use soksak_host::platform;
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HANDLE, HWND};
+use windows::Win32::Storage::FileSystem::{
+    FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SIZE,
+    FindCloseChangeNotification, FindFirstChangeNotificationW, FindNextChangeNotification,
+};
 use windows::Win32::UI::WindowsAndMessaging::{WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW};
+use windows::core::HSTRING;
 
 #[path = "main_page.rs"]
 mod main_page;
@@ -91,21 +96,50 @@ pub fn release_pool<T>(work: impl FnOnce() -> T) -> T {
     work()
 }
 
-/// The longest turn of `pump_run_loop`: a test that calls it waits for a file that no message announces, so the turn ends at this
-/// bound when the main thread has no message.
-const TURN: Duration = Duration::from_millis(10);
+/// A change notification of a folder. A test that waits for a file of the folder opens the watch before its first read of the file,
+/// so a change between a read and the next wait is not lost: the notification stays signaled until the next wait.
+pub struct FolderWatch(HANDLE);
 
-/// Runs the messages of the main thread for one short turn, so the work that the platform delivers there, such as the presentation of
-/// a window, is handled while a test waits. The turn ends after the messages that are queued ran, or after TURN when none is queued.
-pub fn pump_run_loop() {
-    main_page::pump(TURN);
+/// Watches folder for a file that is created, renamed, removed or written. A writer that appends a line and closes the file, as the
+/// fixture program does, changes the size and last write time of the file at the close, which the notification reports.
+pub fn watch_folder(folder: &Path) -> Result<FolderWatch, String> {
+    let name = HSTRING::from(folder.as_os_str());
+    // SAFETY: name is a path of this process; the drop of the watch closes the handle.
+    unsafe {
+        FindFirstChangeNotificationW(
+            &name,
+            false,
+            FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_SIZE | FILE_NOTIFY_CHANGE_LAST_WRITE,
+        )
+    }
+    .map(FolderWatch)
+    .map_err(|error| format!("watch the folder {}: {error}", folder.display()))
 }
 
-/// The longest time that the wait for the works of the UI queue lasts; a wait that ends later fails the test with its reason.
-const DRAIN: Duration = Duration::from_secs(10);
+impl FolderWatch {
+    /// Runs the messages of the main thread until a message comes or the folder changes, so the work that the platform delivers
+    /// there, such as the presentation of a window, is handled while a test waits for a file of the folder, and the test reads the
+    /// file again after each return. The notification is renewed for the next change.
+    pub fn pump_run_loop(&self) {
+        main_page::pump_until(self.0);
+        // SAFETY: the handle is the open notification of this watch; the renewal keeps a change that is not reported yet.
+        if let Err(error) = unsafe { FindNextChangeNotification(self.0) } {
+            panic!("renew the change notification of the watched folder: {error}");
+        }
+    }
+}
+
+impl Drop for FolderWatch {
+    fn drop(&mut self) {
+        // SAFETY: the handle is the open notification of this watch, which only this drop closes.
+        if let Err(error) = unsafe { FindCloseChangeNotification(self.0) } {
+            panic!("close the change notification of the watched folder: {error}");
+        }
+    }
+}
 
 /// Runs the work that the application queued on the UI thread before this call. The queue is first in first out, so a marker queued
-/// now runs after every earlier work; the messages of the main thread run until the marker ran.
+/// now runs after every earlier work; the messages of the main thread run until the marker ran, whose message ends each wait.
 pub fn drain_ui_queue() {
     let ran = Arc::new(AtomicBool::new(false));
     let marked = ran.clone();
@@ -115,12 +149,8 @@ pub fn drain_ui_queue() {
     if let Err(error) = queued {
         panic!("the marker of the UI queue was not queued: {error}");
     }
-    let start = Instant::now();
     while !ran.load(Ordering::SeqCst) {
-        let Some(rest) = DRAIN.checked_sub(start.elapsed()) else {
-            panic!("the UI queue did not run its works within {DRAIN:?}");
-        };
-        main_page::pump(rest);
+        main_page::pump_messages();
     }
 }
 

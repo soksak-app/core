@@ -239,6 +239,22 @@ pub fn release_pool<T>(work: impl FnOnce() -> T) -> T {
     work()
 }
 
+/// The folder that a test watches while it waits for a file of the folder. The support of Linux reads no change notification of a
+/// folder, so its wait runs the turns of pump_run_loop and the test reads the file again after each turn.
+pub struct FolderWatch(());
+
+/// Watches folder for a file of a test.
+pub fn watch_folder(_folder: &std::path::Path) -> Result<FolderWatch, String> {
+    Ok(FolderWatch(()))
+}
+
+impl FolderWatch {
+    /// Runs one turn of pump_run_loop.
+    pub fn pump_run_loop(&self) {
+        pump_run_loop();
+    }
+}
+
 /// The longest turn of `pump_run_loop` in milliseconds: a test that calls it waits for a file that no event announces, so the
 /// turn ends at this bound when the main context has no source ready.
 const TURN_MILLISECONDS: c_uint = 10;
@@ -253,7 +269,7 @@ extern "C" fn turn_ended(data: *mut c_void) -> c_int {
 /// Runs the default GLib main context on the main thread for one short turn, so the work that the platform delivers there, such as
 /// the presentation of a window, is handled while a test waits. The turn ends after the first sources that are ready ran, or after
 /// TURN_MILLISECONDS when none is ready.
-pub fn pump_run_loop() {
+fn pump_run_loop() {
     let ended = AtomicBool::new(false);
     // SAFETY: the flag outlives the source, which this call removes unless it ran and removed itself.
     let source = unsafe {

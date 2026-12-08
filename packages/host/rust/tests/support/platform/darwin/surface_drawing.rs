@@ -116,10 +116,26 @@ pub fn release_pool<T>(work: impl FnOnce() -> T) -> T {
     work()
 }
 
+/// The folder that a test watches while it waits for a file of the folder. The support of macOS reads no change notification of a
+/// folder, so its wait runs the turns of pump_run_loop and the test reads the file again after each turn.
+pub struct FolderWatch(());
+
+/// Watches folder for a file of a test.
+pub fn watch_folder(_folder: &std::path::Path) -> Result<FolderWatch, String> {
+    Ok(FolderWatch(()))
+}
+
+impl FolderWatch {
+    /// Runs one turn of pump_run_loop.
+    pub fn pump_run_loop(&self) {
+        pump_run_loop();
+    }
+}
+
 /// Runs the run loop of the main thread for one short turn, so the work that the platform delivers there, such as the
 /// presentation of a window, is handled while a test waits. The turn has its own autorelease pool, as the event loop of
 /// the application has one per event.
-pub fn pump_run_loop() {
+fn pump_run_loop() {
     release_pool(|| {
         CFRunLoop::run_in_mode(
             unsafe { kCFRunLoopDefaultMode },

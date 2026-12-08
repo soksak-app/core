@@ -10,7 +10,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::{Duration, Instant};
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_WEB_ERROR_STATUS, CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2,
@@ -20,9 +19,9 @@ use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
     NavigationCompletedEventHandler,
 };
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, RECT, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, RECT, WAIT_EVENT, WAIT_OBJECT_0};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
+use windows::Win32::System::Threading::{INFINITE, OpenProcess, PROCESS_SYNCHRONIZE};
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetClientRect, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW,
     QS_ALLINPUT, TranslateMessage, WS_POPUP,
@@ -30,10 +29,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR};
 
 use soksak_host::platform;
-
-/// The bound of the wait for the load of a main page and for the end of a browser process of WebView2, so a WebView2 that never
-/// answers fails the test with its reason.
-const BOUND: Duration = Duration::from_secs(30);
 
 /// The WebView2 of the main page of one window, or of the holder of the browser process.
 struct Page {
@@ -64,24 +59,34 @@ fn fixtures_folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../go/tests/platform/windows/fixtures")
 }
 
-/// Runs the messages of the main thread until slot holds an answer or the bound passed, and takes the answer.
-fn wait_for<T>(slot: &Rc<RefCell<Option<T>>>, what: &str) -> Result<T, String> {
-    let start = Instant::now();
+/// Runs the messages of the main thread until slot holds the answer of a completion of WebView2, which a message of the thread
+/// delivers, and takes the answer. The wait has no bound of its own: WebView2 answers each completion, and the runner of the tests
+/// ends a test that waits beyond its limit.
+fn wait_for<T>(slot: &Rc<RefCell<Option<T>>>) -> T {
     loop {
         if let Some(answer) = slot.borrow_mut().take() {
-            return Ok(answer);
+            return answer;
         }
-        let Some(rest) = BOUND.checked_sub(start.elapsed()) else {
-            return Err(format!("{what} did not end within {BOUND:?}"));
-        };
-        pump(rest);
+        wait_and_dispatch(&[], INFINITE);
     }
 }
 
-/// Waits for the next message of the main thread for at most rest and dispatches every message that it holds.
-pub(super) fn pump(rest: Duration) {
-    // SAFETY: the wait returns at the next message of the thread or after the rest of the time.
-    unsafe { MsgWaitForMultipleObjects(None, false, rest.as_millis() as u32, QS_ALLINPUT) };
+/// Waits until handle is signaled or a message comes to the main thread, and dispatches every message that the thread holds.
+pub(super) fn pump_until(handle: HANDLE) {
+    wait_and_dispatch(&[handle], INFINITE);
+}
+
+/// Waits until a message comes to the main thread and dispatches every message that the thread holds.
+pub(super) fn pump_messages() {
+    wait_and_dispatch(&[], INFINITE);
+}
+
+/// Waits until one of handles is signaled or a message comes to the main thread, for at most milliseconds, and dispatches every
+/// message that the thread holds. It answers the event of the wait.
+fn wait_and_dispatch(handles: &[HANDLE], milliseconds: u32) -> WAIT_EVENT {
+    let handles = (!handles.is_empty()).then_some(handles);
+    // SAFETY: the wait returns at a signaled handle, at the next message of the thread or after the time.
+    let event = unsafe { MsgWaitForMultipleObjects(handles, false, milliseconds, QS_ALLINPUT) };
     let mut message = MSG::default();
     // SAFETY: message receives each message of the thread, which the loop dispatches to its window.
     while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
@@ -90,6 +95,7 @@ pub(super) fn pump(rest: Duration) {
         // SAFETY: the message came from PeekMessageW of this thread.
         unsafe { DispatchMessageW(&message) };
     }
+    event
 }
 
 /// The shared environment, created at the first call with the holder of its browser process.
@@ -123,7 +129,7 @@ fn environment() -> Result<ICoreWebView2Environment, String> {
     // SAFETY: the folder and the handler outlive the call, which keeps its own reference to the handler.
     unsafe { CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &data, None, &completed) }
         .map_err(|error| format!("the WebView2 environment was not created: {error}"))?;
-    let environment = wait_for(&slot, "the creation of the WebView2 environment")?
+    let environment = wait_for(&slot)
         .map_err(|error| format!("the WebView2 environment was not created: {error}"))?
         .ok_or("the WebView2 environment was not created: no environment")?;
     STATE.with(|state| state.borrow_mut().environment = Some(environment.clone()));
@@ -157,7 +163,7 @@ fn create_page(environment: &ICoreWebView2Environment, window: HWND) -> Result<P
     // SAFETY: the window belongs to the main thread, and the handler outlives the call, which keeps its own reference.
     unsafe { environment.CreateCoreWebView2Controller(window, &completed) }
         .map_err(|error| format!("CreateCoreWebView2Controller: {error}"))?;
-    let controller = wait_for(&slot, "the creation of the controller")?
+    let controller = wait_for(&slot)
         .map_err(|error| format!("the controller was not created: {error}"))?
         .ok_or("the controller was not created: no controller")?;
     let core = (|| {
@@ -284,8 +290,7 @@ pub fn open(window: HWND, fixture: &str) -> Result<usize, String> {
             // SAFETY: the address outlives the call.
             unsafe { page.core.Navigate(&HSTRING::from(address.as_str())) }
                 .map_err(|error| format!("Navigate {address}: {error}"))?;
-            wait_for(&slot, &format!("the load of the main page {fixture}"))?
-                .map_err(|error| format!("the navigation to {address} failed: {error}"))
+            wait_for(&slot).map_err(|error| format!("the navigation to {address} failed: {error}"))
         })();
         // SAFETY: the token names the subscription of this call.
         let removed = unsafe { page.core.remove_NavigationCompleted(token) }
@@ -367,23 +372,12 @@ pub fn end() -> Result<(), String> {
         }
     }
     drop(environment);
-    // The wait runs once for each test process, after the holder closed: WebView2 ends a browser process 6 to 8 seconds after its
-    // last controller closed. The messages of the main thread run meanwhile, so the close of the controllers completes.
+    // The wait runs once for each test process, after the holder closed and every creation of a controller was answered: WebView2
+    // ends a browser process 6 to 8 seconds after its last controller closed. The wait is the end of the process, without a bound of
+    // its own; the messages of the main thread run meanwhile, so the close of the controllers completes.
     for (browser, process) in browsers {
-        let start = Instant::now();
-        loop {
-            // SAFETY: the handle is open until the close below.
-            if unsafe { WaitForSingleObject(process, 0) } == WAIT_OBJECT_0 {
-                break;
-            }
-            let Some(rest) = BOUND.checked_sub(start.elapsed()) else {
-                failures.push(format!(
-                    "the browser process {browser} of WebView2 did not end within {BOUND:?}"
-                ));
-                break;
-            };
-            pump(rest.min(Duration::from_millis(50)));
-        }
+        eprintln!("the end of the native tests waits for the WebView2 browser process {browser}");
+        while wait_and_dispatch(&[process], INFINITE) != WAIT_OBJECT_0 {}
         // SAFETY: the handle was opened by create_page and is closed once.
         if let Err(error) = unsafe { CloseHandle(process) } {
             failures.push(format!(
