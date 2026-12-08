@@ -961,14 +961,14 @@ func (g *Grid) middleOf(axis Axis, line int) float64 {
 	return (start+end)/2 + (insStart-insEnd)/2
 }
 
-// cutAt is the position to cut a card at: the unreferenced line nearest the card's centre that leaves both halves their minimum, or a
-// new line at the centre (line -1), clamped to the range where both halves fit. Where the halves cannot both have their minimum, it is
-// the centre, and the check of the split names the node that the cut draws below its minimum. It is false when the card is fixed or is
-// drawn no wider than the corridor that the cut adds, so that a half would have no extent.
+// cutAt is the line to cut a card at: the unreferenced line nearest the card's centre that leaves both halves their minimum, or -1, a
+// new line that divides the card at its middle, so both halves are drawn at one size. Where the halves cannot both have their minimum,
+// the check of the split names the node that the cut draws below its minimum. It is false when the card is fixed or is drawn no wider
+// than the corridor that the cut adds, so that a half would have no extent.
 // A fresh cut takes no existing line: it cuts at the middle of the card.
-func (g *Grid) cutAt(card *Card, axis Axis, fresh bool) (int, float64, bool) {
+func (g *Grid) cutAt(card *Card, axis Axis, fresh bool) (int, bool) {
 	if card.Fixed {
-		return 0, 0, false
+		return 0, false
 	}
 	a := g.arr(axis)
 	lo, hi := span(axis)
@@ -991,7 +991,7 @@ func (g *Grid) cutAt(card *Card, axis Axis, fresh bool) (int, float64, bool) {
 	if lowest > highest {
 		if a[card.get(lo)]+(cardInset(p, axis, card, "lo", read)+half)/per >= mid ||
 			a[card.get(hi)]-(half+cardInset(p, axis, card, "hi", read))/per <= mid {
-			return 0, 0, false
+			return 0, false
 		}
 		lowest, highest = mid, mid
 	}
@@ -1005,16 +1005,15 @@ func (g *Grid) cutAt(card *Card, axis Axis, fresh bool) (int, float64, bool) {
 		}
 	}
 	if line >= 0 {
-		return line, a[line], true
+		return line, true
 	}
-	value := clamp(mid, lowest, highest)
 	// A fresh cut at the coordinate of a line takes that line, so that no two lines stand at one coordinate.
 	for i := card.get(lo) + 1; i < card.get(hi); i++ {
-		if math.Abs(a[i]-value) < eps {
-			return i, a[i], true
+		if math.Abs(a[i]-mid) < eps {
+			return i, true
 		}
 	}
-	return -1, value, true
+	return -1, true
 }
 
 // extents is the drawn size of every card on an axis, by id.
@@ -1090,7 +1089,7 @@ func (g *Grid) CanSplit(id string, axis Axis) bool {
 	ok := false
 	if card != nil {
 		// silent: the probe asks whether the card can be cut at all; Split finds its line again.
-		if _, _, cuts := g.cutAt(card, axis, false); cuts {
+		if _, cuts := g.cutAt(card, axis, false); cuts {
 			before := g.ToJSON()
 			seq, rev := g.seq, g.rev
 			g.probing = true
@@ -1151,8 +1150,7 @@ func (g *Grid) splitAt(id string, axis Axis, init SplitInit, first bool) (string
 	if card.Fixed {
 		return "", fmt.Errorf("card %s is fixed and does not split", id)
 	}
-	// silent: a cut on a line takes that line from cutLine, and a cut on a new line divides the card by fraction 0.5 below, as splitCard of packages/soksak/src/soksak.ts reads only cut.line.
-	cutLine, _, cuts := g.cutAt(card, axis, init.NewLine)
+	cutLine, cuts := g.cutAt(card, axis, init.NewLine)
 	if !cuts {
 		// The card is drawn no wider than the corridor of the cut, so a half would have no extent on the axis.
 		r, _ := g.Rect(id) // silent: find found the card.

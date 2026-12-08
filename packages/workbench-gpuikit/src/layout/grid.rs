@@ -1969,10 +1969,10 @@ impl Grid {
 
     // ---- splitting ------------------------------------------------------------------------------------------
 
-    /// The position to cut a card at: the line inside it nearest its centre that leaves both halves their minimum,
-    /// or a new line at the centre clamped to the range where both fit; `None` when the card is fixed or drawn no
-    /// wider than the corridor of the cut.
-    fn cut_at(&self, card: &Cell, axis: Axis, new_line: bool) -> Option<(Option<usize>, f64)> {
+    /// The line to cut a card at: the line inside it nearest its centre that leaves both halves their minimum, or
+    /// `Some(None)`, a new line that divides the card at its middle, so both halves are drawn at one size; `None`
+    /// when the card is fixed or drawn no wider than the corridor of the cut.
+    fn cut_at(&self, card: &Cell, axis: Axis, new_line: bool) -> Option<Option<usize>> {
         if card.fixed {
             return None;
         }
@@ -2012,10 +2012,7 @@ impl Grid {
                 }
             }
         }
-        if let Some(line) = line {
-            return Some((Some(line), a[line]));
-        }
-        Some((None, mid.max(lowest).min(highest)))
+        Some(line)
     }
 
     /// Whether every card is drawn with a width and a height, the cards of `flat` apart.
@@ -2118,7 +2115,7 @@ impl Grid {
             return Err(format!("card {id} is fixed and does not split"));
         }
         let new_line = init.get("newLine").and_then(Value::as_bool) == Some(true);
-        let Some((line, _)) = self.cut_at(&card, axis, new_line) else {
+        let Some(line) = self.cut_at(&card, axis, new_line) else {
             // default: a card that the grid has not placed splits from an empty rectangle.
             let r = self.rect(id).unwrap_or(Rect {
                 x: 0.0,

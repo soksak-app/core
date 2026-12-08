@@ -1556,8 +1556,8 @@ export class Soksak {
      * Returns the position to cut a card at.
      *
      * Prefers the unreferenced line nearest the card's centre that leaves both
-     * halves at the minimum. Otherwise returns a new line at the centre, clamped to
-     * the range where both halves fit. `newLine` takes no existing line.
+     * halves at the minimum, or line -1, a new line that divides the card at its
+     * middle. `newLine` takes no existing line.
      */
     cutAt(card, axis, newLine = false) {
         if (card.fixed)
@@ -1589,9 +1589,9 @@ export class Soksak {
             if (line < 0 || Math.abs(a[i] - mid) < Math.abs(a[line] - mid))
                 line = i;
         }
-        if (line >= 0)
-            return { line, value: a[line] };
-        return { line: -1, value: clamp(mid, lowest, highest) };
+        // Without a line in the range the cut is a new line: the split divides the card at the middle of its drawn extent, so both halves
+        // are drawn at one size (docs/spec/cases/layout/grid.json).
+        return { line };
     }
     /** The smallest drawn side of every card, by id. Used to compare before and after a change. */
     extents(axis) {

@@ -476,6 +476,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2019",
+    implementation: [
+      { file: "packages/soksak/src/soksak.ts", symbol: "private cutAt(card: Card, axis: Axis, newLine = false): { line: number } | null {" },
+      { file: "packages/workbench-mygo/src/layout/grid.go", symbol: "func (g *Grid) cutAt(card *Card, axis Axis, fresh bool) (int, bool) {" },
+      { file: "packages/workbench-gpuikit/src/layout/grid.rs", symbol: "fn cut_at(&self, card: &Cell, axis: Axis, new_line: bool) -> Option<Option<usize>> {" },
+    ],
+    tests: [
+      { file: "packages/soksak/test/layout-cases.test.mjs", id: "grid: ${kase.name}" },
+      { file: "packages/workbench-mygo/tests/layout/cases_test.go", id: "TestGridCases" },
+    ],
+    expected: "A split of a card beside a neighbour draws two equal halves, on a new line as well, a split whose halves are drawn at the minimum is accepted and one below it is refused, in the JavaScript, Go and Rust layout libraries alike, and the cut returns only its line.",
+    levels: ["unit"],
+  },
+  {
     id: "F2018",
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function tabRow(tabs, active, fit, kept) {" },
