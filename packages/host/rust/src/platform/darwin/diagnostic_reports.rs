@@ -25,3 +25,8 @@ pub fn directory() -> Result<PathBuf, String> {
     unsafe { free(path.cast()) };
     text
 }
+
+/// None: a crash report of macOS names the launch and the capture of its process, which hold the moment of the run.
+pub fn crash_run_marks() -> Result<Vec<String>, String> {
+    Ok(Vec::new())
+}

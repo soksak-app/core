@@ -1170,6 +1170,12 @@ impl Platform for Darwin {
     fn diagnostic_reports_directory(&self) -> Result<std::path::PathBuf, String> {
         diagnostic_reports::directory()
     }
+    fn crash_run_marks(&self) -> Result<Vec<String>, String> {
+        diagnostic_reports::crash_run_marks()
+    }
+    fn file_index(&self, path: &Path, metadata: &Metadata) -> Result<u64, String> {
+        private_files::file_index(path, metadata)
+    }
     fn watch_buttons(&self, changed: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
         mouse_buttons::watch(changed)
     }

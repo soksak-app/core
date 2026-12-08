@@ -20,8 +20,8 @@ Diagnostic recording은 native recording이 끝난 뒤 finish가 넘기거나 ab
 |---|---|---|---|
 | `host-<boot>.stderr` | host 프로세스의 raw 표준 오류: 런타임의 crash 출력과 native 라이브러리의 fatal 줄 | 글 | 실행이 열 때 100 MB이면 `host-<boot>.stderr.1`로 이름을 바꾸고 이전 세대 다섯 개를 남긴다 |
 | `host-<boot>.crash` | Go host: runtime이 fatal 오류의 출력을 host가 시작할 때 연 파일에 쓴다 | 글. SIGKILL이나 kernel이 끝낸 run에서는 비어 있다. 그 종료에서는 process의 어떤 code도 실행되지 않기 때문이다([로깅](logging.ko.md#파일)) | 정상 종료 때 비어 있으면 지운다. 정상 종료하지 않은 run마다 파일 하나 |
-| `crash-found.txt` | 시작할 때마다 host | 글: host가 `host.crash.found`로 알린 시스템 crash report의 경로, 한 줄에 하나([로깅](logging.ko.md)) | 시작할 때마다 lookup이 아직 보는 report만 남기도록 다시 쓴다. 최대 64줄. lookup이 보는 report가 없으면 지우므로 비어 있는 일이 없다 |
-| `crash-runs.txt` | 시작할 때마다 host | 글: 설정 폴더의 각 실행, 그 프로세스 식별자와 살아 있던 시각(epoch부터의 microsecond), 한 줄에 하나. crash report는 이 실행 중 하나의 crash일 때만 알린다([로깅](logging.ko.md)) | 최대 64줄, 최신 실행 |
+| `crash-seen.txt` | 시작할 때마다 host | 글: lookup이 읽은 시스템 crash report마다 한 줄 `file <index> <modification time> <size> <path>`. 그래서 report는 `host.crash.found`로 한 번만 알리고, 시스템이 같은 경로에 다시 쓰면 다시 읽는다([로깅](logging.ko.md)) | 시작할 때마다 lookup이 아직 보는 report만 남기도록 통째로 다시 쓴다. 최대 64줄. lookup이 보는 report가 없으면 지우므로 비어 있는 일이 없다 |
+| `crash-run-ledger.txt` | 시작할 때마다 host | 글: 설정 폴더의 각 실행, 한 줄에 하나 `<pid> <moment>[ <mark>...]`, 곧 프로세스 식별자, 살아 있던 시각(epoch부터의 microsecond), platform의 mark(Linux에서는 system boot와 process start). crash report는 이 실행 가운데 하나의 crash일 때만 알린다([로깅](logging.ko.md)) | 시작할 때마다 통째로 다시 쓴다. 최대 64줄, 최신 실행 |
 | `stall-<pid>-<ms>.txt`, `stall-<pid>-<ms>-page-<pid>.txt` | host가 응답하지 않을 때 창 검사 harness가 `sample`로 쓴다. host는 경로를 `host.stall.dump`로 저장한다 | 글 | 없음. 정지마다 파일 하나 |
 | `host-<boot>.jsonl` | host 프로세스: 자신의 기록, page의 기록(실패와 관측은 `workbench.record.<level>` event이며 host 호출 `log`의 배치로 중계한다), native 라이브러리의 event 중 level `error`, `warn`, `info` | [로깅 계약](logging.ko.md)의 event | 100 MB에서 회전한다. 닫은 파일은 세대 `host-<boot>.jsonl.<n>`(`.1`이 가장 오래됨)이 되고 지우는 세대는 없다. [보존](logging.ko.md#보존)이 폴더를 6 GiB로 묶는다 |
 | `host-<boot>.debug.jsonl` | 같은 프로세스: level `debug`와 `trace`의 event. 첫 event에서 만든다 | [로깅 계약](logging.ko.md)의 event | main 파일처럼 회전하며 `host-<boot>.debug.jsonl.<n>`이 된다 |

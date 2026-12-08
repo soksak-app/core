@@ -3,23 +3,16 @@
 package host_test
 
 import (
-	"bufio"
-	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
-	"os/user"
 	"path/filepath"
-	"runtime/debug"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
-	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
-	watch "github.com/soksak-app/core/packages/watch/go/src"
 )
 
 // runMoment is the moment that the runs of the fixture reports recorded; the reports of those runs contain it.
@@ -52,12 +45,26 @@ func writeCrashReportText(t *testing.T, directory, name, application string, pid
 	return path
 }
 
-// runsOf writes a run ledger of the processes pids, each recorded at runMoment, and returns its path.
+// marksOf returns the marks of a run of this process that the platform gives.
+func marksOf(t *testing.T) []string {
+	t.Helper()
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	marks, err := system.CrashRunMarks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return marks
+}
+
+// runsOf writes a run ledger of the processes pids, each recorded at runMoment with the marks of this process, and returns its path.
 func runsOf(t *testing.T, pids ...int) string {
 	t.Helper()
-	runs := filepath.Join(t.TempDir(), "crash-runs.txt")
+	runs := filepath.Join(t.TempDir(), "crash-run-ledger.txt")
 	for _, pid := range pids {
-		if err := host.RecordCrashRun(runs, pid, runMoment); err != nil {
+		if err := host.RecordCrashRun(runs, pid, runMoment, marksOf(t)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -82,11 +89,11 @@ func foundEvents(t *testing.T, log *host.EventLog) []map[string]any {
 // contract: diagnostics.crash.report-is-announced-once
 func TestACrashReportOfTheApplicationIsAnnouncedOnce(t *testing.T) {
 	log := support.UseEventLog(t)
-	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
 	path := writeCrashReport(t, reports, "soksak-2026-10-11-023343.ips", "soksak", 4242, "2026-10-11 02:33:43.00 +0900")
 	runs := runsOf(t, 4242, 77)
 	for run := 0; run < 2; run++ {
-		if err := host.AnnounceCrashReports(reports, ledger, runs, "soksak"); err != nil {
+		if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -100,7 +107,7 @@ func TestACrashReportOfTheApplicationIsAnnouncedOnce(t *testing.T) {
 	}
 	// A report that appears after the first start is announced at the next start, and the earlier one is not announced again.
 	later := writeCrashReport(t, reports, "soksak-2026-10-12-010000.ips", "soksak", 77, "2026-10-12 01:00:00.00 +0900")
-	if err := host.AnnounceCrashReports(reports, ledger, runs, "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
 		t.Fatal(err)
 	}
 	found = foundEvents(t, log)
@@ -112,14 +119,14 @@ func TestACrashReportOfTheApplicationIsAnnouncedOnce(t *testing.T) {
 // contract: diagnostics.crash.report-belongs-to-the-application
 func TestOnlyAReportOfTheApplicationIsAnnounced(t *testing.T) {
 	log := support.UseEventLog(t)
-	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
 	writeCrashReport(t, reports, "other-2026-10-11-023343.ips", "other", 1, "2026-10-11 02:33:43.00 +0900")
 	writeCrashReport(t, reports, "soksak-helper-2026-10-11-023344.ips", "soksak-helper", 2, "2026-10-11 02:33:44.00 +0900")
 	if err := os.WriteFile(filepath.Join(reports, "soksak-2026-10-11-023345.diag"), []byte("not a crash report"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	mine := writeCrashReport(t, reports, "soksak-2026-10-11-023346.ips", "soksak", 3, "2026-10-11 02:33:46.00 +0900")
-	if err := host.AnnounceCrashReports(reports, ledger, runsOf(t, 1, 2, 3), "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(reports, seen, runsOf(t, 1, 2, 3), "soksak"); err != nil {
 		t.Fatal(err)
 	}
 	found := foundEvents(t, log)
@@ -131,13 +138,13 @@ func TestOnlyAReportOfTheApplicationIsAnnounced(t *testing.T) {
 // contract: diagnostics.crash.lookup-is-bounded
 func TestTheLookupOfCrashReportsReadsTheNewestReportsOnly(t *testing.T) {
 	log := support.UseEventLog(t)
-	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
 	var pids []int
 	for i := 0; i < host.CrashReportLimit+6; i++ {
 		writeCrashReport(t, reports, fmt.Sprintf("soksak-2026-10-11-%06d.ips", i), "soksak", 100+i, "2026-10-11 00:00:00.00 +0900")
 		pids = append(pids, 100+i)
 	}
-	if err := host.AnnounceCrashReports(reports, ledger, runsOf(t, pids[len(pids)-host.CrashRunLimit:]...), "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(reports, seen, runsOf(t, pids[len(pids)-host.CrashRunLimit:]...), "soksak"); err != nil {
 		t.Fatal(err)
 	}
 	found := foundEvents(t, log)
@@ -152,17 +159,17 @@ func TestTheLookupOfCrashReportsReadsTheNewestReportsOnly(t *testing.T) {
 // contract: diagnostics.crash.unreadable-report-is-an-error
 func TestAReportThatCannotBeReadIsAnErrorAndIsNotRepeated(t *testing.T) {
 	log := support.UseEventLog(t)
-	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
 	broken := filepath.Join(reports, "soksak-2026-10-11-023343.ips")
 	if err := os.WriteFile(broken, []byte("{\"app_name\":\"soksak\",\"timestamp\":\"2026-10-11 02:33:43.00 +0900\"}\nnot json\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	runs := runsOf(t)
-	err := host.AnnounceCrashReports(reports, ledger, runs, "soksak")
+	err := host.AnnounceCrashReports(reports, seen, runs, "soksak")
 	if err == nil || !strings.Contains(err.Error(), broken) || !strings.Contains(err.Error(), "pid") {
 		t.Fatalf("error %v, want one that names %s and the pid", err, broken)
 	}
-	if again := host.AnnounceCrashReports(reports, ledger, runs, "soksak"); again != nil {
+	if again := host.AnnounceCrashReports(reports, seen, runs, "soksak"); again != nil {
 		t.Fatalf("the second start reports %v, want nothing: the error was reported once", again)
 	}
 	if found := foundEvents(t, log); len(found) != 0 {
@@ -174,7 +181,7 @@ func TestAReportThatCannotBeReadIsAnErrorAndIsNotRepeated(t *testing.T) {
 func TestAMissingFolderOfCrashReportsHasNoReports(t *testing.T) {
 	log := support.UseEventLog(t)
 	missing := filepath.Join(t.TempDir(), "absent")
-	if err := host.AnnounceCrashReports(missing, filepath.Join(t.TempDir(), "crash-found.txt"), runsOf(t), "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(missing, filepath.Join(t.TempDir(), "crash-seen.txt"), runsOf(t), "soksak"); err != nil {
 		t.Fatalf("a folder that the system has not created yet is an error: %v", err)
 	}
 	if found := foundEvents(t, log); len(found) != 0 {
@@ -182,34 +189,34 @@ func TestAMissingFolderOfCrashReportsHasNoReports(t *testing.T) {
 	}
 }
 
-// contract: diagnostics.crash.ledger-exists-only-with-reports
-func TestTheLedgerOfCrashReportsExistsOnlyWithAReport(t *testing.T) {
+// contract: diagnostics.crash.seen-state-exists-only-with-reports
+func TestTheSeenStateOfCrashReportsExistsOnlyWithAReport(t *testing.T) {
 	support.UseEventLog(t)
-	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
-	// The ledger lists each report that the lookup read, a crash of a run of the run ledger or not.
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
+	// The seen state lists each report that the lookup read, a crash of a run of the run ledger or not.
 	runs := runsOf(t, 4242)
 	absent := func(when string) {
 		t.Helper()
-		if _, err := os.Stat(ledger); !os.IsNotExist(err) {
-			t.Fatalf("the ledger %s exists %s (stat error %v), want no file", ledger, when, err)
+		if _, err := os.Stat(seen); !os.IsNotExist(err) {
+			t.Fatalf("the seen state %s exists %s (stat error %v), want no file", seen, when, err)
 		}
 	}
-	if err := host.AnnounceCrashReports(reports, ledger, runs, "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
 		t.Fatal(err)
 	}
 	absent("after a lookup in a folder without a report of the application")
 	path := writeCrashReport(t, reports, "soksak-2026-10-11-023343.ips", "soksak", 4242, "2026-10-11 02:33:43.00 +0900")
-	if err := host.AnnounceCrashReports(reports, ledger, runs, "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
 		t.Fatal(err)
 	}
-	if data, err := os.ReadFile(ledger); err != nil || string(data) != path+"\n" {
-		t.Fatalf("the ledger holds %q (error %v), want %q", data, err, path+"\n")
+	if data, want := readFile(t, seen), seenLine(t, path); data != want {
+		t.Fatalf("the seen state holds %q, want %q", data, want)
 	}
-	// A report that the system removed is no longer seen, so the ledger that listed it is removed.
+	// A report that the system removed is no longer seen, so the seen state that listed it is removed.
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	if err := host.AnnounceCrashReports(reports, ledger, runs, "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
 		t.Fatal(err)
 	}
 	absent("after the lookup that no longer sees its report")
@@ -222,7 +229,7 @@ func TestAFolderOfCrashReportsThatCannotBeReadIsAnError(t *testing.T) {
 	if err := os.WriteFile(file, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	err := host.AnnounceCrashReports(file, filepath.Join(t.TempDir(), "crash-found.txt"), runsOf(t), "soksak")
+	err := host.AnnounceCrashReports(file, filepath.Join(t.TempDir(), "crash-seen.txt"), runsOf(t), "soksak")
 	if err == nil || !strings.Contains(err.Error(), file) {
 		t.Fatalf("error %v, want one that names %s", err, file)
 	}
@@ -231,10 +238,10 @@ func TestAFolderOfCrashReportsThatCannotBeReadIsAnError(t *testing.T) {
 // contract: diagnostics.crash.report-is-a-crash-of-a-run-of-the-folder
 func TestAFreshInstanceAnnouncesNoReportOfAnotherRun(t *testing.T) {
 	log := support.UseEventLog(t)
-	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
 	writeCrashReport(t, reports, "soksak-2026-11-30-233700.ips", "soksak", 22465, "2026-11-30 23:37:00.00 +0900")
 	writeCrashReport(t, reports, "soksak-2026-12-01-001251.ips", "soksak", 43428, "2026-12-01 00:12:51.00 +0900")
-	if err := host.AnnounceCrashReports(reports, ledger, runsOf(t), "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(reports, seen, runsOf(t), "soksak"); err != nil {
 		t.Fatal(err)
 	}
 	if found := foundEvents(t, log); len(found) != 0 {
@@ -245,11 +252,11 @@ func TestAFreshInstanceAnnouncesNoReportOfAnotherRun(t *testing.T) {
 // contract: diagnostics.crash.report-is-a-crash-of-a-run-of-the-folder
 func TestAReportOfTheIdentifierOfARunOutsideItsMomentIsNotAnnounced(t *testing.T) {
 	log := support.UseEventLog(t)
-	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
 	// The identifier came back to another process: one launched after the moment of the run, one that ended before it.
 	writeCrashReportOf(t, reports, "soksak-2026-10-11-030000.ips", "soksak", 500, "2026-10-11 03:00:00.00 +0900", runMoment.Add(time.Second), runMoment.Add(time.Hour))
 	writeCrashReportOf(t, reports, "soksak-2026-10-11-010000.ips", "soksak", 500, "2026-10-11 01:00:00.00 +0900", runMoment.Add(-time.Hour), runMoment.Add(-time.Second))
-	if err := host.AnnounceCrashReports(reports, ledger, runsOf(t, 500), "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(reports, seen, runsOf(t, 500), "soksak"); err != nil {
 		t.Fatal(err)
 	}
 	if found := foundEvents(t, log); len(found) != 0 {
@@ -259,9 +266,9 @@ func TestAReportOfTheIdentifierOfARunOutsideItsMomentIsNotAnnounced(t *testing.T
 
 // contract: diagnostics.crash.run-ledger-is-bounded
 func TestTheRunLedgerKeepsTheNewestRuns(t *testing.T) {
-	runs := filepath.Join(t.TempDir(), "crash-runs.txt")
+	runs := filepath.Join(t.TempDir(), "crash-run-ledger.txt")
 	for pid := 1; pid <= host.CrashRunLimit+3; pid++ {
-		if err := host.RecordCrashRun(runs, pid, runMoment); err != nil {
+		if err := host.RecordCrashRun(runs, pid, runMoment, marksOf(t)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -278,137 +285,219 @@ func TestTheRunLedgerKeepsTheNewestRuns(t *testing.T) {
 // contract: diagnostics.crash.report-times-are-read-exactly
 func TestATimeInWholeSecondsIsReadAndAMalformedTimeIsAnError(t *testing.T) {
 	log := support.UseEventLog(t)
-	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
 	whole := writeCrashReportText(t, reports, "soksak-2026-10-11-020100.ips", "soksak", 600, "2026-10-11 02:01:00.00 +0900", "2026-10-11 01:59:00 +0900", "2026-10-11 02:01:00 +0900")
-	if err := host.AnnounceCrashReports(reports, ledger, runsOf(t, 600), "soksak"); err != nil {
+	if err := host.AnnounceCrashReports(reports, seen, runsOf(t, 600), "soksak"); err != nil {
 		t.Fatal(err)
 	}
 	if found := foundEvents(t, log); len(found) != 1 || found[0]["fields"].(map[string]any)["path"] != whole {
 		t.Fatalf("a report with times in whole seconds was not announced once: %v", found)
 	}
 	malformed := writeCrashReportText(t, reports, "soksak-2026-10-11-020200.ips", "soksak", 601, "2026-10-11 02:02:00.00 +0900", "2026-10-11 01:59:00. +0900", "2026-10-11 02:02:00.0000 +0900")
-	err := host.AnnounceCrashReports(reports, ledger, runsOf(t, 601), "soksak")
+	err := host.AnnounceCrashReports(reports, seen, runsOf(t, 601), "soksak")
 	if err == nil || !strings.Contains(err.Error(), malformed) {
 		t.Fatalf("a report of a run with a dot and no fraction gave %v, want an error that names %s", err, malformed)
 	}
 }
 
-// A crash of a run of the configuration folder is announced from the report that the system writes for it: the test starts a
-// child run that records itself in the run ledger and aborts, waits for the report of the system, and announces the folder of
-// the reports of the user.
-
-// systemReportsDirectory is the folder in which the system writes the crash reports of the user. The runner of the tests moves
-// the home folder of Core Foundation to a disposable folder (CFFIXED_USER_HOME, scripts/test-runner.mjs), so the folder that
-// the platform names there is not where the system writes; the home folder of the account is.
-func systemReportsDirectory(t *testing.T) string {
-	account, err := user.Current()
+// readFile returns the text of the file at path.
+func readFile(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return filepath.Join(account.HomeDir, "Library", "Logs", "DiagnosticReports")
+	return string(data)
 }
 
-// crashRunVariable names the run ledger of a child run that records itself and aborts.
-const crashRunVariable = "SOKSAK_TEST_CRASH_RUNS"
-
-// runCrashingRun is the child: it records its run in the ledger and ends by SIGABRT, which the Go runtime raises again
-// under the traceback mode crash, so the system writes a crash report of the process.
-func runCrashingRun(runs string) int {
-	if err := host.RecordCrashRun(runs, os.Getpid(), time.Now()); err != nil {
-		return 3
-	}
-	debug.SetTraceback("crash")
-	if err := testplatform.AbortSelf(); err != nil {
-		return 4
-	}
-	select {}
-}
-
-// reportOfProcess answers the path of the report of the process pid in directory whose name starts with application, or "" when
-// none is there yet. A report that the system is still writing does not read and is not answered.
-func reportOfProcess(directory, application string, pid int) string {
-	entries, err := os.ReadDir(directory)
+// seenLine is the line of the seen state for the file at path as it is now: its index, its modification time in nanoseconds since
+// the epoch, its size and its path, after the word file.
+func seenLine(t *testing.T, path string) string {
+	t.Helper()
+	info, err := os.Stat(path)
 	if err != nil {
-		return ""
+		t.Fatal(err)
 	}
-	for _, entry := range entries {
-		if !strings.HasPrefix(entry.Name(), application+"-") || !strings.HasSuffix(entry.Name(), ".ips") {
-			continue
-		}
-		path := filepath.Join(directory, entry.Name())
-		file, err := os.Open(path)
-		if err != nil {
-			continue
-		}
-		reader := bufio.NewReader(file)
-		var header struct {
-			Name string `json:"app_name"`
-		}
-		var body struct {
-			Pid int `json:"pid"`
-		}
-		line, lineErr := reader.ReadBytes('\n')
-		ok := lineErr == nil && json.Unmarshal(line, &header) == nil && header.Name == application &&
-			json.NewDecoder(reader).Decode(&body) == nil && body.Pid == pid
-		file.Close()
-		if ok {
-			return path
-		}
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
 	}
-	return ""
+	index, err := system.FileIndex(path, info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fmt.Sprintf("file %d %d %d %s\n", index, info.ModTime().UnixNano(), info.Size(), path)
 }
 
-// contract: diagnostics.crash.report-is-a-crash-of-a-run-of-the-folder
-func TestACrashOfARunOfTheFolderIsAnnouncedFromTheReportOfTheSystem(t *testing.T) {
+// setModified sets the modification time of the file at path, so a test names the time that tells two contents apart.
+func setModified(t *testing.T, path string, at time.Time) {
+	t.Helper()
+	if err := os.Chtimes(path, at, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// contract: diagnostics.crash.run-ledger-has-the-marks-of-the-system
+func TestTheRunLedgerHoldsTheMarksOfTheSystemAndRejectsAnotherCount(t *testing.T) {
+	support.UseEventLog(t)
+	config := t.TempDir()
+	runs := host.CrashRunLedgerPath(config)
+	if want := filepath.Join(config, "logs", "crash-run-ledger.txt"); runs != want {
+		t.Fatalf("the run ledger is %s, want %s", runs, want)
+	}
+	if err := os.MkdirAll(filepath.Dir(runs), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	marks := marksOf(t)
+	if err := host.RecordCrashRun(runs, 4242, runMoment, marks); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join(append([]string{"4242", fmt.Sprint(runMoment.UnixMicro())}, marks...), " ") + "\n"
+	if got := readFile(t, runs); got != want {
+		t.Fatalf("the run ledger holds %q, want %q", got, want)
+	}
+	// A line with a mark more than the system gives is not a run of this system: the record and the lookup name the file and the line.
+	other := strings.TrimSuffix(want, "\n") + " extra"
+	if err := os.WriteFile(runs, []byte(other+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := host.RecordCrashRun(runs, 4243, runMoment, marks)
+	if err == nil || !strings.Contains(err.Error(), runs) || !strings.Contains(err.Error(), other) {
+		t.Fatalf("the record gave %v, want an error that names %s and the line %q", err, runs, other)
+	}
+	err = host.AnnounceCrashReports(t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt"), runs, "soksak")
+	if err == nil || !strings.Contains(err.Error(), runs) || !strings.Contains(err.Error(), other) {
+		t.Fatalf("the lookup gave %v, want an error that names %s and the line %q", err, runs, other)
+	}
+}
+
+// contract: diagnostics.crash.seen-state-keys-a-file-by-its-index-time-and-size
+func TestAReportReplacedAtItsPathIsReadAgain(t *testing.T) {
 	log := support.UseEventLog(t)
-	reports := systemReportsDirectory(t)
-	if err := os.MkdirAll(reports, 0o700); err != nil {
+	config := t.TempDir()
+	if want := filepath.Join(config, "logs", "crash-seen.txt"); host.CrashSeenPath(config) != want {
+		t.Fatalf("the seen state is %s, want %s", host.CrashSeenPath(config), want)
+	}
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
+	runs := runsOf(t, 4242, 77)
+	path := writeCrashReport(t, reports, "soksak-2026-10-11-023343.ips", "soksak", 4242, "2026-10-11 02:33:43.00 +0900")
+	setModified(t, path, runMoment)
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
 		t.Fatal(err)
 	}
-	application := filepath.Base(os.Args[0])
-	runs, ledger := filepath.Join(t.TempDir(), "crash-runs.txt"), filepath.Join(t.TempDir(), "crash-found.txt")
-	// The watch of the folder is held before the child starts, so the report that the system writes for it is an event.
-	changes := make(chan struct{}, 1)
-	watcher, err := watch.New(func(_ string, fn func()) { go fn() }, func(watch.Watch) {
-		select {
-		case changes <- struct{}{}:
-		default:
-		}
-	}, func(err error) { t.Errorf("watch of the crash reports: %v", err) })
-	if err != nil {
+	// The system writes a new report at the same path, as apport does: another file, time and size.
+	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	defer watcher.Close()
-	if _, err := watcher.Watch([]string{reports}, false); err != nil {
-		t.Fatal(err)
-	}
-	child := exec.Command(os.Args[0])
-	child.Env = append(os.Environ(), crashRunVariable+"="+runs)
-	if err := child.Start(); err != nil {
-		t.Fatal(err)
-	}
-	pid := child.Process.Pid
-	state, _ := child.Process.Wait()
-	if status, ok := state.Sys().(syscall.WaitStatus); !ok || !status.Signaled() || status.Signal() != syscall.SIGABRT {
-		t.Fatalf("the child run ended with %v, want SIGABRT", state)
-	}
-	// The wait ends at the change of the folder that holds the report of the child; it has no limit of its own.
-	report := reportOfProcess(reports, application, pid)
-	for report == "" {
-		<-changes
-		report = reportOfProcess(reports, application, pid)
-	}
-	t.Cleanup(func() { _ = os.Remove(report) })
-	// A run that started later records itself, as the start of the host does, and announces the folder of the user, which
-	// holds the reports of other processes of the same name too.
-	if err := host.RecordCrashRun(runs, os.Getpid(), time.Now()); err != nil {
-		t.Fatal(err)
-	}
-	if err := host.AnnounceCrashReports(reports, ledger, runs, application); err != nil {
+	writeCrashReport(t, reports, "soksak-2026-10-11-023343.ips", "soksak", 77, "2026-10-11 02:34:00.00 +0900")
+	setModified(t, path, runMoment.Add(time.Minute))
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
 		t.Fatal(err)
 	}
 	found := foundEvents(t, log)
-	if len(found) != 1 || found[0]["fields"].(map[string]any)["path"] != report || found[0]["fields"].(map[string]any)["pid"] != float64(pid) {
-		t.Fatalf("events %v, want one for the report %s of the child %d", found, report, pid)
+	if len(found) != 2 || found[1]["fields"].(map[string]any)["pid"] != float64(77) {
+		t.Fatalf("events %v, want the report of 4242 and then the one of 77 at the same path", found)
+	}
+	// A report that could not be read is read again once its content changed.
+	if err := os.WriteFile(path, []byte("{\"app_name\":\"soksak\",\"timestamp\":\"2026-10-11 02:35:00.00 +0900\"}\nnot json\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	setModified(t, path, runMoment.Add(2*time.Minute))
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err == nil || !strings.Contains(err.Error(), path) {
+		t.Fatalf("the unreadable report gave %v, want an error that names %s", err, path)
+	}
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
+		t.Fatalf("the unreadable report was reported again: %v", err)
+	}
+	writeCrashReport(t, reports, "soksak-2026-10-11-023343.ips", "soksak", 4242, "2026-10-11 02:36:00.00 +0900")
+	setModified(t, path, runMoment.Add(3*time.Minute))
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
+		t.Fatal(err)
+	}
+	if found := foundEvents(t, log); len(found) != 3 || found[2]["fields"].(map[string]any)["time"] != "2026-10-11 02:36:00.00 +0900" {
+		t.Fatalf("events %v, want the report written over the unreadable one announced", found)
+	}
+}
+
+// contract: diagnostics.crash.seen-state-keys-a-file-by-its-index-time-and-size
+func TestASeenLineOfAnotherFormIsAnErrorAndAPathWithASpaceIsKept(t *testing.T) {
+	log := support.UseEventLog(t)
+	reports := filepath.Join(t.TempDir(), "crash reports")
+	if err := os.Mkdir(reports, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	seen := filepath.Join(t.TempDir(), "crash-seen.txt")
+	runs := runsOf(t, 4242)
+	path := writeCrashReport(t, reports, "soksak-2026-10-11-023343.ips", "soksak", 4242, "2026-10-11 02:33:43.00 +0900")
+	for run := 0; run < 2; run++ {
+		if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if found := foundEvents(t, log); len(found) != 1 {
+		t.Fatalf("%d events for a report in a folder whose name holds a space, want 1: %v", len(found), found)
+	}
+	if got, want := readFile(t, seen), seenLine(t, path); got != want {
+		t.Fatalf("the seen state holds %q, want %q", got, want)
+	}
+	// A line of the earlier form, the path alone, is not a line of the seen state.
+	if err := os.WriteFile(seen, []byte(path+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := host.AnnounceCrashReports(reports, seen, runs, "soksak")
+	if err == nil || !strings.Contains(err.Error(), seen) || !strings.Contains(err.Error(), path) {
+		t.Fatalf("the lookup gave %v, want an error that names %s and the line %q", err, seen, path)
+	}
+}
+
+// contract: diagnostics.crash.report-is-a-crash-of-a-run-of-the-folder
+func TestAReportOfAnEarlierRunThatAppearsLaterIsAnnounced(t *testing.T) {
+	log := support.UseEventLog(t)
+	reports, seen := t.TempDir(), filepath.Join(t.TempDir(), "crash-seen.txt")
+	runs := runsOf(t, 500, 600)
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
+		t.Fatal(err)
+	}
+	// The system writes the report of the run 500 after the run 600 started and looked up the folder.
+	path := writeCrashReport(t, reports, "soksak-2026-10-11-023343.ips", "soksak", 500, "2026-10-11 02:33:43.00 +0900")
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
+		t.Fatal(err)
+	}
+	if found := foundEvents(t, log); len(found) != 1 || found[0]["fields"].(map[string]any)["path"] != path {
+		t.Fatalf("events %v, want the late report of the run 500", found)
+	}
+}
+
+// contract: diagnostics.crash.files-are-replaced-whole
+func TestALeftoverTemporaryFileDoesNotStopTheWrites(t *testing.T) {
+	support.UseEventLog(t)
+	reports, folder := t.TempDir(), t.TempDir()
+	runs, seen := filepath.Join(folder, "crash-run-ledger.txt"), filepath.Join(folder, "crash-seen.txt")
+	// A run that ended during a write left its temporary files.
+	for _, path := range []string{runs, seen} {
+		if err := os.WriteFile(path+".tmp", []byte("a partial write"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := host.RecordCrashRun(runs, 4242, runMoment, marksOf(t)); err != nil {
+		t.Fatal(err)
+	}
+	path := writeCrashReport(t, reports, "soksak-2026-10-11-023343.ips", "soksak", 4242, "2026-10-11 02:33:43.00 +0900")
+	if err := host.AnnounceCrashReports(reports, seen, runs, "soksak"); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := readFile(t, seen), seenLine(t, path); got != want {
+		t.Fatalf("the seen state holds %q, want %q", got, want)
+	}
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	if strings.Join(names, " ") != "crash-run-ledger.txt crash-seen.txt" {
+		t.Fatalf("the folder holds %v, want the ledger and the seen state alone", names)
 	}
 }
