@@ -32,9 +32,58 @@ use windows::Win32::System::Threading::{
 };
 use windows::core::{PCWSTR, PWSTR};
 
-/// Sets the Unix mode of the file or directory at path.
-pub fn set_mode(_path: &Path, _mode: u32) -> std::io::Result<()> {
-    panic!("the Unix mode of a file is not implemented on windows")
+/// Sets the part of a Unix mode that Windows keeps, as os.Chmod of Go sets it: Windows keeps no Unix mode, so the mode sets only
+/// the read-only attribute, which a mode without the write bit of the owner sets and a mode with it clears.
+pub fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
+    let mut permissions = std::fs::metadata(path)?.permissions();
+    permissions.set_readonly(mode & 0o200 == 0);
+    std::fs::set_permissions(path, permissions)
+}
+
+/// Makes the folder at path unwritable for each user, this user included: a protected access list whose first entry denies the user
+/// of this process the creation of files and folders in it and whose second gives that user full access, so the owner can still
+/// change the list. It is the meaning of the mode 0555 that the tests of an unwritable folder use on the other systems.
+pub fn make_unwritable(path: &Path) -> std::io::Result<()> {
+    let user = user_sid()?;
+    set_access_list(path, &format!("D:P(D;;0x6;;;{user})(A;;FA;;;{user})"))
+}
+
+/// Gives the folder at path the private access of its user again, the meaning of the mode 0755, so the folder of the test can be
+/// removed.
+pub fn make_writable(path: &Path) -> std::io::Result<()> {
+    set_access_list(path, &format!("D:P(A;;FA;;;{})", user_sid()?))
+}
+
+/// The program file of a path that names a program without the extension of Windows: the path with .exe, the file that the hosts
+/// and the sok start for it (docs/spec/sidecars.md#executable-file).
+pub fn executable_path(path: &str) -> String {
+    format!("{path}.exe")
+}
+
+/// The reason that a test hands no command to another sok: the replacement of a process is not implemented on windows
+/// (docs/spec/cli.md#operating-systems).
+pub fn process_replacement() -> Result<(), String> {
+    Err("process replacement is not implemented on windows".to_string())
+}
+
+/// The reason that a test sends no signal: Windows sends no signal to a process.
+pub fn signals() -> Result<(), String> {
+    Err("windows sends no signal to a process".to_string())
+}
+
+/// The reason that a test sets no file size limit: Windows has no file size limit of a process.
+pub fn file_size_limit() -> Result<(), String> {
+    Err("windows has no file size limit of a process".to_string())
+}
+
+/// The reason that a test reads no Unix mode: Windows keeps no Unix mode of a file, and a process has no umask.
+pub fn unix_modes() -> Result<(), String> {
+    Err("windows keeps no unix mode of a file, and a process has no umask".to_string())
+}
+
+/// The reason that a test runs no fixture program that is a script of sh: a plain Windows has no /bin/sh.
+pub fn script_fixtures() -> Result<(), String> {
+    Err("the fixture program is a script of sh, and a plain windows has no /bin/sh".to_string())
 }
 
 /// Makes the file at path unreadable for each user, this user included: a protected access list whose first entry denies the user of
@@ -228,9 +277,21 @@ pub fn effective_user() -> u32 {
     panic!("the effective user id is not implemented on windows")
 }
 
-/// The Unix mode of the file or directory at path, with the kind of the file.
-pub fn mode(_path: &Path) -> std::io::Result<u32> {
-    panic!("the Unix mode of a file is not implemented on windows")
+/// The mode of the file or directory at path, with the kind of the file, as os.Stat of Go reports it on Windows: Windows keeps no
+/// Unix mode, so a file has 0666 and a folder 0777, without the write bits when the read-only attribute is set.
+pub fn mode(path: &Path) -> std::io::Result<u32> {
+    let metadata = std::fs::metadata(path)?;
+    let (kind, all) = if metadata.is_dir() {
+        (0o040000, 0o777)
+    } else {
+        (0o100000, 0o666)
+    };
+    let write = if metadata.permissions().readonly() {
+        0o222
+    } else {
+        0
+    };
+    Ok(kind | (all & !write))
 }
 
 /// Creates a symbolic link at link that names target, a directory link for a directory and a file link otherwise.

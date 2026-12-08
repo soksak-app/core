@@ -180,7 +180,10 @@ fn registry_build_names_the_plugin_the_read_and_what_it_listed_when_no_release_h
         );
     std::fs::write(&entry, text).expect("plugin entry");
     let (code, _, stderr) = run(&["registry", "build", registry.dir.text()]);
-    let file = registry.plugin.0.rsplit('/').next().expect("file name");
+    let file = Path::new(&registry.plugin.0)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .expect("file name");
     let base = std::env::var("SOK_GITHUB_API").expect("the releases server address");
     assert_eq!(code, 1, "{stderr}");
     assert_eq!(
@@ -200,11 +203,11 @@ fn registry_build_writes_the_index_after_checking_every_release() {
     let (code, stdout, stderr) = run(&["registry", "build", registry.dir.text()]);
     assert_eq!(code, 0, "{stderr}");
     let index = registry.dir.path().join("index.json");
-    let index_text = index.to_str().unwrap();
+    let index_text = serde_json::to_string(index.to_str().unwrap()).unwrap();
     assert_eq!(
         stdout,
         format!(
-            "{{\n  \"carried\": 0,\n  \"core\": 0,\n  \"index\": \"{index_text}\",\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 2,\n  \"sidecars\": 1\n}}\n"
+            "{{\n  \"carried\": 0,\n  \"core\": 0,\n  \"index\": {index_text},\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 2,\n  \"sidecars\": 1\n}}\n"
         )
     );
     let want = format!(
@@ -730,8 +733,8 @@ fn registry_build_carries_the_releases_that_the_previous_index_lists_unchanged()
             .dir
             .path()
             .join("sidecars/scope-sidecar-worker.json"),
-        &registry.sidecar.0,
-        &moved,
+        &file_url(&registry.sidecar.0),
+        &file_url(&moved),
     );
     let (code, stdout, stderr) = run(&[
         "registry",
@@ -741,11 +744,11 @@ fn registry_build_carries_the_releases_that_the_previous_index_lists_unchanged()
         &location,
     ]);
     assert_eq!(code, 0, "{stderr}");
-    let index_text = index.to_str().unwrap();
+    let index_text = serde_json::to_string(index.to_str().unwrap()).unwrap();
     assert_eq!(
         stdout,
         format!(
-            "{{\n  \"carried\": 1,\n  \"core\": 0,\n  \"index\": \"{index_text}\",\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 1,\n  \"sidecars\": 1\n}}\n"
+            "{{\n  \"carried\": 1,\n  \"core\": 0,\n  \"index\": {index_text},\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 1,\n  \"sidecars\": 1\n}}\n"
         )
     );
 }

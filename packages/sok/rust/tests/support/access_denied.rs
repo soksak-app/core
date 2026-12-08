@@ -33,16 +33,16 @@ pub fn unlock_file(file: &Path) {
         .unwrap_or_else(|error| panic!("cannot make {} readable: {error}", file.display()));
 }
 
-/// Gives each folder the mode 0555 and returns the command that starts program as a writer whom the mode stops: program itself
-/// when the mode stops this process, which a file created in the first folder tells, and otherwise program through `setpriv`.
+/// Makes each folder unwritable, the mode 0555 on Unix, and returns the command that starts program as a writer whom it stops:
+/// program itself when it stops this process, which a file created in the first folder tells, and otherwise program through
+/// `setpriv`.
 pub fn lock_folders(program: &Path, folders: &[&Path]) -> Command {
     let Some(first) = folders.first() else {
         panic!("lock_folders needs at least one folder");
     };
     for folder in folders {
-        crate::system::set_mode(folder, 0o555).unwrap_or_else(|error| {
-            panic!("cannot give {} the mode 0555: {error}", folder.display())
-        });
+        crate::system::make_unwritable(folder)
+            .unwrap_or_else(|error| panic!("cannot make {} unwritable: {error}", folder.display()));
     }
     let probe = first.join(".probe");
     match std::fs::OpenOptions::new()
@@ -61,10 +61,10 @@ pub fn lock_folders(program: &Path, folders: &[&Path]) -> Command {
     }
 }
 
-/// Gives folder the mode 0755 again, so the folder of the test can be removed.
+/// Makes folder writable again (the mode 0755 on Unix), so the folder of the test can be removed.
 pub fn unlock_folder(folder: &Path) {
-    crate::system::set_mode(folder, 0o755)
-        .unwrap_or_else(|error| panic!("cannot give {} the mode 0755: {error}", folder.display()));
+    crate::system::make_writable(folder)
+        .unwrap_or_else(|error| panic!("cannot make {} writable: {error}", folder.display()));
 }
 
 /// The `setpriv` that `PATH` of the test process finds at the first lookup, or none. The command of a test clears its environment,
@@ -100,7 +100,13 @@ fn without_override(path: &Path, program: &Path) -> Command {
 /// system, with a lowercase first letter, as a file error of the sok writes its reason (contract
 /// cli.file.errors-name-the-path-and-the-reason).
 pub fn denied_read_reason() -> String {
-    let code = crate::system::denied_read()
+    error_reason(&crate::system::denied_read())
+}
+
+/// The reason that the sok gives for an error of the system: the text that the contract states for its code, with a lowercase
+/// first letter (contract cli.file.errors-name-the-path-and-the-reason).
+pub fn error_reason(error: &std::io::Error) -> String {
+    let code = error
         .raw_os_error()
         .expect("the error of the system has a code");
     let text = crate::system::system_text(code);

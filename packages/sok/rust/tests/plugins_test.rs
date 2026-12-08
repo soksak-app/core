@@ -122,13 +122,19 @@ fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
         &[
             (
                 "package.json",
-                r#"{"name": "@scope/sidecar-worker", "version": "0.1.0", "files": ["sidecar.json", "build/worker"]}"#,
+                &format!(
+                    r#"{{"name": "@scope/sidecar-worker", "version": "0.1.0", "files": ["sidecar.json", "{}"]}}"#,
+                    crate::system::executable_path("build/worker")
+                ),
             ),
             (
                 "sidecar.json",
                 r#"{"executable": "build/worker", "displayName":"soksak://sidecar/probe","protocol": 1}"#,
             ),
-            ("build/worker*", "binary 0.1.0"),
+            (
+                &format!("{}*", crate::system::executable_path("build/worker")),
+                "binary 0.1.0",
+            ),
         ],
     );
     let released = package_release::pack(sidecar.path(), releases.path());
@@ -198,8 +204,12 @@ fn plugin_install_extracts_checked_releases_and_records_the_state() {
         .path()
         .join("sidecars/scope-sidecar-worker/0.1.0")
         .join(&platform)
-        .join("build/worker");
-    assert_eq!(crate::system::mode(&worker).unwrap() & 0o777, 0o755);
+        .join(crate::system::executable_path("build/worker"));
+    assert!(worker.is_file(), "{}", worker.display());
+    // Windows keeps no Unix mode, so there the file is checked without it.
+    if crate::system::unix_modes().is_ok() {
+        assert_eq!(crate::system::mode(&worker).unwrap() & 0o777, 0o755);
+    }
     let installed = read_text(&config.path().join("plugins/installed.json"));
     let sidecar_path = format!(r#""path": "sidecars/scope-sidecar-worker/0.1.0/{platform}""#);
     assert!(installed.contains(&sidecar_path), "{installed}");
@@ -595,7 +605,8 @@ fn plugin_install_refuses_a_sidecar_release_without_its_executable() {
         (
             1,
             format!(
-                "sok: sidecar @scope/sidecar-worker 0.1.0 {platform}: sidecar.json: executable build/worker is not in the release\n"
+                "sok: sidecar @scope/sidecar-worker 0.1.0 {platform}: sidecar.json: executable {} is not in the release\n",
+                crate::system::executable_path("build/worker")
             )
         )
     );
@@ -959,9 +970,14 @@ fn file_errors_name_the_path_and_the_reason() {
         &soksak_sok::fetch::Fetcher::default(),
     )
     .unwrap_err();
+    let absent = std::fs::metadata(&missing).expect_err("the file is missing");
     assert_eq!(
         error,
-        format!("{}: no such file or directory", missing.display())
+        format!(
+            "{}: {}",
+            missing.display(),
+            access_denied::error_reason(&absent)
+        )
     );
     let installed = config.path().join("plugins/installed.json");
     std::fs::create_dir_all(installed.parent().unwrap()).unwrap();
@@ -989,7 +1005,12 @@ fn file_errors_name_the_path_and_the_reason() {
         (
             Some(1),
             "".into(),
-            format!("sok: {}: permission denied\n", installed.display()).into()
+            format!(
+                "sok: {}: {}\n",
+                installed.display(),
+                access_denied::denied_read_reason()
+            )
+            .into()
         )
     );
 }
@@ -1041,6 +1062,10 @@ fn an_installed_file_of_the_released_format_2_is_rejected() {
 // contract: cli.plugin.install-modes-ignore-the-umask
 #[test]
 fn plugin_install_sets_the_modes_whatever_the_umask() {
+    if let Err(reason) = crate::system::unix_modes() {
+        eprintln!("skipped: {reason}");
+        return;
+    }
     let platform = soksak_sok::current_platform().expect("platform");
     // The executable sok chooses plugins with the core version of this crate.
     let registry = plugin_versions_for(soksak_sok::version::CORE_VERSION, &["0.2.0"]);
@@ -1187,13 +1212,19 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
         &[
             (
                 "package.json",
-                r#"{"name": "@scope/sidecar-worker", "version": "0.1.0", "files": ["sidecar.json", "build/worker"]}"#,
+                &format!(
+                    r#"{{"name": "@scope/sidecar-worker", "version": "0.1.0", "files": ["sidecar.json", "{}"]}}"#,
+                    crate::system::executable_path("build/worker")
+                ),
             ),
             (
                 "sidecar.json",
                 r#"{"executable": "build/worker", "displayName":"soksak://sidecar/probe","protocol": 1}"#,
             ),
-            ("build/worker*", "binary 0.1.0"),
+            (
+                &format!("{}*", crate::system::executable_path("build/worker")),
+                "binary 0.1.0",
+            ),
         ],
     );
     let released = package_release::pack(sidecar.path(), releases.path());

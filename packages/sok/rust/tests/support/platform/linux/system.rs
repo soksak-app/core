@@ -22,6 +22,46 @@ pub fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
 }
 
+/// Makes the folder at path unwritable for each user that its permissions bind, this user included: the mode 0555.
+pub fn make_unwritable(path: &Path) -> std::io::Result<()> {
+    set_mode(path, 0o555)
+}
+
+/// Gives the folder at path the mode 0755 again, so the folder of the test can be removed.
+pub fn make_writable(path: &Path) -> std::io::Result<()> {
+    set_mode(path, 0o755)
+}
+
+/// The program file of a path that names a program: the path itself.
+pub fn executable_path(path: &str) -> String {
+    path.to_string()
+}
+
+/// Whether a test hands a command to another sok: a process replaces itself with another program (execve).
+pub fn process_replacement() -> Result<(), String> {
+    Ok(())
+}
+
+/// Whether a test sends a signal to a process: this system sends one.
+pub fn signals() -> Result<(), String> {
+    Ok(())
+}
+
+/// Whether a test sets the file size limit of a process: a shell sets it (ulimit -f), past which a write fails with EFBIG.
+pub fn file_size_limit() -> Result<(), String> {
+    Ok(())
+}
+
+/// Whether a test reads Unix modes: this system keeps the Unix mode of a file, and a process has a umask.
+pub fn unix_modes() -> Result<(), String> {
+    Ok(())
+}
+
+/// Whether a test runs a fixture program that is a script of sh: this system runs it with /bin/sh.
+pub fn script_fixtures() -> Result<(), String> {
+    Ok(())
+}
+
 /// Makes the file at path unreadable for each user that its permissions bind, this user included: the mode 000.
 pub fn make_unreadable(path: &Path) -> std::io::Result<()> {
     set_mode(path, 0o000)

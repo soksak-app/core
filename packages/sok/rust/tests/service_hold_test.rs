@@ -110,7 +110,8 @@ fn held_registry(versions: &[&str]) -> Registry {
     for version in ["0.1.0", "0.2.0"] {
         let sidecar = Folder::new("plugins");
         let package = format!(
-            r#"{{"name": "{SIDECAR}", "version": "{version}", "files": ["sidecar.json", "build/worker"]}}"#
+            r#"{{"name": "{SIDECAR}", "version": "{version}", "files": ["sidecar.json", "{}"]}}"#,
+            crate::system::executable_path("build/worker")
         );
         let binary = format!("binary {version}");
         write_tree(
@@ -121,7 +122,10 @@ fn held_registry(versions: &[&str]) -> Registry {
                     "sidecar.json",
                     r#"{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}"#,
                 ),
-                ("build/worker*", &binary),
+                (
+                    &format!("{}*", crate::system::executable_path("build/worker")),
+                    &binary,
+                ),
             ],
         );
         let released = package_release::pack(sidecar.path(), releases.path());
