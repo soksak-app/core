@@ -63,7 +63,10 @@ const applicationEntries = (host) => [
   { path: "soksak/frontend/index.html", mode: 0o600, text: "<!doctype html>" },
 ];
 
-test("the application folder of a Linux release is downloaded and extracted once, with mode 0755 for an entry with an execute bit and 0644 otherwise", { timeout: 60000 }, async (t) => {
+// The file system of Windows keeps no mode of a file, so a run there cannot read the modes that the extraction gives.
+const NO_MODES = process.platform === "win32" && "the file system of Windows keeps no mode of a file";
+
+test("the application folder of a Linux release is downloaded and extracted once, with mode 0755 for an entry with an execute bit and 0644 otherwise", { timeout: 60000, skip: NO_MODES }, async (t) => {
   const work = folder(t);
   const file = join(work, "application.tar.gz");
   writeRelease(file, applicationEntries("gpuikit"));

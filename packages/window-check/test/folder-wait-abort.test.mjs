@@ -45,7 +45,7 @@ test("a wait whose watch is not active at the abort reports the content of the f
   const dir = folder(t);
   publish(dir, { pid: 100, address: "/tmp/old.sock" });
   await assert.rejects(atAbort((signal) => untilEndpoint(dir, 100, { signal })),
-    new RegExp(`^Error: ${join(dir, "endpoint.json")} named no process other than 100 before the starter ended; it holds \\{"pid":100,"address":"/tmp/old.sock"\\}$`));
+    new RegExp(`^Error: ${RegExp.escape(join(dir, "endpoint.json"))} named no process other than 100 before the starter ended; it holds \\{"pid":100,"address":"/tmp/old.sock"\\}$`));
 });
 
 test("a wait whose change is not notified by the abort ends with the state that the folder holds at the abort", { timeout: 10000 }, async (t) => {

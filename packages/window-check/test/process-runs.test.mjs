@@ -23,7 +23,10 @@ async function zombie(t) {
   return pid;
 }
 
-test("a process that has ended and waits to be reaped does not run, although the system accepts signal 0 for it", { timeout: 20000 }, async (t) => {
+// Windows keeps no zombie: a process that ended is gone or answers its exit code to the handles that hold it.
+const NO_ZOMBIE = process.platform === "win32" && "Windows has no zombie, a process that ended and waits to be reaped";
+
+test("a process that has ended and waits to be reaped does not run, although the system accepts signal 0 for it", { timeout: 20000, skip: NO_ZOMBIE }, async (t) => {
   const pid = await zombie(t);
   // kill(pid, 0) answers success for a zombie, which made the fixture registry test read an ended pack as alive (F819).
   assert.doesNotThrow(() => process.kill(pid, 0));
@@ -31,7 +34,7 @@ test("a process that has ended and waits to be reaped does not run, although the
 });
 
 test("a running process runs and an absent process does not", { timeout: 20000 }, async (t) => {
-  const holder = spawn("perl", ["-e", "sleep 60"], { stdio: "ignore" });
+  const holder = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000);"], { stdio: "ignore" });
   t.after(() => holder.kill("SIGKILL"));
   await once(holder, "spawn");
   assert.equal(processRuns(holder.pid), true);

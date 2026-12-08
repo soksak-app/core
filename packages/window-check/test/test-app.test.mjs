@@ -61,12 +61,18 @@ test("the run downloads only the applications that a core release publishes", ()
     assert.throws(() => parseTestAppOptions(["--app", name], {}), new RegExp(`the core release publishes no ${name} application`));
     assert.throws(() => parseTestAppOptions([], { SOKSAK_APP: name }), new RegExp(`the core release publishes no ${name} application`));
   }
+});
+
+// A system whose core release publishes no application, such as Windows, has no application to select or to check.
+const NO_RELEASE = RELEASED_APPS.length === 0 && `the core release publishes no application for ${runPlatform()}`;
+
+test("the checks of a run cover the applications that the core release publishes", { skip: NO_RELEASE }, () => {
   // The checks of the run cover the applications of the run, which SOKSAK_APP names when they are not every application.
   const executables = new Map(RELEASED_APPS.map((host) => [host, { application: `/c/${host}`, sok: `/c/${host}-sok` }]));
   assert.deepEqual(requiredApps(checkEnv("/root", executables)), RELEASED_APPS);
 });
 
-test("the options select the applications, the pack command, the checks and their time limit", () => {
+test("the options select the applications, the pack command, the checks and their time limit", { skip: NO_RELEASE }, () => {
   assert.deepEqual(parseTestAppOptions([], {}),
     { apps: [...RELEASED_APPS], pack: DEFAULT_PACK, index: undefined, checkTimeout: 3_600_000, checks: undefined });
   assert.deepEqual(parseTestAppOptions(["--app", "mygo"], {}).apps, ["mygo"]);
@@ -298,7 +304,7 @@ test("a failed registry build names the local releases API and the files that it
   const { pack, pnpm, sok } = tools(folder(t));
   const releases = join(registry, "releases");
   await assert.rejects(buildRegistry({ root, folder: registry, sok, pack, pnpm }), (error) => {
-    assert.match(error.message, new RegExp(`^registry build: .* ended with status 1: sok: plugin checked: installs: repository https://example\\.invalid/r is not https://github\\.com/<owner>/<repo>; the local releases API http://127\\.0\\.0\\.1:\\d+ lists the 3 files of ${releases.replaceAll(".", "\\.")}: scope-checked-1\\.0\\.0\\.tgz, scope-fixture-1\\.0\\.0\\.tgz, sok-check-start-probe-[0-9.]+\\.tgz$`));
+    assert.match(error.message, new RegExp(`^registry build: .* ended with status 1: sok: plugin checked: installs: repository https://example\\.invalid/r is not https://github\\.com/<owner>/<repo>; the local releases API http://127\\.0\\.0\\.1:\\d+ lists the 3 files of ${RegExp.escape(releases)}: scope-checked-1\\.0\\.0\\.tgz, scope-fixture-1\\.0\\.0\\.tgz, sok-check-start-probe-[0-9.]+\\.tgz$`));
     return true;
   });
   const lines = [];
@@ -312,7 +318,7 @@ test("the measured installs hold every plugin of the run once with one install f
   const entry = (id, installs, versions = 1) => ({ id, installs, versions: Array.from({ length: versions }, () => ({})) });
   writeJson(index, { plugins: [entry("a", 1), entry("b", 2, 2)] });
   assert.deepEqual(measuredInstalls(index, ["a", "b"]), { a: 1, b: 2 });
-  assert.throws(() => measuredInstalls(index, ["a", "c"]), new RegExp(`^Error: ${index.replaceAll(".", "\\.")} lists the plugin c 0 times, expected once$`));
+  assert.throws(() => measuredInstalls(index, ["a", "c"]), new RegExp(`^Error: ${RegExp.escape(index)} lists the plugin c 0 times, expected once$`));
   writeJson(index, { plugins: [entry("a", 0)] });
   assert.throws(() => measuredInstalls(index, ["a"]), /lists the plugin a with installs 0, expected 1, one for each of its versions$/);
 });

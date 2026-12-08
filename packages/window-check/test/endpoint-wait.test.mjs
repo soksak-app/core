@@ -42,7 +42,7 @@ test("the wait rejects at an abort of its signal with the content of endpoint.js
   const waiting = untilEndpoint(dir, 100, { signal: start.signal });
   start.abort(new Error("the starter ended"));
   await assert.rejects(waiting,
-    new RegExp(`^Error: ${join(dir, "endpoint.json")} named no process other than 100 before the starter ended; it holds `));
+    new RegExp(`^Error: ${RegExp.escape(join(dir, "endpoint.json"))} named no process other than 100 before the starter ended; it holds `));
 });
 
 test("the wait takes no timeout", async () => {
@@ -55,5 +55,5 @@ test("the wait rejects an endpoint.json that is not JSON", { timeout: 10000 }, a
   const temporary = join(dir, ".settings-endpoint");
   writeFileSync(temporary, "{");
   renameSync(temporary, join(dir, "endpoint.json"));
-  await assert.rejects(waiting, new RegExp(`^SyntaxError: ${join(dir, "endpoint.json")} is not JSON: `));
+  await assert.rejects(waiting, new RegExp(`^SyntaxError: ${RegExp.escape(join(dir, "endpoint.json"))} is not JSON: `));
 });

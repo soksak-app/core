@@ -7,7 +7,10 @@ import { availableParallelism } from "node:os";
 import test from "node:test";
 import { countPerformanceCpuTime, processes } from "../platform/platform.mjs";
 
-test("the runnable time of processes, which holds their CPU time and their wait for a CPU, and their CPU time on the performance cores are read", { timeout: 30000 }, async (t) => {
+// Windows gives no time that the threads of a process waited for a CPU, so its runnable time is not readable (the process table).
+const NO_RUNNABLE = process.platform === "win32" && "Windows gives no time that the threads of a process waited for a CPU";
+
+test("the runnable time of processes, which holds their CPU time and their wait for a CPU, and their CPU time on the performance cores are read", { timeout: 30000, skip: NO_RUNNABLE }, async (t) => {
   // Twice as many children as CPUs run for 600 ms each, so the system cannot run them all at once and some wait for a CPU; each
   // prints a line when it started and runs when a line comes on its input, prints a line when its run ends and then waits on its
   // input, so its count covers the run and its row is read while it lives.

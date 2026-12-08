@@ -53,16 +53,22 @@ test("a request of a session has no time limit and takes no options", async (t) 
   });
 });
 
+// A Node program that waits for 5 s: the processes of the limit tests, which start on every system.
+const WAIT = "setTimeout(() => {}, 5000);";
+// The limit of 2 s lets Node start and write its standard error before the limit, which took 0.1 to 0.2 s on Windows.
+
 test("a process ended at its limit is named with the signal, the limit, its standard error and the state of the system", async () => {
-  const ended = async (script) => (await runProcess("/bin/sh", ["-c", script], { limitMs: 200 })).error.message;
-  assert.match(await ended("echo held >&2; exec sleep 5"),
-    /^ended by SIGTERM at its limit of 200 ms; standard error: held; at the limit: free \d+ MB on \/, load \d+\.\d$/);
-  assert.match(await ended("exec sleep 5"),
-    /^ended by SIGTERM at its limit of 200 ms; standard error: none; at the limit: free \d+ MB on \/, load \d+\.\d$/);
+  const ended = async (script) => (await runProcess(process.execPath, ["-e", script], { limitMs: 2000 })).error.message;
+  assert.match(await ended(`process.stderr.write("held\\n"); ${WAIT}`),
+    /^ended by SIGTERM at its limit of 2000 ms; standard error: held; at the limit: free \d+ MB on \/, load \d+\.\d$/);
+  assert.match(await ended(WAIT),
+    /^ended by SIGTERM at its limit of 2000 ms; standard error: none; at the limit: free \d+ MB on \/, load \d+\.\d$/);
 });
 
-test("a process ended by a signal of another sender is not reported as ended at its limit", async () => {
-  const { error } = await runProcess("/bin/sh", ["-c", "echo held >&2; kill -KILL $$"], { limitMs: 5000 });
+test("a process ended by a signal of another sender is not reported as ended at its limit", {
+  skip: process.platform === "win32" && "Windows has no signals: a process that another process ends exits with a code",
+}, async () => {
+  const { error } = await runProcess(process.execPath, ["-e", 'process.stderr.write("held\\n"); process.kill(process.pid, "SIGKILL");'], { limitMs: 5000 });
   assert.match(error.message, /^ended by SIGKILL; standard error: held$/);
 });
 
@@ -73,18 +79,18 @@ test("the state at the limit is read while the process still runs", async () => 
     running = true;
     return `state of ${pid}`;
   };
-  const { error } = await runProcess("/bin/sh", ["-c", "exec sleep 5"], { limitMs: 100, atLimit });
+  const { error } = await runProcess(process.execPath, ["-e", WAIT], { limitMs: 100, atLimit });
   assert.equal(running, true, "the process had ended before its state was read");
   assert.match(error.message, /^ended by SIGTERM at its limit of 100 ms; standard error: none; at the limit: state of \d+$/);
 });
 
 test("a state at the limit that does not finish does not hold the end of the process", { timeout: 5000 }, async () => {
-  const { error } = await runProcess("/bin/sh", ["-c", "exec sleep 5"], { limitMs: 100, atLimit: () => new Promise(() => {}), stateLimitMs: 100 });
+  const { error } = await runProcess(process.execPath, ["-e", WAIT], { limitMs: 100, atLimit: () => new Promise(() => {}), stateLimitMs: 100 });
   assert.equal(error.message, "ended by SIGTERM at its limit of 100 ms; standard error: none; at the limit: not read within 100 ms");
 });
 
 test("a process at its limit with no state reader is reported without a state", { timeout: 5000 }, async () => {
-  const { error } = await runProcess("/bin/sh", ["-c", "exec sleep 5"], { limitMs: 100, atLimit: null });
+  const { error } = await runProcess(process.execPath, ["-e", WAIT], { limitMs: 100, atLimit: null });
   assert.equal(error.message, "ended by SIGTERM at its limit of 100 ms; standard error: none");
 });
 
