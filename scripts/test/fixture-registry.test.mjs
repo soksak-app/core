@@ -340,13 +340,15 @@ test("the command line ends its build when the process receives SIGTERM and remo
   const child = spawn(process.execPath, [MODULE, "--sok", requireSok(), "--out", fixture.out, "--root", fixture.root], { stdio: ["ignore", "ignore", "pipe"] });
   let stderr = "";
   child.stderr.on("data", (chunk) => { stderr += chunk; });
-  const ended = new Promise((resolve) => child.on("close", (code) => resolve(code)));
+  const ended = new Promise((resolve) => child.on("close", (code, signal) => resolve({ code, signal })));
   const pid = await held;
   child.kill("SIGTERM");
-  assert.equal(await ended, 1);
-  // Windows has no signals: process.kill ends the command line through TerminateProcess with the exit code 1, which runs no handler, and
-  // the job of the running step ends the pack when the command line ends (docs/spec/plugin-processes.md#verification-boundaries).
-  if (groupKind() !== "job object") assert.match(stderr, new RegExp(`pack ${fixture.plugin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: cancelled: `));
+  // In a process group the handler of the command line cancels its step and exits with 1. Windows has no signals: kill ends the command
+  // line through TerminateProcess, which runs no handler, and Node reports the end by the signal that kill named, with no exit code; the
+  // job of the running step ends the pack when the command line ends (docs/spec/plugin-processes.md#verification-boundaries).
+  const job = groupKind() === "job object";
+  assert.deepEqual(await ended, job ? { code: null, signal: "SIGTERM" } : { code: 1, signal: null });
+  if (!job) assert.match(stderr, new RegExp(`pack ${fixture.plugin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: cancelled: `));
   assert.equal(processRuns(pid), false, "the held pack outlived the command line");
   const missing = spawnSync(process.execPath, [MODULE, "--sok", SOK], { encoding: "utf8" });
   assert.notEqual(missing.status, 0);
