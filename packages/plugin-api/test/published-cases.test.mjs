@@ -1,9 +1,11 @@
 // The published contract cases of the plugin API are the cases of the core specification: each published folder holds the same files
-// with the same bytes as its folder in docs/spec/cases, and no other file (docs/spec/cases/sidecars, docs/spec/cases/layout). The page
+// and folders with the same bytes as its folder in docs/spec/cases, and no other file (docs/spec/cases/sidecars, docs/spec/cases/layout). The page
 // wire cases published under contract/page-wire are the listed files of docs/spec/cases/page-wire: the tab report and notify cases of
 // the view calls, and the exposure registration, forward and disposal cases that a stand-in of the tab host and the exposure port answers.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 // Each pair is [published folder of this package, case folder of the specification]. Each folder is a relative path from this test file,
@@ -13,12 +15,14 @@ const PUBLISHED = [
   ["packages/plugin-api/contract/layout", "../contract/layout/", "docs/spec/cases/layout", "../../../docs/spec/cases/layout/"],
 ];
 
+/** The files under `folder`, by their path relative to it with `/`, in order; every entry is a regular file or a folder. */
 function filesOf(folder, label) {
-  return readdirSync(new URL(folder, import.meta.url), { withFileTypes: true })
-    .map((entry) => {
-      assert.ok(entry.isFile(), `${label}/${entry.name} must be a regular file`);
-      return entry.name;
+  return readdirSync(new URL(folder, import.meta.url), { withFileTypes: true, recursive: true })
+    .filter((entry) => {
+      assert.ok(entry.isFile() || entry.isDirectory(), `${label}/${entry.name} must be a regular file or a folder`);
+      return entry.isFile();
     })
+    .map((entry) => relative(fileURLToPath(new URL(folder, import.meta.url)), join(entry.parentPath, entry.name)).split(sep).join("/"))
     .sort();
 }
 
