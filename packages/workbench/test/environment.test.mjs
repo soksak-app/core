@@ -35,6 +35,8 @@ const files = {
       { id: "side.count", name: "Count", composition: { kind: "view", page: "ui/count.html" }, height: 48, unload: { format: 1, maxBytes: 4096 } }],
     dialogs: { edit: { page: "ui/edit.html" }, login: { page: "ui/login.html", regions: [{ name: "page", kind: "document", input: "native" }] } },
     programs: { version: { program: "git", args: ["--version"] } },
+    // side has no tab surface and follows the statuses of card, as the overlay and the service of a plugin without tabs do.
+    dependencies: { "@fixture/card": "^0.0.1" },
   },
 };
 // The install list of a release build has no diagnostics declaration.
@@ -62,8 +64,11 @@ test("the environment registers card plugins, sections, and sidebar defaults fro
   // card declares no extension point, so every point is undeclared.
   assert.throws(() => contributions("language"), /extension point language is not declared by card/);
   assert.equal(registry.plugin("card").ink, "--fixture-ink");
-  // card lists the package @fixture/side, so its views read and follow the plugin side, whose id differs from the package.
-  assert.deepEqual(registry.plugin("card").plugins, ["side"], "a dependency on the package of an installed plugin names the plugin id");
+  // card lists the package @fixture/side, so its views read and follow the plugin side, whose id differs from the package. F1969: every
+  // loaded plugin registers its dependencies, also a plugin without a tab surface, whose section, dialog, service and overlay views follow
+  // the statuses of the plugins it depends on.
+  assert.deepEqual([registry.dependencies("card"), registry.dependencies("side")], [["side"], ["card"]]);
+  assert.throws(() => registry.dependencies("absent"), /unknown plugin: absent/);
   assert.equal(await pluginDiagnostics("card"), null, "a release build has no plugin diagnostic module");
   assert.equal(registry.section("side.list").name, "List");
   assert.equal(registry.section("card.info").name, "Info");
