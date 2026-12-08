@@ -20,6 +20,7 @@
 - F1970: layout command가 다른 탭이 보이는 세션의 두 번째 탭을 layout이 바뀌기 전에 거절하므로, terminal 없는 탭이 남지 않는다.
 - F1969: agent GUI overlay처럼 tab surface가 없는 plugin의 view도 `unknown plugin`으로 실패하지 않고, 의존하는 plugin의 status를 따른다.
 - F1798-90-2-40: Windows에서 Go `sok`은 Claude Code처럼 agent의 home을 `USERPROFILE`에서 얻고, `sok.exe`의 폴더를 사용자 변수 `Path`에 더해 사용자 PATH에 자신을 등록하며 `WM_SETTINGCHANGE`로 Explorer에 알린다. 전에는 모든 setup part가 `HOME is not set`으로 실패했고 등록은 구현되지 않았다.
+- F1798-90-2-50: Go host는 Windows에서 Rust host가 읽는 access list의 view로 경로의 파일 permission bit를 읽고 쓴다. 전에는 `FileMode`와 `SetFileMode`가 구현되지 않았다. role 파일은 각 임시 파일을 platform의 private access로 쓰므로, 모든 쓰기가 `file mode is not implemented on windows`로 실패하던 Windows에서 role 파일이 쓰인다. role 파일과 account home check는 system의 private access를 판단한다.
 - F1798-90-2-121: Windows에서 Go host의 memory pressure source 두 번째 시작은 `the memory pressure source is already started` 대신 모든 system의 contract 거절인 `failed to start the memory pressure source`로 거절된다. host의 relay check가 Windows에서 통과한다.
 - F1798-90-2-121: Windows에서 Go host는 sidecar의 출력을 overlapped named pipe에서 읽고, termination이 요청할 수 없는 group을 `STATUS_CONTROL_C_EXIT`로 끝내며 그 종료를 termination에 의한 종료로 보고, process footprint를 private commit과 working set으로 읽으며, process 사슬 따라가기를 끝난 parent에서 끝낸다.
 - F1798-90-2-121: host test는 모든 system에서 `fixture.sh`의 control 언어를 말하는 native sidecar fixture `fixture.go`를 시작한다. Go host check의 FIFO는 Windows에서 named pipe다.

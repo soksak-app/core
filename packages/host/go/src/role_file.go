@@ -3,6 +3,7 @@ package host
 // The role file of a tab (docs/spec/agent-roles.md#role-file). The texts are pinned by docs/spec/cases/agent-roles/fingerprint.json.
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -242,18 +243,21 @@ func renameFailed(path string, err error) error {
 
 // writeRoleTemporary writes content to a new temporary file in folder, checks its mode, closes it, and returns its path. A
 // failure is refused with the write-failed text of the file that the temporary file replaces, or the mode text of the spec,
-// and removes the temporary file. The mode is the Unix mode that the platform reads (FileMode).
+// and removes the temporary file. The mode is the mode that the platform reads at the path of the temporary file (FileMode), on
+// Windows the view of its access list.
 func writeRoleTemporary(system platform.Platform, folder, path, content string) (string, error) {
-	file, err := os.CreateTemp(folder, roleTempPattern)
+	// The temporary file is created with the private access of the platform, mode 0600 on macOS and Linux and the private access
+	// list on Windows, whatever the access of the folder; its name holds 128 random bits, so no two writes name the same file.
+	temporary := filepath.Join(folder, strings.Replace(roleTempPattern, "*", rand.Text(), 1))
+	file, err := system.CreatePrivateFile(temporary)
 	if err != nil {
 		return "", writeFailed(path, err)
 	}
-	temporary := file.Name()
-	info, err := writeRoleContent(file, content)
+	err = writeRoleContent(file, content)
 	closeErr := file.Close()
 	if err == nil && closeErr == nil {
 		var mode uint32
-		if mode, err = system.FileMode(info); err != nil {
+		if mode, err = system.FileMode(temporary); err != nil {
 			err = writeFailed(path, err)
 		} else if mode&0o777 != 0o600 {
 			err = fmt.Errorf("role file %s: mode %o is not 0600", path, mode&0o777)
@@ -265,15 +269,12 @@ func writeRoleTemporary(system platform.Platform, folder, path, content string) 
 	return temporary, nil
 }
 
-// writeRoleContent writes and syncs the content of a role to file and returns the file information that its mode is checked with.
-func writeRoleContent(file *os.File, content string) (os.FileInfo, error) {
+// writeRoleContent writes and syncs the content of a role to file.
+func writeRoleContent(file *os.File, content string) error {
 	if _, err := file.WriteString(content); err != nil {
-		return nil, err
+		return err
 	}
-	if err := file.Sync(); err != nil {
-		return nil, err
-	}
-	return file.Stat()
+	return file.Sync()
 }
 
 // roleFolder returns the role folder of surface in the configuration directory: agents/<name>, where <name> is the RFC 3986

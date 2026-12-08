@@ -37,11 +37,7 @@ func TestTheFileModeIsTheUnixModeThatSetFileModeGives(t *testing.T) {
 		t.Fatal(err)
 	}
 	mode := func(path string) uint32 {
-		info, err := os.Stat(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		value, err := (implementation{}).FileMode(info)
+		value, err := (implementation{}).FileMode(path)
 		if err != nil {
 			t.Fatal(err)
 		}
