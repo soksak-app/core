@@ -837,12 +837,21 @@ fn watch(
     stdout: &mut dyn Write,
 ) -> Result<(), Error> {
     let stopped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let closer = WatchCloser(std::sync::Arc::new(std::sync::Mutex::new(Some(
+        client.closer()?,
+    ))));
     {
-        let close = client.closer()?;
+        let shared = closer.0.clone();
         let flag = stopped.clone();
         platform::current()?.on_interrupt(Box::new(move |_signal| {
             flag.store(true, std::sync::atomic::Ordering::SeqCst);
-            crate::routine::interrupted(close());
+            let close = shared
+                .lock()
+                // default: a lock that a panicking thread poisoned still holds the closer.
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
+            // default: a watch that ended dropped its closer after it closed its connection.
+            crate::routine::interrupted(close.map_or(Ok(()), |close| close()));
         }))?;
     }
     let finish = |error: Error| -> Result<(), Error> {
@@ -951,6 +960,25 @@ fn watch(
         return finish(failure.into());
     }
     client.closer()?().map_err(Error::Failed)
+}
+
+/// The closer of the connection of a watch, which the routine of an interrupt signal shares with the watch. The closer holds a
+/// handle of the connection, and on Windows a pipe end closes only when its last handle closes, so the watch drops the closer
+/// when it ends: a closer that the routine kept for the life of the process would hold the connection open after the command
+/// ended. The routine takes the closer while the watch runs.
+struct WatchCloser(std::sync::Arc<std::sync::Mutex<Option<Closer>>>);
+
+/// The function that closes a connection, which `Client::closer` returns.
+type Closer = Box<dyn Fn() -> Result<(), String> + Send>;
+
+impl Drop for WatchCloser {
+    fn drop(&mut self) {
+        self.0
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the closer.
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+    }
 }
 
 /// The reason with which notify ends the reading of a watch that printed the value of --until.
