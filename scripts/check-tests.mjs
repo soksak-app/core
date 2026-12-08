@@ -403,6 +403,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2007-3",
+    implementation: [
+      { file: "packages/workbench/settings.css", symbol: ".set-input--mono::placeholder {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {" },
+      { file: "packages/workbench-gpuikit/src/components_controls.rs", symbol: "let held = !self.state.read(cx).value().is_empty();" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-mono-placeholder.test.mjs", id: "a mono Text field draws its value in the mono font and its placeholder in the UI font at the size of the field" },
+      { file: "packages/workbench-mygo/tests/settings_mono_placeholder_test.go", id: "TestAMonoTextFieldDrawsItsPlaceholderInTheUIFont" },
+      { file: "packages/workbench-gpuikit/tests/components_controls_test.rs", id: "a_mono_text_field_draws_its_placeholder_in_the_ui_font" },
+    ],
+    expected: "A mono Text field of each workbench draws its placeholder in the UI font at the size of the field and its typed value in the mono font.",
+    levels: ["unit"],
+  },
+  {
     id: "F2007-1",
     implementation: [
       { file: "packages/workbench/settings-account-list.js", symbol: "export function instantText(instant) {" },

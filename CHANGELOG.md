@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2007-3: The placeholder of a mono field of the settings, such as `새 계정 식별자` of the new account line, is drawn in the UI font in every workbench (web, mygo and gpuikit), so its words no longer stand apart; the typed value stays in the mono font.
 - F2007-2: After a stored add the web workbench empties the identifier of the new account line before it draws the new record, so it no longer records the error that the identifier is held.
 - F2007-1: An account row of every workbench (web, mygo and gpuikit) writes the end of its login in the local time zone as the design does, `2026. 12. 26. 04:24까지`, instead of the raw ISO 8601 text of the status program, and writes the reset of a usage line the same way.
 - F2007: The settings page of every workbench (web, mygo and gpuikit) draws the group `계정` as the design does: one wide row with the account list, each account one line of the grid of identifier, CLI, login state and buttons, and under it the new account line, whose field takes the width that the 110 px select and the button `추가` leave, so its placeholder is no longer cut.
