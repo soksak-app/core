@@ -21,10 +21,53 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // processSidecarName is the name of the link of this test binary that runs it as the process sidecar.
 const processSidecarName = "process-sidecar"
+
+// processChildRole is the variable that makes this test binary a process that the process sidecar starts: "root" starts a
+// "sleeper", writes its process id on a line and waits for it, and "sleeper" sleeps. The processes are this binary, so the checks
+// start the same processes on every system.
+const processChildRole = "SOKSAK_TEST_PROCESS_CHILD"
+
+// runProcessChild is the body of a process of processChildRole.
+func runProcessChild(role string) int {
+	switch role {
+	case "root":
+		sleeper, err := processChild("sleeper")
+		if err == nil {
+			err = sleeper.Start()
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+		fmt.Println(sleeper.Process.Pid)
+		if err := sleeper.Wait(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+		return 0
+	case "sleeper":
+		time.Sleep(600 * time.Second)
+		return 0
+	}
+	fmt.Fprintf(os.Stderr, "unknown process child role %s\n", role)
+	return 2
+}
+
+// processChild is a command of this test binary in role.
+func processChild(role string) (*exec.Cmd, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	command := exec.Command(self)
+	command.Env = append(os.Environ(), processChildRole+"="+role)
+	return command, nil
+}
 
 // processIdentityTimeout bounds each wait of these tests.
 const processIdentityTimeout = 20 * time.Second
@@ -46,8 +89,8 @@ func processStarted(pid int) (int64, error) {
 	return entry.Started, nil
 }
 
-// runProcessSidecar is the process sidecar: a body {"start": "surface"} starts a shell for the surface whose child sleeps and
-// answers {"root", "child"}; {"start": "helper"} starts a sleep for no surface and answers {"helper"}; a process query is answered
+// runProcessSidecar is the process sidecar: a body {"start": "surface"} starts a root process for the surface whose child sleeps
+// and answers {"root", "child"}; {"start": "helper"} starts a sleeper for no surface and answers {"helper"}; a process query is answered
 // from the processes that it started, which it records before it reads its next line and removes when it reaps them.
 func runProcessSidecar() int {
 	type started struct {
@@ -105,7 +148,11 @@ func runProcessSidecar() int {
 		case line.Closed:
 			write(map[string]any{"surface": *line.Surface, "closed": true})
 		case line.Body.Start == "surface":
-			cmd := exec.Command("/bin/sh", "-c", "/bin/sleep 600 & echo $!; wait")
+			cmd, err := processChild("root")
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 2
+			}
 			stdout, err := cmd.StdoutPipe()
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
@@ -137,8 +184,11 @@ func runProcessSidecar() int {
 			}
 			write(map[string]any{"surface": surface, "body": map[string]int{"root": cmd.Process.Pid, "child": child}})
 		case line.Body.Start == "helper":
-			cmd := exec.Command("/bin/sleep", "600")
-			if err := cmd.Start(); err != nil {
+			cmd, err := processChild("sleeper")
+			if err == nil {
+				err = cmd.Start()
+			}
+			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				return 2
 			}
@@ -168,7 +218,12 @@ func processSidecars(t *testing.T, manifest string) *host.Sidecars {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(self, filepath.Join(directory, processSidecarName)); err != nil {
+	system, err := sokplatform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A hard link of the program file name of the system starts this binary under the name of the sidecar.
+	if err := os.Link(self, system.ProgramFile(filepath.Join(directory, processSidecarName))); err != nil {
 		t.Fatal(err)
 	}
 	sidecars, err := host.NewSidecars(support.Declare(directory, manifest), directory)
@@ -233,15 +288,18 @@ func TestProcessSurfaceRefusesAProcessOutsideEverySurface(t *testing.T) {
 	sidecars := processSidecars(t, `{"executable":"`+processSidecarName+`","displayName":"soksak://sidecar/probe","protocol":1,"processes":true}`)
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	startedPids(t, sidecars, owner, "tab-a", "surface")
-	outside := exec.Command("/bin/sleep", "600")
-	if err := outside.Start(); err != nil {
+	outside, err := processChild("sleeper")
+	if err == nil {
+		err = outside.Start()
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		if err := outside.Process.Kill(); err != nil {
 			t.Error(err)
 		}
-		_ = outside.Wait() // The killed sleep ends with its signal.
+		_ = outside.Wait() // The killed sleeper ends with its kill.
 	})
 	surface, err := processSurface(t, sidecars, outside.Process.Pid)
 	want := fmt.Sprintf("process %d is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface", outside.Process.Pid)
