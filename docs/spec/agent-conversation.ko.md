@@ -29,7 +29,7 @@
 
 ## Session 파일 위치
 
-`<home>`은 `HOME`의 값이다. `HOME`이 설정되지 않았거나 비어 있으면 이를 필요로 하는 명령은 `HOME is not set`으로 실패한다([에이전트](cli.ko.md#에이전트)).
+`<home>`은 `HOME`의 값, Windows에서는 Claude Code가 자기 폴더를 두는 `USERPROFILE`의 값이다. 그것이 설정되지 않았거나 비어 있으면 이를 필요로 하는 명령은 `<variable> is not set`, 곧 `HOME is not set`이나 `USERPROFILE is not set`으로 실패한다([에이전트](cli.ko.md#에이전트)).
 
 ### Claude Code
 
@@ -64,8 +64,8 @@ Codex는 `<home>/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`에 쓴다. 각 파�
 | --- | --- |
 | `--agent`가 `claude-code` 또는 `codex`가 아니다 | `unknown agent <agent>` |
 | `--cwd`가 절대 경로가 아니다 | `cwd is not an absolute path: <cwd>` |
-| `HOME`이 설정되지 않았거나 비어 있다 | `HOME is not set` |
-| `HOME`에 UTF-8이 아닌 byte가 있다 | `HOME is not UTF-8: <escaped>` |
+| home의 변수, `HOME`이나 Windows에서 `USERPROFILE`이 설정되지 않았거나 비어 있다 | `<variable> is not set` |
+| home의 변수에 UTF-8이 아닌 byte가 있다 | `<variable> is not UTF-8: <escaped>` |
 | reader가 나열하는 folder의 항목 이름에 UTF-8이 아닌 byte가 있다 | `<escaped>: the path is not UTF-8`, 전체 path |
 | 어느 후보도 작업 디렉터리와 일치하지 않는다 | `no <agent> session file has the working directory <cwd>` |
 | 후보 또는 선택된 파일을 읽을 수 없다 | `<path>: <reason>`, 운영체제 사유를 소문자로 쓴다 |
