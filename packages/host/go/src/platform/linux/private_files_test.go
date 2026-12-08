@@ -63,6 +63,7 @@ func TestTheFileModeIsTheUnixModeThatSetFileModeGives(t *testing.T) {
 }
 
 // The names of the environment of Unix are case sensitive, so only PATH names the PATH (docs/spec/sidecars.md#processes-of-a-surface).
+// contract: sidecars.environment.sok-folder-first-on-path
 func TestThePathVariableIsNamedExactly(t *testing.T) {
 	for name, want := range map[string]bool{"PATH": true, "Path": false, "path": false, "PATHEXT": false} {
 		if got := (implementation{}).PathVariable(name); got != want {
