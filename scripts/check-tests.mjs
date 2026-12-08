@@ -22444,7 +22444,7 @@ const FEATURE_LINKS = [
     id: "F1862",
     implementation: [
       { file: "packages/host/rust/src/program_run_test.rs", symbol: "fn start_holding(" },
-      { file: "packages/host/rust/src/account_run_test.rs", symbol: "fn wait_for(marker: &Path) -> String {" },
+      { file: "packages/host/rust/src/account_run_test.rs", symbol: "fn wait_for_starts(&self, count: usize) {" },
     ],
     tests: [
       { file: "packages/host/rust/src/program_run_test.rs", id: "a_cancel_sends_the_kill_to_the_group_and_sends_no_reply" },
