@@ -389,6 +389,46 @@ func refreshRate(window uintptr) (*int, error) {
 	return &rate, nil
 }
 
+// Screens returns the monitors in the order of EnumDisplayMonitors, the order of the display index of the facts of a window, each as
+// {x, y, width, height, scale, visible}: its rectangle and its work area in the physical pixels of the virtual screen, the coordinates
+// of the frame of a window, and its effective DPI over 96 (docs/spec/hosts.md#windows-state). Call it on the UI thread.
+func (implementation) Screens() (string, error) {
+	displayMonitors.Lock()
+	displayMonitors.found = nil
+	listed, _, err := procEnumDisplayMonitors.Call(0, 0, addDisplayMonitor, 0)
+	monitors := displayMonitors.found
+	displayMonitors.Unlock()
+	if listed == 0 {
+		return "", fmt.Errorf("monitor enumeration: %w", err)
+	}
+	screens := make([]map[string]any, 0, len(monitors))
+	for _, monitor := range monitors {
+		info := monitorInfo{size: uint32(unsafe.Sizeof(monitorInfo{}))}
+		if read, _, err := procGetMonitorInfoW.Call(monitor, uintptr(unsafe.Pointer(&info))); read == 0 {
+			return "", fmt.Errorf("monitor %#x: %w", monitor, err)
+		}
+		var dpiX, dpiY uint32
+		if result, _, _ := procGetDpiForMonitor.Call(monitor, mdtEffectiveDPI, uintptr(unsafe.Pointer(&dpiX)), uintptr(unsafe.Pointer(&dpiY))); failedResult(result) {
+			return "", resultError("the DPI of the monitor", result)
+		}
+		area := func(r rect) map[string]any {
+			return map[string]any{"x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top}
+		}
+		screen := area(info.monitor)
+		screen["scale"], screen["visible"] = float64(dpiX)/96, area(info.work)
+		screens = append(screens, screen)
+	}
+	// silent: a list of maps of plain values always encodes.
+	text, _ := json.Marshal(screens)
+	return string(text), nil
+}
+
+// WindowRefreshRate returns the refresh rate of the facts of window: the rate of the current mode of the monitor that holds the most of
+// it, or nil on no monitor (refreshRate). Call it on the UI thread.
+func (implementation) WindowRefreshRate(window platform.Window) (*int, error) {
+	return refreshRate(uintptr(window))
+}
+
 // guiThreadInfo is a GUITHREADINFO of the system.
 type guiThreadInfo struct {
 	size                                               uint32

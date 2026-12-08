@@ -333,7 +333,7 @@ impl Platform for Windows {
         window::window_on_screen(window)
     }
     fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String> {
-        unsupported::window_refresh_rate(window)
+        window::window_refresh_rate(window)
     }
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
         process_footprint::process_footprint(pid)
@@ -371,7 +371,7 @@ impl Platform for Windows {
         Err("host.window.lower is not implemented on windows".into())
     }
     fn screens(&self) -> Result<Value, String> {
-        unsupported::screens()
+        window::screens()
     }
     /// A Windows application ends when its last window closes.
     fn stays_open_without_windows(&self) -> bool {

@@ -774,7 +774,9 @@ fn the_screens_are_the_monitors_with_their_work_areas_and_scales() {
         );
     }
     let facts = read_facts(&window);
-    let display = facts["display"].as_u64().expect("the window is on no display") as usize;
+    let display = facts["display"]
+        .as_u64()
+        .expect("the window is on no display") as usize;
     let screen = &screens[display];
     let frame = window_rect(window.0).expect("no frame");
     let (x, y) = (

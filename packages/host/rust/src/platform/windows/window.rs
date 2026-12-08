@@ -21,7 +21,7 @@ use ::windows::Win32::System::StationsAndDesktops::{
 };
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
 use ::windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
-use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
+use ::windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use ::windows::Win32::UI::Input::KeyboardAndMouse::GetFocus;
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
@@ -299,15 +299,10 @@ pub(super) fn content_size(window: HWND) -> Result<(f64, f64), String> {
     ))
 }
 
-/// The index of the monitor that holds the most of window among the monitors in the order of EnumDisplayMonitors, or None when no
-/// monitor holds it.
-fn display_index(window: HWND) -> Result<Option<usize>, String> {
-    let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONULL) };
-    if monitor.is_invalid() {
-        return Ok(None);
-    }
+/// The monitors in the order of EnumDisplayMonitors, the order of the display index of the facts of a window.
+fn display_monitors() -> Result<Vec<HMONITOR>, String> {
     unsafe extern "system" fn add(monitor: HMONITOR, _: HDC, _: *mut RECT, found: LPARAM) -> BOOL {
-        // SAFETY: display_index passes its vector, which lives until EnumDisplayMonitors returns.
+        // SAFETY: display_monitors passes its vector, which lives until EnumDisplayMonitors returns.
         unsafe { &mut *(found.0 as *mut Vec<HMONITOR>) }.push(monitor);
         true.into()
     }
@@ -320,6 +315,52 @@ fn display_index(window: HWND) -> Result<Option<usize>, String> {
             ::windows::core::Error::from_thread()
         ));
     }
+    Ok(monitors)
+}
+
+/// The monitors in the order of the display index of the facts of a window, each as {x, y, width, height, scale, visible}: its
+/// rectangle and its work area in the physical pixels of the virtual screen, the coordinates of the frame of a window, and its effective
+/// DPI over 96 (docs/spec/hosts.md#windows-state). Call it on the main thread.
+pub fn screens() -> Result<Value, String> {
+    let area = |r: RECT| json!({"x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top});
+    let mut screens = Vec::new();
+    for monitor in display_monitors()? {
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
+            return Err(format!(
+                "monitor {:?}: {}",
+                monitor.0,
+                ::windows::core::Error::from_thread()
+            ));
+        }
+        let (mut dpi_x, mut dpi_y) = (0, 0);
+        unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) }
+            .map_err(|e| format!("the DPI of the monitor {:?}: {e}", monitor.0))?;
+        let mut screen = area(info.rcMonitor);
+        screen["scale"] = json!(f64::from(dpi_x) / 96.0);
+        screen["visible"] = area(info.rcWork);
+        screens.push(screen);
+    }
+    Ok(Value::Array(screens))
+}
+
+/// The refresh rate of the facts of window: the rate of the current mode of the monitor that holds the most of it, or None on no
+/// monitor (refresh_rate). Call it on the main thread.
+pub fn window_refresh_rate(window: Handle) -> Result<Option<u64>, String> {
+    refresh_rate(HWND(window as *mut c_void)).map(|rate| rate.map(u64::from))
+}
+
+/// The index of the monitor that holds the most of window among the monitors in the order of EnumDisplayMonitors, or None when no
+/// monitor holds it.
+fn display_index(window: HWND) -> Result<Option<usize>, String> {
+    let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONULL) };
+    if monitor.is_invalid() {
+        return Ok(None);
+    }
+    let monitors = display_monitors()?;
     monitors
         .iter()
         .position(|each| *each == monitor)

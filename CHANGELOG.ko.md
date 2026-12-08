@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-10-1: Windows에서 Go와 Rust host는 display를 창 facts의 `display` index 순서로 된 monitor로 나열하며, 각각 사각형, work area, effective DPI를 96으로 나눈 값을 갖고, 창의 refresh rate를 그 facts가 주는 대로 준다. 전에는 둘 다 `display list is not implemented on windows`와 `window refresh rate is not implemented on windows`를 답했다.
 - F1798-90-8-8-3: Windows에서 Go host의 주입된 input은 사람의 input을 받을 native web view로 간다: press는 그 점 아래의 가장 위에 보이는 native web view로 가서 그것을 답하고, 그 drag와 release는 press의 web view로, key, 기다린 key, composition step은 focus를 가진 native web view로 간다. virtual key window의 focus emulation은 input을 받은 그 창의 각 web view를 덮는다. 전에는 주입된 모든 input이 main web view로 갔다. Go host test의 native test interface는 main page의 message를 읽는다.
 - F1798-90-8-8-2: Windows에서 Go host의 modal은 title과 둥근 모서리를 갖고, 자신을 올리고 keyboard를 가지며, 다른 modal이 가지지 않는 한 그것을 workbench에 돌려주고, fault point `SOKSAK_FAULT_VIEW_PRESENTATION=hold`와 함께 presentation 대기에 답한다. 창의 settled wait는 보이는 modal을 기다린다. 전에는 `ConfigureModal`과 `FocusModal`이 process를 멈췄고 `AfterViewPresentation`은 false를 답했다.
 - F1798-90-8-3-8: Windows에서 Go region은 icon이 없는 page에 대해 WebView2가 스스로 하는 `/favicon.ico` 요청을, plugin 파일이 답하지 않으면 record 없이 404로 답한다. 전에는 region이 page가 하지 않은 그 요청을 plugin file not found로 기록했다.

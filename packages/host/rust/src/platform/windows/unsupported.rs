@@ -2,6 +2,7 @@
 //! error.
 
 use crate::framework::PlatformWebview;
+#[cfg(feature = "diagnostics")]
 use serde_json::Value;
 
 use super::super::{DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets};
@@ -299,20 +300,12 @@ pub fn main_window() -> Result<Handle, String> {
     missing("main window")
 }
 
-pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
-    missing("window refresh rate")
-}
-
 pub fn processor_time() -> Result<std::time::Duration, String> {
     missing("processor time")
 }
 
 pub fn move_window(_window: Handle, _x: f64, _y: f64) -> Result<(), String> {
     missing("window placement")
-}
-
-pub fn screens() -> Result<Value, String> {
-    missing("display list")
 }
 
 pub fn present_image(_image: Handle, _presentation: ImagePresentation) -> Result<bool, String> {
