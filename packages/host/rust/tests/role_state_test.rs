@@ -507,5 +507,4 @@ fn a_layout_write_keeps_the_stored_role_record_of_each_tab() {
         (&json!("a"), &json!("pending"), &json!(1)),
         "the status after the layout write is {status}"
     );
-    let _ = fs::remove_dir_all(&directory);
 }
