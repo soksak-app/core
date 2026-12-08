@@ -1534,7 +1534,7 @@ fn write_service_endpoint(service_directory: &Path, socket_path: &Path, token: &
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": test_system::endpoint_address(&socket_path),
+        "socket": test_system::endpoint_address(socket_path),
         "token": token
     });
     std::fs::write(
