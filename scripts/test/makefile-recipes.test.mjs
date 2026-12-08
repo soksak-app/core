@@ -1,25 +1,14 @@
-// Verifies the recipes of the Makefiles: every recipe of the root Makefile finds cargo under GNU Make 3.81, which runs a recipe
-// line without shell characters itself and looks its program up in the PATH that make started with, not in the PATH that the
-// Makefile exports; and every recipe that runs $(MAKE) names a target of the Makefile that it runs.
+// Verifies the recipes of the Makefiles: every recipe runs cargo through CARGO and requires check-cargo, and every recipe that runs
+// $(MAKE) names a target of the Makefile that it runs. The cases of the cargo that the make files of macOS and Linux find are
+// platform/unix/makefile-recipes.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 
 const root = resolve(import.meta.dirname, "../..");
-// The PATH of a shell that did not read the profile, which adds the cargo folder of rustup.
-const BARE_PATH = "/usr/bin:/bin";
-
-// The cargo of the toolchain that rustup selects. A test links this real executable into the cargo folder that it names.
-// rustup is found as the Makefile finds cargo: on the PATH with $CARGO_HOME/bin (~/.cargo/bin when CARGO_HOME is not set) in
-// front, because the rustup installer puts it in that folder, which a shell may leave off its PATH, and a package manager puts
-// it in a folder of the PATH.
-function realCargo() {
-  const cargoBin = join(process.env.CARGO_HOME ?? join(homedir(), ".cargo"), "bin");
-  return execFileSync("rustup", ["which", "cargo"], { encoding: "utf8", env: { ...process.env, PATH: `${cargoBin}:${process.env.PATH}` } }).trim();
-}
 
 // The make files of each system beside `makefile` (make/platform/<os>/<os>.mk), which make/platform/platform.mk includes, as
 // `{ file, system, text }` with the value of SYSTEM that selects the file, and the Makefile itself, which no system selects.
@@ -131,24 +120,6 @@ test("the release check targets run on macOS and refuse Linux with the reason", 
   }
 });
 
-// Runs make with only HOME, the bare PATH and, when given, CARGO_HOME in its environment, so no variable of the environment of
-// the test (CARGO, CARGO_HOME, MAKEFLAGS) reaches it.
-function make({ home, cargoHome }, makefiles, target) {
-  return spawnSync("/usr/bin/make", [...makefiles.flatMap((file) => ["-f", file]), target], {
-    cwd: root, encoding: "utf8", timeout: 60000,
-    env: { HOME: home, PATH: BARE_PATH, ...(cargoHome === undefined ? {} : { CARGO_HOME: cargoHome }) },
-  });
-}
-
-// A make file that runs $(CARGO) --version on a recipe line without shell characters.
-function cargoProbe(t) {
-  const folder = mkdtempSync(join(tmpdir(), "soksak-make-cargo-"));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-  const probe = join(folder, "probe.mk");
-  writeFileSync(probe, "probe-cargo:\n\t$(CARGO) --version\n");
-  return { folder, probe };
-}
-
 // The programs that a line of shell runs: the first word of each command, after its variable assignments and the
 // references to make variables that hold assignments (`$(call go-env)`). Quoted text and make references are not programs.
 function programs(line) {
@@ -161,33 +132,6 @@ function programs(line) {
     return words.length > 0 ? [words[0]] : [];
   });
 }
-
-test("a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder", (t) => {
-  // rustup installs cargo in $CARGO_HOME/bin, which is ~/.cargo/bin when CARGO_HOME is not set; the cargo folder of HOME holds
-  // the real cargo of the toolchain.
-  const { folder, probe } = cargoProbe(t);
-  const home = join(folder, "home");
-  mkdirSync(join(home, ".cargo", "bin"), { recursive: true });
-  const cargo = realCargo();
-  symlinkSync(cargo, join(home, ".cargo", "bin", "cargo"));
-  const version = execFileSync(cargo, ["--version"], { encoding: "utf8" }).trim();
-  const result = make({ home }, ["Makefile", probe], "probe-cargo");
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.ok(result.stdout.split("\n").includes(version), result.stdout + result.stderr);
-});
-
-test("a recipe line runs the cargo of CARGO_HOME when CARGO_HOME is not the cargo folder of HOME", (t) => {
-  // A hosted runner sets CARGO_HOME to a folder outside HOME; the cargo folder there holds the real cargo of the toolchain.
-  const { folder, probe } = cargoProbe(t);
-  const cargoHome = join(folder, "cargo-home");
-  mkdirSync(join(cargoHome, "bin"), { recursive: true });
-  const cargo = realCargo();
-  symlinkSync(cargo, join(cargoHome, "bin", "cargo"));
-  const version = execFileSync(cargo, ["--version"], { encoding: "utf8" }).trim();
-  const result = make({ home: "/nonexistent", cargoHome }, ["Makefile", probe], "probe-cargo");
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.ok(result.stdout.split("\n").includes(version), result.stdout + result.stderr);
-});
 
 test("no recipe or variable of the Makefile runs cargo other than through CARGO", () => {
   const found = [];
@@ -258,12 +202,6 @@ test("a recipe copies an executable that cargo built from the target folder that
     .filter((line) => /(?<![\w/$.-])target\/(debug|release)\/sok(-[a-z0-9]+)?(?![\w.$-])/.test(line))
     .map((line) => line.trim());
   assert.deepEqual(reads, [], `recipes and variables that read a cargo executable from target/ of the checkout:\n${reads.join("\n")}`);
-});
-
-test("check-cargo stops with a message when neither the PATH of make nor the cargo folder of HOME holds cargo", () => {
-  const result = make({ home: "/nonexistent" }, ["Makefile"], "check-cargo");
-  assert.notEqual(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stderr, /cargo is on neither PATH nor \/nonexistent\/\.cargo\/bin; rustup installs it there/, result.stderr);
 });
 
 // The tracked Makefiles of the repository.
