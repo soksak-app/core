@@ -6,7 +6,6 @@ package host_test
 import (
 	"encoding/json"
 	"errors"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -494,7 +493,7 @@ func TestTheSamplerAttributesTheKindsOfServiceMessages(t *testing.T) {
 	waitForFirstSample(t)
 	root := t.TempDir()
 	socket := filepath.Join(support.SocketParent(t), "s.sock")
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}

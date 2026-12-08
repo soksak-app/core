@@ -10,6 +10,8 @@ package windows
 // itself.
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -220,20 +222,30 @@ func groupJob(pid int) windows.Handle {
 	return processGroups.jobs[pid]
 }
 
-// EndProcessGroup ends every process of the job of the group pid and closes the job, or ends the process pid when it leads no
-// job. A process that does not exist has ended.
+// EndProcessGroup ends every process of the job of the group pid with the exit code 1 and closes the job, or ends the process pid
+// when it leads no job. A process that does not exist has ended.
 func (implementation) EndProcessGroup(pid int) error {
+	return endProcessGroup(pid, 1)
+}
+
+// statusControlCExit is STATUS_CONTROL_C_EXIT, the exit code of a console process that ends at CTRL_BREAK_EVENT without a handler,
+// which is the exit by the termination (docs/spec/sidecars.md#declaration-and-startup).
+const statusControlCExit = 0xC000013A
+
+// endProcessGroup ends every process of the job of the group pid with code and closes the job, or ends the process pid with code
+// when it leads no job.
+func endProcessGroup(pid int, code uint32) error {
 	processGroups.mu.Lock()
 	job, ok := processGroups.jobs[pid]
 	delete(processGroups.jobs, pid)
 	processGroups.mu.Unlock()
 	if !ok {
-		if err := endProcess(pid); err != nil {
+		if err := endProcess(pid, code); err != nil {
 			return fmt.Errorf("end process group %d: %w", pid, err)
 		}
 		return nil
 	}
-	err := windows.TerminateJobObject(job, 1)
+	err := windows.TerminateJobObject(job, code)
 	if closeErr := windows.CloseHandle(job); closeErr != nil {
 		err = errors.Join(err, fmt.Errorf("close the job: %w", closeErr))
 	}
@@ -244,7 +256,7 @@ func (implementation) EndProcessGroup(pid int) error {
 }
 
 // endProcess ends the process pid; OpenProcess answers ERROR_INVALID_PARAMETER for a process that does not exist, which has ended.
-func endProcess(pid int) error {
+func endProcess(pid int, code uint32) error {
 	if pid <= 0 || pid > 0xFFFFFFFF {
 		return errors.New("out of range")
 	}
@@ -255,7 +267,7 @@ func endProcess(pid int) error {
 	if err != nil {
 		return err
 	}
-	err = windows.TerminateProcess(process, 1)
+	err = windows.TerminateProcess(process, code)
 	// An ended process answers ERROR_ACCESS_DENIED to TerminateProcess; its handle still waits for its object.
 	if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
 		if event, waitErr := windows.WaitForSingleObject(process, 0); waitErr == nil && event == windows.WAIT_OBJECT_0 {
@@ -295,8 +307,8 @@ func groupProcesses(job windows.Handle, pid int) ([]uint32, error) {
 
 // TerminateProcessGroup asks the processes of the group pid to end: it posts WM_CLOSE to each of their top-level windows, and sends
 // CTRL_BREAK_EVENT to the console process group pid when the group shares the console of the host. A group to which neither
-// is delivered cannot be asked, as a process without a handler of SIGTERM ends at it on Linux, so the termination ends it.
-// A group without a process has ended.
+// is delivered cannot be asked, as a process without a handler of SIGTERM ends at it on Linux, so the termination ends it with
+// STATUS_CONTROL_C_EXIT, the exit of a console process at CTRL_BREAK_EVENT without a handler. A group without a process has ended.
 func (implementation) TerminateProcessGroup(pid int) error {
 	if err := terminateProcessGroup(pid); err != nil {
 		return fmt.Errorf("terminate process group %d: %w", pid, err)
@@ -325,7 +337,7 @@ func terminateProcessGroup(pid int) error {
 	if asked {
 		return nil
 	}
-	return implementation{}.EndProcessGroup(pid)
+	return endProcessGroup(pid, statusControlCExit)
 }
 
 // windowClose is the state of one enumeration of closeWindowsOf. The callback of EnumWindows is one callback of the process,
@@ -372,9 +384,12 @@ func closeWindowsOf(members []uint32) (bool, error) {
 	return windowClose.posted, windowClose.err
 }
 
-// ExitedByTermination is false: Windows has no terminate signal, and a process that the termination asked to end exits with the
-// code that it chooses.
-func (implementation) ExitedByTermination(*os.ProcessState) bool { return false }
+// ExitedByTermination tells whether state is the exit by the termination: Windows has no terminate signal, so the exit with
+// STATUS_CONTROL_C_EXIT, which a process without a handler of CTRL_BREAK_EVENT and a group that the termination ends take, is
+// that exit, and a process that the termination asked by WM_CLOSE exits with the code that it chooses.
+func (implementation) ExitedByTermination(state *os.ProcessState) bool {
+	return uint32(state.ExitCode()) == statusControlCExit
+}
 
 // WaitProcessExit waits for the handle of the child process pid, which the system signals when the process ends, without closing
 // the handle of its owner, so its owner still reads its exit. A process that does not exist has exited; OpenProcess answers
@@ -403,4 +418,34 @@ func (implementation) WaitProcessExit(pid int) (err error) {
 		return fmt.Errorf("wait for the exit of process %d: the wait answered %#x", pid, event)
 	}
 	return nil
+}
+
+// outputPipeBuffer is the size in bytes of the buffer of an output pipe, the buffer of a pipe of the other systems.
+const outputPipeBuffer = 64 << 10
+
+// OutputPipe is a named pipe `\\.\pipe\soksak-output-<pid>-<random>` with one instance, which refuses the clients of other
+// computers. The read end is the server, opened for overlapped I/O, which the runtime reads through its completion port, so a
+// read deadline ends a read that waits; a read of an anonymous pipe that waits cannot be ended. The write end is the client,
+// opened for ordinary I/O, which a child writes as its standard output or standard error.
+func (implementation) OutputPipe() (*os.File, *os.File, error) {
+	var random [8]byte
+	if _, err := rand.Read(random[:]); err != nil {
+		return nil, nil, fmt.Errorf("output pipe: %w", err)
+	}
+	path := fmt.Sprintf(`\\.\pipe\soksak-output-%d-%s`, os.Getpid(), hex.EncodeToString(random[:]))
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("output pipe %s: %w", path, err)
+	}
+	server, err := windows.CreateNamedPipe(name, windows.PIPE_ACCESS_INBOUND|windows.FILE_FLAG_OVERLAPPED|windows.FILE_FLAG_FIRST_PIPE_INSTANCE,
+		windows.PIPE_TYPE_BYTE|windows.PIPE_WAIT|windows.PIPE_REJECT_REMOTE_CLIENTS, 1, outputPipeBuffer, outputPipeBuffer, 0, nil)
+	if err != nil {
+		return nil, nil, fmt.Errorf("output pipe %s: CreateNamedPipe: %w", path, err)
+	}
+	// The pipe listens from its creation, so the open of the client connects it.
+	client, err := windows.CreateFile(name, windows.GENERIC_WRITE, 0, nil, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		return nil, nil, errors.Join(fmt.Errorf("output pipe %s: CreateFile: %w", path, err), windows.CloseHandle(server))
+	}
+	return os.NewFile(uintptr(server), path), os.NewFile(uintptr(client), path), nil
 }

@@ -4,7 +4,9 @@ package windows
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strconv"
@@ -241,8 +243,23 @@ func TestTerminatingAGroupThatCannotBeAskedEndsIt(t *testing.T) {
 	if !endsWithin(t, leader.Process.Pid, 10*time.Second) {
 		t.Errorf("the leader %d runs", leader.Process.Pid)
 	}
-	if err := leader.Wait(); leader.ProcessState.ExitCode() != 1 {
-		t.Errorf("leader: %v, want the exit code 1 of its end", err)
+	if err := leader.Wait(); leader.ProcessState.ExitCode() != 0xC000013A {
+		t.Errorf("leader: %v, want the exit code STATUS_CONTROL_C_EXIT of its end", err)
+	}
+	if !(implementation{}).ExitedByTermination(leader.ProcessState) {
+		t.Error("the exit of the end of the termination is not the exit by the termination")
+	}
+}
+
+// An exit with another code than STATUS_CONTROL_C_EXIT, such as the code 1 of a force-kill, is no exit by the termination.
+// contract: platform.windows.process-group.termination-ends-the-group
+func TestAnExitWithAnotherCodeIsNoExitByTheTermination(t *testing.T) {
+	child := exec.Command("cmd.exe", "/c", "exit 1")
+	if err := child.Run(); child.ProcessState == nil {
+		t.Fatalf("run: %v", err)
+	}
+	if (implementation{}).ExitedByTermination(child.ProcessState) {
+		t.Error("the exit code 1 is the exit by the termination")
 	}
 }
 
@@ -255,5 +272,48 @@ func TestANewSessionStartsDetachedInAGroupOfItsOwn(t *testing.T) {
 	want := uint32(windows.CREATE_NEW_PROCESS_GROUP | windows.DETACHED_PROCESS)
 	if command.SysProcAttr == nil || command.SysProcAttr.CreationFlags != want {
 		t.Fatalf("the creation flags are %+v, want %#x", command.SysProcAttr, want)
+	}
+}
+
+// The end of an output of a child ends its reads at what the pipe holds, although the writer keeps the pipe open: a read that
+// waits ends at the read deadline, and the reads after the deadline take what the pipe holds and then the end of the stream.
+// contract: platform.windows.process-group.output-end-ends-the-reads
+func TestTheEndOfAnOutputEndsItsReadsAtWhatThePipeHolds(t *testing.T) {
+	read, write, err := (implementation{}).OutputPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer read.Close()
+	defer write.Close()
+	waiting := make(chan error, 1)
+	go func() {
+		_, err := read.Read(make([]byte, 16))
+		waiting <- err
+	}()
+	if _, err := write.WriteString("held"); err != nil {
+		t.Fatal(err)
+	}
+	// The read that waited took the first bytes; the next one waits for more until the end.
+	if err := <-waiting; err != nil {
+		t.Fatalf("the first read answered %v", err)
+	}
+	if _, err := write.WriteString("kept"); err != nil {
+		t.Fatal(err)
+	}
+	buffer := make([]byte, 16)
+	if err := read.SetReadDeadline(time.Now()); err != nil {
+		t.Fatalf("the read end takes no read deadline: %v", err)
+	}
+	if _, err := read.Read(buffer); !errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatalf("the read after the end answered %v, want the deadline", err)
+	}
+	if err := read.SetReadDeadline(time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := (implementation{}).ReadAvailable(read, buffer); err != nil || string(buffer[:n]) != "kept" {
+		t.Fatalf("the read of what the pipe holds = %q, %v; want kept", buffer[:n], err)
+	}
+	if n, err := (implementation{}).ReadAvailable(read, buffer); n != 0 || err != io.EOF {
+		t.Fatalf("the read of an empty pipe = %d, %v; want the end of the stream", n, err)
 	}
 }

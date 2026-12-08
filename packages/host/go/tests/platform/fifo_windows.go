@@ -6,6 +6,7 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
@@ -240,9 +241,28 @@ func ProcessPresent(pid int) error {
 	return nil
 }
 
-// SessionOf fails: Windows has no session of a process in the sense of setsid.
-func SessionOf(int) (int, error) {
-	return 0, errors.New("the session of a process is not supported on windows")
+var procGetConsoleProcessList = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetConsoleProcessList")
+
+// LeadsOwnSession tells whether the process pid runs in a session of its own: it is not one of the processes of the console of
+// the test, which GetConsoleProcessList lists. A test without a console shares it with no process, so the call answers 0
+// processes for it.
+func LeadsOwnSession(pid int) (bool, error) {
+	list := make([]uint32, 64)
+	for {
+		count, _, err := procGetConsoleProcessList.Call(uintptr(unsafe.Pointer(&list[0])), uintptr(len(list)))
+		if count == 0 && !errors.Is(err, windows.ERROR_INVALID_HANDLE) {
+			return false, fmt.Errorf("GetConsoleProcessList: %w", err)
+		}
+		if int(count) <= len(list) {
+			for _, member := range list[:count] {
+				if member == uint32(pid) {
+					return false, nil
+				}
+			}
+			return true, nil
+		}
+		list = make([]uint32, count)
+	}
 }
 
 // KillProcess ends the process pid, which is not a child of the test, such as a process that a sidecar started; a process that

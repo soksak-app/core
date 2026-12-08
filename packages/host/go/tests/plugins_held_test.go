@@ -14,7 +14,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -112,7 +111,7 @@ func writeHeldRegistry(t *testing.T, dir, socket, pidPath string, versions ...st
 			"package.json":                           `{"name": "` + heldWorker + `", "version": "` + version + `", "files": ["sidecar.json", "build"]}`,
 			"sidecar.json":                           `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}`,
 			system.ProgramFile("build/worker") + "*": fixtureProgram(t),
-			"build/control":                          "record-pid " + pidPath + "\nendpoint " + socket + " harness-token\nsleep 20\n",
+			"build/control":                          "record-pid " + pidPath + "\nendpoint " + testplatform.EndpointAddress(socket) + " harness-token\nsleep 20\n",
 		})
 		sidecars = append(sidecars, fmt.Sprintf(`{"version": %q, "protocol": 1, "releases": {%q: {"url": "file://%s", "sha256": %q}}}`, version, platform, path, sum))
 	}
@@ -140,7 +139,7 @@ type heldService struct {
 
 func serveHeldService(t *testing.T, config, socket, pidPath string) *heldService {
 	t.Helper()
-	listener, err := net.Listen("unix", socket)
+	listener, err := testplatform.ListenLocal(socket)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +172,7 @@ func serveHeldService(t *testing.T, config, socket, pidPath string) *heldService
 		}
 	})
 	support.WriteInstalled(t, config, map[string]string{
-		"services/worker/endpoint.json": fmt.Sprintf(`{"protocol": 1, "pid": %d, "socket": %q, "token": "harness-token"}`, process.Process.Pid, socket),
+		"services/worker/endpoint.json": fmt.Sprintf(`{"protocol": 1, "pid": %d, "socket": %q, "token": "harness-token"}`, process.Process.Pid, testplatform.EndpointAddress(socket)),
 	})
 	service := &heldService{process: process, installed: make(chan struct{}, 4)}
 	go func() {

@@ -153,3 +153,8 @@ func (implementation) WaitProcessExit(pid int) error {
 		return fmt.Errorf("wait for the exit of process %d: %w", pid, err)
 	}
 }
+
+// OutputPipe is a pipe of the system, whose read end the runtime poller reads, so a read deadline ends a read that waits.
+func (implementation) OutputPipe() (*os.File, *os.File, error) {
+	return os.Pipe()
+}

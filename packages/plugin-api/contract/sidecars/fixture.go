@@ -28,7 +28,7 @@
 //	echo-line                read one line of standard input and write it to standard output
 //	drain PATH               append the rest of standard input to PATH, then exit 0; the standard output stays open until then
 //	sleep SECONDS            sleep, then exit 0 (never reads input)
-//	exit CODE                exit with CODE
+//	exit CODE                exit with CODE, an exit code of the system: 0 to 255, on Windows 0 to 4294967295
 //	signal NAME              end the program by the signal NAME (see below)
 //	hold PATH                copy PATH to the standard output until its end, then exit 0 (never reads input)
 //	endpoint SOCKET TOKEN    write the endpoint JSON of protocol 1 with the process id, SOCKET and TOKEN as JSON strings
@@ -61,8 +61,8 @@
 //
 // The signals: on macOS and Linux "signal NAME" sends the signal NAME (TERM, KILL, INT, HUP, ...) to the program, and
 // ignore-term ignores SIGTERM. Windows has no signals: the terminate signal of a host is a console break event, which
-// ignore-term ignores, and "signal NAME" ends the program with the exit code 1, the code with which the host ends a process
-// there, except "signal TERM" while ignore-term holds.
+// ignore-term ignores, and "signal NAME" ends the program with the exit code 1, the code with which a host force-kills a
+// process there, except "signal TERM" while ignore-term holds.
 //
 // The paths: a PATH that names a FIFO opens as the system opens a FIFO, waiting for its other end. Windows has no FIFO in a
 // folder, so a check names a named pipe (\\.\pipe\...) instead; an open of a pipe whose instance serves another client waits
@@ -362,8 +362,8 @@ func runOp(line string) {
 	case "exit":
 		code := o.needNumber("code")
 		o.end()
-		if code > 255 {
-			fail("exit code above 255: " + o.w)
+		if code > maxExitCode {
+			fail(fmt.Sprintf("exit code above %d: %s", maxExitCode, o.w))
 		}
 		os.Exit(code)
 	case "signal":
