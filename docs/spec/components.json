@@ -1,0 +1,47 @@
+{
+  "source": "docs/spec/host-parity.md#components-from-one-spec: the components that scripts/generate-components.mjs writes into every workbench; their metrics are the chrome metrics of packages/workbench/workbench.json and their colors its theme tokens",
+  "components": [
+    {
+      "name": "statusText",
+      "family": "bars",
+      "summary": "one text item of a status bar in one line of the size statusbar-text",
+      "element": "name",
+      "role": null,
+      "params": [
+        { "name": "name", "kind": "element", "optional": true },
+        { "name": "text", "kind": "text", "default": "" },
+        { "name": "color", "kind": "color" }
+      ],
+      "parts": { "kind": "text", "text": "text" },
+      "look": { "font": "ui-mono-font", "size": "statusbar-text", "line": "line-height", "wrap": "none", "color": "color" },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": { "class": "statusbar__item" },
+        "gpuikit": { "inherits": ["font"], "reason": "the gpuikit status bar draws its items in the UI font of the window, where the page and mygo draw ui-mono-font" }
+      }
+    },
+    {
+      "name": "statusButton",
+      "family": "bars",
+      "summary": "a button item of a status bar: its label in one line of the size statusbar-text",
+      "element": "name",
+      "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "label", "kind": "text" },
+        { "name": "color", "kind": "color", "default": "fg2" }
+      ],
+      "parts": { "kind": "button", "text": "label" },
+      "look": { "font": "ui-mono-font", "size": "statusbar-text", "line": "line-height", "wrap": "none", "color": "color" },
+      "states": [
+        { "state": "hover", "look": { "color": "fg", "underline": true }, "design": "docs/design/settings-projects-plugins.html, .sbar button:hover" }
+      ],
+      "behaviors": ["press"],
+      "targets": {
+        "page": { "class": "statusbar__item" },
+        "gpuikit": { "inherits": ["font"], "reason": "the gpuikit status bar draws its items in the UI font of the window, where the page and mygo draw ui-mono-font" }
+      }
+    }
+  ]
+}

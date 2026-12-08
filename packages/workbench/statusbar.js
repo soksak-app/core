@@ -15,7 +15,7 @@ export function createStatusBar(root, { project, cards, theme, mode }) {
   const projectItem = statusTextElement(doc, "", "core.statusbar.project");
   const cardsItem = statusTextElement(doc, "", "core.statusbar.cards");
   const themeItem = statusTextElement(doc, "", "core.statusbar.theme");
-  root.append(statusButtonElement(doc, "홈", "core.statusbar.home", "statusbar__home"), projectItem, cardsItem, themeItem, statusSpacerElement(doc));
+  root.append(statusButtonElement(doc, "홈", "core.statusbar.home"), projectItem, cardsItem, themeItem, statusSpacerElement(doc));
   // The key hint is the key of core.settings.open in the key text of the platform, and no hint while that key is empty.
   const settingsKey = shortcutText("core.settings.open");
   if (settingsKey !== null) root.append(statusKeyElement(doc, `${settingsKey} 설정`));

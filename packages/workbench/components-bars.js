@@ -7,7 +7,8 @@ export function statusBarElement(root) {
   return root;
 }
 
-/** Creates a text item of a status bar with the text text in the document doc, exposed as the element name when name is a string. */
+// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+/** Creates one text item of a status bar in one line of the size statusbar-text in the document doc, showing text, exposed when name is a string. */
 export function statusTextElement(doc, text = "", name = null) {
   const el = doc.createElement("span");
   el.className = "statusbar__item";
@@ -15,16 +16,19 @@ export function statusTextElement(doc, text = "", name = null) {
   el.textContent = text;
   return el;
 }
+// generated:end statusText
 
-/** Creates a button item of a status bar in the document doc with the text text, exposed as the element name and with the class extra added. */
-export function statusButtonElement(doc, text, name, extra = "") {
+// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+/** Creates a button item of a status bar: its label in one line of the size statusbar-text in the document doc, showing label, exposed as the element name. */
+export function statusButtonElement(doc, label, name) {
   const el = doc.createElement("button");
-  el.className = extra ? `statusbar__item ${extra}` : "statusbar__item";
+  el.className = "statusbar__item";
   el.type = "button";
   el.dataset.expose = name;
-  el.textContent = text;
+  el.textContent = label;
   return el;
 }
+// generated:end statusButton
 
 /** Creates the separator item of a status bar in the document doc that shows the text text. */
 export function statusSeparatorElement(doc, text) {

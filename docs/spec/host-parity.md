@@ -35,3 +35,29 @@ Decisions and the objections answered:
 - **One table, not a declaration file per package.** Every location that a check needs (source and test folders, the host-call table, the component files, the declaration copies) follows from the package layout of its language, so a file per package would repeat those rules and could drift from them. Discovery through the manifests of the applications fails today: the mygo and gpuikit applications depend on `@soksak/workbench`, and the page workbench is two packages. A check compares each application's manifest with the row that names it.
 - **A named exemption does not lower the criterion.** Without it a new workbench either stays off `main` until it is complete or a row is relaxed for all implementations. The exemption is a row of an open item that the check ends when it is stale, so the criterion stays the same for every implementation.
 - **Coverage is static, completeness is the loader.** Which file a test reads cannot be judged from its text (Go builds the path from parts), so the declaration of the row is the coverage and the loader is the only reader of the folder.
+
+## Components from one spec
+
+A component that every workbench draws is declared once in `docs/spec/components.json`, and `scripts/generate-components.mjs` writes it into the component files of each workbench, so its look cannot differ between them by hand. The spec holds what the workbenches share: the name, the element name, the role, the parts, the look in the chrome metrics and theme tokens of `workbench.json`, and the look of each state. What a workbench draws in its own way (text input and IME, selection and the clipboard, a pointer drag, the place of a popover, custom paint, scrolling) is named as a behavior, which each writer maps once for its workbench. The components move into the spec family by family; a component that the spec does not name stays hand-written, and the layer components stay hand-written until their own item moves them.
+
+A component of the spec has these fields, and the reader refuses any other field, an unknown value and a reference that the declaration does not hold:
+
+| Field | Value |
+| --- | --- |
+| `name` | the name of the component, lower camel case: `statusText` |
+| `family` | the component file of each workbench: `bars` is `components-bars.js` of the page, `components_bars.go` of mygo and `components_bars.rs` of gpuikit |
+| `summary` | what one instance is, the text of the documentation comment of each target |
+| `element` | the parameter that gives the element name; an `optional` one records an element only when it is given |
+| `role` | `null` or `button`, the role of the element |
+| `params` | the parameters in order, each `{name, kind, optional?, default?}`; `kind` is `element`, `text` or `color`; the default of a color is a theme token |
+| `parts` | the part tree: `{kind, text}`, a `text` or a `button` that shows the text parameter `text` |
+| `look` | `font`, `size` and `line` name chrome metrics (`line` is the line height that multiplies `size`), `wrap: none` keeps one line that does not shrink, `color` names a color parameter or a theme token, `underline` is a boolean |
+| `states` | a list of `{state, look, design}`: the look of `hover` over the look, with the place of the design that shows it |
+| `behaviors` | the behavior primitives: `press`, which the role `button` requires |
+| `targets` | per workbench, what the spec cannot give: the CSS class of the page (`page.class`), and `inherits` with its `reason` for a look that a workbench takes from its container today, a known difference between the workbenches |
+
+Each writer maps the spec to its workbench:
+
+- **page.** A factory `<name>Element(doc, <text>, <element>)` in the component file of its family that creates a `span`, or a `button` of type button, of the class `page.class` and sets `data-expose` to the element name. Its rules stand in `app.css`: the look on the class (`button.<class>` for a button), a button part without a frame, a fill and padding, a press with the pointer cursor, and a rule per state (`:hover`). A color parameter draws its default token, or the color of its container when it has none; the page binds the command of a press by the element name.
+
+A generated block starts with a comment line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file, so the text outside the blocks stays hand-written. A new component marks the place of its block by these two lines once; `node scripts/generate-components.mjs` writes every block. `make check-generated-copies` compares each block with what the writers give now and fails on a block that differs, a missing block and a block that names no component of the spec.

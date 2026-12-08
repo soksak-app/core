@@ -66,8 +66,9 @@ const MATRIX = [
     "scripts/check-exposure.mjs",
     "scripts/check-generated-copies.mjs",
     "scripts/generate-view-ui.mjs",
+    "scripts/generate-components.mjs",
     "scripts/check-hosts-same.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -402,6 +403,23 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 // The inventory remains structural, and the behavior is proved by the referenced test.
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
+  {
+    id: "F1987",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "export function componentOutputs(components, root = ROOT) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageRules(component) {" },
+      { file: "scripts/check-generated-copies.mjs", symbol: "export async function generatedCopyFindings(root = ROOT) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what docs/spec/components.json gives" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the page factories of statusText and statusButton draw the elements that the hand-written factories drew" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the page rules of statusText and statusButton draw what the bar, the body and the button rules drew" },
+      { file: "scripts/test/generate-components.test.mjs", id: "a block that differs from the spec, a missing block and a block of no component are findings, and a write fills each block" },
+    ],
+    expected: "A component of docs/spec/components.json is written into a generated block of each page component file and of app.css, and check-generated-copies fails on a block that differs from the spec, a missing block and a block of no component.",
+    levels: ["unit"],
+  },
   {
     id: "F1998",
     implementation: [

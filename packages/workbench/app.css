@@ -191,8 +191,13 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .statusbar{display:flex;align-items:center;gap:var(--statusbar-gap);flex:0 0 auto;height:var(--statusbar-h);padding:0 var(--statusbar-pad);border-top:var(--bw) solid var(--line);background:var(--bg2);font-family:var(--ui-mono-font);font-size:var(--statusbar-text);color:var(--fg3)}
 .statusbar[hidden],.statusbar__item[hidden]{display:none}
 .statusbar__spacer{flex:1 1 auto}
-.statusbar button{border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
-.statusbar button:hover{color:var(--fg);text-decoration:underline}
+/* generated:begin statusText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);line-height:var(--line-height);flex:none;white-space:nowrap}
+/* generated:end statusText */
+/* generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+button.statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);line-height:var(--line-height);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
+button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
+/* generated:end statusButton */
 
 /* Plane */
 /* The stage holds the gutter around the plane with its border, as .cards of docs/design/settings-projects-plugins.html pads the cards by --gut, and pads it

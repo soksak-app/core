@@ -35,3 +35,29 @@
 - **package마다 declaration file이 아니라 표 하나.** check에 필요한 모든 위치(source와 test folder, host-call table, component file, declaration 사본)는 그 언어의 package layout에서 나오므로, package마다 file을 두면 그 rule을 반복하고 어긋날 수 있다. application manifest를 통한 discovery는 지금 실패한다. mygo와 gpuikit application은 `@soksak/workbench`에 의존하고, page workbench는 두 package다. check는 각 application의 manifest를 그것을 이름한 row와 비교한다.
 - **이름 붙은 예외는 기준을 낮추지 않는다.** 그것이 없으면 새 workbench는 완성될 때까지 `main` 밖에 있거나, row가 모든 구현에 대해 완화된다. 예외는 check가 stale일 때 끝내는 열린 항목의 row이므로, 기준은 모든 구현에 같다.
 - **coverage는 정적이고, 완전성은 loader다.** test가 어떤 file을 읽는지는 그 text로 판정할 수 없으므로(Go는 path를 조각으로 만든다), row의 declaration이 coverage이고 loader가 그 folder의 유일한 reader다.
+
+## 하나의 spec에서 만드는 component
+
+모든 workbench가 그리는 component는 `docs/spec/components.json`에 한 번 선언되고, `scripts/generate-components.mjs`가 그것을 각 workbench의 component file에 쓴다. 그래서 그 모양은 손으로 workbench마다 달라질 수 없다. spec은 workbench들이 나누는 것을 담는다: 이름, element name, role, part, `workbench.json`의 chrome metric과 theme token으로 쓴 모양, state마다의 모양. workbench가 자기 방식으로 그리는 것(text input과 IME, selection과 clipboard, pointer drag, popover의 자리, custom paint, scrolling)은 behavior로 이름하고, 각 writer가 자기 workbench에 대해 한 번 대응시킨다. component는 family 단위로 spec에 옮긴다. spec이 이름하지 않는 component는 손으로 쓴 채 남고, layer component는 자기 item이 옮길 때까지 손으로 쓴 채 남는다.
+
+spec의 component는 아래 field를 가진다. reader는 다른 field, 모르는 값, declaration에 없는 참조를 거부한다:
+
+| Field | 값 |
+| --- | --- |
+| `name` | component 이름, lower camel case: `statusText` |
+| `family` | 각 workbench의 component file: `bars`는 page의 `components-bars.js`, mygo의 `components_bars.go`, gpuikit의 `components_bars.rs`다 |
+| `summary` | instance 하나가 무엇인지, 각 target의 문서 주석 글 |
+| `element` | element name을 주는 parameter. `optional`이면 주어졌을 때만 element를 기록한다 |
+| `role` | `null` 또는 `button`, element의 role |
+| `params` | 순서대로의 parameter, 각각 `{name, kind, optional?, default?}`. `kind`는 `element`, `text`, `color`이고 color의 default는 theme token이다 |
+| `parts` | part tree: text parameter `text`를 보이는 `text` 또는 `button`인 `{kind, text}` |
+| `look` | `font`, `size`, `line`은 chrome metric을 이름한다(`line`은 `size`에 곱하는 line height). `wrap: none`은 줄어들지 않는 한 줄을 지킨다. `color`는 color parameter나 theme token을 이름하고 `underline`은 boolean이다 |
+| `states` | `{state, look, design}`의 list: look 위에 놓는 `hover`의 모양과 그것을 보이는 design의 자리 |
+| `behaviors` | behavior primitive: `press`. role `button`은 이것을 요구한다 |
+| `targets` | workbench마다 spec이 줄 수 없는 것: page의 CSS class(`page.class`), 그리고 workbench가 지금 container에서 받는 모양에 대한 `inherits`와 그 `reason`. workbench 사이의 알려진 차이다 |
+
+각 writer는 spec을 자기 workbench에 대응시킨다:
+
+- **page.** family의 component file에 있는 factory `<name>Element(doc, <text>, <element>)`. class `page.class`인 `span` 또는 type button인 `button`을 만들고 `data-expose`를 element name으로 정한다. rule은 `app.css`에 있다: class 위의 look(button이면 `button.<class>`), frame·fill·padding이 없는 button part, pointer cursor를 보이는 press, state마다 rule 하나(`:hover`). color parameter는 default token을 그리고, default가 없으면 container의 색을 따른다. page는 press의 command를 element name으로 묶는다.
+
+생성된 block은 주석 줄 `generated:begin <name>`으로 시작해 `generated:end <name>` 줄로 끝나며, 주석 문법은 그 file의 것을 따른다. 그래서 block 밖의 글은 손으로 쓴 채 남는다. 새 component는 이 두 줄로 block의 자리를 한 번 표시하고, `node scripts/generate-components.mjs`가 모든 block을 쓴다. `make check-generated-copies`는 각 block을 지금 writer가 주는 것과 비교하고, 다른 block, 없는 block, spec의 component를 이름하지 않는 block에서 실패한다.
