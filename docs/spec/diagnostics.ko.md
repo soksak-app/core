@@ -136,6 +136,19 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Windows 에서 Rust host 가 memory resource notification 을 만들거나 기다리거나 닫지 못하거나, 새 pressure level 을 UI thread 에 전달하지 못한다 | `error host memory pressure: <reason>` |
 | Windows 에서 Rust host 가 quit request 가 window 의 save 를 기다리는 동안 session 의 끝을 막거나 풀지 못하거나, 그 save 가 끝나기 전에 session 이 끝난다 | `error host quit request: <reason>`; save 전에 session 이 끝나면 process 는 status 1 로 끝난다 |
 | Windows 에서 Rust host 가 load 가 끝난 window 의 main web view 를 찾지 못하거나, 첫 load 를 기다리는 window 의 cloak 을 끝내지 못한다 | `error host window reveal: <reason>` |
+| Windows 에서 메뉴 항목의 key 가 `host.menu` 가 이름 붙이지 않은 modifier 를 담거나, 닫힌 window 의 menu property 를 지우지 못하거나, Tauri window 의 menu bar 숨김이 호출자가 끝난 뒤에 답한다 | `error host application menu: <reason>`. 그런 modifier 를 담은 key 의 메뉴 항목은 `host.menu` 에서 key 가 없다 |
+| Windows 에서 GPUI host 가 application 끝에 기다리는 WebView2 browser process 의 handle 을 닫지 못한다 | `error host browser process: close process <pid>: <error>` |
+| Windows 에서 application 끝의 대기가 한도에 이르렀을 때 GPUI host 의 닫힌 web view 의 WebView2 browser process 가 아직 실행 중이다 | `error host application end: the browser processes <pids> of the closed web views still run after <ms> ms`. application 은 더 기다리지 않고 끝난다 |
+| Windows 에서 Rust host 가 activity 기록을 위해 window 의 focus 나 그 focus 의 class 를 읽지 못한다 | `error host activity: <reason>`. 기록의 `first_responder` 는 빈 text 이다 |
+| Windows 에서 Rust host 가 sidecar process 의 출력 읽기의 끝을 알리지 못한다 | `error host sidecar output: output end: <error>` |
+| Windows 에서 window 의 main page 의 drawing notice 가 그 window 에 main web view 가 없을 때 도착한다 (Rust host) | `error host drawing presentation: <reason>`. 그 notice 는 presentation 대기를 시작하지 않는다 |
+| Windows 에서 workbench 의 결정을 기다린 key 를 보내지 못하거나, 그 window 의 web view 에 queue 하지 못한다 (Rust host) | `error host input.key: <failure>`. 그 key 는 전달되지 않는다 |
+| Windows 에서 Rust host 가 window 의 workbench 에 keyboard 를 주지 못한다: WebView2 나 window 가 focus 를 거절하거나, 호출이 window 를 가리키지 않거나, window 의 keyboard 상태를 읽지 못한다 | `error host workbench keyboard: <reason>`. 다른 시스템처럼 호출은 성공으로 답한다 |
+| Windows 에서 Rust host 가 surface 에 keyboard 를 주지 못한다: surface 가 window 를 가리키지 않거나, 그 window 의 keyboard 상태를 읽지 못한다 | `error host surface keyboard: <reason>`. 호출은 성공으로 답한다 |
+| Windows 에서 modal 을 위한 key 보류, 그 끝, modal 뒤의 keyboard 반환이 window 를 가리키지 않거나, window 의 keyboard 상태를 바꾸지 못한다 (Rust host) | `error host modal keyboard: <reason>`. 호출은 성공으로 답한다 |
+| Windows 에서 Rust host 의 diagnostic build 가 layout trace 기록을 위해 monotonic clock 을 읽지 못한다 | `error host surface layout trace: <failure>`. 그 기록의 시각은 NaN 이다 |
+| Windows 에서 Rust host 가 window 의 hit test 를 위해 pointer 아래의 title bar 영역을 찾지 못한다 | `error host title bar: <reason>`. hit test 는 시스템이 답한다 |
+| Windows 에서 Rust host 가 title bar 의 window button 을 배치하거나 그리지 못하거나, 그 위에서 pointer 가 떠나는 것을 추적하지 못한다 | `error host window buttons: <reason>` |
 | Tauri host가 웹 뷰에 대한 작업을 위해 그 native handle을 읽지 못한다. adapter가 그것을 구현하지 않은 system에서와 같다 | `error host web view: <error>` |
 | Tauri host의 native 대기가 끝나기 전에 receiver를 잃거나, 요청이 끝난 뒤 시작한다 | `error host diagnostics: a native wait lost its receiver before it ended`, `error host diagnostics: a native wait started after its request ended` |
 | writer가 쓴 뒤 event 파일의 색인을 최신으로 맞출 수 없다(event 구조를 어기는 줄, 손상된 색인, 열 수 없는 파일) | `error host log index: <reason>`, 파일마다 이유가 다를 때마다 한 번([logging](logging.ko.md#색인)) |
