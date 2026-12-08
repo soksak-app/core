@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
-import { accountList } from "../settings-account-list.js";
+import { accountList, untilText } from "../settings-account-list.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 
@@ -47,14 +47,14 @@ test("an account row shows its identifier, its kind value with the label as tool
 
 test("a logged-in account shows 로그인됨 with the ok tone, its expiry, its source and its usage captions", (t) => {
   const document = fixture(t);
-  mount(document, { accounts: [account({ login: true, until: "2026-12-01", source: "환경 인증", usage: [{ label: "5시간", used: 42, resets: null }] })],
+  mount(document, { accounts: [account({ login: true, until: "2026-12-01T09:00:00+09:00", source: "환경 인증", usage: [{ label: "5시간", used: 42, resets: null }] })],
     draft: { id: "", kind: null } });
   const row = rowOf(document, "work");
   const state = row.querySelector(".set-badge");
   assert.equal(state.textContent, "로그인됨");
   assert.equal(state.dataset.tone, "ok");
   const captions = [...row.querySelectorAll(".set-caption")].map((el) => el.textContent);
-  assert.deepEqual(captions, ["2026-12-01까지", "환경 인증", "5시간 42%"]);
+  assert.deepEqual(captions, [`${untilText("2026-12-01T09:00:00+09:00")}까지`, "환경 인증", "5시간 42%"]);
 });
 
 test("the error of a failed status run is drawn inline in its row", (t) => {
@@ -125,7 +125,7 @@ test("a list without five commands is refused with the count", () => {
 
 test("the source of a login is the element core.settings-tab.account-source of its row", (t) => {
   const document = fixture(t);
-  mount(document, { accounts: [account({ login: true, until: "2026-12-01", source: "환경 인증" })], draft: { id: "", kind: null } });
+  mount(document, { accounts: [account({ login: true, until: "2026-12-01T09:00:00+09:00", source: "환경 인증" })], draft: { id: "", kind: null } });
   const source = rowOf(document, "work").querySelector('[data-expose="core.settings-tab.account-source"]');
   assert.ok(source, "the source caption of the account row has no element core.settings-tab.account-source");
   assert.equal(source.textContent, "환경 인증");

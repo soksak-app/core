@@ -1357,6 +1357,9 @@ fn account_lists(
                     .map_or(kind, |(_, label)| label.as_str())
                     .to_string()
             };
+            // The until of an account is written in the time zone of the system (docs/spec/plugins.md#accounts).
+            // default: jiff answers UTC for a system that names no time zone.
+            let zone = jiff::tz::TimeZone::system();
             let rows = match model.account_rows(&plugin) {
                 Ok(rows) => rows
                     .iter()
@@ -1379,7 +1382,7 @@ fn account_lists(
                             account = account.running();
                         }
                         if let Some(until) = row["until"].as_str() {
-                            account = account.until(until.to_string());
+                            account = account.until(crate::accounts::until_text(until, &zone));
                         }
                         if let Some(source) = row["source"].as_str() {
                             account = account.source(source.to_string());

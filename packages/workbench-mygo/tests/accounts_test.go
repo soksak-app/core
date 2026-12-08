@@ -199,7 +199,7 @@ func TestThePluginPageReadsTheAccountsAndDrawsTheirRows(t *testing.T) {
 		t.Fatalf("core.accounts %+v", status)
 	}
 	rows := f.control("core.settings-tab.account")
-	if len(rows) != 2 || rows[0].Label != "work claude 로그인됨2026-12-01T09:00:00+09:00까지5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃work 계정 제거" ||
+	if len(rows) != 2 || rows[0].Label != "work claude 로그인됨"+untilCaption("2026-12-01T09:00:00+09:00")+"5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃work 계정 제거" ||
 		rows[1].Label != "personal codex -account personal: account-status exited with 1: codex: command not foundpersonal 계정 제거" {
 		t.Fatalf("rows %q", []string{rows[0].Label, rows[1].Label})
 	}

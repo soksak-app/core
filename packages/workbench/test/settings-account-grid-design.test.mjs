@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
-import { accountList } from "../settings-account-list.js";
+import { accountList, untilText } from "../settings-account-list.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 
@@ -71,12 +71,12 @@ function list(t, accounts) {
 }
 
 test("an account row holds the four cells of the grid: identifier, CLI, login state with its captions, and buttons", (t) => {
-  const { rows } = list(t, [account({ login: true, until: "2026-12-01", usage: [{ label: "5시간", used: 42, resets: null }] }), account({ id: "home" })]);
+  const { rows } = list(t, [account({ login: true, until: "2026-12-01T09:00:00+09:00", usage: [{ label: "5시간", used: 42, resets: null }] }), account({ id: "home" })]);
   for (const row of rows) {
     assert.deepEqual([...row.children].map((cell) => cell.className), ["set-account__name", "set-account__kind", "set-account__state", "set-account__buttons"]);
   }
   const [inside, outside] = rows.map((row) => row.querySelector(".set-account__state"));
-  assert.deepEqual([...inside.querySelectorAll(".set-badge, .set-caption")].map((el) => el.textContent), ["로그인됨", "2026-12-01까지", "5시간 42%"]);
+  assert.deepEqual([...inside.querySelectorAll(".set-badge, .set-caption")].map((el) => el.textContent), ["로그인됨", `${untilText("2026-12-01T09:00:00+09:00")}까지`, "5시간 42%"]);
   assert.ok(outside.querySelector('[data-command="core.accounts.login"]'), "the button 로그인 stands in the state cell, as in .acct-st");
   assert.deepEqual([...rows[0].querySelector(".set-account__buttons").children].map((el) => el.dataset.command), ["core.accounts.logout", "core.accounts.remove"]);
 });

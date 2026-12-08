@@ -31,7 +31,7 @@ func TestTheAccountListDrawsTheBadgeAndTheExpiryLineOfEachAccount(t *testing.T) 
 		}
 	}
 	wantRows := []string{
-		"work claude 로그인됨2026-12-01T09:00:00+09:00까지5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃work 계정 제거",
+		"work claude 로그인됨" + untilCaption("2026-12-01T09:00:00+09:00") + "5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃work 계정 제거",
 		"personal codex 로그인 안 됨로그인personal 계정 제거",
 		"external claude 로그인 안 됨로그인external 계정 제거",
 	}

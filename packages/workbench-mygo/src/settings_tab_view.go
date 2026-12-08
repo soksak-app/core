@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
@@ -1100,7 +1101,7 @@ func (s *Shell) accountList(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		}
 		content := &accountRow{id: account.ID, kind: account.Kind, kindLabel: kind, login: b.add(*accountBadge(account))}
 		if account.Login != nil && *account.Login && account.Until != nil {
-			content.detail = append(content.detail, *account.Until+"까지")
+			content.detail = append(content.detail, untilText(*account.Until, time.Local)+"까지")
 		}
 		if account.Source != nil {
 			content.source = b.add(SettingsControl{Name: "core.settings-tab.account-source", Label: *account.Source, kind: controlCaption})

@@ -59,7 +59,7 @@ test("the plugin page draws a row per account in the order of the records, with 
   assert.equal(rows[0].querySelector(".set-account__kind").textContent, "claude", "the kind value of the first row is not the kind value");
   assert.equal(rows[0].querySelector(".set-account__kind").title, "Claude Code", "the kind label is not the tooltip of the kind value");
   assert.equal(rows[0].querySelector(".set-badge").textContent, "로그인됨");
-  assert.equal(rows[0].textContent.includes("2026-12-01T09:00:00+09:00까지"), true, "the until caption of work is missing");
+  assert.equal(rows[0].textContent.includes(`${(await import("../settings-account-list.js")).untilText("2026-12-01T09:00:00+09:00")}까지`), true, "the until caption of work is missing");
   assert.equal(rows[0].textContent.includes("환경 인증"), true, "the source caption of work is missing");
   assert.equal(rows[1].querySelector(".set-badge").textContent, "로그인 안 됨");
   const login = document.querySelector('[data-expose="core.settings-tab.account-login"]');
