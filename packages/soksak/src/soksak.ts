@@ -39,7 +39,7 @@ import {
 import type { Divider, Frames, Plane, Rule, ZoneHit, ZoneOptions } from './geometry.js';
 
 export type { Divider, Rule, Zone, ZoneHit, ZoneOptions } from './geometry.js';
-import { evenCuts, exchangeNodes, groupNode, insertBeside, insertNode, unwrapNode, vacatedSlotOf, vacatesNode, withdrawNode } from './cuts.js';
+import { evenCuts, exchangeNodes, groupNode, insertBeside, insertNode, unwrapNode, vacatedSlotOf, vacatesNode, weighNode, withdrawNode } from './cuts.js';
 import type { Input } from './cuts.js';
 import { EPS, cardsOf, checkState, cloneNode, isBox, isCard, isCut } from './tree.js';
 import type { BoxNode, CardNode, CutNode, SoksakState, TreeNode } from './tree.js';
@@ -1376,6 +1376,15 @@ export class Soksak {
   /** Gives the kids of every cut that take a fraction equal fractions (packages/soksak/docs/layout.md#cuts). */
   even(): void {
     this.run(() => this.byCuts((input) => evenCuts(input)));
+  }
+
+  /**
+   * WEIGH (packages/soksak/docs/layout.md#weights): the kids of one cut that hold the ids of `weights`, one id each, share the fractions
+   * they had in the ratio of their weights, and every other kid keeps its fraction. Throws its refusal, a result below a minimum
+   * included, and changes nothing.
+   */
+  weigh(weights: Readonly<Record<string, unknown>>): void {
+    this.run(() => this.byCuts((input) => weighNode(input, weights)));
   }
 
   /** Whether a node keeps its size on an axis whatever its fraction: a fixed card, or a node drawn at a px size there. */

@@ -572,6 +572,17 @@ func (s *Shell) showThen(id string, done func(err error)) {
 	s.options.Invalidate()
 }
 
+// checkStoredSpace checks the stored layout of a space and its layers, an owned member of format 5 (docs/spec/projects.md#owned-members).
+func checkStoredSpace(space *layout.Space, units []layout.PluginUnit) error {
+	if err := layout.CheckStoredLayout(space.Layout, units); err != nil {
+		return err
+	}
+	if space.Layers == nil {
+		return nil
+	}
+	return layout.CheckStoredLayers(space.Layers, space.Layout, units)
+}
+
 // loadSpace makes the plane of the active space of project.
 func (s *Shell) loadSpace(project *projectRecord) error {
 	space, err := layout.SpaceIn(&project.Project, project.ActiveSpaceID)
@@ -580,7 +591,7 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 	}
 	// The space opens after the check of its stored layout that the project home preview runs, as build of packages/workbench/plane.js
 	// does, with the prefix of docs/spec/groups.md#storage.
-	if err := layout.CheckStoredLayout(space.Layout, s.pluginUnits()); err != nil {
+	if err := checkStoredSpace(space, s.pluginUnits()); err != nil {
 		return fmt.Errorf("projects.json: project %s space %s: %w", project.Root, space.ID, err)
 	}
 	var stored storedLayout

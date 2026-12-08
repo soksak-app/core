@@ -120,7 +120,7 @@ Git 가져오기(`core.home.clone {address}`)는 폼을 보이지 않고, 시스
 
 `--config-dir PATH`는 다른 애플리케이션 설정 디렉터리를 고른다. 호스트는 빈 경로를 거부하고, 경로에 없는 디렉터리를 권한 0700(소유자 전용)으로 만들며, 이미 있는 디렉터리의 권한은 유지하고, 정규 경로를 쓴다. 프로젝트 덮어쓰기 경로는 각 프로젝트 안에 남는다. 전역 편집은 공통 설정 파일을 바꾸고, 프로젝트 편집은 선택한 프로젝트의 설정 파일을 바꾼다. **전역 값 사용**은 개별 덮어쓰기를 지운다. 프로젝트 탭은 드래그해서 순서를 바꿀 수 있다. 프로젝트 홈은 이 순서를 쓰지 않는다. 탭의 ×는 레지스트리에서 프로젝트를 제거하며 폴더와 설정 파일은 보존한다. OS 창의 닫기 버튼은 레지스트리의 프로젝트를 보존한다.
 
-애플리케이션 설정 디렉터리의 `projects.json`에는 정렬된 레지스트리, 프로젝트 화면 상태, `plugins` 아래의 프로젝트별 플러그인 데이터([프로젝트 데이터](plugins.ko.md#프로젝트-데이터))를 저장한다. 파일은 `projects` member 옆의 member `format`에 자기 형식을 싣는다(형식 4가 현재 형식이다. 이 형식에서 각 탭은 [agent role](agent-roles.ko.md#tab-role-state)의 member `role`을 가지며, 스페이스 레이아웃은 group card를 상자로 하는 grid의 slicing tree와 각 레벨의 leader를 담는다([group card](groups.ko.md#저장)). 형식 1부터 3까지와 프로젝트의 bare 배열을 포함한 다른 형태의 파일은 거부된다, [저장 데이터 형식](installation.ko.md#저장-데이터-형식)). Wails와 Tauri는 각자의 애플리케이션 설정 디렉터리를 쓴다. 네이티브 호스트는 변경을 직렬화하고, 영향을 받는 파일을 갱신하기 전에 다시 읽으며, 같은 디렉터리에 임시 파일을 쓰고, 쓰기가 끝나면 대상 파일을 교체한다. 교체가 성공하면 열린 창에 변경을 알린다. 설정 파일은 다시 불러올 때와 프로젝트를 선택할 때 다시 읽는다. 저장 실패는 화면에 보이게 알리며, 기본값으로 초기화하거나 저장된 데이터를 조용히 덮어쓰지 않는다. 준비된 프로젝트 창을 닫을 때는 대기 중인 저장을 끝낸 뒤 네이티브 자원을 해제한다. 메인 페이지를 다시 불러올 때는 준비된 페이지에 대기 중인 저장을 끝내도록 요청(`core.projects.flush`)한 뒤 페이지를 교체한다. 앱을 종료하면 준비된 모든 창에 같은 저장을 요청한 뒤 종료한다.
+애플리케이션 설정 디렉터리의 `projects.json`에는 정렬된 레지스트리, 프로젝트 화면 상태, `plugins` 아래의 프로젝트별 플러그인 데이터([프로젝트 데이터](plugins.ko.md#프로젝트-데이터))를 저장한다. 파일은 `projects` member 옆의 member `format`에 자기 형식을 싣는다(형식 5가 현재 형식이다. 이 형식에서 각 탭은 [agent role](agent-roles.ko.md#tab-role-state)의 member `role`을 가지며, 스페이스 레이아웃은 group card를 상자로 하는 grid의 slicing tree와 각 레벨의 leader를 담는다([group card](groups.ko.md#저장)). 같은 member를 가진 이전 형태인 형식 4 파일은 형식 5로 읽고 다음 쓰기에서 형식 5로 저장하며, 형식 1부터 3까지와 프로젝트의 bare 배열을 포함한 다른 형태의 파일은 거부된다, [저장 데이터 형식](installation.ko.md#저장-데이터-형식)). Wails와 Tauri는 각자의 애플리케이션 설정 디렉터리를 쓴다. 네이티브 호스트는 변경을 직렬화하고, 영향을 받는 파일을 갱신하기 전에 다시 읽으며, 같은 디렉터리에 임시 파일을 쓰고, 쓰기가 끝나면 대상 파일을 교체한다. 교체가 성공하면 열린 창에 변경을 알린다. 설정 파일은 다시 불러올 때와 프로젝트를 선택할 때 다시 읽는다. 저장 실패는 화면에 보이게 알리며, 기본값으로 초기화하거나 저장된 데이터를 조용히 덮어쓰지 않는다. 준비된 프로젝트 창을 닫을 때는 대기 중인 저장을 끝낸 뒤 네이티브 자원을 해제한다. 메인 페이지를 다시 불러올 때는 준비된 페이지에 대기 중인 저장을 끝내도록 요청(`core.projects.flush`)한 뒤 페이지를 교체한다. 앱을 종료하면 준비된 모든 창에 같은 저장을 요청한 뒤 종료한다.
 
 호스트가 거부한 레이아웃이나 설정 쓰기는 그 쓰기를 호출한 call을 실패시킨다. 호스트가 설정 쓰기를 거부한 command, 예를 들어 `core.settings.change`나 `core.settings.set`은 -32000과 호스트의 오류로 실패한다([오류](exposure.ko.md#오류)): 그 request는 변경의 검사를 통과했으며, 그 검사의 거부만 -32602(invalid params)이다. 다음 쓰기는 그대로 호스트에 전달되며, 거부된 레이아웃의 다음 저장이 그것을 다시 쓴다.
 
@@ -148,6 +148,14 @@ Origin은 탭이 자기 스페이스의 저장된 레이아웃을 떠날 때만 
 레이아웃 쓰기는 자신의 쓰기 경로를 밝힌다: `add space`(표시된 프로젝트의 새 스페이스), `saved layout`(스페이스, 프로젝트 또는 창이 바뀌기 전에 표시된 레이아웃을 저장), `recreate`(창이 시작할 때 복원하는 레이아웃), `library replacement`(프로젝트 홈 또는 다른 프로젝트를 보이는 창에서 프로젝트를 활성화). 쓰기는 origin member 없이 저장하는 뷰 탭마다 탭, plugin, 쓰기 경로를 밝히는 오류 기록 하나를 남기며, 그 기록은 쓰기 시점에 애플리케이션 로그에 쓰인다. 레이아웃 읽기는 경로를 밝히지 않으며 아무것도 기록하지 않는다.
 
 브라우저 예제는 브라우저 창과 IndexedDB 저장소를 쓰며, 네이티브 폴더에 설정을 쓰지 않는다. 입력한 경로만으로는 네이티브 파일시스템 식별자를 확인할 수 없으므로, 디렉터리 식별과 네이티브 창 배치에는 네이티브 호스트가 필요하다.
+
+### 소유 member
+
+`projects.json` 형식 5는 plugin이 소유한 group과 space의 layer를 위한 선택 member를 더한다. 형식 4 파일은 그 중 아무것도 가지지 않으며 형식 5로 읽힌다([저장 데이터 형식](installation.ko.md#저장-데이터-형식)). box의 member는 [group 저장](groups.ko.md#저장)이 적는다.
+
+- content card의 tab은 `true`만 값으로 가지는 `closable`을 가질 수 있다. 그 group의 소유자가 사람이 tab을 닫거나 끌 수 있다고 선언한 것이다. 이 member가 없는 tab은 선언하지 않은 것이다. 다른 값은 `tab <tab> member closable is invalid`로 거부된다.
+- tab은 돌아갈 card의 식별자인 `home`을 가질 수 있으며, 한 글자 이상의 텍스트다. layout의 어떤 card도 이름하지 않는 home은 저장된 그대로 유지된다. 다른 값은 `tab <tab> member home is invalid`로 거부된다.
+- space는 `id`, `title`, `layout` 곁에 `layers`를 가질 수 있다. 비어 있을 수 있는 `{tab, frame}`의 목록이며, `tab`은 content card의 tab으로 저장된 tab으로 같은 member와 거부로 읽히고, `frame`은 `{x, y, width, height}`로 `width`와 `height`가 0보다 큰 유한한 수 네 개다. tab 식별자는 한 space에서 한 번, 한 card 또는 한 layer에만 나온다. space의 모든 쓰기는 이 member를 유지한다. 거부는 거부된 space layout의 접두어와 함께 다음과 같다. `layers <value> is not a list of layers`, 다른 형태의 항목이나 `tab`에 식별자가 없는 항목은 0부터 센 `<index>`로 `layer <index> is not {tab, frame}`, `layer <tab> stores the frame <value>, which is not {x, y, width, height} with a width and a height above 0`, 그리고 `tab <tab> is stored twice`. layer가 무엇을 보이는지는 layer 항목이 적는다.
 
 ## 인수 기준
 

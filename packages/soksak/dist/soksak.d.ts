@@ -403,6 +403,12 @@ export declare class Soksak {
     unwrap(id: string): void;
     /** Gives the kids of every cut that take a fraction equal fractions (packages/soksak/docs/layout.md#cuts). */
     even(): void;
+    /**
+     * WEIGH (packages/soksak/docs/layout.md#weights): the kids of one cut that hold the ids of `weights`, one id each, share the fractions
+     * they had in the ratio of their weights, and every other kid keeps its fraction. Throws its refusal, a result below a minimum
+     * included, and changes nothing.
+     */
+    weigh(weights: Readonly<Record<string, unknown>>): void;
     /** Whether a node keeps its size on an axis whatever its fraction: a fixed card, or a node drawn at a px size there. */
     private keeps;
     /**

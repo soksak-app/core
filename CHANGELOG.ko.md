@@ -9,6 +9,9 @@
 - F1995: `@soksak/plugin-api`는 레이어의 view 안에 머리줄을 그린다. grip, plugin 아이콘, 제목을 가진 탭 칩, 선언된 activity 배지, 이동 자리, `카드로 돌려놓기`, `닫기`, `끄기`, 그리고 레이어 크기를 바꾸는 가장자리 여덟 개이며, 각각 자기 core 명령을 실행한다.
 - F1995: 탭의 view는 plugin 아이콘인 start 값 `icon`으로 시작하고, 레이어 머리줄이 이를 그린다. host는 텍스트가 아닌 start 값 `icon`을 거부한다.
 - F1979: plugin은 `surface.presentations`에 `layer`를 선언할 수 있다. `@soksak/plugin-api`, Go `sok`, Rust `sok`의 reader는 `tab`, `modal`, `layer` 가운데 `tab`을 가진 값 1개에서 3개의 목록을 받고, 모르는 값을 `<value> is not tab, modal or layer`로 거부한다. `layer`를 선언하는 plugin은 `engines.soksak`을 `>=0.0.78`로 선언한다.
+- F1992: `projects.json`은 형식 5다. 형식 4 파일은 모든 프로젝트와 함께 형식 5로 읽히고 다음 쓰기가 형식 5를 저장하며, 이것이 저장 데이터 형식 규칙의 유일한 예외다. group card의 box data는 `owner`, `tools`, `choices`, `choice`를, tab은 `closable`과 `home`을, space는 `layers`를 가질 수 있다. Go와 Rust host, 세 workbench, e2e projects reader가 `groups.md#storage`와 `projects.md#owned-members`의 거부로 이를 읽고, 이름 바꾸기, leader 바꾸기, group 범위 apply가 이를 유지한다.
+- F1974: `core.layout.plan`과 `core.layout.apply`의 tree node는 `weight`를 받고, split의 자식은 layout library의 새 `weigh`로 weight 비율의 몫을 받는다. `core.layout.balance`는 split을 다시 고르게 한다.
+- F1975: `core.layout.plan`과 `core.layout.apply`는 group card 식별자이거나 카드 자리에 새 group card를 만드는 `{name, card}`인 `group`을 받으며, 그때 그 group card의 member만 바꾸고 평면의 다른 share는 모두 유지한다. 결과는 그 group card를 `group`으로 밝힌다.
 
 ## 2026-12-08
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.

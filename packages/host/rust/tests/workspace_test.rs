@@ -927,11 +927,11 @@ fn earlier_stored_forms_are_reported_by_snapshot_and_refused_by_writes() {
         r#"[{"id":"prj-a","root":"/x","identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:1"}]"#;
     fs::write(&projects, bare).unwrap();
     let refusal_bare = format!(
-        "{}: projects: format must be 4, found null",
+        "{}: projects: format must be 5, found null",
         projects.display()
     );
     let refusal = format!(
-        "{}: projects: format must be 4, found 3",
+        "{}: projects: format must be 5, found 3",
         projects.display()
     );
     assert_eq!(
@@ -954,11 +954,11 @@ fn earlier_stored_forms_are_reported_by_snapshot_and_refused_by_writes() {
         refusal
     );
     assert_eq!(fs::read_to_string(&projects).unwrap(), earlier);
-    // A write into a missing projects.json stores the current form, format 4.
+    // A write into a missing projects.json stores the current form, format 5.
     fs::remove_file(&projects).unwrap();
     apply(json!({"kind":"add","project":{"id":"prj-b","root":"/y","identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}})).unwrap();
     let written: Value = serde_json::from_str(&fs::read_to_string(&projects).unwrap()).unwrap();
-    assert_eq!(written["format"], json!(4));
+    assert_eq!(written["format"], json!(5));
     fs::write(&projects, bare).unwrap();
     assert_eq!(
         apply(json!({"kind":"add","project":{"id":"prj-b","root":"/y","identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}))
@@ -981,9 +981,9 @@ fn earlier_stored_forms_are_reported_by_snapshot_and_refused_by_writes() {
     assert_eq!(fs::read_to_string(&settings).unwrap(), r#"{"gap":6}"#);
 }
 
-// contract: workspace.projects.writes-format-4
+// contract: workspace.projects.writes-format-5
 #[test]
-fn projects_writer_writes_format_4() {
+fn projects_writer_writes_format_5() {
     let config = folder::Folder::new();
     let root = folder::Folder::new();
     let store = Workspace::new(config.path().into());
@@ -993,8 +993,51 @@ fn projects_writer_writes_format_4() {
     );
     assert_eq!(
         read(&config.path().join("projects.json"))["format"],
-        json!(4)
+        json!(5)
     );
+}
+
+// A projects.json of format 4 is read as format 5 with every project and member it holds, a read leaves it unchanged, and the next
+// write stores format 5 with every project (docs/spec/installation.md#stored-data-formats).
+// contract: workspace.projects.reads-format-4-as-5
+#[test]
+fn a_projects_file_of_format_4_is_read_as_format_5_and_its_next_write_stores_format_5() {
+    let config = folder::Folder::new();
+    let (one, two, three) = (folder::Folder::new(), folder::Folder::new(), folder::Folder::new());
+    let layout = json!({"state": {"root": {"card": "main", "data": {
+        "tabs": [{"id": "tab-a", "plugin": "alpha", "title": "a", "role": null}], "activeId": "tab-a"}}}, "leader": "main", "lastCard": 1});
+    let projects = json!([
+        {"id": "prj-one", "root": one.path(), "identity": directory_identity(one.path()), "title": "one", "color": "#ffb36b", "named": 1,
+            "activeSpaceId": "spc-one", "spaces": [{"id": "spc-one", "title": "SPACE1", "layout": layout}]},
+        {"id": "prj-two", "root": two.path(), "identity": directory_identity(two.path()), "title": "two", "color": "#7fe3b0", "named": 1,
+            "activeSpaceId": "spc-two", "spaces": [{"id": "spc-two", "title": "SPACE1", "layout": layout}]}
+    ]);
+    let earlier = json!({"format": 4, "projects": projects}).to_string();
+    let current = json!({"format": 5, "projects": projects}).to_string();
+    let file = config.path().join("projects.json");
+    fs::write(&file, &current).unwrap();
+    let want = attempt(&Workspace::new(config.path().into()), json!({"kind": "snapshot"}));
+    fs::write(&file, &earlier).unwrap();
+    let store = Workspace::new(config.path().into());
+    let got = attempt(&store, json!({"kind": "snapshot"}));
+    assert_eq!(got, want, "a projects.json of format 4 reads as the same file of format 5");
+    assert_eq!(
+        got.as_ref().map(|snapshot| snapshot["projects"].as_array().map(Vec::len)),
+        Ok(Some(2)),
+        "a projects.json of format 4 reads both projects"
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), earlier, "a read of format 4 leaves the file unchanged");
+    attempt(
+        &store,
+        json!({"kind": "add", "project": {"id": "prj-three", "root": three.path(), "identity": directory_identity(three.path())}}),
+    )
+    .expect("an add to a projects.json of format 4");
+    let written = read(&file);
+    assert_eq!(written["format"], json!(5), "the write after a read of format 4 stores format 5");
+    let stored = written["projects"].as_array().cloned().unwrap_or_default();
+    let ids: Vec<&str> = stored.iter().filter_map(|project| project["id"].as_str()).collect();
+    assert_eq!(ids, ["prj-one", "prj-two", "prj-three"], "the write after a read of format 4 keeps every project");
+    assert_eq!(stored[..2], projects.as_array().unwrap()[..], "the write after a read of format 4 keeps every member");
 }
 
 /// Runs a store request and returns its answer or its error.

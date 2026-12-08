@@ -5021,12 +5021,15 @@
       },
       {
         "name": "core.layout.plan",
-        "description": "Plans a whole arrangement of the active space without changing it: tree, a split {direction: row or column, children} or a card {tabs, active?} whose entries are {tab} or {plugin, params?}, or count cards of plugin with params in the most even grid. close true closes the tabs that the tree does not hold; else they stay as inactive tabs of the first card. The result states whether the operations of the size rule can build it, the tree as an apply takes it, the cards in reading order with their frames, the plane and the minimum card size; an arrangement that is not feasible states the reason, the plane that it needs and a proposal of the nearest arrangement that can be built.",
+        "description": "Plans a whole arrangement of the active space without changing it: tree, a split {direction: row or column, children} or a card {tabs, active?} whose entries are {tab} or {plugin, params?}, or count cards of plugin with params in the most even grid; a node may hold weight, a number above 0, and the children of a split take shares in the ratio of their weights, equal without weights. With group, a group card identifier or {name, card} for a new group card in the place of card, the tree is a split of the members of that group card and the rest of the plane stays as it is. close true closes the tabs that the tree does not hold; else they stay as inactive tabs of the first card. The result states whether the operations of the size rule can build it, the tree as an apply takes it, the cards in reading order with their frames, the plane and the minimum card size; an arrangement that is not feasible states the reason, the plane that it needs and a proposal of the nearest arrangement that can be built.",
         "params": {
           "type": "object",
           "properties": {
             "tree": {
               "type": "object"
+            },
+            "group": {
+              "type": ["string", "object"]
             },
             "count": {
               "type": "number"
@@ -5085,18 +5088,22 @@
             },
             "reason": {},
             "needed": {},
-            "proposal": {}
+            "proposal": {},
+            "group": {}
           }
         }
       },
       {
         "name": "core.layout.apply",
-        "description": "Builds the plan of tree in the active space with the operations of the size rule, as core.layout.plan states it: the existing tabs move into their cards with their surfaces, the new tabs open, the tabs of closed close and the first card of the tree is focused. A plan that is not feasible changes nothing and fails with its reason; the same tree applied again changes nothing and answers the same.",
+        "description": "Builds the plan of tree in the active space, or with group in that group card only, with the operations of the size rule, as core.layout.plan states it: the existing tabs move into their cards with their surfaces, the new tabs open, the tabs of closed close and the first card of the tree is focused. A plan that is not feasible changes nothing and fails with its reason; the same tree applied again changes nothing and answers the same.",
         "params": {
           "type": "object",
           "properties": {
             "tree": {
               "type": "object"
+            },
+            "group": {
+              "type": ["string", "object"]
             },
             "close": {
               "type": "boolean"
@@ -5143,7 +5150,8 @@
               "items": {
                 "type": "string"
               }
-            }
+            },
+            "group": {}
           }
         }
       },

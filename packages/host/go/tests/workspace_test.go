@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -846,7 +847,7 @@ func TestEarlierStoredFormsAreReportedBySnapshotAndRefusedByWrites(t *testing.T)
 	if err := os.WriteFile(projects, []byte(bare), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	refusal := projects + ": projects: format must be 4, found null"
+	refusal := projects + ": projects: format must be 5, found null"
 	snapshot, err := store.Apply(host.WorkspaceRequest{Kind: "snapshot"})
 	if want := (host.Record{"projects": []host.Record{}, "common": host.Record{}, "pluginData": host.Record{}, "projectsError": refusal}); err != nil || !reflect.DeepEqual(snapshot, want) {
 		t.Fatalf("a bare array of projects returned %#v, %v; want %#v", snapshot, err, want)
@@ -857,7 +858,7 @@ func TestEarlierStoredFormsAreReportedBySnapshotAndRefusedByWrites(t *testing.T)
 	if err := os.WriteFile(projects, []byte(earlier), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	refusal = projects + ": projects: format must be 4, found 3"
+	refusal = projects + ": projects: format must be 5, found 3"
 	snapshot, err = store.Apply(host.WorkspaceRequest{Kind: "snapshot"})
 	if want := (host.Record{"projects": []host.Record{}, "common": host.Record{}, "pluginData": host.Record{}, "projectsError": refusal}); err != nil || !reflect.DeepEqual(snapshot, want) {
 		t.Fatalf("a projects.json of format 3 returned %#v, %v; want %#v", snapshot, err, want)
@@ -868,7 +869,7 @@ func TestEarlierStoredFormsAreReportedBySnapshotAndRefusedByWrites(t *testing.T)
 	if data, _ := os.ReadFile(projects); string(data) != earlier {
 		t.Fatalf("a refused projects.json of format 3 changed: %s", data)
 	}
-	// A write into a missing projects.json stores the current form, format 4.
+	// A write into a missing projects.json stores the current form, format 5.
 	if err := os.Remove(projects); err != nil {
 		t.Fatal(err)
 	}
@@ -876,13 +877,13 @@ func TestEarlierStoredFormsAreReportedBySnapshotAndRefusedByWrites(t *testing.T)
 		t.Fatalf("an add to a missing projects.json returned %v", err)
 	}
 	var written map[string]any
-	if data, err := os.ReadFile(projects); err != nil || json.Unmarshal(data, &written) != nil || written["format"] != float64(4) {
-		t.Fatalf("an add to a missing projects.json wrote %#v, %v; want the format 3", written, err)
+	if data, err := os.ReadFile(projects); err != nil || json.Unmarshal(data, &written) != nil || written["format"] != float64(5) {
+		t.Fatalf("an add to a missing projects.json wrote %#v, %v; want the format 5", written, err)
 	}
 	if err := os.WriteFile(projects, []byte(bare), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	bareRefusal := projects + ": projects: format must be 4, found null"
+	bareRefusal := projects + ": projects: format must be 5, found null"
 	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-b", "root": "/y", "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}); err == nil || err.Error() != bareRefusal {
 		t.Fatalf("an add to a refused projects.json returned %v", err)
 	}
@@ -952,8 +953,8 @@ func TestAProjectWithAnIdentityOfAnotherFormIsRefusedByName(t *testing.T) {
 	}
 }
 
-// contract: workspace.projects.writes-format-4
-func TestProjectsWriterWritesFormat4(t *testing.T) {
+// contract: workspace.projects.writes-format-5
+func TestProjectsWriterWritesFormat5(t *testing.T) {
 	config := t.TempDir()
 	root := t.TempDir()
 	store := host.NewWorkspace(config)
@@ -968,8 +969,73 @@ func TestProjectsWriterWritesFormat4(t *testing.T) {
 	if err := json.Unmarshal(data, &written); err != nil {
 		t.Fatal(err)
 	}
-	if written["format"] != float64(4) {
-		t.Fatalf("projects.json is written with format %v, want 4", written["format"])
+	if written["format"] != float64(5) {
+		t.Fatalf("projects.json is written with format %v, want 5", written["format"])
+	}
+}
+
+// A projects.json of format 4 is read as format 5 with every project and member it holds, a read leaves it unchanged, and the next
+// write stores format 5 with every project (docs/spec/installation.md#stored-data-formats).
+// contract: workspace.projects.reads-format-4-as-5
+func TestAProjectsFileOfFormat4IsReadAsFormat5AndItsNextWriteStoresFormat5(t *testing.T) {
+	config := t.TempDir()
+	one, two, three := t.TempDir(), t.TempDir(), t.TempDir()
+	layout := map[string]any{"state": map[string]any{"root": map[string]any{"card": "main", "data": map[string]any{
+		"tabs": []any{map[string]any{"id": "tab-a", "plugin": "alpha", "title": "a", "role": nil}}, "activeId": "tab-a"}}}, "leader": "main", "lastCard": 1}
+	projects := []any{
+		map[string]any{"id": "prj-one", "root": one, "identity": directoryIdentity(t, one), "title": "one", "color": "#ffb36b", "named": 1,
+			"activeSpaceId": "spc-one", "spaces": []any{map[string]any{"id": "spc-one", "title": "SPACE1", "layout": layout}}},
+		map[string]any{"id": "prj-two", "root": two, "identity": directoryIdentity(t, two), "title": "two", "color": "#7fe3b0", "named": 1,
+			"activeSpaceId": "spc-two", "spaces": []any{map[string]any{"id": "spc-two", "title": "SPACE1", "layout": layout}}},
+	}
+	earlier := string(must(json.Marshal(map[string]any{"format": 4, "projects": projects})))
+	current := string(must(json.Marshal(map[string]any{"format": 5, "projects": projects})))
+	file := filepath.Join(config, "projects.json")
+	if err := os.WriteFile(file, []byte(current), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	want, err := host.NewWorkspace(config).Apply(host.WorkspaceRequest{Kind: "snapshot"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(earlier), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := host.NewWorkspace(config)
+	got, err := store.Apply(host.WorkspaceRequest{Kind: "snapshot"})
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("a projects.json of format 4 read %#v, %v; want the read of format 5 %#v", got, err, want)
+	}
+	if listed, _ := got.(host.Record)["projects"].([]host.Record); len(listed) != 2 {
+		t.Fatalf("a projects.json of format 4 read %d projects, want 2: %#v", len(listed), got)
+	}
+	if data, _ := os.ReadFile(file); string(data) != earlier {
+		t.Fatalf("a read of a projects.json of format 4 changed it: %s", data)
+	}
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-three", "root": three, "identity": directoryIdentity(t, three)}}); err != nil {
+		t.Fatalf("an add to a projects.json of format 4 returned %v", err)
+	}
+	var written struct {
+		Format   any              `json:"format"`
+		Projects []map[string]any `json:"projects"`
+	}
+	if data, err := os.ReadFile(file); err != nil || json.Unmarshal(data, &written) != nil {
+		t.Fatalf("projects.json after the add: %v", err)
+	}
+	if written.Format != float64(5) {
+		t.Fatalf("the write after a read of format 4 stored the format %v, want 5", written.Format)
+	}
+	var ids []string
+	for _, project := range written.Projects {
+		ids = append(ids, project["id"].(string))
+	}
+	if strings.Join(ids, ",") != "prj-one,prj-two,prj-three" {
+		t.Fatalf("the write after a read of format 4 stored the projects %v, want prj-one, prj-two and prj-three", ids)
+	}
+	for i, project := range projects {
+		if got, want := must(json.Marshal(written.Projects[i])), must(json.Marshal(project)); string(got) != string(want) {
+			t.Fatalf("the write after a read of format 4 stored %s, want %s", got, want)
+		}
 	}
 }
 

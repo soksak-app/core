@@ -803,3 +803,349 @@ fn a_group_of_one_card_or_a_name_outside_1_to_40_characters_is_refused_and_chang
         assert_eq!(layout(&shell, cx), before, "{reason}");
     }
 }
+
+/// uneven returns the model whose space holds the card a, of 0.3 of the plane, beside the card b, of 0.7, which holds two tabs.
+fn uneven() -> Model {
+    model(
+        json!({"cut": "x", "kids": [
+            {"share": 0.3, "node": card("a", vec![tab("tab-aaaaa1", PLAIN, Value::Null)])},
+            {"share": 0.7, "node": card("b", vec![tab("tab-aaaaa2", PLAIN, Value::Null), tab("tab-aaaaa3", PLAIN, Value::Null)])},
+        ]}),
+        "a",
+    )
+}
+
+/// shares returns the shares of the kids of the stored root cut.
+fn shares(layout: &Value) -> Vec<f64> {
+    layout["state"]["root"]["kids"]
+        .as_array()
+        .expect("the root is a cut")
+        .iter()
+        .map(|kid| number(kid, "share"))
+        .collect()
+}
+
+// contract: layout.apply.group-scope
+#[test]
+fn an_apply_with_a_group_replaces_only_the_members_of_that_group_card_and_keeps_the_rest_of_the_plane()
+ {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, uneven());
+    run(
+        &shell,
+        cx,
+        "core.group.create",
+        json!({"card": "b", "side": "right", "plugin": TERM}),
+    )
+    .expect("the group of b");
+    let (group, name, _) = groups(&layout(&shell, cx))[0].clone();
+    let outside = shares(&layout(&shell, cx));
+    let tree = json!({"direction": "row", "children": [{"tabs": [{"tab": "tab-aaaaa2"}]}, {"tabs": [{"plugin": TERM}]}, {"tabs": [{"plugin": TERM}]}]});
+    let request = json!({"group": group, "tree": tree});
+    let before = layout(&shell, cx);
+    let answer = plan(&shell, cx, request.clone());
+    assert_eq!(layout(&shell, cx), before, "the plan changed the layout");
+    assert_eq!(
+        [&answer["feasible"], &answer["reason"], &answer["group"]],
+        [&json!(true), &Value::Null, &json!(group)]
+    );
+    // The plane of a group is its group card, narrower than the plane of the space.
+    assert!(
+        number(&answer["plane"], "width") < 1000.,
+        "{}",
+        answer["plane"]
+    );
+    let cards = answer["cards"].as_array().expect("the cards");
+    assert_eq!(cards.len(), 3);
+    assert_eq!(cards[0]["card"], "b");
+    assert!(
+        cards.iter().all(|card| card["group"] == group.as_str()),
+        "{answer}"
+    );
+    // The tab of b that the tree does not name stays at the end of the first card.
+    assert_eq!(
+        [&answer["kept"], &answer["closed"]],
+        [&json!(["tab-aaaaa3"]), &json!([])]
+    );
+    let applied = twice(&shell, cx, request.clone());
+    assert_eq!(applied["group"], group.as_str());
+    // The root cut keeps its shares, and the group card keeps its identifier and name and holds the three cards in one row.
+    let after = layout(&shell, cx);
+    assert_eq!(shares(&after), outside);
+    assert_eq!(groups(&after), [(group.clone(), name, 3)]);
+    let widths: Vec<f64> = applied["cards"]
+        .as_array()
+        .expect("the cards")
+        .iter()
+        .map(|card| number(&card["frame"], "width"))
+        .collect();
+    assert!(
+        widths.iter().all(|width| (width - widths[0]).abs() < 1e-6),
+        "{widths:?}"
+    );
+    assert_eq!(after["focusedId"], "b");
+    // A tab outside the group card and a tree of one card are reasons of the plan, and the apply changes nothing.
+    for (tree, reason) in [
+        (
+            json!({"direction": "row", "children": [{"tabs": [{"tab": "tab-aaaaa1"}]}, {"tabs": [{"plugin": TERM}]}]}),
+            format!("tab tab-aaaaa1 is not a tab of the group {group}"),
+        ),
+        (
+            json!({"tabs": [{"tab": "tab-aaaaa2"}]}),
+            "a group of the tree holds at least two cards".to_string(),
+        ),
+    ] {
+        let refused = plan(&shell, cx, json!({"group": group, "tree": tree}));
+        assert_eq!(
+            [&refused["feasible"], &refused["reason"]],
+            [&json!(false), &json!(reason)]
+        );
+        assert_eq!(
+            run(
+                &shell,
+                cx,
+                "core.layout.apply",
+                json!({"group": group, "tree": tree})
+            ),
+            Err(reason.clone())
+        );
+        assert_eq!(layout(&shell, cx), after, "{reason}");
+    }
+    // A group that names no group card of the active space, and a group of another form, fail the request.
+    let placed =
+        format!("card {group} is a group card; a new group card takes the place of a content card");
+    for (asked, error) in [
+        (
+            json!("card-zzz"),
+            "group card-zzz is not a group card of the active space",
+        ),
+        (
+            json!("a"),
+            "group a is not a group card of the active space",
+        ),
+        (
+            json!({"card": "a"}),
+            "group must be a group card identifier or {name, card}",
+        ),
+        (
+            json!({"name": "Room", "card": "a", "owner": true}),
+            "group has the unknown member owner",
+        ),
+        (json!({"name": "Room", "card": group}), placed.as_str()),
+    ] {
+        for command in ["core.layout.plan", "core.layout.apply"] {
+            assert_eq!(
+                run(&shell, cx, command, json!({"group": asked, "tree": tree})),
+                Err(error.to_string()),
+                "{command} {asked}"
+            );
+        }
+    }
+    assert_eq!(
+        run(
+            &shell,
+            cx,
+            "core.layout.plan",
+            json!({"group": group, "count": 2, "plugin": TERM})
+        ),
+        Err("core.layout.plan takes group with tree, not count".to_string())
+    );
+    assert_eq!(layout(&shell, cx), after);
+}
+
+// contract: layout.apply.group-create
+#[test]
+fn an_apply_with_a_new_group_makes_a_group_card_in_the_place_of_the_card_and_keeps_the_rest() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, uneven());
+    let outside = shares(&layout(&shell, cx));
+    let tree = json!({"direction": "column", "children": [{"tabs": [{"tab": "tab-aaaaa2"}]}, {"tabs": [{"plugin": TERM}]}]});
+    let request = json!({"group": {"name": "Room", "card": "b"}, "tree": tree});
+    let answer = plan(&shell, cx, request.clone());
+    assert_eq!(
+        [&answer["feasible"], &answer["reason"], &answer["group"]],
+        [&json!(true), &Value::Null, &Value::Null]
+    );
+    // The tab of card b that the tree does not name stays at the end of the first card; a new group card has no identifier in the plan.
+    assert_eq!(
+        planned(&answer["cards"]),
+        [
+            (json!("b"), vec![json!("tab-aaaaa2"), json!("tab-aaaaa3")]),
+            (Value::Null, vec![Value::Null]),
+        ]
+    );
+    assert_eq!(answer["kept"], json!(["tab-aaaaa3"]));
+    assert!(
+        answer["cards"]
+            .as_array()
+            .expect("the cards")
+            .iter()
+            .all(|card| card["group"].is_null())
+    );
+    let applied = twice(&shell, cx, request);
+    let after = layout(&shell, cx);
+    let found = groups(&after);
+    assert_eq!(found.len(), 1);
+    assert_eq!((found[0].1.as_str(), found[0].2), ("Room", 2));
+    assert_eq!(applied["group"], found[0].0.as_str());
+    assert!(
+        applied["cards"]
+            .as_array()
+            .expect("the cards")
+            .iter()
+            .all(|card| card["group"] == found[0].0.as_str())
+    );
+    // The group card takes the place and the share of card b, and card a keeps its share.
+    assert_eq!(shares(&after), outside);
+    assert_eq!(
+        after["state"]["root"]["kids"][1]["node"]["box"],
+        found[0].0.as_str()
+    );
+    // A tab outside the card is a reason of the plan.
+    let refused = plan(
+        &shell,
+        cx,
+        json!({"group": {"name": "Other", "card": "a"}, "tree": {"direction": "column", "children": [{"tabs": [{"tab": "tab-aaaaa2"}]}, {"tabs": [{"plugin": TERM}]}]}}),
+    );
+    assert_eq!(refused["reason"], "tab tab-aaaaa2 is not a tab of card a");
+    // A new group card in the place of the leader of the root level leads that level.
+    let foreign = json!({"direction": "column", "children": [{"tabs": [{"tab": "tab-aaaaa1"}]}, {"tabs": [{"plugin": TERM}]}]});
+    let leading = run(
+        &shell,
+        cx,
+        "core.layout.apply",
+        json!({"group": {"name": "Left", "card": "a"}, "tree": foreign}),
+    )
+    .expect("the group in the place of a");
+    let after = layout(&shell, cx);
+    assert_eq!(after["leader"], leading["group"]);
+    assert_eq!(
+        after["state"]["root"]["kids"][0]["node"]["box"],
+        leading["group"]
+    );
+    assert_eq!(shares(&after), outside);
+}
+
+/// widths returns the width of the frame of each card of an answer.
+fn widths(answer: &Value) -> Vec<f64> {
+    answer["cards"]
+        .as_array()
+        .expect("the cards")
+        .iter()
+        .map(|card| number(&card["frame"], "width"))
+        .collect()
+}
+
+/// near asserts that actual is expected within a millionth of a point.
+fn near(actual: f64, expected: f64, what: &str) {
+    assert!(
+        (actual - expected).abs() < 1e-6,
+        "{what}: {actual}, not {expected}"
+    );
+}
+
+// contract: layout.apply.weights
+#[test]
+fn a_weight_of_a_child_of_a_split_gives_it_that_share_and_a_balance_makes_the_split_even_again() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, single());
+    cx.simulate_resize(size(px(1800.), px(1000.)));
+    redraw(cx);
+    let room = |weights: [Value; 2]| {
+        let mut children = vec![
+            json!({"tabs": [{"tab": "tab-aaaaa1"}]}),
+            json!({"tabs": [{"plugin": TERM}]}),
+        ];
+        for (child, weight) in children.iter_mut().zip(weights) {
+            if !weight.is_null() {
+                child["weight"] = weight;
+            }
+        }
+        json!({"group": {"name": "Room", "card": "main"}, "tree": {"direction": "row", "children": children}})
+    };
+    let even = plan(&shell, cx, room([Value::Null, Value::Null]));
+    let even = widths(&even);
+    near(even[0], even[1], "the even row");
+    // The room card of the clubhouse is 660 points wide in its group card: the weights 660 and the rest of the row give it 660
+    // points.
+    let shared = even[0] + even[1];
+    let request = room([json!(660.), json!(shared - 660.)]);
+    let planned = plan(&shell, cx, request.clone());
+    assert_eq!(
+        [&planned["feasible"], &planned["reason"]],
+        [&json!(true), &Value::Null]
+    );
+    near(widths(&planned)[0], 660., "the planned room card");
+    near(widths(&planned)[1], shared - 660., "the planned work card");
+    // The tree of the plan keeps the weights, so the apply of that tree builds the same row.
+    assert_eq!(
+        planned["tree"]["children"][0]["weight"].as_f64(),
+        Some(660.)
+    );
+    assert_eq!(
+        planned["tree"]["children"][1]["weight"].as_f64(),
+        Some(shared - 660.)
+    );
+    let applied = twice(&shell, cx, request);
+    assert_eq!(widths(&applied), widths(&planned));
+    let shares = |layout: &Value| -> Vec<f64> {
+        layout["state"]["root"]["inner"]["kids"]
+            .as_array()
+            .expect("the members of the group card")
+            .iter()
+            .map(|kid| number(kid, "share"))
+            .collect()
+    };
+    let weighed = shares(&layout(&shell, cx));
+    near(
+        weighed[0] / weighed[1],
+        660. / (shared - 660.),
+        "the stored shares",
+    );
+    // core.layout.balance gives every child of every cut an equal share, so it resets the weights.
+    run(&shell, cx, "core.layout.balance", json!({})).expect("the balance");
+    let balanced = shares(&layout(&shell, cx));
+    near(balanced[0], balanced[1], "the balanced shares");
+    // Without group, the weights divide a split of the plane in the same way.
+    let row = twice(
+        &shell,
+        cx,
+        json!({"tree": {"direction": "row", "children": [
+            {"tabs": [{"tab": "tab-aaaaa1"}], "weight": 2},
+            {"tabs": [{"plugin": TERM}], "weight": 1},
+        ]}}),
+    );
+    let row = widths(&row);
+    near(row[0], 2. * row[1], "a row of the weights 2 and 1");
+    // A card below the minimum states the plane that its weights need: a card of the weight w of the weights W is drawn at w / W
+    // of what the row shares, so the plane at which it meets the minimum is the plane less W / w times what it lacks.
+    let narrow_shell = shell;
+    let narrow = plan(&narrow_shell, cx, room([json!(1), json!(1000)]));
+    assert_eq!(narrow["feasible"], false);
+    assert!(
+        narrow["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.starts_with("card 1 of the tree would be ")),
+        "{narrow}"
+    );
+    let lacking = widths(&narrow)[0] - number(&narrow["minimum"], "width");
+    let want = ((number(&narrow["plane"], "width") - 1001. * lacking) * 1e6).round() / 1e6;
+    assert_eq!(number(&narrow["needed"], "width"), want.ceil());
+    // A weight that is no number above 0 is a reason of the plan, and the apply fails with it and changes nothing.
+    let before = layout(&narrow_shell, cx);
+    let reason = "tree.children[0].weight must be a finite number above 0";
+    for weight in [json!(0), json!(-1), json!("2"), Value::Null] {
+        let mut asked = room([json!(1), json!(1)]);
+        asked["tree"]["children"][0]["weight"] = weight;
+        let refused = plan(&narrow_shell, cx, asked.clone());
+        assert_eq!(
+            [&refused["feasible"], &refused["reason"]],
+            [&json!(false), &json!(reason)]
+        );
+        assert_eq!(
+            run(&narrow_shell, cx, "core.layout.apply", asked),
+            Err(reason.to_string())
+        );
+    }
+    assert_eq!(layout(&narrow_shell, cx), before);
+}

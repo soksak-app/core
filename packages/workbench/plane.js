@@ -27,7 +27,7 @@ import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
 import { layoutTree, sameJson, stateCards } from "./layout-tree.js";
-import { buildTree, planArrangement, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
+import { buildTree, planArrangement, readGroupName, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
 import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
 import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
@@ -3310,6 +3310,20 @@ function directMembers(box) {
 }
 
 /** The operations of the size rule of the layout library (packages/soksak/docs/layout.md#add-and-remove) on the content cards of the plane. */
+/** The data of the box id in the stored tree node, or undefined when the tree holds no such box. */
+function boxDataIn(node, id) {
+  if (node.box === id) return node.data;
+  if (node.box !== undefined) return boxDataIn(node.inner, id);
+  // default: a card holds no box.
+  return node.cut ? node.kids.map((kid) => boxDataIn(kid.node, id)).find((data) => data !== undefined) : undefined;
+}
+
+/** The members of the owner of a group in the data of its box (docs/spec/groups.md#storage). */
+function ownedOf(data) {
+  // default: a box without data holds no member of an owner.
+  return Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => ["owner", "tools", "choices", "choice"].includes(key)));
+}
+
 const planOperations = {
   cards: () => contentCards().map((card) => card.id),
   boxes: () => tree.nodes().map((node) => node.card),
@@ -3318,20 +3332,53 @@ const planOperations = {
   withdraw: (id) => grid.withdraw(id),
   insert: (target, side, node) => grid.insert(target, side, node),
   group: (target, side, node, init) => grid.group(target, side, node, init),
-  setData: (id, data) => grid.setData(id, data),
+  // A kept group card keeps the members of its owner, which the data of its box holds until this write (docs/spec/groups.md#storage).
+  setData: (id, data) => grid.setData(id, { ...data, ...ownedOf(boxDataIn(grid.toJSON().root, id)) }),
   head: () => tree.headStep(),
   even: () => grid.even(),
+  weigh: (weights) => grid.weigh(weights),
   frame: (id) => pageFrame(grid.rect(id)),
 };
 
-/** The active space as planArrangement reads it (packages/workbench/layout-plan.js). */
-function planSpace() {
+/**
+ * The group card of a request with `group` (docs/spec/cli.md#a-group-of-the-plane): `{box, name}` of a group card of the shown space, or
+ * `{card, name}` of a new group card in the place of the content card `card`; null without `group`. A place that a group card of that name
+ * holds at any depth names the nearest such group card, so a repeated request makes no second group card.
+ */
+function planScope(group) {
+  if (group === undefined) return null;
+  const form = "group must be a group card identifier or {name, card}";
+  if (typeof group === "string") {
+    if (!grid || !tree.isGroup(group)) throw new Error(`group ${group} is not a group card of the active space`);
+    return { box: group, name: tree.node(group).name };
+  }
+  if (!group || typeof group !== "object" || Array.isArray(group)) throw new Error(form);
+  const { name, card, ...rest } = group;
+  const unknown = Object.keys(rest).sort()[0];
+  if (unknown !== undefined) throw new Error(`group has the unknown member ${unknown}`);
+  if (name === undefined || typeof card !== "string") throw new Error(form);
+  const named = readGroupName(name);
+  if (grid && tree.isGroup(card)) throw new Error(`card ${card} is a group card; a new group card takes the place of a content card`);
+  const place = layoutCard(card).id;
+  const holder = tree.path(place).reverse().find((node) => node.name === named);
+  return holder ? { box: holder.card, name: named } : { card: place, name: named };
+}
+
+/**
+ * The active space as planArrangement reads it (packages/workbench/layout-plan.js). With a scope of planScope, the plane is the group card
+ * of the scope, or the card in whose place a new group card is made, and its tabs, cards and group cards are those inside it.
+ */
+function planSpace(scope = null) {
   if (!grid) return { refusal: `window ${nameOfWindow()} shows no space`, plane: null, minimum: null };
   const minimum = { width: grid.minWidth, height: grid.minHeight };
-  const content = contentCards();
+  const everyCard = contentCards();
+  const inside = scope === null ? null : new Set(scope.box !== undefined ? tree.contents(tree.node(scope.box)) : [scope.card]);
+  const content = inside === null ? everyCard : everyCard.filter((card) => inside.has(card.id));
   const rects = content.map((card) => ({ card, rect: grid.rect(card.id) }));
   const x0 = Math.min(...rects.map(({ rect }) => rect.x)), y0 = Math.min(...rects.map(({ rect }) => rect.y));
-  const size = {
+  // default: a scope without a group card is the card in whose place a new group card is made.
+  const whole = scope === null ? null : drawnCardRects().get(scope.box ?? scope.card);
+  const size = whole ? { width: whole.w, height: whole.h } : {
     width: Math.max(...rects.map(({ rect }) => rect.x + rect.w)) - x0,
     height: Math.max(...rects.map(({ rect }) => rect.y + rect.h)) - y0,
   };
@@ -3350,8 +3397,22 @@ function planSpace() {
     unsaved: (tabId) => tabModified(tabId),
     groupNames: tree.nodes().map((node) => node.name),
     groupName: (id) => tree.node(id).name,
-    // default: a card with no parent group has no group, which the description reports as null.
-    groupOf: (card) => tree.parentOf(card)?.card ?? null,
+    // default: a card with no parent group has no group, which the description reports as null. A group of a scope keeps only a group
+    // card inside the group card of the scope.
+    groupOf: (card) => {
+      // default: a card that no group card holds has the holder null.
+      const holder = tree.parentOf(card)?.card ?? null;
+      if (scope === null) return holder;
+      return scope.box !== undefined && holder !== scope.box ? holder : null;
+    },
+    ...(scope === null ? {} : { scope: {
+      // default: a new group card has no identifier before the apply makes it.
+      group: scope.box ?? null,
+      outside: (tab) => {
+        if (!everyCard.some((card) => tabsOf(card).some((t) => t.id === tab))) return `tab ${tab} is not a tab of the active space`;
+        return scope.box !== undefined ? `tab ${tab} is not a tab of the group ${scope.box}` : `tab ${tab} is not a tab of card ${scope.card}`;
+      },
+    } }),
     // The plan builds on a copy of the plane without the minimum, so it reads the size of every card and judges it by the minimum.
     measure: (shape) => tree.probe(() => {
       const keptWidth = grid.minWidth, keptHeight = grid.minHeight;
@@ -3360,6 +3421,11 @@ function planSpace() {
       try {
         const ids = treeCards(shape).map((_, index) => (index === 0 ? content[0].id : tree.issue()));
         const groupIds = treeGroups(shape).map(() => tree.issue());
+        if (scope !== null) {
+          // default: a new group card takes a new identifier.
+          const box = scope.box ?? tree.issue();
+          return buildTree(planOperations, { group: { name: scope.name }, tree: shape }, ids, [box, ...groupIds], scopeBuild(scope)).frames;
+        }
         return buildTree(planOperations, shape, ids, groupIds).frames;
       } finally {
         grid.minWidth = keptWidth;
@@ -3369,9 +3435,15 @@ function planSpace() {
   };
 }
 
-/** core.layout.plan: whether the arrangement can be built in the plane of the active space and what it would be. */
+/** The scope of buildTree for a scope of planScope: the place of a new group card, or none for a group card that stays. */
+const scopeBuild = (scope) => (scope.card !== undefined ? { card: scope.card } : {});
+
+/**
+ * core.layout.plan: whether the arrangement can be built in the plane of the active space, or with group in that group card, and what it
+ * would be.
+ */
 export function planInLayout(params) {
-  const { ids, groupIds, ...answer } = planArrangement(params, planSpace());
+  const { ids, groupIds, ...answer } = planArrangement(params, planSpace(planScope(params.group)));
   return answer;
 }
 
@@ -3382,7 +3454,8 @@ export function planInLayout(params) {
  * on the identifier and the entry of each new tab after the layout settled.
  */
 export function applyInLayout(params, check = () => {}, opened = () => {}) {
-  const planned = planArrangement(params, planSpace());
+  const scope = planScope(params.group);
+  const planned = planArrangement(params, planSpace(scope));
   if (!planned.feasible) throw new Error(planned.reason);
   const entries = (node) => (node.group ? entries(node.tree) : node.direction ? node.children.flatMap(entries) : node.tabs);
   for (const entry of entries(planned.tree)) if (entry.tab === undefined) check(entry);
@@ -3392,9 +3465,20 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
   const ids = planned.ids.map((id) => id ?? tree.issue());
   // default: an entry that names no kept group takes a new identifier of the plane.
   const groupIds = planned.groupIds.map((id) => id ?? tree.issue());
+  // A request with group builds the group card of its scope around its tree and changes nothing outside it; a new group card takes the
+  // place of its card, and the level that the card led is led by the new group card (docs/spec/groups.md#leader).
+  // default: a new group card takes a new identifier of the plane.
+  const box = scope === null ? null : (scope.box ?? tree.issue());
+  const place = scope?.card !== undefined ? tree.parentOf(scope.card) : undefined;
+  const placeLed = place !== undefined && tree.leaderOf(place) === scope.card;
+  const rootLeader = tree.leaderOf(null);
   let leader;
   try {
-    ({ leader } = buildTree(planOperations, planned.tree, ids, groupIds));
+    ({ leader } = scope === null
+      ? buildTree(planOperations, planned.tree, ids, groupIds)
+      : buildTree(planOperations, { group: { name: scope.name }, tree: planned.tree }, ids, [box, ...groupIds], scopeBuild(scope)));
+    if (scope !== null) leader = placeLed && place === null ? box : rootLeader;
+    if (placeLed && place !== null) grid.setData(place.card, { name: place.name, leader: box });
   } catch (error) {
     tree.restore(kept);
     throw error;
@@ -3402,9 +3486,10 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
   let k = 0;
   const created = [];
   // The tree of the result names each tab by its identifier, the new tabs included, and each group card by its name.
-  const place = (node) => {
-    if (node.group) return { group: { name: node.group.name }, tree: place(node.tree) };
-    if (node.direction) return { direction: node.direction, children: node.children.map(place) };
+  const weight = (node) => (node.weight === undefined ? {} : { weight: node.weight });
+  const named = (node) => {
+    if (node.group) return { group: { name: node.group.name }, tree: named(node.tree), ...weight(node) };
+    if (node.direction) return { direction: node.direction, children: node.children.map(named), ...weight(node) };
     const tabs = node.tabs.map((entry) => (entry.tab !== undefined ? held.get(entry.tab) : newTab(entry.plugin, entry.params, null, "layout apply")));
     const fresh = node.tabs.flatMap((entry, index) => (entry.tab === undefined ? [[tabs[index].id, entry]] : []));
     // A kept card keeps the rest of its data, its text size and its sidebars; default: a new card has no data.
@@ -3412,16 +3497,20 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
     // default: a card that arrives new has no earlier data to keep.
     grid.setData(id, { ...(grid.card(id).data ?? {}), tabs, activeId: tabs[node.active].id });
     created.push(...fresh);
-    return { tabs: tabs.map((t) => ({ tab: t.id })), active: node.active };
+    return { tabs: tabs.map((t) => ({ tab: t.id })), active: node.active, ...weight(node) };
   };
-  const named = place(planned.tree);
+  const result = named(planned.tree);
   recordClosedTabs(planned.closed);
   // The group cards are read again from the grid, which holds their names and leaders (docs/spec/groups.md#storage).
   tree = readGroupTree({ state: grid.toJSON(), leader, lastCard: tree.last }, treeOptions(), grid);
   focusOn(ids[readingOrder(planned.tree)[0]]);
   settle();
   for (const [tab, entry] of created) opened(tab, entry);
-  const applied = planArrangement({ tree: named }, planSpace());
+  if (scope !== null) {
+    const applied = planArrangement({ group: box, tree: result }, planSpace(planScope(box)));
+    return { tree: applied.tree, cards: applied.cards, kept: planned.kept, closed: planned.closed, group: box };
+  }
+  const applied = planArrangement({ tree: result }, planSpace());
   return { tree: applied.tree, cards: applied.cards, kept: planned.kept, closed: planned.closed };
 }
 

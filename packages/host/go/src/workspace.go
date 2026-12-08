@@ -309,7 +309,7 @@ func readProjects(path string) ([]Record, error) {
 // projectsFormat and settingsFormat are the current format numbers of the stored files that the host writes
 // (docs/spec/installation.md#stored-data-formats).
 const (
-	projectsFormat = 4
+	projectsFormat = 5
 	settingsFormat = 1
 )
 
@@ -375,7 +375,10 @@ func readProjectsDocument(path string) (Record, error) {
 		return nil, err
 	}
 	document, ok := value.(map[string]any)
-	if ok && formatHolds(document, projectsFormat) {
+	// Format 4 holds the members of format 5 without its optional members, so it reads as format 5 with the same members and
+	// the next write stores format 5: the single exception of the rule (docs/spec/installation.md#stored-data-formats).
+	if ok && (formatHolds(document, projectsFormat) || formatHolds(document, projectsFormat-1)) {
+		document["format"] = float64(projectsFormat)
 		return Record(document), nil
 	}
 	var found any

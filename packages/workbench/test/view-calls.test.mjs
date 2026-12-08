@@ -278,9 +278,9 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
 const START_PROJECT = { id: "p1", root: "/projects/p1" };
 // The stored workspace that the recording of the project data tests seeds: the project p1 of their snapshot reply in the shared case
 // view-calls-data-get-set (1d0e832fd).
-const P1_WORKSPACE = { projects: { format: 4, projects: [{ id: "p1", root: "/projects/p1", identity: "p1", title: "p1", color: "#fff", named: 1, activeSpaceId: "spc-p1", spaces: [{ id: "spc-p1", title: "SPACE1", layout: { state: { root: { card: "main" } } } }], settings: {} }] } };
+const P1_WORKSPACE = { projects: { format: 5, projects: [{ id: "p1", root: "/projects/p1", identity: "p1", title: "p1", color: "#fff", named: 1, activeSpaceId: "spc-p1", spaces: [{ id: "spc-p1", title: "SPACE1", layout: { state: { root: { card: "main" } } } }], settings: {} }] } };
 // The workspace of the dependency test: the note that the plugin other holds in the project p1 of the window.
-const DEPENDENCY_WORKSPACE = { projects: { format: 4, projects: [{ ...P1_WORKSPACE.projects.projects[0], plugins: { other: { note: { format: 1, value: "from other" } } } }] } };
+const DEPENDENCY_WORKSPACE = { projects: { format: 5, projects: [{ ...P1_WORKSPACE.projects.projects[0], plugins: { other: { note: { format: 1, value: "from other" } } } }] } };
 /** Plays the next change step of the case with the change that the test makes; the state must be the named one. */
 const playChange = (state, declared) => {
   const change = wire.change({ state, ...declared });
