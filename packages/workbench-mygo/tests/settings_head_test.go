@@ -51,13 +51,13 @@ func sectionNode(f *shellFixture, name string) (ui.ElementNode, bool) {
 }
 
 // Every section of every page of the settings tab is the section of the design: its label in the text color above the box of its rows,
-// whose edge stands at the start of the section (docs/spec/settings.md#pages).
+// whose rule line (.c-card of the design) stands at the start of the section (docs/spec/settings.md#pages).
 func TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)
 	f.tester.SetSize(1200, 4000)
 	f.clickQuiet("core.chrome.settings", "")
 	palette := f.palette()
-	edge, fg := opaque(palette.Edge), opaque(palette.Fg)
+	edge, fg := opaque(palette.Rule), opaque(palette.Fg)
 	near := func(a, b color.RGBA, by int) bool {
 		d := func(x, y uint8) bool { return int(x)-int(y) < by && int(y)-int(x) < by }
 		return d(a.R, b.R) && d(a.G, b.G) && d(a.B, b.B)
@@ -77,7 +77,7 @@ func TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel(t *testing.T) {
 			// The edge of the box at the start of the section, three quarters down the section, where the box stands below the label.
 			x, y := group.Bounds.X+0.5, group.Bounds.Y+group.Bounds.H*3/4
 			if got := pixel(x, y); !near(got, edge, 4) {
-				t.Errorf("the section %s of the page %s has %v at the start of its box; want the edge %v", name, page, got, edge)
+				t.Errorf("the section %s of the page %s has %v at the start of its box; want the rule line %v", name, page, got, edge)
 			}
 			label, found := f.tester.Find(name)
 			inked := false
