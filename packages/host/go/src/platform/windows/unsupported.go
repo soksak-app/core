@@ -52,15 +52,6 @@ func (implementation) ProcessorTime() (time.Duration, error) {
 	return 0, unsupported("processor time")
 }
 
-func (implementation) SecretSet(string, string, []byte) error {
-	return unsupported("secret store")
-}
-func (implementation) SecretGet(string, string) ([]byte, bool, error) {
-	return nil, false, unsupported("secret store")
-}
-func (implementation) SecretDelete(string, string) error {
-	return unsupported("secret store")
-}
 func (implementation) StallMainStack() (string, error) {
 	return "", unsupported("main thread state")
 }

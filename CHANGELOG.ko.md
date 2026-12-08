@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-121: Windows에서 Go host는 secret 설정을 현재 사용자의 Credential Manager의 generic credential(target `app.soksak.plugin-secret/<plugin>/<key>`, 컴퓨터에 유지)로 보관하고 credential의 2560 byte를 넘는 값을 거부한다. 전에는 secret store가 구현되지 않았다고 답했다.
 - F1798-90-2-121: Windows에서 Go host는 logon 환경이 `Path`라고 부르는 login 환경과 program run의 PATH를 대소문자와 관계없이 찾고, sidecar는 그 이름을 지키며 `sok`의 folder를 앞에 둔 PATH 항목 하나로 시작한다. 전에는 `Path`와 `sok`의 folder만 가진 두 번째 `PATH`를 함께 가졌다.
 - F1798-90-2-121: Windows에서 Go host는 program run의 bare program 이름을 command processor처럼 PATH의 각 folder에서 PATHEXT의 확장자를 붙여 찾고, `/`도 program 경로의 구분자로 받는다. 전에는 이름 그대로의 파일만 찾았고 `C:/x/bin/tool`을 bare name으로 받았다. Go host의 program run check는 test binary를 실행하며 Windows에서 통과한다.
 - F1798-90-2-128: Windows에서 Go `sok`은 application folder `soksak/`를 파일 `version`으로 알아보고, version을 읽고, specification의 거부와 함께 zip release를 풀고, folder를 복사하며, Go host는 update와 relaunch에 실행 중인 실행 파일 옆의 `sok.exe`를 복사하고 시작하며, folder 자신을 원래 위치로 삼는다. 전에는 각각 `application bundles are not implemented on windows`나 `bundle original path is not implemented on windows`로 답했다.
