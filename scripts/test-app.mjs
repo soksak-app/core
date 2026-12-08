@@ -1,9 +1,9 @@
 // Runs the end-to-end checks of core on this computer (docs/operations/examples.md#end-to-end-run):
 //   node scripts/test-app.mjs --script <name> [--application <name>] [--without-plugins] [--native <target>] [--only <file>]...
 //     [--defaults Name=Value]...
-// The e2e targets of the Makefile build the three debug applications, and then run this script with the window-check script of their
-// tier (`verify`, `test-app:activation`) and the native end-to-end target of that tier; `--application` runs one application of the three
-// or gpuikit instead, and the window checks then cover that application (SOKSAK_APP). Each run opens the display and the session of its platform,
+// The e2e targets of the Makefile build the four debug applications, and then run this script with the window-check script of their
+// tier (`verify`, `test-app:activation`) and the native end-to-end target of that tier; `--application` runs one application of the four
+// instead, and the window checks then cover that application (SOKSAK_APP). Each run opens the display and the session of its platform,
 // makes a new configuration root under target/e2e, prepares the registry certificates in it and installs every plugin of the fixture
 // registry of the core fixtures (`make build-fixture-registry`, target/fixture-registry) into the configuration of each application with
 // the `sok` of that application (`--without-plugins` installs none), starts the applications with that root, runs the window checks and the native end-to-end target, quits the
@@ -28,12 +28,9 @@ import { fixturePluginIds } from './fixture-registry.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** The applications of a run without --application. */
-const APPS = ['wailsv3', 'tauriv2', 'mygo'];
-/**
- * The applications that --application may name: those of a run, and gpuikit, whose window checks run only when a run names it,
- * because the window checks of the three applications do not all hold for gpuikit yet.
- */
-const SELECTABLE_APPS = [...APPS, 'gpuikit'];
+const APPS = ['wailsv3', 'tauriv2', 'mygo', 'gpuikit'];
+/** The applications that --application may name: those of a run. */
+const SELECTABLE_APPS = APPS;
 /** The limit of a start step: the time that an application has to write endpoint.json. */
 const START_LIMIT_MS = 60_000;
 /** The limit of a services step: the time that a persistent service has to exit after its folder is removed. */

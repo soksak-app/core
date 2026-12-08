@@ -9714,10 +9714,10 @@ const FEATURE_LINKS = [
     id: "F502-24",
     implementation: [
       { file: "scripts/check-release.mjs", symbol: "export function viewRootSources(frontend) {" },
-      { file: "scripts/test-app.mjs", symbol: "const APPS = ['wailsv3', 'tauriv2', 'mygo'];" },
+      { file: "scripts/test-app.mjs", symbol: "const APPS = ['wailsv3', 'tauriv2', 'mygo', 'gpuikit'];" },
       { file: "packages/window-check/app.mjs", symbol: "export function requiresAll(env) {" },
       { file: "Makefile", symbol: "check-release-mygo: $(call release-build,mygo)" },
-      { file: "Makefile", symbol: "E2E_BUILD = build-wailsv3 build-tauriv2 build-mygo build-fixture-registry" },
+      { file: "Makefile", symbol: "E2E_BUILD = build-wailsv3 build-tauriv2 build-mygo build-gpuikit build-fixture-registry" },
       { file: ".github/workflows/release.yml", symbol: "  release-mygo:" },
     ],
     tests: [

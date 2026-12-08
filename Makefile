@@ -826,10 +826,10 @@ check-release-mygo: $(call release-build,mygo)
 # The end-to-end checks (docs/operations/examples.md#test-kinds): the window checks of the running applications and the native
 # end-to-end tests. They need a display, so they run only locally. test-app-activation runs the checks of the input method of the
 # system, which a person approves because they activate the applications and change the input source.
-# Each e2e target builds the three debug applications and the fixture registry of e2e/fixtures, and scripts/test-app.mjs runs the
+# Each e2e target builds the four debug applications and the fixture registry of e2e/fixtures, and scripts/test-app.mjs runs the
 # window-check script and the native end-to-end target of its tier in a new configuration root under target/e2e: it installs every
 # fixture plugin into each application, starts the applications, runs the checks and quits the applications.
-E2E_BUILD = build-wailsv3 build-tauriv2 build-mygo build-fixture-registry
+E2E_BUILD = build-wailsv3 build-tauriv2 build-mygo build-gpuikit build-fixture-registry
 # The registered Go TestE2E cases currently belong to the mygo adapter. The source
 # inventory in test-kinds.test.mjs rejects future cases outside this declared scope.
 # Display and activation requirements remain those of each case.
