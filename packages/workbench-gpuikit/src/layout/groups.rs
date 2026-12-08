@@ -216,7 +216,10 @@ fn check_owned(id: &str, fields: &serde_json::Map<String, Value>) -> Result<(), 
         }
         Some(_) => {}
         None => {
-            if let Some(member) = OWNED_MEMBERS[1..].iter().find(|key| fields.contains_key(**key)) {
+            if let Some(member) = OWNED_MEMBERS[1..]
+                .iter()
+                .find(|key| fields.contains_key(**key))
+            {
                 return Err(format!("group {id} stores {member} without an owner"));
             }
         }
@@ -240,7 +243,9 @@ fn check_owned(id: &str, fields: &serde_json::Map<String, Value>) -> Result<(), 
         },
     };
     if let Some(choice) = fields.get("choice")
-        && !choice.as_str().is_some_and(|choice| choices.contains(&choice))
+        && !choice
+            .as_str()
+            .is_some_and(|choice| choices.contains(&choice))
     {
         return Err(format!(
             "group {id} stores the choice {choice}, which is not one of its choices"
@@ -489,8 +494,13 @@ impl GroupTree {
     fn kept_data(&self, key: &str, name: &str, leader: &str) -> Value {
         let mut data = box_data(name, leader);
         let root = self.root();
-        if let (Some(Node::Box { data: Some(Value::Object(held)), .. }), Value::Object(fields)) =
-            (box_in(&root, key), &mut data)
+        if let (
+            Some(Node::Box {
+                data: Some(Value::Object(held)),
+                ..
+            }),
+            Value::Object(fields),
+        ) = (box_in(&root, key), &mut data)
         {
             for (member, value) in held {
                 if OWNED_MEMBERS.contains(&member.as_str()) {

@@ -224,7 +224,12 @@ fn layer_frame(frame: &Value) -> bool {
     };
     let mut keys: Vec<&str> = fields.keys().map(String::as_str).collect();
     keys.sort_unstable();
-    let number = |key: &str| fields.get(key).and_then(Value::as_f64).filter(|n| n.is_finite());
+    let number = |key: &str| {
+        fields
+            .get(key)
+            .and_then(Value::as_f64)
+            .filter(|n| n.is_finite())
+    };
     keys == ["height", "width", "x", "y"]
         && number("x").is_some()
         && number("y").is_some()

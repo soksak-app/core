@@ -1027,7 +1027,11 @@ fn a_projects_file_of_a_later_format_is_refused_and_stays_unchanged() {
 #[test]
 fn a_projects_file_of_format_4_is_read_as_format_5_and_its_next_write_stores_format_5() {
     let config = folder::Folder::new();
-    let (one, two, three) = (folder::Folder::new(), folder::Folder::new(), folder::Folder::new());
+    let (one, two, three) = (
+        folder::Folder::new(),
+        folder::Folder::new(),
+        folder::Folder::new(),
+    );
     let layout = json!({"state": {"root": {"card": "main", "data": {
         "tabs": [{"id": "tab-a", "plugin": "alpha", "title": "a", "role": null}], "activeId": "tab-a"}}}, "leader": "main", "lastCard": 1});
     let projects = json!([
@@ -1040,28 +1044,54 @@ fn a_projects_file_of_format_4_is_read_as_format_5_and_its_next_write_stores_for
     let current = json!({"format": 5, "projects": projects}).to_string();
     let file = config.path().join("projects.json");
     fs::write(&file, &current).unwrap();
-    let want = attempt(&Workspace::new(config.path().into()), json!({"kind": "snapshot"}));
+    let want = attempt(
+        &Workspace::new(config.path().into()),
+        json!({"kind": "snapshot"}),
+    );
     fs::write(&file, &earlier).unwrap();
     let store = Workspace::new(config.path().into());
     let got = attempt(&store, json!({"kind": "snapshot"}));
-    assert_eq!(got, want, "a projects.json of format 4 reads as the same file of format 5");
     assert_eq!(
-        got.as_ref().map(|snapshot| snapshot["projects"].as_array().map(Vec::len)),
+        got, want,
+        "a projects.json of format 4 reads as the same file of format 5"
+    );
+    assert_eq!(
+        got.as_ref()
+            .map(|snapshot| snapshot["projects"].as_array().map(Vec::len)),
         Ok(Some(2)),
         "a projects.json of format 4 reads both projects"
     );
-    assert_eq!(fs::read_to_string(&file).unwrap(), earlier, "a read of format 4 leaves the file unchanged");
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        earlier,
+        "a read of format 4 leaves the file unchanged"
+    );
     attempt(
         &store,
         json!({"kind": "add", "project": {"id": "prj-three", "root": three.path(), "identity": directory_identity(three.path())}}),
     )
     .expect("an add to a projects.json of format 4");
     let written = read(&file);
-    assert_eq!(written["format"], json!(5), "the write after a read of format 4 stores format 5");
+    assert_eq!(
+        written["format"],
+        json!(5),
+        "the write after a read of format 4 stores format 5"
+    );
     let stored = written["projects"].as_array().cloned().unwrap_or_default();
-    let ids: Vec<&str> = stored.iter().filter_map(|project| project["id"].as_str()).collect();
-    assert_eq!(ids, ["prj-one", "prj-two", "prj-three"], "the write after a read of format 4 keeps every project");
-    assert_eq!(stored[..2], projects.as_array().unwrap()[..], "the write after a read of format 4 keeps every member");
+    let ids: Vec<&str> = stored
+        .iter()
+        .filter_map(|project| project["id"].as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        ["prj-one", "prj-two", "prj-three"],
+        "the write after a read of format 4 keeps every project"
+    );
+    assert_eq!(
+        stored[..2],
+        projects.as_array().unwrap()[..],
+        "the write after a read of format 4 keeps every member"
+    );
 }
 
 /// Runs a store request and returns its answer or its error.
