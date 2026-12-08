@@ -39,7 +39,7 @@ export function createBell(document, store) {
   button.dataset.on = "false";
   const count = button.querySelector(".notice-bell__count");
   button.refresh = () => {
-    const status = store.status();
+    const status = store.summary();
     count.hidden = status.unread === 0;
     count.textContent = String(status.unread);
     button.dataset.tone = status.problems ? "problem" : "accent";
@@ -184,14 +184,15 @@ export function mountNoticeView(document, store) {
   }
 
   function drawCenter() {
-    const status = store.status();
-    // The entries with their group: status() reports the entries of core.notices without the group, which the groups need.
-    const entries = store.entries();
-    if (!status.open) {
+    // A closed center copies no list of the entries (docs/spec/notifications.md#notice-center).
+    if (!store.state.open) {
       center?.remove();
       center = null;
       return;
     }
+    const status = store.status();
+    // The entries with their group: status() reports the entries of core.notices without the group, which the groups need.
+    const entries = store.entries();
     if (!center) center = noticeCenter(document);
     center.dataset.style = status.style;
     center.dataset.expose = "core.notices.panel";
@@ -342,7 +343,7 @@ export function mountNoticeView(document, store) {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (store.toastStatus().listOpen) store.setList(false);
-    else if (store.status().open) store.toggle();
+    else if (store.state.open) store.toggle();
   });
 
   return {
