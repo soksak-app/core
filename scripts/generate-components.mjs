@@ -1083,6 +1083,7 @@ function rustTextComponent(component) {
     if (component.role !== null && component.role !== "paragraph") lines.push(`            .role(${JSON.stringify(component.role)})`);
     if (component.role === "heading") lines.push(`            .level(${component.level})`);
     if (component.role === "radio") lines.push("            .checked(self.checked)");
+    if (component.states.some((state) => state.state === "expanded")) lines.push("            .expanded(self.expanded)");
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
     if (press) {
       if (disabled) {

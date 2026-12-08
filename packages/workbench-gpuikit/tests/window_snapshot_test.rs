@@ -23,6 +23,7 @@ fn an_item_carries_the_facts_of_its_element() {
         params: Some(json!({"card": "a"})),
         level: None,
         checked: None,
+        expanded: None,
     };
     binder.record(
         "core.card.tab".into(),

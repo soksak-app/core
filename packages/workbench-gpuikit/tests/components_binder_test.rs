@@ -344,6 +344,7 @@ fn the_binder_element_records_the_facts_of_its_element() {
             params: Some(serde_json::json!({"card": "a"})),
             level: None,
             checked: None,
+            expanded: None,
         }
     );
     assert_eq!(

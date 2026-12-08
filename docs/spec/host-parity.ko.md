@@ -76,6 +76,8 @@ look은 구조 field도 받는다. 구조 field는 scale의 단계와 theme toke
 - 글과 row의 `width`, `minWidth`, `maxWidth`는 폭 단계 `w-`이다. reader는 size parameter를 가진 row의 `width`를 거부한다.
 - 글의 role `heading`은 1에서 6까지의 `level`이 필요하고, role `paragraph`는 문단이다. 둘 다 `page.tag`를 받지 않는다. page는 `h<level>`과 `p`로 그린다. mygo는 `RoleHeading`과 그 level을 기록한다. gpuikit은 role `heading`과 그 level을 binder element의 facts에 기록한다. 문단은 mygo와 gpuikit에서 글이다.
 
+- flag의 state(`checked`, `expanded`, `disabled`, `active`, `highlighted`)는 같은 이름의 flag parameter가 켜진 동안 자기 `color`와 `weight`를 그린다. reader는 그 flag가 없는 state와 어떤 state도 읽지 않는 flag를 거부한다. `expanded`와 `disabled`는 button part가 필요하고, `checked`는 role `radio`가 필요하다. page는 요소에 `aria-checked`, `aria-expanded`, `disabled`, `data-active`, `data-highlighted`를 표시하고 그 표시로 state를 그린다. mygo는 누르는 요소에 `Checked`, `Expanded`, `Disabled`를 표시한다. gpuikit은 flag가 켜진 동안 state를 그리고, `checked`와 `expanded`를 binder element의 facts에 기록한다. 꺼진 button은 누름을 실행하지 않고 `disabled`를 기록한다.
+
 coverage는 그 종류의 단계가 아닌 padding 변, track, 폭, row radius를 scale 밖으로 센다.
 
 ### 생성기의 target

@@ -76,6 +76,8 @@ A look also takes structure fields, which name steps of the scale and theme toke
 - `width`, `minWidth` and `maxWidth` of a text or a row are width steps `w-`. The reader refuses `width` on a row with a size parameter.
 - The role `heading` of a text needs `level`, one to six, and the role `paragraph` is a paragraph. Neither takes `page.tag`. The page draws `h<level>` and `p`. mygo records `RoleHeading` and its level. gpuikit records the role `heading` and its level in the facts of the binder element. A paragraph is a text in mygo and gpuikit.
 
+- A state of a flag (`checked`, `expanded`, `disabled`, `active`, `highlighted`) draws its `color` and `weight` while the flag parameter of its name is set, and the reader refuses it without that flag and a flag that no state reads. `expanded` and `disabled` need a button part, and `checked` the role `radio`. The page marks the element by `aria-checked`, `aria-expanded`, `disabled`, `data-active` and `data-highlighted` and draws the state by that mark. mygo marks the pressed element `Checked`, `Expanded` and `Disabled`. gpuikit draws the state while the flag is set and records `checked` and `expanded` in the facts of the binder element; a disabled button runs no press and records `disabled`.
+
 The coverage counts a padding side, a track, a width and a row radius that is no step of its kind as outside the scale.
 
 ### Targets of the generator

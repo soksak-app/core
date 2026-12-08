@@ -221,6 +221,7 @@ fn an_element_keeps_the_facts_that_its_component_states() {
         params: Some(serde_json::json!({"card": "a"})),
         level: None,
         checked: None,
+        expanded: None,
     };
     binder.record(
         "core.card.tab".into(),
