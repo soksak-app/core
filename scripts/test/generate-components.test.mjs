@@ -45,11 +45,17 @@ test("the components spec is one file for each family, and each file holds the c
 test("each family of the inventory names the target files of the page, mygo and gpuikit, and the controls reach the plugin kit", () => {
   const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
   const families = [...new Set(inventory.parts.map((part) => part.family))];
-  assert.deepEqual(Object.keys(generator.FAMILIES ?? {}).sort(), [...families].sort());
+  for (const family of families) assert.ok(Object.hasOwn(generator.FAMILIES, family), `the family ${family} of the inventory has no files`);
+  assert.deepEqual(Object.keys(generator.FAMILIES).sort(),
+    ["card", "controls", "debug", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
   for (const [family, files] of Object.entries(generator.FAMILIES)) {
     assert.deepEqual(Object.keys(files), ["page", "css", "mygo", "gpuikit"], family);
-    for (const path of Object.values(files)) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
+    for (const path of Object.values(files)) if (path !== null) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
   }
+  // The room is drawn by the clubhouse plugin in its views, so its components go into the plugin kit only: the page files of the family
+  // room, which scripts/generate-view-ui.mjs copies into @soksak/plugin-api, and no file of mygo or gpuikit.
+  assert.deepEqual(generator.FAMILIES.room, { page: "packages/workbench/components-room.js", css: "packages/workbench/room.css", mygo: null, gpuikit: null });
+  assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css", null, null]);
   assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
   assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
   const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
