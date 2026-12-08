@@ -199,13 +199,42 @@ export function selectNodeTests(tests, { only = '', exclude = [], excludeFolder 
     && !folders.some((folder) => item.name.startsWith(`${folder}/`) || item.name.includes(`/${folder}/`)));
 }
 
+/** The systems (`process.platform` values) of each folder `platform/<os>/system/` of a system owner: `unix` names darwin and linux. */
+const SYSTEM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['win32'], unix: ['darwin', 'linux'] };
+
+/**
+ * The systems on which the test file `name` (a path from the root with `/`) runs: those of its folder `platform/<os>/system/`, or
+ * null for a file of no such folder, which runs on every system (docs/operations/examples.md#test-kinds). A folder that names no
+ * system is an error that names the file.
+ */
+function systemsOfTest(name) {
+  const match = /(?:^|\/)platform\/([^/]+)\/system\//.exec(name);
+  if (match === null) return null;
+  if (!Object.hasOwn(SYSTEM_FOLDERS, match[1])) {
+    throw new Error(`${name} is in the folder platform/${match[1]}/system/, which names no system of ${Object.keys(SYSTEM_FOLDERS).join(', ')}`);
+  }
+  return SYSTEM_FOLDERS[match[1]];
+}
+
 /**
  * The tests to run, or the reason to run none: with `range` (a --changed revision range) a selection that is empty after
  * `only` and `exclude` runs no test, because the range changed no test file that the run owns; without a range it is an error.
+ * A selected file of a folder `platform/<os>/system/` runs only on the systems of that folder: `otherSystem` lists each selected
+ * file of another system than `system` with its `systems`, and a selection of such files only runs nothing and names them.
  */
-export function planNodeRun(all, { range, only = '', exclude = [], excludeFolder = [] } = {}) {
-  const tests = selectNodeTests(all, { only, exclude, excludeFolder });
-  if (tests.length > 0) return { tests };
+export function planNodeRun(all, { range, only = '', exclude = [], excludeFolder = [], system = process.platform } = {}) {
+  const selected = selectNodeTests(all, { only, exclude, excludeFolder });
+  const tests = [];
+  const otherSystem = [];
+  for (const item of selected) {
+    const systems = systemsOfTest(item.name);
+    if (systems === null || systems.includes(system)) tests.push(item);
+    else otherSystem.push({ ...item, systems });
+  }
+  if (tests.length > 0) return { tests, otherSystem };
+  if (otherSystem.length > 0) {
+    return { skip: `SKIP every selected test file runs on another system: ${otherSystem.map(({ name, systems }) => `${name} runs on ${systems.join(', ')}`).join('; ')}` };
+  }
   const onlies = onlyList(only);
   if (range === undefined) throw new Error(`no test file contains ${onlies.length === 0 ? '""' : onlies.map((value) => JSON.stringify(value)).join(' or ')}`);
   const after = all.length === 0 ? '' : ` remains after ${[...exclude.map((path) => `--exclude ${path}`), ...excludeFolder.map((path) => `--exclude-folder ${path}`)].join(' ')}${onlies.map((value) => ` --only ${value}`).join('')}`;
@@ -310,7 +339,8 @@ async function main(argv) {
     write(plan.skip);
     return 0;
   }
-  const { tests } = plan;
+  const { tests, otherSystem } = plan;
+  for (const { name, systems } of otherSystem) write(`SKIP ${name}: ${/platform\/[^/]+\/system\//.exec(name)[0]} runs on ${systems.join(', ')}`);
   // The commands before the tests run one at a time, each with its elapsed time, and a failure ends the run.
   // Each command before the tests is pnpm, which starts through nodeProgramCommand (docs/spec/verification.md#node-programs).
   const prepare = before.filter((step) => tests.some((item) => item.cwd === step.cwd)).map((step) => {

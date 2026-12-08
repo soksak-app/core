@@ -403,6 +403,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2011",
+    implementation: [
+      { file: "scripts/node-tests.mjs", symbol: "const SYSTEM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['win32'], unix: ['darwin', 'linux'] };" },
+      { file: "packages/window-check/package.json", symbol: "test/platform/windows/system/*.test.mjs" },
+    ],
+    tests: [
+      { file: "scripts/test/node-tests.test.mjs", id: "a test file of a folder platform/<os>/system/ runs only on the systems of that folder, and unix names darwin and linux" },
+      { file: "scripts/test/node-tests.test.mjs", id: "the test script of the window-check harness lists the files of each system folder of its tests but the Linux one" },
+    ],
+    expected: "A test file of a folder platform/<os>/system/ runs only on the systems of that folder, unix naming darwin and linux, each selected file of another system is named in a SKIP line, and the window-check test script lists every system folder of its tests but the Linux one.",
+    levels: ["unit"],
+  },
+  {
     id: "F2009",
     implementation: [
       { file: "scripts/test-runner.mjs", symbol: "const LINKER_TELEMETRY = 'vctip.exe';" },
