@@ -1647,7 +1647,8 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `workspace.config-dir.rejects-path-under-file` | 일반 파일 아래의 설정 디렉터리 경로를 거부한다. | all |
 | `workspace.settings.project-file-holds-only-overrides` | 프로젝트 설정 파일은 프로젝트 재정의만 담는다. | all |
 | `workspace.settings.persist-across-reopen` | 같은 설정 디렉터리로 다시 연 작업 공간은 저장된 공통 설정과 프로젝트 설정을 보여 준다. | all |
-| `workspace.stored.whole-numbers` | 저장 파일은 정수를 소수 부분 없이 쓴다. native workbench가 host에 넘긴 double 240은 JSON.stringify가 쓰는 대로 `240`이다([stored data formats](installation.md#stored-data-formats)). | tauriv2, gpuikit만: Go host는 정수 float64를 소수 부분 없이 쓰는 encoding/json으로 쓴다 |
+| `workspace.stored.whole-numbers` | 저장 파일은 정수를 소수 부분 없이 쓴다. native workbench가 host에 넘긴 double 240은 JSON.stringify가 쓰는 대로 `240`이다([stored data formats](installation.md#stored-data-formats)). | all |
+| `workspace.stored.text-of-json-stringify` | 저장 파일은 글과 숫자를 JSON.stringify가 쓰는 대로 쓴다. 글 안의 `<`, `>`, `&`, U+2028, U+2029는 `\u003c`나 `\u2028`이 아니라 그대로 쓰고, 숫자 -0은 `0`으로 쓴다. 그래서 세 host가 같은 값에 같은 글을 쓴다([stored data formats](installation.md#stored-data-formats)). | all |
 | `workspace.settings.reset-removes-override` | 프로젝트 재정의를 제거하면 빈 프로젝트 설정 객체가 남는다. | all |
 | `workspace.settings.rejects-project-opening-override` | projectOpening의 프로젝트 재정의를 거부한다. | all |
 | `workspace.notices.put-replaces-list` | `notices.json`이 없으면 `notices`는 `null`을 읽는다. `noticesPut`은 `{format: 1, notices}`를 쓰고, 설정 디렉터리의 다른 저장소에서 `notices`가 같은 목록을 읽는다. | all |

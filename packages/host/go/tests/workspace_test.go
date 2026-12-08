@@ -2,6 +2,7 @@ package host_test
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -313,6 +314,46 @@ func TestAProjectPatchStoresPluginDataAndRejectsUnknownFields(t *testing.T) {
 	}
 	if _, err := store.Apply(host.WorkspaceRequest{Kind: "patch", ID: "prj-test", Patch: host.Record{"other": 1}}); err == nil {
 		t.Fatal("an unknown project field was accepted")
+	}
+}
+
+// storedProbe returns the text of the array values of the plugin data probe of the project prj-test in projects.json after a patch
+// stores probe as those values, without the spaces and the line ends of its indent.
+func storedProbe(t *testing.T, probe []any) string {
+	t.Helper()
+	config := t.TempDir()
+	root := t.TempDir()
+	store := host.NewWorkspace(config)
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": directoryIdentity(t, root)}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "patch", ID: "prj-test", Patch: host.Record{"plugins": map[string]any{"probe": map[string]any{"values": probe}}}}); err != nil {
+		t.Fatalf("plugins patch: %v", err)
+	}
+	text, err := os.ReadFile(filepath.Join(config, "projects.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, found := strings.Cut(string(text), `"values": [`)
+	held, _, closed := strings.Cut(rest, "]")
+	if !found || !closed {
+		t.Fatalf("projects.json holds no probe: %s", text)
+	}
+	return strings.NewReplacer(" ", "", "\n", "").Replace(held)
+}
+
+// contract: workspace.stored.whole-numbers
+func TestAStoredFileWritesAWholeNumberWithoutAFraction(t *testing.T) {
+	if got := storedProbe(t, []any{240.0, 0.5, 3}); got != "240,0.5,3" {
+		t.Fatalf("stored probe = %s", got)
+	}
+}
+
+// contract: workspace.stored.text-of-json-stringify
+func TestAStoredFileWritesItsTextsAndNumbersAsJSONStringify(t *testing.T) {
+	want := "\"<a&b>\u2028\u2029\",0"
+	if got := storedProbe(t, []any{"<a&b>\u2028\u2029", math.Copysign(0, -1)}); got != want {
+		t.Fatalf("stored probe = %s, want %s", got, want)
 	}
 }
 

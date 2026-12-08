@@ -261,6 +261,32 @@ fn a_stored_file_writes_a_whole_number_without_a_fraction() {
     assert_eq!(sizes, "240,0.5,3", "{text}");
 }
 
+// contract: workspace.stored.text-of-json-stringify
+#[test]
+fn a_stored_file_writes_its_texts_and_numbers_as_json_stringify() {
+    let config = folder::Folder::new();
+    let root = folder::Folder::new();
+    let store = Workspace::new(config.path().into());
+    apply(
+        &store,
+        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
+    );
+    apply(
+        &store,
+        json!({"kind":"patch", "id":"prj-test", "patch":{"plugins":{"probe":{"values":["<a&b>\u{2028}\u{2029}", -0.0]}}}}),
+    );
+    let text = fs::read_to_string(config.path().join("projects.json")).unwrap();
+    let probe: String = text
+        .split("\"values\": [")
+        .nth(1)
+        .and_then(|rest| rest.split(']').next())
+        .expect("projects.json holds the values of the probe")
+        .chars()
+        .filter(|c| *c != ' ' && *c != '\n')
+        .collect();
+    assert_eq!(probe, "\"<a&b>\u{2028}\u{2029}\",0", "{text}");
+}
+
 // contract: workspace.folder.messages
 #[test]
 fn folder_errors_name_the_folder_once() {
