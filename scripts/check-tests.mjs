@@ -139,6 +139,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/platform/unix/bounded.test.mjs"], { sharedTests: true }),
   lane("view channel script of the Go host tests", "js-ts", ["packages/host/go/src/testdata/view-channel.js"], ["packages/host/go/src/view_probe_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("view fixture pages of the Go host tests", "document", ["packages/host/go/src/testdata/view-plugin/ui/*.html"], ["packages/host/go/src/view_probe_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("document region pages of the Windows Go platform tests", "document", ["packages/host/go/src/platform/windows/testdata/*.html"], ["packages/host/go/src/platform/windows/document_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("sidecar fixture program", "shell", ["docs/spec/cases/sidecars/fixture.sh", "packages/plugin-api/contract/sidecars/fixture.sh"], ["packages/host/go/tests/flush_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("native sidecar fixture program", "go", [
     "docs/spec/cases/sidecars/fixture.go",

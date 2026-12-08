@@ -126,10 +126,6 @@ func (implementation) EvaluateScript(unsafe.Pointer, string) {
 	unreachable("native webview script evaluation")
 }
 
-func (implementation) CreateDocument(unsafe.Pointer, platform.DocumentOptions, func(string)) (unsafe.Pointer, error) {
-	return nil, unsupported("document view")
-}
-
 func (implementation) SetViewMessage(unsafe.Pointer, func(string)) error {
 	return unsupported("view channel")
 }
@@ -181,21 +177,6 @@ func (implementation) PostDocument(unsafe.Pointer, string) bool {
 	return false
 }
 
-func (implementation) LoadDocument(unsafe.Pointer, string) bool {
-	unreachable("document navigation")
-	return false
-}
-
-func (implementation) ZoomDocument(unsafe.Pointer, float64) bool {
-	unreachable("document zoom")
-	return false
-}
-
-func (implementation) GoDocument(unsafe.Pointer, int, int) bool {
-	unreachable("document history")
-	return false
-}
-
 func (implementation) QueryDocument(unsafe.Pointer, func(string)) {
 	unreachable("document query")
 }
@@ -217,16 +198,8 @@ func (implementation) RestoreDocument(unsafe.Pointer, string) error {
 	return unsupported("document restore")
 }
 
-func (implementation) PlaceDocument(unsafe.Pointer, float64, float64, float64, float64, bool) {
-	unreachable("document placement")
-}
-
 func (implementation) SetDocumentBackground(unsafe.Pointer, bool) {
 	unreachable("document background")
-}
-
-func (implementation) SetDocumentAppearance(unsafe.Pointer, bool) {
-	unreachable("document appearance")
 }
 
 func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8, float64, error) {
@@ -235,10 +208,6 @@ func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8,
 
 func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
 	return unsupported("covered drawing of document regions")
-}
-
-func (implementation) CloseDocument(unsafe.Pointer) {
-	unreachable("document removal")
 }
 
 func (implementation) CloseWebview(unsafe.Pointer) {
