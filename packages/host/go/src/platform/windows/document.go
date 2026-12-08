@@ -13,14 +13,19 @@ package windows
 // loopback name.
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
+	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
+	"unicode/utf8"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -244,7 +249,12 @@ type regionFrame struct {
 type documentRegion struct {
 	host    uintptr
 	options platform.DocumentOptions
-	changed func(string)
+	// environment is the ICoreWebView2Environment of the region, which creates the responses to its requests; the environments of the
+	// data store directories hold it for the process.
+	environment uintptr
+	// viewPage is the decoded path of the last load of a view, the page that receives the view import map.
+	viewPage string
+	changed  func(string)
 	// controller and core are the ICoreWebView2Controller and the ICoreWebView2 of the region, 0 until WebView2 created them.
 	controller, core uintptr
 	// closed tells that the region was closed; a controller that comes after the close is closed at once. ready tells that the script
@@ -392,6 +402,7 @@ func (r *documentRegion) environmentReady(environment uintptr, err error) {
 		r.failed(err)
 		return
 	}
+	r.environment = environment
 	handler := newHandler(handlerVtables().valued, r.controllerReady)
 	defer comCall(handler, slotRelease)
 	if result := comCall(environment, environmentCreateController, r.host, handler); failedResult(result) {
@@ -479,6 +490,9 @@ func (r *documentRegion) watch() error {
 		if err := r.subscribe(event.name, event.add, event.invoke); err != nil {
 			return err
 		}
+	}
+	if err := r.answerRequests(); err != nil {
+		return err
 	}
 	name, err := sys.UTF16PtrFromString("Runtime.bindingCalled")
 	if err != nil {
@@ -716,6 +730,10 @@ func (implementation) LoadDocument(document unsafe.Pointer, address string) bool
 		return false
 	}
 	region.address = webAddress(address)
+	if region.options.Channel != "" {
+		_, path := ownerOfRequest(region.address)
+		region.viewPage = decodedPath(path)
+	}
 	if region.ready {
 		region.navigate()
 	}
@@ -979,4 +997,289 @@ func closeDocumentsOf(host uintptr) {
 		documentRegions.Unlock()
 		region.close()
 	}
+}
+
+// The requests of the web views of the regions and the views at their local hosts (docs/spec/native-surfaces.md#document-regions-on-windows):
+// each web view adds the filter http://soksak.* and answers a request of http://soksak.<owner>.localhost/<path> in
+// WebResourceRequested with a response of its environment. A request whose address names no owner gets no response and goes to the
+// network.
+
+// The vtable slots of the web resource requests (WebView2.h).
+const (
+	// ICoreWebView2.
+	webviewAddWebResourceRequested       = 55
+	webviewAddWebResourceRequestedFilter = 57
+
+	// ICoreWebView2Environment.
+	environmentCreateWebResourceResponse = 4
+
+	// ICoreWebView2WebResourceRequestedEventArgs and ICoreWebView2WebResourceRequest.
+	resourceArgsGetRequest  = 3
+	resourceArgsPutResponse = 5
+	resourceRequestGetURI   = 3
+
+	// COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL.
+	webResourceContextAll = 0
+)
+
+// requestFilter is the filter of the requests that a web view answers: every address at a host that starts with soksak., whose owner
+// ownerOfRequest reads.
+const requestFilter = localHostScheme + localHostStart + "*"
+
+// coreHost is the owner of the core root of the views (docs/spec/plugin-processes.md, rule 4).
+const coreHost = "core"
+
+// The flags of SHCreateStreamOnFileEx: a stream that reads the file and lets other readers open it.
+const (
+	stgmRead          = 0x00000000
+	stgmShareDenyNone = 0x00000040
+)
+
+var (
+	shlwapi                    = sys.NewLazySystemDLL("shlwapi.dll")
+	procSHCreateStreamOnFileEx = shlwapi.NewProc("SHCreateStreamOnFileEx")
+	procSHCreateMemStream      = shlwapi.NewProc("SHCreateMemStream")
+	viewPageDoctype            = regexp.MustCompile(`(?i)^<!doctype[^>]*>`)
+	viewPageImportMap          = regexp.MustCompile(`(?i)<script\b[^>]*\btype\s*=\s*["']?importmap\b`)
+	viewPageScriptEnd          = regexp.MustCompile(`(?i)</script`)
+	pluginFileTypesByExtension = map[string]string{
+		".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
+		".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+		".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf",
+		".otf": "font/otf", ".txt": "text/plain",
+	}
+)
+
+// pluginFileType is the content type of a plugin file by its extension, application/octet-stream for any other extension.
+func pluginFileType(path string) string {
+	if kind, found := pluginFileTypesByExtension[strings.ToLower(filepath.Ext(path))]; found {
+		return kind
+	}
+	return "application/octet-stream"
+}
+
+// insertViewImportMap inserts importMap after the doctype of page with the rule of the plugin-api function insertViewImportMap
+// (docs/spec/plugin-processes.md, rule 4). The checks run in the order of that function, and the reasons are the texts of the shared
+// cases of packages/plugin-api/contract/view-page.json.
+func insertViewImportMap(page, importMap *string) (string, error) {
+	switch {
+	case page == nil:
+		return "", errors.New("view page is missing")
+	case importMap == nil:
+		return "", errors.New("the view import map is not set")
+	}
+	doctype := viewPageDoctype.FindStringIndex(*page)
+	switch {
+	case doctype == nil:
+		return "", errors.New("view page has no doctype at its start")
+	case viewPageImportMap.MatchString(*page):
+		return "", errors.New("view page has an import map")
+	case *importMap == "":
+		return "", errors.New("the view import map is empty")
+	case viewPageScriptEnd.MatchString(*importMap):
+		return "", errors.New("import map text ends a script element")
+	}
+	end := doctype[1]
+	return (*page)[:end] + `<script type="importmap">` + *importMap + `</script>` + (*page)[end:], nil
+}
+
+// resourceAnswer is the response to a request: its status, its headers and its content, an IStream that the response takes.
+type resourceAnswer struct {
+	status  int
+	reason  string
+	headers []string
+	content uintptr
+}
+
+// answerRequests adds the filter of the local hosts to the web view of the region and answers its requests.
+func (r *documentRegion) answerRequests() error {
+	if err := r.subscribe("add_WebResourceRequested", webviewAddWebResourceRequested, r.resourceRequested); err != nil {
+		return err
+	}
+	filter, err := sys.UTF16PtrFromString(requestFilter)
+	if err != nil {
+		return err
+	}
+	if result := comCall(r.core, webviewAddWebResourceRequestedFilter, uintptr(unsafe.Pointer(filter)), webResourceContextAll); failedResult(result) {
+		return resultError("AddWebResourceRequestedFilter", result)
+	}
+	return nil
+}
+
+// resourceRequested answers a request of the web view at a local host; a request of another address gets no response.
+func (r *documentRegion) resourceRequested(args uintptr) {
+	var request uintptr
+	if result := comCall(args, resourceArgsGetRequest, uintptr(unsafe.Pointer(&request))); failedResult(result) {
+		reportRegion(resultError("get_Request", result))
+		return
+	}
+	defer comCall(request, slotRelease)
+	var text uintptr
+	if result := comCall(request, resourceRequestGetURI, uintptr(unsafe.Pointer(&text))); failedResult(result) {
+		reportRegion(resultError("get_Uri", result))
+		return
+	}
+	address := sys.UTF16ToString(wideAt(text))
+	// default: CoTaskMemFree returns nothing and sets no error.
+	procCoTaskMemFree.Call(text)
+	owner, path := ownerOfRequest(address)
+	// silent: an address that names no owner at a local host is a request of the network, which the web view sends itself.
+	if owner == "" {
+		return
+	}
+	answer := r.answer(address, owner, path)
+	if err := r.respond(args, answer); err != nil {
+		reportRegion(fmt.Errorf("the response to %s: %w", address, err))
+	}
+}
+
+// answer returns the answer to the request of address at the local host of owner with its path.
+func (r *documentRegion) answer(address, owner, path string) resourceAnswer {
+	view := r.options.Channel != ""
+	if view && owner == coreHost {
+		return r.answerCore(path)
+	}
+	file, found := r.pluginFile(owner, path)
+	if !found {
+		return notFound(address)
+	}
+	info, err := os.Stat(file)
+	if err != nil || !info.Mode().IsRegular() {
+		return notFound(address)
+	}
+	if view && decodedPath(path) == r.viewPage {
+		return r.answerViewPage(address, file)
+	}
+	name, err := sys.UTF16PtrFromString(file)
+	if err != nil {
+		return notFound(address)
+	}
+	var stream uintptr
+	// default: SHCreateStreamOnFileEx reports its failure in the HRESULT that it returns, not through GetLastError.
+	if result, _, _ := procSHCreateStreamOnFileEx.Call(uintptr(unsafe.Pointer(name)), stgmRead|stgmShareDenyNone, 0, 0, 0,
+		uintptr(unsafe.Pointer(&stream))); failedResult(result) {
+		logError("document view", fmt.Sprintf("plugin file %s is not read: %v", address, resultError("SHCreateStreamOnFileEx", result)))
+		return notFound(address)
+	}
+	return resourceAnswer{status: 200, reason: "OK", content: stream,
+		headers: []string{"Content-Type: " + pluginFileType(file), fmt.Sprintf("Content-Length: %d", info.Size())}}
+}
+
+// decodedPath is path with its percent escapes decoded, or path itself when an escape is not valid.
+func decodedPath(path string) string {
+	decoded, err := url.PathUnescape(path)
+	if err != nil {
+		return path
+	}
+	return decoded
+}
+
+// pluginFile returns the file of the plugin of the region at path, and false for a request of another owner, a region without a
+// folder, a path that is not valid, and a path with an empty, . or .. segment, or a segment that holds \ or :, which Windows reads as
+// a separator or a drive.
+func (r *documentRegion) pluginFile(owner, path string) (string, bool) {
+	if owner != r.options.Plugin || r.options.Folder == "" || !strings.HasPrefix(path, "/") {
+		return "", false
+	}
+	decoded, err := url.PathUnescape(path)
+	if err != nil {
+		return "", false
+	}
+	segments := strings.Split(decoded[1:], "/")
+	for _, segment := range segments {
+		if segment == "" || segment == "." || segment == ".." || strings.ContainsAny(segment, "\\:\x00") {
+			return "", false
+		}
+	}
+	return filepath.Join(append([]string{r.options.Folder}, segments...)...), true
+}
+
+// notFound is the answer to a refused request of a plugin file, which the application log records.
+func notFound(address string) resourceAnswer {
+	logError("document view", "plugin file not found: "+address)
+	return resourceAnswer{status: 404, reason: "Not Found"}
+}
+
+// answerViewPage answers the page of a view with the view import map after its doctype. A page that is not read, is not UTF-8 or
+// that the insertion refuses answers 500 with a record that names its address and the reason.
+func (r *documentRegion) answerViewPage(address, file string) resourceAnswer {
+	refused := func(reason string) resourceAnswer {
+		logError("document view", fmt.Sprintf("view page %s: %s", address, reason))
+		return resourceAnswer{status: 500, reason: "Internal Server Error"}
+	}
+	read, err := os.ReadFile(file)
+	if err != nil {
+		return refused(err.Error())
+	}
+	if !utf8.Valid(read) {
+		return refused("view page is not UTF-8")
+	}
+	coreRoot.Lock()
+	importMap := coreRoot.importMap
+	coreRoot.Unlock()
+	html := string(read)
+	page, err := insertViewImportMap(&html, importMap)
+	if err != nil {
+		return refused(err.Error())
+	}
+	logInfo("document view", fmt.Sprintf("view page %s holds the import map sha256 %x", address, sha256.Sum256([]byte(*importMap))))
+	return bytesAnswer([]byte(page), "text/html", nil)
+}
+
+// answerCore answers a request of a view for the core root with the resolver of the application. A served file carries the origin
+// of the view in Access-Control-Allow-Origin; a refused path answers 404 without it, and the resolver records the refusal.
+func (r *documentRegion) answerCore(path string) resourceAnswer {
+	coreRoot.Lock()
+	resolve := coreRoot.resolve
+	coreRoot.Unlock()
+	if resolve == nil {
+		return resourceAnswer{status: 404, reason: "Not Found"}
+	}
+	data, kind, found := resolve(r.options.Plugin, decodedPath(path))
+	if !found {
+		return resourceAnswer{status: 404, reason: "Not Found"}
+	}
+	origin := localHostScheme + localHostStart + r.options.Plugin + localHostEnd
+	return bytesAnswer(data, kind, []string{"Access-Control-Allow-Origin: " + origin})
+}
+
+// bytesAnswer answers data with its content type, its length and the further headers.
+func bytesAnswer(data []byte, kind string, headers []string) resourceAnswer {
+	var first uintptr
+	if len(data) > 0 {
+		first = uintptr(unsafe.Pointer(&data[0]))
+	}
+	// SHCreateMemStream copies the bytes into the stream. default: it returns a null stream at a failure and sets no error.
+	stream, _, _ := procSHCreateMemStream.Call(first, uintptr(len(data)))
+	if stream == 0 {
+		reportRegion(fmt.Errorf("SHCreateMemStream of %d bytes returned no stream", len(data)))
+		return resourceAnswer{status: 500, reason: "Internal Server Error"}
+	}
+	return resourceAnswer{status: 200, reason: "OK", content: stream,
+		headers: append([]string{"Content-Type: " + kind, fmt.Sprintf("Content-Length: %d", len(data))}, headers...)}
+}
+
+// respond gives answer to the request of args with a response of the environment of the region, which takes the content stream.
+func (r *documentRegion) respond(args uintptr, answer resourceAnswer) error {
+	if answer.content != 0 {
+		defer comCall(answer.content, slotRelease)
+	}
+	reason, err := sys.UTF16PtrFromString(answer.reason)
+	if err != nil {
+		return err
+	}
+	headers, err := sys.UTF16PtrFromString(strings.Join(answer.headers, "\r\n"))
+	if err != nil {
+		return err
+	}
+	var response uintptr
+	if result := comCall(r.environment, environmentCreateWebResourceResponse, answer.content, uintptr(answer.status),
+		uintptr(unsafe.Pointer(reason)), uintptr(unsafe.Pointer(headers)), uintptr(unsafe.Pointer(&response))); failedResult(result) {
+		return resultError("CreateWebResourceResponse", result)
+	}
+	defer comCall(response, slotRelease)
+	if result := comCall(args, resourceArgsPutResponse, response); failedResult(result) {
+		return resultError("put_Response", result)
+	}
+	return nil
 }
