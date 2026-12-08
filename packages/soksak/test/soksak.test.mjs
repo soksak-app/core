@@ -67,11 +67,12 @@ test("a card spanning the new line widens its span instead of being cut", () => 
   assertTiling(grid, "with a straddling card");
 });
 
-test("a later split snaps to the line another card already made", () => {
+test("a later split snaps to the line another card already made within its snap distance of the middle", () => {
   const grid = three();
   const first = grid.split("upper", "x");
   const lines = grid.lines("x").length;
-  grid.moveBoundary("x", 2, 0.75 * W);
+  // The line of the upper split stands at the middle of the lower card too; moved by less than the snap distance, it stays near it.
+  grid.moveBoundary("x", 2, grid.boundaryPos("x", 2) + grid.snapDistance - 2);
   const moved = grid.boundaryPos("x", 2);
 
   const second = grid.split("lower", "x");
@@ -79,6 +80,19 @@ test("a later split snaps to the line another card already made", () => {
   assert.equal(grid.boundaryPos("x", 2), moved, "the line did not move");
   assert.equal(grid.rect(first).x, grid.rect(second).x, "both new cards share the edge");
   assertTiling(grid, "after snapping to an existing line");
+});
+
+test("a later split cuts at the middle beside a line further than its snap distance", () => {
+  const grid = three();
+  const first = grid.split("upper", "x");
+  const lines = grid.lines("x").length;
+  grid.moveBoundary("x", 2, 0.75 * W);
+
+  const second = grid.split("lower", "x");
+  assert.equal(grid.lines("x").length, lines + 1, "the split drew a new line");
+  assert.notEqual(grid.rect(first).x, grid.rect(second).x, "the new cards do not share the edge");
+  assert.ok(Math.abs(grid.rect("lower").w - grid.rect(second).w) < 1e-6, "the two halves are drawn equal");
+  assertTiling(grid, "after a split beside a far line");
 });
 
 test("splitting is refused when a half would fall under the minimum", () => {
