@@ -415,10 +415,7 @@ fn hook_files_match_the_shared_cases() {
 // contract: cli.setup.hook-command-names-no-sok
 #[test]
 fn hook_install_writes_the_same_command_for_every_sok() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
-    for bundle in ["Test.app", "A&<B> c.app"] {
+    for bundle in ["Test.app", "A&'B c.app"] {
         let machine = Machine::new("hook-same");
         let sok = machine.bundle_sok(bundle);
         std::fs::create_dir_all(machine.home.join(".claude")).expect("claude folder");
