@@ -241,7 +241,7 @@ test("the writers draw a heading with its level and a paragraph as a text", () =
   const heading = text({ color: "muted" }, { role: "heading", level: 2 });
   assert.match(page(heading), /doc\.createElement\("h2"\)/);
   assert.match(go(heading), /\.TextColor\(s\.palette\.Muted\)\.Role\(ui\.RoleHeading\)\.Level\(2\)/);
-  assert.match(rust(heading), /\.role\("heading"\)/);
+  assert.match(rust(heading), /\.role\("heading"\)\s*\.level\(2\)/);
   const paragraph = text({ color: "muted" }, { role: "paragraph" });
   assert.match(page(paragraph), /doc\.createElement\("p"\)/);
   assert.doesNotMatch(go(paragraph), /\.Role\(/);
