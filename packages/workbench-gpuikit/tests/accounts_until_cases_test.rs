@@ -4,7 +4,7 @@
 
 use jiff::tz::TimeZone;
 use serde_json::{Value, json};
-use soksak_workbench_gpuikit::accounts::{until_text, usage_line};
+use soksak_workbench_gpuikit::accounts::{instant_text, usage_line};
 
 #[test]
 fn an_until_and_a_resets_are_written_in_their_zone_as_the_shared_cases_do() {
@@ -22,7 +22,7 @@ fn an_until_and_a_resets_are_written_in_their_zone_as_the_shared_cases_do() {
             item["text"].as_str().unwrap(),
         );
         let tz = TimeZone::get(zone).unwrap_or_else(|error| panic!("the zone {zone}: {error}"));
-        assert_eq!(until_text(until, &tz), text, "{until} in {zone}");
+        assert_eq!(instant_text(until, &tz), text, "{until} in {zone}");
         let usage = json!({"label": "5시간", "used": 42, "resets": until});
         assert_eq!(
             usage_line(&usage, &tz),

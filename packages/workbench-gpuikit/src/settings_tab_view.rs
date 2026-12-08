@@ -1382,7 +1382,7 @@ fn account_lists(
                             account = account.running();
                         }
                         if let Some(until) = row["until"].as_str() {
-                            account = account.until(crate::accounts::until_text(until, &zone));
+                            account = account.until(crate::accounts::instant_text(until, &zone));
                         }
                         if let Some(source) = row["source"].as_str() {
                             account = account.source(source.to_string());

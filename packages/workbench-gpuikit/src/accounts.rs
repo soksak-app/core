@@ -731,7 +731,7 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
 
 /// usage_line writes a usage entry `{label, used, resets}` of the state of an account as its line of the account row, `<label> <used>%`
 /// with `· <resets>` and the word of a reset when resets is not null, in zone ([accounts](../../../docs/spec/plugins.md#accounts)).
-pub fn usage_line(usage: &Value, _zone: &jiff::tz::TimeZone) -> String {
+pub fn usage_line(usage: &Value, zone: &jiff::tz::TimeZone) -> String {
     // default: a usage entry passed read_status, whose label is a text.
     let mut line = format!(
         "{} {}%",
@@ -739,24 +739,24 @@ pub fn usage_line(usage: &Value, _zone: &jiff::tz::TimeZone) -> String {
         usage["used"]
     );
     if let Some(resets) = usage["resets"].as_str() {
-        line.push_str(&format!(" · {resets} 초기화"));
+        line.push_str(&format!(" · {} 초기화", instant_text(resets, zone)));
     }
     line
 }
 
-/// until_text writes until, the ISO 8601 instant of the end of a login, as the caption of an account row writes it in zone (shared
+/// instant_text writes text, an ISO 8601 instant of an account row (the until of a login or the resets of a usage line), in zone (shared
 /// cases `docs/spec/cases/account-times.json`, [accounts](../../../docs/spec/plugins.md#accounts)): `YYYY. MM. DD. HH:mm` with a 24-hour
 /// clock, every field of two digits but the year, and no seconds, as the design writes `2026. 12. 26. 04:24`. The status program
 /// printed an instant that is_instant took, so jiff reads it as is_instant does.
-pub fn until_text(until: &str, zone: &jiff::tz::TimeZone) -> String {
-    match instant(until) {
+pub fn instant_text(text: &str, zone: &jiff::tz::TimeZone) -> String {
+    match instant(text) {
         Some(moment) => moment
             .to_zoned(zone.clone())
             .strftime("%Y. %m. %d. %H:%M")
             .to_string(),
         // default: is_instant refused every other text before the state was kept, so no row reaches here; the text stays as it was
         // printed.
-        None => until.to_string(),
+        None => text.to_string(),
     }
 }
 
