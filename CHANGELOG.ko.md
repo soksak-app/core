@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117: 실제 native ring의 Rust host test는 `tests/platform/unix/`에 있고, Windows platform의 ring은 항상 비어 있으므로 test support는 macOS와 Linux에서만 ring에 기록한다. "not implemented"로 답하던 Windows 형태의 기록은 제거된다.
 - F1798-90-2-117: Rust host plugin update test는 plugin operation test처럼 registry의 release를 file URL로 써서, Windows에서 sok이 그들이 만든 index를 받는다. held update test는 build한 sidecar fixture program을 worker의 program file로 담고, 그 installation은 폴더를 지우기 전에 service를 끝낸다.
 - F1798-90-2-117: Rust host setup test가 Go test처럼 Windows에서 실행된다. 각 test는 환경 시작의 step을 정하고, 이는 system에 logon 환경이 없는 곳에서는 /bin/zsh의 start file이며 Windows에서는 home의 logon block 줄을 출력하는 stand-in sok의 control이다. test는 workspace의 sok을 build하고 Go setup fixture program을 쓰며, gate는 test support의 FIFO이고, Windows에서 test support는 user 변수를 test의 registry key에 두고 access list로 폴더를 쓸 수 없게 만든다. Rust host test의 sh `sok` fixture는 제거된다.
 - F1798-90-2-117: Rust host plugin operation test가 Windows에서 통과한다. 동시 operation check는 release 자리의 FIFO 읽기 대신 Go check처럼 첫 install을 그 변경의 apply에서 붙잡고, registry fixture는 backslash가 든 경로 앞에 `file://`를 쓰던 것 대신 release와 index를 file URL로 쓴다.

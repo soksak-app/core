@@ -2,6 +2,8 @@
 //! that pulls the ring and the loss of a ring that overflows. The decoder, the refused records and the stored form of the decoded
 //! events are data tests of src/event_log_native_test.rs.
 
+#![cfg(unix)]
+
 use soksak_host_test_support::folder;
 
 use soksak_host_test_support::child;

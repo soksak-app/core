@@ -35,6 +35,16 @@ name = "abort_windows"
 path = "tests/platform/windows/abort_test.rs"
 required-features = ["host-test"]
 
+# The native ring of macOS and Linux takes the records that a test makes; on Windows the ring of the platform is always empty,
+# because the platform writes its observations to the event log of the host (docs/spec/logging.md#writers).
+[[test]]
+name = "event_native_test"
+path = "tests/platform/unix/event_native_test.rs"
+
+[[test]]
+name = "event_native_wake_test"
+path = "tests/platform/unix/event_native_wake_test.rs"
+
 # The end of a child by a fatal signal is a wait status of macOS and Linux, so the test of the error line of a fatal signal sits
 # under platform/unix.
 [[test]]
