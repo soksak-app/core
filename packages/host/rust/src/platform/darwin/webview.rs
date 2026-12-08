@@ -26,7 +26,7 @@ unsafe extern "C" {
     fn sp_window_composition(window: *mut c_void) -> *mut c_void;
     fn sp_surface_create(view: *mut c_void) -> *mut c_void;
     fn sp_surface_close(surface: *mut c_void);
-    fn sp_surface_mark_dialog(surface: *mut c_void);
+    fn sp_surface_set_layer(surface: *mut c_void, layer: i32);
     fn main_view_retain(view: *mut c_void);
     fn main_view_release(view: *mut c_void);
     fn webviewSetFrame(view: *mut c_void, x: f64, y: f64, width: f64, height: f64);
@@ -47,9 +47,9 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
     }
 }
 
-/// Marks the surface host of a dialog surface, so the surface hosts created after it stand below it.
-pub fn mark_dialog_surface(surface: Handle) {
-    unsafe { sp_surface_mark_dialog(surface as *mut c_void) }
+/// Gives the surface host the layer of the seat of its surface, which orders it among the hosts of its container.
+pub fn set_surface_layer(surface: Handle, layer: u8) {
+    unsafe { sp_surface_set_layer(surface as *mut c_void, i32::from(layer)) }
 }
 
 /// Keeps view alive until release_view.

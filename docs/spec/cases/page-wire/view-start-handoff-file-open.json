@@ -102,6 +102,7 @@
           "surfaces": [
             {
               "id": "$main-surface",
+              "layer": 10,
               "dim": false,
               "plugin": "fixture-start-handoff",
               "composition": {
@@ -492,6 +493,7 @@
           "surfaces": [
             {
               "id": "$main-surface",
+              "layer": 10,
               "dim": false,
               "plugin": "fixture-start-handoff",
               "composition": {
@@ -651,6 +653,7 @@
           "surfaces": [
             {
               "id": "$main-surface",
+              "layer": 10,
               "dim": false,
               "plugin": "fixture-start-handoff",
               "composition": {
@@ -771,6 +774,7 @@
           "surfaces": [
             {
               "id": "$opened-surface",
+              "layer": 10,
               "dim": false,
               "plugin": "fixture-start-handoff",
               "composition": {

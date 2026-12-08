@@ -6,7 +6,7 @@
 //! destroyed. The Rust host has no native view and no clip, which only the mygo host of the Go host library uses. Call every function on
 //! the UI thread, which owns the windows.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -52,8 +52,10 @@ enum Content {
 struct SurfaceHost {
     /// The window that holds the hosts of its window, which is that top-level window.
     parent: HWND,
-    /// Whether the host is the dialog host of its parent.
-    dialog: bool,
+    /// The layer of the seat of its surface, 0 before the host gives one, and the turn in which the host took it: the hosts of a parent
+    /// stand in the order of their layers and the hosts of one layer in the order of their turns.
+    layer: u8,
+    turn: u64,
     /// The placed frame in device-independent pixels.
     frame: [f64; 4],
     /// The DOM overlays of the page of the surface, as insets of the frame in device-independent pixels; the region leaves out each
@@ -464,7 +466,7 @@ pub fn set_surface_overlays(surface: Handle, overlays: &[DOMOverlay]) -> Result<
 }
 
 /// Creates a hidden surface host in window, the top-level window of a registered main web view. The host lies above every child window
-/// of window but its window buttons, or directly below its dialog host while it has one.
+/// of window but its window buttons until it takes its layer (set_surface_layer).
 pub fn create_surface(window: Handle) -> Result<Handle, String> {
     let parent = hwnd(window);
     if !unsafe { IsWindow(Some(parent)) }.as_bool() {
@@ -493,25 +495,19 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
     }
     .map_err(|e| error("surface host creation", e))?;
     let handle = created.0 as Handle;
-    let above = HOSTS.with(|hosts| {
-        let mut hosts = hosts.borrow_mut();
-        let above = hosts
-            .iter()
-            .find(|(_, host)| host.parent == parent && host.dialog)
-            .map(|(dialog, _)| hwnd(*dialog))
-            // default: without a dialog host the new host lies above every child window, below the window buttons of the parent.
-            .unwrap_or_else(|| super::window_buttons::top_place(parent));
-        hosts.insert(
+    HOSTS.with(|hosts| {
+        hosts.borrow_mut().insert(
             handle,
             SurfaceHost {
                 parent,
-                dialog: false,
+                layer: 0,
+                turn: 0,
                 frame: [0.0; 4],
                 overlays: Vec::new(),
             },
         );
-        above
     });
+    let above = super::window_buttons::top_place(parent);
     let placed = unsafe {
         SetWindowPos(
             created,
@@ -533,15 +529,38 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
     Ok(handle)
 }
 
-/// Marks surface as the dialog host of its parent and raises it above every child window of the parent but its window buttons, so the hosts
-/// created after it stand below it.
-pub fn mark_dialog_surface(surface: Handle) -> Result<(), String> {
-    let window = host_of(surface, "the dialog mark")?;
-    let parent = HOSTS.with(|hosts| hosts.borrow()[&surface].parent);
+thread_local! {
+    /// The number of layers that the surface hosts took, which orders the hosts of one layer.
+    static LAYER_TURNS: Cell<u64> = const { Cell::new(0) };
+}
+
+/// Gives surface the layer of the seat of its surface and places it at the top of that layer: directly below the lowest host of a
+/// higher layer of its parent, or below the window buttons when no host has a higher layer, and its image views directly above it. The
+/// layer that the host holds moves nothing (docs/spec/native-surfaces.md#surface-host-container).
+pub fn set_surface_layer(surface: Handle, layer: u8) -> Result<(), String> {
+    let window = host_of(surface, "the layer")?;
+    let (parent, held, lowest) = HOSTS.with(|hosts| {
+        let hosts = hosts.borrow();
+        let host = &hosts[&surface];
+        // The hosts of a higher layer stand in the order of their layers and turns, so the lowest of them is the first by that order.
+        let lowest = hosts
+            .iter()
+            .filter(|(other, entry)| {
+                **other != surface && entry.parent == host.parent && entry.layer > layer
+            })
+            .min_by_key(|(_, entry)| (entry.layer, entry.turn))
+            .map(|(other, _)| hwnd(*other));
+        (host.parent, host.layer, lowest)
+    });
+    if held == layer {
+        return Ok(());
+    }
+    // default: without a host of a higher layer the host stands at the top, below the window buttons of the parent.
+    let after = lowest.unwrap_or_else(|| super::window_buttons::top_place(parent));
     unsafe {
         SetWindowPos(
             window,
-            Some(super::window_buttons::top_place(parent)),
+            Some(after),
             0,
             0,
             0,
@@ -550,9 +569,14 @@ pub fn mark_dialog_surface(surface: Handle) -> Result<(), String> {
         )
     }
     .map_err(|e| error("surface host order", e))?;
+    let turn = LAYER_TURNS.with(|turns| {
+        turns.set(turns.get() + 1);
+        turns.get()
+    });
     HOSTS.with(|hosts| {
         if let Some(host) = hosts.borrow_mut().get_mut(&surface) {
-            host.dialog = true;
+            host.layer = layer;
+            host.turn = turn;
         }
     });
     image_region::raise_all(window)

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1982: Each surface of a sync request carries the `layer` of its seat, 10, 20 or 30, and the hosts refuse a surface without it. The surface hosts of a window stand in the order of their layers, the hosts of one layer in the order in which they took it; the dialog host is the host of layer 30, and no host tells a dialog host by the id of its surface.
 - F1980: `core.layer.place {tab, frame?}` turns a tab of a plugin that declares `layer` into a layer of the shown space in a floating frame, with the card it left as its `home`; `core.layer.show`, `core.layer.hide` and `core.layer.off` show, hide and end a layer, and `core.layers` lists the layers of the shown space. The stored layout keeps the tab of a layer in its home card. `core.layout.move` takes the tab of a layer back into a card with the same surface, and `core.layer.drag` drops the chip of a layer onto the card under the pointer.
 - F1995: `@soksak/plugin-api` draws the head of a layer in its view: the tab chip with grip, plugin icon and title, the badge of the declared activity, the move area, `카드로 돌려놓기`, `닫기` and `끄기`, and eight edges that resize the layer, each running its core command.
 - F1995: The view of a tab starts with the start value `icon`, the icon of its plugin, which the head of a layer draws; the hosts refuse a start value `icon` that is not a text.

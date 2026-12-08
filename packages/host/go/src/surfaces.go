@@ -36,8 +36,11 @@ type Rect struct {
 }
 
 type Surface struct {
-	ID      string `json:"id"`
-	Visible bool   `json:"visible"`
+	ID string `json:"id"`
+	// Layer is the layer of the seat of the surface, 10, 20 or 30, which orders its surface host among the hosts of its window
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	Layer   int  `json:"layer"`
+	Visible bool `json:"visible"`
 	// Tells whether the page requested that a surface that lost focus be dimmed.
 	Dim bool `json:"dim"`
 	// Plugin is the id of the plugin that owns the surface. A document region opens the plugin document of that plugin.
@@ -469,6 +472,7 @@ type syncRequestWire struct {
 
 type syncSurfaceWire struct {
 	ID          string             `json:"id"`
+	Layer       int                `json:"layer"`
 	Visible     bool               `json:"visible"`
 	Dim         bool               `json:"dim"`
 	Plugin      string             `json:"plugin"`
@@ -511,7 +515,7 @@ func decodeSyncRequest(raw json.RawMessage) (SyncRequest, error) {
 	surfaces := make([]Surface, len(wire.Surfaces))
 	for i, item := range wire.Surfaces {
 		surface := Surface{
-			ID: item.ID, Visible: item.Visible, Dim: item.Dim, Plugin: item.Plugin,
+			ID: item.ID, Layer: item.Layer, Visible: item.Visible, Dim: item.Dim, Plugin: item.Plugin,
 			Composition: item.Composition, Rect: item.Rect, Programs: map[string]programDeclaration{},
 		}
 		if item.Programs != nil {
@@ -583,6 +587,8 @@ type nativeWebview struct {
 	// atomically on any thread.
 	handle  unsafe.Pointer
 	logical bool
+	// layer is the layer that the surface host of a surface took, 0 before its first (takeLayer). It belongs to the main thread.
+	layer int
 }
 
 var nativeViews = map[uint64]*nativeWebview{}
@@ -1234,6 +1240,9 @@ func CheckSyncRequest(req SyncRequest, held map[string]SurfaceComposition, plugi
 			return nil, fmt.Errorf("invalid or duplicate surface %q", surface.ID)
 		}
 		seen[surface.ID] = true
+		if surface.Layer != 10 && surface.Layer != 20 && surface.Layer != 30 {
+			return nil, fmt.Errorf("surface %s needs the layer 10, 20 or 30", surface.ID)
+		}
 		if err := ValidateRect(fmt.Sprintf("surface %q", surface.ID), surface.X, surface.Y, surface.W, surface.H); err != nil {
 			return nil, err
 		}
@@ -2141,6 +2150,22 @@ func createLogicalSurface(create func() (unsafe.Pointer, error), owner *Surfaces
 	return &nativeWebview{owner: owner, handle: handle, logical: true}, nil
 }
 
+// takeLayer gives the surface host of view the layer of its surface through run, the step of the main thread, when the host holds
+// another layer or none, and keeps the layer only when the platform took it, so a refused layer is given again by the next request
+// (docs/spec/native-surfaces.md#surface-host-container).
+func (s *Surfaces) takeLayer(run func(func()), view *nativeWebview, layer int) error {
+	if view.layer == layer {
+		return nil
+	}
+	var err error
+	run(func() { err = system.SetSurfaceLayer(view.handle, layer) })
+	if err != nil {
+		return err
+	}
+	view.layer = layer
+	return nil
+}
+
 // apply creates, moves and removes the surface views, and returns the ids whose views were removed. The caller ends the shells after that
 // outside this thread. SyncSurfaces checked the request with
 // CheckSyncRequest before it started the layout. apply runs in the callback of the beginning of the layout, which the main thread waits
@@ -2181,16 +2206,7 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 		if made {
 			var err error
 			view, err = s.createRegisteredSurface(runOnUI, surface.ID, func() (unsafe.Pointer, error) {
-				handle, err := system.CreateSurface(win.NativeWindow())
-				// The surface host of a dialog surface stays above every surface host made after it (docs/spec/plugins.md#dialogs).
-				if err != nil || !IsDialogSurface(surface.ID) {
-					return handle, err
-				}
-				if err := system.MarkDialogSurface(handle); err != nil {
-					system.CloseSurface(handle)
-					return nil, err
-				}
-				return handle, nil
+				return system.CreateSurface(win.NativeWindow())
 			})
 			if err != nil {
 				rollback()
@@ -2200,6 +2216,12 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 			created = append(created, surface.ID)
 			opened = append(opened, surface)
 			PerformanceSurface("created", surface.ID, nil)
+		}
+		// A new host takes the layer of its seat, and a host whose seat changed its layer takes the new one
+		// (docs/spec/native-surfaces.md#surface-host-container).
+		if err := s.takeLayer(runOnUI, view, surface.Layer); err != nil {
+			rollback()
+			return nil, nil, err
 		}
 		alignedWant, scale := Rect{}, 0.0
 		if visible {
