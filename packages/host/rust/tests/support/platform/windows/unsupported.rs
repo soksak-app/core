@@ -27,14 +27,6 @@ pub mod crash_child {
     }
 }
 
-/// The wait for the exit of a process that is not a child of the test.
-pub mod process_exit {
-    /// Fails the test: the wait for the exit of a process is not implemented on Windows.
-    pub fn wait_exited(_pid: i32) {
-        panic!("process exit wait is not implemented on windows")
-    }
-}
-
 /// The start of a host while the main thread runs the main loop of the system.
 pub mod host_start {
     /// The sources of the activity observers, which Windows does not register.

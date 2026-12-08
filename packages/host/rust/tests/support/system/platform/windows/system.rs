@@ -39,6 +39,13 @@ pub use unsupported::*;
 /// The flag of a process that leads a process group of its own (CREATE_NEW_PROCESS_GROUP).
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 
+/// A control line of the sidecar fixture that ends the program in a way that is neither a success nor the exit by the terminate
+/// signal of a stop, and the exit that the host writes for it: Windows has no signals, so the program ends with the code of an
+/// access violation, 0xC0000005, which the host writes unsigned (docs/spec/sidecars.md#declaration-and-startup).
+pub fn abnormal_stop_exit() -> (&'static str, &'static str) {
+    ("exit 3221225477", "exit status 3221225477")
+}
+
 /// The null device, which the control text of a fixture names to discard its input.
 pub const NULL_DEVICE: &str = "NUL";
 

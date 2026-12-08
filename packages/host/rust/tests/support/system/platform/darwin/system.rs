@@ -8,6 +8,12 @@ use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
 
+/// A control line of the sidecar fixture that ends the program in a way that is neither a success nor the exit by the terminate
+/// signal of a stop, and the exit that the host writes for it: the signal SIGHUP (docs/spec/sidecars.md#declaration-and-startup).
+pub fn abnormal_stop_exit() -> (&'static str, &'static str) {
+    ("signal HUP", "signal 1")
+}
+
 /// The null device, which the control text of a fixture names to discard its input.
 pub const NULL_DEVICE: &str = "/dev/null";
 

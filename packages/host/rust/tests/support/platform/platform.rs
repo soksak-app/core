@@ -63,6 +63,10 @@ pub mod process_exit;
 #[path = "linux/process_exit.rs"]
 pub mod process_exit;
 
+#[cfg(windows)]
+#[path = "windows/process_exit.rs"]
+pub mod process_exit;
+
 /// The start of a host while the main thread runs the main loop of the system, and the activity sources that it registers
 /// (tests/event_native_activity_test.rs). Windows takes it from its unsupported module.
 #[cfg(target_os = "macos")]

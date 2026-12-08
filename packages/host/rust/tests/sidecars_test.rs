@@ -1053,10 +1053,11 @@ at-eof exit 0
 #[test]
 fn stop_reports_exit_status() {
     // Verifies that a sidecar that ended with a nonzero exit status or a signal while stopping is written to the log in
-    // the same format by both hosts.
+    // the same format by both hosts; on Windows, which has no signals, the abnormal end is an exit code above 255.
+    let (abnormal, abnormal_exit) = soksak_host_test_support::test_system::abnormal_stop_exit();
     let Some(stderr) = logged_by_child("stop_reports_exit_status") else {
         records::capturing(|| {
-            for ending in ["exit 3", "signal HUP"] {
+            for ending in ["exit 3", abnormal] {
                 let (sidecars, _directory) =
                     fixture_sidecars(&format!("ignore-term\non any echo\nat-eof {ending}\n"));
                 let (window, events) = owner("a", "/projects/test");
@@ -1071,11 +1072,14 @@ fn stop_reports_exit_status() {
         return;
     };
     for want in [
-        "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n",
-        "error host sidecar @fixture/sidecar-echo: exited while stopping: signal 1\n",
+        "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n"
+            .to_string(),
+        format!(
+            "error host sidecar @fixture/sidecar-echo: exited while stopping: {abnormal_exit}\n"
+        ),
     ] {
         assert!(
-            stderr.contains(want),
+            stderr.contains(&want),
             "log {stderr:?} does not contain {want:?}"
         );
     }
