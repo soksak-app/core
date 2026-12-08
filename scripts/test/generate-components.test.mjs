@@ -2,6 +2,7 @@
 // (docs/spec/host-parity.md#components-from-one-spec). These tests hold the tracked blocks to the spec, hold the written components to
 // what the hand-written components drew, and hold the reader and the comparison to their refusals and findings.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -801,4 +802,34 @@ test("the spec reader refuses a ratio that the scale does not declare and a rati
   ]) {
     assert.throws(() => read(size), refusal);
   }
+});
+
+// The gpuikit writer writes Rust in the form of rustfmt, so make check-rust-format passes on every generated block: a signature that
+// fits in the line stays on one line, as rustfmt joins it (F1987). The test formats each written component with the rustfmt of the
+// toolchain of rust-toolchain.toml and wants no change.
+function rustfmtCommand() {
+  const channel = /channel = "([^"]+)"/.exec(read("rust-toolchain.toml"))[1];
+  for (const [command, prefix] of [["rustfmt", []], [join(process.env.HOME ?? "", ".cargo", "bin", "rustup"), ["run", channel, "rustfmt"]]]) {
+    const probe = spawnSync(command, [...prefix, "--version"], { cwd: REPOSITORY, encoding: "utf8" });
+    if (probe.status === 0) return [command, prefix];
+  }
+  throw new Error(`no rustfmt of the toolchain ${channel}: install it with rustup component add rustfmt`);
+}
+
+test("every gpuikit component that the writer writes is in the form of rustfmt, a row without a size among them", (t) => {
+  const [command, prefix] = rustfmtCommand();
+  const holder = mkdtempSync(join(tmpdir(), "soksak-rustfmt-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const bar = scaleBar();
+  const { borderTop, ...plainLook } = bar.look;
+  const unsized = { ...bar, name: "plainBar", params: bar.params.filter((param) => !["size", "length"].includes(param.kind)), look: plainLook };
+  const components = [...repositorySpec(), ...readSpec({ components: [bar, unsized, noticeLike(SCALE_CHIP_LOOK)] }, DECLARATION)];
+  const changed = [];
+  for (const component of components) {
+    const file = join(holder, `${component.name}.rs`);
+    writeFileSync(file, `${writerOf("gpuikit")(component)}\n`);
+    const done = spawnSync(command, [...prefix, "--edition", "2024", "--check", file], { cwd: REPOSITORY, encoding: "utf8" });
+    if (done.status !== 0) changed.push(`${component.name}:\n${done.stdout}${done.stderr}`);
+  }
+  assert.deepEqual(changed, []);
 });
