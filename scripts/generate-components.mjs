@@ -395,7 +395,7 @@ function lookOf(component, target) {
 function pageFactory(component) {
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
-  if (component.parts.kind === "dot") return "";
+  if (component.parts.kind === "dot") return pageDotFactory(component);
   return pageTextFactory(component);
 }
 
@@ -411,6 +411,40 @@ function pageRowFactory(component) {
     "  return root;",
     "}",
   ].join("\n");
+}
+
+/** The tone parameter that fills a dot, or undefined when a token or a color parameter fills it. */
+const toneOf = (component) => paramsOf(component, "tone").find((param) => param.name === component.look.fill);
+
+/** The words of the fill of a dot in a comment: the tone that fills it, or nothing for a token. */
+const toneWords = (component) => (toneOf(component) === undefined ? "" : `, in the tone of ${toneOf(component).name}`);
+
+/** The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). */
+function pageDotFactory(component) {
+  const tone = toneOf(component);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const args = ["doc", ...(tone === undefined ? [] : [tone.name]), ...colors];
+  return [
+    `/** Creates ${component.summary} in the document doc${toneWords(component)}. */`,
+    `export function ${component.name}Element(${args.join(", ")}) {`,
+    `  const el = doc.createElement("span");`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...(tone === undefined ? [] : [`  el.dataset.${tone.name} = ${tone.name};`]),
+    ...colors.map((name) => `  el.style.background = ${name};`),
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a dot on the page: its diameter, its round corners and its default fill, then a rule for each value of its tone. */
+function pageDotRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const tone = toneOf(component);
+  const { diameter, fill } = component.look;
+  const base = tone === undefined ? pageColor(component, fill) : cssColor(tone.default);
+  const rule = ["flex:none", `width:${pageLength(diameter)}`, `height:${pageLength(diameter)}`, "border-radius:var(--circle)", ...(base === null ? [] : [`background:${base}`])];
+  const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
+  return [`${selector}{${rule.join(";")}}`, ...tones].join("\n");
 }
 
 /** The factory of a space on the page: an empty span of its class. */
@@ -526,7 +560,7 @@ function pageColor(component, value) {
 function pageRules(component) {
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
-  if (component.parts.kind === "dot") return "";
+  if (component.parts.kind === "dot") return pageDotRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
@@ -674,7 +708,7 @@ function goParams(params) {
 function goMethod(component) {
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
-  if (component.parts.kind === "dot") return "";
+  if (component.parts.kind === "dot") return goDot(component);
   return goTextMethod(component);
 }
 
@@ -723,6 +757,28 @@ function goRow(component) {
     `	${chain}`,
     "}",
   ].join("\n");
+}
+
+/**
+ * The draw method of a dot on the Shell of mygo: a box of its diameter with half of it as its radius, filled by its tone, a token or a
+ * color parameter; it returns the box, so a caller places it (F1987-6.8).
+ */
+function goDot(component) {
+  const tone = toneOf(component);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const params = goParams([["c", "*ui.Context"], ...(tone === undefined ? [] : [[tone.name, "string"]]), ...colors.map((name) => [name, "ui.Color"])]);
+  const lines = [
+    `// ${component.name} draws ${component.summary}${toneWords(component)}, and returns it.`,
+    `func (s *Shell) ${component.name}(${params}) ui.Element {`,
+  ];
+  if (tone === undefined) lines.push(`\tfill := ${goColor(component, component.look.fill)}`);
+  else {
+    lines.push(`\tfill := ${goColor(component, tone.default)}`, `\tswitch ${tone.name} {`);
+    for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, token)}`);
+    lines.push("\t}");
+  }
+  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)", "}");
+  return lines.join("\n");
 }
 
 /** The draw function of a space: a row that grows and draws nothing; it reads nothing of the shell, so it is a function. */
@@ -915,7 +971,7 @@ const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
 function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
-  if (component.parts.kind === "dot") return "";
+  if (component.parts.kind === "dot") return rustDot(component);
   return rustTextComponent(component);
 }
 
@@ -1014,6 +1070,47 @@ function rustRow(component) {
     "    }",
     "}",
   ].join("\n");
+}
+
+/**
+ * The component of a dot in gpuikit: a struct that keeps the value of its tone and the frame look, and renders a div of its diameter,
+ * rounded in full, that a match on the tone fills, or its token or color parameter (F1987-6.8).
+ */
+function rustDot(component) {
+  const type = rustType(component.name);
+  const tone = toneOf(component);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const fields = [...(tone === undefined ? [] : [[tone.name, "SharedString", "impl Into<SharedString>", `${tone.name}: ${tone.name}.into()`]]),
+    ...colors.map((name) => [name, "Rgba", "Rgba", name]), ["look", "FrameLook", "FrameLook", "look"]];
+  const values = fields.map(([, , , value]) => value);
+  // rustfmt keeps a struct literal of at most 18 columns on one line.
+  const literal = `Self { ${values.join(", ")} }`;
+  const body = literal.length <= 18 ? [`        ${literal}`] : ["        Self {", ...values.map((value) => `            ${value},`), "        }"];
+  const lines = [
+    `/// ${type} is ${component.summary}${toneWords(component)}.`,
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    ...fields.map(([name, kind]) => `    ${name}: ${kind},`),
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustSignature(fields.map(([name, , arg]) => `${name}: ${arg}`)),
+    ...body,
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+  ];
+  if (tone === undefined) lines.push(`        let fill = ${rustColor(component, component.look.fill)};`);
+  else {
+    lines.push(`        let fill = match self.${tone.name}.as_ref() {`);
+    for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${rustColor(component, token)},`);
+    lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
+  }
+  lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`,
+    "        div().flex_none().size(diameter).rounded_full().bg(fill)", "    }", "}");
+  return lines.join("\n");
 }
 
 /** The component of a space: a unit struct that renders a div that grows. */

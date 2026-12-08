@@ -57,6 +57,16 @@ export function statusSpacerElement(doc) {
 }
 // generated:end statusSpacer
 
+// generated:begin statusDot by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the round run-state dot of a member or a work item in the document doc, in the tone of state. */
+export function statusDotElement(doc, state) {
+  const el = doc.createElement("span");
+  el.className = "status-dot";
+  el.dataset.state = state;
+  return el;
+}
+// generated:end statusDot
+
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */
 export function cardToolbarElement(doc) {
   const toolbar = doc.createElement("span");

@@ -214,3 +214,35 @@ impl RenderOnce for StatusSpacer {
 }
 
 // generated:end statusSpacer
+
+// generated:begin statusDot by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// StatusDot is the round run-state dot of a member or a work item, in the tone of state.
+#[derive(IntoElement)]
+pub struct StatusDot {
+    state: SharedString,
+    look: FrameLook,
+}
+
+impl StatusDot {
+    pub fn new(state: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            state: state.into(),
+            look,
+        }
+    }
+}
+
+impl RenderOnce for StatusDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.state.as_ref() {
+            "work" => self.look.palette.rail,
+            "wait" => self.look.palette.warn,
+            _ => self.look.palette.edge,
+        };
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end statusDot

@@ -7,13 +7,14 @@ use std::{cell::RefCell, rc::Rc};
 
 use crate::{
     binder::{Binder, Press},
-    components::{Palette, Tipped},
+    components::{FrameLook, Palette, Tipped},
     components_binder::Bound,
     declarations::declarations,
 };
 use gpui_kit::{
     AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Pixels, Point, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
+    Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement,
+    Styled,
     base::{Button, Scrollbar, TestSupportExt, TestTextExt},
     div,
     prelude::FluentBuilder,
@@ -3895,3 +3896,27 @@ impl gpui_kit::Element for SwatchGrid {
 pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     div().flex().flex_col().w_full().children(sections)
 }
+
+// generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuDot is the ok dot at the end of a menu item of an enabled plugin.
+#[derive(IntoElement)]
+pub struct SettingsMenuDot {
+    look: FrameLook,
+}
+
+impl SettingsMenuDot {
+    pub fn new(look: FrameLook) -> Self {
+        Self { look }
+    }
+}
+
+impl RenderOnce for SettingsMenuDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = self.look.palette.ok;
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end settingsMenuDot
