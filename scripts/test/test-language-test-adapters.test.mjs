@@ -267,7 +267,8 @@ test('rejects empty, duplicate, unsupported, skipped, and invalid cases', () => 
   assert.throws(() => discoverLanguageCases({ cases: [{ id: 'x', language: 'python', ...program() }] }), /unsupported/);
 });
 
-test('parses each language result and rejects zero, skipped, and crashed outcomes', async () => {
+// A case that a signal ends is a case of platform/unix/test-language-signals.test.mjs, which runs on macOS and Linux.
+test('parses each language result and rejects zero and skipped outcomes', async () => {
   assert.equal(parseLanguageResult('js-ts', 'ℹ tests 2\nℹ pass 2\nℹ fail 0\nℹ skipped 0\nℹ todo 0\nℹ cancelled 0', '').tests, 0, 'wrapper totals do not prove file-owned execution');
   assert.deepEqual(parseLanguageResult('rust', 'test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;', ''), { tests: 2, failed: 0, skipped: 0, cancelled: 0, todo: 0 });
   assert.equal(parseLanguageResult('go', '{"Action":"pass","Test":"TestOne"}\n{"Action":"pass","Test":"TestTwo"}', '').tests, 2);
@@ -283,14 +284,11 @@ test('parses each language result and rejects zero, skipped, and crashed outcome
   const cases = discoverLanguageCases({ cases: [
     { id: 'pass', language: 'shell', ...program('--stdout', output('pass-required.txt')) },
     { id: 'zero', language: 'rust', ...program() },
-    // A signal ends the case, whichever it is. SIGKILL leaves no crash report on the machine, as SIGABRT does at each run.
-    { id: 'crash', language: 'go', ...program('--signal', 'SIGKILL') },
   ] });
   const result = await runLanguageCases(cases);
   assert.equal(result.status, 'fail');
   assert.equal(result.cases.find((item) => item.id === 'pass').status, 'pass');
   assert.match(result.cases.find((item) => item.id === 'zero').errors.join(' '), /zero tests/);
-  assert.match(result.cases.find((item) => item.id === 'crash').errors.join(' '), /process crashed with SIGKILL/);
 
   const skipped = await runLanguageCases(discoverLanguageCases({ cases: [
     { id: 'mandatory-skip', language: 'rust', ...program('--stdout', output('rust-ignored.txt')) },
