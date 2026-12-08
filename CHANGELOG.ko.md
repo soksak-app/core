@@ -8,6 +8,9 @@
 - F1798-90-10: Windows에서 Rust `sok`은 `sok app update`와 `sok app relaunch`를 위해 folder의 애플리케이션 `sok-<host>.exe`를 console 없는 새 process group에서 인자와 함께, 표준 입력과 출력을 `NUL`로, 표준 stream만 상속하게, 활성화하지 않는 시작에서는 활성화 없는 첫 show로 시작한다. 전에는 `application bundles are not implemented on windows`로 답했다.
 
 ## 2026-12-08
+- F1798-90-2-117: Windows에서 Rust `sok`는 application folder `soksak/`와 그 zip release를 읽고 풀고 복사하며, Rust host는 Go host처럼 update와 relaunch에 `sok.exe`를 쓴다.
+- F1798-90-2-117: Windows에서 Rust host는 시작이 이어지기 전에 activity observer를 설치하고, sidecar의 PATH를 logon 환경의 이름 `Path` 아래 하나로 유지하며, run의 program을 PATHEXT로 찾는다.
+- F1798-90-2-117: Windows에서 Rust `sok`의 `cargo clippy --all-targets`가 깨끗하고, native setup fixture의 Rust test를 그 check-tests lane이 맡는다.
 - F1798-90-2-121: Go `sok` replay test는 sh script `engine.sh` 대신 모든 system의 replay fixture program `engine.go`를 실행하므로 Windows에서 돈다. 명세는 replay 실행 파일 `replay`가 Windows에서 파일 `replay.exe`임을 적는다.
 - F1798-90-2-121: Go `sok`의 파일 교체 write 실패 check는 새 파일을 읽기 전용으로 열어 돌려주는 등록된 platform으로 write를 실패시키므로 모든 system에서 돈다. 전에는 `sh`로 file size limit을 두고 Windows를 건너뛰었다.
 - F1798-90-2-128: Windows에서 Go host는 endpoint의 connection activity를 쥐고 놓을 때 macOS와 Linux처럼 `held`와 함께 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.

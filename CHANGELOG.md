@@ -8,6 +8,9 @@
 - F1798-90-10: On Windows the Rust `sok` starts the application `sok-<host>.exe` of the folder for `sok app update` and `sok app relaunch`, with the arguments in a new process group without a console, `NUL` as its standard input and output, only its standard streams inherited, and a first show without activation when the start does not activate; before, it answered `application bundles are not implemented on windows`.
 
 ## 2026-12-08
+- F1798-90-2-117: On Windows the Rust `sok` reads, extracts and copies the application folder `soksak/` and its zip release, and the Rust host takes `sok.exe` for the update and the relaunch, as the Go host does.
+- F1798-90-2-117: On Windows the Rust host installs the activity observers before the start goes on, keeps one PATH of a sidecar under the name `Path` of the logon environment, and finds the program of a run by PATHEXT.
+- F1798-90-2-117: `cargo clippy --all-targets` of the Rust `sok` is clean on Windows, and the Rust tests of the native setup fixture are claimed by its check-tests lane.
 - F1798-90-2-121: The Go `sok` replay tests run the replay fixture program `engine.go`, a program of every system, in place of the sh script `engine.sh`, so they run on Windows; the specification states that a replay executable `replay` is the file `replay.exe` on Windows.
 - F1798-90-2-121: The Go `sok` check of a failed write of a file replacement makes the write fail through a registered platform that hands back the new file open for reading only, so it runs on every system, where it set a file size limit through `sh` and skipped Windows.
 - F1798-90-2-128: On Windows the Go host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux; before, no event recorded the hold on Windows.
