@@ -44,7 +44,8 @@ func (f *tabApp) layers() []map[string]any {
 	return list
 }
 
-// storedMain reads the data of the card main of the stored layout of the space spc-aaaaaa.
+// storedMain reads the data of the card main of the stored layout of the
+// space spc-aaaaaa, wherever the card sits in the tree.
 func (f *tabApp) storedMain() map[string]any {
 	f.t.Helper()
 	text, err := json.Marshal(f.stored.projects[0]["spaces"])
@@ -62,10 +63,27 @@ func (f *tabApp) storedMain() map[string]any {
 		f.t.Fatal(err)
 	}
 	root := spaces[0].Layout.State.Root
-	if root["card"] != "main" {
-		f.t.Fatalf("the stored root is no card main: %v", root)
+	main := storedCard(root, "main")
+	if main == nil {
+		f.t.Fatalf("the stored layout holds no card main: %v", root)
 	}
-	return root["data"].(map[string]any)
+	return main["data"].(map[string]any)
+}
+
+// storedCard finds the card of a name in a stored layout node, which is
+// a card or a cut whose kids hold nodes.
+func storedCard(node map[string]any, name string) map[string]any {
+	if node["card"] == name {
+		return node
+	}
+	kids, _ := node["kids"].([]any)
+	for _, kid := range kids {
+		inner, _ := kid.(map[string]any)["node"].(map[string]any)
+		if found := storedCard(inner, name); found != nil {
+			return found
+		}
+	}
+	return nil
 }
 
 // tabIDs are the ids of the tabs of stored card data.
