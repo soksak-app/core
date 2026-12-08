@@ -28,6 +28,8 @@ void *main_sp_surface_create(uintptr_t window);
 void main_sp_surface_close(void *surface);
 // Gives the surface host its layer, 10, 20 or 30, on the main thread (sp_surface_set_layer).
 void main_sp_surface_set_layer(void *surface, int32_t layer);
+// Puts the surface host at the top of its layer on the main thread (sp_surface_raise).
+void main_sp_surface_raise(void *surface);
 void main_sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height);
 void main_webviewSetFrame(void *view, double x, double y, double width, double height);
 void main_sp_surface_focus(void *surface);

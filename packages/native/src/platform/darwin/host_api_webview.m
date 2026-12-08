@@ -20,6 +20,7 @@ void *main_sp_window_native_view(uintptr_t window) { return ON_MAIN(void *, sp_w
 void *main_sp_surface_create(uintptr_t window) { return ON_MAIN(void *, sp_surface_create(sp_window_composition((void *)window))); }
 void main_sp_surface_close(void *surface) { hostRunOnMain(^{ sp_surface_close(surface); }); }
 void main_sp_surface_set_layer(void *surface, int32_t layer) { hostRunOnMain(^{ sp_surface_set_layer(surface, layer); }); }
+void main_sp_surface_raise(void *surface) { hostRunOnMain(^{ sp_surface_raise(surface); }); }
 void main_sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height) {
     hostRunOnMain(^{ sp_surface_set_clip(surface, clipped, x, y, width, height); });
 }

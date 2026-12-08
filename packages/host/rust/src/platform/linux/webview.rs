@@ -43,6 +43,7 @@ unsafe extern "C" {
     fn main_sp_surface_create(window: usize) -> *mut c_void;
     fn main_sp_surface_close(surface: *mut c_void);
     fn main_sp_surface_set_layer(surface: *mut c_void, layer: i32);
+    fn main_sp_surface_raise(surface: *mut c_void);
     fn main_view_retain(view: *mut c_void);
     fn main_view_release(view: *mut c_void);
     fn main_sp_surface_focus(surface: *mut c_void);
@@ -287,6 +288,12 @@ pub fn release_view(view: Handle) {
 pub fn set_surface_layer(surface: Handle, layer: u8) {
     // SAFETY: surface is a handle of create_surface, which the library checks against its surface hosts.
     unsafe { main_sp_surface_set_layer(surface as *mut c_void, i32::from(layer)) }
+}
+
+/// Puts the surface host at the top of its layer.
+pub fn raise_surface(surface: Handle) {
+    // SAFETY: as in set_surface_layer.
+    unsafe { main_sp_surface_raise(surface as *mut c_void) }
 }
 
 pub fn close_surface(surface: Handle) {

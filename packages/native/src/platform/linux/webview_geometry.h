@@ -49,6 +49,11 @@ GtkWidget *sp_surface_create(GtkWidget *composition);
 // layer puts the host at the top of that layer and the layer that the host holds moves nothing.
 void sp_surface_set_layer(void *surface, int layer);
 
+// Puts the surface host at the top of its layer, as the raise of a layer that was pressed does
+// (docs/spec/native-surfaces.md#surface-host-container). A host of layer 20 has rounded corners and a shadow host directly below it,
+// which sp_surface_set_layer gives and takes.
+void sp_surface_raise(void *surface);
+
 // Clips the surface host to the rectangle in its own coordinates when clipped is true, and removes the clip when it is false. The
 // host draws and takes the pointer only inside the rectangle.
 void sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height);

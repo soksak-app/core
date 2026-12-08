@@ -902,6 +902,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.MainSpSurfaceFocusForRegion, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "main_sp_surface_raise")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_raise: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_raise: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceRaise, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "main_sp_surface_set_clip")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_clip: %w", err)

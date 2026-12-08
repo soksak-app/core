@@ -412,6 +412,10 @@ impl Platform for Darwin {
         webview::set_surface_layer(surface, layer);
         Ok(())
     }
+    fn raise_surface(&self, surface: Handle) -> Result<(), String> {
+        webview::raise_surface(surface);
+        Ok(())
+    }
     fn retain_view(&self, view: Handle) -> Result<(), String> {
         webview::retain_view(view);
         Ok(())

@@ -89,6 +89,7 @@
     "main_sp_surface_create",
     "main_sp_surface_focus",
     "main_sp_surface_focus_for_region",
+    "main_sp_surface_raise",
     "main_sp_surface_set_clip",
     "main_sp_surface_set_layer",
     "main_sp_surface_set_window_overlays",

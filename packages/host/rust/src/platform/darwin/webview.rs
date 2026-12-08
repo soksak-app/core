@@ -27,6 +27,7 @@ unsafe extern "C" {
     fn sp_surface_create(view: *mut c_void) -> *mut c_void;
     fn sp_surface_close(surface: *mut c_void);
     fn sp_surface_set_layer(surface: *mut c_void, layer: i32);
+    fn sp_surface_raise(surface: *mut c_void);
     fn main_view_retain(view: *mut c_void);
     fn main_view_release(view: *mut c_void);
     fn webviewSetFrame(view: *mut c_void, x: f64, y: f64, width: f64, height: f64);
@@ -50,6 +51,12 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
 /// Gives the surface host the layer of the seat of its surface, which orders it among the hosts of its container.
 pub fn set_surface_layer(surface: Handle, layer: u8) {
     unsafe { sp_surface_set_layer(surface as *mut c_void, i32::from(layer)) }
+}
+
+/// Puts the surface host at the top of its layer among the hosts of its container.
+pub fn raise_surface(surface: Handle) {
+    // SAFETY: surface is a handle of create_surface, and the caller runs on the main thread.
+    unsafe { sp_surface_raise(surface as *mut c_void) }
 }
 
 /// Keeps view alive until release_view.

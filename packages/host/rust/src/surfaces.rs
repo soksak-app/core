@@ -34,6 +34,11 @@ struct SurfaceRequest {
     /// (docs/spec/native-surfaces.md#surface-host-container).
     #[serde(default)]
     layer: Option<i64>,
+    /// The number that the workbench gave a layer at its last raise, 0 for a surface that was never raised; a change of it puts the
+    /// surface host at the top of its layer (docs/spec/native-surfaces.md#surface-host-container). It is read as a number, so a raise
+    /// that is no whole number is refused by the check and not by the decoding.
+    #[serde(default)]
+    raise: f64,
     x: f64,
     y: f64,
     w: f64,
@@ -63,6 +68,7 @@ fn no_programs() -> serde_json::Value {
 pub(crate) struct Surface {
     id: String,
     layer: Option<i64>,
+    raise: f64,
     x: f64,
     y: f64,
     w: f64,
@@ -86,11 +92,23 @@ impl Surface {
             _ => Err(format!("surface {} needs the layer 10, 20 or 30", self.id)),
         }
     }
+
+    /// The raise of the surface, a whole number of 0 or more, or the refusal of another number
+    /// (docs/spec/native-surfaces.md#surface-host-container).
+    fn seat_raise(&self) -> Result<u64, String> {
+        if self.raise >= 0.0 && self.raise.fract() == 0.0 && self.raise <= u64::MAX as f64 {
+            Ok(self.raise as u64)
+        } else {
+            Err(format!("surface {} needs a raise of 0 or more", self.id))
+        }
+    }
 }
 
 /// Gives the surface host of the surface `id` its `layer` through `set` when `taken` holds another layer or none for it, and keeps the
 /// layer only when `set` succeeds, so a refused layer is given again by the next request
-/// (docs/spec/native-surfaces.md#surface-host-container).
+/// (docs/spec/native-surfaces.md#surface-host-container). The sync gives the layer with the raise through take_seat, so only the test
+/// of the layer alone calls it.
+#[cfg(test)]
 pub(crate) fn take_layer(
     taken: &mut HashMap<String, u8>,
     id: &str,
@@ -102,6 +120,31 @@ pub(crate) fn take_layer(
     }
     set(layer)?;
     taken.insert(id.to_string(), layer);
+    Ok(())
+}
+
+/// Gives the surface host of the surface `id` its `layer` and its `raise`: a new layer puts the host at the top of that layer through
+/// `set` and takes the raise with it, and a raise that changed in the same layer puts the host there through `lift`. `taken` keeps only
+/// what the platform took, so a refused layer or raise is given again by the next request
+/// (docs/spec/native-surfaces.md#surface-host-container).
+pub(crate) fn take_seat(
+    taken: &mut HashMap<String, (u8, u64)>,
+    id: &str,
+    layer: u8,
+    raise: u64,
+    set: impl FnOnce(u8) -> Result<(), String>,
+    lift: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    match taken.get(id) {
+        Some(&(held, lifted)) if held == layer => {
+            if lifted == raise {
+                return Ok(());
+            }
+            lift()?;
+        }
+        _ => set(layer)?,
+    }
+    taken.insert(id.to_string(), (layer, raise));
     Ok(())
 }
 
@@ -830,6 +873,7 @@ impl SyncRequest {
             surfaces.push(Surface {
                 id: surface.id,
                 layer: surface.layer,
+                raise: surface.raise,
                 x: surface.x,
                 y: surface.y,
                 w: surface.w,
@@ -1657,6 +1701,7 @@ fn check_resolved_sync_request(
             return Err(format!("invalid or duplicate surface {:?}", surface.id));
         }
         surface.seat_layer()?;
+        surface.seat_raise()?;
         validate_rect(
             &format!("surface {:?}", surface.id),
             surface.x,
@@ -1825,9 +1870,10 @@ fn apply_surfaces(
             crate::performance::surface("created", &s.id, None);
             handle
         };
-        // A new host takes the layer of its seat, and a host whose seat changed its layer takes the new one
-        // (docs/spec/native-surfaces.md#surface-host-container).
+        // A new host takes the layer of its seat, a host whose seat changed its layer takes the new one, and a host whose layer was
+        // raised stands at the top of its layer (docs/spec/native-surfaces.md#surface-host-container).
         let layer = s.seat_layer()?;
+        let raise = s.seat_raise()?;
         with_registered_surface(surface_hosts, &s.id, handle, |handle| {
             let mut layers = context
                 .surface_layers
@@ -1838,9 +1884,14 @@ fn apply_surfaces(
             if created {
                 layers.remove(&s.id);
             }
-            take_layer(&mut layers, &s.id, layer, |layer| {
-                platform.set_surface_layer(handle, layer)
-            })
+            take_seat(
+                &mut layers,
+                &s.id,
+                layer,
+                raise,
+                |layer| platform.set_surface_layer(handle, layer),
+                || platform.raise_surface(handle),
+            )
         })?;
         with_registered_surface(surface_hosts, &s.id, handle, |handle| {
             // Visible surfaces keep their current visibility until present applies the transaction; invisible surfaces hide now.

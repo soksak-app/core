@@ -32,6 +32,7 @@ var (
 	mainSpSurfaceCreate            func(window uintptr) unsafe.Pointer
 	mainSpSurfaceClose             func(surface unsafe.Pointer)
 	mainSpSurfaceSetLayer          func(surface unsafe.Pointer, layer int32)
+	mainSpSurfaceRaise             func(surface unsafe.Pointer)
 	mainSpSurfaceSetClip           func(surface unsafe.Pointer, clipped bool, x, y, width, height float64)
 	mainSpSurfaceFocus             func(surface unsafe.Pointer)
 	mainSpSurfaceFocusForRegion    func(surface unsafe.Pointer)
@@ -70,6 +71,7 @@ func init() {
 	bind("main_sp_surface_create", &mainSpSurfaceCreate)
 	bind("main_sp_surface_close", &mainSpSurfaceClose)
 	bind("main_sp_surface_set_layer", &mainSpSurfaceSetLayer)
+	bind("main_sp_surface_raise", &mainSpSurfaceRaise)
 	bind("main_sp_surface_set_clip", &mainSpSurfaceSetClip)
 	bind("main_sp_surface_focus", &mainSpSurfaceFocus)
 	bind("main_sp_surface_focus_for_region", &mainSpSurfaceFocusForRegion)
@@ -162,6 +164,12 @@ func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, err
 // SetSurfaceLayer gives surface the layer of the seat of its surface, which orders it among the hosts of its container.
 func (implementation) SetSurfaceLayer(surface unsafe.Pointer, layer int) error {
 	mainSpSurfaceSetLayer(surface, int32(layer))
+	return nil
+}
+
+// RaiseSurface puts surface at the top of its layer.
+func (implementation) RaiseSurface(surface unsafe.Pointer) error {
+	mainSpSurfaceRaise(surface)
 	return nil
 }
 

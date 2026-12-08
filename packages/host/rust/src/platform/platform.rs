@@ -874,6 +874,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after create_surface and at each
     /// change of the layer of the surface.
     fn set_surface_layer(&self, surface: Handle, layer: u8) -> Result<(), String>;
+    /// Puts the surface host at the top of its layer, as the raise of a pressed layer does
+    /// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread. A host of layer 20 has rounded corners and a
+    /// shadow host directly below it, which set_surface_layer gives and takes.
+    fn raise_surface(&self, surface: Handle) -> Result<(), String>;
     /// Keeps view, a surface host or a web view of the library, alive until release_view, so a native view element of a window
     /// without a main page can name it after its surface closed (docs/spec/hosts.md#native-views).
     fn retain_view(&self, view: Handle) -> Result<(), String>;

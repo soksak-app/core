@@ -174,6 +174,7 @@ func Functions() abi.NativeFunctions {
 		MainSpSurfaceCreate:         func(a0 uintptr) unsafe.Pointer { return C.main_sp_surface_create(C.uintptr_t(a0)) },
 		MainSpSurfaceFocus:          func(a0 unsafe.Pointer) { C.main_sp_surface_focus(a0) },
 		MainSpSurfaceFocusForRegion: func(a0 unsafe.Pointer) { C.main_sp_surface_focus_for_region(a0) },
+		MainSpSurfaceRaise:          func(a0 unsafe.Pointer) { C.main_sp_surface_raise(a0) },
 		MainSpSurfaceSetClip: func(a0 unsafe.Pointer, a1 bool, a2 float64, a3 float64, a4 float64, a5 float64) {
 			C.main_sp_surface_set_clip(a0, C.bool(a1), C.double(a2), C.double(a3), C.double(a4), C.double(a5))
 		},

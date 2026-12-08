@@ -380,6 +380,9 @@ impl Platform for Windows {
     fn set_surface_layer(&self, surface: Handle, layer: u8) -> Result<(), String> {
         surface::set_surface_layer(surface, layer)
     }
+    fn raise_surface(&self, surface: Handle) -> Result<(), String> {
+        surface::raise_surface(surface)
+    }
     fn retain_view(&self, view: Handle) -> Result<(), String> {
         unsupported::retain_view(view)
     }

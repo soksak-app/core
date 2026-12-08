@@ -47,9 +47,9 @@ pub struct WindowData {
     pub(crate) elements: crate::surface_elements::SurfaceElements,
     /// The handle of the logical SurfaceHost. It is a native host below the main WebView and not a DOM WebView.
     pub surface_hosts: Mutex<HashMap<String, Handle>>,
-    /// The layer that the surface host of each surface took (docs/spec/native-surfaces.md#surface-host-container). Only the main-thread
-    /// step of a sync reads and writes it.
-    pub(crate) surface_layers: Mutex<HashMap<String, u8>>,
+    /// The layer and the raise that the surface host of each surface took (docs/spec/native-surfaces.md#surface-host-container). Only
+    /// the main-thread step of a sync reads and writes it.
+    pub(crate) surface_layers: Mutex<HashMap<String, (u8, u64)>>,
     pub(crate) watching: Watching,
     pub(crate) running: Running,
     pub root: Mutex<String>,

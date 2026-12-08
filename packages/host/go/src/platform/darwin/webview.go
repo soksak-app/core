@@ -147,6 +147,11 @@ func (implementation) SetSurfaceLayer(surface unsafe.Pointer, layer int) error {
 	return nil
 }
 
+func (implementation) RaiseSurface(surface unsafe.Pointer) error {
+	native.MainSpSurfaceRaise(surface)
+	return nil
+}
+
 func (implementation) CloseSurface(surface unsafe.Pointer) { native.MainSpSurfaceClose(surface) }
 func (implementation) SetSurfaceBounds(surface unsafe.Pointer, x, y, width, height float64) {
 	native.MainWebviewSetFrame(surface, float64(x), float64(y), float64(width), float64(height))

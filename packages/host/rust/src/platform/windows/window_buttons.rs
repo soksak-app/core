@@ -386,8 +386,8 @@ fn named_font(height: i32, face: &str) -> Result<HFONT, String> {
 }
 
 /// A top-down 32-bit DIB section selected into a memory device context, freed when it drops.
-struct Section {
-    context: HDC,
+pub(super) struct Section {
+    pub(super) context: HDC,
     bitmap: HBITMAP,
     previous: HGDIOBJ,
     bits: *mut u32,
@@ -396,10 +396,10 @@ struct Section {
 
 impl Section {
     /// Creates a DIB section of width × height pixels, all 0.
-    fn new(width: i32, height: i32) -> Result<Self, String> {
+    pub(super) fn new(width: i32, height: i32) -> Result<Self, String> {
         let context = unsafe { CreateCompatibleDC(None) };
         if context.is_invalid() {
-            return Err("window buttons: CreateCompatibleDC failed".into());
+            return Err("pixel section: CreateCompatibleDC failed".into());
         }
         let info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
@@ -424,7 +424,7 @@ impl Section {
                     let _freed = unsafe { DeleteObject(bitmap.into()) };
                 }
                 let _deleted = unsafe { DeleteDC(context) };
-                return Err("window buttons: CreateDIBSection failed".into());
+                return Err("pixel section: CreateDIBSection failed".into());
             }
         };
         // SelectObject of a new bitmap into a new memory context answers its default bitmap, which the drop selects again.
@@ -440,7 +440,7 @@ impl Section {
         })
     }
 
-    fn pixels(&mut self) -> &mut [u32] {
+    pub(super) fn pixels(&mut self) -> &mut [u32] {
         // SAFETY: bits points at length pixels that the section owns until it drops.
         unsafe { std::slice::from_raw_parts_mut(self.bits, self.length) }
     }

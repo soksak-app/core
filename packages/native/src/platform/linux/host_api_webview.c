@@ -136,6 +136,9 @@ void main_sp_surface_set_layer(void *surface, int32_t layer) {
     hostRunOnMain(setLayerOnMain, &call);
 }
 
+static void raiseOnMain(void *data) { sp_surface_raise(data); }
+void main_sp_surface_raise(void *surface) { hostRunOnMain(raiseOnMain, surface); }
+
 typedef struct {
     void *surface;
     bool flag;
