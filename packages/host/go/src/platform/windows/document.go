@@ -1176,7 +1176,7 @@ func decodedPath(path string) string {
 
 // pluginFile returns the file of the plugin of the region at path, and false for a request of another owner, a region without a
 // folder, a path that is not valid, and a path with an empty, . or .. segment, or a segment that holds \ or :, which Windows reads as
-// a separator or a drive.
+// a path separator or a volume name.
 func (r *documentRegion) pluginFile(owner, path string) (string, bool) {
 	if owner != r.options.Plugin || r.options.Folder == "" || !strings.HasPrefix(path, "/") {
 		return "", false
