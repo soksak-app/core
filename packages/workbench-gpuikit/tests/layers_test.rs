@@ -159,7 +159,7 @@ fn a_place_turns_a_tab_into_a_shown_layer_whose_home_is_its_card(app: &mut TestA
     );
     assert_eq!(
         layers(&shell, cx),
-        json!([{"tab": "a1", "plugin": "board", "title": "a1", "frame": default_frame(),
+        json!([{"tab": "a1", "plugin": "board", "title": null, "frame": default_frame(),
             "shown": true, "home": "a", "activity": null}]),
         "core.layers lists the layer with its home"
     );
@@ -224,7 +224,7 @@ fn a_place_on_a_layer_changes_only_its_frame(app: &mut TestAppContext) {
     );
     assert_eq!(
         layers(&shell, cx),
-        json!([{"tab": "a1", "plugin": "board", "title": "a1", "frame": frame,
+        json!([{"tab": "a1", "plugin": "board", "title": null, "frame": frame,
             "shown": false, "home": "a", "activity": null}]),
         "the place kept the home and the hidden layer"
     );
@@ -304,4 +304,44 @@ fn show_hide_and_off_refuse_a_tab_that_is_no_layer(app: &mut TestAppContext) {
             "{command} refuses a tab of a card"
         );
     }
+}
+
+#[gpui_kit::test]
+fn a_place_with_shown_false_makes_a_closed_layer(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.layer.place",
+            json!({"tab": "a1", "shown": false})
+        ),
+        Ok(json!({"tab": "a1", "frame": default_frame()}))
+    );
+    assert_eq!(
+        layers(&shell, cx)[0]["shown"],
+        false,
+        "the layer is made closed"
+    );
+    answer(
+        &shell,
+        cx,
+        "core.layer.place",
+        json!({"tab": "a1", "shown": true}),
+    )
+    .expect("the place");
+    assert_eq!(
+        layers(&shell, cx)[0]["shown"],
+        true,
+        "on a layer, shown changes with the frame"
+    );
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.layer.place",
+            json!({"tab": "a1", "shown": "yes"})
+        ),
+        Err("shown must be a boolean".to_string())
+    );
 }

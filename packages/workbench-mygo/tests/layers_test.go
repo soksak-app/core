@@ -191,3 +191,28 @@ func TestTheStoredLayoutHoldsTheTabOfALayerInItsHomeCard(t *testing.T) {
 		t.Fatalf("the stored card main selects %v, want the tab that stays in the card", data["activeId"])
 	}
 }
+
+func TestAPlaceWithShownFalseMakesAClosedLayer(t *testing.T) {
+	f := layerApp(t)
+	if _, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa", "shown": false}); failure != "" {
+		t.Fatalf("the closed place failed: %s", failure)
+	}
+	if layers := f.layers(); len(layers) != 1 || layers[0]["shown"] != false || layers[0]["home"] != "main" {
+		t.Fatalf("the closed place made %v", layers)
+	}
+	if seat := f.stored.lastSurfaces(t)["tab-aaaaaa"]; seat == nil || seat["visible"] != false {
+		t.Fatalf("the closed layer is seated at %v, want a held seat that is not visible", seat)
+	}
+	// On a layer, shown changes with the frame.
+	if _, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa", "shown": true}); failure != "" || f.layers()[0]["shown"] != true {
+		t.Fatalf("the place with shown true answered %q, layers %v", failure, f.layers())
+	}
+}
+
+func TestAPlaceChecksItsFrameBeforeItsTab(t *testing.T) {
+	f := layerApp(t)
+	small := map[string]any{"x": 0.0, "y": 0.0, "width": 199.0, "height": 400.0}
+	if _, failure := f.run(outside, "core.layer.place", map[string]any{"tab": "tab-bbbbbb", "frame": small}); failure != "frame needs finite x and y and a size of at least 200 by 120" {
+		t.Fatalf("the place of plain with a small frame failed with %q", failure)
+	}
+}

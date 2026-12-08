@@ -211,3 +211,42 @@ test("the preparation of a layout measures the seat of a shown layer in the wind
   assert.deepEqual({ layer: entry.layer, visible: entry.visible, frame: entry.declared },
     { layer: 20, visible: true, frame: { x: 120, y: 90, w: 400, h: 260 } });
 });
+
+test("core.layer.place with shown false makes a layer that is closed, and refuses a shown that is no boolean", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  assert.deepEqual(await run("core.layer.place", { tab: ids.layered, shown: false }), { tab: ids.layered, frame: DEFAULT_FRAME });
+  assert.deepEqual((await layers()).map(({ tab, shown, home }) => ({ tab, shown, home })), [{ tab: ids.layered, shown: false, home: "main" }]);
+  assert.equal(seatOf(ids.layered)?.hidden, true, "a closed layer has a seat that is not visible");
+  // On a layer, shown changes with the frame.
+  await run("core.layer.place", { tab: ids.layered, shown: true });
+  assert.equal((await layers())[0].shown, true);
+  await refuses(run("core.layer.place", { tab: ids.layered, shown: "yes" }), "shown must be a boolean");
+});
+
+test("the activities read the tab of a layer in its home card, so core.layers reports its activity", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  const main = plane.activityLayout().state.root.kids[0].node;
+  assert.deepEqual(main.data.tabs.map((tab) => tab.id), [ids.other, ids.layered]);
+});
+
+test("a window that hides its surfaces keeps the seat of a layer, not visible, so the host keeps its view", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  plane.setSurfacesHidden(true);
+  try {
+    assert.equal(seatOf(ids.layered)?.hidden, true, "the seat of the layer is gone or visible while the surfaces are hidden");
+  } finally {
+    plane.setSurfacesHidden(false);
+  }
+  assert.equal(seatOf(ids.layered)?.hidden, false);
+});
+
+test("a hidden layer is not shown for the memory saver, and a shown layer is", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  assert.equal(plane.hiddenLayer(ids.layered), false);
+  await run("core.layer.hide", { tab: ids.layered });
+  assert.equal(plane.hiddenLayer(ids.layered), true);
+  assert.equal(plane.hiddenLayer(ids.other), false, "a tab of a card is no hidden layer");
+});
