@@ -415,6 +415,22 @@ test("core.layout.close closes the tab once, answers closed again, and no new ta
   await refuses(run("core.layout.close", { tab: "tab-zzzzzz" }), `tab tab-zzzzzz is not in the layout of window ${WINDOW}`);
 });
 
+// contract: tab.close.repeated-close-answers-closed
+test("core.tab.close sent again before the first one ends, as a second press on the × of a tab, answers closed and closes the tab once", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.5, node: { card: "a", tabs: [view("tab-aaaaaa", PLAIN)] } },
+    { share: 0.5, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN), view("tab-aaaaa3", PLAIN)] } },
+  ] }, "b");
+  // The close leaves the grid at once, and the plane draws the strip after the preparation of the layout, so a second press is on the
+  // × of the tab that the first press closed (F2004).
+  assert.deepEqual(await Promise.all([run("core.tab.close", { tab: "tab-aaaaa3" }), run("core.tab.close", { tab: "tab-aaaaa3" })]),
+    [{ closed: true }, { closed: true }]);
+  assert.deepEqual(cardNode(layout().root, "b").tabs.map(({ tab }) => tab), ["tab-aaaaa2"]);
+  assert.deepEqual(await twice("core.tab.close", { tab: "tab-aaaaa3" }), { closed: true });
+  assert.deepEqual(cardIds(layout().root), ["a", "b"]);
+  await refuses(run("core.tab.close", { tab: "tab-zzzzzz" }), "no tab tab-zzzzzz");
+});
+
 // contract: layout.close.keeps-other-cuts
 test("a closed card gives its share to its split, and the cards of other splits keep their frames", { timeout: 5000 }, async () => {
   arrange({ cut: "y", kids: [

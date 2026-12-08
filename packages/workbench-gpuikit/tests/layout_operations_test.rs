@@ -358,6 +358,35 @@ fn a_repeated_layout_close_answers_closed_and_a_card_without_tabs_closes() {
     );
 }
 
+// A second core.tab.close of a tab, as a second press on the × of the tab that the first press closed, answers closed and
+// changes nothing, as core.layout.close does (F2004).
+// contract: tab.close.repeated-close-answers-closed
+#[test]
+fn a_repeated_tab_close_answers_closed() {
+    let mut app = TestAppContext::single();
+    let model = model(layout_of(
+        cut(
+            "x",
+            vec![
+                kid(0.5, card("main", &["tab-aaaaaa", "tab-bbbbbb"])),
+                kid(0.5, card("other", &["tab-dddddd"])),
+            ],
+        ),
+        "main",
+        Some("main"),
+    ));
+    let (shell, cx) = open(&mut app, model);
+    assert_eq!(
+        twice(&shell, cx, "core.tab.close", json!({"tab": "tab-bbbbbb"})),
+        json!({"closed": true})
+    );
+    assert_eq!(tabs(&layout(&shell, cx), "main"), ["tab-aaaaaa*"]);
+    assert!(
+        answer(&shell, cx, "core.tab.close", json!({"tab": "tab-zzzzzz"})).is_err(),
+        "the close of a tab that was never in the window answered"
+    );
+}
+
 // contract: layout.close.keeps-other-cuts
 #[test]
 fn a_closed_card_gives_its_share_to_its_split_and_the_other_cards_keep_their_frames() {

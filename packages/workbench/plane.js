@@ -2850,6 +2850,9 @@ export function selectTab(tabId) {
 }
 
 export async function closeTabById(tabId) {
+  // A tab that this window closed answers closed true, as core.layout.close does: the close leaves the grid at once and the plane draws
+  // the strip after the preparation of the layout, so a second press on the × of the tab names a tab that is no longer in the plane.
+  if (tabClosed(tabId) && !grid?.cards.some((entry) => tabsOf(entry).some((t) => t.id === tabId))) return { closed: true };
   const card = cardOfTab(tabId);
   const t = tabsOf(card).find((entry) => entry.id === tabId);
   if (tabModified(tabId)) {

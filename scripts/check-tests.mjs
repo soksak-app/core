@@ -403,6 +403,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2004",
+    implementation: [
+      { file: "packages/workbench/plane.js", symbol: "if (tabClosed(tabId) && !grid?.cards.some((entry) => tabsOf(entry).some((t) => t.id === tabId))) return { closed: true };" },
+      { file: "packages/workbench-mygo/src/shell_commands.go", symbol: "if s.closedTabs[value.Tab] {" },
+      { file: "packages/workbench-gpuikit/src/card_commands.rs", symbol: "if self.closed_tabs.contains(&tab) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layout-operations.test.mjs", id: "core.tab.close sent again before the first one ends, as a second press on the × of a tab, answers closed and closes the tab once" },
+      { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestARepeatedTabCloseAnswersClosed" },
+      { file: "packages/workbench-gpuikit/tests/layout_operations_test.rs", id: "a_repeated_tab_close_answers_closed" },
+    ],
+    expected: "core.tab.close of a tab that the window closed, as a second press on the × of the tab, answers closed true and changes nothing.",
+    levels: ["unit"],
+  },
+  {
     id: "F2005",
     implementation: [
       { file: "packages/plugin-api/log-batch.js", symbol: 'const UNGATED = ["start", "fixture.step", "session.open", "session.end"];' },

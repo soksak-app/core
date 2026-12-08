@@ -221,7 +221,15 @@ impl Model {
             "core.group.leader" => return self.lead(&text("card")?, plane),
             "core.group.menu" => return self.group_menu(&text("group")?, binder, plane),
             "core.group.dissolve" => return self.dissolve_group(&text("group")?, plane),
-            "core.tab.close" => return self.close_tab(&text("tab")?, binder, plane),
+            "core.tab.close" => {
+                let tab = text("tab")?;
+                // A tab that the window closed answers closed, as core.layout.close does: a second press on the × of the tab
+                // names a tab that is no longer in the plane (F2004).
+                if self.closed_tabs.contains(&tab) {
+                    return Ok(json!({"closed": true}));
+                }
+                return self.close_tab(&tab, binder, plane);
+            }
             "core.card.add-tab" => {
                 return self.add_tab(
                     &text("card")?,

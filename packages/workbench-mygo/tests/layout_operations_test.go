@@ -839,6 +839,20 @@ func TestARepeatedLayoutCloseAnswersClosed(t *testing.T) {
 	}
 }
 
+// A second core.tab.close of a tab, as a second press on the × of the tab that the first press closed, answers closed and changes
+// nothing, as core.layout.close does (F2004).
+// contract: tab.close.repeated-close-answers-closed
+func TestARepeatedTabCloseAnswersClosed(t *testing.T) {
+	f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.5, cardNode("main", tab("tab-aaaaaa", "notes"), tab("tab-bbbbbb", "notes"))), kidNode(0.5, cardNode("other", tab("tab-cccccc", "notes"))))))
+	answer, layout := f.twice("core.tab.close", `{"tab":"tab-bbbbbb"}`)
+	if answer["closed"] != true || !slices.Equal(layout.tabs(t, "main"), []string{"tab-aaaaaa*"}) {
+		t.Fatalf("the close answered %v and main holds %v", answer, layout.tabs(t, "main"))
+	}
+	if _, err := f.apply("core.tab.close", `{"tab":"tab-zzzzzz"}`); err == nil {
+		t.Fatal("the close of a tab that was never in the window answered")
+	}
+}
+
 // contract: layout.close.keeps-other-cuts
 func TestAClosedCardGivesItsShareToItsSplitAndOtherCardsKeepTheirFrames(t *testing.T) {
 	f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("y",

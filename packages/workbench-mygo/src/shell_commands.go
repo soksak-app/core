@@ -456,6 +456,11 @@ func (s *Shell) register() {
 		if err := s.requirePlane(); err != nil {
 			return nil, err
 		}
+		// A tab that the window closed answers closed, as core.layout.close does: a second press on the × of the tab names a tab
+		// that is no longer in the plane (F2004).
+		if s.closedTabs[value.Tab] {
+			return closed(true), nil
+		}
 		done, err := s.askedCloseTab(value.Tab)
 		return closed(done), err
 	})

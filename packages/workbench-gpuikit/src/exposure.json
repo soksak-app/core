@@ -5391,7 +5391,7 @@
       },
       {
         "name": "core.tab.close",
-        "description": "Closes a tab; the last tab closes its card when the card can close. A modified tab is not closed: the workbench asks whether to save, discard or keep it, and the result is closed false.",
+        "description": "Closes a tab; the last tab closes its card when the card can close. A modified tab is not closed: the workbench asks whether to save, discard or keep it, and the result is closed false. A tab that the window closed answers closed true and changes nothing.",
         "params": {
           "type": "object",
           "properties": {

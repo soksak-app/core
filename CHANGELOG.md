@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F2004: `core.tab.close` of a tab that the window closed answers `{closed: true}`, as `core.layout.close` does, so a second press on the × of a tab before the plane draws the close of the first no longer fails with `no tab <id>`.
 - F2005: `workbench.session.open` and `workbench.session.end` pass every gate, in the gate of the page workbench and in the Go and Rust writers, so the log names when an owned session began and which reason ended it under the default policy, where the default policy stored neither.
 - F2003: A reload or a restart of a window keeps the owned sessions of a tab whose card stands in a group card, as the members of a room do, where the page workbench ended them with `owner-absent`.
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.
