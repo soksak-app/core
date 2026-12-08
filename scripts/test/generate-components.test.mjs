@@ -23,21 +23,39 @@ test("the components spec is one file for each family, and each file holds the c
   assert.equal(existsSync(join(REPOSITORY, "docs/spec/components.json")), false, "the one spec file docs/spec/components.json remains");
   assert.equal(generator.SPEC_DIR, "docs/spec/components");
   const files = readdirSync(join(REPOSITORY, "docs/spec/components")).filter((name) => name.endsWith(".json")).sort();
-  assert.deepEqual(files, ["bars.json", "notice.json"]);
+  assert.deepEqual(files, ["notice.json", "status.json"]);
   for (const file of files) {
     const spec = JSON.parse(read(`docs/spec/components/${file}`));
     assert.deepEqual(Object.keys(spec), ["family", "components"]);
     assert.equal(spec.family, file.replace(/\.json$/, ""));
     for (const component of spec.components) assert.equal(component.family, spec.family, `${file}: ${component.name}`);
   }
-  const bars = JSON.parse(read("docs/spec/components/bars.json"));
-  assert.equal(generator.readFamilies({ "docs/spec/components/bars.json": bars }).components.length, bars.components.length);
-  assert.throws(() => generator.readFamilies({ "docs/spec/components/bars.json": { ...bars, family: "notice" } }),
-    /docs\/spec\/components\/bars\.json: the file names the family notice/);
+  const bars = JSON.parse(read("docs/spec/components/status.json"));
+  assert.equal(generator.readFamilies({ "docs/spec/components/status.json": bars }).components.length, bars.components.length);
+  assert.throws(() => generator.readFamilies({ "docs/spec/components/status.json": { ...bars, family: "notice" } }),
+    /docs\/spec\/components\/status\.json: the file names the family notice/);
   const strayed = { ...bars, components: [{ ...bars.components[0], family: "notice" }] };
-  assert.throws(() => generator.readFamilies({ "docs/spec/components/bars.json": strayed }),
-    /docs\/spec\/components\/bars\.json: the component statusBar has the family notice/);
-  assert.deepEqual(repositorySpec().map((component) => component.family), [...Array(4).fill("bars"), ...Array(9).fill("notice")]);
+  assert.throws(() => generator.readFamilies({ "docs/spec/components/status.json": strayed }),
+    /docs\/spec\/components\/status\.json: the component statusBar has the family notice/);
+  assert.deepEqual(repositorySpec().map((component) => component.family), [...Array(9).fill("notice"), ...Array(4).fill("status")]);
+});
+
+// Each family of the inventory names the files of its four implementations, so a worker of a family knows where the writers put its
+// components; the plugin kit (@soksak/plugin-api ui-shapes.js and ui-style.js) is the copy of the page files of the family controls (F1987).
+test("each family of the inventory names the target files of the page, mygo and gpuikit, and the controls reach the plugin kit", () => {
+  const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
+  const families = [...new Set(inventory.parts.map((part) => part.family))];
+  assert.deepEqual(Object.keys(generator.FAMILIES ?? {}).sort(), [...families].sort());
+  for (const [family, files] of Object.entries(generator.FAMILIES)) {
+    assert.deepEqual(Object.keys(files), ["page", "css", "mygo", "gpuikit"], family);
+    for (const path of Object.values(files)) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
+  }
+  assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
+  assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
+  const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
+  assert.throws(() => readSpec({ components: [{ ...bar, family: "bars" }] }, DECLARATION), /component statusBar: has the family bars, which is no family of/);
+  const files = generator.TARGETS.map((target) => target.file("menu"));
+  assert.deepEqual(files, [generator.FAMILIES.menu.page, generator.FAMILIES.menu.css, generator.FAMILIES.menu.mygo, generator.FAMILIES.menu.gpuikit]);
 });
 
 /** A document whose elements keep the fields that the factories write, and print them as the page would. */
@@ -103,7 +121,7 @@ test("the page rules of statusText and statusButton draw what the bar, the body 
 
 /** A spec of one component, changed by change. */
 function specWith(change = (component) => component) {
-  const spec = JSON.parse(read("docs/spec/components/bars.json"));
+  const spec = JSON.parse(read("docs/spec/components/status.json"));
   spec.components = [change(structuredClone(spec.components.find((component) => component.name === "statusText")))];
   return spec;
 }
@@ -142,7 +160,7 @@ test("a block that differs from the spec, a missing block and a block of no comp
   const changed = { ...files, [page]: files[page].replace('el.className = "statusbar__item"', 'el.className = "statusbar__other"') };
   withTree(changed, (root) => {
     const { findings, files: written } = componentOutputs(components, root);
-    assert.ok(findings.some((finding) => /generated block statusText differs from docs\/spec\/components\/bars.json/.test(finding)), findings.join("\n"));
+    assert.ok(findings.some((finding) => /generated block statusText differs from docs\/spec\/components\/status.json/.test(finding)), findings.join("\n"));
     assert.deepEqual(written, files, "a write does not restore the blocks");
   });
   const [path, text] = Object.entries(files)[0];
