@@ -247,3 +247,69 @@ test("the writers draw a heading with its level and a paragraph as a text", () =
   assert.doesNotMatch(go(paragraph), /\.Role\(/);
   assert.doesNotMatch(rust(paragraph), /\.role\(/);
 });
+
+// ---- the states of a flag ------------------------------------------------------------------------------------------------------------
+
+// A state of a flag draws its look while the caller sets the flag parameter of its name, as checked does for a radio: expanded and
+// disabled mark a button for the person who hears it, and active and highlighted mark an item that the person sees chosen or under the
+// keys. The page marks the element by aria-expanded, disabled, data-active and data-highlighted and draws the state by that mark; mygo
+// marks the pressed element and reads the flag; gpuikit draws the state while the flag is set, and a disabled button takes no press.
+const flagged = (state, look = { color: "fg" }) => ({
+  name: "sampleButton",
+  family: "settings",
+  summary: "a sample button",
+  element: "name",
+  role: "button",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: state, kind: "flag" }],
+  parts: { kind: "button", text: "label" },
+  look: { wrap: "none", color: "muted" },
+  states: [{ state, look }],
+  behaviors: ["press"],
+  targets: { page: { class: "sample-button" } },
+});
+
+test("a state of a flag needs the flag of its name, and expanded and disabled need a button part", () => {
+  for (const state of ["expanded", "disabled", "active", "highlighted"]) assert.equal(read(flagged(state)).states[0].state, state);
+  const unflagged = flagged("expanded");
+  unflagged.params = unflagged.params.slice(0, 2);
+  refused(unflagged, /the state expanded needs the flag parameter expanded/);
+  refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { color: "faint" } }] }),
+    /the state disabled needs a button part/);
+  refused(flagged("active", { color: "fg", padding: ["u-2"] }), /the state active draws only color and weight/);
+});
+
+test("the page marks the element by its flag and draws each state by that mark", () => {
+  const marks = { expanded: ['el.setAttribute("aria-expanded", String(expanded));', 'button.sample-button[aria-expanded="true"]{color:var(--fg)}'],
+    disabled: ["el.disabled = disabled;", "button.sample-button:disabled{color:var(--fg)}"],
+    active: ['el.toggleAttribute("data-active", active);', "button.sample-button[data-active]{color:var(--fg)}"],
+    highlighted: ['el.toggleAttribute("data-highlighted", highlighted);', "button.sample-button[data-highlighted]{color:var(--fg)}"] };
+  for (const [state, [mark, rule]] of Object.entries(marks)) {
+    const component = read(flagged(state));
+    assert.ok(page(component).includes(`export function sampleButtonElement(doc, label, name, ${state}) {`), page(component));
+    assert.ok(page(component).includes(mark), page(component));
+    assert.ok(css(component).split("\n").includes(rule), css(component));
+  }
+});
+
+test("mygo marks the pressed element by expanded and disabled and draws each state from its flag", () => {
+  const expanded = go(read(flagged("expanded", { color: "fg", weight: "weight-strong" })));
+  assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, expanded bool) {"), expanded);
+  assert.ok(expanded.includes('\tcolor, weight := s.palette.Muted, s.weight("weight-regular")\n\tif expanded {\n\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")\n\t}'), expanded);
+  assert.match(expanded, /\.Role\(ui\.RoleButton\)\.Label\(label\)\.FontWeight\(weight\)\.Expanded\(expanded\)/);
+  assert.match(go(read(flagged("disabled"))), /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Disabled\(disabled\)/);
+  const active = go(read(flagged("active")));
+  assert.ok(active.includes("\tcolor := s.palette.Muted\n\tif active {\n\t\tcolor = s.palette.Fg\n\t}"), active);
+  assert.ok(active.includes(".TextColor(color)"), active);
+});
+
+test("gpuikit draws each state while its flag is set, and a disabled button takes no press", () => {
+  const squeeze = (value) => value.replace(/\s+/g, "");
+  for (const state of ["expanded", "active", "highlighted"]) {
+    assert.ok(squeeze(rust(read(flagged(state)))).includes(`.when(self.${state},|button|button.text_color(self.look.palette.fg))`), rust(read(flagged(state))));
+  }
+  const disabled = squeeze(rust(read(flagged("disabled"))));
+  assert.ok(disabled.includes(".when(self.disabled,|button|button.text_color(self.look.palette.fg))"), disabled);
+  assert.ok(disabled.includes(".when_some(self.press.clone().filter(|_|!self.disabled),|button,press|{"), disabled);
+  assert.ok(disabled.includes(".disabled(self.disabled||self.press.is_none());"), disabled);
+  assert.ok(disabled.includes("matchself.press{Some(press)if!self.disabled=>bound.on_press(press),_=>bound,}"), disabled);
+});
