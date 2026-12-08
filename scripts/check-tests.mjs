@@ -403,6 +403,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2007-1",
+    implementation: [
+      { file: "packages/workbench/settings-account-list.js", symbol: "export function untilText(until) {" },
+      { file: "packages/workbench-mygo/src/accounts.go", symbol: "func untilText(until string, zone *time.Location) string {" },
+      { file: "packages/workbench-gpuikit/src/accounts.rs", symbol: "pub fn until_text(until: &str, zone: &jiff::tz::TimeZone) -> String {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-account-until.test.mjs", id: "an account row writes its until in the time zone of the system as the shared cases do" },
+      { file: "packages/workbench-mygo/tests/settings_account_until_test.go", id: "TestAnAccountRowWritesItsUntilInTheLocalZoneAsTheSharedCasesDo" },
+      { file: "packages/workbench-gpuikit/tests/accounts_until_cases_test.rs", id: "an_until_is_written_in_its_zone_as_the_shared_cases_do" },
+    ],
+    expected: "An account row of each workbench writes its until in the local time zone as 2026. 12. 26. 04:24, a 24-hour clock with no seconds, as the shared cases until-texts.json do.",
+    levels: ["unit"],
+  },
+  {
     id: "F2007",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawAccountList(c *ui.Context, row settingsRow, pane settingsPane) {" },
