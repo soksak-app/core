@@ -55,3 +55,7 @@ func AccessOf(path string) (string, error) {
 	}
 	return descriptor.String(), nil
 }
+
+// DirectoryOpenReason is the reason text of the system error of an open for writing of a directory, as the host names it when a
+// directory stands at the path of a private file: CreateFile answers ERROR_ACCESS_DENIED, "Access is denied.".
+func DirectoryOpenReason() string { return sys.ERROR_ACCESS_DENIED.Error() }
