@@ -1017,3 +1017,9 @@ test("a text of no element name may be a paragraph, which each writer draws as t
   const rust = writerOf("gpuikit")(paragraph);
   assert.ok(!rust.includes("Bound::new") && !rust.includes(".role("), rust);
 });
+
+// gpuikit records the role heading and its level only through Bound, on the element of a name; a heading of no element name would be a
+// heading on the page and in mygo and none in gpuikit, so the reader refuses it.
+test("a text of no element name is no heading, as gpuikit records a heading only on a named element", () => {
+  assert.throws(() => readSpec({ components: [{ ...bareText(), role: "heading", level: 2 }] }, DECLARATION), /a heading needs an element name/);
+});
