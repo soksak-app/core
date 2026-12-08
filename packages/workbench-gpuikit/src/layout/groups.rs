@@ -889,7 +889,16 @@ impl GroupTree {
     fn collapse(&mut self, key: Option<&str>) -> Result<(), String> {
         let Some(key) = key else { return Ok(()) };
         let members = self.members(Some(key));
-        if !self.is_group(key) || members.len() != 1 || self.owned_tools(key).is_some() {
+        // The group card key is owned when its own data records an owner; owned_tools reads the group cards around key, not key.
+        let root = self.root();
+        let owned = matches!(
+            box_in(&root, key),
+            Some(Node::Box {
+                data: Some(Value::Object(data)),
+                ..
+            }) if data.contains_key("owner")
+        );
+        if !self.is_group(key) || members.len() != 1 || owned {
             return Ok(());
         }
         let outer = self.parent(key);

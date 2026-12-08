@@ -2319,7 +2319,8 @@ fn unwrap_single(mut node: Value, group: &str) -> (Value, Option<String>) {
         return (node, member);
     }
     let mut found = None;
-    if let Some(kids) = node["kids"].as_array_mut() {
+    // A card has no kids, and node["kids"] would write the member kids null into it.
+    if let Some(kids) = node.get_mut("kids").and_then(Value::as_array_mut) {
         for kid in kids {
             let (child, member) = unwrap_single(kid["node"].take(), group);
             kid["node"] = child;
@@ -2339,10 +2340,13 @@ fn lead_moved(node: &mut Value, group: &str, member: &str) -> bool {
         }
         return lead_moved(&mut node["inner"], group, member);
     }
-    node["kids"].as_array_mut().is_some_and(|kids| {
-        kids.iter_mut()
-            .any(|kid| lead_moved(&mut kid["node"], group, member))
-    })
+    // A card has no kids, and node["kids"] would write the member kids null into it.
+    node.get_mut("kids")
+        .and_then(Value::as_array_mut)
+        .is_some_and(|kids| {
+            kids.iter_mut()
+                .any(|kid| lead_moved(&mut kid["node"], group, member))
+        })
 }
 
 /// with_owner returns root with owner recorded in the data of the box group.
