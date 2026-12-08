@@ -48,7 +48,8 @@ pub struct Element {
 /// its font weight, its four corner radii from the top left clockwise and the params of its command. The binder element reads the
 /// font and the corner radii from the style that GPUI draws the element with; the text, the disabled state and the params are
 /// facts that the binder cannot read from that element, so the component states them. A fact that is not known is None, and an
-/// item leaves it out.
+/// item leaves it out. level is the rank of a heading, one to six, which mygo records with the role heading and the page draws as
+/// the tag h<level>; an item does not carry it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
     pub text: Option<String>,
@@ -56,6 +57,7 @@ pub struct Facts {
     pub font: Option<(f32, u16)>,
     pub radius: Option<[f32; 4]>,
     pub params: Option<serde_json::Value>,
+    pub level: Option<u8>,
 }
 
 /// TEXT_LENGTH is the number of Unicode scalar values to which the text of an item is cut.

@@ -1,0 +1,249 @@
+// The structure fields of a look of the components spec (docs/spec/host-parity.md#components-from-one-spec): the padding of four sides,
+// the column direction, the grid columns, the border of chosen sides, the widths of a role and the role of a heading or a paragraph. Each
+// writer draws a field from the steps of the scale and the theme tokens only: the page by var(), mygo by the steps of the shell and its
+// palette, gpuikit by the steps of the frame look and its palette, and the plugin kit by the page rules it copies (F1987).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { outsideScale } from "../component-coverage.mjs";
+import { readSpec, TARGETS } from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const write = (target, comment) => TARGETS.find((each) => each.target === target && each.comment === comment).write;
+const page = (component) => write("page", "js")(component);
+const css = (component) => write("page", "css")(component);
+const go = (component) => write("mygo", "go")(component);
+const rust = (component) => write("gpuikit", "rust")(component);
+/** The one component of a spec that holds component, as the reader gives it. */
+const read = (component) => readSpec({ components: [component] }, DECLARATION)[0];
+const refused = (component, pattern) => assert.throws(() => read(component), pattern);
+
+/** A row of the family settings whose look is look. */
+const row = (look) => ({
+  name: "sampleRow",
+  family: "settings",
+  summary: "a sample row",
+  element: "name",
+  role: "group",
+  params: [{ name: "name", kind: "element" }, { name: "children", kind: "children" }],
+  parts: { kind: "row", children: "children" },
+  look,
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-row" } },
+});
+
+/** A text of the family settings whose look is look. */
+const text = (look, extra = {}) => ({
+  name: "sampleText",
+  family: "settings",
+  summary: "a sample text",
+  element: "name",
+  role: null,
+  params: [{ name: "name", kind: "element", optional: true }, { name: "text", kind: "text" }],
+  parts: { kind: "text", text: "text" },
+  look,
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-text" } },
+  ...extra,
+});
+
+// ---- padding of four sides -----------------------------------------------------------------------------------------------------------
+
+// padding is the CSS shorthand of one to four space steps, top, right, bottom and left, where u-0 is no space. A row and a text without
+// a box take it; the box of a text keeps pad, and a row keeps padX for its two sides only.
+test("padding takes one to four space steps or u-0, and refuses another kind, five sides and a second padding", () => {
+  assert.deepEqual(read(row({ padding: ["u-6", "u-6", "u-2", "u-6"] })).look.padding, ["u-6", "u-6", "u-2", "u-6"]);
+  assert.deepEqual(read(text({ padding: ["u-0", "u-4"], color: "fg" })).look.padding, ["u-0", "u-4"]);
+  refused(row({ padding: ["r-1"] }), /the look padding r-1 is no step u- of the scale/);
+  refused(row({ padding: ["set-row-pad-y"] }), /the look padding set-row-pad-y is no step u- of the scale/);
+  refused(row({ padding: [] }), /the look padding holds one to four sides/);
+  refused(row({ padding: ["u-1", "u-1", "u-1", "u-1", "u-1"] }), /the look padding holds one to four sides/);
+  refused(row({ padding: ["u-2"], padX: "u-4" }), /the look has both padding and padX/);
+  refused(text({ padding: ["u-2"], fill: "bg4", pad: "u-2", radius: "r-1" }), /the look has both padding and the pad of a box/);
+});
+
+test("the writers draw the padding of four sides from the space steps", () => {
+  const sides = row({ padding: ["u-6", "u-4", "u-0", "u-6"] });
+  assert.match(css(sides), /^\.sample-row\{display:flex;padding:var\(--u-6\) var\(--u-4\) 0 var\(--u-6\)\}$/);
+  assert.match(go(sides), /\.Padding\(s\.step\("u-6"\), s\.step\("u-4"\), 0, s\.step\("u-6"\)\)/);
+  assert.match(rust(sides), /\.pt\(self\.look\.step\("u-6"\)\)\s*\.pr\(self\.look\.step\("u-4"\)\)\s*\.pl\(self\.look\.step\("u-6"\)\)/);
+  assert.doesNotMatch(rust(sides), /\.pb\(/, "a side of u-0 draws no padding call");
+  // One step is every side, two are the top and bottom then the sides, three the top, the sides and the bottom, as CSS reads them.
+  const label = text({ padding: ["u-6", "u-6", "u-2"], color: "muted" });
+  assert.match(css(label), /padding:var\(--u-6\) var\(--u-6\) var\(--u-2\)/);
+  assert.match(go(label), /ui\.Text\(at, text\)\.Padding\(s\.step\("u-6"\), s\.step\("u-6"\), s\.step\("u-2"\), s\.step\("u-6"\)\)/);
+  assert.match(rust(label), /\.pt\(self\.look\.step\("u-6"\)\)\s*\.pr\(self\.look\.step\("u-6"\)\)\s*\.pb\(self\.look\.step\("u-2"\)\)\s*\.pl\(self\.look\.step\("u-6"\)\)/);
+});
+
+test("a padding that is no space step is outside the scale", () => {
+  assert.deepEqual(outsideScale([{ ...row({ padding: ["u-6", "set-row-pad-x"] }), family: "settings" }]),
+    ["settings sampleRow: the look padding set-row-pad-x"]);
+  assert.deepEqual(outsideScale([text({ padding: ["u-0", "u-4"] })]), []);
+});
+
+// ---- column stack --------------------------------------------------------------------------------------------------------------------
+
+// direction column stacks the items of a row from the top, as a section stacks its title, its description and its box.
+test("direction column stacks the items of a row, and the reader refuses another direction", () => {
+  const stack = row({ direction: "column", gap: "u-2" });
+  assert.equal(read(stack).look.direction, "column");
+  refused(row({ direction: "row" }), /the look direction row is not column/);
+  assert.match(css(stack), /^\.sample-row\{display:flex;flex-direction:column;gap:var\(--u-2\)\}$/);
+  assert.match(go(stack), /ui\.Column\(s\.binder\.Name\(c, name, ""\)\)\.Gap\(s\.step\("u-2"\)\)/);
+  assert.doesNotMatch(go(stack), /ui\.Row\(/);
+  assert.match(rust(stack), /div\(\)\s*\.flex\(\)\s*\.flex_col\(\)\s*\.gap\(self\.look\.step\("u-2"\)\)/);
+});
+
+// ---- grid columns --------------------------------------------------------------------------------------------------------------------
+
+// columns lays the items of a row in one track each: fr takes the rest of the room and may shrink below its content (minmax(0,1fr)),
+// auto fits its content, and w-<role> is the width of a role of the scale. A settings row is a label of fr and a control of w-control.
+test("columns takes the tracks fr, auto and the widths of the scale, and refuses another track and a column stack", () => {
+  assert.deepEqual(read(row({ columns: ["fr", "w-control"] })).look.columns, ["fr", "w-control"]);
+  refused(row({ columns: ["u-4"] }), /the look columns track u-4 is not fr, auto or a width w- of the scale/);
+  refused(row({ columns: ["w-nothing"] }), /the look columns track w-nothing is not fr, auto or a width w- of the scale/);
+  refused(row({ columns: [] }), /the look columns holds no track/);
+  refused(row({ columns: ["fr"], direction: "column" }), /the look has both columns and direction column/);
+});
+
+test("the writers lay the items of a row in the tracks of its columns", () => {
+  const grid = row({ columns: ["fr", "w-control", "auto"], align: "center", gap: "u-8" });
+  assert.match(css(grid), /^\.sample-row\{display:grid;grid-template-columns:minmax\(0,1fr\) var\(--w-control\) auto;align-items:center;gap:var\(--u-8\)\}$/);
+  assert.match(go(grid), /ui\.Grid\(s\.binder\.Name\(c, name, ""\)\)\.ColumnTracks\(ui\.Fr\(1\), ui\.Fixed\(s\.step\("w-control"\)\), ui\.FitContent\(\)\)/);
+  // gpuikit lays one item in each track of a flex row: fr grows and shrinks to no width, a width is fixed and auto fits its content.
+  const drawn = rust(grid);
+  assert.match(drawn, /0 => div\(\)\.flex_1\(\)\.min_w_0\(\),/);
+  assert.match(drawn, /1 => div\(\)\.flex_none\(\)\.w\(self\.look\.step\("w-control"\)\),/);
+  assert.match(drawn, /_ => div\(\)\.flex_none\(\),/);
+  assert.match(drawn, /\.children\(self\.children\.into_iter\(\)\.enumerate\(\)\.map\(/);
+});
+
+test("a track that is no width of the scale is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ columns: ["fr", "set-control-w", "auto", "w-control"] })]),
+    ["settings sampleRow: the look columns set-control-w"]);
+});
+
+// ---- border and radius ---------------------------------------------------------------------------------------------------------------
+
+// border draws a line of the width bw of the theme on the sides it names, in a theme color, solid or dashed; radius rounds a row by a
+// radius step, which follows the corner r of the theme. A settings box is all four sides in rule at r-0, the menu its right side.
+test("border names its sides, a theme color and a style, and the reader refuses another side, color, style and a second top line", () => {
+  assert.deepEqual(read(row({ border: { sides: ["right"], color: "rule" } })).look.border, { sides: ["right"], color: "rule" });
+  refused(row({ border: { sides: ["middle"], color: "rule" } }), /the look border side middle is not top, right, bottom or left/);
+  refused(row({ border: { sides: [], color: "rule" } }), /the look border names no side/);
+  refused(row({ border: { sides: ["top", "top"], color: "rule" } }), /the look border names the side top twice/);
+  refused(row({ border: { sides: ["top"], color: "red" } }), /the look border color red is no color parameter and no theme token/);
+  refused(row({ border: { sides: ["top"], color: "rule", style: "dotted" } }), /the look border style dotted is not dashed/);
+  refused(row({ border: { sides: ["top"], color: "rule", width: "bw" } }), /the look border has the unknown field width/);
+  refused(row({ radius: "u-2" }), /the look radius u-2 is no step r- of the scale/);
+});
+
+test("the writers draw the border of the named sides at the line width of the theme, and the radius of a row from its step", () => {
+  const box = row({ border: { sides: ["top", "right", "bottom", "left"], color: "rule" }, radius: "r-0" });
+  assert.match(css(box), /^\.sample-row\{display:flex;border:var\(--bw\) solid var\(--rule\);border-radius:var\(--r-0\)\}$/);
+  assert.match(go(box), /\.BorderWidth\(s\.palette\.BorderWidth, s\.palette\.BorderWidth, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Rule\)\.Radius\(s\.step\("r-0"\)\)/);
+  assert.match(rust(box), /\.border_t\(p\.bw\)\s*\.border_r\(p\.bw\)\s*\.border_b\(p\.bw\)\s*\.border_l\(p\.bw\)\s*\.border_color\(p\.rule\)\s*\.rounded\(self\.look\.step\("r-0"\)\)/);
+  const menu = row({ border: { sides: ["right"], color: "rule" } });
+  assert.match(css(menu), /border-right:var\(--bw\) solid var\(--rule\)/);
+  assert.match(go(menu), /\.BorderWidth\(0, s\.palette\.BorderWidth, 0, 0\)\.BorderColor\(s\.palette\.Rule\)/);
+  assert.match(rust(menu), /\.border_r\(p\.bw\)\s*\.border_color\(p\.rule\)/);
+  assert.doesNotMatch(rust(menu), /\.border_t\(|\.border_b\(|\.border_l\(/);
+  const card = row({ border: { sides: ["top", "right", "bottom", "left"], color: "edge", style: "dashed" } });
+  assert.match(css(card), /border:var\(--bw\) dashed var\(--edge\)/);
+  assert.match(go(card), /\.BorderStyle\(ui\.BorderDashed\)/);
+  assert.match(rust(card), /\.border_dashed\(\)/);
+});
+
+test("a radius of a row that is no radius step is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ radius: "set-box-r", border: { sides: ["top"], color: "rule" } })]),
+    ["settings sampleRow: the look radius set-box-r"]);
+});
+
+// ---- widths of a role ----------------------------------------------------------------------------------------------------------------
+
+// width, minWidth and maxWidth name a width step w-<role> of the scale, which the declaration gives each role (docs/spec/settings.md
+// #widths-of-the-settings-tab); a row and a text take them alike. A row with a size parameter has its width from the caller.
+test("the widths take a width step w- of the scale only, and a row with a size parameter refuses its own width", () => {
+  assert.deepEqual(read(text({ maxWidth: "w-reading" })).look.maxWidth, "w-reading");
+  refused(text({ width: "u-4" }), /the look width u-4 is no width step w- of the scale/);
+  refused(row({ minWidth: "set-menu-w" }), /the look minWidth set-menu-w is no width step w- of the scale/);
+  refused(text({ maxWidth: 600 }), /the look maxWidth 600 is no width step w- of the scale/);
+  const sized = row({ width: "w-menu" });
+  sized.params = [...sized.params, { name: "size", kind: "size" }];
+  refused(sized, /the look has both width and a size parameter/);
+});
+
+test("the writers draw each width from its step", () => {
+  const menu = row({ width: "w-menu", minWidth: "w-search-min", maxWidth: "w-control" });
+  assert.match(css(menu), /width:var\(--w-menu\);min-width:var\(--w-search-min\);max-width:var\(--w-control\)/);
+  assert.match(go(menu), /\.Width\(s\.step\("w-menu"\)\)\.MinWidth\(s\.step\("w-search-min"\)\)\.MaxWidth\(s\.step\("w-control"\)\)/);
+  assert.match(rust(menu), /\.w\(self\.look\.step\("w-menu"\)\)\s*\.min_w\(self\.look\.step\("w-search-min"\)\)\s*\.max_w\(self\.look\.step\("w-control"\)\)/);
+  const reading = text({ maxWidth: "w-reading", wrap: "wrap", color: "muted" });
+  assert.match(css(reading), /max-width:var\(--w-reading\)/);
+  assert.match(go(reading), /\.MaxWidth\(s\.step\("w-reading"\)\)/);
+  assert.match(rust(reading), /\.max_w\(self\.look\.step\("w-reading"\)\)/);
+});
+
+test("a width that is no width step is outside the scale", () => {
+  assert.deepEqual(outsideScale([text({ width: "set-label-w", maxWidth: "w-reading" })]), ["settings sampleText: the look width set-label-w"]);
+});
+
+// ---- the pad of a box by its sides ---------------------------------------------------------------------------------------------------
+
+// The pad of the box of a text is one step for its four sides, or one to four sides as padding names them, where u-0 is no space. The
+// chip of a notice source is "0 u-3": no space above and below, u-3 left and right.
+test("the pad of a box takes one to four space steps or u-0, and refuses another kind and five sides", () => {
+  const box = (pad) => text({ fill: "bg4", pad, radius: "r-0", color: "muted" });
+  assert.deepEqual(read(box(["u-0", "u-3"])).look.pad, ["u-0", "u-3"]);
+  refused(box(["u-0", "r-2"]), /the look pad r-2 is no step u- of the scale/);
+  refused(box(["u-0", "u-0", "u-0", "u-0", "u-0"]), /the look pad holds one to four sides/);
+});
+
+test("the writers draw the pad of a box by its sides, and u-0 as no space", () => {
+  const chip = text({ fill: "bg4", pad: ["u-0", "u-3"], radius: "r-0", color: "muted" });
+  assert.match(css(chip), /padding:0 var\(--u-3\);border-radius:var\(--r-0\)/);
+  assert.match(go(chip), /pad := \[4\]float32\{0, s\.step\("u-3"\), 0, s\.step\("u-3"\)\}/);
+  assert.match(rust(chip), /let \[top, right, bottom, left\] = \[\s*Pixels::ZERO,\s*self\.look\.step\("u-3"\),\s*Pixels::ZERO,\s*self\.look\.step\("u-3"\),?\s*\];/);
+});
+
+test("a side of the pad of a box that is no space step is outside the scale", () => {
+  assert.deepEqual(outsideScale([text({ fill: "bg4", pad: ["u-0", "notice-chip-pad"], radius: "r-0" })]),
+    ["settings sampleText: the look pad notice-chip-pad"]);
+});
+
+// ---- the role of a heading and a paragraph -------------------------------------------------------------------------------------------
+
+// A text that heads a section has the role heading and its level, one to six; a text that is a paragraph has the role paragraph. The page
+// draws them as h<level> and p from the role, not from a tag; mygo records the heading with its level, gpuikit its role, and a paragraph
+// is a text in both.
+test("the role heading needs a level of one to six, a paragraph none, and neither takes a page tag or another part", () => {
+  const heading = read(text({ color: "muted" }, { role: "heading", level: 2 }));
+  assert.equal(heading.role, "heading");
+  assert.equal(heading.level, 2);
+  assert.equal(read(text({ color: "muted" }, { role: "paragraph" })).role, "paragraph");
+  refused(text({ color: "muted" }, { role: "heading" }), /a heading needs a level of one to six/);
+  refused(text({ color: "muted" }, { role: "heading", level: 7 }), /a heading needs a level of one to six/);
+  refused(text({ color: "muted" }, { role: "paragraph", level: 2 }), /a level needs the role heading/);
+  refused(text({ color: "muted" }, { role: "heading", level: 2, targets: { page: { class: "sample-text", tag: "div" } } }),
+    /has both the role heading and the page tag div/);
+  const group = row({});
+  group.role = "heading";
+  group.level = 2;
+  refused(group, /the role heading needs a text part/);
+});
+
+test("the writers draw a heading with its level and a paragraph as a text", () => {
+  const heading = text({ color: "muted" }, { role: "heading", level: 2 });
+  assert.match(page(heading), /doc\.createElement\("h2"\)/);
+  assert.match(go(heading), /\.TextColor\(s\.palette\.Muted\)\.Role\(ui\.RoleHeading\)\.Level\(2\)/);
+  assert.match(rust(heading), /\.role\("heading"\)\s*\.level\(2\)/);
+  const paragraph = text({ color: "muted" }, { role: "paragraph" });
+  assert.match(page(paragraph), /doc\.createElement\("p"\)/);
+  assert.doesNotMatch(go(paragraph), /\.Role\(/);
+  assert.doesNotMatch(rust(paragraph), /\.role\(/);
+});

@@ -342,6 +342,7 @@ fn the_binder_element_records_the_facts_of_its_element() {
             font: Some((13., 600)),
             radius: Some([6., 6., 0., 0.]),
             params: Some(serde_json::json!({"card": "a"})),
+            level: None,
         }
     );
     assert_eq!(
@@ -352,6 +353,41 @@ fn the_binder_element_records_the_facts_of_its_element() {
             ..Facts::default()
         }
     );
+}
+
+/// Headed draws a bound heading of the level 2, as the generated component of a text of the role heading draws it.
+struct Headed {
+    binder: Rc<Binder>,
+}
+
+impl Render for Headed {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child(
+            Bound::new(
+                self.binder.clone(),
+                "core.card.tab",
+                div().w(px(30.)).h(px(10.)),
+            )
+            .role("heading")
+            .level(2)
+            .text("설정"),
+        )
+    }
+}
+
+/// The binder element records the level of a heading with its role, as mygo records the level of the role heading and the page
+/// draws the heading h2 ([structure fields](../../../docs/spec/host-parity.md#structure-fields)).
+#[test]
+fn the_binder_element_records_the_level_of_a_heading() {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Headed {
+        binder: binder.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let tree = binder.tree();
+    assert_eq!(tree[0].role, Some("heading"));
+    assert_eq!(tree[0].facts.level, Some(2));
 }
 
 /// Commanded draws a tab whose press runs a command that the binder knows and a tab whose press runs a handler without a command.

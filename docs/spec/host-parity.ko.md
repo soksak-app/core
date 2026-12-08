@@ -64,6 +64,20 @@ spec의 component는 아래 field를 가진다. reader는 다른 field, 모르�
 
 생성된 block은 주석 줄 `generated:begin <name>`으로 시작해 `generated:end <name>` 줄로 끝나며, 주석 문법은 그 file의 것을 따른다. 그래서 block 밖의 글은 손으로 쓴 채 남는다. 새 component는 이 두 줄로 block의 자리를 한 번 표시하고, `node scripts/generate-components.mjs`가 모든 block을 쓴다. `make check-generated-copies`는 각 block을 지금 writer가 주는 것과 비교하고, 다른 block, 없는 block, spec의 component를 이름하지 않는 block에서 실패한다.
 
+### 구조 field
+
+look은 구조 field도 받는다. 구조 field는 scale의 단계와 theme token만 이름한다(F1987):
+
+- `padding`은 CSS 축약형 순서의 한 변에서 네 변까지이고, 각 변은 공간 단계 `u-`이거나 공간이 없는 `u-0`이다. 글과 row가 받는다. reader는 이것을 `padX`나 box의 `pad`와 함께 거부한다. page는 `padding`, mygo는 `Padding`, gpuikit은 `pt`, `pr`, `pb`, `pl`로 쓴다.
+- box의 `pad`는 네 변에 하나의 값이거나, `padding`처럼 한 변에서 네 변까지이다.
+- `direction: column`은 row의 항목을 위에서부터 쌓는다. page는 `flex-direction:column`, mygo는 `ui.Column`, gpuikit은 `flex_col`이다.
+- `columns`는 row의 항목을 각각 한 track에 놓는다. track은 `fr`(너비 0까지 늘고 준다), `auto`(내용에 맞춘다), 또는 폭 단계 `w-`이다. page는 grid로 쓴다. mygo는 `ColumnTracks`를 가진 `ui.Grid`로 쓴다. gpuikit의 grid는 같은 폭의 열만 가지므로, gpuikit은 flex row 안에 track마다 칸 하나를 쓴다. reader는 `columns`를 `direction`과 함께 거부한다.
+- row의 `border`는 `{sides, color, style?}`이다. `sides`는 `top`, `right`, `bottom`, `left` 중 일부이다. `color`는 color parameter나 theme token이다. `style`은 `dashed`이고, 없으면 실선이다. 선의 폭은 theme의 `bw`이다. row의 `radius`는 radius 단계 `r-`이다.
+- 글과 row의 `width`, `minWidth`, `maxWidth`는 폭 단계 `w-`이다. reader는 size parameter를 가진 row의 `width`를 거부한다.
+- 글의 role `heading`은 1에서 6까지의 `level`이 필요하고, role `paragraph`는 문단이다. 둘 다 `page.tag`를 받지 않는다. page는 `h<level>`과 `p`로 그린다. mygo는 `RoleHeading`과 그 level을 기록한다. gpuikit은 role `heading`과 그 level을 binder element의 facts에 기록한다. 문단은 mygo와 gpuikit에서 글이다.
+
+coverage는 그 종류의 단계가 아닌 padding 변, track, 폭, row radius를 scale 밖으로 센다.
+
 ### 생성기의 target
 
 target은 그리는 engine이다. core에는 셋이 있다: page(Wails v3, Tauri v2, Windows web view host가 함께 쓰는 DOM과 CSS), mygo, gpuikit. 네 번째 target은 plugin이다. plugin은 view를 순수 JavaScript나 TypeScript, React, Vue, Svelte 같은 view framework로 그리므로, 생성기는 같은 spec에서 어느 framework에도 속하지 않는 binding을 쓴다:
@@ -114,6 +128,8 @@ component의 모든 값의 기준은 canvas, design 파일, page가 아니라 �
 | 폭 `w-<역할>`, 경계 `bp-<역할>` | 간격이 아닌 역할의 길이: menu, control, 읽기 폭의 너비와 layout이 바뀌는 container 너비. scale의 `width`와 `breakpoint`가 역할마다 선언하고, 각각 `roleStep`(4)단위인 8px의 배수이며 다른 값은 거부한다. 글자 크기를 따르지 않는다 | 묶음이 선언한다 |
 
 색은 테마 색, mix 단계로 섞은 테마 색, alpha 단계의 테마 색 중 하나다. scrim은 테마와 mode의 색에 alpha 단계를 쓰고, 고정된 검정을 쓰지 않는다. look은 mix를 `{"mix": "mix-2", "of": "fg", "with": "bg"}`로, alpha를 `{"alpha": "alpha-1", "of": "focus"}`로 쓴다. page는 root의 단계를 읽는 `color-mix`를 그리고, mygo와 gpuikit은 같은 단계로 palette 색을 섞는다. 통로는 card 사이의 거리일 뿐이다. look은 단계 이름(`u-4`, `r-1`, `size-small`, `line-base`, `weight-strong`, 높이는 `{"text": "small", "space": "u-2"}`)을 필드마다 그 종류로 쓴다. page는 단계를 `var(--<단계>)`로 읽고, root가 `scale.js`의 `scaleProperties`로 `--size`와 `--r`의 CSS 값을 둔다. mygo는 shell의 `s.step`으로, gpuikit은 frame look의 `step`으로 읽는다. 그리고 글자 크기는 모든 target에서 글자 단계다. 아이콘 크기도 글자 단계라서 옆 글자와 함께 커지고, 아이콘이 아닌 길이(focus 표시의 길이)는 간격 단계다. 부품의 높이는 규칙대로만 그 글자 단계의 줄과 간격 단계 두 배의 합이다: control 글자에 위아래 `u-1`이면 22, small 글자에 `u-2`인 status bar는 24이고, 역할 때문에 다른 높이를 받지 않는다. 역할이 같은 부품은 글자 단계도 같다: card, sidebar, group의 머리줄은 밑선을 한 줄에 맞추는 한 역할이라 셋 다 small 글자에 높이 28(`small`, `u-3`)이고, 다른 높이를 그린 design은 의도만 보여 준다. 폭은 간격 단계가 아니다: 역할이 있는 폭은 그 역할의 폭 이름을 쓰고, 한 역할의 부품(menu와 그 옆 검색 field)은 폭 하나를 함께 쓴다. spec은 폭이 어디서 나오는지 적는다(읽기 폭은 그 글자 단계의 em 수 등). 폭은 같은 동률 규칙으로 가까운 8px 배수로 간다(204와 210은 208). container 경계는 `bp-<역할>`이고, container의 몫은 비율이다. 비율은 literal이 아니다: 부품은 scale의 비율 이름을 쓰고, coverage는 다른 비율을 허용하지 않는다. look의 길이는 그 종류 단계의 비율 `{"ratio": "ratio-activity-icon", "of": "size-base"}`일 수 있고, page는 둘의 `calc()`로, mygo와 gpuikit은 둘의 곱으로 그린다. gpuikit은 단계에 frame 배율이 이미 있으므로 비율에는 배율을 곱하지 않는다. page, mygo, gpuikit의 모든 글자는 똑같이 글자 크기를 따른다. target이 두 단계 사이 값을 그리면 모든 종류에 같은 규칙 하나, `nearestStep`으로 정규화한다: 더 가까운 단계로 가고, 두 단계의 정가운데 값은 큰 쪽으로 간다(5는 `u-3`, 10은 `u-6`, 모서리 10에서 모서리 5는 `r-2`, 글자 12.5는 `size-base`). 맨 위 단계보다 큰 값은 맨 위 단계로 간다(mix 70은 `mix-5`). 맨 위 mix 단계보다 진해야 하는 부품은 mix 대신 테마 색을 쓴다. 줄과 간격 단계로 만들 수 없는 높이는 같은 규칙으로 가까운 높이로 가고, 정규화 표(부품, 이전 값, 단계)가 바뀐 값마다 남는다. `scripts/component-coverage.mjs`는 component 값 중 scale 밖 값을 모두 찾는다.
+
+지원. page에는 `var()`가 든 `color-mix()`와 `round()`가 필요하다. WebKit은 Safari 16.2와 15.4부터 이 둘을 지원하므로(MDN browser-compat-data의 `css.types.color.color-mix`, `css.types.round`) native application의 가장 오래된 macOS인 macOS 14.4의 WebKit에 둘 다 있다. application이 받는 가장 오래된 WebKitGTK인 2.38([Linux 상태](hosts.ko.md#linux-상태))에는 둘 다 있다. WebKit의 tag `webkitgtk-2.38.0`에서 `CSSColorMixEnabled`가 기본으로 켜져 있고(`Source/WTF/Scripts/Preferences/WebPreferencesExperimental.yaml`), calc parser가 어떤 설정에도 묶이지 않고 인자 둘이나 셋과 nearest, up, down, to-zero keyword의 `round(`를 받는다(`Source/WebCore/css/calc/CSSCalcOperationNode.cpp`의 `createRound`, `CSSCalcExpressionNodeParser.cpp`의 `CSSValueRound`). WebView2에는 `round()`가 처음 들어간 Chromium 125 이상의 Runtime이 필요하다(`color-mix()`는 111부터, [Windows 상태](hosts.ko.md#windows-상태)). host는 시작할 때 버전을 확인한다(F2044, F2045). `color-mix()` 안의 custom property는 다른 값과 같이 색을 계산하기 전에 치환된다.
 
 성능. 생성은 build 때 한 번 돈다. page는 생성기가 쓴 정적 class와 token이 바뀔 때 core가 root에 두는 custom property로 부품을 그리고, 그리는 동안 따로 style을 쓰지 않는다. mygo와 gpuikit은 token이 바뀔 때 단계를 한 번 계산해 두고, frame마다 계산하지 않는다. plugin binding의 custom element는 adopted stylesheet 하나를 함께 쓴다. scale로 옮기는 묶음마다 같은 기계에서 application별로 `make benchmark-input-latency`, `make benchmark-layout-redraw`, `make benchmark-idle-tab`, `make benchmark-split-load`(각각 `B3_OUT`과 함께)를 전후로 재고, 커진 수치는 그 변경의 결함이다.
 
