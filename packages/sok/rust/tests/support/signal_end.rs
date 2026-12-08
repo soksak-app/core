@@ -1,12 +1,11 @@
 //! The run of a program by a test with the use of its parent's wait: the exit status, the output, the time from its start to its end
-//! and, from wait4, its peak resident size and CPU time. A program that a signal ended fails the test with a line
-//! `SOKSAK-SIGNAL-END <json>`, which the test runner records with the memory state, the processes and the kernel lines of the system
-//! at that time (docs/operations/examples.md#signal-ends).
+//! and, where the wait of the system gives them, its peak resident size and CPU time (platform/<os>/signal_end.rs). A program that
+//! a signal ended fails the test with a line `SOKSAK-SIGNAL-END <json>`, which the test runner records with the memory state, the
+//! processes and the kernel lines of the system at that time (docs/operations/examples.md#signal-ends).
 
 #![allow(dead_code)]
 
 use std::io::Read;
-use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, ExitStatus};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -16,7 +15,7 @@ mod platform;
 /// The start of the line that names a program that a signal ended; the test runner reads the JSON after it.
 pub const SIGNAL_END_PREFIX: &str = "SOKSAK-SIGNAL-END ";
 
-/// The use of a program that wait4 of its parent read.
+/// The use of a program that the wait of its parent read.
 pub struct Usage {
     pub peak_resident_bytes: u64,
     pub user_seconds: f64,
@@ -32,7 +31,8 @@ pub struct Ended {
     pub elapsed: Duration,
     pub started_us: u128,
     pub ended_us: u128,
-    pub usage: Usage,
+    /// The use of the program, where the wait of the system reads it.
+    pub usage: Option<Usage>,
 }
 
 fn now_us() -> u128 {
@@ -42,12 +42,9 @@ fn now_us() -> u128 {
         .as_micros()
 }
 
-fn seconds(time: libc::timeval) -> f64 {
-    time.tv_sec as f64 + time.tv_usec as f64 / 1e6
-}
-
-/// Runs the command, whose standard output and error the caller set to pipes, reads both to their end and waits for it with wait4.
-// wait4 below reaps the child, which Child::wait cannot do with the use of the child.
+/// Runs the command, whose standard output and error the caller set to pipes, reads both to their end and waits for it with the wait
+/// of the system (platform::wait).
+// On Unix the wait reaps the child with wait4, which Child::wait cannot do with the use of the child.
 #[allow(clippy::zombie_processes)]
 pub fn run(command: &mut Command) -> Ended {
     let started_us = now_us();
@@ -75,43 +72,38 @@ pub fn run(command: &mut Command) -> Ended {
             .take()
             .map(|pipe| Box::new(pipe) as Box<dyn Read + Send>),
     );
-    let mut status: libc::c_int = 0;
-    // SAFETY: rusage is a plain C structure that wait4 fills.
-    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
-    loop {
-        // SAFETY: wait4 reaps the child of this process with the given pid and writes the two structures it is given.
-        let reaped = unsafe { libc::wait4(pid as libc::pid_t, &mut status, 0, &mut usage) };
-        if reaped == pid as libc::pid_t {
-            break;
-        }
-        let error = std::io::Error::last_os_error();
-        assert_eq!(
-            error.kind(),
-            std::io::ErrorKind::Interrupted,
-            "wait4 of {pid}: {error}"
-        );
-    }
+    let (status, usage) = platform::wait(&mut child);
     let elapsed = started.elapsed();
     let ended_us = now_us();
     Ended {
         pid,
-        status: ExitStatus::from_raw(status),
+        status,
         stdout: stdout.join().expect("the reader of the standard output"),
         stderr: stderr.join().expect("the reader of the standard error"),
         elapsed,
         started_us,
         ended_us,
-        usage: Usage {
-            peak_resident_bytes: usage.ru_maxrss as u64 * platform::MAX_RESIDENT_UNIT_BYTES,
-            user_seconds: seconds(usage.ru_utime),
-            system_seconds: seconds(usage.ru_stime),
-        },
+        usage: usage.map(
+            |(peak_resident_bytes, user_seconds, system_seconds)| Usage {
+                peak_resident_bytes,
+                user_seconds,
+                system_seconds,
+            },
+        ),
     }
 }
 
 impl Ended {
+    /// The use of a program that a signal ended, which only the wait4 of Unix gives; Windows ends no program by a signal.
+    fn usage_of_signal_end(&self) -> &Usage {
+        self.usage
+            .as_ref()
+            .expect("a program that a signal ended was waited for with wait4")
+    }
+
     /// The `SOKSAK-SIGNAL-END` line of a program that the signal `signal` ended, run as `command`.
     pub fn signal_line(&self, signal: i32, command: &str) -> String {
+        let usage = self.usage_of_signal_end();
         let value = serde_json::json!({
             "pid": self.pid,
             "signal": signal,
@@ -122,9 +114,9 @@ impl Ended {
             "stdout_bytes": self.stdout.len(),
             "usage": {
                 "source": "wait4",
-                "peak_resident_bytes": self.usage.peak_resident_bytes,
-                "user_seconds": self.usage.user_seconds,
-                "system_seconds": self.usage.system_seconds,
+                "peak_resident_bytes": usage.peak_resident_bytes,
+                "user_seconds": usage.user_seconds,
+                "system_seconds": usage.system_seconds,
             },
         });
         format!("{SIGNAL_END_PREFIX}{value}")
@@ -137,17 +129,15 @@ impl Ended {
         if let Some(code) = self.status.code() {
             return code;
         }
-        let signal = self
-            .status
-            .signal()
-            .expect("a status without a code has a signal");
+        let signal = platform::signal(&self.status).expect("a status without a code has a signal");
+        let usage = self.usage_of_signal_end();
         panic!(
             "{command} ended by the signal Some({signal}) without an exit status {} ms after its start, with {} bytes of standard output, a peak resident size of {} bytes and {:.3} s user and {:.3} s system CPU time; standard error: {}\n{}",
             self.elapsed.as_millis(),
             self.stdout.len(),
-            self.usage.peak_resident_bytes,
-            self.usage.user_seconds,
-            self.usage.system_seconds,
+            usage.peak_resident_bytes,
+            usage.user_seconds,
+            usage.system_seconds,
             String::from_utf8_lossy(&self.stderr),
             self.signal_line(signal, command),
         )

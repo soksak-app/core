@@ -1,5 +1,5 @@
 //! The modules of the operating system that runs the tests: the application form that the application update tests build
-//! (docs/spec/installation.md#application-forms), and the platform figures of the record of a test process that a signal ended
+//! (docs/spec/installation.md#application-forms), and the wait for a program that a test runs, with the signal that ended it and its use
 //! (support/signal_end.rs). Each integration test crate that includes this module uses only one of them.
 
 #![allow(dead_code, unused_imports)]
@@ -26,5 +26,8 @@ mod signal_end;
 #[path = "linux/signal_end.rs"]
 mod signal_end;
 
-#[cfg(unix)]
-pub use signal_end::MAX_RESIDENT_UNIT_BYTES;
+#[cfg(windows)]
+#[path = "windows/signal_end.rs"]
+mod signal_end;
+
+pub use signal_end::{Usage, signal, wait};
