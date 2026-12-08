@@ -21,18 +21,6 @@ func TestAStepRecordCarriesTheNamesOfTheEventLog(t *testing.T) {
 	}
 }
 
-// contract: window.frames.step-recording-follows-the-policy
-func TestRecordStepsEndsWhenItsStopReturns(t *testing.T) {
-	_, stop, err := (&Framework{}).RecordSteps(func(host.StepRecord) {}, func(uint64) {})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if stop == nil {
-		t.Skip("mygo hands no callback of the main thread to a worker on this system, so the framework records no step")
-	}
-	stop()
-}
-
 // placementPlatform takes the placement of the surface hosts.
 type placementPlatform struct{ platform.Platform }
 

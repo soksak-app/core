@@ -109,16 +109,42 @@
       "buildFlags": ["cc -std=gnu11 -fPIC -Wall -Werror -O2", "gtk+-3.0 webkit2gtk-4.1 x11"]
     },
     {
-      "id": "shell-build-environment",
+      "id": "js-build-environment",
+      "language": "js-ts",
+      "timeoutMs": 120000,
+      "command": "node",
+      "args": ["--test", "--test-reporter=tap", "scripts/test/check-tools.test.mjs"],
+      "expectedTests": 6,
+      "implementationFiles": ["scripts/check-tools.mjs"],
+      "testFiles": ["scripts/test/check-tools.test.mjs"],
+      "dependencyFiles": [".node-version", "package.json", "pnpm-lock.yaml"],
+      "buildFlags": ["node>=20", "node --test"]
+    },
+    {
+      "id": "shell-arguments-darwin",
       "language": "shell",
+      "system": "darwin",
       "timeoutMs": 30000,
       "command": "sh",
-      "args": ["scripts/test/check-tools.sh"],
-      "expectedTests": 6,
-      "implementationFiles": ["scripts/check-tools.sh"],
-      "testFiles": ["scripts/test/check-tools.sh"],
-      "dependencyFiles": [".node-version", "package.json", "pnpm-lock.yaml"],
-      "buildFlags": ["sh scripts/test/check-tools.sh"]
+      "args": ["scripts/test/platform/unix/arguments.test.sh"],
+      "expectedTests": 2,
+      "implementationFiles": ["scripts/platform/unix/arguments.sh"],
+      "testFiles": ["scripts/test/platform/unix/arguments.test.sh"],
+      "dependencyFiles": [],
+      "buildFlags": ["sh scripts/test/platform/unix/arguments.test.sh"]
+    },
+    {
+      "id": "shell-arguments-linux",
+      "language": "shell",
+      "system": "linux",
+      "timeoutMs": 30000,
+      "command": "sh",
+      "args": ["scripts/test/platform/unix/arguments.test.sh"],
+      "expectedTests": 2,
+      "implementationFiles": ["scripts/platform/unix/arguments.sh"],
+      "testFiles": ["scripts/test/platform/unix/arguments.test.sh"],
+      "dependencyFiles": [],
+      "buildFlags": ["sh scripts/test/platform/unix/arguments.test.sh"]
     }
   ]
 }

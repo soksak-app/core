@@ -277,8 +277,10 @@ jobs:
         env:
           SOKSAK_NATIVE_TEST_RUN_FOLDER: ${{ runner.temp }}/soksak-native-darwin
         run: make -C core/packages/native test
+      # The runner selects the test files of the package by the system of the job: the native tests of macOS in
+      # tests/platform/darwin/system/ run here, and those of Linux do not.
       - name: Native process identity package tests
-        run: pnpm -C core/packages/process-identity test
+        run: node core/scripts/node-tests.mjs --only packages/process-identity/
       - name: Resolve user DiagnosticReports directory
         if: failure()
         id: native-diagnostic-reports

@@ -155,9 +155,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("native setup fixture program", "go", ["docs/spec/cases/setup/fixture.go"], ["packages/host/go/tests/setup_test.go", "packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/codex_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("setup fixture program", "shell", ["docs/spec/cases/setup/fixture.sh"], ["packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/platform/darwin/setup_test.go"], { testLanguage: "go", sharedTests: true }),
-  lane("build environment audit", "shell", ["scripts/check-tools.sh"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-tools.sh"], {
-    testLanguage: "js-ts", testExtensions: new Set([".mjs", ".sh"]), sharedTests: true,
-  }),
+  // The shell program of the shell language cases of macOS and Linux (scripts/language-test-cases.json).
+  lane("shell language case", "shell", ["scripts/platform/unix/arguments.sh"], ["scripts/test/platform/unix/arguments.test.sh"], { testExtensions: new Set([".sh"]) }),
+  // .go and .mod: the standalone pnpm of the audit test is a program that the test builds for its system.
+  lane("build environment audit", "js-ts", ["scripts/check-tools.mjs", "scripts/platform/darwin/host.mjs", "scripts/platform/linux/host.mjs", "scripts/platform/windows/host.mjs"],
+    ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-tools.test.mjs", "scripts/test/fixtures/check-tools/pnpm/main.go", "scripts/test/fixtures/check-tools/pnpm/go.mod"], {
+      testExtensions: new Set([".mjs", ".go", ".mod"]), sharedTests: true,
+    }),
   // .go: the owner of the ended copies of the sweep test (packages/soksak/test/fixtures/ended-owner) is a program that the test builds for its system.
   lane("break and mutation inventory", "js-ts", [
     "packages/soksak/scripts/check-breaks.mjs",
@@ -16530,8 +16534,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F169",
-    implementation: [{ file: "scripts/check-tools.sh", symbol: "node_major=" }],
-    tests: [{ file: "scripts/test/check-tools.sh", id: "a node executable of the declared major version is accepted" }],
+    implementation: [{ file: "scripts/check-tools.mjs", symbol: "const nodeMajor = major(nodeActual);" }],
+    tests: [{ file: "scripts/test/check-tools.test.mjs", id: "a node executable of the declared major version is accepted" }],
     expected: "The build runs the major Node version that .node-version declares, and another major version stops the toolchain check.",
     levels: ["unit"],
   },
@@ -17155,10 +17159,10 @@ const FEATURE_LINKS = [
   {
     id: "F29",
     implementation: [
-      { file: "scripts/check-tools.sh", symbol: "pnpm_actual=$(pnpm --version" },
+      { file: "scripts/check-tools.mjs", symbol: "await nodeProgramCommand('pnpm', ['--version'])" },
     ],
     tests: [
-      { file: "scripts/test/check-tools.sh", id: "a standalone pnpm executable of the declared version is accepted" },
+      { file: "scripts/test/check-tools.test.mjs", id: "a standalone pnpm executable of the declared version is accepted" },
     ],
     expected: "The build environment check accepts a pnpm executable of the declared major version wherever it is installed and rejects another major version.",
     levels: ["unit"],
