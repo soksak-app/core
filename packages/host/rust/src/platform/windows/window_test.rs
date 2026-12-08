@@ -7,6 +7,10 @@ use ::windows::Win32::Graphics::Dwm::{
     DWM_CLOAKED_APP, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DwmGetWindowAttribute,
 };
+use ::windows::Win32::System::Power::{
+    ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, EXECUTION_STATE,
+    SetThreadExecutionState,
+};
 use ::windows::Win32::System::Threading::{CreateMutexW, GetCurrentThreadId, ReleaseMutex};
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateWindowExW, DestroyWindow, DispatchMessageW, IsWindow, IsWindowVisible,
@@ -204,6 +208,29 @@ impl Drop for TestWindow {
             unsafe { DestroyWindow(self.0) }.expect("the test window was not destroyed");
         }
     }
+}
+
+/// The execution state that the holder of the desktop lock requires (docs/spec/verification.md#windows-desktop-lock).
+const AWAKE: EXECUTION_STATE =
+    EXECUTION_STATE(ES_CONTINUOUS.0 | ES_DISPLAY_REQUIRED.0 | ES_SYSTEM_REQUIRED.0);
+
+// The holder of the desktop lock requires the display and the system until its release, so neither the screen saver nor the lock of
+// an idle session starts during a run. SetThreadExecutionState answers the state of the thread before the call, so a call with the
+// state that the test expects reads that state and leaves it.
+#[test]
+fn the_holder_of_the_desktop_lock_keeps_the_display_and_the_system_awake() {
+    let desktop = hold_desktop();
+    let held = unsafe { SetThreadExecutionState(AWAKE) };
+    assert_eq!(
+        held, AWAKE,
+        "the execution state while the desktop lock is held"
+    );
+    drop(desktop);
+    let released = unsafe { SetThreadExecutionState(ES_CONTINUOUS) };
+    assert_eq!(
+        released, ES_CONTINUOUS,
+        "the execution state after the desktop lock was released"
+    );
 }
 
 // contract: platform.windows.window.resize-animation-needs-no-process-setting

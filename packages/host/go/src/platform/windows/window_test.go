@@ -110,6 +110,38 @@ func holdDesktop(t *testing.T) {
 	})
 }
 
+// The execution states of SetThreadExecutionState (winbase.h): awake is the state that the holder of the desktop lock requires
+// (docs/spec/verification.md#windows-desktop-lock).
+const (
+	esContinuous      = 0x80000000
+	esSystemRequired  = 0x00000001
+	esDisplayRequired = 0x00000002
+	awake             = esContinuous | esDisplayRequired | esSystemRequired
+)
+
+var procSetThreadExecutionState = kernel32.NewProc("SetThreadExecutionState")
+
+// The holder of the desktop lock requires the display and the system until its release, so neither the screen saver nor the lock of
+// an idle session starts during a run. SetThreadExecutionState answers the state of the thread before the call, so a call with the
+// state that the test expects reads that state and leaves it.
+func TestTheHolderOfTheDesktopLockKeepsTheDisplayAndTheSystemAwake(t *testing.T) {
+	// The execution state belongs to a thread, so the test keeps the thread of the hold until it read the state after the release,
+	// which runs before this cleanup.
+	runtime.LockOSThread()
+	t.Cleanup(func() {
+		defer runtime.UnlockOSThread()
+		// silent: the answer is the previous state, which the comparison judges; a failure answers 0.
+		if released, _, _ := procSetThreadExecutionState.Call(esContinuous); released != esContinuous {
+			t.Errorf("the execution state after the desktop lock was released is %#x, not %#x", released, esContinuous)
+		}
+	})
+	holdDesktop(t)
+	// silent: the answer is the previous state, which the comparison judges; a failure answers 0.
+	if held, _, _ := procSetThreadExecutionState.Call(awake); held != awake {
+		t.Errorf("the execution state while the desktop lock is held is %#x, not %#x", held, awake)
+	}
+}
+
 // testWindow creates a hidden top-level window on the thread of the test, which it locks until the end of the test, when the window is
 // destroyed: a window belongs to the thread that created it.
 func testWindow(t *testing.T) uintptr {
