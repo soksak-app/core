@@ -302,7 +302,7 @@ for (const entry of RULES) {
 // filter:brightness(1.08): the fill and the edge are rail with acc-fg mixed in at set-primary-hover-mix, and the label stays acc-fg.
 // The rule outranks .set-btn:hover:not(:disabled), whose bg4 fill under the acc-fg label is a slip of the cascade of the canvas.
 test("the primary Button is rail with acc-fg mixed in when hovered", () => {
-  const hover = Object.fromEntries(OUR_RULES.get('.set-btn[data-variant="primary"]:hover:not(:disabled)') ?? []);
+  const hover = Object.fromEntries((OUR_RULES.get('.set-btn[data-variant="primary"]:hover:not(:disabled)') ?? []).map(([property, value]) => [property, value.replace(/,\s+/g, ",")]));
   const lit = "color-mix(in srgb,var(--acc-fg) var(--set-primary-hover-mix),var(--rail))";
   assert.equal(hover.background, lit);
   assert.equal(hover["border-color"], lit);
