@@ -40,6 +40,20 @@ func TestGroupChild(t *testing.T) {
 			os.Exit(2)
 		}
 		fmt.Println(member.Process.Pid)
+	case "host":
+		// A host starts a member as the leader of a new group and ends at once, before it does anything else with the process.
+		member := exec.Command(os.Args[0], "-test.run=^TestGroupChild$")
+		member.Env = append(os.Environ(), groupChildRole+"=member")
+		if err := (implementation{}).NewProcessGroup(member); err != nil {
+			fmt.Println("group:", err)
+			os.Exit(2)
+		}
+		if err := member.Start(); err != nil {
+			fmt.Println("start:", err)
+			os.Exit(2)
+		}
+		fmt.Println(member.Process.Pid)
+		os.Exit(0)
 	case "member":
 		fmt.Println("running")
 	}
@@ -97,6 +111,29 @@ func endsWithin(t *testing.T, pid int, wait time.Duration) bool {
 		t.Fatalf("wait for process %d: %v", pid, err)
 	}
 	return event == windows.WAIT_OBJECT_0
+}
+
+// A host that ends right after it started a group, before it did anything else with the process, leaves no process of the group:
+// the process is in its job from its creation, and the end of the host closes the job.
+// contract: platform.windows.process-group.host-end-ends-the-group
+func TestAHostThatEndsRightAfterAGroupStartLeavesNoProcess(t *testing.T) {
+	host := exec.Command(os.Args[0], "-test.run=^TestGroupChild$")
+	host.Env = append(os.Environ(), groupChildRole+"=host")
+	output, err := host.Output()
+	if err != nil {
+		t.Fatalf("the host ended with %v: %s", err, output)
+	}
+	member, err := strconv.Atoi(strings.TrimSpace(string(output)))
+	if err != nil {
+		t.Fatalf("the host printed %q", output)
+	}
+	if !endsWithin(t, member, 10*time.Second) {
+		if process, err := windows.OpenProcess(windows.PROCESS_TERMINATE, false, uint32(member)); err == nil {
+			windows.TerminateProcess(process, 1)
+			windows.CloseHandle(process)
+		}
+		t.Fatalf("the member %d of the group runs after its host ended", member)
+	}
 }
 
 // contract: platform.windows.process-group.job-holds-the-processes-of-the-leader

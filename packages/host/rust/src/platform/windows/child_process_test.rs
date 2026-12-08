@@ -48,6 +48,16 @@ fn group_child() {
             std::thread::sleep(Duration::from_secs(3600));
             member.wait().unwrap();
         }
+        "host" => {
+            // A host starts a member as the leader of a new group and ends at once, before it does anything else with the
+            // process.
+            let mut command = group_child_command("member");
+            command.stdout(Stdio::null());
+            new_process_group(&mut command);
+            let member = command.spawn().unwrap();
+            println!("pid {}", member.id());
+            std::process::exit(0);
+        }
         "member" => {
             println!("running");
             std::thread::sleep(Duration::from_secs(3600));
@@ -81,6 +91,25 @@ fn ends_within(pid: u32, wait: Duration) -> bool {
     let event = unsafe { WaitForSingleObject(process, wait.as_millis() as u32) };
     close(process).unwrap();
     event == WAIT_OBJECT_0
+}
+
+// A host that ends right after it started a group, before it did anything else with the process, leaves no process of the
+// group: the process is in its job from its creation, and the end of the host closes the job.
+// contract: platform.windows.process-group.host-end-ends-the-group
+#[test]
+fn a_host_that_ends_right_after_a_group_start_leaves_no_process() {
+    let mut host = group_child_command("host").spawn().unwrap();
+    let member: u32 = line_with(host.stdout.take().unwrap(), "pid ").parse().unwrap();
+    assert!(host.wait().unwrap().success());
+    if !ends_within(member, Duration::from_secs(10)) {
+        // SAFETY: the call opens the process by its id.
+        if let Ok(process) = unsafe { OpenProcess(PROCESS_TERMINATE, false, member) } {
+            // SAFETY: the process is open with the right to end it.
+            let _ended = unsafe { TerminateProcess(process, 1) };
+            close(process).unwrap();
+        }
+        panic!("the member {member} of the group runs after its host ended");
+    }
 }
 
 // contract: platform.windows.process-group.job-holds-the-processes-of-the-leader
