@@ -5795,3 +5795,61 @@ fn the_start_and_the_close_of_a_tab_remove_its_tab_files() {
         "the close of a1 removes its folder and the folder of its tab overlay"
     );
 }
+
+/// The entry of a tab in the tab state store lives as long as its tab ([persistence](../../../docs/spec/projects.md#persistence),
+/// [overlay state](../../../docs/spec/plugins.md#overlay-state)): the start removes the entries that the layouts do not keep, and the
+/// close of a tab removes the entries of the tab and of its tab overlays after the layout write, as the page and mygo do (F2047).
+#[test]
+fn the_start_and_the_close_of_a_tab_remove_its_tab_state() {
+    let host = Host::default();
+    host.answer(
+        "tabState",
+        json!({"format": 1, "tabs": {
+            "a1": {"kept": true},
+            "overlay/a1/lens.gui": {"label": "GUI"},
+            "a2": {"kept": true},
+            "tab-gone": {"kept": true},
+            "overlay/tab-gone/lens.gui": {"label": "GUI"},
+        }}),
+    );
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let removed = |host: &Host| {
+        let mut removed: Vec<Value> = puts(host)
+            .into_iter()
+            .filter(|put| put["entry"].is_null())
+            .map(|put| put["tab"].clone())
+            .collect();
+        removed.sort_by_key(|tab| tab.to_string());
+        removed
+    };
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert_eq!(
+        removed(&host),
+        [json!("overlay/tab-gone/lens.gui"), json!("tab-gone")],
+        "the start removes the entries of the surfaces in no layout"
+    );
+    let closed = cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.answer("core.tab.close", &json!({"tab": "a1"}), cx)
+        })
+    });
+    assert!(closed.is_ok(), "core.tab.close: {closed:?}");
+    redraw(cx);
+    cx.run_until_parked();
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert_eq!(
+        removed(&host),
+        [
+            json!("a1"),
+            json!("overlay/a1/lens.gui"),
+            json!("overlay/tab-gone/lens.gui"),
+            json!("tab-gone")
+        ],
+        "the close of a1 removes its entry and the entry of its tab overlay"
+    );
+}
