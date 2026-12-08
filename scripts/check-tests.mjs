@@ -608,6 +608,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.5",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageDeclarations(component, look) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustLook(component, look, indent) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-text.test.mjs", id: "a text that elides its end shrinks to no width and ends in an ellipsis in the three hosts" },
+      { file: "scripts/test/generate-text.test.mjs", id: "the reader takes the wrap ellipsis of a text and refuses it on a box" },
+    ],
+    expected: "A text of the look wrap ellipsis is one line that takes no width of its own and ends in an ellipsis where its row cuts it: min-width 0, overflow hidden and text-overflow ellipsis on the page, Ellipsis, MinWidth(0) and Shrink(1) in mygo, and min_w_0, overflow_hidden and text_ellipsis in gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },
