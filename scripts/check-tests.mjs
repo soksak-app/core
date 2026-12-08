@@ -404,6 +404,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2008-2",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_text_look(look: &Look, part: NoticeText) -> NoticeTextLook {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_notice_texts_draw_the_look_of_the_page" },
+    ],
+    expected: "The nine text pieces of the gpuikit notice center draw the sizes, weights, colors, fonts and chip fill of the page rules.",
+    levels: ["unit"],
+  },
+  {
     id: "F2008-1",
     implementation: [
       { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeGroupLabel(c *ui.Context, s *Shell, text string) {" },

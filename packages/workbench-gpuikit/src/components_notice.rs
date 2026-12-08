@@ -201,12 +201,19 @@ pub struct NoticeTextLook {
     pub fill: Option<Rgba>,
 }
 
-/// notice_text_look returns the look of the text piece part of the center in look.
+/// notice_text_look returns the look of the text piece part of the center in look, the look of its `.notice-center` rule of the page
+/// (`packages/workbench/app.css`): the head title at `notice-title-size` and weight 650, a group label in fg3 at the caption size and
+/// weight 650, an entry title at the small size and weight 600, an entry text in fg2 at the small size, the time in the mono font in fg3
+/// at `notice-src-size`, the source chip in the mono font in fg2 at `notice-src-size` on bg4, the foot and the empty state muted at the
+/// caption size, and the quiet label in fg2 at the caption size.
 pub fn notice_text_look(look: &Look, part: NoticeText) -> NoticeTextLook {
     let declared = declarations();
     let p = &look.palette;
-    let plain = |color| NoticeTextLook {
-        size: None,
+    let caption = look.text("text-caption-at-base");
+    let small = look.text("text-small-at-base");
+    let src = declared.length("notice-src-size");
+    let sized = |size, color| NoticeTextLook {
+        size: Some(size),
         weight: None,
         color,
         mono: false,
@@ -214,21 +221,29 @@ pub fn notice_text_look(look: &Look, part: NoticeText) -> NoticeTextLook {
     };
     match part {
         NoticeText::Heading => NoticeTextLook {
-            size: Some(declared.length("notice-title-size")),
-            ..plain(p.fg)
+            weight: Some(650.),
+            ..sized(declared.length("notice-title-size"), p.fg)
         },
-        NoticeText::Title => plain(p.fg),
-        NoticeText::Group
-        | NoticeText::Time
-        | NoticeText::Empty
-        | NoticeText::Quiet
-        | NoticeText::Body
-        | NoticeText::Foot => plain(p.muted),
+        NoticeText::Group => NoticeTextLook {
+            weight: Some(650.),
+            ..sized(caption, p.fg3)
+        },
+        NoticeText::Title => NoticeTextLook {
+            weight: Some(600.),
+            ..sized(small, p.fg)
+        },
+        NoticeText::Body => sized(small, p.fg2),
+        NoticeText::Time => NoticeTextLook {
+            mono: true,
+            ..sized(src, p.fg3)
+        },
         NoticeText::Source => NoticeTextLook {
-            size: Some(declared.length("notice-src-size")),
-            fill: Some(p.bg),
-            ..plain(p.muted)
+            mono: true,
+            fill: Some(p.bg4),
+            ..sized(src, p.fg2)
         },
+        NoticeText::Foot | NoticeText::Empty => sized(caption, p.muted),
+        NoticeText::Quiet => sized(caption, p.fg2),
     }
 }
 

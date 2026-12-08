@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2008-2: gpuikit workbench의 notice center는 제목, label, entry 글, 시각, source chip, foot, 조용히 label을 page의 크기, 굵기, 색, font로 그린다.
 - F2008-1: mygo workbench의 notice center는 제목, label, entry 글, 시각, source chip, foot을 page의 크기, 굵기, 색, font로 그린다.
 - F1990: page, mygo, gpuikit workbench의 상태 줄 row `statusBar`와 늘어나는 빈 자리 `statusSpacer`는 component spec `docs/spec/components.json`에서 쓰인다.
 
