@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
-	"syscall"
 	"testing"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
@@ -14,6 +13,7 @@ import (
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
 	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 type processWaitPlatform struct {
@@ -66,51 +66,11 @@ func TestProcessWaitUsesThePlatformAndPrintsTheObservedPid(t *testing.T) {
 	}
 }
 
-// A signal that sok receives while the platform waits ends the wait. The platform signals when the wait began, which is the
-// point at which the wait has not ended; then the test sends the signal to its own process and receives the answer, and
-// only after the answer lets the platform wait return.
+// An interrupt that sok receives while the platform waits ends the wait: SIGINT on macOS and Linux, and on Windows the Ctrl+Break
+// event of the console, which the Go runtime delivers as SIGINT. The SIGTERM case runs in tests/platform/unix.
 // contract: cli.process-wait.signal-ends-the-wait
-func TestProcessWaitEndsByASignal(t *testing.T) {
-	if reason := testplatform.Signals(); reason != nil {
-		t.Skip(reason)
-	}
-	for _, c := range []struct {
-		name   string
-		signal syscall.Signal
-	}{{"SIGINT", syscall.SIGINT}, {"SIGTERM", syscall.SIGTERM}} {
-		t.Run(c.name, func(t *testing.T) {
-			began := make(chan struct{})
-			release := make(chan struct{})
-			defer close(release)
-			type answer struct {
-				code           int
-				stdout, stderr string
-			}
-			answered := make(chan answer, 1)
-			go func() {
-				code, stdout, stderr := runProcessWait(t, func(int) error {
-					close(began)
-					<-release
-					return nil
-				}, "process", "wait", "1234")
-				answered <- answer{code, stdout, stderr}
-			}()
-			<-began
-			select {
-			case got := <-answered:
-				t.Fatalf("the wait answered before the process ended: %+v", got)
-			default:
-			}
-			if err := testplatform.SignalSelf(c.signal); err != nil {
-				t.Fatal(err)
-			}
-			got := <-answered
-			want := "process 1234 wait was interrupted by " + c.name
-			if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, want) {
-				t.Fatalf("interrupted wait returned code=%d stdout=%q stderr=%q, want %q", got.code, got.stdout, got.stderr, want)
-			}
-		})
-	}
+func TestProcessWaitEndsByAnInterrupt(t *testing.T) {
+	support.CheckProcessWaitEndsBySignal(t, "TestProcessWaitEndsByAnInterrupt", testplatform.PrepareInterrupt, testplatform.Interrupt, "SIGINT")
 }
 
 // contract: cli.process-wait.platform-error-is-reported

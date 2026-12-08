@@ -447,3 +447,41 @@ func TestTheTestExecutableMakesLayeredChildWindows(t *testing.T) {
 		t.Fatal("the test executable may not make a child window layered: its manifest declares no Windows 8 or later")
 	}
 }
+
+// contract: platform.windows.surface-host.retained-host-outlives-its-close
+func TestARetainedSurfaceHostOutlivesItsCloseUntilItsLastRelease(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	implementation{}.NativeView(window)
+	host := testSurface(t, window)
+	system := implementation{}
+	system.RetainView(windowPointer(host))
+	system.RetainView(windowPointer(host))
+	system.CloseSurface(windowPointer(host))
+	if exists, _, _ := procIsWindow.Call(host); exists == 0 {
+		t.Fatal("the close destroyed a retained host")
+	}
+	if visible, _, _ := procIsWindowVisible.Call(host); visible != 0 {
+		t.Fatal("the closed retained host is visible")
+	}
+	system.ReleaseView(windowPointer(host))
+	if exists, _, _ := procIsWindow.Call(host); exists == 0 {
+		t.Fatal("the first of two releases destroyed the closed host")
+	}
+	system.ReleaseView(windowPointer(host))
+	if exists, _, _ := procIsWindow.Call(host); exists != 0 {
+		t.Fatal("the last release kept the closed host")
+	}
+
+	open := testSurface(t, window)
+	system.RetainView(windowPointer(open))
+	system.ReleaseView(windowPointer(open))
+	if exists, _, _ := procIsWindow.Call(open); exists == 0 {
+		t.Fatal("the release of a host that was not closed destroyed it")
+	}
+	system.RetainView(windowPointer(open))
+	procDestroyWindow.Call(uintptr(window))
+	if _, err := surfaceOf(windowPointer(open), "the read"); err == nil {
+		t.Fatal("a retained host of a destroyed window is still a surface host")
+	}
+}

@@ -3,6 +3,7 @@
 package windows
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -292,32 +293,118 @@ func TestThePresentationWaitsNeedAMainWebView(t *testing.T) {
 	}
 }
 
-// contract: platform.windows.presentation.settled-wait-takes-the-presentation
-func TestTheSettledWaitTakesTheMainPresentation(t *testing.T) {
-	holdDesktop(t)
-	window := uintptr(0x7005)
-	var controller byte
-	registerTestWebview(t, window, unsafe.Pointer(&controller))
-	if err := (implementation{}).SetMainWebview(platform.Window(window)); err != nil {
+// settledAnswer is the answer of a settled wait of a test.
+type settledAnswer struct {
+	answered  bool
+	displayed float64
+	err       error
+}
+
+// afterSettled starts a settled wait of window with a function presentation that counts its calls and answers with the failure of
+// presented.
+func afterSettled(t *testing.T, window uintptr, presented error) (*settledAnswer, *int) {
+	t.Helper()
+	calls := 0
+	present, err := (implementation{}).FunctionPresentation(func(done func(error)) error {
+		calls++
+		done(presented)
+		return nil
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
-	present, err := (implementation{}).MainPresentation(platform.Window(window))
-	if err != nil {
+	answer := &settledAnswer{}
+	if err := (implementation{}).AfterSettled(platform.Window(window), present, func(displayed float64, err error) {
+		*answer = settledAnswer{true, displayed, err}
+	}); err != nil {
 		t.Fatal(err)
 	}
 	presentations.Lock()
 	_, held := presentations.of[present]
 	presentations.Unlock()
-	if !held {
-		t.Fatal("the presentation is not held for its owner")
-	}
-	if err := (implementation{}).AfterSettled(platform.Window(window), present, func(float64, error) {}); err == nil {
-		t.Fatal("the settled wait ran on Windows")
-	}
-	presentations.Lock()
-	_, held = presentations.of[present]
-	presentations.Unlock()
 	if held {
-		t.Fatal("the settled wait did not release the presentation")
+		t.Fatal("the settled wait did not take the presentation")
+	}
+	return answer, &calls
+}
+
+// contract: platform.windows.presentation.settled-wait-takes-the-presentation
+func TestTheSettledWaitOfAWindowWithoutATransactionAnswersAfterThePresentation(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	before := layoutClock()
+	answer, calls := afterSettled(t, window, nil)
+	if !answer.answered || answer.err != nil || *calls != 1 {
+		t.Fatalf("the settled wait answered %+v after %d presentations, want one presentation and its answer", *answer, *calls)
+	}
+	if answer.displayed < before || answer.displayed > layoutClock() {
+		t.Fatalf("the settled wait answered the time %v, want the time of the end of the presentation", answer.displayed)
+	}
+}
+
+// contract: platform.windows.presentation.settled-wait-waits-for-the-transactions
+func TestTheSettledWaitWaitsForTheTransactionsOfItsWindow(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	answers := &layoutAnswers{}
+	beginLayout(t, window, 1, answers)
+	layoutDrawnNoticed(window, 1)
+	beginLayout(t, window, 2, answers)
+	answer, calls := afterSettled(t, window, nil)
+	if answer.answered || *calls != 0 {
+		t.Fatalf("the settled wait answered %+v after %d presentations while the window had a transaction", *answer, *calls)
+	}
+	if len(settling.waits) != 1 || settling.waits[0].stage != settleTransaction {
+		t.Fatalf("the settled waits %+v, want one at the stage of the transaction", settling.waits)
+	}
+	if !commitLayout(window, 1) {
+		t.Fatal("the open preparation did not commit")
+	}
+	// The waiting preparation starts in the next turn, so the window still has a transaction.
+	if answer.answered || *calls != 0 {
+		t.Fatalf("the settled wait answered %+v while a preparation waited for the next turn", *answer)
+	}
+	if !runMessagesUntil(func() bool { return len(answers.got) == 2 }) {
+		t.Fatalf("answers %v, want the waiting preparation started", answers.got)
+	}
+	if answer.answered {
+		t.Fatal("the settled wait answered while the started preparation was open")
+	}
+	if !commitLayout(window, 2) {
+		t.Fatal("the started preparation did not commit")
+	}
+	if !answer.answered || answer.err != nil || *calls != 1 || len(settling.waits) != 0 {
+		t.Fatalf("the settled wait answered %+v after %d presentations with the waits %v, want its answer once the window settled",
+			*answer, *calls, settling.waits)
+	}
+}
+
+// contract: platform.windows.presentation.settled-wait-ends-with-its-failure
+func TestTheSettledWaitEndsWithTheFailureOfItsPresentationOrOfTheInjection(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	failure := errors.New("the content did not present")
+	answer, _ := afterSettled(t, window, failure)
+	if !answer.answered || answer.err != failure {
+		t.Fatalf("the settled wait answered %+v, want the failure of the presentation", *answer)
+	}
+	if err := (implementation{}).InjectSettledFailure(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	answer, calls := afterSettled(t, window, nil)
+	if !answer.answered || answer.err == nil || answer.err.Error() != "injected native presentation failure" || *calls != 0 {
+		t.Fatalf("the settled wait after the injection answered %+v after %d presentations, want the injected failure", *answer, *calls)
+	}
+	if answer, _ := afterSettled(t, window, nil); !answer.answered || answer.err != nil {
+		t.Fatalf("the settled wait after the injected one answered %+v, want its answer", *answer)
+	}
+	var refused error
+	if err := (implementation{}).AfterSettled(platform.Window(window), unsafe.Pointer(&refused), func(_ float64, err error) {
+		refused = err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if refused == nil || refused.Error() != "the settled wait has no presentation" {
+		t.Fatalf("the settled wait of no presentation answered %v", refused)
 	}
 }

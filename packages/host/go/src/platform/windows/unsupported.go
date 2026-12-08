@@ -245,14 +245,6 @@ func (implementation) CloseWebview(unsafe.Pointer) {
 	unreachable("native webview close")
 }
 
-func (implementation) RetainView(unsafe.Pointer) {
-	unreachable("view retention")
-}
-
-func (implementation) ReleaseView(unsafe.Pointer) {
-	unreachable("view retention")
-}
-
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }
@@ -265,24 +257,12 @@ func (implementation) FocusModal(unsafe.Pointer, bool) {
 	unreachable("modal focus")
 }
 
-func (implementation) AlignRect(platform.Window, platform.Rect) (platform.Rect, float64, error) {
-	return platform.Rect{}, 0, unsupported("pixel alignment")
-}
-
 func (implementation) AfterViewPresentation(unsafe.Pointer, func()) bool {
 	return false
 }
 
 func (implementation) AfterRefresh(platform.Window, func(float64, error)) error {
 	return unsupported("display refresh wait")
-}
-
-func (implementation) FunctionPresentation(func(func(error)) error) (unsafe.Pointer, error) {
-	return nil, unsupported("native presentation")
-}
-
-func (implementation) InjectSettledFailure(platform.Window) error {
-	return unsupported("native presentation")
 }
 
 func (implementation) CreateShape(platform.Window, float64, float64, float64, float64) (unsafe.Pointer, error) {

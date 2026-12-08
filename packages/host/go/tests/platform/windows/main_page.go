@@ -78,8 +78,12 @@ var webview2 struct {
 	environment unsafe.Pointer
 	creating    bool
 	waiting     []func(environment unsafe.Pointer, err error)
-	// browser is the browser process of the environment, 0 before a page ran.
-	browser uint32
+	// browsers holds a handle of each browser process that ran a page, which EndNativeTest waits for.
+	browsers map[uint32]sys.Handle
+	// holder is the controller in a hidden window of the interface that keeps the browser process from the creation of the
+	// environment to EndNativeTest: WebView2 ends a browser process 6 to 8 seconds after its last controller closed, and a page that
+	// comes meanwhile starts a second browser process.
+	holder *mainPageView
 	// pages holds the main page of each window.
 	pages map[uintptr]*mainPageView
 }
@@ -94,6 +98,10 @@ type mainPageView struct {
 	navigationToken  int64
 	// loaded receives the end of the first navigation or the failure of the creation, once.
 	loaded chan error
+	// browser is the browser process that runs the page, 0 before its controller came.
+	browser uint32
+	// held tells that the view is the holder of the browser process, which loads nothing and which the platform does not hold.
+	held bool
 	// given tells that the platform holds the web view (SetWebview), and closed that the test ended the page before its controller came.
 	given, closed bool
 }
@@ -198,11 +206,27 @@ func (environmentCompletion) EnvironmentCompleted(result webviewloader.HRESULT, 
 	} else {
 		environment.AddRef()
 		webview2.environment = unsafe.Pointer(environment)
+		err = holdBrowser()
 	}
 	for _, wait := range waiting {
 		wait(webview2.environment, err)
 	}
 	return 0
+}
+
+// holdBrowser creates the holder of the browser process: a controller in a hidden window of the interface. It runs on the main thread.
+func holdBrowser() error {
+	window, err := createWindow(1, 1, wsPopup, false)
+	if err != nil {
+		return fmt.Errorf("the window of the holder of the WebView2 browser process: %w", err)
+	}
+	holder := &mainPageView{window: window, held: true, loaded: make(chan error, 1)}
+	webview2.holder = holder
+	holder.completion = combridge.New[controllerCompletion](holder)
+	if result := comCall(webview2.environment, environmentCreateController, window, holder.completion.Ref()); failed(result) {
+		return resultError("CreateCoreWebView2Controller of the holder of the browser process", result)
+	}
+	return nil
 }
 
 // withEnvironment runs ready with the shared environment, at once when it exists and otherwise when its creation ends. It runs on the
@@ -263,6 +287,9 @@ func (v *mainPageView) ControllerCompleted(result uintptr, controller unsafe.Poi
 	}
 	if err := v.start(); err != nil {
 		v.finish(err)
+		if v.held {
+			fmt.Fprintf(os.Stderr, "the holder of the WebView2 browser process did not start: %v\n", err)
+		}
 	}
 	return 0
 }
@@ -273,12 +300,23 @@ func (v *mainPageView) start() error {
 		return resultError("get_CoreWebView2", result)
 	}
 	v.core = core
-	if webview2.browser == 0 {
-		var browser uint32
-		if result := comCall(core, webviewGetBrowserProcessID, uintptr(unsafe.Pointer(&browser))); failed(result) {
-			return resultError("get_BrowserProcessId", result)
+	if result := comCall(core, webviewGetBrowserProcessID, uintptr(unsafe.Pointer(&v.browser))); failed(result) {
+		return resultError("get_BrowserProcessId", result)
+	}
+	if _, known := webview2.browsers[v.browser]; !known {
+		// The handle is opened while the page runs in the process, so the process exists and its identifier names no later process.
+		process, err := sys.OpenProcess(sys.SYNCHRONIZE, false, v.browser)
+		if err != nil {
+			return fmt.Errorf("the browser process %d of WebView2: %w", v.browser, err)
 		}
-		webview2.browser = browser
+		if webview2.browsers == nil {
+			webview2.browsers = map[uint32]sys.Handle{}
+		}
+		webview2.browsers[v.browser] = process
+	}
+	if v.held {
+		v.finish(nil)
+		return nil
 	}
 	if err := v.fill(); err != nil {
 		return err
@@ -418,7 +456,7 @@ func (v *mainPageView) release() {
 // endWebview2 releases the shared environment once every main page closed, waits until its browser process ended, so no process of
 // WebView2 outlives the test process, and removes the user data folder. onMain runs the release on the main thread.
 func endWebview2(onMain func(func())) error {
-	var process sys.Handle
+	var processes []sys.Handle
 	var folder string
 	var err error
 	onMain(func() {
@@ -431,25 +469,31 @@ func endWebview2(onMain func(func())) error {
 			err = fmt.Errorf("%d main pages are still open", len(webview2.pages))
 			return
 		}
-		if webview2.browser != 0 {
-			process, err = sys.OpenProcess(sys.SYNCHRONIZE, false, webview2.browser)
-			if err != nil {
-				err = fmt.Errorf("the browser process %d of WebView2: %w", webview2.browser, err)
-				return
-			}
+		if holder := webview2.holder; holder != nil {
+			webview2.holder = nil
+			err = errors.Join(holder.close(), destroyWindow(holder.window))
 		}
 		if webview2.environment != nil {
 			comCall(webview2.environment, slotRelease)
 			webview2.environment = nil
 		}
-		webview2.browser, webview2.folder = 0, ""
+		for _, process := range webview2.browsers {
+			processes = append(processes, process)
+		}
+		webview2.browsers, webview2.folder = nil, ""
 	})
+	defer func() {
+		for _, process := range processes {
+			sys.CloseHandle(process)
+		}
+	}()
 	if err != nil {
 		return err
 	}
-	if process != 0 {
+	// The wait runs once for each test process, after the holder closed: WebView2 ended the browser process 6 to 8 seconds after its
+	// last controller closed on Windows 10.
+	for _, process := range processes {
 		event, waitErr := sys.WaitForSingleObject(process, uint32(mainPageBound/time.Millisecond))
-		sys.CloseHandle(process)
 		if waitErr != nil {
 			return fmt.Errorf("the wait for the browser process of WebView2: %w", waitErr)
 		}

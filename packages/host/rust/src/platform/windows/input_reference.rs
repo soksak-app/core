@@ -358,6 +358,12 @@ fn edit_of(window: Handle) -> Option<HWND> {
 
 /// Opens, reads, focuses, waits for or closes the input reference of window and answers done once. Call it on the UI thread.
 pub fn call(window: Handle, action: &str, document: Option<&str>, done: Done) {
+    // The edit control holds its text as a NUL-terminated string, so a document with a NUL is a text that no control holds, and
+    // the wait for it would never end.
+    if action.contains('\0') || document.is_some_and(|document| document.contains('\0')) {
+        done(Err("input reference action and document cannot contain NUL".into()));
+        return;
+    }
     if !matches!(
         action,
         "open" | "read" | "focus" | "wait-document" | "wait" | "close"
