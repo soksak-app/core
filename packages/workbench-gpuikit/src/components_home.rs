@@ -804,7 +804,8 @@ impl HomeRowMissing {
 impl RenderOnce for HomeRowMissing {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
-            .text_size(self.look.text("text-caption-at-base"))
+            .text_size(self.look.step("size-caption"))
+            .line_height(self.look.step("line-caption"))
             .text_color(self.look.palette.muted)
             .child(self.text.clone());
         match self.named {

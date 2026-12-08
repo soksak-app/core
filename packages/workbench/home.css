@@ -36,7 +36,7 @@ body[data-screen=home] #projectBar{display:none}
 .home-row__name{display:inline-flex;align-items:center;gap:var(--home-name-gap);max-width:var(--fill);padding:0;border:0;background:transparent;color:var(--fg);font-size:var(--home-name-text);font-weight:600}
 .home-row__path{margin:0;overflow:hidden;color:var(--muted);font-family:var(--ui-mono-font);font-size:var(--set-text-xs);white-space:nowrap;text-overflow:ellipsis}
 /* generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-row__missing{font-size:var(--text-caption);color:var(--muted)}
+.home-row__missing{font-size:var(--size-caption);line-height:var(--line-caption);color:var(--muted)}
 /* generated:end homeRowMissing */
 .home-row__meta{margin:0;color:var(--muted);font-size:var(--set-text-help);text-align:right;white-space:nowrap}
 .home-row__actions{display:flex;gap:var(--home-ra-gap)}

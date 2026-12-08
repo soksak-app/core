@@ -232,7 +232,7 @@ func (s *Shell) homeRowMissing(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	ui.Text(at, text).Wrap().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).TextColor(s.palette.Muted)
 }
 
 // generated:end homeRowMissing
