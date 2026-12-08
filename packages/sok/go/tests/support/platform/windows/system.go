@@ -92,3 +92,13 @@ func setAccessList(path, text string) error {
 	}
 	return nil
 }
+
+// ProgramFile writes a program file named name in folder and returns its path: a program of Windows is a file whose extension
+// PATHEXT names, so an executable file is name.exe and another file is name without an extension.
+func (windows) ProgramFile(folder, name string, executable bool) (string, error) {
+	if executable {
+		name += ".exe"
+	}
+	path := filepath.Join(folder, name)
+	return path, os.WriteFile(path, []byte("#!/bin/sh\n"), 0o600)
+}

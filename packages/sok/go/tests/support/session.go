@@ -22,5 +22,10 @@ func SessionFolder(folder string) string { return system().SessionFolder(folder)
 // AgentFixtures is nil where the tests of the agent setup run, and otherwise the reason that they do not.
 func AgentFixtures() error { return system().AgentFixtures() }
 
+// ProgramFile writes a program file named name in folder, executable or not for this system, and returns its path.
+func ProgramFile(folder, name string, executable bool) (string, error) {
+	return system().ProgramFile(folder, name, executable)
+}
+
 // FolderCaseForm is the member of a folder-name case that holds the pair of this system, or "" for the pair of the case itself.
 func FolderCaseForm() string { return system().FolderCaseForm() }

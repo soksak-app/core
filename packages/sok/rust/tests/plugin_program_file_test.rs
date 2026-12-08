@@ -57,18 +57,27 @@ fn index_for_release(path: &Path, sum: &str) -> Folder {
     dir
 }
 
-/// Packages a view plugin whose programs.run names plugin:bin/tool with the given package files, which are executable when
-/// executable is true, and installs it. Returns the exit code, the standard error and whether the installation state was written.
-fn install_program_probe(files: &[&str], executable: bool) -> (i32, String, bool, bool) {
+/// Packages a view plugin whose programs.run names a program file in bin and installs it. With written, the release holds the
+/// program file tool that system::program_file writes, executable or not for this system, and programs.run names that file;
+/// without it, the release holds no program file and programs.run names plugin:bin/tool. Returns the exit code, the standard error,
+/// whether the installation state was written and whether the version folder stays.
+fn install_program_probe(written: bool, executable: bool) -> (i32, String, bool, bool) {
+    let dir = Folder::new("program-file-plugin");
+    let mut program = "bin/tool".to_string();
+    let mut package_files = vec!["plugin.json".to_string(), "ui/page.html".to_string()];
+    if written {
+        let bin = dir.path().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let path = crate::system::program_file(&bin, "tool", executable).unwrap();
+        program = format!("bin/{}", path.file_name().unwrap().to_str().unwrap());
+        package_files.push(program.clone());
+    }
     let manifest = json!({"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.",
         "surface": {"composition": {"kind": "view", "page": "ui/page.html"}},
         "mark": "P", "icon": "<svg></svg>",
-        "programs": {"run": {"program": "plugin:bin/tool"}}});
-    let mut package_files = vec!["plugin.json", "ui/page.html"];
-    package_files.extend_from_slice(files);
+        "programs": {"run": {"program": format!("plugin:{program}")}}});
     let package = json!({"name": "@scope/plugin-probe", "version": "0.2.0",
         "engines": {"soksak": "^0.0.2"}, "files": package_files});
-    let dir = Folder::new("program-file-plugin");
     write_tree(
         dir.path(),
         &[
@@ -77,10 +86,6 @@ fn install_program_probe(files: &[&str], executable: bool) -> (i32, String, bool
             ("ui/page.html", ""),
         ],
     );
-    for file in files {
-        write_tree(dir.path(), &[(file, "")]);
-        set_executable(&dir.path().join(file), executable);
-    }
     let out = Folder::new("program-file-release");
     let release = package_release::pack(dir.path(), out.path());
     let index = index_for_release(
@@ -102,29 +107,23 @@ fn install_program_probe(files: &[&str], executable: bool) -> (i32, String, bool
     (code, stderr, installed, folder)
 }
 
-/// Sets the owner, group and other execute bits of a file that is written by a test.
-fn set_executable(path: &Path, executable: bool) {
-    let mode = if executable { 0o755 } else { 0o644 };
-    crate::system::set_mode(path, mode).unwrap();
-}
-
 // contract: install.plugin-program-file
 #[test]
 fn plugin_install_checks_the_program_file_of_the_plugin() {
-    let (code, stderr, installed, _) = install_program_probe(&["bin/tool"], true);
+    let (code, stderr, installed, _) = install_program_probe(true, true);
     assert!(
         code == 0 && installed,
         "an executable program file: code {code} stderr {stderr:?}"
     );
 
-    let (code, stderr, installed, _) = install_program_probe(&["bin/tool"], false);
+    let (code, stderr, installed, _) = install_program_probe(true, false);
     let want = "sok: plugin probe: programs.run program plugin:bin/tool is not a regular executable file\n";
     assert!(
         code == 1 && stderr == want && !installed,
         "a program file without an execute bit: code {code} stderr {stderr:?}"
     );
 
-    let (code, stderr, installed, _) = install_program_probe(&[], true);
+    let (code, stderr, installed, _) = install_program_probe(false, true);
     let want = "sok: plugin probe: programs.run program plugin:bin/tool is not found\n";
     assert!(
         code == 1 && stderr == want && !installed,
@@ -137,7 +136,7 @@ fn plugin_install_checks_the_program_file_of_the_plugin() {
 // contract: install.refused-install-leaves-no-version-folder
 #[test]
 fn a_refused_plugin_install_leaves_no_version_folder() {
-    let (code, stderr, installed, folder) = install_program_probe(&["bin/tool"], false);
+    let (code, stderr, installed, folder) = install_program_probe(true, false);
     assert!(
         code == 1 && !installed,
         "a program file without an execute bit: code {code} stderr {stderr:?}"

@@ -33,6 +33,9 @@ type System interface {
 	// AgentFixtures is nil where the tests of the agent setup run, and otherwise the reason that they do not: they start the fixture
 	// agents of docs/spec/cases/setup/fixture.sh, scripts of sh, and register the running sok of an application.
 	AgentFixtures() error
+	// ProgramFile writes a program file named name in folder, executable or not for this system, and returns its path: a file with an
+	// execute bit on Unix, and on Windows a file whose extension PATHEXT names when it is executable and a file without one otherwise.
+	ProgramFile(folder, name string, executable bool) (string, error)
 }
 
 var current System

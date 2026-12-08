@@ -5,6 +5,7 @@ package linux
 import (
 	"net"
 	"os"
+	"path/filepath"
 	"syscall"
 
 	"github.com/soksak-app/core/packages/sok/go/tests/support/platform"
@@ -43,3 +44,17 @@ func (linux) ListenEndpoint(path string) (net.Listener, string, error) {
 
 // SokEnvironment is HOME, under which the sok finds its configuration directory and the folders of the agents.
 func (linux) SokEnvironment(home string) ([]string, error) { return []string{"HOME=" + home}, nil }
+
+// ProgramFile writes a program file named name in folder, with the mode 0700 when it is executable and 0600 otherwise, and returns
+// its path.
+func (linux) ProgramFile(folder, name string, executable bool) (string, error) {
+	path := filepath.Join(folder, name)
+	mode := os.FileMode(0o600)
+	if executable {
+		mode = 0o700
+	}
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n"), mode); err != nil {
+		return "", err
+	}
+	return path, os.Chmod(path, mode)
+}

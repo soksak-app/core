@@ -8,34 +8,36 @@ import (
 	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
-// installProgramProbe packages a view plugin whose programs.run names plugin:bin/tool, with the files of the release, and
-// installs it. A file name that ends in `*` is written as an executable file. It returns the exit code, the standard error and
-// whether the installation state was written, and the configuration folder.
-func installProgramProbe(t *testing.T, files []string, executable bool) (int, string, bool, string) {
+// installProgramProbe packages a view plugin whose programs.run names a program file in bin and installs it. With written, the
+// release holds the program file tool that support.ProgramFile writes, executable or not for this system, and programs.run names
+// that file; without it, the release holds no program file and programs.run names plugin:bin/tool. It returns the exit code, the
+// standard error, whether the installation state was written, and the configuration folder.
+func installProgramProbe(t *testing.T, written, executable bool) (int, string, bool, string) {
 	t.Helper()
+	dir := t.TempDir()
+	program := "bin/tool"
+	var files []string
+	if written {
+		if err := os.MkdirAll(filepath.Join(dir, "bin"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		path, err := support.ProgramFile(filepath.Join(dir, "bin"), "tool", executable)
+		if err != nil {
+			t.Fatal(err)
+		}
+		program = "bin/" + filepath.Base(path)
+		files = []string{program}
+	}
 	manifest := map[string]any{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.",
 		"surface": map[string]any{"composition": map[string]any{"kind": "view", "page": "ui/page.html"}},
 		"mark":    "P", "icon": "<svg></svg>",
-		"programs": map[string]any{"run": map[string]any{"program": "plugin:bin/tool"}}}
-	dir := t.TempDir()
-	contents := map[string]string{
+		"programs": map[string]any{"run": map[string]any{"program": "plugin:" + program}}}
+	writeTree(t, dir, map[string]string{
 		"package.json": jsonText(t, map[string]any{"name": "@scope/plugin-probe", "version": "0.2.0",
 			"engines": map[string]any{"soksak": "^0.0.2"}, "files": append([]string{"plugin.json", "ui/page.html"}, files...)}),
 		"plugin.json":  jsonText(t, manifest),
 		"ui/page.html": "",
-	}
-	writeTree(t, dir, contents)
-	for _, file := range files {
-		name := file
-		writeTree(t, dir, map[string]string{name: ""})
-		mode := 0o644
-		if executable {
-			mode = 0o755
-		}
-		if err := os.Chmod(filepath.Join(dir, filepath.FromSlash(name)), os.FileMode(mode)); err != nil {
-			t.Fatal(err)
-		}
-	}
+	})
 	release := support.PackRelease(t, dir, t.TempDir())
 	config := t.TempDir()
 	runJSON(t, "registry", "use", indexForRelease(t, release["release"], release["sha256"]), "--config-dir", config)
@@ -45,16 +47,16 @@ func installProgramProbe(t *testing.T, files []string, executable bool) (int, st
 
 // contract: install.plugin-program-file
 func TestPluginInstallChecksTheProgramFileOfThePlugin(t *testing.T) {
-	code, stderr, installed, _ := installProgramProbe(t, []string{"bin/tool"}, true)
+	code, stderr, installed, _ := installProgramProbe(t, true, true)
 	if code != 0 || !installed {
 		t.Fatalf("an executable program file: code %d stderr %q installed %v", code, stderr, installed)
 	}
-	code, stderr, installed, _ = installProgramProbe(t, []string{"bin/tool"}, false)
+	code, stderr, installed, _ = installProgramProbe(t, true, false)
 	want := "sok: plugin probe: programs.run program plugin:bin/tool is not a regular executable file\n"
 	if code != 1 || stderr != want || installed {
 		t.Fatalf("a program file without an execute bit: code %d stderr %q installed %v, want %q", code, stderr, installed, want)
 	}
-	code, stderr, installed, _ = installProgramProbe(t, nil, true)
+	code, stderr, installed, _ = installProgramProbe(t, false, true)
 	want = "sok: plugin probe: programs.run program plugin:bin/tool is not found\n"
 	if code != 1 || stderr != want || installed {
 		t.Fatalf("a missing program file: code %d stderr %q installed %v, want %q", code, stderr, installed, want)
@@ -65,7 +67,7 @@ func TestPluginInstallChecksTheProgramFileOfThePlugin(t *testing.T) {
 // release again instead of reading the refused files (docs/spec/installation.md#installation-layout).
 // contract: install.refused-install-leaves-no-version-folder
 func TestARefusedPluginInstallLeavesNoVersionFolder(t *testing.T) {
-	code, stderr, installed, config := installProgramProbe(t, []string{"bin/tool"}, false)
+	code, stderr, installed, config := installProgramProbe(t, true, false)
 	if code != 1 || installed {
 		t.Fatalf("a program file without an execute bit: code %d stderr %q installed %v", code, stderr, installed)
 	}
