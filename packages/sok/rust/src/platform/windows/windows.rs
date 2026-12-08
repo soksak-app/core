@@ -23,8 +23,14 @@ mod application_test;
 mod hook;
 #[path = "pipe.rs"]
 pub mod pipe;
+#[cfg(test)]
+#[path = "process_wait_signal_test.rs"]
+mod process_wait_signal_test;
 #[path = "process.rs"]
 mod process;
+#[cfg(test)]
+#[path = "setup_test.rs"]
+mod setup_test;
 #[path = "unsupported.rs"]
 mod unsupported;
 #[path = "user_path.rs"]
@@ -71,12 +77,16 @@ pub(crate) fn system_error_text(code: i32) -> String {
     format!("winapi error #{}", code as u32)
 }
 
-/// The Windows implementation.
-pub struct Windows;
+/// The Windows implementation. `volume_flags` answers the flags of the file system of the volume that holds a path, which the
+/// implementation of the system reads with GetVolumeInformationW; a test of the judgement of a read-only volume gives a query of its
+/// own, because a user without administrator rights cannot mount a read-only volume on Windows.
+pub struct Windows {
+    volume_flags: fn(&std::path::Path) -> Result<u32, String>,
+}
 
 /// Returns the Windows implementation.
 pub(crate) fn native() -> std::sync::Arc<dyn super::Platform + Send + Sync> {
-    std::sync::Arc::new(Windows)
+    std::sync::Arc::new(Windows::of_the_system())
 }
 
 /// A function that the next interrupt calls with the name of its signal.
@@ -89,6 +99,13 @@ static INTERRUPTED: Mutex<Vec<Interrupted>> = Mutex::new(Vec::new());
 static HANDLER: Mutex<bool> = Mutex::new(false);
 
 impl Windows {
+    /// The implementation with the queries of the system.
+    pub(crate) fn of_the_system() -> Windows {
+        Windows {
+            volume_flags: process::volume_flags,
+        }
+    }
+
     /// Calls `interrupted` at the first console control event after this call, with the name of the signal that the Go runtime
     /// delivers for it: a Ctrl+C or a Ctrl+Break as `SIGINT`, and the close of the console, a logoff and a shutdown as `SIGTERM`.
     pub(super) fn on_interrupt(interrupted: Interrupted) -> Result<(), String> {
@@ -122,8 +139,11 @@ impl Windows {
 }
 
 /// The handler of the console control events, which the system calls on a thread of its own. Each waiting function runs on a thread
-/// of its own, so the handler answers at once: the system ends a process whose handler of a close, logoff or shutdown does not
-/// return. An event that finds no waiting function is not handled, so the default handler of the console ends the process.
+/// of its own. The handler of a Ctrl+C or Ctrl+Break event answers at once, and the process goes on. The system ends the process
+/// when the handler of a close, logoff or shutdown event returns, and at the latest at the time limit of the event (HandlerRoutine),
+/// so that handler does not return: the command reports the SIGTERM and ends the process itself, as the Go runtime blocks its
+/// handler of these events. An event that finds no waiting function is not handled, so the default handler of the console ends
+/// the process.
 unsafe extern "system" fn console_event(event: u32) -> BOOL {
     let signal = match event {
         CTRL_C_EVENT | CTRL_BREAK_EVENT => "SIGINT",
@@ -141,6 +161,11 @@ unsafe extern "system" fn console_event(event: u32) -> BOOL {
     }
     for interrupted in waiting {
         crate::routine::spawn_named("interrupt", move || interrupted(signal));
+    }
+    if signal == "SIGTERM" {
+        loop {
+            std::thread::park();
+        }
     }
     true.into()
 }

@@ -389,8 +389,9 @@ function declaresOfTheOtherLanguageHost(name, test, contract) {
  * undefined cases, cases outside the host scope, cases outside the platforms of the run of a test (its folder `platform/<os>/`,
  * or every platform), and Rust leaf names that several listed tests of one crate share in one run.
  * Returns the errors and, per host, the set of cases its tests declare on `platform`. A test with `platforms`, the platforms that
- * compile its file (rustFilePlatforms), counts only when they include `platform`; a test without them was selected for the current
- * target by `go list` or by the list of a built Rust executable, so it counts.
+ * compile its file (rustFilePlatforms), counts only when they include `platform`; a test without them counts on the platforms of its
+ * file: its folder `platform/<os>/`, else the systems of its Go build constraint, else every platform. The Go inventory lists the
+ * tests of the darwin target on every system, so a test that `go list` selected only for macOS does not count on another system.
  * hosts: [{ name, language, tests, errors, items }] — items are the listed tests of a Rust host.
  */
 export function auditDeclarations(cases, hosts, platform = CURRENT_PLATFORM) {
@@ -416,8 +417,9 @@ export function auditDeclarations(cases, hosts, platform = CURRENT_PLATFORM) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}, and the file runs on every platform`);
         } else if (contract.hosts.includes(host.name)) {
           // A test that runs on platform declares on it only a case of platform: a module test of another system that compiles
-          // here, as the Windows module tests of the Go host library do, declares its cases for that system alone.
-          const runsHere = test.platforms === undefined || test.platforms.includes(platform);
+          // here, as the Windows module tests of the Go host library do, declares its cases for that system alone. A test without
+          // platforms of its own, as every Go test, runs on the platforms of its file.
+          const runsHere = (test.platforms ?? filePlatforms ?? PLATFORMS).includes(platform);
           if (runsHere && contract.platforms.includes(platform)) declared.get(host.name).add(id);
         }
         else if (!declaresOfTheOtherLanguageHost(host.name, test, contract)) errors.push(`${where} declares ${id}, which the specification limits to ${contract.hosts.join(', ')}`);
@@ -612,12 +614,13 @@ function goTestSourceInventory(runs, root) {
  * inventory lists the test sources of the darwin target on any system, and those of the system that the check runs on, whose
  * cases the check judges, as the Rust declarations are read from every target. Each target lists with the cgo setting of its
  * builds: on darwin the Wails host builds with cgo and the mygo host without it, and the runs of the current system keep theirs.
- * auditDeclarations counts a test only for the cases of the platform of its file.
+ * auditDeclarations counts a test only on the platforms of its file, so a test of the darwin target declares nothing on another
+ * system.
  */
-const listedRuns = (host, runs) => {
+export const listedRuns = (host, runs, platform = CURRENT_PLATFORM) => {
   const darwin = runs.map((run) => ({ ...run, env: { ...run.env, GOOS: 'darwin', CGO_ENABLED: host === 'mygo' ? '0' : '1' } }));
-  if (CURRENT_PLATFORM === 'darwin') return darwin;
-  return [...darwin, ...runs.map((run) => ({ ...run, env: { ...run.env, GOOS: CURRENT_PLATFORM } }))];
+  if (platform === 'darwin') return darwin;
+  return [...darwin, ...runs.map((run) => ({ ...run, env: { ...run.env, GOOS: platform } }))];
 };
 
 const HOST_SOURCES = {

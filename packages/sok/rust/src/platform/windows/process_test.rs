@@ -52,7 +52,7 @@ fn a_declared_executable_starts_its_exe_file() {
     )
     .expect("copy the test program");
     let declared = folder.path().join("declared");
-    let file = super::Windows.program_file(&declared);
+    let file = super::Windows::of_the_system().program_file(&declared);
     assert_eq!(file, folder.path().join("declared.exe"));
     // The copy of this test program lists its tests and ends with exit status 0.
     let output = std::process::Command::new(&file)
@@ -68,7 +68,7 @@ fn a_declared_executable_does_not_start_a_batch_file_of_its_name() {
     use crate::platform::Platform;
     let folder = tempfile::tempdir().expect("a test folder");
     std::fs::write(folder.path().join("declared.cmd"), "@echo running\r\n").expect("a batch file");
-    let file = super::Windows.program_file(&folder.path().join("declared"));
+    let file = super::Windows::of_the_system().program_file(&folder.path().join("declared"));
     match std::process::Command::new(file).spawn() {
         Ok(mut child) => {
             let ended = child.kill();
@@ -89,7 +89,7 @@ fn a_declared_executable_does_not_start_a_batch_file_of_its_name() {
 #[test]
 fn the_file_url_of_windows_names_a_path_on_a_drive_letter() {
     use crate::platform::Platform;
-    let system = super::Windows;
+    let system = super::Windows::of_the_system();
     for (path, want) in [
         (r"C:\a b\x", "/C:/a b/x"),
         (r"d:\", "/d:/"),

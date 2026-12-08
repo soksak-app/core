@@ -935,30 +935,7 @@ impl Platform for Windows {
 
     /// Reads the flags of the volume that holds the path; FILE_READ_ONLY_VOLUME is the flag of a volume that is mounted read-only.
     fn read_only_volume(&self, path: &Path) -> Result<bool, String> {
-        let fail = |error: windows::core::Error| {
-            crate::files::file_error(
-                path.display(),
-                &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
-            )
-        };
-        let name = wide(path);
-        let mut volume = vec![0u16; 32768];
-        // SAFETY: name is a NUL-terminated path, and volume receives the root of its volume.
-        unsafe { GetVolumePathNameW(PCWSTR(name.as_ptr()), &mut volume) }.map_err(fail)?;
-        let mut flags = 0u32;
-        // SAFETY: volume holds the NUL-terminated root, and flags receives the flags of the volume.
-        unsafe {
-            GetVolumeInformationW(
-                PCWSTR(volume.as_ptr()),
-                None,
-                None,
-                None,
-                Some(&mut flags),
-                None,
-            )
-        }
-        .map_err(fail)?;
-        Ok(flags & FILE_READ_ONLY_VOLUME != 0)
+        Ok((self.volume_flags)(path)? & FILE_READ_ONLY_VOLUME != 0)
     }
 
     /// Every sok: Windows has no application bundle, and the application folder is a folder of the person, so the running sok is
@@ -1050,6 +1027,35 @@ pub(crate) fn program_extensions_of(
             value.to_string_lossy()
         )),
     }
+}
+
+/// The flags of the file system of the volume that holds the path: the root of its volume from GetVolumePathNameW and the flags of
+/// that root from GetVolumeInformationW.
+pub(super) fn volume_flags(path: &Path) -> Result<u32, String> {
+    let fail = |error: windows::core::Error| {
+        crate::files::file_error(
+            path.display(),
+            &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
+        )
+    };
+    let name = wide(path);
+    let mut volume = vec![0u16; 32768];
+    // SAFETY: name is a NUL-terminated path, and volume receives the root of its volume.
+    unsafe { GetVolumePathNameW(PCWSTR(name.as_ptr()), &mut volume) }.map_err(fail)?;
+    let mut flags = 0u32;
+    // SAFETY: volume holds the NUL-terminated root, and flags receives the flags of the volume.
+    unsafe {
+        GetVolumeInformationW(
+            PCWSTR(volume.as_ptr()),
+            None,
+            None,
+            None,
+            Some(&mut flags),
+            None,
+        )
+    }
+    .map_err(fail)?;
+    Ok(flags)
 }
 
 #[cfg(test)]

@@ -25,9 +25,14 @@ import (
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
-type windows struct{}
+// windows is the Windows implementation. volumeFlags answers the flags of the file system of the volume that holds a path, which the
+// implementation of the system reads with GetVolumeInformationW; a test of the judgement of a read-only volume gives a query of its
+// own, because a user without administrator rights cannot mount a read-only volume on Windows.
+type windows struct {
+	volumeFlags func(path string) (uint32, error)
+}
 
-func init() { platform.Register(windows{}) }
+func init() { platform.Register(windows{volumeFlags: systemVolumeFlags}) }
 
 // processAccess is the access that the process checks ask for: the creation time and the exit code, and the wait for the end.
 const processAccess = sys.PROCESS_QUERY_LIMITED_INFORMATION | sys.SYNCHRONIZE
@@ -464,20 +469,29 @@ func (windows) OpenAgentSetupLockFile(path string) (*os.File, error) {
 
 // ReadOnlyVolume reads the flags of the volume that holds the path; FILE_READ_ONLY_VOLUME is the flag of a volume that is mounted
 // read-only.
-func (windows) ReadOnlyVolume(path string) (bool, error) {
+func (w windows) ReadOnlyVolume(path string) (bool, error) {
+	flags, err := w.volumeFlags(path)
+	if err != nil {
+		return false, err
+	}
+	return flags&sys.FILE_READ_ONLY_VOLUME != 0, nil
+}
+
+// systemVolumeFlags reads the flags of the file system of the volume that holds the path with GetVolumeInformationW.
+func systemVolumeFlags(path string) (uint32, error) {
 	name, err := sys.UTF16PtrFromString(path)
 	if err != nil {
-		return false, &os.PathError{Op: "GetVolumePathName", Path: path, Err: err}
+		return 0, &os.PathError{Op: "GetVolumePathName", Path: path, Err: err}
 	}
 	volume := make([]uint16, sys.MAX_LONG_PATH)
 	if err := sys.GetVolumePathName(name, &volume[0], uint32(len(volume))); err != nil {
-		return false, &os.PathError{Op: "GetVolumePathName", Path: path, Err: err}
+		return 0, &os.PathError{Op: "GetVolumePathName", Path: path, Err: err}
 	}
 	var flags uint32
 	if err := sys.GetVolumeInformation(&volume[0], nil, 0, nil, nil, &flags, nil, 0); err != nil {
-		return false, &os.PathError{Op: "GetVolumeInformation", Path: path, Err: err}
+		return 0, &os.PathError{Op: "GetVolumeInformation", Path: path, Err: err}
 	}
-	return flags&sys.FILE_READ_ONLY_VOLUME != 0, nil
+	return flags, nil
 }
 
 // defaultProgramExtensions are the program extensions when PATHEXT is not set: the extensions that the command processor runs by
