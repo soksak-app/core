@@ -183,7 +183,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Node repeat tests", "js-ts", ["scripts/repeat-node.mjs"], ["scripts/test/repeat-node.test.mjs", "scripts/test/fixtures/repeat-node/**/*"]),
   lane("benchmark runner tests", "js-ts", ["scripts/benchmarks.mjs"], ["scripts/test/platform/darwin/system/benchmark-runner.test.mjs", "scripts/test/platform/darwin/system/benchmarks.test.mjs", "scripts/test/fixtures/benchmarks/**/*"], { testExtensions: new Set([".mjs", ".go", ".mod", ".c", ".h", ".rs", ".toml", ".lock"]) }),
   lane("Go repeat inputs", "js-ts", ["scripts/go-repeat-inputs.mjs"], ["scripts/test/go-repeat-inputs.test.mjs"], { sharedTests: true }),
-  lane("Temporary folders of runs", "js-ts", ["scripts/temporary-folder.mjs"], ["scripts/test/temporary-folder.test.mjs"]),
+  lane("Temporary folders of runs", "js-ts", ["scripts/temporary-folder.mjs"], ["scripts/test/temporary-folder.test.mjs", "scripts/test/platform/unix/temporary-folder.test.mjs"]),
   lane("fixture registry", "js-ts", ["scripts/fixture-registry.mjs"], ["scripts/test/fixture-registry.test.mjs", "scripts/test/fixtures/fixture-registry/**/*"], { testExtensions: new Set([".mjs", ".json", "worker"]) }),
   lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/check-platform-files.test.mjs"]),
   lane("unimplemented operation audit", "js-ts", ["scripts/check-unsupported-items.mjs"], ["scripts/test/check-unsupported-items.test.mjs"]),
@@ -8527,7 +8527,7 @@ const FEATURE_LINKS = [
     id: "F710",
     implementation: [{ file: "scripts/temporary-folder.mjs", symbol: "export function temporaryFolder(prefix, parent = tmpdir())" }],
     tests: [
-      { file: "scripts/test/temporary-folder.test.mjs", id: "a run ended by SIGTERM removes its temporary folder and ends by SIGTERM" },
+      { file: "scripts/test/platform/unix/temporary-folder.test.mjs", id: "a run ended by SIGTERM removes its temporary folder and ends by SIGTERM" },
       { file: "scripts/test/temporary-folder.test.mjs", id: "the Go test runner and the host contract run take their build folder from temporaryFolder" },
     ],
     expected: "The build folders of the Go test runner and of the host contract run are removed when a signal ends the run, and the signal still ends the process.",
