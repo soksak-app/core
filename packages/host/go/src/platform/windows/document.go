@@ -420,6 +420,12 @@ type documentRegion struct {
 	// binaries is the binary store of the region by id, and binaryTotal the number of bytes that it holds.
 	binaries    map[string]binaryEntry
 	binaryTotal int
+	// viewMessage, viewEnded and viewResponsiveness are the receivers of the view channel, and unresponsive tells that the process of
+	// the page stopped answering and has not answered again (document_view.go).
+	viewMessage        func(string)
+	viewEnded          func()
+	viewResponsiveness func(bool)
+	unresponsive       bool
 	// navigating is the address of the main frame navigation that started and has not completed, whose request no document sends.
 	navigating string
 	// boxReplies holds the reply of each box query that has not answered, by its number, which the close answers as closed.
@@ -662,12 +668,16 @@ func (r *documentRegion) watch() error {
 		{"add_HistoryChanged", webviewAddHistoryChanged, func(uintptr) { r.historyChanged() }},
 		{"add_NavigationCompleted", webviewAddNavigationCompleted, r.navigationCompleted},
 		{"add_ContentLoading", webviewAddContentLoading, func(uintptr) { r.contentLoading() }},
+		{"add_ProcessFailed", webviewAddProcessFailed, r.processFailed},
 	} {
 		if err := r.subscribe(event.name, event.add, event.invoke); err != nil {
 			return err
 		}
 	}
 	if err := r.answerRequests(); err != nil {
+		return err
+	}
+	if err := r.watchViewChannel(); err != nil {
 		return err
 	}
 	if err := r.receive("Runtime.bindingCalled", r.bindingCalled); err != nil {

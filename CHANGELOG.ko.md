@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-4-6: Windows에서 Go view의 channel이 동작한다. page world script가 WebView2 web message 위에 handler `sok-view`를 정의하므로 view message receiver는 channel script와 main frame의 page가 post한 각 값을 받는다. page process의 끝은 기록되고, 상태의 error를 두고, view end receiver를 부른다. 응답하지 않는 process는 responsiveness receiver에 false를 주고, page가 다시 답하면 true를 준다. 전에는 각 receiver가 view channel이 Windows에서 구현되지 않았다고 답했다.
 - F1798-90-8-4-5: Windows에서 Go region은 자기가 답하는 빈 interaction state를 변화 없이 restore하고, 다른 값은 `a document region on Windows restores no interactionState, because WebView2 restores no session history`로 거절하며, 닫힌 region은 restore를 거절한다. 전에는 모든 restore가 Windows에서 구현되지 않았다고 답했다.
 - F1798-90-8-4-4: Windows에서 Go region은 plugin의 binary store를 갖는다. put은 upload 한도 안에서 id를 만들고 take는 그것을 놓으며, `WebResourceRequested`는 plugin의 local host에서 `/.binary`의 upload와 download에 다른 system의 text와 status로 답하고, 다른 plugin의 요청, 다른 origin page의 요청, 경로에서 main document의 load를 거절한다. put은 download의 header가 될 line break나 NUL을 담은 content type을 거절한다. 전에는 put과 take가 document region이 Windows에서 구현되지 않았다고 답했고, binary 경로에 답하는 handler가 없었다.
 - F1798-90-8-4-3: Windows에서 Go region은 element stream과 request stream을 보낸다. region의 script는 main frame에서 다른 system 문서 script의 snapshot과 request entry를 갖고 binding으로 알리며, region은 main frame의 isolated world에서 stream 전환과 snapshot을 부르고, 확인마다 snapshot 하나를 보내고, 보내지 않은 snapshot의 확인을 거절해 기록하며, 새 문서에서 켜진 각 stream을 reset한다. 전에는 stream receiver가 Windows에서 구현되지 않았다고 답했고, 전환과 확인은 unreachable로 멈췄다.

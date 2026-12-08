@@ -1371,6 +1371,18 @@ func TestARegionRestoresOnlyAnEmptyInteractionState(t *testing.T) {
 // contract: platform.windows.document-region.view-channel
 func TestAViewSendsItsMessagesItsResponsivenessAndItsEnd(t *testing.T) {
 	captureNativeRecords()
+	// A view page holds the view import map, which the host sets before it opens a view.
+	coreRoot.Lock()
+	saved := coreRoot.importMap
+	coreRoot.Unlock()
+	t.Cleanup(func() {
+		coreRoot.Lock()
+		coreRoot.importMap = saved
+		coreRoot.Unlock()
+	})
+	if err := (implementation{}).SetViewImportMap(`{"imports":{}}`); err != nil {
+		t.Fatal(err)
+	}
 	surface := testRegionHost(t)
 	directory := t.TempDir()
 	browser := &regionBrowser{}
@@ -1389,6 +1401,8 @@ func TestAViewSendsItsMessagesItsResponsivenessAndItsEnd(t *testing.T) {
 	if err := (implementation{}).SetViewResponsiveness(document, func(responsive bool) { notices.receive(fmt.Sprint(responsive)) }); err != nil {
 		t.Fatal(err)
 	}
+	// Chromium checks the responsiveness of a page that shows.
+	implementation{}.PlaceDocument(document, 0, 0, 0, 0, true)
 	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
 		t.Fatal("the region refused soksak://probe/second.html")
 	}

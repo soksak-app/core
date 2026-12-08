@@ -101,18 +101,6 @@ func (implementation) MainWindow() (platform.Window, error) {
 	return 0, unsupported("main window")
 }
 
-func (implementation) SetViewMessage(unsafe.Pointer, func(string)) error {
-	return unsupported("view channel")
-}
-
-func (implementation) SetViewEnded(unsafe.Pointer, func()) error {
-	return unsupported("view channel")
-}
-
-func (implementation) SetViewResponsiveness(unsafe.Pointer, func(bool)) error {
-	return unsupported("view channel")
-}
-
 func (implementation) AddDocumentScript(unsafe.Pointer, string) error {
 	return unsupported("view channel")
 }
