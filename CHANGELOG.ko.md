@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2010: `scripts/test/test-discovery.test.mjs`의 Go list test는 각 test binary의 경로를 `join`이 주는 대로 맞추므로, 경로가 folder를 "\"로 나누는 Windows에서도 통과한다. 전에는 `no list start line`으로 실패했다.
 - F2009: test runner는 MSVC linker가 사용자 session을 위해 시작하는 telemetry process `VCTIP.EXE`를 test의 group과 함께 끝내고 kill line에 이름하며, 그것 때문에 test를 실패시키지 않는다. 전에는 link가 그것을 시작한 Windows의 cargo build가 `left running after exit: pid <n> ...\VCTIP.EXE`로 실패했고, 이 때문에 `scripts/test/test-hosts.test.mjs`의 Rust run 두 개가 실패했다.
 - F2008: host contract 검사는 Windows에서도 테스트 경로와 찾은 테스트의 owner를 "/"로 읽고, "\"가 든 경로는 그 테스트를 모든 platform에서 세지 않고 실패시킨다. `cargoCommand`는 PATHEXT로 `cargo.exe`를 찾는다. 전에는 Windows에서 `scripts/test/test-hosts.test.mjs`의 테스트 다섯 개가 실패했다. 둘은 `platform\linux\`의 테스트를 모든 platform에서 세었고, Rust run 셋은 `.cargo\bin`에서 cargo를 찾지 못했다.
 - F2007: host 테스트의 static 검사는 Go 테스트의 선언을 그 파일의 platform(폴더 `platform/<os>/`, 없으면 build constraint)에서만 센다. 전에는 `src/platform/darwin/`의 Go 테스트가 Windows에서 선언된 것으로 세어져 Go host의 Windows 빈칸이 가려졌다.

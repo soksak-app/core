@@ -9,6 +9,9 @@ import { runTests } from "../test-runner.mjs";
 
 const folder = () => mkdtempSync(join(tmpdir(), "discovery-"));
 
+/** The text `text` as a pattern of a regular expression that matches only that text. */
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // The owner of a discovered test is the path of its package or crate from the root of the repository, which the host-contract check
 // compares with the owner of a declaration, a path with "/"; on Windows path.relative separates the folders with "\" (F2008).
 test("a path from the root of the repository separates its folders with / on every system", () => {
@@ -155,13 +158,15 @@ test("each Go test list step reports its start and elapsed time, and a binary wh
   const { tests, failures } = await discoverGo({ patterns: ["./..."], cwd: root, env: { ...process.env, GOWORK: "off" }, buildDir: join(root, "bin"), id: "listing", write: (l) => lines.push(l), concurrency: 2, timeoutMs: 20000 });
   const text = JSON.stringify(lines);
   assert.deepEqual(tests.map((item) => item.testName), ["TestOne"]);
-  assert.ok(lines.some((line) => /^RUN  list listing listing\/answers \(.*\/listing-0\.test\) .*no runner limit/.test(line)), `no list start line: ${text}`);
-  assert.ok(lines.some((line) => /^PASS list listing listing\/answers \(.*\/listing-0\.test\) \d+\.\d{3}s$/.test(line)), `no list pass line: ${text}`);
-  assert.ok(lines.some((line) => /^RUN  list listing listing\/refused \(.*\/listing-1\.test\) .*no runner limit/.test(line)), `no list start line: ${text}`);
-  assert.ok(lines.some((line) => /^FAIL list listing listing\/refused \(.*\/listing-1\.test\) \d+\.\d{3}s exit 3$/.test(line)), `no list failure line: ${text}`);
+  // A list step names the test binary by its path in the build folder, which separates its folders with "\" on Windows.
+  const binary = (index) => escapeRegExp(join(root, "bin", `listing-${index}.test`));
+  assert.ok(lines.some((line) => new RegExp(`^RUN  list listing listing/answers \\(${binary(0)}\\) .*no runner limit`).test(line)), `no list start line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^PASS list listing listing/answers \\(${binary(0)}\\) \\d+\\.\\d{3}s$`).test(line)), `no list pass line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^RUN  list listing listing/refused \\(${binary(1)}\\) .*no runner limit`).test(line)), `no list start line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^FAIL list listing listing/refused \\(${binary(1)}\\) \\d+\\.\\d{3}s exit 3$`).test(line)), `no list failure line: ${text}`);
   assert.ok(lines.some((line) => /listing refused/.test(line)), `the failure output of the listing is missing: ${text}`);
   assert.equal(failures.length, 1, JSON.stringify(failures));
-  assert.match(failures[0], /^listing: the list of listing\/refused \(.*\/listing-1\.test\) ended fail after \d+\.\d{3}s: exit 3/);
+  assert.match(failures[0], new RegExp(`^listing: the list of listing/refused \\(${binary(1)}\\) ended fail after \\d+\\.\\d{3}s: exit 3`));
 });
 
 test("a Rust package lists its tests, each test runs by itself, and an ignored test is a skip", async (t) => {
