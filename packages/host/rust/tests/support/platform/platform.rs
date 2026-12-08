@@ -128,7 +128,5 @@ pub mod crash_child;
 #[path = "windows/main_thread_targets.rs"]
 pub mod main_thread_targets;
 
-
 #[cfg(windows)]
 pub use main_thread_targets as view_binary;
-

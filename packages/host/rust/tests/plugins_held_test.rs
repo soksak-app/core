@@ -127,7 +127,7 @@ fn write_held_registry(dir: &Path, socket: &Path, pid_path: &Path, versions: &[&
                 ("package.json", format!(r#"{{"name": "{WORKER}", "version": "{version}", "files": ["sidecar.json", "build"]}}"#)),
                 ("sidecar.json", r#"{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}"#.to_string()),
                 ("build/worker*", fixture_program()),
-                ("build/control", format!("record-pid {}\nendpoint {} harness-token\nsleep 20\n", pid_path.display(), soksak_host_test_support::test_system::endpoint_address(&socket))),
+                ("build/control", format!("record-pid {}\nendpoint {} harness-token\nsleep 20\n", pid_path.display(), soksak_host_test_support::test_system::endpoint_address(socket))),
             ],
         );
         sidecars.push(json!({

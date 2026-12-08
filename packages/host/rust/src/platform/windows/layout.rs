@@ -630,6 +630,8 @@ struct SettledWait {
     present: Box<Presentation>,
     done: Box<dyn Fn(Result<f64, String>)>,
     stage: Cell<&'static str>,
+    /// The time of the request on the clock of the capture, which only the settle state of a diagnostic build reads.
+    #[cfg(feature = "diagnostics")]
     started: f64,
 }
 
@@ -685,6 +687,7 @@ pub fn after_settled(
         present: made,
         done,
         stage: Cell::new(SETTLE_TRANSACTION),
+        #[cfg(feature = "diagnostics")]
         started: layout_clock(),
     });
     SETTLING.with(|settling| settling.borrow_mut().push(wait.clone()));

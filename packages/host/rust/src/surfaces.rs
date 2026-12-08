@@ -1428,12 +1428,7 @@ pub(crate) fn aligned(x: f64, y: f64, w: f64, h: f64, scale: f64) -> (f64, f64, 
     let top = (y * scale).ceil() / scale;
     let right = ((x + w) * scale).floor() / scale;
     let bottom = ((y + h) * scale).floor() / scale;
-    (
-        left,
-        top,
-        (right - left).max(0.0),
-        (bottom - top).max(0.0),
-    )
+    (left, top, (right - left).max(0.0), (bottom - top).max(0.0))
 }
 
 /// Returns the surface of the first view of chain that has one: a surface view by its registration in named, or a document
