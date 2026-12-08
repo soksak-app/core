@@ -16,6 +16,10 @@ test("a save shows the progress that the host reports, shows the button disabled
     assert.deepEqual(await ui.saveDebugFiles(), { saved: "/d/soksak.tar.gz", total: 3000 });
     assert.deepEqual(ui.debugState().operation, { action: "save-all", path: "/d/soksak.tar.gz", state: "running", written: 0, total: 3000 });
     assert.equal(progressBar().closest(".dbg-card__progress").hidden, false, "the progress bar is hidden while the save runs");
+    // The bar is the Progress of the form components (docs/spec/settings.md#shapes-of-the-form-components), the bar of the notice center.
+    assert.equal(progressBar().tagName, "PROGRESS");
+    assert.ok(progressBar().classList.contains("set-progress"), "the bar of the save is not the Progress of the form components");
+    assert.equal(progressBar().getAttribute("aria-label"), "로그 폴더 저장");
     assert.equal(saveButton().disabled, true, "the button of the save is not disabled while the save runs");
     await calls();
     wire.deliverNotice({ event: "debug-save-progress", payload: { saved: "/d/soksak.tar.gz", written: 1500, total: 3000 } });
