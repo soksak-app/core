@@ -790,6 +790,53 @@ type addedWebview struct {
 	messagesToken, loadingToken, loadedToken, failedToken int64
 }
 
+// controllers counts the creations of the controllers of native web views that WebView2 has not answered and the controllers that
+// the native web views hold.
+var controllers struct {
+	sync.Mutex
+	creating, open int
+	// created are the functions that wait for the end of the creations.
+	created []func()
+}
+
+// countControllers changes the counts of controllers by creating and open.
+func countControllers(creating, open int) {
+	controllers.Lock()
+	controllers.creating += creating
+	controllers.open += open
+	var created []func()
+	if controllers.creating == 0 {
+		created, controllers.created = controllers.created, nil
+	}
+	controllers.Unlock()
+	for _, done := range created {
+		done()
+	}
+}
+
+// AfterNativeWebviewsCreated calls done when WebView2 answered every creation of a controller of a native web view, at once when none
+// waits. The native test interface of the Go host tests waits for it before it counts the controllers. Call it on the UI thread, where
+// done runs.
+func AfterNativeWebviewsCreated(done func()) {
+	controllers.Lock()
+	if controllers.creating != 0 {
+		controllers.created = append(controllers.created, done)
+		controllers.Unlock()
+		return
+	}
+	controllers.Unlock()
+	done()
+}
+
+// NativeWebviewControllers returns the creations of the controllers of native web views that WebView2 has not answered and the
+// controllers that the native web views hold. The native test interface of the Go host tests reads them before it waits for the end of
+// the browser process, which an open controller keeps running. Call it on any thread.
+func NativeWebviewControllers() (creating, open int) {
+	controllers.Lock()
+	defer controllers.Unlock()
+	return controllers.creating, controllers.open
+}
+
 // addedWebviews holds each native web view that exists, by its container window.
 var addedWebviews = struct {
 	sync.Mutex
@@ -1013,6 +1060,7 @@ func (implementation) CreateWebview(window platform.Window, options platform.Web
 	if failedResult(result) {
 		return fail(resultError("CreateCoreWebView2Controller", result))
 	}
+	countControllers(1, 0)
 	return windowPointer(container), nil
 }
 
@@ -1070,6 +1118,7 @@ func (v *addedWebview) whenReady(what string, op func()) {
 // controllerCame receives the controller of the view from WebView2 on the UI thread: a view that closed meanwhile closes it, and an open
 // view starts it and applies the operations that waited.
 func (v *addedWebview) controllerCame(result, controller uintptr) {
+	countControllers(-1, 0)
 	// silent: WebView2 aborts the creation in a container that the close destroyed, and a closed view takes no controller.
 	if v.closed && (failedResult(result) || controller == 0) {
 		return
@@ -1088,6 +1137,7 @@ func (v *addedWebview) controllerCame(result, controller uintptr) {
 		return
 	}
 	v.controller = controller
+	countControllers(0, 1)
 	if err := v.start(); err != nil {
 		logError(addedWebviewLog, fmt.Sprintf("the native web view %d: %v", v.identifier, err))
 		v.release()
@@ -1313,6 +1363,7 @@ func (v *addedWebview) release() {
 		}
 		comCall(v.controller, slotRelease)
 		v.controller = 0
+		countControllers(0, -1)
 	}
 }
 
@@ -1411,7 +1462,7 @@ func (implementation) EvaluateScript(view unsafe.Pointer, script string) {
 	added.whenReady("a script of the host", func() { added.execute(script, "a script of the host") })
 }
 
-// CloseWebview destroys the container of view, whose destruction ends the view and its controller.
+// CloseWebview closes the controller of view and destroys its container, whose destruction ends the view.
 func (implementation) CloseWebview(view unsafe.Pointer) {
 	added, err := addedWebviewOf(view, "the close")
 	if err != nil {
@@ -1419,6 +1470,8 @@ func (implementation) CloseWebview(view unsafe.Pointer) {
 		return
 	}
 	added.closed = true
+	// The controller closes while its parent window exists, before the destruction of the container.
+	added.release()
 	// default: the destruction of an existing container does not fail, and its window procedure ends the view.
 	procDestroyWindow.Call(added.container)
 }
