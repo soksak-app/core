@@ -11,10 +11,10 @@ use soksak_workbench_gpuikit::{
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, NoticeEntryTitle, NoticeHeading, NoticeSource, Section,
-        notice_bar, notice_card_line, notice_column, notice_entry, notice_filters,
-        notice_head_button, notice_icon, notice_meta_row, notice_panel, notice_ring, notice_scroll,
-        notice_text_button,
+        FilterChoice, HeadButton, NoticeEntryTitle, NoticeFilterLook, NoticeHeading, NoticeSource,
+        Section, notice_bar, notice_card_line, notice_column, notice_entry, notice_filter_look,
+        notice_filters, notice_head_button, notice_icon, notice_meta_row, notice_panel,
+        notice_ring, notice_scroll, notice_text_button,
     },
     declarations::declarations,
 };
@@ -305,6 +305,28 @@ fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
             notice_icon(name, size, look.palette.muted),
             Icon::new(name, size, look.palette.muted).drawn("24", "icon-stroke"),
             "{name}"
+        );
+    }
+}
+
+/// The filters of the center draw the look of the page rule `.notice-center__filters button` (`packages/workbench/app.css`): no box
+/// around the group, no fill and no inset, and each choice without a fill, muted, the checked one in fg at weight 600. No design file
+/// draws the notice filters, so the page is the reference (F2011-3).
+#[test]
+fn the_notice_filters_draw_the_look_of_the_page() {
+    let look = look();
+    let p = look.palette;
+    for (on, ink, weight) in [(true, p.fg, Some(600.)), (false, p.muted, None)] {
+        assert_eq!(
+            notice_filter_look(&look, on),
+            NoticeFilterLook {
+                group_fill: None,
+                group_inset: px(0.),
+                fill: None,
+                ink,
+                weight,
+            },
+            "on {on}"
         );
     }
 }
