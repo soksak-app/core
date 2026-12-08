@@ -34,6 +34,7 @@ const SESSION = "fixture-session";
 const EDITOR = "fixture-editor";
 const PLAIN = "fixture-plain";
 const WINDOW = "main";
+const SIDEBAR_SET = "fixture-set";
 const manifest = (id, surface) => ({ id, name: id, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html" }, ...surface } });
 
@@ -41,7 +42,8 @@ const { installEnvironment } = await import("../environment.js");
 assert.deepEqual(installEnvironment({
   runtime: "runtime",
   workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: PLAIN, title: "t" }] } } },
-  sidebars: { sets: [], links: [] },
+  // The set that a card sidebar of a case shows (docs/spec/example-model.md#example-model).
+  sidebars: { sets: [{ id: SIDEBAR_SET, title: "Fixture", layout: "list", sections: [] }], links: [] },
 }, { plugins: [
   { id: SESSION, package: "@fixture/session", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(SESSION, {
     params: { type: "object", properties: { name: { type: "string" }, size: { type: "number" }, flags: { type: "object" } } } }) },
@@ -1130,6 +1132,32 @@ test("the owner puts a badge on a member card, core.grid reports it, and only th
   await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: "1/3" });
   await run("core.tab.close", { tab: "tab-aaaaa1" });
   assert.equal(await badgeOf(member), null);
+});
+
+/** The left sidebar of the card main as core.grid reports it. */
+async function leftSidebar() {
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  return grid.cards.find((card) => card.id === "main").sidebars.left;
+}
+
+// contract: layout.card-sidebar.show
+test("core.card.sidebar.show sets the requested fold of a side and changes nothing when it already holds", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  await run("core.card.sidebar.set", { card: "main", side: "left", set: SIDEBAR_SET });
+  assert.equal((await leftSidebar()).requestedCollapsed, false);
+  for (const shown of [false, true]) {
+    await run("core.card.sidebar.show", { card: "main", side: "left", shown });
+    assert.equal((await leftSidebar()).requestedCollapsed, !shown, `shown ${shown}`);
+    // The same state again changes neither the stored layout nor the state.
+    const stored = plane.storedLayoutText();
+    await run("core.card.sidebar.show", { card: "main", side: "left", shown });
+    assert.equal(plane.storedLayoutText(), stored, `a repeated shown ${shown} changed the stored layout`);
+    assert.equal((await leftSidebar()).requestedCollapsed, !shown, `a repeated shown ${shown}`);
+  }
+  const stored = plane.storedLayoutText();
+  await refuses(run("core.card.sidebar.show", { card: "main", side: "right", shown: true }), "card main has no right sidebar");
+  await refuses(run("core.card.sidebar.show", { card: "main", side: "left", shown: "yes" }), "shown must be true or false");
+  assert.equal(plane.storedLayoutText(), stored, "a refused show changed the stored layout");
 });
 
 // contract: layout.apply.weights

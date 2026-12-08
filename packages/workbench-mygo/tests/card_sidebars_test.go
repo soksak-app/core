@@ -598,3 +598,73 @@ func TestASectionIsRefusedTheParamsOfATab(t *testing.T) {
 		t.Fatalf("tab.params of the section %s answered %v", left, reply)
 	}
 }
+
+// requestedFold reads whether core.grid reports the side of the card requested folded.
+func (f *shellFixture) requestedFold(card, side string) any {
+	f.t.Helper()
+	value, err := f.shell.Registry().Read("core.grid")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	encoded, _ := json.Marshal(value)
+	var grid struct {
+		Cards []struct {
+			ID       string `json:"id"`
+			Sidebars map[string]struct {
+				RequestedCollapsed bool `json:"requestedCollapsed"`
+			} `json:"sidebars"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal(encoded, &grid); err != nil {
+		f.t.Fatal(err)
+	}
+	for _, entry := range grid.Cards {
+		if state, held := entry.Sidebars[side]; entry.ID == card && held {
+			return state.RequestedCollapsed
+		}
+	}
+	f.t.Fatalf("core.grid reports no %s sidebar of card %s", side, card)
+	return nil
+}
+
+// storedCards is the stored cards of the window as JSON text, which a command that changes nothing leaves as they were.
+func (f *shellFixture) storedCards() string {
+	f.t.Helper()
+	encoded, _ := json.Marshal(f.cardsOf())
+	return string(encoded)
+}
+
+// contract: layout.card-sidebar.show
+func TestShowSetsTheRequestedFoldOfASideAndChangesNothingWhenItHolds(t *testing.T) {
+	f, card := cardSidebar(t, "left")
+	if got := f.requestedFold(card, "left"); got != false {
+		t.Fatalf("a new side is requested folded: %v", got)
+	}
+	for _, shown := range []bool{false, true} {
+		f.run("core.card.sidebar.show", map[string]any{"card": card, "side": "left", "shown": shown})
+		if got := f.requestedFold(card, "left"); got != !shown {
+			t.Fatalf("shown %v left the side requested folded %v", shown, got)
+		}
+		// The same state again changes neither the stored layout nor the state.
+		stored := f.storedCards()
+		f.run("core.card.sidebar.show", map[string]any{"card": card, "side": "left", "shown": shown})
+		if f.storedCards() != stored || f.requestedFold(card, "left") != !shown {
+			t.Fatalf("a repeated shown %v changed the side", shown)
+		}
+	}
+	stored := f.storedCards()
+	for _, refusal := range []struct {
+		params map[string]any
+		want   string
+	}{
+		{map[string]any{"card": card, "side": "right", "shown": true}, "card " + card + " has no right sidebar"},
+		{map[string]any{"card": card, "side": "left", "shown": "yes"}, "shown must be true or false"},
+	} {
+		if _, err := f.answer("core.card.sidebar.show", refusal.params); err == nil || err.Error() != refusal.want {
+			t.Fatalf("%v failed with %v, want %s", refusal.params, err, refusal.want)
+		}
+	}
+	if f.storedCards() != stored {
+		t.Fatal("a refused show changed the stored layout")
+	}
+}
