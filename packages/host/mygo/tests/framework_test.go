@@ -186,7 +186,7 @@ func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
 	config := t.TempDir()
 	executable, home := support.Bundled(t)
 	child := exec.Command(executable)
-	child.Env = append(os.Environ(), applicationHelper+"="+config, support.ChildTemporary(t), home)
+	child.Env = append(append(os.Environ(), applicationHelper+"="+config, home), support.ChildTemporary(t)...)
 	var output bytes.Buffer
 	child.Stdout, child.Stderr = &output, &output
 	if err := child.Start(); err != nil {

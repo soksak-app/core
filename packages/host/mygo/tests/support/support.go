@@ -469,11 +469,16 @@ func Logged(config string) string {
 	return text.String()
 }
 
-// ChildTemporary returns the TMPDIR entry of the environment of a child application: a short folder of the test, removed when the
-// test ends. The host keeps its socket folder `soksak` in the temporary folder across its runs (host.SocketDirectory), so a child
+// TemporaryVariables are the variables through which a process finds its temporary folder: TMPDIR on macOS and Linux, and TMP and
+// TEMP on Windows, whose libraries read no TMPDIR (docs/operations/examples.md#temporary-folders). Each system reads only its own, so a
+// test sets all of them to the same folder.
+var TemporaryVariables = []string{"TMPDIR", "TMP", "TEMP"}
+
+// ChildTemporary returns the entries of TemporaryVariables of the environment of a child application, each with a short folder of
+// the test, removed when the test ends. The host keeps its socket folder `soksak` in the temporary folder across its runs (host.SocketDirectory), so a child
 // that starts the host writes that folder into the temporary folder that it receives. The name is short because a socket path holds
 // at most 103 bytes (docs/spec/host-contract.md, endpoint.socket.path-over-limit).
-func ChildTemporary(t *testing.T) string {
+func ChildTemporary(t *testing.T) []string {
 	t.Helper()
 	folder, err := hostTemporary()
 	if err != nil {
@@ -484,7 +489,11 @@ func ChildTemporary(t *testing.T) string {
 			t.Errorf("cannot remove %s: %v", folder, err)
 		}
 	})
-	return "TMPDIR=" + folder
+	entries := make([]string, 0, len(TemporaryVariables))
+	for _, name := range TemporaryVariables {
+		entries = append(entries, name+"="+folder)
+	}
+	return entries
 }
 
 // HostSetup gives a host that a test starts in its own process what Bundled gives a child application: it sets HOME of the
@@ -523,26 +532,39 @@ func HostSetup() (end func() error, err error) {
 }
 
 // HostTemporary gives a host that a test starts in its own process the short temporary folder that ChildTemporary gives a child
-// application: it sets TMPDIR of the process to a new folder, so the host makes its socket folder `soksak` there. The returned end
-// sets TMPDIR back and removes the folder; the process calls it after the host ended.
+// application: it sets each of TemporaryVariables of the process to a new folder, so the host makes its socket folder `soksak`
+// there. The returned end sets the variables back and removes the folder; the process calls it after the host ended.
 func HostTemporary() (end func() error, err error) {
 	folder, err := hostTemporary()
 	if err != nil {
 		return nil, err
 	}
-	previous, set := os.LookupEnv("TMPDIR")
-	if err := os.Setenv("TMPDIR", folder); err != nil {
-		os.RemoveAll(folder)
-		return nil, err
+	type entry struct {
+		value string
+		set   bool
 	}
-	return func() error {
-		if set {
-			os.Setenv("TMPDIR", previous)
-		} else {
-			os.Unsetenv("TMPDIR")
+	previous := map[string]entry{}
+	for _, name := range TemporaryVariables {
+		value, set := os.LookupEnv(name)
+		previous[name] = entry{value, set}
+	}
+	restore := func() error {
+		var restored error
+		for _, name := range TemporaryVariables {
+			if before := previous[name]; before.set {
+				restored = errors.Join(restored, os.Setenv(name, before.value))
+			} else {
+				restored = errors.Join(restored, os.Unsetenv(name))
+			}
 		}
-		return os.RemoveAll(folder)
-	}, nil
+		return restored
+	}
+	for _, name := range TemporaryVariables {
+		if err := os.Setenv(name, folder); err != nil {
+			return nil, errors.Join(err, restore(), os.RemoveAll(folder))
+		}
+	}
+	return func() error { return errors.Join(restore(), os.RemoveAll(folder)) }, nil
 }
 
 // hostTemporary creates the short temporary folder of a host that a test starts. The name is short because a socket path holds at
