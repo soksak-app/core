@@ -142,7 +142,8 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 				noticeSpacer(c)
 				if group != "progress" {
 					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
-					s.uiButton(c, clear, "지우기", false)
+					// .notice-center__label button: fg3 in the caption size and weight 650 of the label.
+					noticeTextButton(c, clear, "지우기", s.textCaption(), 650, s.palette.Fg3)
 				}
 			})
 			for _, toast := range groups[group] {
@@ -205,7 +206,9 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 							if !s.binder.Declares(action.Command) {
 								continue
 							}
-							s.uiButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label, false)
+							// .toast__action: focus in the small size at weight 600.
+							noticeTextButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label,
+								s.textSmall(), 600, s.palette.Focus)
 						}
 					})
 				}
@@ -266,9 +269,10 @@ func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
 
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
-	noticeBar(c, s, s.metrics.noticeFootPad, func() {
+	noticeFootRow(c, s, func() {
 		s.noticeFootText(c, "", noticeFootText)
-		s.uiButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", false)
+		// .notice-center__foot button: rail in the caption size of the foot.
+		noticeTextButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", s.textCaption(), 400, s.palette.Rail)
 	})
 }
 

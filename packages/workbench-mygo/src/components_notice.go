@@ -34,13 +34,12 @@ func noticeColumn(c *ui.Context, s *Shell, children func()) {
 	ui.Column(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
 }
 
-// noticeSpacer draws the empty box that takes the free width of a row.
-// noticeFilterRow draws the row of the notice filters: a radio group with the padding notice-bar-pad of .notice-center__filters, which
-// holds children.
+// noticeFilterRow draws the row of the notice filters: a radio group with the padding notice-bar-pad of .notice-center__filters above a
+// line of the border width in rule, which holds children.
 func noticeFilterRow(c *ui.Context, s *Shell, children func()) {
 	pad := s.metrics.noticeBarPad
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Role(ui.RoleRadioGroup).
-		Label("거르기").Children(children)
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
+		BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Role(ui.RoleRadioGroup).Label("거르기").Children(children)
 }
 
 // noticeFilterChoice draws a filter of the center as the page draws .notice-center__filters button: no fill and no ring, notice-seg-h
@@ -59,6 +58,25 @@ func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string
 	})
 }
 
+// noticeFootRow draws the foot of the center: a row with the padding notice-foot-pad below a line of the border width in rule
+// (.notice-center__foot), which holds children.
+func noticeFootRow(c *ui.Context, s *Shell, children func()) {
+	pad := s.metrics.noticeFootPad
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
+		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// noticeTextButton draws button as a text button of the center without a frame or a fill, its label in one line at size and weight in
+// color: the clear button of a group (.notice-center__label button), the clear-all button of the foot (.notice-center__foot button) and
+// the action of an entry (.toast__action).
+func noticeTextButton(c *ui.Context, button ui.Element, label string, size float32, weight int, color ui.Color) {
+	// The button holds the size and the weight of its label, because the element tree folds the label into it.
+	button.Row().AlignItems(ui.Center).Shrink(0).Label(label).FontSize(size).FontWeight(weight).Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(size).FontWeight(weight).TextColor(color)
+	})
+}
+
+// noticeSpacer draws the empty box that takes the free width of a row.
 func noticeSpacer(c *ui.Context) {
 	ui.Box(c).Grow(1)
 }
@@ -294,7 +312,8 @@ func noticePanel(c *ui.Context, s *Shell, drawer bool, top, body float32, childr
 	} else {
 		panel.Right(m.toastRight).Size(m.noticeCenterW, min(m.noticeCenterMaxH, body)).Shadow(0, m.noticeShadowY, m.noticeShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeShadowAlpha))
 	}
-	panel.Role(ui.RoleGroup).Label("알림").Children(children)
+	// The panel draws its border of the border width in line2 inside its box (.notice-center).
+	panel.Border(s.palette.BorderWidth, s.palette.Line2).Role(ui.RoleGroup).Label("알림").Children(children)
 }
 
 // noticeHeadButton draws an icon button of the head of the center with its label and tooltip. A disabled button takes no press and
@@ -325,7 +344,9 @@ func noticeEntry(c *ui.Context, s *Shell, entry ui.Element, shown bool, children
 		entry.Background(s.palette.Bg)
 	}
 	pad := m.noticeItemPad
-	entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(children)
+	// An entry stands below a line of the border width in rule (.notice-center__entry).
+	entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
+		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
 }
 
 // noticeGlyph is the declared icon of a kind. A kind without a declared icon is reported as an error and draws no icon.
