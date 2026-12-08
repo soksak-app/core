@@ -1,5 +1,5 @@
 // The layer icons of the status bar (docs/spec/external-sidebars.md#layer-icons): which layers of the shown space have an icon of their
-// own, in which order and in which form, and which fold into the chips 진행 +N, 확인 A · 진행 +B and 대기 N, for the room of the bar. The
+// own, in which order and in which form, and which fold into the more chip of the folded icons, the one chip of every icon and the idle chip, for the room of the bar. The
 // workbench measures the forms and the chips and draws what this module returns. docs/spec/cases/status-layers.json holds the shared
 // cases, which packages/workbench-mygo/src/status_layers.go and packages/workbench-gpuikit/src/status_layers.rs run too.
 
@@ -49,7 +49,7 @@ export function layerIcons({ layers, measure, gap, width }) {
     forms[at] = { tab: expanded[at].tab, form: "icon" };
     if (fits(forms, null)) return answer("short", forms, null);
   }
-  // Step 2: from the lowest priority up the icons that are not kept fold into 진행 +N.
+  // Step 2: from the lowest priority up the icons that are not kept fold into the more chip.
   const folded = new Set();
   for (const at of [...open].reverse()) {
     folded.add(at);
@@ -65,7 +65,7 @@ export function layerIcons({ layers, measure, gap, width }) {
   return answer("one", [], { text, alert: attention > 0, tabs: expanded.map((layer) => layer.tab) });
 }
 
-/** The chip 대기 N of the folded layers with their rooms in the order of first appearance, the layers without a room last. */
+/** The idle chip of the folded layers with their rooms in the order of first appearance, the layers without a room last. */
 function idleChip(folded) {
   if (folded.length === 0) return null;
   const rooms = new Map();

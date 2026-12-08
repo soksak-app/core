@@ -276,7 +276,7 @@ export function createUi({ root, binder, report }) {
 
   /**
    * Progress: the bar of a count of work, the bar of the notice center of core: value of max done (max 1 by default), or null while the
-   * amount is unknown, and label as its accessible name, such as 진행 2/4 for the second of four steps.
+   * amount is unknown, and label as its accessible name, such as the second of four steps of a report.
    */
   function Progress({ value, max = 1, label }) {
     if (typeof max !== "number" || !Number.isFinite(max) || max <= 0) throw new TypeError("Progress requires max as a positive number");

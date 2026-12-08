@@ -6,7 +6,7 @@ import (
 )
 
 // The layer icons of the status bar (docs/spec/external-sidebars.md#layer-icons): which layers of the shown space have an icon of
-// their own, in which order and in which form, and which fold into the chips 진행 +N, 확인 A · 진행 +B and 대기 N, for the room of the
+// their own, in which order and in which form, and which fold into the more chip of the folded icons, the one chip of every icon and the idle chip, for the room of the
 // bar. The workbench measures the forms and the chips and draws what LayerIcons returns. docs/spec/cases/status-layers.json holds the
 // shared cases, which packages/workbench/status-layers.js and packages/workbench-gpuikit/src/status_layers.rs run too.
 
@@ -30,7 +30,7 @@ type LayerIcon struct {
 	Form string `json:"form"`
 }
 
-// LayerMore is the chip 진행 +N or 확인 A · 진행 +B: its text, whether it has the warn border, and the tabs of its list in the order of
+// LayerMore is the more chip of the folded icons or the one chip of every icon: its text, whether it has the warn border, and the tabs of its list in the order of
 // priority.
 type LayerMore struct {
 	Text  string   `json:"text"`
@@ -38,20 +38,20 @@ type LayerMore struct {
 	Tabs  []string `json:"tabs"`
 }
 
-// IdleRoom is a room of the list of 대기 N: its name, or nil for the layers without a room, and its tabs.
+// IdleRoom is a room of the list of the idle chip: its name, or nil for the layers without a room, and its tabs.
 type IdleRoom struct {
 	Room *string  `json:"room"`
 	Tabs []string `json:"tabs"`
 }
 
-// LayerIdle is the chip 대기 N with the rooms of its list.
+// LayerIdle is the idle chip with the rooms of its list.
 type LayerIdle struct {
 	Text  string     `json:"text"`
 	Rooms []IdleRoom `json:"rooms"`
 }
 
 // LayerIconsResult is what the bar draws: the stage (wide, short for step 1, fold for step 2, one for step 3), the expanded icons in
-// order, the chip of the folded icons or nil, and the chip 대기 N or nil.
+// order, the chip of the folded icons or nil, and the idle chip or nil.
 type LayerIconsResult struct {
 	Stage string      `json:"stage"`
 	Icons []LayerIcon `json:"icons"`
@@ -160,7 +160,7 @@ func LayerIcons(layers []StatusLayer, icon func(tab, form string) float32, chip 
 			return answer("short", forms, nil)
 		}
 	}
-	// Step 2: from the lowest priority up the icons that are not kept fold into 진행 +N.
+	// Step 2: from the lowest priority up the icons that are not kept fold into the more chip.
 	foldedAt := map[int]bool{}
 	for index := len(open) - 1; index >= 0; index-- {
 		foldedAt[open[index]] = true
@@ -202,7 +202,7 @@ func chipText(more *LayerMore) *string {
 	return &more.Text
 }
 
-// idleText is the text of the chip 대기 N, or nil without the chip.
+// idleText is the text of the idle chip, or nil without the chip.
 func idleText(idle *LayerIdle) *string {
 	if idle == nil {
 		return nil
@@ -210,7 +210,7 @@ func idleText(idle *LayerIdle) *string {
 	return &idle.Text
 }
 
-// idleChip is the chip 대기 N of the folded layers with their rooms in the order of first appearance, the layers without a room last.
+// idleChip is the idle chip of the folded layers with their rooms in the order of first appearance, the layers without a room last.
 func idleChip(folded []StatusLayer) *LayerIdle {
 	if len(folded) == 0 {
 		return nil

@@ -1,6 +1,6 @@
 //! The layer icons of the status bar ([layer icons](../../../docs/spec/external-sidebars.md#layer-icons)): which layers of the shown
-//! space have an icon of their own, in which order and in which form, and which fold into the chips `진행 +N`, `확인 A · 진행 +B` and
-//! `대기 N`, for the room of the bar. The workbench measures the forms and the chips and draws what [`layer_icons`] returns.
+//! space have an icon of their own, in which order and in which form, and which fold into the more chip of the folded icons, the one
+//! chip of every icon and the idle chip, for the room of the bar. The workbench measures the forms and the chips and draws what [`layer_icons`] returns.
 //! `docs/spec/cases/status-layers.json` holds the shared cases, which `packages/workbench/status-layers.js` and
 //! `packages/workbench-mygo/src/status_layers.go` run too.
 
@@ -65,7 +65,7 @@ pub struct LayerIcon {
     pub form: Form,
 }
 
-/// The chip `진행 +N` or `확인 A · 진행 +B`: its text, whether it has the warn border, and the tabs of its list in the order of priority.
+/// The more chip of the folded icons or the one chip of every icon: its text, whether it has the warn border, and the tabs of its list in the order of priority.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayerMore {
     pub text: String,
@@ -73,21 +73,21 @@ pub struct LayerMore {
     pub tabs: Vec<String>,
 }
 
-/// A room of the list of `대기 N`: its name, or `None` for the layers without a room, and its tabs.
+/// A room of the list of the idle chip: its name, or `None` for the layers without a room, and its tabs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IdleRoom {
     pub room: Option<String>,
     pub tabs: Vec<String>,
 }
 
-/// The chip `대기 N` with the rooms of its list.
+/// The idle chip with the rooms of its list.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayerIdle {
     pub text: String,
     pub rooms: Vec<IdleRoom>,
 }
 
-/// What the bar draws: the stage, the expanded icons in order, the chip of the folded icons and the chip `대기 N`.
+/// What the bar draws: the stage, the expanded icons in order, the chip of the folded icons and the idle chip.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayerIcons {
     pub stage: Stage,
@@ -189,7 +189,7 @@ pub fn layer_icons(
             return answer(Stage::Short, forms, None);
         }
     }
-    // Step 2: from the lowest priority up the icons that are not kept fold into 진행 +N.
+    // Step 2: from the lowest priority up the icons that are not kept fold into the more chip.
     let mut folded = Vec::new();
     for at in open.iter().rev() {
         folded.push(*at);
@@ -233,7 +233,7 @@ pub fn layer_icons(
     )
 }
 
-/// The chip `대기 N` of the folded layers with their rooms in the order of first appearance, the layers without a room last.
+/// The idle chip of the folded layers with their rooms in the order of first appearance, the layers without a room last.
 fn idle_chip(folded: Vec<&StatusLayer>) -> Option<LayerIdle> {
     if folded.is_empty() {
         return None;
