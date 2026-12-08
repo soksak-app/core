@@ -332,6 +332,23 @@ test("another script of the packages that have it is discovered, and quotes arou
   assert.deepEqual(tests.map((item) => [item.name, item.args.slice(0, -1)]), [["e2e/a.test.mjs", ["--test", "--test-reporter=tap", "--test-reporter-destination=stdout", `--test-reporter=${EVENT_REPORTER}`, "--test-reporter-destination=stderr", "--test-timeout=120000", "--test-concurrency=1", "--test-global-setup=./setup.mjs"]]]);
 });
 
+test("a test file under platform/<os>/system/ is discovered only on that system", (t) => {
+  // A system owner needs a facility of its own system, so a run on another system leaves it out instead of reporting it skipped.
+  const root = workspace();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  put(root, "pkg/package.json", JSON.stringify({ name: "pkg", scripts: { test: "node --test test/*.test.mjs test/platform/*/system/*.test.mjs test/platform/linux/*.test.mjs" } }));
+  put(root, "pkg/test/a.test.mjs", "");
+  put(root, "pkg/test/platform/darwin/system/d.test.mjs", "");
+  put(root, "pkg/test/platform/linux/system/l.test.mjs", "");
+  put(root, "pkg/test/platform/windows/system/w.test.mjs", "");
+  put(root, "pkg/test/platform/linux/injected.test.mjs", "");
+  const names = (system) => discoverNodeTests({ root, packages: ["pkg"], system }).tests.map((item) => item.name);
+  assert.deepEqual(names("darwin"), ["pkg/test/a.test.mjs", "pkg/test/platform/darwin/system/d.test.mjs", "pkg/test/platform/linux/injected.test.mjs"]);
+  assert.deepEqual(names("linux"), ["pkg/test/a.test.mjs", "pkg/test/platform/linux/injected.test.mjs", "pkg/test/platform/linux/system/l.test.mjs"]);
+  assert.deepEqual(names("win32"), ["pkg/test/a.test.mjs", "pkg/test/platform/linux/injected.test.mjs", "pkg/test/platform/windows/system/w.test.mjs"]);
+  assert.deepEqual(names("freebsd"), ["pkg/test/a.test.mjs", "pkg/test/platform/linux/injected.test.mjs"]);
+});
+
 test("a changed specification file selects the tests of the packages that declare it in specFiles", (t) => {
   const root = workspace();
   t.after(() => rmSync(root, { recursive: true, force: true }));

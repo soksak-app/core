@@ -65,12 +65,7 @@ test("a process ended at its limit is named with the signal, the limit, its stan
     /^ended by SIGTERM at its limit of 2000 ms; standard error: none; at the limit: free \d+ MB on \/, load \d+\.\d$/);
 });
 
-test("a process ended by a signal of another sender is not reported as ended at its limit", {
-  skip: process.platform === "win32" && "Windows has no signals: a process that another process ends exits with a code",
-}, async () => {
-  const { error } = await runProcess(process.execPath, ["-e", 'process.stderr.write("held\\n"); process.kill(process.pid, "SIGKILL");'], { limitMs: 5000 });
-  assert.match(error.message, /^ended by SIGKILL; standard error: held$/);
-});
+// The end by a signal of another sender, which only macOS and Linux have, is in process-cases.mjs.
 
 test("the state at the limit is read while the process still runs", async () => {
   let running = false;
