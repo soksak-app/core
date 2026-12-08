@@ -18,19 +18,12 @@ pub struct CardBadge {
     owner: String,
 }
 
-/// TONES are the tones of a card badge, those of the Badge of the view component kit
-/// ([view component kit](../../../docs/spec/plugins.md#view-component-kit)).
-const TONES: [&str; 5] = ["ok", "warn", "err", "acc", "neutral"];
-
-/// tone returns the tone of the Badge component for a checked tone name.
+/// tone returns the tone of the Badge component for the tone name of a card badge, which the reader of the command checked against
+/// the tones of a Badge ([Tone::NAMED]).
 pub fn tone(name: &str) -> Tone {
-    match name {
-        "ok" => Tone::Ok,
-        "warn" => Tone::Warn,
-        "err" => Tone::Err,
-        "neutral" => Tone::Neutral,
-        // default: the reader of the command accepts only the five tones, and acc is the last of them.
-        _ => Tone::Acc,
+    match Tone::named(name) {
+        Some(tone) => tone,
+        None => panic!("a card badge has no tone {name:?}"),
     }
 }
 
@@ -126,7 +119,7 @@ impl Model {
                 None => "acc",
                 Some(tone) => tone
                     .as_str()
-                    .filter(|tone| TONES.contains(tone))
+                    .filter(|tone| Tone::named(tone).is_some())
                     .ok_or("badge tone must be ok, warn, err, acc or neutral")?,
             };
             self.badges.insert(

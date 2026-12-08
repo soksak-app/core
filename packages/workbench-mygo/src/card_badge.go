@@ -10,9 +10,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// badgeTones are the tones of a card badge, those of the Badge of the view component kit (docs/spec/plugins.md#view-component-kit).
-var badgeTones = []string{"ok", "warn", "err", "acc", "neutral"}
-
 // CardBadge is the badge on the head of a content card that core.grid reports: its text and its tone.
 type CardBadge struct {
 	Text string `json:"text"`
