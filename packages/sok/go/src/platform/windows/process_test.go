@@ -3,14 +3,20 @@
 package windows
 
 import (
+	"bufio"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"unicode/utf16"
+
+	sys "golang.org/x/sys/windows"
 )
 
 // contract: platform.windows.file-mode.program-extensions
@@ -105,5 +111,56 @@ func TestTheFileURLOfWindowsNamesAPathOnADriveLetter(t *testing.T) {
 		if got, err := system.URLPath(path); err == nil || err.Error() != want {
 			t.Fatalf("URLPath(%q) = %q, %v; want %q", path, got, err, want)
 		}
+	}
+}
+
+// replacementRole names the part that the test binary plays in the check of the replacement of a process: "replacing" replaces
+// itself with the test binary in the part "replaced", which prints a line, waits for an interrupt and then exits with 7.
+const replacementRole = "SOK_TEST_REPLACEMENT_ROLE"
+
+// contract: platform.windows.replacement-waits-for-the-child
+func TestTheReplacementWaitsForTheChildThatTakesTheInterrupt(t *testing.T) {
+	const test = "-test.run=^TestTheReplacementWaitsForTheChildThatTakesTheInterrupt$"
+	switch os.Getenv(replacementRole) {
+	case "replacing":
+		err := windows{}.ReplaceProcess(os.Args[0], []string{os.Args[0], test}, append(os.Environ(), replacementRole+"=replaced"))
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(3)
+	case "replaced":
+		interrupts := make(chan os.Signal, 1)
+		signal.Notify(interrupts, os.Interrupt)
+		fmt.Println("waiting")
+		<-interrupts
+		os.Exit(7)
+	}
+	// The replacing process leads a new process group, to which the Ctrl+Break event goes; its child joins that group.
+	command := exec.Command(os.Args[0], test)
+	command.Env = append(os.Environ(), replacementRole+"=replacing")
+	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: sys.CREATE_NEW_PROCESS_GROUP}
+	var stderr strings.Builder
+	command.Stderr = &stderr
+	output, err := command.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := command.Start(); err != nil {
+		t.Fatal(err)
+	}
+	// A child whose wait never begins leaves the test to the limit of its runner, which reports the stall.
+	if line, err := bufio.NewReader(output).ReadString('\n'); err != nil || strings.TrimRight(line, "\r\n") != "waiting" {
+		command.Process.Kill()
+		command.Wait()
+		t.Fatalf("the replaced process wrote %q (%v), stderr %q", line, err, stderr.String())
+	}
+	if err := sys.GenerateConsoleCtrlEvent(sys.CTRL_BREAK_EVENT, uint32(command.Process.Pid)); err != nil {
+		command.Process.Kill()
+		command.Wait()
+		t.Fatal(err)
+	}
+	// The replacing process ends only after its child, with the exit code of the child.
+	err = command.Wait()
+	var exited *exec.ExitError
+	if !errors.As(err, &exited) || exited.ExitCode() != 7 {
+		t.Fatalf("the replacing process ended with %v, want the exit code 7 of its child; stderr %q", err, stderr.String())
 	}
 }
