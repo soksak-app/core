@@ -29,6 +29,19 @@ export function programCommand(file, args) {
   throw new Error(`${file}: Windows starts no program file whose first line is ${JSON.stringify(line)}`);
 }
 
+/**
+ * The value of the variable `name` of the environment object `environment`, as Windows reads it: the value of the key that equals
+ * `name` without regard to case, or undefined. A plain object made from process.env names the search path `Path`. Two keys of different
+ * case with different values are an error that names both, because the system would pass only one of them to a program.
+ */
+export function environmentValue(environment, name) {
+  const wanted = name.toUpperCase();
+  const keys = Object.keys(environment).filter((key) => key.toUpperCase() === wanted);
+  const values = new Set(keys.map((key) => environment[key]));
+  if (values.size > 1) throw new Error(`the environment holds the variable ${name} as ${keys.join(" and as ")} with different values`);
+  return keys.length === 0 ? undefined : environment[keys[0]];
+}
+
 // The package that holds each program that a command script of npm starts: npx comes with npm.
 const PACKAGES = new Map([["npm", "npm"], ["npx", "npm"], ["pnpm", "pnpm"]]);
 
@@ -39,7 +52,7 @@ const PACKAGES = new Map([["npm", "npm"], ["npx", "npm"], ["pnpm", "pnpm"]]);
  */
 export function programInFolder(folder, name, environment = process.env) {
   // default: an environment without PATHEXT names no extension, so the folder holds no program, which the caller reports.
-  const extensions = (environment.PATHEXT ?? "").split(";").filter(Boolean).map((extension) => extension.toLowerCase());
+  const extensions = (environmentValue(environment, "PATHEXT") ?? "").split(";").filter(Boolean).map((extension) => extension.toLowerCase());
   for (const extension of extensions) {
     const file = join(folder, `${name}${extension}`);
     if (statSync(file, { throwIfNoEntry: false })?.isFile()) return file;
@@ -53,7 +66,7 @@ export function programInFolder(folder, name, environment = process.env) {
  */
 export function nodeProgramCommand(name, args, environment = process.env) {
   // default: an environment without PATH names no folder, so the program is not found, which is reported.
-  const folders = (environment.PATH ?? "").split(";").filter(Boolean);
+  const folders = (environmentValue(environment, "PATH") ?? "").split(";").filter(Boolean);
   for (const folder of folders) {
     const file = programInFolder(folder, name, environment);
     if (file === null) continue;

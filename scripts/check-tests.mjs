@@ -403,6 +403,20 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2013",
+    implementation: [
+      { file: "packages/window-check/platform/windows/node-programs.mjs", symbol: "export function environmentValue(environment, name)" },
+      { file: "packages/window-check/cargo.mjs", symbol: "const cargo = environmentValue(env, \"CARGO\");" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/platform/windows/environment.test.mjs", id: "on Windows a variable of an environment object is read without regard to the case of its name" },
+      { file: "packages/window-check/test/platform/windows/environment.test.mjs", id: "on Windows two names of one variable with different values are an error that names both" },
+      { file: "packages/window-check/test/platform/windows/system/cargo.test.mjs", id: "on Windows the cargo of PATH is found in an environment object that names the search path Path, as process.env does" },
+    ],
+    expected: "On Windows the search for cargo and for the Node programs reads PATH, PATHEXT, CARGO, CARGO_HOME and HOME of an environment object without regard to the case of the name, so a copy of process.env with the key Path finds cargo in PATH, and two keys of different case with different values fail.",
+    levels: ["unit"],
+  },
+  {
     id: "F2011",
     implementation: [
       { file: "scripts/node-tests.mjs", symbol: "const SYSTEM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['win32'], unix: ['darwin', 'linux'] };" },

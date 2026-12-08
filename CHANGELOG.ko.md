@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2013: cargo와 Node program 찾기는 environment object의 `PATH`, `PATHEXT`, `CARGO`, `CARGO_HOME`, `HOME`을 `environmentValue`로 읽는다. 이것은 Windows에서 이름을 대소문자 구분 없이 읽고, 대소문자가 다른 두 key가 다른 값을 가지면 실패한다. 전에는 Windows에서 `cargoCommand({ ...process.env, ...env })`가 PATH의 folder를 하나도 읽지 않았다. 그 copy는 search path를 `Path`로 이름하기 때문이다.
 - F2012: fixture가 shell script이고 PATH가 ":"를 쓰는 macOS와 Linux의 `cargoCommand` case는 darwin과 linux에서 실행되는 `packages/window-check/test/platform/unix/system/cargo.test.mjs`로 옮긴다. 전에는 Windows에서 실행되어 실패했다. 어떤 script도 cargo를 bare name으로 시작하지 않음을 보는 검사는 `test/cargo.test.mjs`에 남아 모든 system에서 실행된다.
 - F2011: `scripts/node-tests.mjs`는 `platform/<os>/system/` folder의 test file을 그 folder의 system(darwin과 linux는 `unix`)에서만 실행하고 다른 system의 선택된 file마다 `SKIP` line을 쓰며, `@soksak/window-check`의 test script는 `test/platform/windows/system/`을 나열한다. 전에는 harness의 Windows system test를 나열하면 macOS에서도 실행되었으므로 그것이 어떤 선택에서도 실행되지 않았다.
 - F2010: `scripts/test/test-discovery.test.mjs`의 Go list test는 각 test binary의 경로를 `join`이 주는 대로 맞추므로, 경로가 folder를 "\"로 나누는 Windows에서도 통과한다. 전에는 `no list start line`으로 실패했다.

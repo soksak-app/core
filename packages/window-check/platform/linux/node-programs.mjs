@@ -27,3 +27,8 @@ export function programInFolder(folder, name) {
   }
   return statSync(file).isFile() ? file : null;
 }
+
+/** The value of the variable `name` of the environment object `environment`: the system reads the name of a variable with its case. */
+export function environmentValue(environment, name) {
+  return environment[name];
+}
