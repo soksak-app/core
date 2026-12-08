@@ -1586,11 +1586,17 @@ export class Soksak {
             lowest = mid;
             highest = mid;
         }
+        // The distance of a line from the middle is measured where both are drawn: a unit of span is not one px of the card.
+        const along = linePositions(this.plane, axis);
+        const r = this.rectOf(card);
+        const centre = axis === 'x' ? r.x + r.w / 2 : r.y + r.h / 2;
         let line = -1;
         for (let i = card[lo] + 1; i < card[hi] && !newLine; i++) {
-            if (a[i] < lowest || a[i] > highest)
+            // A split lands on a line within its snap distance of the middle, so the two rows draw one line; a line further off leaves the
+            // cut at the middle (packages/soksak/docs/layout.md#the-model).
+            if (a[i] < lowest || a[i] > highest || Math.abs(along[i] - centre) > this.snapAt)
                 continue;
-            if (line < 0 || Math.abs(a[i] - mid) < Math.abs(a[line] - mid))
+            if (line < 0 || Math.abs(along[i] - centre) < Math.abs(along[line] - centre))
                 line = i;
         }
         // Without a line in the range the cut is a new line: the split divides the card at the middle of its drawn extent, so both halves

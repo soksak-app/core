@@ -995,12 +995,21 @@ func (g *Grid) cutAt(card *Card, axis Axis, fresh bool) (int, bool) {
 		}
 		lowest, highest = mid, mid
 	}
+	// The distance of a line from the middle is measured where both are drawn: a unit of span is not one px of the card.
+	along := linePositions(p, axis)
+	r := rectOf(p, card)
+	centre := r.Y + r.H/2
+	if axis == "x" {
+		centre = r.X + r.W/2
+	}
 	line := -1
 	for i := card.get(lo) + 1; i < card.get(hi) && !fresh; i++ {
-		if a[i] < lowest || a[i] > highest {
+		// A split lands on a line within its snap distance of the middle, so the two rows draw one line; a line further off leaves the
+		// cut at the middle (packages/soksak/docs/layout.md#the-model).
+		if a[i] < lowest || a[i] > highest || math.Abs(along[i]-centre) > g.snapAt {
 			continue
 		}
-		if line < 0 || math.Abs(a[i]-mid) < math.Abs(a[line]-mid) {
+		if line < 0 || math.Abs(along[i]-centre) < math.Abs(along[line]-centre) {
 			line = i
 		}
 	}

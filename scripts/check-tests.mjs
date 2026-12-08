@@ -476,6 +476,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2024",
+    implementation: [
+      { file: "packages/soksak/src/soksak.ts", symbol: "if (a[i] < lowest || a[i] > highest || Math.abs(along[i] - centre) > this.snapAt) continue;" },
+      { file: "packages/workbench-mygo/src/layout/grid.go", symbol: "if a[i] < lowest || a[i] > highest || math.Abs(along[i]-centre) > g.snapAt {" },
+      { file: "packages/workbench-gpuikit/src/layout/grid.rs", symbol: "if a[i] < lowest || a[i] > highest || (along[i] - centre).abs() > self.snap_at {" },
+    ],
+    tests: [
+      { file: "packages/soksak/test/layout-cases.test.mjs", id: "grid: ${kase.name}" },
+      { file: "packages/soksak/test/soksak.test.mjs", id: "a later split cuts at the middle beside a line further than its snap distance" },
+      { file: "packages/workbench-mygo/tests/layout/cases_test.go", id: "TestGridCases" },
+    ],
+    expected: "A split without a new line lands on a line drawn within the snap distance of the middle of the card and cuts at the middle beside a line further off, in the JavaScript, Go and Rust layout libraries alike.",
+    levels: ["unit"],
+  },
+  {
     id: "F2023",
     implementation: [
       { file: "packages/workbench-mygo/src/layout/grid.go", symbol: "// A fresh cut takes no line, also one at the middle: it divides the card at its middle, as newLine of the layout library does" },

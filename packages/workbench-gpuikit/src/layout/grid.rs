@@ -2004,13 +2004,24 @@ impl Grid {
             lowest = mid;
             highest = mid;
         }
+        // The distance of a line from the middle is measured where both are drawn: a unit of span is not one px of
+        // the card.
+        let along = geometry::line_positions(&plane, axis);
+        let r = geometry::rect_in(&geometry::frame_of(&plane), card);
+        let centre = match axis {
+            Axis::X => r.x + r.w / 2.0,
+            Axis::Y => r.y + r.h / 2.0,
+        };
         let mut line: Option<usize> = None;
         if !new_line {
             for i in lo + 1..hi {
-                if a[i] < lowest || a[i] > highest {
+                // A split lands on a line within its snap distance of the middle, so the two rows draw one line; a
+                // line further off leaves the cut at the middle (packages/soksak/docs/layout.md#the-model).
+                if a[i] < lowest || a[i] > highest || (along[i] - centre).abs() > self.snap_at {
                     continue;
                 }
-                if line.is_none_or(|line| (a[i] - mid).abs() < (a[line] - mid).abs()) {
+                let off = (along[i] - centre).abs();
+                if line.is_none_or(|line| off < (along[line] - centre).abs()) {
                     line = Some(i);
                 }
             }
