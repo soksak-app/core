@@ -2,12 +2,14 @@ package workbench
 
 import (
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
 
-// The icon switches of the title bar are fg2 at rest and when on, and fg when hovered: the cascade of the design
-// (docs/design/settings-projects-plugins.html) gives .c-btn.ghost (line 180, fg2) the later place over .tb-tg[aria-pressed=true] (line 87, fg), so the
-// pressed switch resolves to fg2, and only .c-btn.ghost:hover:not(:disabled) (line 181, fg) changes the colour.
-func TestTheChromeIconSwitchColorIsFg2AtRestAndFgWhenHoveredOrOn(t *testing.T) {
+// The icon switches of the title bar follow the intent of the design .tb-tg (docs/design/settings-projects-plugins.html line 87):
+// fg3 at rest and fg when on, and fg when hovered (line 181), so a person sees which switch is on. The hovered switch fills bg4
+// (.c-btn.ghost:hover, line 181); a switch at rest has no fill.
+func TestTheChromeIconSwitchIsFg3AtRestFgWhenOnOrHoveredAndBg4WhenHovered(t *testing.T) {
 	declared, err := Declared()
 	if err != nil {
 		t.Fatal(err)
@@ -20,21 +22,19 @@ func TestTheChromeIconSwitchColorIsFg2AtRestAndFgWhenHoveredOrOn(t *testing.T) {
 	cases := []struct {
 		name        string
 		on, hovered bool
-		want        string
+		color, fill ui.Color
 	}{
-		{"at rest", false, false, "fg2"},
-		{"hovered", false, true, "fg"},
-		{"on", true, false, "fg2"},
-		{"on and hovered", true, true, "fg"},
+		{"at rest", false, false, palette.Fg3, ui.Color{}},
+		{"hovered", false, true, palette.Fg, palette.Bg4},
+		{"on", true, false, palette.Fg, ui.Color{}},
+		{"on and hovered", true, true, palette.Fg, palette.Bg4},
 	}
 	for _, tc := range cases {
-		got := shell.actColor(tc.on, tc.hovered)
-		want := palette.Fg2
-		if tc.want == "fg" {
-			want = palette.Fg
+		if got := shell.actColor(tc.on, tc.hovered); got != tc.color {
+			t.Errorf("%s: the icon switch color = %v, want %v", tc.name, got, tc.color)
 		}
-		if got != want {
-			t.Errorf("%s: the icon switch color = %v, want the %s token %v", tc.name, got, tc.want, want)
+		if got := shell.actFill(tc.hovered); got != tc.fill {
+			t.Errorf("%s: the icon switch fill = %v, want %v", tc.name, got, tc.fill)
 		}
 	}
 }
