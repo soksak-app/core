@@ -473,7 +473,7 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	run := s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Size(pane.toggleW, pane.toggleH).Label(control.Label)
+	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Label(control.Label)
 	if body.Changed() {
 		params := make(map[string]any, len(control.Command.Params)+1)
 		for key, param := range control.Command.Params {
@@ -482,17 +482,23 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		params[control.param] = on
 		run(params)
 	}
-	track, knob, left := s.palette.Edge, s.palette.Fg, pane.knobInset
-	if on {
-		track, knob, left = s.palette.Rail, s.palette.AccFg, pane.toggleW-pane.knob-pane.knobInset
-	}
 	// A disabled switch stands at the disabled opacity of the settings (.set-toggle:disabled).
 	if control.Disabled {
 		body.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", "")))
 	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
 	body.FocusRingOffset(-pane.focusOutline)
-	body.Radius(pane.toggleH / 2).Background(track).Children(func() {
+	s.toggleLook(c, body, on, pane)
+}
+
+// toggleLook draws body as the Toggle of the component set, the .set-toggle of packages/workbench/settings.css: set-toggle-w by
+// set-toggle-h, the track in edge and the knob in fg at the start while off, the track in rail and the knob in acc-fg at the end while on.
+func (s *Shell) toggleLook(c *ui.Context, body ui.Element, on bool, pane settingsPane) {
+	track, knob, left := s.palette.Edge, s.palette.Fg, pane.knobInset
+	if on {
+		track, knob, left = s.palette.Rail, s.palette.AccFg, pane.toggleW-pane.knob-pane.knobInset
+	}
+	body.Size(pane.toggleW, pane.toggleH).Radius(pane.toggleH / 2).Background(track).Children(func() {
 		ui.Box(c).Absolute().Left(left).Top(pane.knobInset).Size(pane.knob, pane.knob).Radius(pane.knob / 2).Background(knob)
 	})
 }
