@@ -8470,7 +8470,6 @@ name = "soksak-host-tauriv2"
 version = "0.0.77"
 dependencies = [
  "gtk",
- "libc",
  "pkg-config",
  "serde",
  "serde_json",
