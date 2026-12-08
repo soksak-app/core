@@ -84,7 +84,6 @@ func TestAChromeNumberThatIsNotDeclaredIsRefusedWithItsName(t *testing.T) {
 	for name, read := range map[string]func(){
 		"the chrome value no-such-metric is not declared": func() { declared.ChromeNumber("no-such-metric", "px") },
 		"the chrome value no-such-text is not declared":   func() { declared.ChromeValue("no-such-text") },
-		"the plain control value no-such is not declared": func() { declared.PlainNumber("no-such", "px") },
 	} {
 		if got := refused(read); got != name {
 			t.Errorf("got %v, want %q", got, name)
@@ -103,7 +102,6 @@ func TestEveryChromeNameThatASourceReadsIsDeclared(t *testing.T) {
 		t.Fatal(err)
 	}
 	direct := regexp.MustCompile(`\.Chrome(?:Number|Value)\("([^"]+)"[,)]`)
-	plainDirect := regexp.MustCompile(`\.PlainNumber\("([^"]+)"`)
 	closure := regexp.MustCompile(`\b(metric|chrome)\("([^"]+)"\)`)
 	sources, err := filepath.Glob("../src/*.go")
 	if err != nil || len(sources) == 0 {
@@ -126,23 +124,12 @@ func TestEveryChromeNameThatASourceReadsIsDeclared(t *testing.T) {
 				t.Errorf("%s: %v", source, got)
 			}
 		}
-		plain := func(name string) {
-			seen++
-			if declared.PlainControl(name) == "" {
-				t.Errorf("%s: the plain control value %s is not declared", source, name)
-			}
-		}
 		for _, match := range direct.FindAllSubmatch(text, -1) {
 			chrome(string(match[1]))
-		}
-		for _, match := range plainDirect.FindAllSubmatch(text, -1) {
-			plain(string(match[1]))
 		}
 		for _, match := range closure.FindAllSubmatch(text, -1) {
 			name := string(match[2])
 			switch base := filepath.Base(source); {
-			case base == "components_controls.go" && string(match[1]) == "metric":
-				plain(name)
 			// The declaration reader reads its chrome metrics through a metric closure, which returns an error for a name that is not
 			// declared and draws nothing. The name is checked against the same lookup, Metric, which the closure uses.
 			case base == "declarations.go" && string(match[1]) == "metric":

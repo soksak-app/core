@@ -1016,20 +1016,6 @@ func TestThePluginRowsStandOneUnderAnother(t *testing.T) {
 	}
 }
 
-// plainLength is a declared length of a control without a look of its own.
-func plainLength(t *testing.T, name string) float32 {
-	t.Helper()
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	value, err := strconv.ParseFloat(strings.TrimSuffix(declared.PlainControl(name), "px"), 32)
-	if err != nil {
-		t.Fatalf("%s: %v", name, err)
-	}
-	return float32(value)
-}
-
 // The search of the settings is the Search of the design (.set-search-c of packages/workbench/settings.css): the .set-input field,
 // field-h high with the edge border on the background, the search icon at set-search-icon-x and the text from set-search-pad-start.
 func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
@@ -1252,17 +1238,6 @@ func TestTabSelectsTheTextOfTheSearchItReaches(t *testing.T) {
 	if got := f.modal().Query; got != "x" {
 		t.Fatalf("the key after Tab made the query %q", got)
 	}
-}
-
-// controlBackground is the declared background of a control without a look of its own.
-func controlBackground(t *testing.T) color.RGBA {
-	t.Helper()
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	value := ui.Hex(declared.PlainControl("bg"))
-	return color.RGBA{value.R, value.G, value.B, 255}
 }
 
 // The name of a group of settings is a heading of the page, so it is bold.
