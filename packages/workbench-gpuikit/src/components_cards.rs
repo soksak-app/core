@@ -828,31 +828,34 @@ pub fn card_status(
         .child(status_note(look, status, color))
 }
 
-/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge and the
-/// rule.
+/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule
+/// and the rail.
 #[derive(Clone, Copy, Debug)]
 pub struct GroupTokens {
     pub bg: Rgba,
     pub card: Rgba,
     pub edge: Rgba,
     pub rule: Rgba,
+    pub rail: Rgba,
 }
 
-/// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header
-/// and its body.
+/// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header,
+/// its body and the line of its frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GroupColors {
     pub head: Rgba,
     pub line: Rgba,
     pub body: Rgba,
+    pub frame: Rgba,
 }
 
 impl GroupColors {
     /// of returns the colors of a group card whose members stand on level, from tokens, whether the cards share one line (seam) and
     /// the chrome value `group-fill-fade` (fade) ([drawing](../../../docs/spec/groups.md#drawing)): the header in card, as the head of
     /// a content card; the line under it in edge with a gap and in rule at the seam; the body bg mixed into card by fade to the power
-    /// of level, each channel of eight bits rounded, as the shared cases of `docs/spec/cases/group-look.json` state.
-    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64) -> GroupColors {
+    /// of level, each channel of eight bits rounded, as the shared cases of `docs/spec/cases/group-look.json` state; the frame in rail
+    /// for a group that a plugin owns (owned) and in edge otherwise, so an owned group stands apart from a group of the person.
+    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64, owned: bool) -> GroupColors {
         let share = fade.powi(level);
         let eight = |channel: f32| (f64::from(channel) * 255.).round();
         let channel =
@@ -867,24 +870,27 @@ impl GroupColors {
                 b: channel(bg.b, card.b),
                 a: 1.,
             },
+            frame: if owned { tokens.rail } else { tokens.edge },
         }
     }
 
-    /// level returns the colors of a group card whose members stand on level in the colors of look, with the chrome value
-    /// `group-fill-fade`.
-    pub fn level(look: &Look, level: i32, seam: bool) -> GroupColors {
+    /// level returns the colors of a group card whose members stand on level in the colors of look, owned when a plugin owns it, with
+    /// the chrome value `group-fill-fade`.
+    pub fn level(look: &Look, level: i32, seam: bool, owned: bool) -> GroupColors {
         let p = look.palette;
         let tokens = GroupTokens {
             bg: p.bg,
             card: p.card,
             edge: p.edge,
             rule: p.rule,
+            rail: p.rail,
         };
         GroupColors::of(
             tokens,
             level,
             seam,
             f64::from(declarations().number("group-fill-fade")),
+            owned,
         )
     }
 }

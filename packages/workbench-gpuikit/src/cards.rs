@@ -1027,6 +1027,13 @@ pub fn group_focus(tree: &GroupTree, focused: Option<&str>, id: &str) -> Option<
 /// with the edge line and the radius of the theme, no frame at the seam. A group card that holds the focused card of the shown space
 /// marks its frame line with the focus color faded for each level up to it while `focusInd` is `border`, also at the seam. A press of
 /// the group card or of its name clears the focus, since a group card takes no focus ([focus](../../../docs/spec/groups.md#focus)).
+/// group_owned reports whether a plugin owns the group card id of tree, whose frame is then rail
+/// ([drawing](../../../docs/spec/groups.md#drawing)). No group of this tree records an owner yet: the owner record of the owned groups
+/// (F1973) gives it from the box of the group.
+fn group_owned(_tree: &GroupTree, _id: &str) -> bool {
+    false
+}
+
 fn group(
     draw: &Draw,
     tree: &GroupTree,
@@ -1045,17 +1052,20 @@ fn group(
         .and_then(|space| space["layout"]["focusedId"].as_str());
     let focus = group_focus(tree, focused, id);
     let marked = draw.model.applied("focusInd").0 == "border";
+    // default: a group card of the tree has a level.
+    let level = tree.level(id).unwrap_or_default() as i32 + 1;
+    let owned = group_owned(tree, id);
+    let colors = GroupColors::level(&draw.look, level, seam, owned);
+    // The frame of an owned group is rail, which the mark of the focus does not color
+    // ([drawing](../../../docs/spec/groups.md#drawing)).
     let frame = Frame {
         border,
         radius: if seam { px(0.) } else { p.r },
         color: match focus {
-            Some(depth) if marked => group_focus_color(&p, depth),
-            _ => p.edge,
+            Some(depth) if marked && !owned => group_focus_color(&p, depth),
+            _ => colors.frame,
         },
     };
-    // default: a group card of the tree has a level.
-    let level = tree.level(id).unwrap_or_default() as i32 + 1;
-    let colors = GroupColors::level(&draw.look, level, seam);
     let blur = || draw.press("core.card.focus", json!({ "card": null }));
     let head = GroupHead::new(
         draw.binder,

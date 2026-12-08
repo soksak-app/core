@@ -1,6 +1,6 @@
 //! The shared cases of the colors of a group card (`docs/spec/cases/group-look.json`,
 //! [drawing](../../../docs/spec/groups.md#drawing)) run against the colors that the gpuikit workbench draws a group card in: each case
-//! is one named test that compares the colors of `GroupColors::of` for the tokens, the level, the seam and the fade of the case with
+//! is one named test that compares the colors of `GroupColors::of` for the tokens, the level, the seam, the fade and owned of the case with
 //! the colors of the case.
 
 mod support;
@@ -21,7 +21,7 @@ fn main() {
     let path = "group-look.json";
     let lists = [List {
         name: "cases",
-        fields: &["tokens", "level", "seam", "fade", "returns"],
+        fields: &["tokens", "level", "seam", "fade", "owned", "returns"],
     }];
     let trials = match load(path, &lists, &[]) {
         Ok(file) => {
@@ -71,6 +71,7 @@ fn colors_of_the_case(case: &Case) -> Result<(), String> {
         card: token("card")?,
         edge: token("edge")?,
         rule: token("rule")?,
+        rail: token("rail")?,
     };
     let level = case.fields["level"]
         .as_i64()
@@ -82,9 +83,16 @@ fn colors_of_the_case(case: &Case) -> Result<(), String> {
     let fade = case.fields["fade"]
         .as_f64()
         .ok_or("the fade of the case is no number")?;
-    let colors = GroupColors::of(tokens, level, seam, fade);
-    let actual =
-        json!({"head": text(colors.head), "line": text(colors.line), "body": text(colors.body)});
+    let owned = case.fields["owned"]
+        .as_bool()
+        .ok_or("the owned of the case is no boolean")?;
+    let colors = GroupColors::of(tokens, level, seam, fade, owned);
+    let actual = json!({
+        "head": text(colors.head),
+        "line": text(colors.line),
+        "body": text(colors.body),
+        "frame": text(colors.frame),
+    });
     let expected: &Value = &case.fields["returns"];
     match &actual == expected {
         true => Ok(()),

@@ -823,9 +823,12 @@ export const themeName = () => settings.theme;
 /** The share of bg in the body of a group card for each level, the chrome value group-fill-fade (docs/spec/groups.md#drawing). */
 const GROUP_FILL_FADE = Number(CHROME["group-fill-fade"]);
 
-/** The colors of a group card whose members stand on level in the current theme, mode and gap (groupLook of group-look.js). */
-export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[effectiveMode()], level,
-  { seam: settings.gap === 0, fade: GROUP_FILL_FADE });
+/**
+ * The colors of a group card whose members stand on level in the current theme, mode and gap, owned when a plugin owns it (groupLook of
+ * group-look.js).
+ */
+export const currentGroupLook = (level, owned = false) => groupLook(themeOf(settings.theme)[effectiveMode()], level,
+  { seam: settings.gap === 0, fade: GROUP_FILL_FADE, owned });
 export const modeName = () => settings.mode;
 
 /**

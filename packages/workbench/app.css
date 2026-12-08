@@ -248,7 +248,10 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
 /* A group card that holds the focused card mixes the focus color into the color of its frame by the share --group-focus, which the
    plane sets to group-focus-fade to the power of the levels up to it (docs/spec/groups.md#focus). Only the color of the frame line
    changes, so the mark adds no line, also at the seam. */
-:root[data-focus-ind=border] .group[data-focus]::after{border-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
+:root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after{border-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
+/* The frame of an owned group is rail at every level, frame of groupLook, and the mark of the focus does not color it
+   (docs/spec/groups.md#drawing). */
+.group[data-owned=true]::after{border-color:var(--rail)}
 /* The rename field of a group takes the place of the name: its text starts where the text of the name started in the size of the name,
    and it grows over the place of the name (docs/spec/groups.md#headers). */
 .group__rename{flex:1 1 0px;min-width:0;font-size:var(--text-small);margin-left:calc(var(--tab-pad-x) - var(--bw) - var(--bar-tab-root-pad))}
@@ -306,7 +309,10 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
    column and draws its own line over them, so the edge of the plane is one line on each side. */
 :root[data-seam=line] .group{border-radius:0}
 :root[data-seam=line] .group::after{border-width:0}
-:root[data-seam=line][data-focus-ind=border] .group[data-focus]{
+/* An owned group colors the line around it in rail at the seam, as a mark does, and the mark of the focus does not color it
+   (docs/spec/groups.md#drawing). */
+:root[data-seam=line] .group[data-owned=true]{outline:var(--bw) solid var(--rail)}
+:root[data-seam=line][data-focus-ind=border] .group[data-focus]:not([data-owned=true]){
   outline-width:var(--bw);outline-style:solid;outline-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
 :root[data-seam=line] .stage{margin-top:calc(0px - var(--bw))}
 :root[data-seam=line] .project-column + .work > .stage{margin-left:calc(0px - var(--bw))}

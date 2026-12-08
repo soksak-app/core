@@ -180,7 +180,7 @@ fn the_status_line_of_a_content_card_records_the_role_status_at_the_bottom_of_th
 fn a_group_header_draws_the_icon_of_its_activity_before_its_name(app: &mut TestAppContext) {
     let (binder, _, _) = draw_page(app, (0, 400.), |binder, _| {
         let look = look();
-        let colors = GroupColors::level(&look, 1, false);
+        let colors = GroupColors::level(&look, 1, false, false);
         vec![
             GroupHead::new(
                 binder,

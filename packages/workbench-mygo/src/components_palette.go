@@ -35,17 +35,18 @@ type Palette struct {
 	Radius, Gap, BorderWidth float32
 }
 
-// GroupLook is the colors of a group card (docs/spec/groups.md#drawing): Head is its header, Line the line under its header and Body the
-// area inside its frame around its members.
+// GroupLook is the colors of a group card (docs/spec/groups.md#drawing): Head is its header, Line the line under its header, Body the
+// area inside its frame around its members and Frame the line of its frame.
 type GroupLook struct {
-	Head, Line, Body ui.Color
+	Head, Line, Body, Frame ui.Color
 }
 
 // GroupLook is the colors of a group card whose members stand on level with the chrome value group-fill-fade (fade), groupLook of
 // packages/workbench/group-look.js (docs/spec/cases/group-look.json): the header is card, as the head of a content card; the line under
 // it is edge with a gap and rule at the seam, as under the head of a content card; the body is bg mixed into card by fade to the power
-// of level, each channel rounded, so each nesting level stands one step nearer to card.
-func (p Palette) GroupLook(level int, fade float64) GroupLook {
+// of level, each channel rounded, so each nesting level stands one step nearer to card; the frame is rail for a group that a plugin owns
+// (owned) and edge otherwise, so an owned group stands apart from a group of the person.
+func (p Palette) GroupLook(level int, fade float64, owned bool) GroupLook {
 	share := math.Pow(fade, float64(level))
 	blend := func(a, b uint8) uint8 { return uint8(math.Round(float64(a)*share + float64(b)*(1-share))) }
 	body := ui.Color{R: blend(p.Bg.R, p.Card.R), G: blend(p.Bg.G, p.Card.G), B: blend(p.Bg.B, p.Card.B), A: 255}
@@ -53,7 +54,11 @@ func (p Palette) GroupLook(level int, fade float64) GroupLook {
 	if p.Seam() {
 		line = p.Rule
 	}
-	return GroupLook{Head: p.Card, Line: line, Body: body}
+	frame := p.Edge
+	if owned {
+		frame = p.Rail
+	}
+	return GroupLook{Head: p.Card, Line: line, Body: body, Frame: frame}
 }
 
 // PaletteOf is the one palette builder of mygo: the palette of theme in the color scheme dark or light, with the radius and the gap

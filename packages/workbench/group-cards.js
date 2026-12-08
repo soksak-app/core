@@ -2,7 +2,9 @@
 // border and radius on its drawn rectangle filled with the color of its level, and its header, the band of head-h at the top of the frame, with
 // the name of the group and the head buttons of the group in the style of the head of a content card.
 import { framePair } from "./card-tools.js";
-import { drawGroupFocus, drawGroupHead, groupCardElement, groupToolButton, placeGroupCard, setToolIcon } from "./components-cards.js";
+import {
+  drawGroupFocus, drawGroupHead, groupCardElement, groupToolButton, markOwnedGroup, placeGroupCard, setToolIcon,
+} from "./components-cards.js";
 import { CHROME } from "./chrome-metrics.js";
 import { currentGroupLook } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
@@ -141,8 +143,12 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     const rect = rects.get(id);
     el.hidden = rect === undefined;
     if (!rect) continue;
-    const look = currentGroupLook(tree.level(id) + 1);
+    // An owned group draws its frame in rail (docs/spec/groups.md#drawing). No group of this tree records an owner yet: the owner record
+    // of the owned groups (F1973) gives owned from the box of the group.
+    const owned = false;
+    const look = currentGroupLook(tree.level(id) + 1, owned);
     placeGroupCard(el, rect, look.body);
+    markOwnedGroup(el, owned);
     markHeldFocus(el, tree.focusDistance(id, focused));
     const header = el.querySelector(".group__head");
     drawGroupHead(header, { height: head, background: look.head, line: look.line });

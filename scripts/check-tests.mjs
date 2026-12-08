@@ -603,6 +603,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-3-2",
+    implementation: [
+      { file: "packages/workbench/group-look.js", symbol: "frame: owned ? colors.rail : colors.edge," },
+      { file: "packages/workbench/app.css", symbol: ".group[data-owned=true]::after{border-color:var(--rail)}" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "if owned || d == nil || s.settings.Value(\"focusInd\") == \"corner\" {" },
+      { file: "packages/workbench-gpuikit/src/components_cards.rs", symbol: "frame: if owned { tokens.rail } else { tokens.edge }," },
+    ],
+    tests: [
+      { file: "packages/workbench/test/group-look.test.mjs", id: "group look: ${kase.name}" },
+      { file: "packages/workbench-mygo/tests/group_look_test.go", id: "TestGroupLookCases" },
+      { file: "packages/workbench-gpuikit/tests/group_look_test.rs", id: "colors_of_the_case" },
+    ],
+    expected: "The frame of an owned group is rail at every level and at the seam in the page, mygo and gpuikit, by the shared cases of docs/spec/cases/group-look.json, and the mark of the focus does not color it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-3.1",
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"cardHeadBadge\"," }],
     tests: [
@@ -6699,8 +6715,8 @@ const FEATURE_LINKS = [
   {
     id: "F970",
     implementation: [
-      { file: "packages/workbench/group-look.js", symbol: "export function groupLook(colors, level, { seam, fade })" },
-      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "func (p Palette) GroupLook(level int, fade float64) GroupLook {" },
+      { file: "packages/workbench/group-look.js", symbol: "export function groupLook(colors, level, { seam, fade, owned })" },
+      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "func (p Palette) GroupLook(level int, fade float64, owned bool) GroupLook {" },
       { file: "packages/workbench/workbench.json", symbol: "\"group-fill-fade\": \".6\"," },
     ],
     tests: [
@@ -6717,7 +6733,7 @@ const FEATURE_LINKS = [
     id: "F937-17",
     implementation: [
       { file: "packages/workbench/group-look.js", symbol: "line: seam ? colors.rule : colors.edge" },
-      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "return GroupLook{Head: p.Card, Line: line, Body: body}" },
+      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "return GroupLook{Head: p.Card, Line: line, Body: body, Frame: frame}" },
     ],
     tests: [
       { file: "packages/workbench/test/group-look.test.mjs", id: "group look: ${kase.name}" },
@@ -7347,7 +7363,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/group-tree.js", symbol: "reframe()" },
       { file: "packages/workbench/group-tree.js", symbol: "fullscreen(id, area)" },
       { file: "packages/workbench/group-tree.js", symbol: "drawnRules(rules)" },
-      { file: "packages/workbench/settings.js", symbol: "export const currentGroupLook = (level) =>" },
+      { file: "packages/workbench/settings.js", symbol: "export const currentGroupLook = (level, owned = false) =>" },
       { file: "packages/workbench/group-cards.js", symbol: "export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused, renaming, renameField })" },
       { file: "packages/workbench/plane.js", symbol: "export function drawnCardRects()" },
       { file: "packages/workbench/card-tools.js", symbol: "export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGroupX, canGroupY, leads, leader, fullscreen })" },

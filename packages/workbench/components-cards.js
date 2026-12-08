@@ -55,6 +55,15 @@ export function drawGroupHead(header, { height, background, line }) {
   header.style.borderBottomColor = line;
 }
 
+/**
+ * Marks an owned group card, whose frame the stylesheet draws in rail, the color frame of groupLook, which the mark of the focus does not
+ * color and which colors the line around it at the seam (docs/spec/groups.md#drawing).
+ */
+export function markOwnedGroup(el, owned) {
+  if (owned && el.dataset.owned !== "true") el.dataset.owned = "true";
+  if (!owned && el.dataset.owned !== undefined) delete el.dataset.owned;
+}
+
 /** Sets the share of the focus fade of a group card, or removes it for null (docs/spec/groups.md#focus). */
 export function drawGroupFocus(el, share) {
   if (share === null) {

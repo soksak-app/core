@@ -18,7 +18,7 @@ type groupBodyStyle struct {
 
 // groupBodyLook returns the look of the body of a group card at its level, the Body color of GroupLook and the card radius.
 func groupBodyLook(palette Palette, level int, fade float64) groupBodyStyle {
-	return groupBodyStyle{fill: palette.GroupLook(level, fade).Body, radius: palette.CardRadius()}
+	return groupBodyStyle{fill: palette.GroupLook(level, fade, false).Body, radius: palette.CardRadius()}
 }
 
 // groupBody applies the look of a group card body to its element el.
@@ -97,7 +97,7 @@ func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset
 // pad at its sides; children draw its content.
 func (s *Shell) groupHeader(c *ui.Context, id string, width, height, pad float32, children func()) {
 	m := s.metrics
-	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade)
+	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, s.groupOwned(id))
 	ui.Row(s.binder.Name(c, "core.group.header", id)).Size(width, height).PaddingX(pad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
 		Role(ui.RoleGroup).Label("core.group.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(look.Line).Background(look.Head).Children(children)
 }
@@ -418,12 +418,15 @@ func (s *Shell) declaredIcon(box, paint, elements string) *ui.SVG {
 	return icon
 }
 
-// frameColor is the color of the frame line of the group card id: the focus color mixed into edge by group-focus-fade to the power of
-// the levels up to the focused card while id holds it and focusInd is border, and edge otherwise (docs/spec/groups.md#focus).
+// frameColor is the color of the frame line of the group card id: rail for an owned group, which the mark of the focus does not color
+// (docs/spec/groups.md#drawing); otherwise the focus color mixed into edge by group-focus-fade to the power of the levels up to the
+// focused card while id holds it and focusInd is border, and edge otherwise (docs/spec/groups.md#focus).
 func (s *Shell) frameColor(id string) ui.Color {
+	owned := s.groupOwned(id)
+	frame := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, owned).Frame
 	d := s.groupFocus(id)
-	if d == nil || s.settings.Value("focusInd") == "corner" {
-		return s.palette.Edge
+	if owned || d == nil || s.settings.Value("focusInd") == "corner" {
+		return frame
 	}
 	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
 }

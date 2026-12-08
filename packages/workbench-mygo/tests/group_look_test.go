@@ -31,6 +31,7 @@ func TestGroupLookCases(t *testing.T) {
 			Level   int               `json:"level"`
 			Seam    bool              `json:"seam"`
 			Fade    float64           `json:"fade"`
+			Owned   bool              `json:"owned"`
 			Returns map[string]string `json:"returns"`
 		} `json:"cases"`
 	}
@@ -42,12 +43,13 @@ func TestGroupLookCases(t *testing.T) {
 	for _, kase := range file.Cases {
 		t.Run(kase.Name, func(t *testing.T) {
 			palette := workbench.Palette{Bg: ui.Hex(kase.Tokens["bg"]), Card: ui.Hex(kase.Tokens["card"]), Edge: ui.Hex(kase.Tokens["edge"]),
-				Rule: ui.Hex(kase.Tokens["rule"]), Gap: 12, BorderWidth: 1}
+				Rule: ui.Hex(kase.Tokens["rule"]), Rail: ui.Hex(kase.Tokens["rail"]), Gap: 12, BorderWidth: 1}
 			if kase.Seam {
 				palette.Gap = 0
 			}
-			look := palette.GroupLook(kase.Level, kase.Fade)
-			if got := map[string]string{"head": hexOf(look.Head), "line": hexOf(look.Line), "body": hexOf(look.Body)}; fmt.Sprint(got) != fmt.Sprint(kase.Returns) {
+			look := palette.GroupLook(kase.Level, kase.Fade, kase.Owned)
+			got := map[string]string{"head": hexOf(look.Head), "line": hexOf(look.Line), "body": hexOf(look.Body), "frame": hexOf(look.Frame)}
+			if fmt.Sprint(got) != fmt.Sprint(kase.Returns) {
 				t.Errorf("the look is %v, want %v", got, kase.Returns)
 			}
 		})
