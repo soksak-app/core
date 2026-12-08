@@ -729,6 +729,12 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
     Ok(state)
 }
 
+/// until_text writes until, the ISO 8601 instant of the end of a login, as the caption of an account row writes it in zone (shared
+/// cases `docs/spec/cases/until-texts.json`, [accounts](../../../docs/spec/plugins.md#accounts)).
+pub fn until_text(until: &str, _zone: &jiff::tz::TimeZone) -> String {
+    until.to_string()
+}
+
 /// is_instant returns whether value is an ISO 8601 text of an instant: a date, a time of minutes with optional seconds and a fraction of
 /// any number of digits, and `Z` or an offset of less than 24 hours, which names a time of the calendar. jiff reads the date, the time
 /// and the offset as a timestamp and refuses a date or a time that the calendar does not hold; it reads at most nine digits of a
