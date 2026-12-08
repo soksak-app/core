@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"unsafe"
@@ -1136,4 +1137,213 @@ func streamRecords(from int) []string {
 		}
 	}
 	return texts
+}
+
+// runInPage runs the body of an async function in the page of region and returns the text that it returns.
+func runInPage(t *testing.T, region *documentRegion, body string) string {
+	t.Helper()
+	params, err := json.Marshal(map[string]any{"expression": "(async () => { " + body + " })()", "awaitPromise": true, "returnByValue": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var evaluated struct {
+		Result struct {
+			Value string `json:"value"`
+		} `json:"result"`
+		ExceptionDetails any `json:"exceptionDetails"`
+	}
+	answer := callRegion(t, region, "Runtime.evaluate", string(params))
+	if err := json.Unmarshal([]byte(answer), &evaluated); err != nil || evaluated.ExceptionDetails != nil {
+		t.Fatalf("the page answered %s: %v", answer, err)
+	}
+	return evaluated.Result.Value
+}
+
+// binaryAnswer is the answer of a request of the binary path that a page reports.
+type binaryAnswer struct {
+	Status int     `json:"status"`
+	Type   *string `json:"type"`
+	Length *string `json:"length"`
+	Body   string  `json:"body"`
+}
+
+// requestBinary requests address with the fetch options of the page of region and returns the answer.
+func requestBinary(t *testing.T, region *documentRegion, address, options string) binaryAnswer {
+	t.Helper()
+	text := runInPage(t, region, "const response = await fetch("+jsonString(address)+", "+options+"); return JSON.stringify({ status: response.status, "+
+		"type: response.headers.get('content-type'), length: response.headers.get('content-length'), body: await response.text() });")
+	var answer binaryAnswer
+	if err := json.Unmarshal([]byte(text), &answer); err != nil {
+		t.Fatalf("the page reported %s: %v", text, err)
+	}
+	return answer
+}
+
+// errorRecorded tells whether an error record of the document view holds text since the record from.
+func errorRecorded(from int, text string) bool {
+	for _, recorded := range notFoundRecords(from) {
+		if recorded == text {
+			return true
+		}
+	}
+	return false
+}
+
+// contract: platform.windows.document-region.binary-store
+func TestARegionKeepsTheBinaryStoreOfItsPlugin(t *testing.T) {
+	captureNativeRecords()
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
+		t.Fatal("the region refused soksak://probe/second.html")
+	}
+	states.wait(t, "the load of the plugin page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+	browser.hold(t, region)
+	identifier := regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+	// A put mints an id, and a take returns its bytes and releases it.
+	id, err := implementation{}.PutDocumentBinary(document, []byte{1, 2, 3}, "application/octet-stream")
+	if err != nil || !identifier.MatchString(id) {
+		t.Fatalf("the put minted %q: %v", id, err)
+	}
+	if bytes, err := (implementation{}).TakeDocumentBinary(document, id); err != nil || string(bytes) != "\x01\x02\x03" {
+		t.Errorf("the take returned %v: %v", bytes, err)
+	}
+	if _, err := (implementation{}).TakeDocumentBinary(document, id); err == nil || err.Error() != "the binary id is not stored" {
+		t.Errorf("a second take of the id failed with %v", err)
+	}
+
+	// The page downloads the bytes of a put once, with their content type and length.
+	nativeRecords.Lock()
+	from := len(nativeRecords.all)
+	nativeRecords.Unlock()
+	id, err = implementation{}.PutDocumentBinary(document, []byte("abc"), "text/plain")
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := "http://soksak.probe.localhost"
+	if answer := requestBinary(t, region, "/.binary/"+id, "{}"); answer.Status != 200 || answer.Body != "abc" || answer.Type == nil ||
+		*answer.Type != "text/plain" || answer.Length == nil || *answer.Length != "3" {
+		t.Errorf("the download of a put answered %+v", answer)
+	}
+	refused := func(answer binaryAnswer, status int, reason string) {
+		t.Helper()
+		var body struct{ Error string }
+		if answer.Status != status || answer.Type == nil || *answer.Type != "application/json" ||
+			json.Unmarshal([]byte(answer.Body), &body) != nil || body.Error != reason {
+			t.Errorf("the request answered %+v, want %d with the error %q", answer, status, reason)
+		}
+		if !errorRecorded(from, reason) {
+			t.Errorf("the region did not record %q", reason)
+		}
+	}
+	refused(requestBinary(t, region, "/.binary/"+id, "{}"), 404, "binary id "+id+" is not stored")
+	refused(requestBinary(t, region, "/.binary/"+id, "{ method: 'POST', body: new Uint8Array([1]) }"), 405,
+		local+"/.binary/"+id+" does not take POST")
+	refused(requestBinary(t, region, "/.binary", "{}"), 405, local+"/.binary does not take GET")
+
+	// The page uploads bytes, receives their id and length, and downloads the same bytes once with the content type of the upload.
+	for _, upload := range []struct {
+		length   int
+		headers  string
+		download string
+	}{{16777216, "headers: { 'Content-Type': 'image/png' }, ", "image/png"}, {3, "", "application/octet-stream"}} {
+		text := runInPage(t, region, fmt.Sprintf("const bytes = new Uint8Array(%d); for (let index = 0; index < bytes.length; index++) "+
+			"bytes[index] = (index * 7) %% 251; const upload = await fetch('/.binary', { method: 'POST', %sbody: bytes }); "+
+			"const answer = await upload.json(); const download = await fetch('/.binary/' + answer.id); "+
+			"const back = new Uint8Array(await download.arrayBuffer()); "+
+			"const same = back.length === bytes.length && back.every((value, index) => value === bytes[index]); "+
+			"return JSON.stringify({ status: upload.status, id: answer.id ?? '', length: answer.length ?? -1, download: download.status, "+
+			"type: download.headers.get('content-type'), same });", upload.length, upload.headers))
+		var answer struct {
+			Status, Length, Download int
+			ID                       string
+			Type                     string
+			Same                     bool
+		}
+		if err := json.Unmarshal([]byte(text), &answer); err != nil || answer.Status != 200 || !identifier.MatchString(answer.ID) ||
+			answer.Length != upload.length || answer.Download != 200 || answer.Type != upload.download || !answer.Same {
+			t.Errorf("the upload of %d bytes answered %s (%v)", upload.length, text, err)
+		}
+	}
+	refused(requestBinary(t, region, "/.binary", "{ method: 'POST', body: new Uint8Array(0) }"), 400, "the upload holds no bytes")
+	refused(requestBinary(t, region, "/.binary", "{ method: 'POST', body: new Uint8Array(16777217) }"), 413,
+		"the upload is over the limit of 16777216 bytes")
+
+	// The store holds 64 MiB: four puts of 16 MiB fill it, and a further byte is refused.
+	large := make([]byte, 16777217)
+	var ids []string
+	for range 4 {
+		id, err := implementation{}.PutDocumentBinary(document, large[:16777216], "application/octet-stream")
+		if err != nil {
+			t.Fatalf("a put of 16 MiB was refused: %v", err)
+		}
+		ids = append(ids, id)
+	}
+	full := "the binary store of the page would hold 67108865 bytes, over the limit of 67108864 bytes"
+	if _, err := (implementation{}).PutDocumentBinary(document, []byte{1}, "application/octet-stream"); err == nil || err.Error() != full {
+		t.Errorf("a put into the full store was refused with %v, want %q", err, full)
+	}
+	for _, id := range ids {
+		if _, err := (implementation{}).TakeDocumentBinary(document, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, put := range []struct {
+		bytes   []byte
+		kind    string
+		refusal string
+	}{
+		{nil, "application/octet-stream", "the put holds no bytes"},
+		{large, "application/octet-stream", "the put is over the limit of 16777216 bytes"},
+		{[]byte{1}, "text/plain\r\nX-Other: 1", "the content type of the put is not a header value"},
+	} {
+		if _, err := (implementation{}).PutDocumentBinary(document, put.bytes, put.kind); err == nil || err.Error() != put.refusal {
+			t.Errorf("the put was refused with %v, want %q", err, put.refusal)
+		}
+	}
+
+	// A request of the binary path of another plugin is refused.
+	foreign := "http://soksak.other.localhost/.binary/00000000000000000000000000000000"
+	runInPage(t, region, "new Image().src = "+jsonString(foreign)+"; return '';")
+	t.Log("waiting for the refusal of the binary path of another plugin")
+	runRegionMessages(func() bool { return errorRecorded(from, foreign+" is not a binary path of plugin probe") })
+
+	// The binary path refuses each request of a page of another origin, and a load of the main document at the path, and keeps the id.
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-second.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the load of a file page", func(s regionState) bool { return strings.HasPrefix(s.URL, "file:") && !s.Loading })
+	id, err = implementation{}.PutDocumentBinary(document, []byte("web"), "text/plain")
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := local + "/.binary/" + id
+	if answer := runInPage(t, region, "try { await fetch("+jsonString(address)+"); return 'answered'; } catch (error) { return 'network error'; }"); answer != "network error" {
+		t.Errorf("the page of another origin read the download: %s", answer)
+	}
+	if reason := address + " is sent by null, not by a document of plugin probe"; !errorRecorded(from, reason) {
+		t.Errorf("the region did not record %q", reason)
+	}
+	if !(implementation{}).LoadDocument(document, "soksak://probe/.binary/"+id) {
+		t.Fatal("the region refused the binary path as an address")
+	}
+	reason := address + " is a load of the main document, not a request of a document of plugin probe"
+	t.Log("waiting for the refusal of the load of the main document at the binary path")
+	runRegionMessages(func() bool { return errorRecorded(from, reason) })
+	if bytes, err := (implementation{}).TakeDocumentBinary(document, id); err != nil || string(bytes) != "web" {
+		t.Errorf("the refused requests did not keep the id: %q, %v", bytes, err)
+	}
+
+	implementation{}.CloseDocument(document)
+	if _, err := (implementation{}).TakeDocumentBinary(document, id); err == nil || err.Error() != "the document region is closed" {
+		t.Errorf("a take of a closed region failed with %v", err)
+	}
+	if _, err := (implementation{}).PutDocumentBinary(document, []byte{1}, "text/plain"); err == nil || err.Error() != "the document region is closed" {
+		t.Errorf("a put of a closed region failed with %v", err)
+	}
 }
