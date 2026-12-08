@@ -45,7 +45,7 @@ fn enabled_plugins(config_dir: &Path) -> Result<(Vec<InstalledPlugin>, Installed
             id: id.clone(),
             package: soksak_sok::plugins::installed_name(config_dir, plugin)?,
             version: plugin.version.clone(),
-            dir: config_dir.join(&plugin.path),
+            dir: soksak_sok::install::join_stored_path(config_dir, &plugin.path),
             manifest: manifest.compact,
         });
     }
@@ -61,7 +61,10 @@ pub fn plugin_folder(config_dir: &Path, plugin: &str) -> Result<PathBuf, String>
         return Err(format!("plugin {plugin} is not installed and enabled"));
     };
     soksak_sok::plugins::read_installed_manifest(config_dir, plugin, entry)?;
-    Ok(config_dir.join(&entry.path))
+    Ok(soksak_sok::install::join_stored_path(
+        config_dir,
+        &entry.path,
+    ))
 }
 
 /// The sidecar facts of the installed plugins: plugin id, then sidecar name, then the kept fields of sidecar.json.
@@ -228,7 +231,7 @@ pub fn installed_shared(config_dir: &Path, url_path: &str) -> Result<Module, Str
     let Some(plugin) = state.plugins.get(id).filter(|plugin| plugin.enabled) else {
         return Ok(Module::Missing);
     };
-    let dir = config_dir.join(&plugin.path);
+    let dir = soksak_sok::install::join_stored_path(config_dir, &plugin.path);
     let installed = soksak_sok::plugins::read_installed_manifest(config_dir, id, plugin)?;
     let manifest: Manifest = serde_json::from_str(installed.compact.get())
         .map_err(|error| format!("{}: {error}", dir.join("plugin.json").display()))?;
@@ -273,7 +276,10 @@ fn installed_package(config_dir: &Path, name: &str) -> Result<Option<PathBuf>, S
         if soksak_sok::plugins::installed_name(config_dir, plugin).is_ok_and(|found| found == name)
         {
             soksak_sok::plugins::read_installed_manifest(config_dir, id, plugin)?;
-            return Ok(Some(config_dir.join(&plugin.path)));
+            return Ok(Some(soksak_sok::install::join_stored_path(
+                config_dir,
+                &plugin.path,
+            )));
         }
     }
     Ok(None)
@@ -537,7 +543,8 @@ fn grant_sidecar_refusal(
                 grant.sidecar
             ));
         };
-        let declaration = config_dir.join(&sidecar.path).join("sidecar.json");
+        let declaration =
+            soksak_sok::install::join_stored_path(config_dir, &sidecar.path).join("sidecar.json");
         let declared = std::fs::read(&declaration)
             // default: a declaration that cannot be read refuses the grant below and names the sidecar.
             .ok()
@@ -722,7 +729,7 @@ pub fn installed_sidecars(config_dir: &Path) -> Result<Vec<SidecarDeclaration>, 
                 )));
                 continue;
             };
-            let folder = config_dir.join(&sidecar.path);
+            let folder = soksak_sok::install::join_stored_path(config_dir, &sidecar.path);
             let declaration = folder.join("sidecar.json");
             match std::fs::read(&declaration) {
                 Ok(data) => declarations.push(SidecarDeclaration {
