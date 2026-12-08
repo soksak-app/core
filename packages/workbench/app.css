@@ -149,17 +149,14 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
 
-/* Icon switches. */
+/* Icon switches: the design .c-btn.ghost.sm.icon with the intent of .tb-tg (docs/design/settings-projects-plugins.html, lines 87 and
+   180 to 185): the square act-w by act-h with the radius set-r, fg3 at rest, fg when on, and fg on bg4 when hovered. */
 .act{display:inline-flex;align-items:center;justify-content:center;width:var(--act-w);height:var(--act-h);
-  flex:0 0 auto;padding:0;border:0;border-radius:var(--r-xs);background:transparent;
-  color:var(--muted);cursor:pointer}
+  flex:0 0 auto;padding:0;border:0;border-radius:var(--set-r);background:transparent;
+  color:var(--fg3);cursor:pointer}
 .act--text{width:auto;padding:0 var(--space-2);font-size:var(--text-control)}
-.act:hover{color:var(--fg);background:var(--inset)}
-.act[data-on=true]{color:var(--focus)}
-/* The side switches of the title bar are the design .tb-tg of .c-btn.ghost: fg2 at rest and when on, and fg when hovered (docs/design/settings-projects-plugins.html). */
-.act.tb-tg{color:var(--fg2)}
-.act.tb-tg[data-on=true]{color:var(--fg2)}
-.act.tb-tg:hover{color:var(--fg)}
+.act[data-on=true]{color:var(--fg)}
+.act:hover{color:var(--fg);background:var(--bg4)}
 /* The gear of the settings tab chip is drawn as the gear of the title bar. */
 .act svg,.settings-chip__open svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--act-stroke);
   stroke-linecap:round;stroke-linejoin:round}
