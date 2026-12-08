@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-128: On Windows a crash report path of the Go host that is a file is an error that names the path, as on macOS and Linux; before, Windows reported its listing as a missing folder and the lookup announced nothing.
 - F1798-90-2-128: The Windows debug build writes the file `version` with the core version of the checkout into each application folder and refuses to install a folder whose version file holds another form, so `sok` reads the version of a built Windows application; before, the folder held no `version` and was no application for `sok`.
 - F1798-90-10-1: On Windows the Go `sok` starts the application `sok-<host>.exe` of the folder for `sok app update` and `sok app relaunch`, with the arguments in a new process group without a console, `NUL` as its standard input and output, and a first show without activation when the start does not activate; before, it answered `application bundles are not implemented on windows`.
 - F1798-90-2-128: On Windows the activity observers of the Go host return after their installation also when another thread asks for it, so the start of a host stores their registration under the policy that it applied; before, the installation was only queued to the UI thread and its records could follow the flush of the start.

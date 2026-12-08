@@ -123,6 +123,12 @@ type crashHeader struct {
 func AnnounceCrashReports(directory, ledger, runs, application string) error {
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, fs.ErrNotExist) {
+		// Windows reports the listing of a file as a path that is not found, so a path that exists is no missing folder.
+		if _, statErr := os.Lstat(directory); statErr == nil {
+			return fmt.Errorf("crash reports: %s is no folder: %w", directory, err)
+		} else if !errors.Is(statErr, fs.ErrNotExist) {
+			return fmt.Errorf("crash reports: %w", statErr)
+		}
 		// silent: the system creates its folder of crash reports with the first report, so a missing folder holds no report.
 		return nil
 	}
