@@ -132,9 +132,14 @@ func (implementation) LayoutTraceRequested() func() {
 }
 
 // SettleState is the settle state of the layout transactions as JSON (docs/spec/endpoint.md): Windows holds no change of the screen
-// for all windows, each open transaction with its window, its preparation and its waiting preparations, and no settled wait, because
-// the platform has none yet (F1798-90-8-10).
+// for all windows; each open transaction with its window, its preparation and its waiting preparations; and each settled wait that has
+// not answered with its window, its stage and the time since its request (ms).
 func (implementation) SettleState() string {
+	type settleWait struct {
+		Window uintptr `json:"window"`
+		Stage  string  `json:"stage"`
+		Ms     float64 `json:"ms"`
+	}
 	type openLayout struct {
 		Window     uintptr `json:"window"`
 		Ticket     uint64  `json:"ticket"`
@@ -146,13 +151,19 @@ func (implementation) SettleState() string {
 	state := struct {
 		HoldOpen bool         `json:"holdOpen"`
 		Layouts  []openLayout `json:"layouts"`
-		Waits    []struct{}   `json:"waits"`
-	}{Layouts: []openLayout{}, Waits: []struct{}{}}
+		Waits    []settleWait `json:"waits"`
+	}{Layouts: []openLayout{}, Waits: []settleWait{}}
 	layouts.Lock()
 	for window, layout := range layouts.open {
 		state.Layouts = append(state.Layouts, openLayout{Window: window, Ticket: layout.preparation, Waiting: len(layout.waiting)})
 	}
 	layouts.Unlock()
+	now := layoutClock()
+	settling.Lock()
+	for _, wait := range settling.waits {
+		state.Waits = append(state.Waits, settleWait{Window: wait.window, Stage: wait.stage, Ms: now - wait.started})
+	}
+	settling.Unlock()
 	text, err := json.Marshal(state)
 	if err != nil {
 		// The state holds only numbers and booleans, which always encode.

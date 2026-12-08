@@ -430,7 +430,7 @@ func TestAStillOfAWindowThatLeftTheScreenAnswersTheEndOfItsRequest(t *testing.T)
 	}
 }
 
-// contract: platform.windows.layout.settle-state-lists-the-open-transactions
+// contract: platform.windows.layout.settle-state-lists-the-open-transactions, platform.windows.presentation.settle-state-lists-the-settled-waits
 func TestTheSettleStateListsTheOpenTransactions(t *testing.T) {
 	holdDesktop(t)
 	window := testWindow(t)
@@ -438,10 +438,11 @@ func TestTheSettleStateListsTheOpenTransactions(t *testing.T) {
 	beginLayout(t, window, 4, answers)
 	layoutDrawnNoticed(window, 4)
 	beginLayout(t, window, 5, answers)
+	settled, _ := afterSettled(t, window, nil)
 	var state struct {
 		HoldOpen bool             `json:"holdOpen"`
 		Layouts  []map[string]any `json:"layouts"`
-		Waits    []any            `json:"waits"`
+		Waits    []map[string]any `json:"waits"`
 	}
 	if err := json.Unmarshal([]byte((implementation{}).SettleState()), &state); err != nil {
 		t.Fatal(err)
@@ -457,14 +458,21 @@ func TestTheSettleStateListsTheOpenTransactions(t *testing.T) {
 			}
 		}
 	}
-	if state.HoldOpen || state.Waits == nil || len(state.Waits) != 0 || !found {
-		t.Fatalf("settle state %+v, want no hold, no settled wait and the transaction of the window", state)
+	if state.HoldOpen || !found || len(state.Waits) != 1 || state.Waits[0]["window"] != float64(window) ||
+		state.Waits[0]["stage"] != settleTransaction {
+		t.Fatalf("settle state %+v, want no hold, the transaction of the window and its settled wait at the transaction", state)
+	}
+	if ms, ok := state.Waits[0]["ms"].(float64); !ok || ms < 0 {
+		t.Fatalf("the settled wait reports %v ms since its request", state.Waits[0]["ms"])
 	}
 	if err := (implementation{}).CancelLayout(platform.Window(window)); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains((implementation{}).SettleState(), fmt.Sprintf(`"window":%d,`, window)) {
-		t.Fatal("the settle state keeps a cancelled transaction")
+		t.Fatal("the settle state keeps a cancelled transaction or the answered settled wait")
+	}
+	if !settled.answered || settled.err != nil {
+		t.Fatalf("the settled wait answered %+v after the cancel, want its answer", *settled)
 	}
 }
 
