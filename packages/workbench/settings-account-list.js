@@ -18,12 +18,12 @@ export function loginBadge(account) {
 }
 
 /**
- * The text of until, the ISO 8601 instant of the end of a login, in the local time zone as the design writes it: `YYYY. MM. DD. HH:mm` with
- * a 24-hour clock, every field of two digits but the year, and no seconds (docs/spec/plugins.md#accounts, docs/spec/cases/until-texts.json).
+ * The text of an ISO 8601 instant of an account row, the until of a login or the resets of a usage line, in the local time zone as the design writes it: `YYYY. MM. DD. HH:mm` with
+ * a 24-hour clock, every field of two digits but the year, and no seconds (docs/spec/plugins.md#accounts, docs/spec/cases/account-times.json).
  * The text is composed from the fields of the date, since the form of Intl.DateTimeFormat changes with the ICU data of the runtime.
  */
-export function untilText(until) {
-  const date = new Date(until);
+export function instantText(instant) {
+  const date = new Date(instant);
   const two = (value) => String(value).padStart(2, "0");
   return `${date.getFullYear()}. ${two(date.getMonth() + 1)}. ${two(date.getDate())}. ${two(date.getHours())}:${two(date.getMinutes())}`;
 }
@@ -38,7 +38,7 @@ function accountRow({ kinds, account, role, params }) {
   const login = loginBadge(account);
   const own = params(account);
   const state = [badge({ text: login.text, tone: login.tone, expose: "core.settings-tab.account-state" })];
-  if (account.login === true && account.until !== null) state.push(caption(`${untilText(account.until)}까지`));
+  if (account.login === true && account.until !== null) state.push(caption(`${instantText(account.until)}까지`));
   if (account.source !== null) {
     const source = caption(account.source);
     source.dataset.expose = "core.settings-tab.account-source";
@@ -47,7 +47,7 @@ function accountRow({ kinds, account, role, params }) {
   // The inline error of a failed status run; the page records it once (docs/spec/plugins.md#accounts).
   if (account.error !== null) state.push(plugAccountError(account.error));
   for (const usage of account.usage) {
-    state.push(caption(usage.resets === null ? `${usage.label} ${usage.used}%` : `${usage.label} ${usage.used}% · ${usage.resets} 초기화`));
+    state.push(caption(usage.resets === null ? `${usage.label} ${usage.used}%` : `${usage.label} ${usage.used}% · ${instantText(usage.resets)} 초기화`));
   }
   // The button Log in stands in the state cell, as the design's .acct-st holds it, after the lines of the state, so the text of the row
   // keeps the order of the row label of the native workbenches.

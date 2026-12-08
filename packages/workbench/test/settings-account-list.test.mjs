@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
-import { accountList, untilText } from "../settings-account-list.js";
+import { accountList, instantText } from "../settings-account-list.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 
@@ -54,7 +54,7 @@ test("a logged-in account shows 로그인됨 with the ok tone, its expiry, its s
   assert.equal(state.textContent, "로그인됨");
   assert.equal(state.dataset.tone, "ok");
   const captions = [...row.querySelectorAll(".set-caption")].map((el) => el.textContent);
-  assert.deepEqual(captions, [`${untilText("2026-12-01T09:00:00+09:00")}까지`, "환경 인증", "5시간 42%"]);
+  assert.deepEqual(captions, [`${instantText("2026-12-01T09:00:00+09:00")}까지`, "환경 인증", "5시간 42%"]);
 });
 
 test("the error of a failed status run is drawn inline in its row", (t) => {

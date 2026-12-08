@@ -1382,17 +1382,13 @@ fn account_lists(
                             account = account.running();
                         }
                         if let Some(until) = row["until"].as_str() {
-                            account = account.until(crate::accounts::until_text(until, &zone));
+                            account = account.until(crate::accounts::instant_text(until, &zone));
                         }
                         if let Some(source) = row["source"].as_str() {
                             account = account.source(source.to_string());
                         }
                         for usage in row["usage"].as_array().into_iter().flatten() {
-                            let mut line = format!("{} {}%", text(&usage["label"]), usage["used"]);
-                            if let Some(resets) = usage["resets"].as_str() {
-                                line.push_str(&format!(" · {resets} 초기화"));
-                            }
-                            account = account.usage(line);
+                            account = account.usage(crate::accounts::usage_line(usage, &zone));
                         }
                         if let Some(error) = row["error"].as_str() {
                             account = account.error(field_error(

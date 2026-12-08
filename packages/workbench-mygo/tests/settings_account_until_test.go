@@ -9,16 +9,17 @@ import (
 	_ "time/tzdata"
 )
 
-// The account row writes the end of a login, until, in the local time zone as the design does, `2026. 12. 26. 04:24` before its word until: the shared
-// cases docs/spec/cases/until-texts.json name an instant, a time zone and its text (docs/spec/plugins.md#accounts). Each case sets
-// the local zone of the process to its zone, so the row reads the zone as it reads the zone of the system.
+// The account row writes the end of a login, until, and the resets of a usage line in the local time zone as the design writes an
+// instant, `2026. 12. 26. 04:24`: the shared cases docs/spec/cases/account-times.json name an instant, a time zone and its text
+// (docs/spec/plugins.md#accounts). Each case sets the local zone of the process to its zone, so the row reads the zone as it reads the
+// zone of the system.
 func TestAnAccountRowWritesItsUntilInTheLocalZoneAsTheSharedCasesDo(t *testing.T) {
-	raw, err := os.ReadFile("../../../docs/spec/cases/until-texts.json")
+	raw, err := os.ReadFile("../../../docs/spec/cases/account-times.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var file struct {
-		Cases []struct{ Until, Zone, Text string }
+		Cases []struct{ Instant, Zone, Text string }
 	}
 	if err := json.Unmarshal(raw, &file); err != nil {
 		t.Fatal(err)
@@ -31,7 +32,8 @@ func TestAnAccountRowWritesItsUntilInTheLocalZoneAsTheSharedCasesDo(t *testing.T
 			t.Fatal(err)
 		}
 		time.Local = zone
-		state, err := json.Marshal(map[string]any{"login": true, "source": nil, "until": item.Until, "usage": []any{}})
+		usage := []any{map[string]any{"label": "5시간", "used": 42, "resets": item.Instant}}
+		state, err := json.Marshal(map[string]any{"login": true, "source": nil, "until": item.Instant, "usage": usage})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -41,9 +43,10 @@ func TestAnAccountRowWritesItsUntilInTheLocalZoneAsTheSharedCasesDo(t *testing.T
 		f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
 		f.run("core.settings-tab.plugin", map[string]any{"plugin": "agents"})
 		f.settle()
-		want := item.Text + "까지"
-		if _, ok := textNodeOf(f.tester.ElementTree(), want); !ok {
-			t.Errorf("%s in %s draws no caption %q: %s", item.Until, item.Zone, want, fmt.Sprint(f.tester.Texts()))
+		for _, want := range []string{item.Text + "까지", "5시간 42% · " + item.Text + " 초기화"} {
+			if _, ok := textNodeOf(f.tester.ElementTree(), want); !ok {
+				t.Errorf("%s in %s draws no caption %q: %s", item.Instant, item.Zone, want, fmt.Sprint(f.tester.Texts()))
+			}
 		}
 	}
 }

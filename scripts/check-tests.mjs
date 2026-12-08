@@ -405,16 +405,29 @@ const FEATURE_LINKS = [
   {
     id: "F2007-1",
     implementation: [
-      { file: "packages/workbench/settings-account-list.js", symbol: "export function untilText(until) {" },
-      { file: "packages/workbench-mygo/src/accounts.go", symbol: "func untilText(until string, zone *time.Location) string {" },
-      { file: "packages/workbench-gpuikit/src/accounts.rs", symbol: "pub fn until_text(until: &str, zone: &jiff::tz::TimeZone) -> String {" },
+      { file: "packages/workbench/settings-account-list.js", symbol: "export function instantText(instant) {" },
+      { file: "packages/workbench-mygo/src/accounts.go", symbol: "func instantText(instant string, zone *time.Location) string {" },
+      { file: "packages/workbench-gpuikit/src/accounts.rs", symbol: "pub fn instant_text(text: &str, zone: &jiff::tz::TimeZone) -> String {" },
     ],
     tests: [
-      { file: "packages/workbench/test/settings-account-until.test.mjs", id: "an account row writes its until in the time zone of the system as the shared cases do" },
+      { file: "packages/workbench/test/settings-account-until.test.mjs", id: "an account row writes its until and the resets of its usage in the time zone of the system as the shared cases do" },
       { file: "packages/workbench-mygo/tests/settings_account_until_test.go", id: "TestAnAccountRowWritesItsUntilInTheLocalZoneAsTheSharedCasesDo" },
-      { file: "packages/workbench-gpuikit/tests/accounts_until_cases_test.rs", id: "an_until_is_written_in_its_zone_as_the_shared_cases_do" },
+      { file: "packages/workbench-gpuikit/tests/accounts_until_cases_test.rs", id: "an_until_and_a_resets_are_written_in_their_zone_as_the_shared_cases_do" },
     ],
-    expected: "An account row of each workbench writes its until in the local time zone as 2026. 12. 26. 04:24, a 24-hour clock with no seconds, as the shared cases until-texts.json do.",
+    expected: "An account row of each workbench writes its until and the resets of its usage in the local time zone as 2026. 12. 26. 04:24, a 24-hour clock with no seconds, as the shared cases account-times.json do.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2007-2",
+    implementation: [
+      { file: "packages/workbench/accounts.js", symbol: "async function change(plugin, next, committed = () => {}) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/accounts.test.mjs", id: "the identifier of the new account row is empty before the change that shows the record of a stored add" },
+      { file: "packages/workbench-mygo/tests/settings_account_add_draft_test.go", id: "TestTheIdentifierOfTheNewAccountRowAroundAnAddAsTheSharedCasesSay" },
+      { file: "packages/workbench-gpuikit/tests/accounts_test.rs", id: "the_identifier_of_the_row_new_account_around_an_add_follows_the_shared_cases" },
+    ],
+    expected: "A stored add empties the identifier of the new account row before its record is drawn, so no error record says the identifier is held, and a refused add keeps it, as the shared cases account-add-draft.json do.",
     levels: ["unit"],
   },
   {

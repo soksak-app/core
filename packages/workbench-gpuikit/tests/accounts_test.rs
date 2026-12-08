@@ -823,3 +823,109 @@ fn a_request_of_an_add_answers_the_id_or_the_error_at_the_place_of_the_plugin() 
         ]
     );
 }
+
+/// The identifier of the row New account around an add, the shared cases `docs/spec/cases/account-add-draft.json`
+/// ([accounts](../../../docs/spec/plugins.md#accounts)): the field reports the identifier, 추가 runs the add, a finished add empties
+/// the identifier, so the row shows no error line for the record that it stored, and a refused add keeps the identifier.
+#[test]
+fn the_identifier_of_the_row_new_account_around_an_add_follows_the_shared_cases() {
+    let path = format!(
+        "{}/../../docs/spec/cases/account-add-draft.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let file: Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("the shared cases"))
+            .expect("the JSON of the cases");
+    let texts = |value: &Value| -> Vec<String> {
+        value
+            .as_array()
+            .expect("a list")
+            .iter()
+            .map(|item| item.as_str().expect("a text").to_string())
+            .collect()
+    };
+    for item in file["cases"].as_array().expect("the cases") {
+        let name = item["name"].as_str().expect("the name");
+        let id = item["id"].as_str().expect("the identifier");
+        let mut app = TestAppContext::single();
+        let host = Shared::default();
+        {
+            let mut held = host.lock().expect("the host");
+            held.records = Some(Value::Array(
+                texts(&item["records"])
+                    .iter()
+                    .map(|id| json!({"id": id, "kind": "claude"}))
+                    .collect(),
+            ));
+            held.homes = item["homes"]
+                .as_array()
+                .expect("the homes")
+                .iter()
+                .map(|home| {
+                    (
+                        home["id"]
+                            .as_str()
+                            .expect("the identifier of a home")
+                            .to_string(),
+                        home["kind"]
+                            .as_str()
+                            .expect("the kind of a home")
+                            .to_string(),
+                    )
+                })
+                .collect();
+        }
+        let (shell, binder, cx) = opened(&mut app, host.clone());
+        agents(&shell, cx);
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.account-kind",
+            json!({"plugin": "agent", "kind": item["kind"]}),
+        );
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.account-id",
+            json!({"plugin": "agent", "id": id}),
+        );
+        let press = add_press(&binder).unwrap_or_else(|| panic!("{name}: 추가 is disabled"));
+        cx.update(|window, cx| press(window, cx));
+        redraw(cx);
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.read_workspace(cx)));
+        redraw(cx);
+        let stored: Vec<String> = host
+            .lock()
+            .expect("the host")
+            .records
+            .as_ref()
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .map(|record| record["id"].as_str().unwrap_or_default().to_string())
+            .collect();
+        assert_eq!(stored, texts(&item["stored"]), "{name}: the records");
+        let identifier = cx.update(|_, cx| {
+            shell
+                .read(cx)
+                .model()
+                .accounts
+                .new
+                .get("agent")
+                .map(|fields| fields.id.clone())
+                .unwrap_or_default()
+        });
+        assert_eq!(
+            identifier,
+            item["identifier"].as_str().unwrap(),
+            "{name}: the identifier"
+        );
+        if item["errors"].is_array() {
+            assert_eq!(
+                elements(&binder, "core.settings-tab.text-error").len(),
+                texts(&item["errors"]).len(),
+                "{name}: the error lines of the identifier"
+            );
+        }
+    }
+}

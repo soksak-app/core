@@ -1101,7 +1101,7 @@ func (s *Shell) accountList(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		}
 		content := &accountRow{id: account.ID, kind: account.Kind, kindLabel: kind, login: b.add(*accountBadge(account))}
 		if account.Login != nil && *account.Login && account.Until != nil {
-			content.detail = append(content.detail, untilText(*account.Until, time.Local)+"까지")
+			content.detail = append(content.detail, instantText(*account.Until, time.Local)+"까지")
 		}
 		if account.Source != nil {
 			content.source = b.add(SettingsControl{Name: "core.settings-tab.account-source", Label: *account.Source, kind: controlCaption})
@@ -1112,7 +1112,7 @@ func (s *Shell) accountList(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		for _, usage := range account.Usage {
 			line := fmt.Sprintf("%s %s%%", usage.Label, sok.JSNumber(usage.Used))
 			if usage.Resets != nil {
-				line += " · " + *usage.Resets + " 초기화"
+				line += " · " + instantText(*usage.Resets, time.Local) + " 초기화"
 			}
 			content.usage = append(content.usage, line)
 		}
