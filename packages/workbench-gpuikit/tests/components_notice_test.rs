@@ -11,10 +11,10 @@ use soksak_workbench_gpuikit::{
     components::{Icon, Look, Palette},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, Section, notice_bar, notice_card_line, notice_chip,
-        notice_column, notice_entry, notice_filters, notice_head_button, notice_heading,
-        notice_icon, notice_meta_row, notice_panel, notice_ring, notice_scroll, notice_text_button,
-        notice_title_text,
+        FilterChoice, HeadButton, NoticeText, NoticeTextLook, Section, notice_bar,
+        notice_card_line, notice_chip, notice_column, notice_entry, notice_filters,
+        notice_head_button, notice_heading, notice_icon, notice_meta_row, notice_panel,
+        notice_ring, notice_scroll, notice_text_button, notice_text_look, notice_title_text,
     },
     declarations::declarations,
 };
@@ -294,5 +294,59 @@ fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
             Icon::new(name, size, look.palette.muted).drawn("24", "icon-stroke"),
             "{name}"
         );
+    }
+}
+
+/// The text pieces of the center draw the look of the `.notice-center` rules of the page (`packages/workbench/app.css`): the head
+/// title at notice-title-size and weight 650, a group label in fg3 at the caption size and weight 650, an entry title at the small
+/// size and weight 600, an entry text in fg2 at the small size, the time in the mono font in fg3 at notice-src-size, the source chip
+/// in the mono font in fg2 at notice-src-size on bg4, the foot and the empty state muted at the caption size, and the quiet label in
+/// fg2 at the caption size.
+#[test]
+fn the_notice_texts_draw_the_look_of_the_page() {
+    let look = look();
+    let p = look.palette;
+    let declared = declarations();
+    let caption = Some(look.text("text-caption-at-base"));
+    let small = Some(look.text("text-small-at-base"));
+    let src = Some(declared.length("notice-src-size"));
+    let text = |size, weight, color, mono, fill| NoticeTextLook {
+        size,
+        weight,
+        color,
+        mono,
+        fill,
+    };
+    let want = [
+        (
+            NoticeText::Heading,
+            text(
+                Some(declared.length("notice-title-size")),
+                Some(650.),
+                p.fg,
+                false,
+                None,
+            ),
+        ),
+        (
+            NoticeText::Group,
+            text(caption, Some(650.), p.fg3, false, None),
+        ),
+        (
+            NoticeText::Title,
+            text(small, Some(600.), p.fg, false, None),
+        ),
+        (NoticeText::Body, text(small, None, p.fg2, false, None)),
+        (NoticeText::Time, text(src, None, p.fg3, true, None)),
+        (
+            NoticeText::Source,
+            text(src, None, p.fg2, true, Some(p.bg4)),
+        ),
+        (NoticeText::Foot, text(caption, None, p.muted, false, None)),
+        (NoticeText::Empty, text(caption, None, p.muted, false, None)),
+        (NoticeText::Quiet, text(caption, None, p.fg2, false, None)),
+    ];
+    for (part, want) in want {
+        assert_eq!(notice_text_look(&look, part), want, "{part:?}");
     }
 }
