@@ -682,6 +682,15 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-3-3",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarHeadLayout\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the layout word of a window sidebar head is the generated sidebarHeadLayout in the three workbenches" },
+    ],
+    expected: "The layout word of a window sidebar head is the component sidebarHeadLayout of docs/spec/components/sidebar.json, one line of size-control in the mono font and weight-strong in fg3, drawn inside its generated block by the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-3-2",
     implementation: [
       { file: "packages/workbench/group-look.js", symbol: "frame: owned ? colors.rail : colors.edge," },

@@ -22,3 +22,19 @@ test("the status lines of a card and a card sidebar take no design from the stat
     assert.deepEqual(part(name).design.filter((place) => place.file.startsWith("canvas/")), [], `${name} names no canvas design`);
   }
 });
+
+test("the layout word of a window sidebar head is the generated sidebarHeadLayout in the three workbenches", async () => {
+  const { existsSync } = await import("node:fs");
+  const { repositoryCoverage } = await import("../component-coverage.mjs");
+  const specPath = fileURLToPath(new URL("../../docs/spec/components/sidebar.json", import.meta.url));
+  assert.ok(existsSync(specPath), "the sidebar family has its spec file");
+  const spec = JSON.parse(readFileSync(specPath, "utf8"));
+  const layout = spec.components.find((component) => component.name === "sidebarHeadLayout");
+  assert.ok(layout, "the spec declares sidebarHeadLayout");
+  // The word is one line of the control text step in the mono font and the strong weight, in fg3, the steps that 11.5 and 600 of the
+  // design and the page take on the scale (docs/spec/host-parity.md#the-scale).
+  assert.deepEqual(layout.look, { size: "size-control", mono: true, weight: "weight-strong", wrap: "none", color: "fg3" });
+  assert.equal(part("sidebarHeadLayout").spec, "sidebarHeadLayout");
+  const state = repositoryCoverage().find((item) => item.name === "sidebarHeadLayout");
+  assert.deepEqual({ page: state.hosts.page, mygo: state.hosts.mygo, gpuikit: state.hosts.gpuikit }, { page: "spec", mygo: "spec", gpuikit: "spec" });
+});
