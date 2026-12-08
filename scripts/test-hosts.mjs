@@ -614,12 +614,13 @@ function goTestSourceInventory(runs, root) {
  * inventory lists the test sources of the darwin target on any system, and those of the system that the check runs on, whose
  * cases the check judges, as the Rust declarations are read from every target. Each target lists with the cgo setting of its
  * builds: on darwin the Wails host builds with cgo and the mygo host without it, and the runs of the current system keep theirs.
- * auditDeclarations counts a test only for the cases of the platform of its file.
+ * auditDeclarations counts a test only on the platforms of its file, so a test of the darwin target declares nothing on another
+ * system.
  */
-const listedRuns = (host, runs) => {
+export const listedRuns = (host, runs, platform = CURRENT_PLATFORM) => {
   const darwin = runs.map((run) => ({ ...run, env: { ...run.env, GOOS: 'darwin', CGO_ENABLED: host === 'mygo' ? '0' : '1' } }));
-  if (CURRENT_PLATFORM === 'darwin') return darwin;
-  return [...darwin, ...runs.map((run) => ({ ...run, env: { ...run.env, GOOS: CURRENT_PLATFORM } }))];
+  if (platform === 'darwin') return darwin;
+  return [...darwin, ...runs.map((run) => ({ ...run, env: { ...run.env, GOOS: platform } }))];
 };
 
 const HOST_SOURCES = {
