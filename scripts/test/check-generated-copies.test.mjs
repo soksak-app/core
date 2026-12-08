@@ -110,7 +110,7 @@ test("the kit takes the selectors of a rule that name only kit classes, and the 
   assert.deepEqual([...properties], [["--field-h", "28px"], ["--gap", "var(--space-1)"], ["--space-1", "4px"]]);
   assert.equal(css, `:where(${KIT_CLASSES.map((name) => `.${name}`).join(", ")}) {\n  --field-h: 28px;\n  --gap: var(--space-1);\n  --space-1: 4px;\n}\n\n.set-btn {\n  height: var(--field-h);\n  color: var(--fg);\n  gap: var(--gap);\n}\n`);
   assert.throws(() => kitStyle({ settingsCss: ".set-btn {\n  color: var(--nowhere);\n}\n", appCss: "", chrome: { "set-pop-gap": "4px", "set-pop-edge": "8px" }, tokens: new Set() }),
-    /the kit reads --nowhere, which is no theme token, no chrome metric and no :root value of app.css/);
+    /the kit reads --nowhere, which is no theme token, no chrome metric, no step of the scale and no :root value of app.css/);
 });
 
 // A plugin draws the parts of the kit with the steps of the scale that the page reads, so the kit carries the CSS value of each step

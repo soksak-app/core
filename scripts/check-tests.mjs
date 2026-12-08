@@ -650,6 +650,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-components.test.mjs", id: "a look that names steps of the scale draws them in mygo and gpuikit from the steps of the shell and of the frame look" },
       { file: "scripts/test/generate-components.test.mjs", id: "the spec reader takes a step only of the kind of its field and refuses a step that the scale does not have" },
       { file: "packages/workbench/test/scale.test.mjs", id: "the page sets each step of the scale on the root as a CSS value computed from the text size and the radius" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "the kit carries the steps of the scale that its rules read, as the values that the page root sets" },
     ],
     expected: "A look names steps of the scale of their kind, the page reads them as custom properties that the root sets from the text size and the radius, and the mygo and gpuikit writers read them from the shell and the frame look.",
     levels: ["unit"],
@@ -22629,7 +22630,7 @@ const FEATURE_LINKS = [
   {
     id: "F1865-3",
     implementation: [
-      { file: "scripts/generate-view-ui.mjs", symbol: "export function kitStyle({ settingsCss, appCss, chrome, tokens, classes = KIT_CLASSES }) {" },
+      { file: "scripts/generate-view-ui.mjs", symbol: "export function kitStyle({ settingsCss, appCss, chrome, tokens, classes = KIT_CLASSES, scale = scaleProperties() }) {" },
       { file: "scripts/generate-view-ui.mjs", symbol: "export async function viewUiFindings(root = ROOT) {" },
       { file: "scripts/check-generated-copies.mjs", symbol: "export async function generatedCopyFindings(root = ROOT) {" },
     ],
