@@ -403,6 +403,22 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1985",
+    implementation: [
+      { file: "packages/workbench/components-form.js", symbol: "export function formProgress(doc, { value, max = 1, label, className = null }) {" },
+      { file: "packages/workbench/settings-components.js", symbol: "export function progress({ value, max = 1, label }) {" },
+      { file: "packages/plugin-api/ui.js", symbol: "function Progress({ value, max = 1, label }) {" },
+      { file: "packages/workbench/components-notice.js", symbol: "export function noticeCenterProgress(document, { value, label }) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Progress draws the bar of the notice center with its done part, its whole and its name, and no value while the amount is unknown" },
+      { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Progress of the kit draws the Progress of core, with a value and while the amount is unknown" },
+      { file: "packages/workbench/test/notice-center.test.mjs", id: "the bar of a progress entry is the Progress of the component set, named by the title of the entry" },
+    ],
+    expected: "A view draws the bar of a count of work with Progress of the kit, the progress element that the notice center draws for a progress entry, with its value, its max and its accessible name.",
+    levels: ["unit"],
+  },
+  {
     id: "F2006",
     implementation: [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func (m SidebarMetrics) captionH(section SidebarSection) float32 {" },

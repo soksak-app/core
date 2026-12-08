@@ -1195,6 +1195,16 @@
   --tone: var(--fg2);
 }
 
+/* Progress: the bar of a count of work, the bar of the notice center, its length and radius from notice-prog-* and its done part in the
+   accent (docs/spec/settings.md#shapes-of-the-form-components). */
+.set-progress {
+  display: block;
+  width: var(--notice-prog-width);
+  height: var(--notice-prog-h);
+  border-radius: var(--notice-prog-radius);
+  accent-color: var(--rail);
+}
+
 .set-chip {
   display: inline-flex;
   flex: none;

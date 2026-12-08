@@ -277,10 +277,7 @@ export function mountNoticeView(document, store) {
     body.append(noticeCenterEntryTitle(document, entry.title));
     if (entry.text) body.append(noticeCenterEntryText(document, entry.text));
     if (entry.kind === "progress") {
-      const bar = noticeCenterProgress(document);
-      bar.max = 1;
-      if (entry.progress !== null) bar.value = entry.progress;
-      body.append(bar);
+      body.append(noticeCenterProgress(document, { value: entry.progress, label: entry.title }));
     }
     const meta = noticeCenterMeta(document);
     meta.append(noticeCenterSource(document, sourceChip(entry.source)));
