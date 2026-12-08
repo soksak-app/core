@@ -152,6 +152,11 @@ const (
 	webviewAddDocumentTitleChanged          = 46
 	webviewGetDocumentTitle                 = 48
 
+	// ICoreWebView2_8 and ICoreWebView2_11.
+	webview8GetIsMuted                            = 83
+	webview8GetIsDocumentPlayingAudio             = 87
+	webview11CallDevToolsProtocolMethodForSession = 99
+
 	// ICoreWebView2NavigationCompletedEventArgs.
 	navigationArgsGetIsSuccess      = 3
 	navigationArgsGetWebErrorStatus = 4
@@ -160,6 +165,12 @@ const (
 	devToolsReceiverAdd          = 3
 	devToolsReceiverRemove       = 4
 	devToolsArgsGetParameterJSON = 3
+)
+
+// The interfaces that the regions ask the web view for (WebView2.h).
+var (
+	iidWebview8  = sys.GUID{Data1: 0xe9632730, Data2: 0x6e1e, Data3: 0x43ab, Data4: [8]byte{0xb7, 0xb8, 0x7b, 0x2c, 0x9e, 0x62, 0xe0, 0x94}}
+	iidWebview11 = sys.GUID{Data1: 0x0be78e56, Data2: 0xc193, Data3: 0x4051, Data4: [8]byte{0xb9, 0x43, 0x23, 0xb4, 0x60, 0xc0, 0x8b, 0xdb}}
 )
 
 // webErrorStatusOperationCanceled is COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED, the status of a navigation that a later one
@@ -174,17 +185,37 @@ var webErrorStatusNames = []string{"unknown", "certificate common name is incorr
 	"valid proxy authentication required"}
 
 // regionWorld is the name of the isolated world of the script of a region, and regionBinding the name of the binding through which
-// that script reports the scroll position and the link under the pointer.
+// that script reports the form flag of its frame document, the scroll position and the link under the pointer.
 const (
 	regionWorld   = "soksak-region"
 	regionBinding = "soksakRegion"
 )
 
-// regionScript is the script of a region in its isolated world of each document of the main frame: it reports the scroll position of
-// the document at each scroll event, which the document of a hidden region also receives, and the address of the link under the pointer at mouseover and mouseout.
+// regionScript is the script of a region in its isolated world of each frame document. In every frame it generates an identifier for
+// its frame document and reports the form flag: set at the first trusted input event on a form field or a contenteditable element,
+// and cleared at a form submit and at pagehide. The identifier comes from crypto.getRandomValues, because crypto.randomUUID exists only
+// in a secure context and a region loads http addresses too. In the main frame it also reports the scroll position of the document at
+// each scroll event, which the document of a hidden region also receives, and the address of the link under the pointer at mouseover
+// and mouseout.
 const regionScript = `(() => {
-  if (window.top !== window) return;
   const report = (value) => globalThis.` + regionBinding + `(JSON.stringify(value));
+  const frame = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  let edited = false;
+  addEventListener("input", (event) => {
+    if (edited || !event.isTrusted) return;
+    const target = event.composedPath()[0];
+    if (!(target instanceof Element) || !(target.matches("input, textarea, select") || target.isContentEditable)) return;
+    edited = true;
+    report({ form: { frame, edited: true } });
+  }, true);
+  const clear = () => {
+    if (!edited) return;
+    edited = false;
+    report({ form: { frame, edited: false } });
+  };
+  addEventListener("submit", clear, true);
+  addEventListener("pagehide", clear);
+  if (window.top !== window) return;
   addEventListener("scroll", () => report({ scroll: { x: window.scrollX, y: window.scrollY } }), { passive: true, capture: true });
   const linkOf = (target) => target instanceof Element ? target.closest("a[href]") : null;
   addEventListener("mouseover", (event) => {
@@ -259,12 +290,24 @@ type documentRegion struct {
 	dark    *bool
 	// state is the state that the region sends.
 	state regionState
+	// committed tells that the main frame committed a document, and forms holds the identifiers of the frame documents that hold a
+	// form flag.
+	committed bool
+	forms     map[string]bool
+	// boxReplies holds the reply of each box query that has not answered, by its number, which the close answers as closed.
+	boxReplies map[int]func(string)
+	boxCount   int
 	// events holds the token of each event subscription of the web view by its remove slot, and handlers the handlers, which the close
-	// releases; receiver is the DevTools event receiver of Runtime.bindingCalled and receiverToken its subscription.
-	events        map[int]int64
-	handlers      []uintptr
-	receiver      uintptr
-	receiverToken int64
+	// releases; receivers are the DevTools event receivers of the region with their subscriptions.
+	events    map[int]int64
+	handlers  []uintptr
+	receivers []regionReceiver
+}
+
+// regionReceiver is a DevTools event receiver of a region and the token of its subscription.
+type regionReceiver struct {
+	receiver uintptr
+	token    int64
 }
 
 // documentRegions holds each region that exists, by its handle.
@@ -370,7 +413,8 @@ func (implementation) CreateDocument(surface unsafe.Pointer, options platform.Do
 	if err := (implementation{}).CreatePrivateDirectories(options.Directory); err != nil {
 		return refused(fmt.Errorf("the data store directory %s: %w", options.Directory, err))
 	}
-	region := &documentRegion{host: host.window, options: options, changed: changed, zoom: 1, events: map[int]int64{}}
+	region := &documentRegion{host: host.window, options: options, changed: changed, zoom: 1, events: map[int]int64{},
+		forms: map[string]bool{}, boxReplies: map[int]func(string){}}
 	region.state.History = regionHistory{Entries: []regionEntry{}, Index: -1}
 	document := unsafe.Pointer(region)
 	documentRegions.Lock()
@@ -478,6 +522,7 @@ func (r *documentRegion) watch() error {
 		{"add_DocumentTitleChanged", webviewAddDocumentTitleChanged, func(uintptr) { r.titleChanged() }},
 		{"add_HistoryChanged", webviewAddHistoryChanged, func(uintptr) { r.historyChanged() }},
 		{"add_NavigationCompleted", webviewAddNavigationCompleted, r.navigationCompleted},
+		{"add_ContentLoading", webviewAddContentLoading, func(uintptr) { r.contentLoading() }},
 	} {
 		if err := r.subscribe(event.name, event.add, event.invoke); err != nil {
 			return err
@@ -486,19 +531,45 @@ func (r *documentRegion) watch() error {
 	if err := r.answerRequests(); err != nil {
 		return err
 	}
-	name, err := sys.UTF16PtrFromString("Runtime.bindingCalled")
+	if err := r.receive("Runtime.bindingCalled", r.bindingCalled); err != nil {
+		return err
+	}
+	if err := r.receive("Target.attachedToTarget", r.attachedToTarget); err != nil {
+		return err
+	}
+	// The DevTools Protocol answers the calls of a web view in their order, so the answer of the script is the last: the region
+	// navigates after it, and the script runs in the first document.
+	return r.addScript("", func(string) { r.scriptAdded() })
+}
+
+// receive subscribes invoke to the DevTools event of the name of every session of the web view.
+func (r *documentRegion) receive(event string, invoke func(args uintptr)) error {
+	name, err := sys.UTF16PtrFromString(event)
 	if err != nil {
 		return err
 	}
-	if result := comCall(r.core, webviewGetDevToolsProtocolEventReceiver, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(&r.receiver))); failedResult(result) {
-		return resultError("GetDevToolsProtocolEventReceiver", result)
+	var receiver regionReceiver
+	if result := comCall(r.core, webviewGetDevToolsProtocolEventReceiver, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(&receiver.receiver))); failedResult(result) {
+		return resultError("GetDevToolsProtocolEventReceiver "+event, result)
 	}
-	handler := newHandler(handlerVtables().valued, func(_, args uintptr) { r.bindingCalled(args) })
-	if result := comCall(r.receiver, devToolsReceiverAdd, handler, uintptr(unsafe.Pointer(&r.receiverToken))); failedResult(result) {
+	handler := newHandler(handlerVtables().valued, func(_, args uintptr) { invoke(args) })
+	if result := comCall(receiver.receiver, devToolsReceiverAdd, handler, uintptr(unsafe.Pointer(&receiver.token))); failedResult(result) {
 		comCall(handler, slotRelease)
-		return resultError("add_DevToolsProtocolEventReceived", result)
+		comCall(receiver.receiver, slotRelease)
+		return resultError("add_DevToolsProtocolEventReceived "+event, result)
 	}
 	r.handlers = append(r.handlers, handler)
+	r.receivers = append(r.receivers, receiver)
+	return nil
+}
+
+// addScript adds the script of the region with its binding to the frames of a session of the DevTools Protocol, "" for the session
+// of the page, and attaches the frames of other sites that the frames of the session hold. added runs at the answer of the script, the
+// last of the calls, when it is not nil. The isolated world of the script exists only while the Page domain is enabled, and
+// Runtime.bindingCalled comes only while the Runtime domain is enabled; on Windows the binding was never called without Page.enable.
+// A frame of another site is a target of its own, which waits for the DevTools Protocol at its start, so its script runs before the
+// scripts of the frame.
+func (r *documentRegion) addScript(session string, added func(string)) error {
 	script, err := json.Marshal(map[string]string{"source": regionScript, "worldName": regionWorld})
 	if err != nil {
 		return err
@@ -507,10 +578,6 @@ func (r *documentRegion) watch() error {
 	if err != nil {
 		return err
 	}
-	// The DevTools Protocol answers the calls of a web view in their order, so the answer of the script is the last: the region
-	// navigates after it, and the script runs in the first document. The isolated world of the script exists only while the Page domain
-	// is enabled, and Runtime.bindingCalled comes only while the Runtime domain is enabled; on Windows the binding was never called
-	// without Page.enable.
 	for _, call := range []struct {
 		method, params string
 		answered       func(string)
@@ -518,18 +585,79 @@ func (r *documentRegion) watch() error {
 		{"Page.enable", "{}", nil},
 		{"Runtime.enable", "{}", nil},
 		{"Runtime.addBinding", string(binding), nil},
-		{"Page.addScriptToEvaluateOnNewDocument", string(script), func(string) { r.scriptAdded() }},
+		{"Target.setAutoAttach", `{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}`, nil},
+		{"Page.addScriptToEvaluateOnNewDocument", string(script), added},
 	} {
-		if err := r.devTools(call.method, call.params, call.answered); err != nil {
+		if err := r.devToolsIn(session, call.method, call.params, call.answered); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// devTools calls method of the DevTools Protocol of the web view with params, and gives the JSON answer to answered when it is not
-// nil and the region is open; a refusal that comes later is written to the application log.
+// attachedToTarget adds the script of the region to a frame of another site that the region attached and lets the frame run. Another
+// target that the region attached, such as a worker, only runs on.
+func (r *documentRegion) attachedToTarget(args uintptr) {
+	parameters, err := devToolsParameters(args)
+	if err != nil {
+		reportRegion(err)
+		return
+	}
+	var attached struct {
+		SessionID  string `json:"sessionId"`
+		TargetInfo struct {
+			Type string `json:"type"`
+		} `json:"targetInfo"`
+	}
+	if err := json.Unmarshal([]byte(parameters), &attached); err != nil || attached.SessionID == "" {
+		reportRegion(fmt.Errorf("Target.attachedToTarget names no session: %s", parameters))
+		return
+	}
+	if attached.TargetInfo.Type == "iframe" {
+		if err := r.addScript(attached.SessionID, nil); err != nil {
+			reportRegion(err)
+		}
+	}
+	if err := r.devToolsIn(attached.SessionID, "Runtime.runIfWaitingForDebugger", "{}", nil); err != nil {
+		reportRegion(err)
+	}
+}
+
+// devToolsParameters reads the parameters of a DevTools event, which WebView2 allocates and this function frees.
+func devToolsParameters(args uintptr) (string, error) {
+	var text uintptr
+	if result := comCall(args, devToolsArgsGetParameterJSON, uintptr(unsafe.Pointer(&text))); failedResult(result) {
+		return "", resultError("get_ParameterObjectAsJson", result)
+	}
+	parameters := sys.UTF16ToString(wideAt(text))
+	// default: CoTaskMemFree returns nothing and sets no error.
+	procCoTaskMemFree.Call(text)
+	return parameters, nil
+}
+
+// devTools calls method of the DevTools Protocol of the page of the web view with params, and gives the JSON answer to answered when
+// it is not nil and the region is open; a refusal that comes later is written to the application log.
 func (r *documentRegion) devTools(method, params string, answered func(answer string)) error {
+	return r.devToolsIn("", method, params, answered)
+}
+
+// devToolsIn calls method of the DevTools Protocol in session, "" for the session of the page, as devTools does.
+func (r *documentRegion) devToolsIn(session, method, params string, answered func(answer string)) error {
+	return r.callDevTools(session, method, params, func(answer string, err error) {
+		if err != nil {
+			reportRegion(err)
+			return
+		}
+		if answered != nil && !r.closed {
+			answered(answer)
+		}
+	})
+}
+
+// callDevTools calls method of the DevTools Protocol in session, "" for the session of the page, with params, and gives done the JSON
+// answer or the refusal when the call ends. A session other than the page goes through CallDevToolsProtocolMethodForSession of
+// ICoreWebView2_11.
+func (r *documentRegion) callDevTools(session, method, params string, done func(answer string, err error)) error {
 	methodText, err := sys.UTF16PtrFromString(method)
 	if err != nil {
 		return err
@@ -539,16 +667,33 @@ func (r *documentRegion) devTools(method, params string, answered func(answer st
 		return err
 	}
 	handler := newHandler(handlerVtables().valued, func(result, answer uintptr) {
+		var text string
+		if answer != 0 {
+			text = sys.UTF16ToString(wideAt(answer))
+		}
 		if failedResult(result) {
-			reportRegion(resultError(method, result))
+			done("", fmt.Errorf("%w: %s", resultError(method, result), text))
 			return
 		}
-		if answered != nil && !r.closed {
-			answered(sys.UTF16ToString(wideAt(answer)))
-		}
+		done(text, nil)
 	})
 	defer comCall(handler, slotRelease)
-	if result := comCall(r.core, webviewCallDevToolsProtocolMethod, uintptr(unsafe.Pointer(methodText)), uintptr(unsafe.Pointer(paramsText)), handler); failedResult(result) {
+	if session == "" {
+		if result := comCall(r.core, webviewCallDevToolsProtocolMethod, uintptr(unsafe.Pointer(methodText)), uintptr(unsafe.Pointer(paramsText)), handler); failedResult(result) {
+			return resultError(method, result)
+		}
+		return nil
+	}
+	sessionText, err := sys.UTF16PtrFromString(session)
+	if err != nil {
+		return err
+	}
+	core, err := queryInterface(r.core, &iidWebview11, "ICoreWebView2_11")
+	if err != nil {
+		return err
+	}
+	defer comCall(core, slotRelease)
+	if result := comCall(core, webview11CallDevToolsProtocolMethodForSession, uintptr(unsafe.Pointer(sessionText)), uintptr(unsafe.Pointer(methodText)), uintptr(unsafe.Pointer(paramsText)), handler); failedResult(result) {
 		return resultError(method, result)
 	}
 	return nil
@@ -669,14 +814,11 @@ func (r *documentRegion) navigationCompleted(args uintptr) {
 
 // bindingCalled takes a report of the script of the region, {scroll: {x, y}} or {link}.
 func (r *documentRegion) bindingCalled(args uintptr) {
-	var text uintptr
-	if result := comCall(args, devToolsArgsGetParameterJSON, uintptr(unsafe.Pointer(&text))); failedResult(result) {
-		reportRegion(resultError("get_ParameterObjectAsJson", result))
+	parameters, err := devToolsParameters(args)
+	if err != nil {
+		reportRegion(err)
 		return
 	}
-	parameters := sys.UTF16ToString(wideAt(text))
-	// default: CoTaskMemFree returns nothing and sets no error.
-	procCoTaskMemFree.Call(text)
 	var call struct {
 		Name    string `json:"name"`
 		Payload string `json:"payload"`
@@ -692,9 +834,25 @@ func (r *documentRegion) bindingCalled(args uintptr) {
 	var report struct {
 		Scroll *regionScroll `json:"scroll"`
 		Link   *string       `json:"link"`
+		Form   *struct {
+			Frame  string `json:"frame"`
+			Edited bool   `json:"edited"`
+		} `json:"form"`
 	}
 	if err := json.Unmarshal([]byte(call.Payload), &report); err != nil {
 		reportRegion(fmt.Errorf("the report of the region script is not JSON: %w", err))
+		return
+	}
+	if report.Form != nil {
+		if report.Form.Frame == "" {
+			reportRegion(errors.New("the form report of the region script names no frame"))
+			return
+		}
+		if report.Form.Edited {
+			r.forms[report.Form.Frame] = true
+		} else {
+			delete(r.forms, report.Form.Frame)
+		}
 		return
 	}
 	if report.Scroll != nil {
@@ -704,6 +862,12 @@ func (r *documentRegion) bindingCalled(args uintptr) {
 		r.state.Link = *report.Link
 	}
 	r.send()
+}
+
+// contentLoading marks the commit of a main frame document, which replaces every frame document, so every form flag is cleared.
+func (r *documentRegion) contentLoading() {
+	r.committed = true
+	clear(r.forms)
 }
 
 // LoadDocument opens an http, https, file or soksak address; it returns false for another address and for a closed region.
@@ -940,6 +1104,205 @@ func regionsOf(host uintptr) []*documentRegion {
 	return regions
 }
 
+// regionClosedReply is the reply of a query and a box query of a region that is closed.
+const regionClosedReply = `{"error":"the document region is closed"}`
+
+// refusalReply returns the JSON reply {error} of a refusal.
+func refusalReply(text string) string {
+	// silent: a map of strings always has a JSON text, so Marshal returns no error for it.
+	reply, _ := json.Marshal(map[string]string{"error": text})
+	return string(reply)
+}
+
+// QueryDocument answers the media, capture and form state of the region (docs/spec/native-surfaces.md#document-regions-on-windows):
+// media is the audible audio of the web view while it is not muted, capture is false because WebView2 reports no capture state, and
+// form is whether a frame document holds a form flag. The reply comes during the call.
+func (implementation) QueryDocument(document unsafe.Pointer, reply func(value string)) {
+	region := documentRegionOf(document)
+	if region == nil {
+		reply(regionClosedReply)
+		return
+	}
+	media, err := region.audible()
+	if err != nil {
+		reply(refusalReply(err.Error()))
+		return
+	}
+	text, err := json.Marshal(struct {
+		Media   bool `json:"media"`
+		Capture bool `json:"capture"`
+		Form    bool `json:"form"`
+	}{media, false, len(region.forms) > 0})
+	if err != nil {
+		reply(refusalReply(err.Error()))
+		return
+	}
+	reply(string(text))
+}
+
+// audible tells whether the web view of the region plays audible audio and is not muted. A region whose controller has not come has
+// played nothing.
+func (r *documentRegion) audible() (bool, error) {
+	if r.core == 0 {
+		return false, nil
+	}
+	core, err := queryInterface(r.core, &iidWebview8, "ICoreWebView2_8")
+	if err != nil {
+		return false, err
+	}
+	defer comCall(core, slotRelease)
+	var playing, muted int32
+	if result := comCall(core, webview8GetIsDocumentPlayingAudio, uintptr(unsafe.Pointer(&playing))); failedResult(result) {
+		return false, resultError("get_IsDocumentPlayingAudio", result)
+	}
+	if result := comCall(core, webview8GetIsMuted, uintptr(unsafe.Pointer(&muted))); failedResult(result) {
+		return false, resultError("get_IsMuted", result)
+	}
+	return playing != 0 && muted == 0, nil
+}
+
+// boxesFunction is the fixed script of the box query (docs/spec/native-surfaces.md#box-query), a function of the selector and the
+// JSON text of the property names that returns the JSON text of its reply. Each refusal is an error object.
+const boxesFunction = `function (selector, properties) {
+  const measure = () => {
+    let names;
+    try { names = JSON.parse(properties); } catch (error) { return { error: "properties must be a JSON array" }; }
+    if (!Array.isArray(names)) return { error: "properties must be an array" };
+    for (const name of names) {
+      if (typeof name !== "string") return { error: "property must be a string" };
+      if (!/^[a-z][a-z0-9-]*$/.test(name) || !CSS.supports(name, "inherit")) return { error: "unknown style property " + name };
+    }
+    let found;
+    try { found = document.querySelectorAll(selector); } catch (error) { return { error: "invalid selector " + selector + ": " + error.message }; }
+    const boxes = [];
+    for (const element of Array.prototype.slice.call(found, 0, 500)) {
+      const rect = element.getBoundingClientRect();
+      const computed = getComputedStyle(element);
+      const style = {};
+      for (const name of names) style[name] = computed.getPropertyValue(name);
+      boxes.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height, style });
+    }
+    return { total: found.length, truncated: found.length > 500, boxes };
+  };
+  return JSON.stringify(measure());
+}`
+
+// BoxDocument measures the elements of the main frame document of the region that match selector, in the isolated world of the
+// script of the region (docs/spec/native-surfaces.md#document-regions-on-windows). A refusal before the script replies during the
+// call, and the reply of the script comes later on the UI thread.
+func (implementation) BoxDocument(document unsafe.Pointer, selector, properties string, reply func(value string)) {
+	region := documentRegionOf(document)
+	switch {
+	case region == nil:
+		reply(regionClosedReply)
+	case selector == "":
+		reply(refusalReply("selector must not be empty"))
+	case !region.committed:
+		reply(refusalReply("the document region shows no page"))
+	default:
+		region.boxCount++
+		number := region.boxCount
+		region.boxReplies[number] = reply
+		region.measure(number, selector, properties)
+	}
+}
+
+// measure runs the box query number: Page.getFrameTree names the main frame, Page.createIsolatedWorld answers the execution context
+// of the world of the script in it, and Runtime.callFunctionOn runs the fixed script there.
+func (r *documentRegion) measure(number int, selector, properties string) {
+	answer := func(text string) {
+		reply, waits := r.boxReplies[number]
+		// silent: the close answered the query already.
+		if !waits {
+			return
+		}
+		delete(r.boxReplies, number)
+		reply(text)
+	}
+	refuse := func(err error) { answer(refusalReply(err.Error())) }
+	call := func(method string, params any, answered func(string)) {
+		text, err := json.Marshal(params)
+		if err == nil {
+			err = r.callDevTools("", method, string(text), func(result string, err error) {
+				if err != nil {
+					refuse(err)
+					return
+				}
+				answered(result)
+			})
+		}
+		if err != nil {
+			refuse(err)
+		}
+	}
+	call("Page.getFrameTree", struct{}{}, func(result string) {
+		var tree struct {
+			FrameTree struct {
+				Frame struct {
+					ID string `json:"id"`
+				} `json:"frame"`
+			} `json:"frameTree"`
+		}
+		if err := json.Unmarshal([]byte(result), &tree); err != nil || tree.FrameTree.Frame.ID == "" {
+			refuse(fmt.Errorf("Page.getFrameTree answered no main frame: %s", result))
+			return
+		}
+		call("Page.createIsolatedWorld", map[string]string{"frameId": tree.FrameTree.Frame.ID, "worldName": regionWorld}, func(result string) {
+			var world struct {
+				ExecutionContextID *int `json:"executionContextId"`
+			}
+			if err := json.Unmarshal([]byte(result), &world); err != nil || world.ExecutionContextID == nil {
+				refuse(fmt.Errorf("Page.createIsolatedWorld answered no execution context: %s", result))
+				return
+			}
+			call("Runtime.callFunctionOn", map[string]any{
+				"functionDeclaration": boxesFunction,
+				"executionContextId":  *world.ExecutionContextID,
+				"arguments":           []map[string]string{{"value": selector}, {"value": properties}},
+				"returnByValue":       true,
+				"awaitPromise":        true,
+			}, func(result string) {
+				var called struct {
+					Result struct {
+						Type  string `json:"type"`
+						Value any    `json:"value"`
+					} `json:"result"`
+					ExceptionDetails *struct {
+						Text      string `json:"text"`
+						Exception *struct {
+							Description string `json:"description"`
+						} `json:"exception"`
+					} `json:"exceptionDetails"`
+				}
+				if err := json.Unmarshal([]byte(result), &called); err != nil {
+					refuse(fmt.Errorf("Runtime.callFunctionOn answered no result: %s", result))
+					return
+				}
+				if details := called.ExceptionDetails; details != nil {
+					text := details.Text
+					if details.Exception != nil && details.Exception.Description != "" {
+						text = details.Exception.Description
+					}
+					refuse(errors.New(text))
+					return
+				}
+				value, isText := called.Result.Value.(string)
+				if called.Result.Type != "string" || !isText {
+					refuse(errors.New("box query returned a value that is not JSON text"))
+					return
+				}
+				answer(value)
+			})
+		})
+	})
+}
+
+// DocumentInteractionState answers an empty interaction state for an open region, because WebView2 serializes no session history
+// (docs/spec/native-surfaces.md#document-regions-on-windows); ok is false for a closed region.
+func (implementation) DocumentInteractionState(document unsafe.Pointer) (string, bool) {
+	return "", documentRegionOf(document) != nil
+}
+
 // CloseDocument removes the document region: it ends its subscriptions and closes its controller.
 func (implementation) CloseDocument(document unsafe.Pointer) {
 	documentRegions.Lock()
@@ -956,10 +1319,15 @@ func (implementation) CloseDocument(document unsafe.Pointer) {
 // close ends the subscriptions of the region and closes its controller; a controller that comes later is closed at once.
 func (r *documentRegion) close() {
 	r.closed = true
-	if r.receiver != 0 {
-		comCall(r.receiver, devToolsReceiverRemove, uintptr(r.receiverToken))
-		comCall(r.receiver, slotRelease)
-		r.receiver = 0
+	for _, receiver := range r.receivers {
+		comCall(receiver.receiver, devToolsReceiverRemove, uintptr(receiver.token))
+		comCall(receiver.receiver, slotRelease)
+	}
+	r.receivers = nil
+	// A box query answers once: the close answers each one that waits, and an answer of WebView2 after the close finds no reply.
+	for number, reply := range r.boxReplies {
+		delete(r.boxReplies, number)
+		reply(regionClosedReply)
 	}
 	if r.core != 0 {
 		for remove, token := range r.events {

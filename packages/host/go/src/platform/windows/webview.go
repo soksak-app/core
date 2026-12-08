@@ -744,8 +744,6 @@ const addedWebviewClass = "soksak-native-webview"
 
 // The vtable slots that only the native web views call (WebView2.h); com.go declares those that the regions call too.
 const (
-	webviewAddContentLoading             = 9
-	webviewRemoveContentLoading          = 10
 	webviewAddScriptOnDocumentCreated    = 27
 	webviewExecuteScript                 = 29
 	webview2AddDOMContentLoaded          = 64

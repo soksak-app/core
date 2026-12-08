@@ -152,21 +152,8 @@ func (implementation) PostDocument(unsafe.Pointer, string) bool {
 	return false
 }
 
-func (implementation) QueryDocument(unsafe.Pointer, func(string)) {
-	unreachable("document query")
-}
-
-func (implementation) BoxDocument(unsafe.Pointer, string, string, func(string)) {
-	unreachable("document boxes")
-}
-
 func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) error {
 	return unsupported("document capture")
-}
-
-func (implementation) DocumentInteractionState(unsafe.Pointer) (string, bool) {
-	unreachable("document interaction state")
-	return "", false
 }
 
 func (implementation) RestoreDocument(unsafe.Pointer, string) error {

@@ -652,10 +652,13 @@ func TestARegionAnswersItsQueryItsBoxesAndItsInteractionState(t *testing.T) {
 	typeInRegion(t, region, 60, 115)
 	t.Log("waiting for the form flag of the frame of another site")
 	runRegionMessages(func() bool { report, _ := queryRegion(t, document); return report.Form })
+	navigations := states.last.Navigations
 	if !(implementation{}).GoDocument(document, goReload, 0) {
 		t.Fatal("the region did not reload")
 	}
-	states.wait(t, "the reloaded form page", func(s regionState) bool { return s.Title == "form ready" && !s.Loading })
+	states.wait(t, "the reloaded form page", func(s regionState) bool {
+		return s.Navigations > navigations && s.Title == "form ready" && !s.Loading
+	})
 	if report, reply := queryRegion(t, document); report.Form {
 		t.Errorf("the reload kept the form flag: %s", reply)
 	}

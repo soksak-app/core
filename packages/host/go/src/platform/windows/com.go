@@ -42,6 +42,8 @@ const (
 	// ICoreWebView2.
 	webviewGetSource                  = 4
 	webviewNavigate                   = 5
+	webviewAddContentLoading          = 9
+	webviewRemoveContentLoading       = 10
 	webviewAddNavigationCompleted     = 15
 	webviewRemoveNavigationCompleted  = 16
 	webviewAddProcessFailed           = 25

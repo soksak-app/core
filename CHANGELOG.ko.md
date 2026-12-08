@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-3-4: Windows에서 Go region은 메모리 절약의 query에 답한다. `media`는 mute되지 않은 동안 WebView2의 들리는 audio이고, `capture`는 WebView2가 capture 상태를 알리지 않으므로 false이며, `form`은 region이 attach하는 DevTools session으로 다른 site의 frame을 포함한 각 frame document의 첫 trusted input에서 오고, main frame document의 commit에서 지워진다. region은 script의 isolated world에서 main frame document의 box를 box query의 거절과 함께 재고, WebView2가 session history를 직렬화하지 않으므로 빈 interaction state로 답한다. 전에는 세 연산이 Windows에서 구현되지 않았다며 멈췄다.
 - F1798-90-8-3-8: Windows에서 Go region은 icon이 없는 page에 대해 WebView2가 스스로 하는 `/favicon.ico` 요청을, plugin 파일이 답하지 않으면 record 없이 404로 답한다. 전에는 region이 page가 하지 않은 그 요청을 plugin file not found로 기록했다.
 - F1798-90-8-3-3: Windows에서 Go region과 view의 각 WebView2는 자기 local host의 요청에 답한다. plugin 파일은 파일 stream으로, view page는 doctype 뒤의 view import map과 함께, view의 core root는 view의 origin과 함께 답하고, 다른 owner, 빈 segment나 `.`나 `..` segment나 backslash나 colon을 담은 segment가 있는 경로, 없는 파일은 404와 error record로 거절한다. 전에는 `http://soksak.<owner>.localhost`의 요청에 답하는 handler가 없었다.
 - F1798-90-8-3-6: Go host의 Windows document region 테스트는 늘 다 쓰던 30초 bound 대신 자기 bound 없이 process의 signal로 browser process의 끝을 기다리고, region의 state도 bound 없이 기다리며, 실패한 테스트가 열어 둔 region을 닫으므로, 실행이 34초에서 44초 대신 9초에서 17초가 걸린다. 전에는 wait가 thread의 message에서만 돌아왔고, region이 열린 채인 browser process는 끝날 수 없었다. 세 copy를 함께 돌린 15번 중 한 번은 30초 안에 끝나지 않은 새 data store directory의 browser process의 출력을 보관했고, F1798-90-8-3-7이 그것을 잇는다.
