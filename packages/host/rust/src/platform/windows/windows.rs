@@ -79,6 +79,8 @@ mod capture_frame;
 mod capture_recording;
 #[path = "child_process.rs"]
 mod child_process;
+#[path = "clipboard.rs"]
+mod clipboard;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "deep_links.rs"]
@@ -1078,10 +1080,10 @@ impl Platform for Windows {
     }
 
     fn clipboard_read(&self, kind: &str) -> Result<ClipboardValue, String> {
-        unsupported::clipboard_read(kind)
+        clipboard::read(kind)
     }
     fn clipboard_write_text(&self, text: &str) -> Result<(), String> {
-        unsupported::clipboard_write_text(text)
+        clipboard::write_text(text)
     }
     fn open_link(&self, url: &str) -> Result<(), String> {
         unsupported::open_link(url)

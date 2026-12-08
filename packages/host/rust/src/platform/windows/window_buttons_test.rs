@@ -380,6 +380,31 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
             near(color, RED),
             "the red of the layered child window does not show: {shown:?}"
         );
+        // A BUTTON child window of the layered child window, as each window button holds for UI Automation, draws nothing over its
+        // red, because a layered window that takes its pixels from UpdateLayeredWindow shows no child window.
+        let _element = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                ::windows::core::w!("BUTTON"),
+                ::windows::core::w!("Close"),
+                WS_CHILD | WS_VISIBLE,
+                0,
+                0,
+                WIDTH,
+                HEIGHT,
+                Some(child),
+                None,
+                None,
+                None,
+            )
+        }
+        .expect("the BUTTON window was not created");
+        run_messages_for(Duration::from_millis(500));
+        let with_element = captured_color(&device, window.0, centre);
+        assert!(
+            near(with_element, RED),
+            "{what}: a BUTTON child window of the layered child window shows {with_element:?} over its red"
+        );
     }
 }
 
@@ -418,5 +443,139 @@ fn a_window_without_a_redirection_bitmap_gets_its_window_buttons() {
         extended & WS_EX_LAYERED.0,
         0,
         "the window buttons have the extended style {extended:#x}, want a layered window"
+    );
+}
+
+/// The system commands that window received, which the subclass records and answers as handled.
+fn recorded_commands(window: HWND) -> std::rc::Rc<std::cell::RefCell<Vec<u32>>> {
+    use ::windows::Win32::UI::Shell::SetWindowSubclass;
+    thread_local! {
+        static COMMANDS: std::rc::Rc<std::cell::RefCell<Vec<u32>>> = std::rc::Rc::default();
+    }
+    unsafe extern "system" fn record(
+        window: HWND,
+        message: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+        _id: usize,
+        _data: usize,
+    ) -> LRESULT {
+        if message == WM_SYSCOMMAND {
+            COMMANDS.with(|commands| commands.borrow_mut().push((wparam.0 & 0xFFF0) as u32));
+            return LRESULT(0);
+        }
+        unsafe { ::windows::Win32::UI::Shell::DefSubclassProc(window, message, wparam, lparam) }
+    }
+    assert!(
+        unsafe { SetWindowSubclass(window, Some(record), 0x7465_7374, 0) }.as_bool(),
+        "the commands of the test window are not recorded"
+    );
+    COMMANDS.with(|commands| {
+        commands.borrow_mut().clear();
+        commands.clone()
+    })
+}
+
+// Each window button is a button element of UI Automation with the name of its command and the Invoke pattern, which sends the window
+// the command of the button, as the caption buttons of the system are; the BUTTON window of each passes the pointer to the window of the
+// buttons, and a window that takes neither minimize nor maximize shows close alone (docs/spec/hosts.md#window-buttons).
+// contract: platform.windows.titlebar.buttons-are-elements
+#[test]
+fn the_window_buttons_are_button_elements_that_run_their_commands() {
+    use super::super::surface::tests::run_messages_for;
+    use ::windows::Win32::System::Com::{
+        CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+    };
+    use ::windows::Win32::UI::Accessibility::{
+        CUIAutomation, IUIAutomation, IUIAutomationInvokePattern, UIA_ButtonControlTypeId,
+        UIA_InvokePatternId,
+    };
+    use std::time::Duration;
+
+    let _desktop = hold_desktop();
+    // default: a thread that started COM in another model keeps it, and UI Automation works in either.
+    let _started = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    let automation: IUIAutomation =
+        unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER) }
+            .expect("UI Automation was not created");
+    let window = TestWindow::new();
+    let commands = recorded_commands(window.0);
+    assert_eq!(set_titlebar_height(window.handle(), 40.0), Ok(()));
+    let buttons = window_buttons_of(window.0);
+    let elements = children_from_top(buttons);
+    assert_eq!(
+        elements.len(),
+        3,
+        "the window buttons have {} BUTTON windows",
+        elements.len()
+    );
+    let frame = window_frame(buttons).expect("no frame of the buttons");
+    let each = (frame.right - frame.left) / 3;
+    let mut sorted = elements.clone();
+    sorted.sort_by_key(|element| window_frame(*element).expect("no frame of an element").left);
+    for (index, ((element, name), command)) in sorted
+        .iter()
+        .zip(["Minimize", "Maximize", "Close"])
+        .zip([SC_MINIMIZE, SC_MAXIMIZE, SC_CLOSE])
+        .enumerate()
+    {
+        let place = window_frame(*element).expect("no frame of an element");
+        assert_eq!(
+            (place.left, place.top, place.right, place.bottom),
+            (
+                frame.left + index as i32 * each,
+                frame.top,
+                frame.left + (index as i32 + 1) * each,
+                frame.bottom
+            ),
+            "the place of the element {name}"
+        );
+        let hit = unsafe {
+            SendMessageW(
+                *element,
+                WM_NCHITTEST,
+                None,
+                Some(screen_pixel(place.left + 1, place.top + 1)),
+            )
+        };
+        assert_eq!(
+            hit.0, HTTRANSPARENT as isize,
+            "the hit test of the element {name}"
+        );
+        let item =
+            unsafe { automation.ElementFromHandle(*element) }.expect("no element of the button");
+        assert_eq!(
+            unsafe { item.CurrentControlType() }.expect("no control type"),
+            UIA_ButtonControlTypeId
+        );
+        assert_eq!(
+            unsafe { item.CurrentName() }.expect("no name").to_string(),
+            name
+        );
+        let invoke: IUIAutomationInvokePattern =
+            unsafe { item.GetCurrentPatternAs(UIA_InvokePatternId) }.expect("no Invoke pattern");
+        unsafe { invoke.Invoke() }.expect("the Invoke of the button failed");
+        run_messages_for(Duration::from_millis(200));
+        assert_eq!(
+            commands.borrow().last(),
+            Some(&command),
+            "the command of {name}: {:?}",
+            commands.borrow()
+        );
+    }
+    let without_boxes = WS_OVERLAPPEDWINDOW.0 & !(WS_MINIMIZEBOX.0 | WS_MAXIMIZEBOX.0);
+    unsafe { SetWindowLongPtrW(window.0, GWL_STYLE, without_boxes as isize) };
+    assert_eq!(set_titlebar_height(window.handle(), 40.0), Ok(()));
+    let elements = children_from_top(buttons);
+    assert_eq!(
+        elements.len(),
+        1,
+        "a window without minimize and maximize has {} elements",
+        elements.len()
+    );
+    let item = unsafe { automation.ElementFromHandle(elements[0]) }.expect("no element of close");
+    assert_eq!(
+        unsafe { item.CurrentName() }.expect("no name").to_string(),
+        "Close"
     );
 }

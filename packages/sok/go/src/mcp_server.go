@@ -1061,7 +1061,11 @@ func runMCP(a arguments, stderr io.Writer, options Options) error {
 	}
 	// The server brings the skill current before it reads the first message (docs/spec/cli.md#mcp-server); no agent folder is no
 	// error here, and each failure is written to standard error and stored as sok.skill while the server starts in each case.
-	if _, err := (Setup{Environment: ProcessAgentEnvironment()}).InstallSkills(); err != nil {
+	environment, err := ProcessAgentEnvironment()
+	if err != nil {
+		return err
+	}
+	if _, err := (Setup{Environment: environment}).InstallSkills(); err != nil {
 		var none *NoAgentFolderError
 		if !errors.As(err, &none) {
 			for _, failure := range skillFailures(err) {

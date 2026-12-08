@@ -167,12 +167,12 @@ func TestSkillInstallFailsWithoutAnAgentFolder(t *testing.T) {
 	if names := folderNames(t, h.home); len(names) != 0 {
 		t.Fatalf("home holds %v", names)
 	}
-	t.Setenv("HOME", "")
-	if code, _, stderr := run("skill", "install"); code != 1 || stderr != "sok: HOME is not set\n" {
+	t.Setenv(homeVariable(), "")
+	if code, _, stderr := run("skill", "install"); code != 1 || stderr != "sok: "+homeVariable()+" is not set\n" {
 		t.Fatalf("code %d stderr %q", code, stderr)
 	}
-	os.Unsetenv("HOME")
-	if code, _, stderr := run("skill", "install"); code != 1 || stderr != "sok: HOME is not set\n" {
+	os.Unsetenv(homeVariable())
+	if code, _, stderr := run("skill", "install"); code != 1 || stderr != "sok: "+homeVariable()+" is not set\n" {
 		t.Fatalf("code %d stderr %q", code, stderr)
 	}
 }

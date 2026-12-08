@@ -72,11 +72,7 @@ func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }
 
-func (implementation) ClipboardRead(string) (platform.ClipboardValue, error) {
-	return platform.ClipboardValue{}, unsupported("clipboard read")
-}
-func (implementation) ClipboardWriteText(string) error { return unsupported("clipboard text write") }
-func (implementation) OpenLink(string) error           { return unsupported("link open") }
+func (implementation) OpenLink(string) error { return unsupported("link open") }
 
 func (implementation) WindowHit(platform.Window, float64, float64) (string, error) {
 	return "", unsupported("window hit testing")
