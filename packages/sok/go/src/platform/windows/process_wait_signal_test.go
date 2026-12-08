@@ -1,6 +1,6 @@
 //go:build windows
 
-package windows
+package windows_test
 
 // Checks that a SIGINT or SIGTERM that sok receives ends sok process wait on Windows, where they are console control events: the
 // Ctrl+Break event that Windows delivers to one process group of a console, and the close event that it delivers to every process
