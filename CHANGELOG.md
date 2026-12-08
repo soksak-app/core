@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09
+- F1975: `core.layout.plan` and `core.layout.apply` take `group`, the identifier of a group card or `{name, card}` for a new group card in the place of a card, and then change only the members of that group card and keep every other share of the plane; the result names the group card as `group`.
+
 ## 2026-12-08
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.
 - F1972: `core.session.open` takes the input `{steer, sendNow?}` that each agent CLI declares, `core.session.submit` is renamed `core.session.send`, which types the steer input after the paste, and the new `core.session.sendnow` types the sendNow input, so a program takes a line at once with its own key.

@@ -41,6 +41,7 @@ Examples, each after a description:
 - Open five terminals: `core.layout.plan {count: 5, plugin: <process plugin>}`; apply its `tree`.
 - Five terminals in each of two rows with the browser kept as a tab: `core.layout.plan {tree: {direction: "column", children: [R, R]}}` with `R` = `{direction: "row", children: [five cards {tabs: [{plugin: <process plugin>}]}]}`; the browser tab stays in the first card; apply the `tree` of the plan.
 - Five terminals in a group card in a row, when the person asks for a group: `core.layout.plan {tree: {group: {}, tree: {direction: "row", children: [five cards {tabs: [{plugin: <process plugin>}]}]}}}`; apply the `tree` of the plan.
+- Arrange only the cards of one group card and keep the rest of the plane: `core.layout.plan {group: <group card>, tree: <split of its members>}`, or `{group: {name, card}, tree}` to make that group card in the place of `card`; apply the `tree` of the plan with the same `group`. The answer names the group card as `group`.
 
 ### Changing one card or tab
 
