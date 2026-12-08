@@ -602,8 +602,9 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-text.test.mjs", id: "a radio of gpuikit keeps its flag, draws the checked look while it is set and records the role radio" },
       { file: "scripts/test/generate-text.test.mjs", id: "the reader takes a checked state only on a radio with the flag checked, and a flag only with that state" },
       { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws statusText and statusButton with the builder chains of the hand-written components" },
+      { file: "packages/workbench-gpuikit/tests/components_binder_test.rs", id: "the_binder_element_records_the_checked_state_of_a_radio" },
     ],
-    expected: "A button of mygo states the size and the weight of its look on the element that it presses, and a radio, a button with the role radio, the flag parameter checked and the state checked, draws aria-checked and the checked look on the page, Checked and the checked look in mygo, and the checked look and the role radio in gpuikit.",
+    expected: "A button of mygo states the size and the weight of its look on the element that it presses, and a radio, a button with the role radio, the flag parameter checked and the state checked, draws aria-checked and the checked look on the page, Checked and the checked look in mygo, and the checked look, the role radio and the checked fact of the binder element in gpuikit.",
     levels: ["unit"],
   },
   {
