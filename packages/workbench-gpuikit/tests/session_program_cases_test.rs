@@ -9,7 +9,10 @@ use std::sync::Arc;
 
 use libtest_mimic::{Arguments, Failed, Trial};
 use serde_json::{Value, json};
-use soksak_workbench_gpuikit::{owned_sessions::OwnedSession, shell::Model};
+use soksak_workbench_gpuikit::{
+    owned_sessions::{OwnedSession, SessionInput},
+    shell::Model,
+};
 use support::cases::{Case, CaseFile, List, load};
 
 fn main() {
@@ -49,6 +52,7 @@ fn opened(session: &str, owner: &str) -> OwnedSession {
         owner: owner.to_string(),
         program: None,
         params: Value::Null,
+        input: SessionInput::default(),
         deferred: false,
         started: true,
     }

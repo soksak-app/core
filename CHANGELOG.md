@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1972: `core.session.open` takes the input `{steer, sendNow?}` that each agent CLI declares, `core.session.submit` is renamed `core.session.send`, which types the steer input after the paste, and the new `core.session.sendnow` types the sendNow input, so a program takes a line at once with its own key.
+- F1970: A layout command refuses a second tab for a session that another tab shows before the layout changes, so no tab stays without its terminal.
+- F1969: A view of a plugin without a tab surface, such as the agent GUI overlay, follows the statuses of the plugins it depends on instead of failing with `unknown plugin`.
 - F1798-90-2-40: On Windows the Go `sok` takes the home of the agents from `USERPROFILE`, as Claude Code does, and registers itself on the user PATH by adding the folder of `sok.exe` to the user variable `Path`, announced to Explorer with `WM_SETTINGCHANGE`; before, every setup part failed with `HOME is not set` and the registration was not implemented.
 - F1798-90-2-121: On Windows the Go host reads the outputs of a sidecar from overlapped named pipes, ends a group that its termination could not ask with `STATUS_CONTROL_C_EXIT` and takes that exit as the exit by the termination, reads the process footprint as the private commit with the working set, and ends the walk of a process chain at a parent that has ended.
 - F1798-90-2-121: The host tests start the native sidecar fixture `fixture.go`, which speaks the control language of `fixture.sh` on every system; the FIFO of a Go host check is a named pipe on Windows.

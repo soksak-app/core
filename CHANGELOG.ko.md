@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.
+- F1970: layout command가 다른 탭이 보이는 세션의 두 번째 탭을 layout이 바뀌기 전에 거절하므로, terminal 없는 탭이 남지 않는다.
+- F1969: agent GUI overlay처럼 tab surface가 없는 plugin의 view도 `unknown plugin`으로 실패하지 않고, 의존하는 plugin의 status를 따른다.
 - F1798-90-2-40: Windows에서 Go `sok`은 Claude Code처럼 agent의 home을 `USERPROFILE`에서 얻고, `sok.exe`의 폴더를 사용자 변수 `Path`에 더해 사용자 PATH에 자신을 등록하며 `WM_SETTINGCHANGE`로 Explorer에 알린다. 전에는 모든 setup part가 `HOME is not set`으로 실패했고 등록은 구현되지 않았다.
 - F1798-90-2-121: Windows에서 Go host는 sidecar의 출력을 overlapped named pipe에서 읽고, termination이 요청할 수 없는 group을 `STATUS_CONTROL_C_EXIT`로 끝내며 그 종료를 termination에 의한 종료로 보고, process footprint를 private commit과 working set으로 읽으며, process 사슬 따라가기를 끝난 parent에서 끝낸다.
 - F1798-90-2-121: host test는 모든 system에서 `fixture.sh`의 control 언어를 말하는 native sidecar fixture `fixture.go`를 시작한다. Go host check의 FIFO는 Windows에서 named pipe다.

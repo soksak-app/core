@@ -151,6 +151,7 @@ func (s *Shell) registerOwnedSessions() {
 		Size     Size            `json:"size"`
 		Env      json.RawMessage `json:"env"`
 		Deferred bool            `json:"deferred"`
+		Input    json.RawMessage `json:"input"`
 	}
 	s.registry.CommandLaterOnSurface("core.session.open", func(raw json.RawMessage, surface string, answer func(any, error)) {
 		value, err := params[sessionParam](raw)
@@ -162,7 +163,7 @@ func (s *Shell) registerOwnedSessions() {
 			answer(nil, fmt.Errorf("core.session.open needs the surface of its caller"))
 			return
 		}
-		s.owned.Open(surface, value.Plugin, value.Params, value.Size, value.Env, value.Deferred, func(session string, err error) {
+		s.owned.Open(surface, value.Plugin, value.Params, value.Size, value.Env, value.Deferred, value.Input, func(session string, err error) {
 			if err != nil {
 				answer(nil, err)
 				return
@@ -240,28 +241,34 @@ func (s *Shell) registerOwnedSessions() {
 			answer(map[string]any{}, nil)
 		})
 	})
-	s.registry.CommandLaterOnSurface("core.session.submit", func(raw json.RawMessage, surface string, answer func(any, error)) {
-		value, err := params[textParam](raw)
-		if err != nil {
-			answer(nil, fmt.Errorf("core.session.submit: %w", err))
-			return
-		}
-		if surface == "" {
-			answer(nil, fmt.Errorf("core.session.submit requires the surface of its caller"))
-			return
-		}
-		if value.Text == nil {
-			answer(nil, fmt.Errorf("core.session.submit text must be a string"))
-			return
-		}
-		s.owned.Submit(surface, value.Session, *value.Text, func(err error) {
+	// pasted answers a command of name that pastes its text and then types an input of the session through call
+	// (docs/spec/plugins.md#owned-sessions).
+	pasted := func(name string, call func(caller, session, text string, answer func(error))) func(json.RawMessage, string, func(any, error)) {
+		return func(raw json.RawMessage, surface string, answer func(any, error)) {
+			value, err := params[textParam](raw)
 			if err != nil {
-				answer(nil, err)
+				answer(nil, fmt.Errorf("%s: %w", name, err))
 				return
 			}
-			answer(map[string]any{}, nil)
-		})
-	})
+			if surface == "" {
+				answer(nil, fmt.Errorf("%s requires the surface of its caller", name))
+				return
+			}
+			if value.Text == nil {
+				answer(nil, fmt.Errorf("%s text must be a string", name))
+				return
+			}
+			call(surface, value.Session, *value.Text, func(err error) {
+				if err != nil {
+					answer(nil, err)
+					return
+				}
+				answer(map[string]any{}, nil)
+			})
+		}
+	}
+	s.registry.CommandLaterOnSurface("core.session.send", pasted("core.session.send", s.owned.Send))
+	s.registry.CommandLaterOnSurface("core.session.sendnow", pasted("core.session.sendnow", s.owned.SendNow))
 	type readParam struct {
 		Session string          `json:"session"`
 		From    json.RawMessage `json:"from"`

@@ -187,7 +187,8 @@ fn the_sessions_of_the_installed_plugins_are_the_dependencies_that_name_no_plugi
 }
 
 /// The view of the owner opens a session through its view source, which the window starts to listen to, and the commands of the owner
-/// act on it with one message each, a submit with a paste and an Enter; the end removes it from the status.
+/// act on it with one message each, a send with a paste and the declared steer input, a sendnow with a paste and the declared sendNow
+/// input; the end removes it from the status.
 #[test]
 fn the_owner_opens_a_session_and_acts_on_it_through_the_sidecar() {
     let mut app = TestAppContext::single();
@@ -201,13 +202,14 @@ fn the_owner_opens_a_session_and_acts_on_it_through_the_sidecar() {
         &host,
         "tab-owner",
         "core.session.open",
-        json!({"plugin": "term", "params": {"program": "cat"}, "size": size_of()}),
+        json!({"plugin": "term", "params": {"program": "cat"}, "size": size_of(),
+            "input": {"steer": "\r", "sendNow": "\u{18}\u{13}"}}),
     );
     assert_eq!(opened, Ok(json!({"session": "ses-1"})));
     assert_eq!(
         sessions(&shell, cx),
-        json!([{"owner": "tab-owner", "params": {"program": "cat"}, "plugin": "term", "program": null,
-            "session": "ses-1", "shownBy": null}])
+        json!([{"input": {"steer": "\r", "sendNow": "\u{18}\u{13}"}, "owner": "tab-owner", "params": {"program": "cat"},
+            "plugin": "term", "program": null, "session": "ses-1", "shownBy": null}])
     );
     let owner =
         |command: &str, params: Value| call(&shell, cx, &host, "tab-owner", command, params);
@@ -221,8 +223,15 @@ fn the_owner_opens_a_session_and_acts_on_it_through_the_sidecar() {
     );
     assert_eq!(
         owner(
-            "core.session.submit",
+            "core.session.send",
             json!({"session": "ses-1", "text": "make"})
+        ),
+        Ok(json!({}))
+    );
+    assert_eq!(
+        owner(
+            "core.session.sendnow",
+            json!({"session": "ses-1", "text": "stop"})
         ),
         Ok(json!({}))
     );
@@ -267,11 +276,13 @@ fn the_owner_opens_a_session_and_acts_on_it_through_the_sidecar() {
         [
             view(
                 json!({"operation": "open", "session": {"creation": "creation"}, "plugin": "term",
-                "size": size_of(), "params": {"program": "cat"}})
+                "size": size_of(), "params": {"program": "cat"}, "input": {"steer": "\r", "sendNow": "\u{18}\u{13}"}})
             ),
             view(json!({"operation": "input", "session": "ses-1", "text": "ls\r"})),
             view(json!({"operation": "paste", "session": "ses-1", "text": "make"})),
             view(json!({"operation": "input", "session": "ses-1", "text": "\r"})),
+            view(json!({"operation": "paste", "session": "ses-1", "text": "stop"})),
+            view(json!({"operation": "input", "session": "ses-1", "text": "\u{18}\u{13}"})),
             view(json!({"operation": "read", "session": "ses-1"})),
             view(json!({"operation": "read", "session": "ses-1", "from": 0, "count": 2})),
             view(
@@ -433,9 +444,45 @@ fn a_refused_session_command_sends_nothing() {
         ),
         (
             "tab-owner",
-            "core.session.submit",
+            "core.session.send",
             json!({"session": "ses-1", "text": "a\nb"}),
-            "core.session.submit text must not contain CR or LF",
+            "core.session.send text must not contain CR or LF",
+        ),
+        (
+            "tab-owner",
+            "core.session.sendnow",
+            json!({"session": "ses-1", "text": "stop"}),
+            "session ses-1 declares no sendNow input",
+        ),
+        (
+            "tab-other",
+            "core.session.sendnow",
+            json!({"session": "ses-1", "text": "stop"}),
+            "session ses-1 is owned by tab-owner",
+        ),
+        (
+            "tab-owner",
+            "core.session.open",
+            json!({"plugin": "term", "size": size_of(), "input": {}}),
+            "core.session.open input must be {steer, sendNow?} with non-empty texts",
+        ),
+        (
+            "tab-owner",
+            "core.session.open",
+            json!({"plugin": "term", "size": size_of(), "input": {"steer": ""}}),
+            "core.session.open input must be {steer, sendNow?} with non-empty texts",
+        ),
+        (
+            "tab-owner",
+            "core.session.open",
+            json!({"plugin": "term", "size": size_of(), "input": {"steer": "\r", "sendNow": ""}}),
+            "core.session.open input must be {steer, sendNow?} with non-empty texts",
+        ),
+        (
+            "tab-owner",
+            "core.session.open",
+            json!({"plugin": "term", "size": size_of(), "input": {"steer": "\r", "queue": "\t"}}),
+            "core.session.open input must be {steer, sendNow?} with non-empty texts",
         ),
         (
             "tab-owner",

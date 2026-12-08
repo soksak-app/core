@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::{
     events::Event,
     layout::spaces::{space_tab_ids, space_tabs},
-    owned_sessions::{OwnedSession, SessionSend, Taken},
+    owned_sessions::{OwnedSession, SessionInput, SessionSend, Taken},
     placement::{SERVICE, SurfaceKind, overlay_id},
     shell::Model,
 };
@@ -45,7 +45,7 @@ impl Model {
     /// plugin is not an installed plugin that declares sessions of the sidecar ends with `plugin-absent`. An entry whose owner is
     /// the service of another window is neither adopted nor ended. An entry whose owner is a tab of a layout of a project of the
     /// workspace, the surface of an overlay that such a tab stores, or the service of a loaded plugin in this window, is adopted as a session of its plugin with the program state,
-    /// the params and the flags `deferred` and `started` of the entry; each other entry ends with `owner-absent`. A session that the
+    /// the params, the input and the flags `deferred` and `started` of the entry; each other entry ends with `owner-absent`. A session that the
     /// window holds already is left as it is. An answer of another form is refused with what it holds.
     pub fn adopt_sessions(&mut self, sidecar: &str, listed: &Value) -> Result<(), String> {
         let entries = listed["sessions"].as_array().ok_or_else(|| {
@@ -111,6 +111,14 @@ impl Model {
                         owner,
                         program: entry["program"].as_str().map(str::to_string),
                         params: entry["params"].clone(),
+                        input: match entry.get("input") {
+                            // default: the service lists input only for a session whose open declared it, so an entry without it
+                            // has the default input.
+                            None => SessionInput::default(),
+                            Some(input) => SessionInput::of(input).ok_or_else(|| {
+                                format!("sidecarSessions {sidecar}: the input of {entry} is not {{steer, sendNow?}} with non-empty texts")
+                            })?,
+                        },
                         deferred: flag("deferred"),
                         started: flag("started"),
                     });

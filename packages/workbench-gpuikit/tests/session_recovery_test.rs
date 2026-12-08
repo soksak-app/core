@@ -169,6 +169,33 @@ fn a_listing_adopts_the_sessions_of_the_surfaces_of_the_window_and_ends_the_othe
     );
 }
 
+/// An adopted session keeps the input that its entry lists, as it keeps its params, and an entry without input has the default input
+/// `{steer: "\r"}`, which the service lists for a session whose open declared none
+/// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
+#[test]
+fn an_adopted_session_keeps_the_input_that_its_entry_lists() {
+    let mut model = model();
+    let mut declared = entry("ses-tab", "a1", "term");
+    declared["input"] = json!({"steer": "\r", "sendNow": "\u{18}\u{13}"});
+    let listed =
+        json!({"sessions": [declared, entry("ses-service", "service/main/relay", "relay")]});
+    assert_eq!(model.adopt_sessions(SIDECAR, &listed), Ok(()));
+    let inputs: Vec<Value> = model
+        .sessions_status()
+        .as_array()
+        .expect("the sessions")
+        .iter()
+        .map(|session| session["input"].clone())
+        .collect();
+    assert_eq!(
+        inputs,
+        [
+            json!({"steer": "\r", "sendNow": "\u{18}\u{13}"}),
+            json!({"steer": "\r"})
+        ]
+    );
+}
+
 /// The retain snapshot lists after each tab the surface of each overlay that the tab stores in `overlays` or `overlay`, once, with
 /// the plugin that the overlay name holds; a session of such an overlay is adopted, and a session of an overlay that its tab does not
 /// store, or of a tab that no layout holds, ends with owner-absent.
