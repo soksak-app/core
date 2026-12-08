@@ -256,3 +256,67 @@ fn each_notice_hold_case_holds_its_timers(app: &mut TestAppContext) {
         assert_eq!(Value::Array(lines), each["lines"], "{}", each["name"]);
     }
 }
+
+/// A press on a toast outside its controls moves no keyboard focus into the toast, as on the page, where the toast takes no focus, so
+/// the toast is not held once the pointer left it; a press on its close control still gives that control the focus
+/// ([places](../../../docs/spec/notifications.md#places)).
+#[gpui_kit::test]
+fn a_press_on_a_toast_outside_its_controls_moves_no_focus(app: &mut TestAppContext) {
+    app.update(gpui_kit::init);
+    PASSED.store(0, Ordering::SeqCst);
+    let (shell, binder, cx) = open(app, model());
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.perform(
+                "core.notices.add",
+                &json!({"kind": "info", "title": "sync done", "plugin": "acme"}),
+                cx,
+            )
+        })
+    });
+    redraw(cx);
+    let id = cx.update(|_, cx| shell.read(cx).model().toasts_status()["toasts"][0]["id"].clone());
+    let id = id.as_str().expect("the toast of the notice").to_string();
+    let close = place(&binder, &id, "toast").expect("the close control of the toast");
+    // The body of the toast, left of its close control: no control is there.
+    let body = point(close.x - px(24.), close.y);
+    let focused = cx.update(|window, cx| window.focused(cx));
+
+    cx.simulate_click(body, gpui_kit::Modifiers::none());
+    redraw(cx);
+    assert_eq!(
+        cx.update(|window, cx| window.focused(cx)),
+        focused,
+        "a press on the body of a toast moved the keyboard focus"
+    );
+    cx.simulate_mouse_move(point(px(1.), px(1.)), None, gpui_kit::Modifiers::none());
+    redraw(cx);
+    PASSED.fetch_add(1000, Ordering::SeqCst);
+    cx.executor().advance_clock(Duration::from_millis(1000));
+    redraw(cx);
+    let remaining =
+        cx.update(|_, cx| shell.read(cx).model().toasts_status()["toasts"][0]["remaining"].clone());
+    assert_eq!(
+        remaining,
+        json!(3000),
+        "the toast runs its timer once the pointer left it after a press on its body"
+    );
+
+    cx.simulate_mouse_down(
+        close,
+        gpui_kit::MouseButton::Left,
+        gpui_kit::Modifiers::none(),
+    );
+    redraw(cx);
+    let close_focused = cx.update(|window, _| {
+        test_support::snapshots(window).into_iter().any(|snapshot| {
+            snapshot.role() == Some(Role::Button)
+                && snapshot.focused() == Some(true)
+                && snapshot.label() == Some("닫기")
+        })
+    });
+    assert!(
+        close_focused,
+        "a press on the close control of a toast gives it the focus"
+    );
+}
