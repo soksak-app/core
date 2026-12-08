@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-121: Windows에서 Go host는 sidecar의 출력을 overlapped named pipe에서 읽고, termination이 요청할 수 없는 group을 `STATUS_CONTROL_C_EXIT`로 끝내며 그 종료를 termination에 의한 종료로 보고, process footprint를 private commit과 working set으로 읽으며, process 사슬 따라가기를 끝난 parent에서 끝낸다.
 - F1798-90-2-121: host test는 모든 system에서 `fixture.sh`의 control 언어를 말하는 native sidecar fixture `fixture.go`를 시작한다. Go host check의 FIFO는 Windows에서 named pipe다.
 - F1798-90-2-121: Go host는 Windows에서 `endpoint.json`, 설정 파일, `log-policy.json`을 교체의 private 접근을 가진 새 파일로 쓴다. 전에는 새 파일이 폴더의 access list를 가졌다. private file의 Go host test는 각 system의 접근을 판정한다.
 - F1798-90-2-118: 닫았다: 두 host의 group test가 Windows에서 통과하며, group 시작 직후 끝나는 host의 test도 통과한다. 명세는 Windows 10을 Windows에서 지원하는 가장 낮은 버전으로 정한다.
