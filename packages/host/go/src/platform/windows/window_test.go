@@ -3,16 +3,19 @@
 package windows
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"reflect"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf16"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -600,5 +603,82 @@ func TestTheRefreshRateOfAWindowIsTheRateOfItsFacts(t *testing.T) {
 	destroyTestWindow(t, window)
 	if rate, err := (implementation{}).WindowRefreshRate(platform.Window(window)); rate != nil || err != nil {
 		t.Fatalf("a destroyed window has the refresh rate %v (%v), want none", rate, err)
+	}
+}
+
+// contract: platform.windows.window.color-space-is-the-icc-profile-of-the-monitor
+func TestTheColorSpaceOfAWindowIsTheICCProfileOfItsMonitor(t *testing.T) {
+	holdDesktop(t)
+	window := transparentShownWindow(t)
+	text, err := (implementation{}).WindowColorSpace(platform.Window(window))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var space struct {
+		Name      *string `json:"name"`
+		ICCSHA256 *string `json:"iccSHA256"`
+	}
+	if err := json.Unmarshal([]byte(text), &space); err != nil {
+		t.Fatalf("the color space %s: %v", text, err)
+	}
+	if space.Name == nil || *space.Name == "" || space.ICCSHA256 == nil || !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(*space.ICCSHA256) {
+		t.Fatalf("the color space %s, want the description and the lowercase SHA-256 of a profile", text)
+	}
+	destroyTestWindow(t, window)
+	if text, err := (implementation{}).WindowColorSpace(platform.Window(window)); err == nil {
+		t.Fatalf("a destroyed window has the color space %s", text)
+	}
+}
+
+// mlucProfile is the bytes of an ICC profile of version 4 whose desc tag of the type mluc holds a record of each language, country
+// and text, in their order.
+func mlucProfile(records ...[3]string) []byte {
+	big := binary.BigEndian
+	texts := make([][]uint16, len(records))
+	tag := []byte("mluc\x00\x00\x00\x00")
+	tag = big.AppendUint32(tag, uint32(len(records)))
+	tag = big.AppendUint32(tag, 12)
+	offset := 16 + 12*len(records)
+	for index, record := range records {
+		texts[index] = utf16.Encode([]rune(record[2]))
+		tag = append(tag, record[0]+record[1]...)
+		tag = big.AppendUint32(tag, uint32(2*len(texts[index])))
+		tag = big.AppendUint32(tag, uint32(offset))
+		offset += 2 * len(texts[index])
+	}
+	for _, text := range texts {
+		for _, unit := range text {
+			tag = big.AppendUint16(tag, unit)
+		}
+	}
+	profile := make([]byte, 128)
+	profile = big.AppendUint32(profile, 1)
+	profile = append(profile, "desc"...)
+	profile = big.AppendUint32(profile, 144)
+	profile = big.AppendUint32(profile, uint32(len(tag)))
+	return append(profile, tag...)
+}
+
+// contract: platform.windows.window.color-space-is-the-icc-profile-of-the-monitor
+func TestTheNameOfAColorSpaceIsTheDescriptionOfItsProfile(t *testing.T) {
+	// Windows installs the sRGB profile of version 2 with every system, the profile of a monitor that no profile was given.
+	srgb, err := os.ReadFile(os.Getenv("SystemRoot") + `\System32\spool\drivers\color\sRGB Color Space Profile.icm`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, each := range []struct {
+		profile []byte
+		want    string
+	}{
+		{srgb, "sRGB IEC61966-2.1"},
+		{mlucProfile([3]string{"de", "DE", "Farbraum"}, [3]string{"en", "US", "Color space"}), "Color space"},
+		{mlucProfile([3]string{"de", "DE", "Farbraum"}, [3]string{"fr", "FR", "Espace"}), "Farbraum"},
+	} {
+		if name, err := profileDescription(each.profile); err != nil || name != each.want {
+			t.Fatalf("the description %q (%v), want %q", name, err, each.want)
+		}
+	}
+	if name, err := profileDescription(srgb[:128]); err == nil {
+		t.Fatalf("a profile without a tag table has the description %q", name)
 	}
 }

@@ -810,3 +810,100 @@ fn the_refresh_rate_of_a_window_is_the_rate_of_its_facts() {
     drop(window);
     assert_eq!(Windows.window_refresh_rate(gone), Ok(None));
 }
+
+// contract: platform.windows.window.color-space-is-the-icc-profile-of-the-monitor
+#[cfg(feature = "diagnostics")]
+#[test]
+fn the_color_space_of_a_window_is_the_icc_profile_of_its_monitor() {
+    use super::super::super::Platform;
+    use super::super::Windows;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    show_transparent(&window);
+    let space = Windows
+        .window_color_space(window.handle())
+        .expect("the color space was not read");
+    let name = space["name"].as_str().expect("the color space has no name");
+    let digest = space["iccSHA256"]
+        .as_str()
+        .expect("the color space has no profile digest");
+    assert!(
+        !name.is_empty()
+            && digest.len() == 64
+            && digest
+                .chars()
+                .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c)),
+        "the color space {space}, want the description and the lowercase SHA-256 of a profile"
+    );
+    let gone = window.handle();
+    drop(window);
+    assert!(
+        Windows.window_color_space(gone).is_err(),
+        "a destroyed window has a color space"
+    );
+}
+
+/// The bytes of an ICC profile of version 4 whose desc tag of the type mluc holds a record of each language, country and text, in
+/// their order.
+#[cfg(feature = "diagnostics")]
+fn mluc_profile(records: &[(&str, &str, &str)]) -> Vec<u8> {
+    let texts: Vec<Vec<u16>> = records
+        .iter()
+        .map(|(_, _, text)| text.encode_utf16().collect())
+        .collect();
+    let mut tag = b"mluc\0\0\0\0".to_vec();
+    tag.extend((records.len() as u32).to_be_bytes());
+    tag.extend(12u32.to_be_bytes());
+    let mut offset = 16 + 12 * records.len();
+    for ((language, country, _), text) in records.iter().zip(&texts) {
+        tag.extend(language.as_bytes());
+        tag.extend(country.as_bytes());
+        tag.extend((2 * text.len() as u32).to_be_bytes());
+        tag.extend((offset as u32).to_be_bytes());
+        offset += 2 * text.len();
+    }
+    for unit in texts.iter().flatten() {
+        tag.extend(unit.to_be_bytes());
+    }
+    let mut profile = vec![0; 128];
+    profile.extend(1u32.to_be_bytes());
+    profile.extend(b"desc");
+    profile.extend(144u32.to_be_bytes());
+    profile.extend((tag.len() as u32).to_be_bytes());
+    profile.extend(tag);
+    profile
+}
+
+// contract: platform.windows.window.color-space-is-the-icc-profile-of-the-monitor
+#[cfg(feature = "diagnostics")]
+#[test]
+fn the_name_of_a_color_space_is_the_description_of_its_profile() {
+    // Windows installs the sRGB profile of version 2 with every system, the profile of a monitor that no profile was given.
+    let root = std::env::var("SystemRoot").expect("the system has no SystemRoot");
+    let srgb = std::fs::read(format!(
+        r"{root}\System32\spool\drivers\color\sRGB Color Space Profile.icm"
+    ))
+    .expect("the sRGB profile was not read");
+    assert_eq!(
+        profile_description(&srgb),
+        Ok("sRGB IEC61966-2.1".to_string())
+    );
+    assert_eq!(
+        profile_description(&mluc_profile(&[
+            ("de", "DE", "Farbraum"),
+            ("en", "US", "Color space")
+        ])),
+        Ok("Color space".to_string())
+    );
+    assert_eq!(
+        profile_description(&mluc_profile(&[
+            ("de", "DE", "Farbraum"),
+            ("fr", "FR", "Espace")
+        ])),
+        Ok("Farbraum".to_string())
+    );
+    assert!(
+        profile_description(&srgb[..128]).is_err(),
+        "a profile without a tag table has a description"
+    );
+}
