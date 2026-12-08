@@ -445,3 +445,23 @@ fn a_refused_move_keeps_the_layer(app: &mut TestAppContext) {
     );
     assert_eq!(layers(&shell, cx).as_array().map(Vec::len), Some(1));
 }
+
+#[gpui_kit::test]
+fn a_move_with_a_side_splits_the_empty_home_of_a_layer(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layout.close", json!({"tab": "a2"})).expect("the close");
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    let params = json!({"tab": "a1", "card": "a", "side": "bottom"});
+    let moved = answer(&shell, cx, "core.layout.move", params.clone()).expect("the move");
+    assert_eq!(moved["tab"], "a1");
+    assert!(
+        moved["card"].is_string() && moved["card"] != "a",
+        "the tab is in a new card beside the empty home: {moved}"
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.layout.move", params),
+        Ok(moved),
+        "a repeat answers the same card"
+    );
+    assert_eq!(layers(&shell, cx), json!([]), "the move ended the layer");
+}

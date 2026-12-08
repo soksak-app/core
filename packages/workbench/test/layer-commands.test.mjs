@@ -291,3 +291,18 @@ test("core.layout.move of the tab of a layer into its home returns it, and a ref
   assert.deepEqual(tabsOfCard("main"), [ids.other, ids.layered]);
   assert.deepEqual(await layers(), []);
 });
+
+test("core.layout.move with a side splits the empty card that a layer left, which stays empty, and a repeat changes nothing", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layout.move", { tab: ids.other, card: "card-2" });
+  await run("core.layer.place", { tab: ids.layered });
+  assert.deepEqual(tabsOfCard("main"), []);
+  const answer = await run("core.layout.move", { tab: ids.layered, card: "main", side: "right" });
+  assert.equal(answer.tab, ids.layered);
+  assert.notEqual(answer.card, "main");
+  assert.deepEqual(tabsOfCard(answer.card), [ids.layered]);
+  assert.deepEqual(tabsOfCard("main"), []);
+  assert.deepEqual(await layers(), []);
+  assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "main", side: "right" }), answer);
+  assert.deepEqual(tabsOfCard("main"), []);
+});

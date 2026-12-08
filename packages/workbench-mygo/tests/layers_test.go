@@ -296,3 +296,26 @@ func TestARefusedMoveKeepsTheLayer(t *testing.T) {
 		t.Fatalf("a refused move ended the layer: %v", f.layers())
 	}
 }
+
+func TestAMoveWithASideSplitsTheEmptyHomeOfALayer(t *testing.T) {
+	f := layerApp(t)
+	if _, failure := f.run(outside, "core.layout.close", map[string]any{"tab": "tab-bbbbbb"}); failure != "" {
+		t.Fatalf("the close failed: %s", failure)
+	}
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	params := map[string]any{"tab": "tab-aaaaaa", "card": "main", "side": "bottom"}
+	result, failure := f.run(outside, "core.layout.move", params)
+	answer, _ := result.(map[string]any)
+	if failure != "" || answer["tab"] != "tab-aaaaaa" || answer["card"] == "main" || answer["card"] == nil {
+		t.Fatalf("the move toward a side of the empty home answered %v %q", result, failure)
+	}
+	if again, _ := f.run(outside, "core.layout.move", params); !sameJSON(t, mustJSON(t, again), mustJSON(t, answer)) {
+		t.Fatalf("the second move answered %v, want %v", again, answer)
+	}
+	if len(f.layers()) != 0 {
+		t.Fatalf("the layer stays after the move: %v", f.layers())
+	}
+	if tabs, _ := f.storedMain()["tabs"].([]any); len(tabs) != 0 {
+		t.Fatalf("the empty home holds %v, want no tab", tabs)
+	}
+}
