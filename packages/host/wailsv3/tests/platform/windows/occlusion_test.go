@@ -29,14 +29,15 @@ func init() { runtime.LockOSThread() }
 // the WinEvent hooks of the Go Windows module, which the message loop of the main thread delivers. The tests start when the
 // application started, and the process ends with their status. A run that only lists the tests runs no application. The
 // application does not quit when the last window of a test closes, because Wails ends the process at the quit, which ends the tests
-// that follow.
+// that follow. WebviewReady keeps the WebView2 of each window for the tests that take it (webviewReady).
 func TestMain(m *testing.M) {
 	flag.Parse()
 	if flag.Lookup("test.list").Value.String() != "" {
 		os.Exit(m.Run())
 	}
 	app := application.New(application.Options{
-		Name: "soksak-windows-layer-test", Windows: application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
+		Name:    "soksak-windows-layer-test",
+		Windows: application.WindowsOptions{DisableQuitOnLastWindowClosed: true, WebviewReady: webviewReady},
 	})
 	app.Event.OnApplicationEvent(events.Windows.ApplicationStarted, func(*application.ApplicationEvent) {
 		go func() { os.Exit(m.Run()) }()
