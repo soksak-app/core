@@ -4,6 +4,8 @@
 export const CLASSES = ["lifecycle","input","call","io","frame"];
 
 const EXACT = new Map([
+  ["host.account.home.kept", "io"],
+  ["host.account.home.moved", "io"],
   ["host.app.event", "lifecycle"],
   ["host.binding.call", "call"],
   ["host.buffer.dropped", "lifecycle"],

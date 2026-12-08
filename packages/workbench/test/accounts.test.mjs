@@ -42,15 +42,16 @@ const DECLARED = {
     [name, { program: "plugin:bin/account.mjs", args: PATTERNS }])),
 };
 
-// The replies of the host to the calls of each case, in the order of the calls: the folder of the accounts and the names that it holds,
-// and the outcome of each run of an account program (the stdout and stderr of the program, its exit code, and the run that is held).
-const FOLDER = "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts";
-const homes = (names) => ({ result: { folder: FOLDER, names } });
+// The replies of the host to the calls of each case, in the order of the calls: the folder of the homes of the plugin in the shared root
+// (docs/spec/plugins.md#account-homes), and the outcome of each run of an account program (the stdout and stderr of the program, its exit
+// code, and the run that is held).
+const FOLDER = "/Users/person/Library/Application Support/soksak/accounts/agents";
+const homes = () => ({ result: { folder: FOLDER } });
 const run = (code, stdout, stderr) => ({ result: { code, stdout, stderr, truncated: { stdout: false, stderr: false } } });
 const LOGGED_OUT = '{"login":false,"source":null,"until":null,"usage":[]}\n';
 const REPLIES = {
   "accounts-status-read": {
-    accountHomes: [homes(["work", "personal"])],
+    accountHomes: [homes()],
     accountRun: [
       run(0, '{"login":true,"source":null,"until":"2026-12-01T09:00:00+09:00","usage":[{"label":"5시간","used":42,"resets":"2026-11-26T15:00:00+09:00"}]}\n', ""),
       run(1, "", "codex: command not found\n"),
@@ -59,17 +60,16 @@ const REPLIES = {
     ],
   },
   "accounts-add-remove": {
-    accountHomes: [homes(["work"]), homes(["work"])],
-    accountHomeCreate: [{ result: null }],
+    accountHomeCreate: [{ error: "the home of account work holds an account of kind codex" }, { result: null }],
+    accountHomes: [homes()],
     accountRun: [run(0, LOGGED_OUT, ""), run(0, "", "")],
-    accountHomeRemove: [{ result: null }],
   },
   "accounts-remove-logout-failed": {
-    accountHomes: [homes(["work"])],
+    accountHomes: [homes()],
     accountRun: [run(1, "", "logout refused\n")],
   },
   "accounts-login": {
-    accountHomes: [homes([])],
+    accountHomes: [homes()],
     accountRun: [
       { result: null },
       run(0, "", ""),
@@ -80,7 +80,7 @@ const REPLIES = {
     accountRunCancel: [{ result: null }],
   },
   "accounts-login-failed": {
-    accountHomes: [homes(["work"])],
+    accountHomes: [homes()],
     accountRun: [
       run(1, "", "login refused\n"),
       run(0, '{"login":true,"source":null,"until":null,"usage":[]}\n', ""),
@@ -148,21 +148,26 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   await wire.finish();
 });
 
-test("an add refuses an identifier that a home holds, appends an entered identifier, and a remove removes the record and the home", { timeout: 5000 }, async () => {
+test("an add creates or reuses the home in the shared root, shows the refusal of a home of another kind, and a remove keeps the home", { timeout: 5000 }, async () => {
   store([]);
   const { wire, accounts } = open("accounts-add-remove");
   const finished = [];
   accounts.onFinished((command, plugin) => finished.push([command, plugin]));
-  await assert.rejects(accounts.add({ plugin: "agents", id: "work", kind: "claude" }), new Error("이미 있는 식별자다."));
+  // The home of an identifier that another application added with another kind refuses the add with that kind.
+  await assert.rejects(accounts.add({ plugin: "agents", id: "work", kind: "claude" }), new Error("the home of account work holds an account of kind codex"));
   assert.deepEqual(stored(), [], "a refused add stored a record");
   assert.deepEqual(await accounts.add({ plugin: "agents", id: "personal", kind: "claude" }), { id: "personal" });
   assert.deepEqual(stored(), [{ id: "personal", kind: "claude" }]);
   assert.deepEqual(finished, [["core.accounts.add", "agents"]]);
   await settled();
   assert.equal(accounts.list("agents")[0].login, false);
+  // Every program of the account runs in the home of the shared root, the home that each application names for the account.
+  assert.deepEqual(wire.calls.filter((call) => call.name === "accountRun").map((call) => call.payload.args), [["claude", `${FOLDER}/personal`]]);
   assert.equal(await accounts.remove({ plugin: "agents", id: "personal" }), null);
   assert.deepEqual(stored(), []);
   assert.deepEqual(accounts.list("agents"), []);
+  // The removal runs the logout in that home and removes no home, because another application may still use it.
+  assert.deepEqual(wire.calls.map((call) => call.name), ["accountHomeCreate", "accountHomeCreate", "accountHomes", "accountRun", "accountRun"]);
   await wire.finish();
 });
 

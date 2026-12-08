@@ -444,25 +444,19 @@ fn dispatch(
         "account_homes" => {
             let request: soksak_host::account_run::HomesCall = argument(method, "request", body)?;
             soksak_host::account_run::homes(
+                &soksak_host::account_run::root_of(window.app_handle())?,
                 &window.state::<WindowSidecars>().config_directory(),
                 &request.plugin,
+                &request.accounts,
             )?
         }
         "account_home_create" => {
             let request: soksak_host::account_run::HomeCall = argument(method, "request", body)?;
             soksak_host::account_run::create(
-                &window.state::<WindowSidecars>().config_directory(),
+                &soksak_host::account_run::root_of(window.app_handle())?,
                 &request.plugin,
                 &request.id,
-            )?;
-            Value::Null
-        }
-        "account_home_remove" => {
-            let request: soksak_host::account_run::HomeCall = argument(method, "request", body)?;
-            soksak_host::account_run::remove(
-                &window.state::<WindowSidecars>().config_directory(),
-                &request.plugin,
-                &request.id,
+                &request.kind,
             )?;
             Value::Null
         }

@@ -9,6 +9,7 @@ mod loaded_plugins;
 mod roles;
 
 use std::{
+    collections::BTreeMap,
     rc::Rc,
     sync::{Arc, Mutex},
 };
@@ -22,13 +23,14 @@ use soksak_workbench_gpuikit::{
     shell::{Model, Shell},
 };
 
-/// Host is the store and the programs of the host of a test: the stored records of the plugin agent, the folders of `accounts/`, the
+/// Host is the store and the programs of the host of a test: the stored records of the plugin agent, the kind of each home of the
+/// shared root, the
 /// exit status of logout, whether the status program fails, each call of the window in order but `log` and `exposureReply`, the error
 /// records that the window wrote through `log`, and the replies of the window to exposure requests.
 #[derive(Default)]
 struct Host {
     records: Option<Value>,
-    folders: Vec<String>,
+    homes: BTreeMap<String, String>,
     logout: i64,
     status_fails: bool,
     calls: Vec<String>,
@@ -101,15 +103,20 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
-        "accountHomes" => Ok(json!({"folder": "/data/agent/accounts", "names": host.folders})),
+        "accountHomes" => Ok(json!({"folder": "/data/accounts/agent"})),
+        // A home of the same kind is reused, and a home of another kind refuses the add with its kind, as the host answers.
         "accountHomeCreate" => {
             let id = argument["id"].as_str().unwrap_or_default().to_string();
-            host.folders.push(id);
-            Ok(Value::Null)
-        }
-        "accountHomeRemove" => {
-            host.folders.retain(|folder| *folder != argument["id"]);
-            Ok(Value::Null)
+            let kind = argument["kind"].as_str().unwrap_or_default().to_string();
+            match host.homes.get(&id) {
+                Some(held) if *held != kind => Err(format!(
+                    "the home of account {id} holds an account of kind {held}"
+                )),
+                _ => {
+                    host.homes.insert(id, kind);
+                    Ok(Value::Null)
+                }
+            }
         }
         "workspace" if argument["kind"] == "snapshot" => Ok(snapshot(&host)),
         "workspace" if argument["kind"] == "pluginData" => {
@@ -298,7 +305,7 @@ fn the_status_reports_the_accounts_while_the_agents_page_shows_and_reads_them_wh
         .collect();
     assert_eq!(
         runs,
-        [r#"accountRun status ["claude","/data/agent/accounts/work"]"#]
+        [r#"accountRun status ["claude","/data/accounts/agent/work"]"#]
     );
 }
 
@@ -338,11 +345,19 @@ fn the_key_window_reads_the_accounts_again_while_the_agents_page_shows() {
     );
 }
 
+/// The kinds of the homes that another application created in the shared root.
+fn homes_of(kinds: &[(&str, &str)]) -> BTreeMap<String, String> {
+    kinds
+        .iter()
+        .map(|(id, kind)| (id.to_string(), kind.to_string()))
+        .collect()
+}
+
 #[test]
-fn an_add_creates_the_home_stores_the_record_and_reads_the_state() {
+fn an_add_creates_or_reuses_the_home_stores_the_record_and_reads_the_state() {
     let mut app = TestAppContext::single();
     let host = Shared::default();
-    host.lock().expect("the host").folders = vec!["kept".into()];
+    host.lock().expect("the host").homes = homes_of(&[("kept", "codex")]);
     let (shell, cx) = open(&mut app, host.clone());
     agents(&shell, cx);
     let add = |id: &str, kind: &str| json!({"plugin": "agent", "id": id, "kind": kind});
@@ -356,7 +371,8 @@ fn an_add_creates_the_home_stores_the_record_and_reads_the_state() {
     );
     assert_eq!(
         run(&shell, cx, "core.accounts.add", add("kept", "claude")),
-        ["settings agent: 이미 있는 식별자다."]
+        ["settings agent: the home of account kept holds an account of kind codex"],
+        "a home of another kind refuses the add with its kind"
     );
     assert_eq!(
         run(
@@ -375,10 +391,34 @@ fn an_add_creates_the_home_stores_the_record_and_reads_the_state() {
         host.lock().expect("the host").records,
         Some(json!([{"id": "work", "kind": "codex"}]))
     );
-    assert_eq!(host.lock().expect("the host").folders, ["kept", "work"]);
+    assert_eq!(
+        host.lock().expect("the host").homes,
+        homes_of(&[("kept", "codex"), ("work", "codex")])
+    );
     assert_eq!(
         status(&shell, cx)["plugins"][0]["accounts"],
         json!([read("work", "codex")])
+    );
+    // The home of the same kind that another application created is reused, so the account reads the login of that home.
+    assert_eq!(
+        run(&shell, cx, "core.accounts.add", add("kept", "codex")),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        host.lock().expect("the host").records,
+        Some(json!([{"id": "work", "kind": "codex"}, {"id": "kept", "kind": "codex"}]))
+    );
+    let calls = host.lock().expect("the host").calls.clone();
+    assert!(
+        calls.contains(&r#"accountRun status ["codex","/data/accounts/agent/kept"]"#.to_string()),
+        "the reused home was not read: {calls:?}"
+    );
+    assert!(
+        calls.contains(
+            &r#"accountHomes {"plugin":"agent","accounts":[{"id":"work","kind":"codex"}]}"#
+                .to_string()
+        ),
+        "the homes were read without the records: {calls:?}"
     );
     assert_eq!(
         run(&shell, cx, "core.accounts.add", add("work", "claude")),
@@ -394,7 +434,7 @@ fn a_removal_runs_logout_first_and_keeps_the_account_when_it_fails() {
         let mut host = host.lock().expect("the host");
         host.records =
             Some(json!([{"id": "work", "kind": "claude"}, {"id": "home", "kind": "codex"}]));
-        host.folders = vec!["home".into(), "work".into()];
+        host.homes = homes_of(&[("home", "codex"), ("work", "claude")]);
         host.logout = 1;
     }
     let (shell, cx) = open(&mut app, host.clone());
@@ -405,9 +445,9 @@ fn a_removal_runs_logout_first_and_keeps_the_account_when_it_fails() {
         ["settings agent: account work: logout exited with 1"]
     );
     assert_eq!(
-        host.lock().expect("the host").folders,
-        ["home", "work"],
-        "a failed logout keeps the home"
+        host.lock().expect("the host").records,
+        Some(json!([{"id": "work", "kind": "claude"}, {"id": "home", "kind": "codex"}])),
+        "a failed logout keeps the record"
     );
     host.lock().expect("the host").logout = 0;
     assert_eq!(
@@ -418,7 +458,17 @@ fn a_removal_runs_logout_first_and_keeps_the_account_when_it_fails() {
         host.lock().expect("the host").records,
         Some(json!([{"id": "home", "kind": "codex"}]))
     );
-    assert_eq!(host.lock().expect("the host").folders, ["home"]);
+    // The home stays, because another application may still use it; the host has no call that removes a home.
+    assert_eq!(
+        host.lock().expect("the host").homes,
+        homes_of(&[("home", "codex"), ("work", "claude")])
+    );
+    assert!(
+        host.lock()
+            .expect("the host")
+            .calls
+            .contains(&r#"accountRun logout ["claude","/data/accounts/agent/work"]"#.to_string())
+    );
     assert_eq!(
         run(&shell, cx, "core.accounts.logout", account),
         ["settings agent: account work is not defined"]
@@ -453,8 +503,8 @@ fn a_login_runs_its_program_and_reads_the_state_after_it_exits() {
     assert_eq!(
         runs,
         [
-            r#"accountRun login ["claude","/data/agent/accounts/work"]"#,
-            r#"accountRun status ["claude","/data/agent/accounts/work"]"#,
+            r#"accountRun login ["claude","/data/accounts/agent/work"]"#,
+            r#"accountRun status ["claude","/data/accounts/agent/work"]"#,
         ]
     );
     assert_eq!(
@@ -730,7 +780,7 @@ fn the_plugin_page_shows_the_accounts_of_its_plugin_and_reads_them_when_it_appea
 fn a_request_of_an_add_answers_the_id_or_the_error_at_the_place_of_the_plugin() {
     let mut app = TestAppContext::single();
     let host = Shared::default();
-    host.lock().expect("the host").folders = vec!["kept".into()];
+    host.lock().expect("the host").homes = homes_of(&[("kept", "codex")]);
     let (shell, cx) = open(&mut app, host.clone());
     agents(&shell, cx);
     let add = |id: &str| {
@@ -753,8 +803,8 @@ fn a_request_of_an_add_answers_the_id_or_the_error_at_the_place_of_the_plugin() 
     );
     assert_eq!(
         request(&shell, cx, &host, 3, add("kept")),
-        Err("이미 있는 식별자다.".to_string()),
-        "a folder that no record holds refuses its identifier in the host calls"
+        Err("the home of account kept holds an account of kind codex".to_string()),
+        "a home of another kind refuses its identifier in the host calls"
     );
     let shown: Vec<String> = cx.update(|_, cx| {
         shell
@@ -769,7 +819,7 @@ fn a_request_of_an_add_answers_the_id_or_the_error_at_the_place_of_the_plugin() 
         shown,
         [
             "settings agent: 소문자, 숫자, _ - 만 쓸 수 있다.",
-            "settings agent: 이미 있는 식별자다."
+            "settings agent: the home of account kept holds an account of kind codex"
         ]
     );
 }

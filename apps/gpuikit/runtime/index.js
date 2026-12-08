@@ -28,7 +28,6 @@ const COMMAND = {
   accountRunCancel: "account_run_cancel",
   accountHomes: "account_homes",
   accountHomeCreate: "account_home_create",
-  accountHomeRemove: "account_home_remove",
   waitPresented: "wait_presented",
   motion: "motion",
   appearance: "appearance",
@@ -129,7 +128,6 @@ const ARG = {
   accountRunCancel: (request) => ({ request }),
   accountHomes: (request) => ({ request }),
   accountHomeCreate: (request) => ({ request }),
-  accountHomeRemove: (request) => ({ request }),
   waitPresented: () => ({}),
   setTheme: (v) => ({ theme: v }),
   setMenuLanguage: (v) => {

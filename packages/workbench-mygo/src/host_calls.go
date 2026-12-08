@@ -105,7 +105,6 @@ func hostCalls(h *host.Host) map[string]HostCall {
 		"accountRunCancel":         doneOf(h.AccountRunCancel),
 		"accountHomes":             answerOf(h.AccountHomes),
 		"accountHomeCreate":        doneOf(h.AccountHomeCreate),
-		"accountHomeRemove":        doneOf(h.AccountHomeRemove),
 		"notify":                   doneOf(h.Notify),
 		"notificationRemove":       doneOf(h.NotificationRemove),
 		"notificationState":        readOf(h.NotificationState),

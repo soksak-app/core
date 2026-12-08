@@ -8,15 +8,20 @@
       "call": {
         "name": "accountHomes",
         "payload": {
-          "plugin": "agents"
+          "plugin": "agents",
+          "accounts": [
+            {
+              "id": "work",
+              "kind": "claude"
+            }
+          ]
         }
       }
     },
     {
       "reply": {
         "result": {
-          "folder": "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts",
-          "names": []
+          "folder": "/Users/person/Library/Application Support/soksak/accounts/agents"
         }
       }
     },
@@ -64,7 +69,7 @@
           "name": "account-login",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/work"
           ]
         }
       }
@@ -133,7 +138,7 @@
           "name": "account-login",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/work"
           ]
         }
       }
@@ -195,7 +200,7 @@
           "name": "account-status",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/work"
           ]
         }
       }
@@ -257,7 +262,7 @@
           "name": "account-logout",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/work"
           ]
         }
       }
@@ -319,7 +324,7 @@
           "name": "account-status",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/work"
           ]
         }
       }

@@ -1,6 +1,6 @@
 //! The accounts of the plugins that declare `accounts` ([accounts](../../../docs/spec/plugins.md#accounts)): the records of the plugin
 //! key `accounts`, which the window reads from the plugin keys of the workspace snapshot and stores through the workspace operation
-//! `pluginData` against the value that it read, the homes `accounts/<id>` of the data folder of the plugin, and the runs of the
+//! `pluginData` against the value that it read, the homes `<shared root>/<plugin>/<id>` that every application uses, and the runs of the
 //! declared programs `status`, `login` and `logout` through `accountRun`. The status `core.accounts` reports the accounts while the
 //! settings tab shows the agents page.
 
@@ -25,7 +25,7 @@ pub const ACCOUNT_COMMANDS: [&str; 5] = [
 /// ID_FORM is the line that an identifier outside the form `^[a-z0-9_-]{1,40}$` shows.
 pub const ID_FORM: &str = "소문자, 숫자, _ - 만 쓸 수 있다.";
 
-/// ID_HELD is the line that an identifier that a record or a folder of `accounts/` holds shows.
+/// ID_HELD is the line that an identifier that a record holds shows.
 pub const ID_HELD: &str = "이미 있는 식별자다.";
 
 /// CHANGE_READS is the number of reads after which a change of the records fails, the limit of `runtime.data.change`.
@@ -534,22 +534,18 @@ fn records_of(
     Ok(records.clone())
 }
 
-/// homes returns the folder `accounts/` of the data folder of plugin and the names of its folders, which `accountHomes` answers.
-pub fn homes(calls: &Calls, plugin: &str) -> Result<(String, Vec<String>), String> {
-    let answer = calls("accountHomes", json!({"plugin": plugin}))?;
+/// homes returns the folder of the homes of the plugin of store in the shared root, which `accountHomes` answers after it moved the
+/// homes of an earlier version that the records of store name into the shared root
+/// ([account homes](../../../docs/spec/plugins.md#account-homes)).
+pub fn homes(calls: &Calls, store: &Store) -> Result<String, String> {
+    let answer = calls(
+        "accountHomes",
+        json!({"plugin": store.plugin, "accounts": store.records}),
+    )?;
     let folder = answer["folder"]
         .as_str()
         .ok_or_else(|| format!("accountHomes answered {answer}, which has no folder"))?;
-    let names = answer["names"]
-        .as_array()
-        .and_then(|names| {
-            names
-                .iter()
-                .map(|name| name.as_str().map(str::to_string))
-                .collect()
-        })
-        .ok_or_else(|| format!("accountHomes answered {answer}, which has no names"))?;
-    Ok((folder.to_string(), names))
+    Ok(folder.to_string())
 }
 
 /// change stores the records that next makes from the stored records of store through `workspace pluginData` with the records that

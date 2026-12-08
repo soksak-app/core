@@ -1,11 +1,11 @@
 // The accounts of the plugins of this window (docs/spec/plugins.md#accounts): the records of the plugin key accounts, the state that
 // the status program of each account reports, the runs of the account programs through the host commands accountRun and
-// accountRunCancel, and the homes through accountHomes, accountHomeCreate and accountHomeRemove. The settings tab draws the group
+// accountRunCancel, and the homes in the shared root through accountHomes and accountHomeCreate. The settings tab draws the group
 // Accounts from this state, and the core.accounts commands and status read and change it.
 
 /** The form of the identifier of an account, which the person enters when the account is added. */
 export const ACCOUNT_ID = /^[a-z0-9_-]{1,40}$/;
-/** The refusal of an identifier outside the form and of an identifier that an account or a home holds (docs/spec/settings.md#controls). */
+/** The refusal of an identifier outside the form and of an identifier that an account holds (docs/spec/settings.md#controls). */
 export const ACCOUNT_ID_FORM = "소문자, 숫자, _ - 만 쓸 수 있다.";
 export const ACCOUNT_ID_USED = "이미 있는 식별자다.";
 /** The most characters of a label of a usage line. */
@@ -86,7 +86,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   const logins = new Map();
   // The end of the last queued status or logout run of each plugin, after which the next one starts.
   const queues = new Map();
-  // The folder accounts/ of the data folder of each plugin, which accountHomes answered; it does not change in a window.
+  // The folder of the homes of each plugin in the shared root, which accountHomes answered; it does not change in a window.
   const folders = new Map();
   let lastRun = 0;
   // The plugins whose accounts the settings tab shows: each loaded plugin of the agents page, or the one plugin of a plugin page.
@@ -145,7 +145,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   /** Runs the account program of the role for record and answers its reply, or null for a run that ended before its exit. */
   async function run(plugin, role, record, started = () => {}) {
     const { accounts, programs } = declared(plugin);
-    const folder = folders.get(plugin) ?? (await homes(plugin)).folder; // default: the first run of a plugin reads its folder.
+    const folder = folders.get(plugin) ?? (await homes(plugin)); // default: the first run of a plugin reads its folder.
     lastRun += 1;
     const id = lastRun;
     started(id);
@@ -156,11 +156,14 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return reply;
   }
 
-  /** The folder of the homes of plugin and the names of its folders, through accountHomes. */
+  /**
+   * The folder of the homes of plugin in the shared root, through accountHomes, which first moves the homes of an earlier version
+   * that the records name into the shared root (docs/spec/plugins.md#account-homes).
+   */
   async function homes(plugin) {
-    const answer = await host.call("accountHomes", { plugin });
+    const answer = await host.call("accountHomes", { plugin, accounts: records(plugin) });
     folders.set(plugin, answer.folder);
-    return answer;
+    return answer.folder;
   }
 
   /** Queues fn after the last queued run of plugin, so the status and logout runs of a plugin follow one another. */
@@ -217,20 +220,13 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     checkId(id);
     if (!accounts.kinds.some((item) => item.value === kind)) throw new Error(`account kind ${kind} is not declared by ${plugin}`);
     if (records(plugin).some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
-    // A folder that no record holds may keep the login of a removed account, so its identifier is used too.
-    const { names } = await homes(plugin);
-    if (names.includes(id)) throw new Error(ACCOUNT_ID_USED);
-    await host.call("accountHomeCreate", { plugin, id });
-    try {
-      await change(plugin, (stored) => {
-        if (stored.some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
-        return [...stored, { id, kind }];
-      });
-    } catch (error) {
-      // The home of an identifier that no record holds belongs to no account; a home that a record of another window holds stays.
-      if (!records(plugin).some((record) => record.id === id)) await host.call("accountHomeRemove", { plugin, id });
-      throw error;
-    }
+    // The host reuses a home of the same kind that another application created, so its login holds at once, and refuses a home of
+    // another kind with that kind. A home stays when the store refuses the record, since another application may use it.
+    await host.call("accountHomeCreate", { plugin, id, kind });
+    await change(plugin, (stored) => {
+      if (stored.some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
+      return [...stored, { id, kind }];
+    });
     finished("core.accounts.add", plugin);
     readState(plugin, id);
     return { id };
@@ -239,7 +235,8 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   async function remove({ plugin, id }) {
     const record = recordOf(plugin, id);
     refuseRunning(plugin, record);
-    // The logout program runs in the home before the record and the home go; a logout that fails keeps both and throws its reason.
+    // The logout program runs in the home before the record goes; a logout that fails keeps the record and throws its reason. The home
+    // stays, because another application may still use it (docs/spec/plugins.md#account-homes).
     await queue(plugin, () => run(plugin, "logout", record));
     await change(plugin, (stored) => {
       if (!stored.some((item) => item.id === id)) throw new Error(`account ${id} is not defined`);
@@ -247,7 +244,6 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     });
     entries(states, plugin).delete(id);
     entries(statusErrors, plugin).delete(id);
-    await host.call("accountHomeRemove", { plugin, id });
     changed();
     return null;
   }

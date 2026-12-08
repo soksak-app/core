@@ -75,6 +75,10 @@ impl port::Framework for Framework {
         application().path().config_dir().map_err(error)
     }
 
+    fn data_dir(&self) -> port::Result<PathBuf> {
+        application().path().data_dir().map_err(error)
+    }
+
     fn home_dir(&self) -> port::Result<PathBuf> {
         application().path().home_dir().map_err(error)
     }

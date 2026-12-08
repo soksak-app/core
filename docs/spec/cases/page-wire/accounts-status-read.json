@@ -8,18 +8,24 @@
       "call": {
         "name": "accountHomes",
         "payload": {
-          "plugin": "agents"
+          "plugin": "agents",
+          "accounts": [
+            {
+              "id": "work",
+              "kind": "claude"
+            },
+            {
+              "id": "personal",
+              "kind": "codex"
+            }
+          ]
         }
       }
     },
     {
       "reply": {
         "result": {
-          "folder": "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts",
-          "names": [
-            "work",
-            "personal"
-          ]
+          "folder": "/Users/person/Library/Application Support/soksak/accounts/agents"
         }
       }
     },
@@ -67,7 +73,7 @@
           "name": "account-status",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/work"
           ]
         }
       }
@@ -129,7 +135,7 @@
           "name": "account-status",
           "args": [
             "codex",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/personal"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/personal"
           ]
         }
       }
@@ -196,7 +202,7 @@
           "name": "account-status",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/work"
           ]
         }
       }
@@ -258,7 +264,7 @@
           "name": "account-status",
           "args": [
             "codex",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/personal"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/personal"
           ]
         }
       }

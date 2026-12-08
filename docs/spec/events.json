@@ -4405,6 +4405,74 @@
       },
       "description": "An application event that the host registered."
     },
+    "host.account.home.moved": {
+      "layer": "host",
+      "class": "io",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "plugin": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "home": {
+            "type": "string"
+          },
+          "move": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin",
+          "id",
+          "from",
+          "home",
+          "move"
+        ]
+      },
+      "description": "accountHomes moved the home of an earlier version of an account, accounts/<id> of the data folder of its plugin, into the shared root: from is that folder, home the home in the shared root, and move is rename on the same volume or copy across volumes (docs/spec/plugins.md#account-homes)."
+    },
+    "host.account.home.kept": {
+      "layer": "host",
+      "class": "io",
+      "level": "warn",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "plugin": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "home": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin",
+          "id",
+          "from",
+          "home",
+          "reason"
+        ]
+      },
+      "description": "accountHomes kept the home of an earlier version of an account because the shared root holds a home of its identifier, which the account uses; reason states it (docs/spec/plugins.md#account-homes)."
+    },
     "host.sidecar.start": {
       "layer": "host",
       "class": "lifecycle",

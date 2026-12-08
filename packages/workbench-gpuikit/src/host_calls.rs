@@ -196,25 +196,19 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     ("accountHomes", |window, argument| {
         let request: account_run::HomesCall = take("request", &argument)?;
         account_run::homes(
+            &account_run::root_of(window.app_handle())?,
             &window.state::<WindowSidecars>().config_directory(),
             &request.plugin,
+            &request.accounts,
         )
     }),
     ("accountHomeCreate", |window, argument| {
         let request: account_run::HomeCall = take("request", &argument)?;
         account_run::create(
-            &window.state::<WindowSidecars>().config_directory(),
+            &account_run::root_of(window.app_handle())?,
             &request.plugin,
             &request.id,
-        )
-        .map(|()| Value::Null)
-    }),
-    ("accountHomeRemove", |window, argument| {
-        let request: account_run::HomeCall = take("request", &argument)?;
-        account_run::remove(
-            &window.state::<WindowSidecars>().config_directory(),
-            &request.plugin,
-            &request.id,
+            &request.kind,
         )
         .map(|()| Value::Null)
     }),

@@ -2861,7 +2861,7 @@ impl Shell {
             "accounts",
             &format!("settings {plugin}"),
             move |calls| {
-                let (folder, _) = accounts::homes(calls, &store.plugin)?;
+                let folder = accounts::homes(calls, &store)?;
                 Ok(reads
                     .into_iter()
                     .map(|(id, kind, run)| {
@@ -2881,8 +2881,9 @@ impl Shell {
         );
     }
 
-    /// run_account runs operation, the checked command command of an account list: an add creates the home, appends the record and
-    /// reads the state of the account; a removal runs `logout` and removes the record and the home after it exits 0; a logout runs
+    /// run_account runs operation, the checked command command of an account list: an add creates or reuses the home in the shared
+    /// root, appends the record and reads the state of the account; a removal runs `logout` and removes the record after it exits 0
+    /// and keeps the home, which another application may still use; a logout runs
     /// `logout` and reads the state; a login runs `login` beside the ordered calls until it exits, and then reads the state; and a
     /// cancel ends the run of the login, which reads no state. A failure shows at place, and an add answers `{id}` to the request of
     /// command ([accounts](../../../docs/spec/plugins.md#accounts)).
@@ -2909,11 +2910,12 @@ impl Shell {
                     "accounts",
                     &place.clone(),
                     move |calls| {
-                        let (folder, names) = accounts::homes(calls, &plugin)?;
-                        if names.contains(&id) {
-                            return Err(accounts::ID_HELD.to_string());
-                        }
-                        calls("accountHomeCreate", json!({"plugin": plugin, "id": id}))?;
+                        // The host reuses a home of the same kind that another application created, so its login holds
+                        // at once, and refuses a home of another kind with that kind.
+                        calls(
+                            "accountHomeCreate",
+                            json!({"plugin": plugin, "id": id, "kind": kind}),
+                        )?;
                         accounts::change(calls, &store, |records| {
                             if records.iter().any(|record| record["id"] == id.as_str()) {
                                 return Err(accounts::ID_HELD.to_string());
@@ -2922,6 +2924,7 @@ impl Shell {
                             next.push(json!({"id": id, "kind": kind}));
                             Ok(Some(next))
                         })?;
+                        let folder = accounts::homes(calls, &store)?;
                         let read = accounts::status_of(calls, &store, &folder, (&id, &kind, run));
                         Ok(Some((plugin, id, read)))
                     },
@@ -2947,7 +2950,7 @@ impl Shell {
                     "accounts",
                     &place,
                     move |calls| {
-                        let (folder, _) = accounts::homes(calls, &plugin)?;
+                        let folder = accounts::homes(calls, &store)?;
                         let home = format!("{folder}/{id}");
                         let program = store.declared.logout.clone();
                         let failed =
@@ -2957,7 +2960,7 @@ impl Shell {
                                 })
                                 .map(|reason| format!("account {id}: {program} {reason}"));
                         if let Some(error) = failed {
-                            // A logout that fails keeps the record and the home, and the row shows its error until a status run.
+                            // A logout that fails keeps the record, and the row shows its error until a status run.
                             return match remove {
                                 true => Err(error),
                                 false => Ok(Some((plugin, id, Err(error)))),
@@ -2976,7 +2979,6 @@ impl Shell {
                                 .collect();
                             Ok((next.len() != records.len()).then_some(next))
                         })?;
-                        calls("accountHomeRemove", json!({"plugin": plugin, "id": id}))?;
                         Ok(None)
                     },
                     take_account,
@@ -2993,7 +2995,7 @@ impl Shell {
                 let calls = self.calls.clone();
                 let (ran_plugin, ran_id) = (plugin.clone(), id.clone());
                 let work = move || -> AccountRead {
-                    let (folder, _) = accounts::homes(&calls, &plugin)?;
+                    let folder = accounts::homes(&calls, &store)?;
                     let home = format!("{folder}/{id}");
                     let program = store.declared.login.clone();
                     // A cancelled login has no exit and reads no state.

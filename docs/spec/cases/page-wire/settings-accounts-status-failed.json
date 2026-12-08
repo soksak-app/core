@@ -33,18 +33,24 @@
       "call": {
         "name": "accountHomes",
         "payload": {
-          "plugin": "agents"
+          "plugin": "agents",
+          "accounts": [
+            {
+              "id": "work",
+              "kind": "claude"
+            },
+            {
+              "id": "personal",
+              "kind": "codex"
+            }
+          ]
         }
       }
     },
     {
       "reply": {
         "result": {
-          "folder": "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts",
-          "names": [
-            "work",
-            "personal"
-          ]
+          "folder": "/Users/person/Library/Application Support/soksak/accounts/agents"
         }
       }
     },
@@ -92,7 +98,7 @@
           "name": "account-status",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/work"
           ]
         }
       }
@@ -154,7 +160,7 @@
           "name": "account-status",
           "args": [
             "codex",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/personal"
+            "/Users/person/Library/Application Support/soksak/accounts/agents/personal"
           ]
         }
       }
@@ -232,17 +238,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "313cef77-5993-4d41-a567-d746b97801de",
+      "example": "615c4a84-e6e2-46e5-b723-9d7d8844c70d",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1796020165911000,
+      "example": 1796736089113000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 485883333,
+      "example": 707721208,
       "source": "page"
     }
   }

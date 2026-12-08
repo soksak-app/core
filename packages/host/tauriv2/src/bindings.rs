@@ -527,34 +527,32 @@ fn account_run_cancel(
     Ok(())
 }
 
-/// Answers the folder accounts/ of the data folder of a plugin and the names of its folders.
+/// Moves the homes of an earlier version of the records of a plugin into the shared root and answers the folder of the homes of
+/// the plugin there (docs/spec/plugins.md#account-homes).
 #[tauri::command]
 fn account_homes(
     window: Window,
     request: Argument<soksak_host::account_run::HomesCall>,
 ) -> Result<serde_json::Value, String> {
     let Argument(request) = request;
-    soksak_host::account_run::homes(&window.state::<WindowSidecars>().config_directory(), &request.plugin)
+    let root = soksak_host::account_run::root_of(window.app_handle())?;
+    soksak_host::account_run::homes(
+        &root,
+        &window.state::<WindowSidecars>().config_directory(),
+        &request.plugin,
+        &request.accounts,
+    )
 }
 
-/// Creates the home of an account of a plugin.
+/// Creates or reuses the home of an account of a plugin in the shared root.
 #[tauri::command]
 fn account_home_create(
     window: Window,
     request: Argument<soksak_host::account_run::HomeCall>,
 ) -> Result<(), String> {
     let Argument(request) = request;
-    soksak_host::account_run::create(&window.state::<WindowSidecars>().config_directory(), &request.plugin, &request.id)
-}
-
-/// Removes the home of an account of a plugin with its content.
-#[tauri::command]
-fn account_home_remove(
-    window: Window,
-    request: Argument<soksak_host::account_run::HomeCall>,
-) -> Result<(), String> {
-    let Argument(request) = request;
-    soksak_host::account_run::remove(&window.state::<WindowSidecars>().config_directory(), &request.plugin, &request.id)
+    let root = soksak_host::account_run::root_of(window.app_handle())?;
+    soksak_host::account_run::create(&root, &request.plugin, &request.id, &request.kind)
 }
 
 /// Watches paths for the view document of a view call and answers {watch} after the system holds every path

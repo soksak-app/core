@@ -1072,6 +1072,11 @@ type Platform interface {
 	// PrivateDirectory creates a directory that only the current user can access, together with its parent directories. When it already exists, it checks the kind,
 	// the owner and the permissions. The recording and the capture of a diagnostic build use it.
 	PrivateDirectory(path string) error
+	// UserDataFolder is the folder of the system for the data that applications keep for the user: ~/Library/Application Support
+	// on macOS, $XDG_DATA_HOME or ~/.local/share on Linux, and %APPDATA% on Windows (docs/spec/plugins.md#account-homes).
+	UserDataFolder() (string, error)
+	// OtherVolume reports whether err is the refusal of a rename whose target is on another volume, which a copy replaces.
+	OtherVolume(err error) bool
 }
 
 // PointerResult is the result of delivering a pointer input.

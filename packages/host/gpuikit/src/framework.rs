@@ -108,6 +108,12 @@ impl port::Framework for Framework {
         })
     }
 
+    /// The user data directory of the system, which `dirs` reads as the path API of Tauri does.
+    fn data_dir(&self) -> port::Result<PathBuf> {
+        dirs::data_dir()
+            .ok_or_else(|| port::Error::from("the system names no data directory of the user"))
+    }
+
     fn home_dir(&self) -> port::Result<PathBuf> {
         dirs::home_dir()
             .ok_or_else(|| port::Error::from("the system names no home directory of the user"))

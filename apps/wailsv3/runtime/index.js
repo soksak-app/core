@@ -131,7 +131,6 @@ const METHOD = {
   accountRunCancel: "AccountRunCancel",
   accountHomes: "AccountHomes",
   accountHomeCreate: "AccountHomeCreate",
-  accountHomeRemove: "AccountHomeRemove",
   logQuery: "LogQuery",
   debugFollow: "DebugFollow",
   debugSaveAll: "DebugSaveAll",

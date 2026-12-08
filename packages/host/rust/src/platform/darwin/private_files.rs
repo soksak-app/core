@@ -125,3 +125,8 @@ pub fn link_sok(path: &Path, target: &Path) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// Makes path a symbolic link to target.
+pub fn symbolic_link(target: &Path, path: &Path) -> Result<(), String> {
+    std::os::unix::fs::symlink(target, path).map_err(|error| format!("{}: {error}", path.display()))
+}

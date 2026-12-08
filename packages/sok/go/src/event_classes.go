@@ -18,6 +18,8 @@ const (
 var Classes = []Class{ClassLifecycle, ClassInput, ClassCall, ClassIo, ClassFrame}
 
 var eventClasses = map[string]Class{
+	"host.account.home.kept":                 ClassIo,
+	"host.account.home.moved":                ClassIo,
 	"host.app.event":                         ClassLifecycle,
 	"host.binding.call":                      ClassCall,
 	"host.buffer.dropped":                    ClassLifecycle,

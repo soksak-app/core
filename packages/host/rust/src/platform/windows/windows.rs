@@ -1123,6 +1123,9 @@ impl Platform for Windows {
     fn link_sok(&self, path: &Path, target: &Path) -> Result<(), String> {
         private_files::link_sok(path, target)
     }
+    fn symbolic_link(&self, target: &Path, path: &Path) -> Result<(), String> {
+        private_files::symbolic_link(target, path)
+    }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         private_files::append_private_file(path)
     }

@@ -1628,6 +1628,8 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// link is made under a temporary name in the folder of path and renamed over path, so a reader finds the earlier entry or
     /// the new link and never no entry. Windows writes no link and leaves path as it is.
     fn link_sok(&self, path: &Path, target: &Path) -> Result<(), String>;
+    /// Makes path a symbolic link to target, as a copied home keeps the links of its source (docs/spec/plugins.md#account-homes).
+    fn symbolic_link(&self, target: &Path, path: &Path) -> Result<(), String>;
     /// Opens the file at path for appending. If it does not exist, it is created as a file that only the current user
     /// reads and writes. The permissions of an existing file are not changed.
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String>;

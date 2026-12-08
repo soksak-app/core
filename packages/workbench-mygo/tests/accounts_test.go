@@ -16,7 +16,8 @@ import (
 // The accounts of a plugin and the group Accounts of its settings page (docs/spec/plugins.md#accounts), as
 // packages/workbench/test/accounts.test.mjs and settings-accounts.test.mjs check them for the web workbench.
 
-const accountsFolder = "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts"
+// accountsFolder is the folder of the homes of the plugin agents in the shared root (docs/spec/plugins.md#account-homes).
+const accountsFolder = "/Users/person/Library/Application Support/soksak/accounts/agents"
 
 const accountsDocument = `{"plugins":[
 	{"id":"agents","package":"agents","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"agents","name":"에이전트","description":"에이전트 정의.",
@@ -29,16 +30,17 @@ const accountsDocument = `{"plugins":[
 			"programs":{"status":"account-status","login":"account-login","logout":"account-logout"}}}}]}`
 
 // accountsHost answers the account calls of a test: each accountRun takes the next of runs, and a run whose reply is held waits
-// until accountRunCancel of its run.
+// until accountRunCancel of its run. accountHomeCreate refuses an identifier of refused with its text, as the host refuses a home
+// of another kind.
 type accountsHost struct {
 	mu        sync.Mutex
-	names     []string
+	refused   map[string]string
 	runs      []accountAnswer
 	sent      []map[string]any
+	read      []string
 	homes     []string
 	cancel    chan struct{}
 	cancelled []string
-	removed   []string
 }
 
 // accountAnswer is the reply of a run: its exit code, output and error output, or held for a run that ends only by its cancel.
@@ -50,21 +52,23 @@ type accountAnswer struct {
 
 func (h *accountsHost) calls() map[string]workbench.HostCall {
 	return map[string]workbench.HostCall{
-		"accountHomes": func(context.Context, json.RawMessage) (any, error) {
+		"accountHomes": func(_ context.Context, argument json.RawMessage) (any, error) {
 			h.mu.Lock()
 			defer h.mu.Unlock()
-			return map[string]any{"folder": accountsFolder, "names": h.names}, nil
+			h.read = append(h.read, string(argument))
+			return map[string]any{"folder": accountsFolder}, nil
 		},
 		"accountHomeCreate": func(_ context.Context, argument json.RawMessage) (any, error) {
 			h.mu.Lock()
 			defer h.mu.Unlock()
 			h.homes = append(h.homes, string(argument))
-			return nil, nil
-		},
-		"accountHomeRemove": func(_ context.Context, argument json.RawMessage) (any, error) {
-			h.mu.Lock()
-			defer h.mu.Unlock()
-			h.removed = append(h.removed, string(argument))
+			var request struct{ ID string }
+			if err := json.Unmarshal(argument, &request); err != nil {
+				return nil, err
+			}
+			if refusal, ok := h.refused[request.ID]; ok {
+				return nil, errors.New(refusal)
+			}
 			return nil, nil
 		},
 		"accountRun": func(_ context.Context, argument json.RawMessage) (any, error) {
@@ -285,18 +289,26 @@ func TestTheNewAccountIdentifierShowsTheErrorOfAnIdentifierOutsideTheFormOrHeldB
 }
 
 func TestAnAccountIsAddedLoggedInCancelledLoggedOutAndRemoved(t *testing.T) {
-	host := &accountsHost{names: []string{"work"}, cancel: make(chan struct{}),
-		runs: []accountAnswer{{stdout: loggedOut}, {stdout: loggedOut}, {held: true}, {}, {stdout: loggedIn}, {}, {stdout: loggedOut}}}
+	host := &accountsHost{refused: map[string]string{"work": "the home of account work holds an account of kind codex"}, cancel: make(chan struct{}),
+		runs: []accountAnswer{{stdout: loggedOut}, {stdout: loggedOut}, {held: true}, {}, {stdout: loggedIn}, {}, {stdout: loggedOut}, {}}}
 	f := accountsShell(t, host, []map[string]any{})
-	// A folder of accounts/ that no record holds may keep the login of a removed account, so its identifier is used.
-	if err := f.finish("core.accounts.add", map[string]any{"plugin": "agents", "id": "work", "kind": "claude"}); err == nil || err.Error() != "이미 있는 식별자다." {
-		t.Fatalf("an add of the identifier of a home answered %v", err)
+	// The home of an identifier that another application added with another kind refuses the add with that kind.
+	if err := f.finish("core.accounts.add", map[string]any{"plugin": "agents", "id": "work", "kind": "claude"}); err == nil ||
+		err.Error() != "the home of account work holds an account of kind codex" {
+		t.Fatalf("an add of the identifier of a home of another kind answered %v", err)
 	}
 	if answer := f.answerText("core.accounts.add", map[string]any{"plugin": "agents", "id": "personal", "kind": "claude"}); answer != `{"id":"personal"}` {
 		t.Fatalf("add answered %s", answer)
 	}
-	if !slices.Equal(host.homes, []string{`{"id":"personal","plugin":"agents"}`}) {
+	if !slices.Equal(host.homes, []string{`{"id":"work","kind":"claude","plugin":"agents"}`, `{"id":"personal","kind":"claude","plugin":"agents"}`}) {
 		t.Fatalf("homes %q", host.homes)
+	}
+	// The first run of the plugin reads the folder of the homes in the shared root with the records, so the host moves their homes of
+	// an earlier version, and the program runs in the home of the shared root that every application names for the account.
+	f.settle()
+	if !slices.Equal(host.read, []string{`{"accounts":[{"id":"personal","kind":"claude"}],"plugin":"agents"}`}) ||
+		!reflect.DeepEqual(host.sent[0]["args"], []any{"claude", accountsFolder + "/personal"}) {
+		t.Fatalf("read %q, sent %v", host.read, host.sent[0]["args"])
 	}
 	stored := f.host.pluginData["agents"]["accounts"]
 	encoded, err := json.Marshal(stored)
@@ -358,9 +370,15 @@ func TestAnAccountIsAddedLoggedInCancelledLoggedOutAndRemoved(t *testing.T) {
 	if status := f.accounts(); status.Accounts[0].Login == nil || *status.Accounts[0].Login {
 		t.Fatalf("the logout read no status: %+v", status)
 	}
+	// A removal runs the logout in the home and removes the record; the home stays, because another application may use it, so the host
+	// has no call that removes a home.
 	f.run("core.accounts.remove", map[string]any{"plugin": "agents", "id": "personal"})
-	if !slices.Equal(host.removed, []string{`{"id":"personal","plugin":"agents"}`}) {
-		t.Fatalf("removed %q", host.removed)
+	f.settle()
+	if last := host.sent[len(host.sent)-1]; last["name"] != "account-logout" || !reflect.DeepEqual(last["args"], []any{"claude", accountsFolder + "/personal"}) {
+		t.Fatalf("the removal ran %v", last)
+	}
+	if records := f.host.pluginData["agents"]["accounts"]; !strings.Contains(mustJSON(t, records), `"value":[]`) {
+		t.Fatalf("the removal stored %s", mustJSON(t, records))
 	}
 	if len(host.runs) != 0 {
 		t.Fatalf("%d runs were not sent", len(host.runs))

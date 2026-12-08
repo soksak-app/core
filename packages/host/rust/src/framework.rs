@@ -69,6 +69,8 @@ pub trait Framework: Send + Sync {
     fn quit(&self);
     /// The user configuration directory of the operating system.
     fn config_dir(&self) -> Result<PathBuf>;
+    /// The user data directory of the operating system, the folder of the data that applications keep for the user.
+    fn data_dir(&self) -> Result<PathBuf>;
     /// The home directory of the user.
     fn home_dir(&self) -> Result<PathBuf>;
     /// Shows the folder panel attached to window and returns the chosen path, or None when the person cancelled.
@@ -487,6 +489,10 @@ pub struct PathResolver<'a>(&'a AppHandle);
 impl PathResolver<'_> {
     pub fn config_dir(&self) -> Result<PathBuf> {
         self.0.framework.config_dir()
+    }
+
+    pub fn data_dir(&self) -> Result<PathBuf> {
+        self.0.framework.data_dir()
     }
 
     pub fn home_dir(&self) -> Result<PathBuf> {
