@@ -172,8 +172,11 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
   }
 });
 
-/** The tokens of a Rust text without its comments and its white space, so the formatter's line breaks do not count. */
-const rustTokens = (text) => text.split("\n").filter((line) => !line.trim().startsWith("//")).join(" ").replace(/\s+/g, "");
+/**
+ * The tokens of a Rust text without its comments, its white space and the comma that the formatter puts before a closing bracket when it
+ * breaks a call over lines, so the formatter's line breaks do not count.
+ */
+const rustTokens = (text) => text.split("\n").filter((line) => !line.trim().startsWith("//")).join(" ").replace(/\s+/g, "").replace(/,([)\]}])/g, "$1");
 
 test("the gpuikit writer draws StatusText and StatusButton with the style chains of the hand-written components", () => {
   const { files } = componentOutputs(repositorySpec());
