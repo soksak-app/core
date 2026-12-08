@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-134-10-6: Windows에서 Go와 Rust host는 input source observer가 TSF thread manager를 만들기 전에 UI thread의 COM apartment에 들어가므로, framework가 그 apartment 전에 시작한 host도 observer를 등록한다. 이전에는 start가 0x800401F0의 `native.observe.failed`를 저장했다.
 - F1798-90-2-134-10-3: Rust host의 standard error test와 agent variable test는 `/bin/sh`와 `/usr/bin/printenv` 대신 child role의 test binary를 시작하고, Windows test support는 main thread의 message loop로 host를 시작하므로, 이 test들과 activity observer start test가 Windows에서 실행된다.
 - F1798-90-2-134-10-2: closing sidecar와 persistent service endpoint replacement의 Rust host test는 폴더를 지우기 전에 fixture process의 exit를 기다린다. Windows는 process가 실행 중일 때 그 삭제를 거부했다.
 - F1798-90-2-134-10-1: Rust host의 foreign process test는 Windows에 없는 `/bin/sleep`과 `/usr/bin/true`를 시작하는 대신, sidecar fixture program을 foreign process로 시작하고 test support의 끝난 process를 쓴다.

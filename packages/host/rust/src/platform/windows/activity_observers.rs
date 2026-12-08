@@ -5,7 +5,9 @@
 use std::cell::{Cell, RefCell};
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use ::windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
+use ::windows::Win32::System::Com::{
+    CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+};
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
 use ::windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, WINEVENTPROC};
 use ::windows::Win32::UI::Input::KeyboardAndMouse::HKL;
@@ -403,6 +405,12 @@ fn observe_input_source() {
     const SOURCE: &str = "activity.input_source";
     const KIND: &str = "tsf_sink";
     let advised = (|| -> Result<(ITfThreadMgr, ITfSource), String> {
+        // The thread manager is an object of the single-threaded apartment of the UI thread, which the start can reach before the
+        // framework entered it; a thread in that apartment answers S_FALSE. The UI thread stays in the apartment for the life of
+        // the process, so no CoUninitialize follows (docs/spec/logging.md#entrances).
+        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
+            .ok()
+            .map_err(|e| format!("the COM apartment of the UI thread: {e}"))?;
         let manager: ITfThreadMgr =
             unsafe { CoCreateInstance(&CLSID_TF_ThreadMgr, None, CLSCTX_INPROC_SERVER) }
                 .map_err(|e| format!("CoCreateInstance of the TSF thread manager: {e}"))?;
