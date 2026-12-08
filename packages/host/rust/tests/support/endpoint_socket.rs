@@ -1,12 +1,13 @@
 //! Tests of the socket folder of the local endpoint on macOS and Linux: its private modes, its owner, its kind, the length limit
 //! of a socket path and the removal of the sockets of ended processes. Windows has no socket folder: the endpoint is a named
 //! pipe, whose name is not a path of the file system (docs/spec/endpoint.md#transport), so these tests run only on Unix.
-#![cfg(unix)]
+//! The targets of macOS and Linux under tests/platform/<os>/ call each check; the checks move to tests/platform/unix/ when the
+//! tests of that folder run on both systems.
 
-use soksak_host_test_support::endpoint_case::CasePage;
-use soksak_host_test_support::folder;
-use soksak_host_test_support::platform as endpoint_client;
-use soksak_host_test_support::test_system;
+use crate::endpoint_case::CasePage;
+use crate::folder;
+use crate::platform as endpoint_client;
+use crate::test_system;
 
 use std::path::Path;
 
@@ -20,9 +21,7 @@ fn mode(path: &Path) -> u32 {
         & 0o777
 }
 
-// contract: endpoint.socket.private-modes
-#[test]
-fn the_socket_folder_and_the_socket_are_private_to_the_user() {
+pub fn the_socket_folder_and_the_socket_are_private_to_the_user() {
     let config = folder::Folder::new();
     let page = CasePage::without_steps(&["main"]);
     let endpoint = Endpoint::start(
@@ -44,9 +43,7 @@ fn ended_process() -> u32 {
     child.id()
 }
 
-// contract: endpoint.socket.sweeps-ended-process-sockets
-#[test]
-fn sockets_of_ended_processes_are_removed() {
+pub fn sockets_of_ended_processes_are_removed() {
     let config = folder::Folder::new();
     let sockets = config.path().join("sockets");
     test_system::create_dir_with_mode(&sockets, 0o700).unwrap();
@@ -70,9 +67,7 @@ fn sockets_of_ended_processes_are_removed() {
     );
 }
 
-// contract: endpoint.socket.refuses-open-directory
-#[test]
-fn a_socket_directory_open_to_others_is_refused() {
+pub fn a_socket_directory_open_to_others_is_refused() {
     let config = folder::Folder::new();
     let sockets = config.path().join("sockets");
     std::fs::create_dir(&sockets).unwrap();
@@ -88,9 +83,7 @@ fn a_socket_directory_open_to_others_is_refused() {
     assert!(!config.path().join("endpoint.json").exists());
 }
 
-// contract: endpoint.socket.refuses-foreign-owner
-#[test]
-fn a_socket_directory_of_another_user_is_refused() {
+pub fn a_socket_directory_of_another_user_is_refused() {
     // The check looks at the owner before the permissions.
     let config = folder::Folder::new();
     let foreign = endpoint_client::foreign_owner_directory(config.path());
@@ -101,9 +94,7 @@ fn a_socket_directory_of_another_user_is_refused() {
     assert!(refused.contains("belongs to another user"), "{refused}");
 }
 
-// contract: endpoint.socket.refuses-non-directory
-#[test]
-fn a_socket_path_that_is_not_a_directory_is_refused() {
+pub fn a_socket_path_that_is_not_a_directory_is_refused() {
     let config = folder::Folder::new();
     let target = config.path().join("target");
     std::fs::create_dir(&target).unwrap();
@@ -116,9 +107,7 @@ fn a_socket_path_that_is_not_a_directory_is_refused() {
     assert!(refused.contains("is not a directory"), "{refused}");
 }
 
-// contract: endpoint.socket.path-over-limit
-#[test]
-fn a_socket_path_over_the_limit_is_refused() {
+pub fn a_socket_path_over_the_limit_is_refused() {
     let config = folder::Folder::new();
     let sockets = config.path().join("s".repeat(120));
     let address = sockets.join(format!("test-long-{}.sock", std::process::id()));
