@@ -11137,7 +11137,7 @@ const FEATURE_LINKS = [
     id: "F625",
     implementation: [
       { file: "scripts/benchmark-b3.mjs", symbol: '  if (needsPermission.length > 0 && !accessibility()) {' },
-      { file: "packages/window-check/accessibility.mjs", symbol: 'export const trusted = jxa(`return JSON.stringify($.AXIsProcessTrusted());`);' },
+      { file: "packages/window-check/platform/darwin/accessibility.mjs", symbol: "const permission = jxa(`return JSON.stringify($.AXIsProcessTrusted());`);" },
     ],
     tests: [
       { file: "scripts/test/benchmark-b3.test.mjs", id: "a run of a scenario whose target needs the Accessibility permission fails before its configuration when the permission is missing" },

@@ -1,39 +1,32 @@
 // Reads what the accessibility API reports of the windows of an application, for the benchmarks that count those elements. It reads
-// only: it posts no input and brings no window to the front. The terminal that runs it needs the Accessibility permission.
+// only: it posts no input and brings no window to the front. On macOS the terminal that runs it needs the Accessibility permission.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { systemCommand } from "./platform/platform.mjs";
+import { PlatformOperationNotImplemented, runPlatform } from "./platform/platform.mjs";
 
-// Runs a script as osascript JavaScript and returns the JSON result.
-function jxa(body) {
-  const script = `ObjC.import("ApplicationServices");
-function run(argv) { const input = JSON.parse(argv[0]); ${body} }`;
-  return (input = {}) => {
-    const output = execFileSync(...systemCommand("automationScript", [script, input]), { encoding: "utf8" });
-    return output.trim() === "" ? null : JSON.parse(output);
-  };
+// The accessibility elements of each system (platform/<platform>/accessibility.mjs): those of the accessibility API of macOS and the
+// elements of UI Automation on Windows. The operations are synchronous, so the module of the system that runs the check is loaded
+// with this file.
+const systems = new Map([["darwin", "./platform/darwin/accessibility.mjs"], ["win32", "./platform/windows/accessibility.mjs"]]);
+const systemModule = systems.get(runPlatform());
+const elements = systemModule === undefined ? null : await import(systemModule);
+
+/** The module of the system; a system without one fails with the operation that it lacks. */
+function system(operation) {
+  if (elements === null) throw new PlatformOperationNotImplemented(operation, runPlatform());
+  return elements;
 }
 
-/** Whether the process that runs this script has the Accessibility permission; it reads the permission and asks for nothing. */
-export const trusted = jxa(`return JSON.stringify($.AXIsProcessTrusted());`);
+/** Whether the process that runs this script may read the accessibility elements; it reads the permission and asks for nothing. */
+export function trusted() {
+  return system("accessibility permission").trusted();
+}
 
 /** The application process that endpoint.json of the configuration directory names. */
 function appPid(app) {
   return JSON.parse(readFileSync(join(app.configDir, "endpoint.json"), "utf8")).pid;
 }
-
-const windowRoles = jxa(`
-const found = Application("System Events").processes.whose({ unixId: input.pid });
-if (found.length === 0) return JSON.stringify(null);
-const windows = found[0].windows();
-const roles = [];
-for (const window of windows) {
-  roles.push(window.role());
-  for (const element of window.entireContents()) roles.push(element.role());
-}
-return JSON.stringify({ windows: windows.length, roles });`);
 
 /**
  * The accessibility elements of the windows of an application as the accessibility API reads them (`read` is the reply of System
@@ -51,5 +44,5 @@ export function windowElementsOf(read, name) {
 /** The accessibility elements of the windows of the application `app` (windowElementsOf). */
 export function readWindowElements(app) {
   assert.equal(trusted(), true, "the terminal that reads the accessibility elements has no Accessibility permission");
-  return windowElementsOf(windowRoles({ pid: appPid(app) }), app.name);
+  return windowElementsOf(system("accessibility elements").windowRoles({ pid: appPid(app) }), app.name);
 }
