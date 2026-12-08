@@ -3858,32 +3858,58 @@ function layerFrame(frame) {
 }
 
 /**
- * core.layer.place: turns the tab of a content card of the shown space into a shown layer at frame, or at LAYER_FRAME, whose home is the
- * card it left, or changes only the frame of a layer. Answers {tab, frame}.
+ * core.layer.place: turns the tab of a content card of the shown space into a shown layer at frame, or at LAYER_FRAME, whose home is its
+ * card, or home, a content card that the tab joins as its last tab in the same step, or changes only the frame, shown and home of a layer.
+ * Every refusal comes before the tab moves. Answers {tab, frame}.
  */
-export function placeLayer({ tab: id, frame, shown }) {
+export function placeLayer({ tab: id, home, frame, shown }) {
   const checked = frame === undefined ? null : layerFrame(frame);
   if (shown !== undefined && typeof shown !== "boolean") throw new Error("invalid params for core.layer.place");
   const layer = layerOf(id);
+  const named = layer === null ? layoutTab(id) : null;
+  if (layer === null && named === null) throw new Error(`tab ${id} is not in the layout of window ${nameOfWindow()}`);
+  if (named !== null && !plugin(named.tab.plugin).presentations.includes("layer")) {
+    throw new Error(`plugin ${named.tab.plugin} does not declare the presentation layer`);
+  }
+  const from = layer === null ? named.card : grid.card(layer.home);
+  const target = home === undefined ? from : layerHome(home, from);
   if (layer !== null) {
+    // A layer that moves to another home leaves its former home as the move of a layer does, which keeps that card.
+    if (target !== from) {
+      removeTab(from, id);
+      settleActiveTab(from);
+      target.data.tabs.push(layer.tab);
+    }
     if (checked !== null) layer.tab.layer.frame = checked;
     if (shown !== undefined) layer.tab.layer.shown = shown;
     settle();
     return { tab: id, frame: { ...layer.tab.layer.frame } };
   }
-  const named = layoutTab(id);
-  if (named === null) throw new Error(`tab ${id} is not in the layout of window ${nameOfWindow()}`);
-  const { card, tab } = named;
-  if (!plugin(tab.plugin).presentations.includes("layer")) throw new Error(`plugin ${tab.plugin} does not declare the presentation layer`);
+  // A tab of another card joins home as core.layout.move {tab, card: home} takes it, and home keeps its selected tab, because the tab
+  // becomes a layer before anything draws.
+  const kept = target.data.activeId;
+  if (target !== from) moveTab(id, target.id, "centre");
+  const { tab } = layoutTab(id);
   // The tab stays at its place in its card, the home of the layer, which selects the tab that a close would select or, without another
   // drawn tab, draws the empty state.
   // default: a place without shown makes a shown layer.
   tab.layer = { frame: checked ?? { ...LAYER_FRAME }, shown: shown ?? true };
   // A layer that is placed stands above the layers placed before it.
   layerOrder.set(tab.id, { turn: ++layerTurns, raise: 0 });
-  settleActiveTab(card);
+  if (target !== from) target.data.activeId = kept;
+  settleActiveTab(target);
   settle();
   return { tab: id, frame: { ...tab.layer.frame } };
+}
+
+/** The content card home of the shown space that a place names for a layer whose tab is in from; another card is refused. */
+function layerHome(home, from) {
+  const id = treeCard(home);
+  if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
+  if (tree.isGroup(id)) throw new Error(`card ${id} is a group card, not the home of a layer`);
+  if (id === from.id) return from;
+  layoutChangeable(id);
+  return grid.card(id);
 }
 
 /**

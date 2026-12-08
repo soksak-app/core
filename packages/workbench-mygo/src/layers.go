@@ -50,7 +50,10 @@ type layerFrameParam struct {
 }
 
 type layerPlaceParam struct {
-	Tab   string           `json:"tab"`
+	Tab string `json:"tab"`
+	// Home is the content card that the tab joins as its last tab and that becomes the home of the layer; without it the home is the card
+	// of the tab.
+	Home  *string          `json:"home"`
 	Frame *layerFrameParam `json:"frame"`
 	// Shown is false for a layer made closed; a place without it makes a shown layer and leaves a layer as it is.
 	Shown *bool `json:"shown"`
@@ -229,7 +232,9 @@ func (s *Shell) noLayer(tab string) error {
 }
 
 // placeLayer serves core.layer.place: a tab of a content card of the shown space stays at its place in its card, its home, as the tab of
-// a shown layer at the frame, or at the default frame; on a layer it changes only the frame and whether it is shown.
+// a shown layer at the frame, or at the default frame, or joins the content card home as its last tab and becomes its layer in the same
+// step; on a layer it changes only the frame, whether it is shown and, with another home, its home. Every refusal comes before the tab
+// moves.
 func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 	// The frame is checked first, as every workbench checks it.
 	frame := defaultLayerFrame
@@ -241,6 +246,14 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 		frame = checked
 	}
 	if entry := s.layerOf(value.Tab); entry != nil {
+		home := entry.home
+		if value.Home != nil {
+			named, err := s.layerHome(*value.Home, entry.home)
+			if err != nil {
+				return nil, err
+			}
+			home = named
+		}
 		mark := layout.LayerMark{Frame: entry.frame, Shown: entry.shown}
 		if value.Frame != nil {
 			mark.Frame = frame
@@ -248,7 +261,13 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 		if value.Shown != nil {
 			mark.Shown = *value.Shown
 		}
-		if mark.Frame != entry.frame || mark.Shown != entry.shown {
+		if home != entry.home {
+			// A layer that moves to another home leaves its former home as the move of a layer does, which keeps that card.
+			if err := s.moveLayerHome(entry, home, mark); err != nil {
+				return nil, err
+			}
+			s.settle()
+		} else if mark.Frame != entry.frame || mark.Shown != entry.shown {
 			if err := s.markLayer(entry, &mark); err != nil {
 				return nil, err
 			}
@@ -272,19 +291,108 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 	if unit := s.units[tab.Plugin]; unit == nil || !unit.Layer || len(unit.Composition) == 0 {
 		return nil, fmt.Errorf("plugin %s does not declare the presentation layer", tab.Plugin)
 	}
+	home := card
+	if value.Home != nil {
+		if home, err = s.layerHome(*value.Home, card); err != nil {
+			return nil, err
+		}
+	}
+	// default: a card without a drawn active tab keeps none.
+	kept := ""
+	if home != card {
+		// The tab joins home as core.layout.move {tab, card: home} takes it, and home keeps its selected tab, because the tab becomes a
+		// layer before anything draws.
+		target, err := s.homeData(home)
+		if err != nil {
+			return nil, err
+		}
+		if active := target.ActiveTab(); active != nil && !active.IsLayer() {
+			kept = active.ID
+		}
+		if err := s.moveTab(id, layout.Target{home}, "centre", nil); err != nil {
+			return nil, err
+		}
+		if data, err = s.cardData(home); err != nil {
+			return nil, err
+		}
+		if index = slices.IndexFunc(data.TabList(), func(tab layout.Tab) bool { return tab.ID == id }); index < 0 {
+			return nil, fmt.Errorf("no tab %s", id)
+		}
+	}
 	// The tab stays at its place in its card, the home of the layer, which selects the tab that a close selects or, without another drawn
 	// tab, draws the empty state; the surface of the tab stays held.
 	data.Tabs[index].SetLayer(&layout.LayerMark{Frame: frame, Shown: value.Shown == nil || *value.Shown})
+	if kept != "" {
+		data.SelectTab(kept)
+	}
 	data.SettleActiveTab()
 	// A layer that is placed stands above the layers placed before it.
 	s.orderOf(id)
 	s.layerTurns++
 	s.layerOrder[id] = layerTurn{turn: s.layerTurns}
-	if err := s.storeCard(card, data); err != nil {
+	if err := s.storeCard(home, data); err != nil {
 		return nil, err
 	}
 	s.settle()
 	return map[string]any{"tab": id, "frame": frame}, nil
+}
+
+// layerHome resolves the home that a place names for a layer whose tab is in the card from: a content card of the shown space, which the
+// layout can change when it is another card.
+func (s *Shell) layerHome(home, from string) (string, error) {
+	card, err := s.layoutCard(home)
+	if err != nil {
+		return "", err
+	}
+	if s.isGroup(card) {
+		return "", fmt.Errorf("card %s is a group card, not the home of a layer", card)
+	}
+	if card != from {
+		if err := s.layoutChangeable(card); err != nil {
+			return "", err
+		}
+	}
+	return card, nil
+}
+
+// homeData is the data of the content card home, which an empty card stored without data holds as no tab.
+func (s *Shell) homeData(home string) (*layout.CardData, error) {
+	held, ok := s.findCard(home)
+	if !ok {
+		return nil, fmt.Errorf("no card %s", home)
+	}
+	data, err := layout.DecodeCardData(held.Data)
+	if err != nil {
+		return nil, fmt.Errorf("card %s: %w", home, err)
+	}
+	// default: an empty card stored without data holds no tab.
+	if data == nil {
+		data = &layout.CardData{}
+	}
+	return data, nil
+}
+
+// moveLayerHome takes the tab of the layer entry out of its home, which keeps its card and selects the tab that a close selects, into
+// home as its last tab with mark, and home keeps its selected tab.
+func (s *Shell) moveLayerHome(entry *layerEntry, home string, mark layout.LayerMark) error {
+	target, err := s.homeData(home)
+	if err != nil {
+		return err
+	}
+	former, err := s.cardData(entry.home)
+	if err != nil {
+		return err
+	}
+	tab := entry.tab
+	tab.Rest = maps.Clone(tab.Rest)
+	tab.SetLayer(&mark)
+	former.RemoveTab(tab.ID)
+	former.SettleActiveTab()
+	if err := s.storeCard(entry.home, former); err != nil {
+		return err
+	}
+	target.Tabs = append(target.TabList(), tab)
+	return s.storeCard(home, target)
 }
 
 // moveLayerTab serves core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): the layer ends and its tab record joins

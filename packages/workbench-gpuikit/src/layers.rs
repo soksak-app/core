@@ -9,7 +9,9 @@ use serde_json::{Value, json};
 
 use crate::{
     card_commands::{card_data_of, card_node_mut},
-    layout::{card_data, state::read_state, tree::is_place, window_sidebars::SIDES},
+    layout::{
+        card_data, groups::GroupTree, state::read_state, tree::is_place, window_sidebars::SIDES,
+    },
     shell::Model,
 };
 
@@ -127,7 +129,12 @@ impl Model {
                     Some(Value::Bool(shown)) => Some(*shown),
                     Some(_) => return Err("invalid params for core.layer.place".to_string()),
                 };
-                self.place_layer(tab, params.get("frame"), shown, plane)
+                let home = match params.get("home") {
+                    None => None,
+                    Some(Value::String(home)) => Some(home.as_str()),
+                    Some(_) => return Err("invalid params for core.layer.place".to_string()),
+                };
+                self.place_layer(tab, home, params.get("frame"), shown, plane)
             }
             "core.layer.show" | "core.layer.hide" => {
                 let layer = self.shown_layer(tab)?;
@@ -157,12 +164,15 @@ impl Model {
         }
     }
 
-    /// place_layer runs `core.layer.place {tab, frame?, shown?}`: a layer of the shown space takes frame and shown and keeps the rest,
-    /// and a tab of a content card of the shown space stays at its place in its card, its home, with the mark of a layer at frame, or
-    /// at [DEFAULT_FRAME], shown unless shown is false; the card selects the tab that a close would select or draws the empty state.
+    /// place_layer runs `core.layer.place {tab, home?, frame?, shown?}`: a layer of the shown space takes frame and shown and keeps the
+    /// rest, and with another home moves into it as its last tab, and a tab of a content card of the shown space stays at its place in
+    /// its card, its home, or joins the content card home as its last tab as `core.layout.move {tab, card: home}` takes it, with the
+    /// mark of a layer at frame, or at [DEFAULT_FRAME], shown unless shown is false; the card that keeps or loses the tab selects the tab
+    /// that a close would select or draws the empty state, and home keeps its selected tab. Every refusal comes before the tab moves.
     fn place_layer(
         &mut self,
         tab: &str,
+        home: Option<&str>,
         frame: Option<&Value>,
         shown: Option<bool>,
         plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
@@ -170,10 +180,25 @@ impl Model {
         let frame = frame.map(Frame::read).transpose()?;
         if let Ok(layer) = self.shown_layer(tab) {
             let frame = frame.unwrap_or(layer.frame);
-            self.mark_layer(
-                &layer,
-                Some(Layer::mark(frame, shown.unwrap_or(layer.shown))),
-            )?;
+            let mark = Layer::mark(frame, shown.unwrap_or(layer.shown));
+            let home = match home {
+                Some(home) => {
+                    let tree = self.plane_tree(plane)?;
+                    self.layer_home(&tree, home, &layer.home)?
+                }
+                None => layer.home.clone(),
+            };
+            if home == layer.home {
+                self.mark_layer(&layer, Some(mark))?;
+            } else {
+                // A layer that moves to another home leaves its former home as the move of a layer does, which keeps that card.
+                let data = self.home_data_mut(&layer)?;
+                card_data::remove_tab(data, tab);
+                card_data::settle_active_tab(data);
+                let mut record = layer.tab.clone();
+                record["layer"] = mark;
+                self.push_home_tab(&home, record)?;
+            }
             return Ok(json!({"tab": tab, "frame": frame.value()}));
         }
         let tree = self.plane_tree(plane)?;
@@ -189,12 +214,26 @@ impl Model {
                 "plugin {plugin} does not declare the presentation layer"
             ));
         }
+        let home = match home {
+            Some(home) => self.layer_home(&tree, home, &card)?,
+            None => card.clone(),
+        };
+        // default: a card without a drawn active tab keeps none.
+        let mut kept = None;
+        if home != card {
+            // The tab joins home as core.layout.move {tab, card: home} takes it, and home keeps its selected tab, because the tab
+            // becomes a layer before anything draws.
+            kept = card_data::active_tab(&card_data_of(&tree, &home))
+                .filter(|active| !card_data::is_layer_tab(active))
+                .and_then(|active| active["id"].as_str().map(str::to_string));
+            self.move_layout_tab(&tab, &json!({"card": home}), plane)?;
+        }
         // default: a place without frame puts the layer at DEFAULT_FRAME, and a place without shown makes a shown layer
         // ([layers](../../../docs/spec/plugins.md#layers)).
         let frame = frame.unwrap_or(DEFAULT_FRAME);
         let layout = self.shown_layout_mut()?;
-        let node = card_node_mut(&mut layout["state"]["root"], &card)
-            .ok_or_else(|| format!("card {card} is not in the stored layout"))?;
+        let node = card_node_mut(&mut layout["state"]["root"], &home)
+            .ok_or_else(|| format!("card {home} is not in the stored layout"))?;
         let data = &mut node["data"];
         if let Some(held) = data["tabs"]
             .as_array_mut()
@@ -202,11 +241,44 @@ impl Model {
         {
             held["layer"] = Layer::mark(frame, shown.unwrap_or(true));
         }
+        if home != card {
+            data["activeId"] = kept.map_or(Value::Null, Value::String);
+        }
         card_data::settle_active_tab(data);
         // A layer that is placed stands above the layers placed before it.
         self.layer_turns += 1;
         self.layer_order.insert(tab.clone(), (self.layer_turns, 0));
         Ok(json!({"tab": tab, "frame": frame.value()}))
+    }
+
+    /// layer_home resolves the home that a place names for a layer whose tab is in the card from on tree: a content card of the shown
+    /// space, which the layout can change when it is another card.
+    fn layer_home(&self, tree: &GroupTree, home: &str, from: &str) -> Result<String, String> {
+        let card = self.layout_card(tree, home)?;
+        if tree.is_group(&card) {
+            return Err(format!(
+                "card {card} is a group card, not the home of a layer"
+            ));
+        }
+        if card != from {
+            self.changeable(tree, &card)?;
+        }
+        Ok(card)
+    }
+
+    /// push_home_tab puts the tab record at the end of the tabs of the content card home of the shown space, which keeps its selected
+    /// tab; an empty card stored without data takes data.
+    fn push_home_tab(&mut self, home: &str, record: Value) -> Result<(), String> {
+        let layout = self.shown_layout_mut()?;
+        let node = card_node_mut(&mut layout["state"]["root"], home)
+            .ok_or_else(|| format!("card {home} is not in the stored layout"))?;
+        let data = &mut node["data"];
+        // default: an empty card stored without data selects no tab.
+        let active = data.get("activeId").cloned().unwrap_or(Value::Null);
+        card_data::append_tab(data, record);
+        data["activeId"] = active;
+        card_data::settle_active_tab(data);
+        Ok(())
     }
 
     /// raise_layer raises the shown layer of the shown space whose tab is id when another shown layer stands above it: the layer takes the

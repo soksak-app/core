@@ -130,7 +130,9 @@ for (const kase of CASES.cases) {
       const params = Object.fromEntries(Object.entries(step.params).map(([key, value]) => [key,
         key === "tab" ? named(value) : key === "plugin" ? PLUGINS[value] : value]));
       if (step.error !== undefined) {
-        await assert.rejects(run(step.command, params), { message: step.error }, `the refusal of ${step.command}`);
+        // A refusal names a plugin by its id, which the fixture gives each plugin of the cases.
+        const message = step.error.replace(/plugin (\w+)/g, (text, name) => (PLUGINS[name] ? `plugin ${PLUGINS[name]}` : text));
+        await assert.rejects(run(step.command, params), { message }, `the refusal of ${step.command}`);
         continue;
       }
       const answer = await run(step.command, params);
