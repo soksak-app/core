@@ -131,7 +131,7 @@ func (darwin) TryLockFile(file *os.File) (bool, error) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%s: %w", file.Name(), err)
+		return false, platform.FileError(file.Name(), err)
 	}
 	return true, nil
 }

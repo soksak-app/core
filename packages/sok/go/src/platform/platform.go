@@ -88,7 +88,8 @@ type Platform interface {
 	// index exclude each other (docs/spec/logging.md#index). Closing the file releases the lock.
 	LockFile(file *os.File) error
 	// TryLockFile takes an exclusive advisory lock (flock LOCK_EX|LOCK_NB) on the open file without waiting. It reports false when
-	// another open file holds the lock, which is the ownership of the configuration directory (docs/spec/endpoint.md#discovery).
+	// another open file holds the lock, which is the ownership of the configuration directory (docs/spec/endpoint.md#discovery). A
+	// failure is a FileError of the file.
 	TryLockFile(file *os.File) (bool, error)
 	// PrepareLogDirectory creates the missing event-log directories with private access and restricts the final directory to mode 0700.
 	PrepareLogDirectory(path string) error
