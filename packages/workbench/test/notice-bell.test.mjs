@@ -36,9 +36,10 @@ test("the bell shows the unread count in the accent, and in the error token whil
   assert.equal(bell.dataset.tone, "problem");
 });
 
-// The count is the .tb-n of the design (docs/design/settings-projects-plugins.html line 90) in the tone of the spec: a pill of the
-// height bell-count-h at bell-count-offset over the corner of the bell, its text at bell-count-text and bell-count-weight with the
-// padding bell-count-pad and the radius bell-count-r, filled with the accent rail and its text acc-fg, or the error token no while an unread problem is shown.
+// The count is the .tb-n of the design (docs/design/settings-projects-plugins.html line 90) in the tone of the spec, drawn with steps of
+// the scale (docs/spec/host-parity.md#the-scale): a pill u-8 high at less u-2 over the corner of the bell, its text at size-caption and
+// weight-strong with the padding u-2 and the radius r-1, filled with the accent rail and its text acc-fg, or the error token no while an
+// unread problem is shown.
 test("the bell count is the design pill in rail, or in no while an unread problem is shown", async () => {
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
@@ -51,39 +52,31 @@ test("the bell count is the design pill in rail, or in no while an unread proble
     }));
   };
   const count = declarations(".notice-bell__count");
-  assert.equal(count.top, "var(--bell-count-offset)");
-  assert.equal(count.right, "var(--bell-count-offset)");
-  assert.equal(count["min-width"], "var(--bell-count-h)");
-  assert.equal(count.height, "var(--bell-count-h)");
-  assert.equal(count["line-height"], "var(--bell-count-h)");
-  assert.equal(count.padding, "0 var(--bell-count-pad)");
-  assert.equal(count["border-radius"], "var(--bell-count-r)");
-  assert.equal(count["font-size"], "var(--bell-count-text)");
-  assert.equal(count["font-weight"], "var(--bell-count-weight)");
+  assert.equal(count.top, "calc(0px - var(--u-2))");
+  assert.equal(count.right, "calc(0px - var(--u-2))");
+  assert.equal(count["min-width"], "var(--u-8)");
+  assert.equal(count.height, "var(--u-8)");
+  assert.equal(count["line-height"], "var(--u-8)");
+  assert.equal(count.padding, "0 var(--u-2)");
+  assert.equal(count["border-radius"], "var(--r-1)");
+  assert.equal(count["font-size"], "var(--size-caption)");
+  assert.equal(count["font-weight"], "var(--weight-strong)");
   assert.equal(count.background, "var(--rail)");
   assert.equal(count.color, "var(--acc-fg)");
   assert.equal(declarations('.notice-bell[data-tone="problem"] .notice-bell__count').background, "var(--no)");
 });
 
 // The values of the count are steps of the scale (docs/spec/host-parity.md#the-scale), each the step nearest to the .tb-n of the
-// design, a tie going to the larger step: the height 14 is u-8 (16), the offset -3 is less u-2 (-4), the padding 3 is u-2 (4), the
-// radius 7 is r-1 (8 at the radius 10), the text 9.5 is size-caption (10.5 at the size 13), and the weight 600 is the heavier of the
-// two weights.
+// design, a tie going to the larger step: the height 14 is u-8, the offset 3 is u-2, the padding 3 is u-2, the radius 7 is r-1 at the
+// radius 10, and the text 9.5 is size-caption at the size 13. The steps follow the text size and the radius, so the chrome metrics hold
+// no value of the count.
 test("the values of the bell count are steps of the scale", async () => {
   const { readFile } = await import("node:fs/promises");
   const { scaleOf, nearestStep } = await import("../scale.js");
   const { chrome } = JSON.parse(await readFile(new URL("../workbench.json", import.meta.url), "utf8"));
   const steps = scaleOf({ size: 13, radius: 10 });
-  const wanted = [
-    ["bell-count-h", "u", 14, "u-8", 1],
-    ["bell-count-offset", "u", 3, "u-2", -1],
-    ["bell-count-pad", "u", 3, "u-2", 1],
-    ["bell-count-r", "r", 7, "r-1", 1],
-    ["bell-count-text", "size", 9.5, "size-caption", 1],
-  ];
-  for (const [metric, kind, design, step, sign] of wanted) {
-    assert.equal(nearestStep(steps, kind, design), step, `${metric}: the design value ${design} goes to ${step}`);
-    assert.equal(chrome[metric], `${sign * steps[step]}px`, `${metric} is ${step}`);
+  for (const [kind, design, step] of [["u", 14, "u-8"], ["u", 3, "u-2"], ["r", 7, "r-1"], ["size", 9.5, "size-caption"]]) {
+    assert.equal(nearestStep(steps, kind, design), step, `the design value ${design} goes to ${step}`);
   }
-  assert.equal(chrome["bell-count-weight"], "600");
+  assert.deepEqual(Object.keys(chrome).filter((name) => name.startsWith("bell-count-")), []);
 });
