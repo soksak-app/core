@@ -460,8 +460,8 @@ func (implementation) SetSurfaceOverlays(surface unsafe.Pointer, overlays []plat
 }
 
 // CreateSurface creates a hidden surface host in the window that holds the surface hosts of window: window itself when it has a
-// registered main web view, or its native view. The host lies above every child window of that window, or directly below its dialog
-// host while it has one.
+// registered main web view, or its native view. The host lies above every child window of that window but its window buttons and its
+// native web views, or directly below its dialog host while it has one.
 func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, error) {
 	top := uintptr(window)
 	// default: IsWindow sets no error that GetLastError reads, so its value is the whole answer.
@@ -496,9 +496,10 @@ func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, err
 		return nil, fmt.Errorf("surface host creation: %w", err)
 	}
 	host.window = created
+	// A new host goes to the top of the child windows, directly below the window buttons of a window that has them and below its native
+	// web views.
+	above := surfaceTop(host.parent)
 	surfaceHosts.Lock()
-	// A new host goes to the top of the child windows, directly below the window buttons of a window that has them.
-	above := topPlace(host.parent)
 	for _, other := range surfaceHosts.of {
 		if other.parent == host.parent && other.dialog {
 			above = other.window
@@ -520,14 +521,23 @@ func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, err
 	return windowPointer(created), nil
 }
 
+// surfaceTop is the window after which SetWindowPos places a surface host at the top of the surface hosts of parent: the lowest native
+// web view of parent, so every native web view stays above the surface hosts, or the top place of the child windows of parent.
+func surfaceTop(parent uintptr) uintptr {
+	if lowest := lowestAddedWebview(parent); lowest != 0 {
+		return lowest
+	}
+	return topPlace(parent)
+}
+
 // MarkDialogSurface marks surface as the dialog host of its parent and raises it above every child window of the parent but the window
-// buttons, so the hosts created after it stand below it.
+// buttons and the native web views, so the hosts created after it stand below it.
 func (implementation) MarkDialogSurface(surface unsafe.Pointer) error {
 	host, err := surfaceOf(surface, "the dialog mark")
 	if err != nil {
 		return err
 	}
-	if placed, _, err := procSetWindowPos.Call(host.window, topPlace(host.parent), 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate); placed == 0 {
+	if placed, _, err := procSetWindowPos.Call(host.window, surfaceTop(host.parent), 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate); placed == 0 {
 		return fmt.Errorf("surface host order: %w", err)
 	}
 	surfaceHosts.Lock()
@@ -604,7 +614,13 @@ func (h *surfaceHost) origin() ([2]int32, error) {
 	if !h.inMainPage {
 		return [2]int32{}, nil
 	}
-	view, err := mainWebviewOf(platform.Window(h.top))
+	return mainPageOrigin(h.top, h.parent)
+}
+
+// mainPageOrigin returns the origin of the page of the main web view of top in the client area of parent, in pixels: the bounds of its
+// controller in the parent window of the controller as a point (x, y), mapped into parent.
+func mainPageOrigin(top, parent uintptr) ([2]int32, error) {
+	view, err := mainWebviewOf(platform.Window(top))
 	if err != nil {
 		return [2]int32{}, err
 	}
@@ -612,15 +628,15 @@ func (h *surfaceHost) origin() ([2]int32, error) {
 	if err != nil {
 		return [2]int32{}, err
 	}
-	var parent uintptr
-	if result := comCall(view.controller, controllerGetParentWin, uintptr(unsafe.Pointer(&parent))); failedResult(result) {
+	var owner uintptr
+	if result := comCall(view.controller, controllerGetParentWin, uintptr(unsafe.Pointer(&owner))); failedResult(result) {
 		return [2]int32{}, resultError("get_ParentWindow", result)
 	}
 	at := [2]int32{bounds.left, bounds.top}
-	if done, _, err := procClientToScreen.Call(parent, uintptr(unsafe.Pointer(&at))); done == 0 {
+	if done, _, err := procClientToScreen.Call(owner, uintptr(unsafe.Pointer(&at))); done == 0 {
 		return [2]int32{}, fmt.Errorf("the place of the main web view: %w", err)
 	}
-	if done, _, err := procScreenToClient.Call(h.parent, uintptr(unsafe.Pointer(&at))); done == 0 {
+	if done, _, err := procScreenToClient.Call(parent, uintptr(unsafe.Pointer(&at))); done == 0 {
 		return [2]int32{}, fmt.Errorf("the place of the main web view: %w", err)
 	}
 	return at, nil

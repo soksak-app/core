@@ -15,6 +15,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	windowsplatform "github.com/soksak-app/core/packages/host/go/src/platform/windows"
 	"github.com/wailsapp/go-webview2/pkg/combridge"
 	"github.com/wailsapp/go-webview2/webviewloader"
 	sys "golang.org/x/sys/windows"
@@ -40,10 +41,6 @@ const (
 	navigationCompletedArgsGetIsSuccess = 3
 	navigationCompletedArgsGetWebError  = 4
 )
-
-// mainPageBound bounds the wait for the load of a main page and for the end of the browser process of WebView2, so a WebView2 that
-// never answers fails the test with its reason.
-const mainPageBound = 30 * time.Second
 
 // controllerCompletion is ICoreWebView2CreateCoreWebView2ControllerCompletedHandler.
 type controllerCompletion interface {
@@ -139,13 +136,10 @@ func mainPage(t testing.TB, onMain func(func()), window platform.Window, fixture
 			t.Errorf("the main web view of the native test window was not closed: %v", err)
 		}
 	})
-	select {
-	case err := <-view.loaded:
-		if err != nil {
-			t.Fatalf("the main page %s of the native test window did not load: %v", fixture, err)
-		}
-	case <-time.After(mainPageBound):
-		t.Fatalf("the main page %s of the native test window did not load within %s", fixture, mainPageBound)
+	// NavigationCompleted of the page, or a failure of its creation, ends the wait; the time limit of the test runner bounds a WebView2
+	// that never answers.
+	if err := <-view.loaded; err != nil {
+		t.Fatalf("the main page %s of the native test window did not load: %v", fixture, err)
 	}
 	system, err := platform.Current()
 	if err != nil {
@@ -313,6 +307,7 @@ func (v *mainPageView) start() error {
 			webview2.browsers = map[uint32]sys.Handle{}
 		}
 		webview2.browsers[v.browser] = process
+		fmt.Fprintf(os.Stderr, "the native test interface holds the WebView2 browser process %d\n", v.browser)
 	}
 	if v.held {
 		v.finish(nil)
@@ -332,6 +327,8 @@ func (v *mainPageView) start() error {
 	window := v.window
 	if err := holder.SetWebview(platform.Window(window), core, v.controller, func() {
 		fmt.Fprintf(os.Stderr, "the process of the main page of the native test window %#x ended\n", window)
+		// A page whose process ended before NavigationCompleted never loads, so its end ends the wait for the load.
+		v.finish(fmt.Errorf("the process of the main page of the native test window %#x ended", window))
 	}); err != nil {
 		return err
 	}
@@ -457,8 +454,15 @@ func (v *mainPageView) release() {
 // WebView2 outlives the test process, and removes the user data folder. onMain runs the release on the main thread.
 func endWebview2(onMain func(func())) error {
 	var processes []sys.Handle
+	// pids are the identifiers of the browser processes in the order of processes, which the wait names.
+	var pids []uint32
 	var folder string
 	var err error
+	// A native web view that closed before WebView2 gave its controller receives it in a later turn and closes it then. The answer
+	// of WebView2 is the event; the time limit of the test runner bounds a WebView2 that never answers.
+	created := make(chan struct{})
+	onMain(func() { windowsplatform.AfterNativeWebviewsCreated(func() { close(created) }) })
+	<-created
 	onMain(func() {
 		folder = webview2.folder
 		switch {
@@ -469,6 +473,11 @@ func endWebview2(onMain func(func())) error {
 			err = fmt.Errorf("%d main pages are still open", len(webview2.pages))
 			return
 		}
+		// A controller of a native web view keeps the browser process running as a main page does.
+		if creating, open := windowsplatform.NativeWebviewControllers(); creating != 0 || open != 0 {
+			err = fmt.Errorf("%d controllers of native web views are being created and %d are open", creating, open)
+			return
+		}
 		if holder := webview2.holder; holder != nil {
 			webview2.holder = nil
 			err = errors.Join(holder.close(), destroyWindow(holder.window))
@@ -477,8 +486,9 @@ func endWebview2(onMain func(func())) error {
 			comCall(webview2.environment, slotRelease)
 			webview2.environment = nil
 		}
-		for _, process := range webview2.browsers {
+		for pid, process := range webview2.browsers {
 			processes = append(processes, process)
+			pids = append(pids, pid)
 		}
 		webview2.browsers, webview2.folder = nil, ""
 	})
@@ -490,17 +500,21 @@ func endWebview2(onMain func(func())) error {
 	if err != nil {
 		return err
 	}
-	// The wait runs once for each test process, after the holder closed: WebView2 ended the browser process 6 to 8 seconds after its
-	// last controller closed on Windows 10.
-	for _, process := range processes {
-		event, waitErr := sys.WaitForSingleObject(process, uint32(mainPageBound/time.Millisecond))
+	// The wait runs once for each test process, after the holder closed. The signal of the handle of a browser process is the event of
+	// its end, so the wait has no bound of its own: the time limit of the test runner reports a process that stays, and the identifiers
+	// written before the wait name it.
+	fmt.Fprintf(os.Stderr, "the native test interface waits for the end of the WebView2 browser processes %v\n", pids)
+	closed := time.Now()
+	for index, process := range processes {
+		event, waitErr := sys.WaitForSingleObject(process, sys.INFINITE)
 		if waitErr != nil {
-			return fmt.Errorf("the wait for the browser process of WebView2: %w", waitErr)
+			return fmt.Errorf("the wait for the browser process %d of WebView2: %w", pids[index], waitErr)
 		}
 		if event != sys.WAIT_OBJECT_0 {
-			return fmt.Errorf("the browser process of WebView2 did not end within %s", mainPageBound)
+			return fmt.Errorf("the wait for the browser process %d of WebView2 answered %#x", pids[index], event)
 		}
 	}
+	fmt.Fprintf(os.Stderr, "the WebView2 browser processes %v ended %s after the holder closed\n", pids, time.Since(closed).Round(time.Millisecond))
 	if folder == "" {
 		return nil
 	}
