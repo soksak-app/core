@@ -450,6 +450,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2011-5",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) toggleLook(c *ui.Context, body ui.Element, on bool, pane settingsPane) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/notice-quiet-switch.test.mjs", id: "the Quiet switch is the shared Toggle after its label" },
+      { file: "packages/workbench-mygo/tests/notice_center_look_test.go", id: "TestTheQuietSwitchIsTheSharedToggleAfterItsLabel" },
+    ],
+    expected: "The switch 조용히 of the page and mygo notice centers is the shared Toggle of the component set after its label noticeQuietLabel.",
+    levels: ["unit"],
+  },
+  {
     id: "F2011-3",
     implementation: [
       { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {" },

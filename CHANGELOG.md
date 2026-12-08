@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2011-5: The switch 조용히 of the notice center of the page and mygo is the shared Toggle of the component set after its label, so it shows whether it is on.
 - F2011-3: The filters of the gpuikit notice center draw as the page: no box around them, no fill, muted labels and the chosen one in fg at weight 600.
 - F2011-2: The filters of the mygo notice center draw as the page: no fill and no ring, muted caption labels and the chosen one in fg at weight 600, in a row padded with notice-bar-pad.
 - F2011-1: The nine text pieces of the notice center of the page, mygo and gpuikit workbenches are written from the component spec `docs/spec/components.json`, whose text look gains weight, scale, wrap, mono, a box and the page tag.

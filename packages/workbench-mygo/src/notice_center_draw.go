@@ -113,8 +113,11 @@ func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 		// The switch core.notices.quiet runs core.settings.set with the patch of quietToasts.
 		// silent: the settings store checks that quietToasts is a boolean, as a switch of the declaration.
 		quiet, _ := s.settings.Value("quietToasts").(bool)
-		quietButton := s.binder.Press(c, "core.notices.quiet", "core.settings.set", "", s.appliedPatch("quietToasts", !quiet)).Role(ui.RoleSwitch)
-		s.uiButton(c, quietButton, "조용히", quiet)
+		// The switch is the shared Toggle of the component set after its label, which names it (.set-toggle).
+		s.noticeQuietLabel(c, "", "조용히")
+		quietButton := s.binder.Press(c, "core.notices.quiet", "core.settings.set", "", s.appliedPatch("quietToasts", !quiet)).Role(ui.RoleSwitch).
+			Label("조용히")
+		s.toggleLook(c, quietButton, quiet, s.readSettingsPane())
 	})
 }
 

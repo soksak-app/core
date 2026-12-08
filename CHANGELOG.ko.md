@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2011-5: page와 mygo notice center의 스위치 조용히는 label 뒤의 component set 공용 Toggle이 되어, 켜졌는지 보인다.
 - F2011-3: gpuikit notice center의 filter는 page처럼 감싸는 box와 바탕 없이 muted 글로, 선택된 것은 fg와 굵기 600으로 그린다.
 - F2011-2: mygo notice center의 filter는 page처럼 바탕과 ring 없이 caption 크기 muted 글로, 선택된 것은 fg와 굵기 600으로 그리고, 그 줄은 notice-bar-pad로 여백을 둔다.
 - F2011-1: page, mygo, gpuikit workbench의 notice center 글 조각 아홉 개를 component spec `docs/spec/components.json`으로 쓰고, 그 글 look은 굵기, scale, wrap, mono, box, page tag를 얻는다.
