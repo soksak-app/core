@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    registry::Changed,
     shell::{Model, Project, Shell},
 };
 
@@ -1363,4 +1364,128 @@ fn a_stored_group_whose_owner_is_absent_or_not_loaded_opens_released() {
             "{owner} of {plugin}"
         );
     }
+}
+
+/// badge_of returns the badge that `core.grid` reports on the content card id: `{text, tone}`, or null for none.
+fn badge_of(shell: &Entity<Shell>, cx: &mut VisualTestContext, id: &str) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    let grid = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.grid"}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .expect("the status core.grid");
+    let card = grid["cards"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|card| card["id"] == id)
+        .unwrap_or_else(|| panic!("core.grid reports no card {id}"));
+    card.get("badge")
+        .cloned()
+        .unwrap_or_else(|| panic!("core.grid reports no member badge on card {id}"))
+}
+
+// contract: layout.card-badge.owner
+#[test]
+fn the_owner_puts_a_badge_on_a_member_card_and_only_the_owner_may() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, applied) = owned_room(&mut app);
+    let room = applied["group"].as_str().expect("the group").to_string();
+    let member = applied["cards"][0]["card"]
+        .as_str()
+        .expect("a member card")
+        .to_string();
+    assert_eq!(badge_of(&shell, cx, &member), Value::Null);
+    run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.card.badge",
+        json!({"card": member, "text": " 2/4 "}),
+    )
+    .expect("the badge of the owner");
+    assert_eq!(
+        badge_of(&shell, cx, &member),
+        json!({"text": "2/4", "tone": "acc"})
+    );
+    let shown = json!({"text": "확인 필요", "tone": "warn"});
+    run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.card.badge",
+        json!({"card": member, "text": "확인 필요", "tone": "warn"}),
+    )
+    .expect("the warn badge of the owner");
+    assert_eq!(badge_of(&shell, cx, &member), shown);
+    // The refusals of owned groups, in their order (docs/spec/groups.md#owned-groups); none changes the badge.
+    for (caller, params, want) in [
+        (
+            "tab-aaaaa1",
+            json!({"card": "card-zzz", "text": "x"}),
+            "no card card-zzz".to_string(),
+        ),
+        (
+            "tab-aaaaa1",
+            json!({"card": "a", "text": "x"}),
+            "card a is in no owned group".to_string(),
+        ),
+        (
+            "tab-aaaaa2",
+            json!({"card": member, "text": "x"}),
+            format!(
+                "card {member} belongs to the group {room} of tab-aaaaa1; only its owner changes it"
+            ),
+        ),
+        (
+            "tab-aaaaa1",
+            json!({"card": member, "text": "   "}),
+            "badge text must be 1 to 12 characters".to_string(),
+        ),
+        (
+            "tab-aaaaa1",
+            json!({"card": member, "text": "1234567890123"}),
+            "badge text must be 1 to 12 characters".to_string(),
+        ),
+        (
+            "tab-aaaaa1",
+            json!({"card": member, "text": 3}),
+            "badge text must be 1 to 12 characters".to_string(),
+        ),
+        (
+            "tab-aaaaa1",
+            json!({"card": member, "text": "x", "tone": "blue"}),
+            "badge tone must be ok, warn, err, acc or neutral".to_string(),
+        ),
+    ] {
+        assert_eq!(
+            run_as(&shell, cx, caller, "core.card.badge", params.clone()),
+            Err(want.clone()),
+            "{params} from {caller}"
+        );
+        assert_eq!(badge_of(&shell, cx, &member), shown, "the refused {want}");
+    }
+    // null removes it, and the release of the group drops a badge that stands.
+    run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.card.badge",
+        json!({"card": member, "text": null}),
+    )
+    .expect("the removal of the badge");
+    assert_eq!(badge_of(&shell, cx, &member), Value::Null);
+    run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.card.badge",
+        json!({"card": member, "text": "1/3"}),
+    )
+    .expect("the badge 1/3");
+    run(&shell, cx, "core.tab.close", json!({"tab": "tab-aaaaa1"})).expect("the close");
+    assert_eq!(badge_of(&shell, cx, &member), Value::Null);
 }

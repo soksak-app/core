@@ -1091,6 +1091,47 @@ test("a group is released when its owner tab closes or a stored layout does not 
   assert.equal(plane.groupOwner(again.group), null);
 });
 
+/** The badge that core.grid reports on the content card id. */
+async function badgeOf(id) {
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  return grid.cards.find((card) => card.id === id).badge;
+}
+
+// contract: layout.card-badge.owner
+test("the owner puts a badge on a member card, core.grid reports it, and only the owner may", { timeout: 5000 }, async () => {
+  const { applied } = await ownedRoom();
+  const [member] = applied.cards.map(({ card }) => card);
+  assert.equal(await badgeOf(member), null);
+  await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: " 2/4 " });
+  assert.deepEqual(await badgeOf(member), { text: "2/4", tone: "acc" });
+  await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: "확인 필요", tone: "warn" });
+  assert.deepEqual(await badgeOf(member), { text: "확인 필요", tone: "warn" });
+  // The refusals of owned groups, in their order (docs/spec/groups.md#owned-groups); none changes the badge.
+  for (const [caller, params, error] of [
+    ["tab-aaaaa1", { card: "card-zzz", text: "x" }, "no card card-zzz"],
+    ["tab-aaaaa1", { card: "a", text: "x" }, "card a is in no owned group"],
+    ["tab-aaaaa2", { card: member, text: "x" }, `card ${member} belongs to the group ${applied.group} of tab-aaaaa1; only its owner changes it`],
+    ["tab-aaaaa1", { card: member, text: "   " }, "badge text must be 1 to 12 characters"],
+    ["tab-aaaaa1", { card: member, text: "1234567890123" }, "badge text must be 1 to 12 characters"],
+    ["tab-aaaaa1", { card: member, text: 3 }, "badge text must be 1 to 12 characters"],
+    ["tab-aaaaa1", { card: member, text: "x", tone: "blue" }, "badge tone must be ok, warn, err, acc or neutral"],
+  ]) {
+    await refuses(asTab(caller, "core.card.badge", params), error);
+    assert.deepEqual(await badgeOf(member), { text: "확인 필요", tone: "warn" }, error);
+  }
+  // The head draws the badge at its end, after the tabs and before the tools.
+  const head = plane.currentGrid() && document.querySelector(`.card[data-card-id="${member}"] .chrome`);
+  const badge = head.querySelector(".chrome__badge");
+  assert.equal(badge?.textContent, "확인 필요");
+  assert.ok(badge.compareDocumentPosition(head.querySelector(".chrome__acts")) & 4, "the badge stands before the tools");
+  // null removes it, and the release of the group drops a badge that stands.
+  await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: null });
+  assert.equal(await badgeOf(member), null);
+  await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: "1/3" });
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.equal(await badgeOf(member), null);
+});
+
 // contract: layout.apply.weights
 test("a weight of a child of a split gives it that share of the split, and core.layout.balance makes the split even again", { timeout: 5000 }, async () => {
   const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) < 1e-6, `${what}: ${actual}, not ${expected}`);

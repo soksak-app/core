@@ -165,3 +165,81 @@ func (f *tabShell) groupOwner(id string) string {
 	f.t.Helper()
 	return f.shell.GroupOwner(id)
 }
+
+// badgeOf is the badge that core.grid reports on the content card id: {text, tone}, or nil for none.
+func (f *tabShell) badgeOf(id string) any {
+	f.t.Helper()
+	cards, _ := f.read("core.grid")["cards"].([]any)
+	for _, entry := range cards {
+		card, _ := entry.(map[string]any)
+		if card["id"] == id {
+			badge, held := card["badge"]
+			if !held {
+				f.t.Fatalf("core.grid reports no member badge on card %s", id)
+			}
+			return badge
+		}
+	}
+	f.t.Fatalf("core.grid reports no card %s", id)
+	return nil
+}
+
+// contract: layout.card-badge.owner
+func TestTheOwnerPutsABadgeOnAMemberCardAndOnlyTheOwnerMay(t *testing.T) {
+	f, applied := ownedRoom(t)
+	room, _ := applied["group"].(string)
+	cards, _ := applied["cards"].([]any)
+	member, _ := cards[0].(map[string]any)["card"].(string)
+	if got := f.badgeOf(member); got != nil {
+		t.Fatalf("a new member card has the badge %v", got)
+	}
+	set := func(caller, params string) error {
+		_, err := f.applyAs(caller, "core.card.badge", params)
+		return err
+	}
+	if err := set("tab-aaaaaa", `{"card":"`+member+`","text":" 2/4 "}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.badgeOf(member); !reflect.DeepEqual(got, map[string]any{"text": "2/4", "tone": "acc"}) {
+		t.Fatalf("the badge is %v", got)
+	}
+	shown := map[string]any{"text": "확인 필요", "tone": "warn"}
+	if err := set("tab-aaaaaa", `{"card":"`+member+`","text":"확인 필요","tone":"warn"}`); err != nil {
+		t.Fatal(err)
+	}
+	// The refusals of owned groups, in their order (docs/spec/groups.md#owned-groups); none changes the badge.
+	for _, refusal := range []struct{ caller, params, want string }{
+		{"tab-aaaaaa", `{"card":"card-zzz","text":"x"}`, "no card card-zzz"},
+		{"tab-aaaaaa", `{"card":"a","text":"x"}`, "card a is in no owned group"},
+		{"tab-bbbbbb", `{"card":"` + member + `","text":"x"}`, "card " + member + " belongs to the group " + room + " of tab-aaaaaa; only its owner changes it"},
+		{"tab-aaaaaa", `{"card":"` + member + `","text":"   "}`, "badge text must be 1 to 12 characters"},
+		{"tab-aaaaaa", `{"card":"` + member + `","text":"1234567890123"}`, "badge text must be 1 to 12 characters"},
+		{"tab-aaaaaa", `{"card":"` + member + `","text":3}`, "badge text must be 1 to 12 characters"},
+		{"tab-aaaaaa", `{"card":"` + member + `","text":"x","tone":"blue"}`, "badge tone must be ok, warn, err, acc or neutral"},
+	} {
+		if err := set(refusal.caller, refusal.params); err == nil || err.Error() != refusal.want {
+			t.Fatalf("%s from %s failed with %v, want %s", refusal.params, refusal.caller, err, refusal.want)
+		}
+		if got := f.badgeOf(member); !reflect.DeepEqual(got, shown) {
+			t.Fatalf("the refused %s left the badge %v", refusal.want, got)
+		}
+	}
+	// The head draws the badge.
+	if !f.draws("확인 필요") {
+		t.Fatalf("the window does not draw the badge; it shows %q", f.tester.Texts())
+	}
+	// null removes it, and the release of the group drops a badge that stands.
+	if err := set("tab-aaaaaa", `{"card":"`+member+`","text":null}`); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.badgeOf(member); got != nil {
+		t.Fatalf("null left the badge %v", got)
+	}
+	if err := set("tab-aaaaaa", `{"card":"`+member+`","text":"1/3"}`); err != nil {
+		t.Fatal(err)
+	}
+	f.run(t, "core.tab.close", `{"tab":"tab-aaaaaa"}`)
+	if got := f.badgeOf(member); got != nil {
+		t.Fatalf("the released group left the badge %v", got)
+	}
+}
