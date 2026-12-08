@@ -28,8 +28,25 @@ test("the center has the Quiet switch (core.notices.quiet) that sets quietToasts
   const document = openCenter(t, false);
   const quiet = document.querySelector('[data-expose="core.notices.quiet"]');
   assert.ok(quiet, "the open center has no switch core.notices.quiet");
-  assert.equal(quiet.textContent, "조용히");
   assert.equal(quiet.getAttribute("aria-checked"), "false");
   assert.equal(quiet.dataset.command, "core.settings.set");
   assert.deepEqual(JSON.parse(quiet.dataset.params), { patch: { quietToasts: true }, scope: "common" });
+});
+
+// The switch is the shared Toggle of the component set (.set-toggle of Components.dc.html and settings.css): a button with the role
+// switch and no text, named by its label 조용히, the text piece noticeQuietLabel just before it (F2011-5).
+test("the Quiet switch is the shared Toggle after its label", (t) => {
+  for (const quietNow of [false, true]) {
+    const document = openCenter(t, quietNow);
+    const quiet = document.querySelector('[data-expose="core.notices.quiet"]');
+    assert.equal(quiet.tagName, "BUTTON");
+    assert.ok(quiet.classList.contains("set-toggle"), `the switch has the classes ${quiet.className}, not set-toggle`);
+    assert.equal(quiet.getAttribute("role"), "switch");
+    assert.equal(quiet.getAttribute("aria-checked"), String(quietNow));
+    assert.equal(quiet.getAttribute("aria-label"), "조용히");
+    assert.equal(quiet.textContent, "", "the Toggle shows no text of its own");
+    const label = quiet.previousElementSibling;
+    assert.equal(label?.className, "notice-center__quiet-label");
+    assert.equal(label?.textContent, "조용히");
+  }
 });
