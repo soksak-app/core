@@ -47,5 +47,5 @@ test("the declared minimum is the MACOS_MINIMUM of the Makefile, and a Makefile 
   writeFileSync(join(directory, "Makefile"), "MACOS_MINIMUM = 15.1\n");
   assert.equal(macosMinimum(directory), "15.1");
   writeFileSync(join(directory, "Makefile"), "MINIMUM = 15.1\n");
-  assert.throws(() => macosMinimum(directory), new RegExp(`^Error: ${join(directory, "Makefile")} declares no MACOS_MINIMUM = <macOS version>$`));
+  assert.throws(() => macosMinimum(directory), new RegExp(`^Error: ${RegExp.escape(join(directory, "Makefile"))} declares no MACOS_MINIMUM = <macOS version>$`));
 });
