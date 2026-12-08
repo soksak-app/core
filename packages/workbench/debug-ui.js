@@ -8,7 +8,10 @@ import { debug, native, overlay } from "./host.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
-import { debugButton, debugCard, debugFilterInput, debugLine, debugOption, debugPick, debugRow, debugRowActions, debugRowCell, debugScrim, debugSelect, debugSpacer } from "./components-debug.js";
+import { CHROME } from "./chrome-metrics.js";
+import { debugButton, debugCard, debugLine, debugPick, debugRow, debugRowActions, debugRowCell, debugScrim, debugSpacer } from "./components-debug.js";
+import { chooseByChange, formField, formSelect, formSelectNow } from "./components-form.js";
+import { designIcon } from "./icons.js";
 import { newestFirst } from "./debug-order.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
 import { compareStates, parseState, stateFiles, stateLines } from "./debug-state.js";
@@ -197,14 +200,8 @@ function draw() {
 function drawTimeline() {
   for (const field of timelineView.querySelectorAll("[data-set]")) {
     const value = timeline.filter[field.dataset.set];
-    if (field.tagName === "SELECT") {
-      for (const option of field.options) {
-        if (option.value === value) option.setAttribute("selected", "");
-        else option.removeAttribute("selected");
-      }
-    } else {
-      field.setAttribute("value", value);
-    }
+    if (field.matches(".set-select")) formSelectNow(field, JSON.parse(field.dataset.choices), value);
+    else field.setAttribute("value", value);
   }
   const follow = timelineView.querySelector('[data-key="timeline-follow"]');
   mark(follow, "core.debug.timeline.follow", { on: !timeline.following });
@@ -234,14 +231,9 @@ function drawTimeline() {
 /** Draws the tree of the shown state file, the choice of the file to compare with, and the differences. */
 function drawState() {
   stateBox.querySelector(".dbg-card__path").textContent = stateShown.path;
-  const choice = stateBox.querySelector("select");
-  choice.textContent = "";
-  for (const [value, label] of [["", "비교 안 함"], ...stateFiles(entries).filter((path) => path !== stateShown.path).map((path) => [path, path])]) {
-    const option = debugOption(value, label);
-    // default: a state view that compares with no other file has no selected comparison file.
-    if (value === (stateShown.with ?? "")) option.setAttribute("selected", "");
-    choice.appendChild(option);
-  }
+  const others = stateFiles(entries).filter((path) => path !== stateShown.path).map((path) => [path, path]);
+  // default: a state view that compares with no other file chooses the option of no comparison.
+  formSelectNow(stateBox.querySelector(".set-select"), [NO_COMPARISON, ...others], stateShown.with ?? "");
   stateDiffs.textContent = "";
   for (const { path, a, b } of stateShown.differences) {
     const el = debugLine("core.debug.state.difference");
@@ -266,18 +258,28 @@ function filterControl(el, name, expose, label) {
   return el;
 }
 
-/** A text field for a filter member of the timeline. */
+/** A Text field for a filter member of the timeline (docs/spec/settings.md#controls). */
 function filterField(name, expose, label) {
-  const el = debugFilterInput();
-  el.placeholder = label;
-  return filterControl(el, name, expose, label);
+  return filterControl(formField(document, { placeholder: label }), name, expose, label);
 }
 
-/** A selection box for a filter member of the timeline. */
+/** The option of the comparison of a state file that compares with no other file. */
+const NO_COMPARISON = ["", "비교 안 함"];
+
+/**
+ * A Select of the view (docs/spec/settings.md#controls) with the options options and the choice now: a choice fires change on its box,
+ * which the delegate of the card and the copy of a native modal answer with the value. Returns the box in its wrap.
+ */
+function debugChoice(options, now) {
+  return formSelect(document, { options, now, chevron: designIcon("settings-down"), check: designIcon("settings-check"),
+    gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]), choose: chooseByChange });
+}
+
+/** A Select for a filter member of the timeline, in its wrap. */
 function filterSelect(name, expose, label, values) {
-  const el = debugSelect();
-  for (const value of values) el.appendChild(debugOption(value, value));
-  return filterControl(el, name, expose, label);
+  const { wrap, box } = debugChoice(values.map((value) => [value, value]), values[0]);
+  filterControl(box, name, expose, label);
+  return wrap;
 }
 
 /** Records a failed step or operation and shows it. */
@@ -310,7 +312,13 @@ function makeCard() {
     debugButton("save-all", "core.debug.save-all", "모두 저장", "core.debug.save-all", {}),
     debugButton("timeline", "core.debug.timeline", "타임라인", "core.debug.timeline", {}));
   el.querySelector(".dbg-card__view .dbg-card__bar").prepend(debugButton("list", "core.debug.list", "목록", "core.debug.list", {}));
-  mark(el.querySelector(".dbg-card__state select"), "core.debug.state.compare", {}, "with");
+  const { wrap: choice, box: compare } = debugChoice([NO_COMPARISON], NO_COMPARISON[0]);
+  // The box answers its choice as a value (data-set), so the copy of a native modal sends the chosen file and not a press.
+  compare.dataset.set = "state-with";
+  compare.dataset.expose = "core.debug.state.with";
+  compare.setAttribute("aria-label", "비교할 상태 파일");
+  mark(compare, "core.debug.state.compare", {}, "with");
+  el.querySelector(".dbg-card__choice").append(choice);
   el.querySelector(".dbg-card__state .dbg-card__bar").prepend(debugButton("state-list", "core.debug.state.list", "목록", "core.debug.list", {}));
   el.querySelector(".dbg-card__save").prepend(debugButton("timeline-save", "core.debug.timeline.save", "선택한 행 저장", "core.debug.timeline.save", {}));
   el.querySelector(".dbg-card__warning").textContent = SELECTION_WARNING;
@@ -318,13 +326,11 @@ function makeCard() {
     debugButton("timeline-list", "core.debug.timeline.list", "목록", "core.debug.list", {}),
     debugButton("timeline-follow", "core.debug.timeline.follow", "따라가기 멈춤", "core.debug.timeline.follow", { on: false }),
     debugButton("timeline-older", "core.debug.timeline.older", "이전 행", "core.debug.timeline.older", {}));
-  const text = debugFilterInput();
-  text.placeholder = "찾을 글자";
   el.querySelector(".dbg-card__filters").append(
     filterSelect("channel", "core.debug.timeline.channel", "channel", CHANNELS),
     filterSelect("level", "core.debug.timeline.level", "가장 낮은 level", LEVELS),
     filterSelect("layer", "core.debug.timeline.layer", "layer", ["all", ...LAYERS]),
-    filterControl(text, "text", "core.debug.timeline.text", "찾을 글자"),
+    filterField("text", "core.debug.timeline.text", "찾을 글자"),
     filterField("class", "core.debug.timeline.class", "class"),
     filterField("event", "core.debug.timeline.event", "event 이름"),
     filterField("event_prefix", "core.debug.timeline.event-prefix", "event 이름의 앞부분"),

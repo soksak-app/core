@@ -18,7 +18,12 @@ test("the layer choices of the timeline are every layer of the event contract, t
     const command = exposure.exposes.commands.find(({ name }) => name === "core.debug.timeline.filter");
     assert.deepEqual(status.schema.properties.timeline.properties.layer.enum, layers);
     assert.deepEqual(command.params.properties.layer.enum, layers);
-    // The choice of an option of the open list runs the filter with its value, and the box shows the chosen layer.
+    // The choice of an option of the open list runs the filter with its value, and the box shows the chosen layer. The test runs the
+    // command as the core exposure does, on the view that it opened.
+    const { registry } = await import("../exposure.js");
+    registry.command("core.debug.timeline.filter", (change) => ui.filterDebugTimeline(change));
+    // jsdom has no layout, so it has no scrollIntoView, which the highlight of the open list calls.
+    document.defaultView.Element.prototype.scrollIntoView = () => {};
     select.click();
     select.parentElement.querySelector(".set-pop").children[layers.indexOf("workbench")].click();
     await new Promise((resolve) => setImmediate(resolve));

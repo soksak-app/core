@@ -6733,12 +6733,7 @@
       "summary": "Plain text input without a class of its own, drawn as WebKit draws an input in the page color scheme (debug view filter)",
       "spec": null,
       "design": [],
-      "page": [
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugFilterInput"
-        }
-      ],
+      "page": [],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_controls.go",
@@ -6761,12 +6756,7 @@
       "summary": "Plain select drawn as the WebKit select of the page color scheme (debug view compare and filter selects)",
       "spec": null,
       "design": [],
-      "page": [
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugSelect"
-        }
-      ],
+      "page": [],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -11473,12 +11463,8 @@
           "symbol": ".dbg-card__filters"
         },
         {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugSelect"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugOption"
+          "file": "packages/workbench/debug-ui.js",
+          "symbol": "debugChoice"
         }
       ],
       "mygo": [
@@ -11626,12 +11612,12 @@
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugSelect"
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-card__filters>.set-select-w"
         },
         {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugOption"
+          "file": "packages/workbench/debug-ui.js",
+          "symbol": "filterSelect"
         }
       ],
       "mygo": [
@@ -11656,11 +11642,11 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__filters .set-text"
+          "symbol": ".dbg-card__filters>.set-input"
         },
         {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugFilterInput"
+          "file": "packages/workbench/debug-ui.js",
+          "symbol": "filterField"
         }
       ],
       "mygo": [

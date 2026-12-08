@@ -379,8 +379,28 @@ export function formSelect(doc, { options, now, label = null, disabled = false, 
   box.append(shown);
   box.insertAdjacentHTML("beforeend", chevron);
   wrap.append(box);
-  attachSelect(box, { options, check, gap, edge, choose, option });
+  attachSelect(box, { check, gap, edge, choose, option });
   return { wrap, box, shown };
+}
+
+/**
+ * Gives the Select box box the options options and the choice now, and shows its label in the box: a document whose choices change
+ * (the files that a view lists) draws them again in the same box, and the copy of a native modal receives them with the markup.
+ */
+export function formSelectNow(box, options, now) {
+  const chosen = options.find(([value]) => value === now);
+  if (!chosen) throw new Error(`the choice ${String(now)} is not an option of the Select`);
+  box.dataset.choices = JSON.stringify(options);
+  box.value = String(now);
+  box.setAttribute("value", String(now));
+  box.querySelector(".set-select__v").textContent = chosen[1];
+}
+
+/** The choice of a Select that sets the value of its box and fires change, which a binder and the copy of a native modal answer. */
+export function chooseByChange(value, box) {
+  box.value = String(value);
+  box.setAttribute("value", String(value));
+  box.dispatchEvent(new (box.ownerDocument.defaultView.Event)("change", { bubbles: true }));
 }
 
 /** The boxes that a Select behavior is attached to, so attachSelects attaches each box once. */
@@ -392,25 +412,22 @@ const attached = new WeakSet();
  * choice sets the value of the box and fires change, so the copy answers it as the value of the data-set of the box.
  */
 export function attachSelects(root, { check, gap, edge }) {
-  const choose = (value, box) => {
-    box.value = String(value);
-    box.setAttribute("value", String(value));
-    box.dispatchEvent(new (box.ownerDocument.defaultView.Event)("change", { bubbles: true }));
-  };
   for (const box of root.querySelectorAll(".set-select[data-choices]")) {
-    if (!attached.has(box)) attachSelect(box, { options: JSON.parse(box.dataset.choices), check, gap, edge, choose });
+    if (!attached.has(box)) attachSelect(box, { check, gap, edge, choose: chooseByChange });
   }
 }
 
 /**
  * The behavior of the Select box box: its press opens the list of options under it in its wrap; the list is an element that the
- * document adds itself (data-local), which an update of a modal copy keeps. The chosen option is the value of the box when the list opens.
+ * document adds itself (data-local), which an update of a modal copy keeps. The options are the choices of the box and the chosen option
+ * is its value when the list opens, so a change of the choices (formSelectNow) reaches the next list.
  */
-function attachSelect(box, { options, check, gap, edge, choose, option = () => {} }) {
+function attachSelect(box, { check, gap, edge, choose, option = () => {} }) {
   attached.add(box);
   const doc = box.ownerDocument;
   const wrap = box.parentElement;
   let list = null;
+  let options = [];
   let at = 0;
   const view = () => doc.defaultView;
   // The path of an event names the elements inside a shadow root too, where the target of a window listener is the host.
@@ -432,6 +449,7 @@ function attachSelect(box, { options, check, gap, edge, choose, option = () => {
     list.children[index].scrollIntoView({ block: "nearest" });
   };
   const open = () => {
+    options = JSON.parse(box.dataset.choices);
     const now = box.value;
     const r = box.getBoundingClientRect();
     list = part(doc, "div", "set-pop");
@@ -448,7 +466,8 @@ function attachSelect(box, { options, check, gap, edge, choose, option = () => {
       const mark = part(doc, "span", "set-opt__check");
       if (String(value) === now) mark.innerHTML = check;
       item.append(mark, part(doc, "span", "", text));
-      if (hint !== undefined) item.append(part(doc, "span", "set-opt__hint", hint));
+      // A hint that the options leave out is null in the choices of the box, which hold JSON.
+      if (hint !== undefined && hint !== null) item.append(part(doc, "span", "set-opt__hint", hint));
       // The press keeps the focus on the box, so ↑, ↓, Enter and Escape stay with it.
       item.addEventListener("mousedown", (e) => e.preventDefault());
       item.addEventListener("mousemove", () => highlight([...list.children].indexOf(item)));
