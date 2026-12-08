@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { APP_NAMES, requiredApps } from "../app.mjs";
-import { processes } from "../platform/platform.mjs";
+import { processes, runPlatform } from "../platform/platform.mjs";
 import { START_PROBE } from "../start.mjs";
 import { applicationRelease, RELEASED_APPS, RELEASED_APPS_OF, buildRegistry, cachedBundle, checkEnv, checkFiles, coreVersion, DEFAULT_PACK, download,
   installRegistry, measuredInstalls, packArgv, packFileName, parseTestAppOptions, PUBLIC_INDEX, quitKeyCommands, remainingProcesses, run, sidecarEntries, step } from "../test-app.mjs";
@@ -56,7 +56,7 @@ test("the run uses the published application release of the core release of this
 
 test("the run downloads only the applications that a core release publishes", () => {
   assert.deepEqual(RELEASED_APPS_OF, { darwin: ["wailsv3", "tauriv2", "mygo", "gpuikit"], linux: ["wailsv3", "tauriv2", "mygo"] });
-  assert.deepEqual(RELEASED_APPS, RELEASED_APPS_OF[process.platform] ?? []);
+  assert.deepEqual(RELEASED_APPS, RELEASED_APPS_OF[runPlatform()] ?? []);
   for (const name of APP_NAMES.filter((app) => !RELEASED_APPS.includes(app))) {
     assert.throws(() => parseTestAppOptions(["--app", name], {}), new RegExp(`the core release publishes no ${name} application`));
     assert.throws(() => parseTestAppOptions([], { SOKSAK_APP: name }), new RegExp(`the core release publishes no ${name} application`));
