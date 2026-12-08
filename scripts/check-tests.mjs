@@ -1789,7 +1789,7 @@ const FEATURE_LINKS = [
   {
     id: "F1499",
     expected: "The registry fixtures of the sok plugin and service tests register their registry folder with the release server of soksak-sok and name https://github.com/<owner>/<repo> repositories, so the registry build and the installer accept them, and the index format error names format 4.",
-    implementation: [{ file: "packages/sok/rust/tests/plugins_test.rs", symbol: "let owner = release_server::register(dir.path());" }],
+    implementation: [{ file: "packages/sok/rust/tests/support/plugin_registry.rs", symbol: "let owner = release_server::register(dir.path());" }],
     tests: [{ file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_extracts_checked_releases_and_records_the_state" }],
     levels: ["unit"],
   },
@@ -18046,7 +18046,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/sok/go/tests/plugins_test.go", id: "TestPluginInstallSetsTheModesWhateverTheUmask" },
-      { file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_sets_the_modes_whatever_the_umask" },
+      { file: "packages/sok/rust/tests/platform/unix/plugin_modes_test.rs", id: "plugin_install_sets_the_modes_whatever_the_umask" },
     ],
     expected: "Both sok implementations write extracted files at mode 0755 or 0644 under any umask.",
     levels: ["unit"],
