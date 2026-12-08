@@ -1,7 +1,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc;
-use std::time::Duration;
 
 use ::windows::Win32::Foundation::{LPARAM, WPARAM};
 use ::windows::Win32::System::Shutdown::ShutdownBlockReasonQuery;
@@ -151,7 +150,7 @@ fn the_first_console_event_requests_the_quit_and_the_next_pass_on() {
             "the first event {event} is handled"
         );
         assert_eq!(
-            received.recv_timeout(Duration::from_secs(10)),
+            received.recv(),
             Ok((signal, 0, Some("termination".to_string()))),
             "the quit of the event {event}"
         );
@@ -169,7 +168,7 @@ fn the_first_console_event_requests_the_quit_and_the_next_pass_on() {
     // SAFETY: as above.
     assert!(unsafe { handler(CTRL_C_EVENT) }.as_bool());
     assert_eq!(
-        received.recv_timeout(Duration::from_secs(10)),
+        received.recv(),
         Ok((SIGINT, 0, Some("termination".to_string())))
     );
 }

@@ -111,18 +111,24 @@ fn cmd() -> std::path::PathBuf {
         .join("cmd.exe")
 }
 
-/// Whether the process pid ends within the wait; a process that no longer exists has ended.
-fn ends_within(pid: u32, wait: Duration) -> bool {
+/// Waits until the process pid ended; a process that no longer exists has ended. The signal of the process is the event of its end,
+/// so the wait has no bound of its own: the runner of the tests ends a test that waits beyond its limit.
+fn wait_end(pid: u32) {
     // SAFETY: the call opens the process by its id.
     let process = match unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) } {
         Ok(process) => process,
-        Err(error) if error.code() == ERROR_INVALID_PARAMETER.to_hresult() => return true,
+        Err(error) if error.code() == ERROR_INVALID_PARAMETER.to_hresult() => return,
         Err(error) => panic!("open process {pid}: {error}"),
     };
     // SAFETY: the process is open with the right to wait for it.
-    let event = unsafe { WaitForSingleObject(process, wait.as_millis() as u32) };
+    let event = unsafe { WaitForSingleObject(process, INFINITE) };
     close(process).unwrap();
-    event == WAIT_OBJECT_0
+    assert_eq!(
+        event,
+        WAIT_OBJECT_0,
+        "the wait for the end of the process {pid} failed: {}",
+        ::windows::core::Error::from_thread()
+    );
 }
 
 // A host that ends right after it started a group, before it did anything else with the process, leaves no process of the
@@ -135,15 +141,7 @@ fn a_host_that_ends_right_after_a_group_start_leaves_no_process() {
         .parse()
         .unwrap();
     assert!(host.wait().unwrap().success());
-    if !ends_within(member, Duration::from_secs(10)) {
-        // SAFETY: the call opens the process by its id.
-        if let Ok(process) = unsafe { OpenProcess(PROCESS_TERMINATE, false, member) } {
-            // SAFETY: the process is open with the right to end it.
-            let _ended = unsafe { TerminateProcess(process, 1) };
-            close(process).unwrap();
-        }
-        panic!("the member {member} of the group runs after its host ended");
-    }
+    wait_end(member);
 }
 
 // contract: platform.windows.process-group.job-holds-the-processes-of-the-leader
@@ -165,14 +163,8 @@ fn a_new_process_group_holds_the_child_and_the_processes_that_it_starts() {
 fn terminating_a_process_group_ends_the_leader_and_its_children() {
     let (mut leader, member) = start_group();
     terminate_process_group(leader.id()).unwrap();
-    assert!(
-        ends_within(leader.id(), Duration::from_secs(10)),
-        "the leader runs"
-    );
-    assert!(
-        ends_within(member, Duration::from_secs(10)),
-        "the member {member} runs"
-    );
+    wait_end(leader.id());
+    wait_end(member);
     assert!(!leader.wait().unwrap().success());
     end_process_group(leader.id()).unwrap();
 }
@@ -185,10 +177,7 @@ fn terminating_a_group_that_cannot_be_asked_ends_it() {
     super::super::endpoint::new_session(&mut command).unwrap();
     let mut leader = command.spawn().unwrap();
     terminate_process_group(leader.id()).unwrap();
-    assert!(
-        ends_within(leader.id(), Duration::from_secs(10)),
-        "the leader runs"
-    );
+    wait_end(leader.id());
     let status = leader.wait().unwrap();
     assert_eq!(
         status.code().map(|code| code as u32),
@@ -221,10 +210,7 @@ fn ending_a_process_group_kills_the_leader_and_its_children() {
     let (mut leader, member) = start_group();
     end_process_group(leader.id()).unwrap();
     assert_eq!(leader.wait().unwrap().code(), Some(1));
-    assert!(
-        ends_within(member, Duration::from_secs(10)),
-        "the member {member} runs"
-    );
+    wait_end(member);
 }
 
 // contract: platform.windows.process-group.end-ends-every-process
@@ -291,12 +277,10 @@ fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
             .send(reads.read_to_end(&mut rest).map(|_| rest))
             .unwrap();
     });
+    // timer clock blocked read: the pause lets the reader block in its read, so the end ends a read that waits
     std::thread::sleep(Duration::from_millis(200));
     end();
-    let rest = receiver
-        .recv_timeout(Duration::from_secs(10))
-        .expect("the end ended the read")
-        .unwrap();
+    let rest = receiver.recv().expect("the end ended the read").unwrap();
     assert_eq!(String::from_utf8_lossy(&rest).trim(), "");
     reader.join().unwrap();
     end_process_group(leader.id()).unwrap();

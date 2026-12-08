@@ -2,7 +2,6 @@ use super::*;
 
 use std::sync::OnceLock;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
 
 use ::windows::Win32::Foundation::{POINT, RECT};
 use ::windows::Win32::Graphics::Gdi::ClientToScreen;
@@ -30,9 +29,6 @@ use serde_json::Value;
 
 use crate::event_record::buffered_events;
 use crate::platform::windows::window::tests::{DesktopHold, hold_desktop};
-
-/// The longest wait for a record or for a task of the UI thread.
-const WAIT: Duration = Duration::from_secs(5);
 
 /// The tests of the activity share the foreground and the UI thread of the process, so they run one at a time, under the desktop
 /// lock that every test of the desktop holds.
@@ -74,7 +70,7 @@ fn on_ui<T: Send + 'static>(task: impl FnOnce() -> T + Send + 'static) -> T {
         sender.send(task()).expect("the test waits for the task");
     }))
     .expect("the UI thread takes the task");
-    receiver.recv_timeout(WAIT).expect("the UI task ran")
+    receiver.recv().expect("the UI task ran")
 }
 
 /// Starts the UI thread of the test and installs the activity observers on it.
@@ -89,28 +85,11 @@ fn record_count() -> usize {
     buffered_events().len()
 }
 
-/// Waits until a record after the first `from` records matches, and returns its index. The start buffer announces no record, so
-/// the test reads it again after a short sleep.
+/// Waits until a record after the first `from` records matches, and returns its index. The line that names the wait goes to the
+/// standard error of the process, so a test that the runner ends names the record that it waited for.
 fn wait_record(from: usize, what: &str, matches: impl Fn(&str, &Value) -> bool) -> usize {
-    let deadline = Instant::now() + WAIT;
-    loop {
-        let records = buffered_events();
-        if let Some(index) = records
-            .iter()
-            .enumerate()
-            .skip(from)
-            .find(|(_, (name, fields))| matches(name, fields))
-            .map(|(index, _)| index)
-        {
-            return index;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "no record {what} after record {from}; records: {:?}",
-            &records[from.min(records.len())..]
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    eprintln!("the test waits for the record {what} after record {from}");
+    crate::event_record::wait_buffered_event(from, matches)
 }
 
 /// Matches the record of event for window.

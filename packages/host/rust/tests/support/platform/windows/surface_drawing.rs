@@ -121,7 +121,7 @@ impl FolderWatch {
     /// there, such as the presentation of a window, is handled while a test waits for a file of the folder, and the test reads the
     /// file again after each return. The notification is renewed for the next change.
     pub fn pump_run_loop(&self) {
-        main_page::pump_until(self.0);
+        crate::platform::messages::wait_and_dispatch(&[self.0]);
         // SAFETY: the handle is the open notification of this watch; the renewal keeps a change that is not reported yet.
         if let Err(error) = unsafe { FindNextChangeNotification(self.0) } {
             panic!("renew the change notification of the watched folder: {error}");
@@ -149,9 +149,7 @@ pub fn drain_ui_queue() {
     if let Err(error) = queued {
         panic!("the marker of the UI queue was not queued: {error}");
     }
-    while !ran.load(Ordering::SeqCst) {
-        main_page::pump_messages();
-    }
+    crate::platform::messages::run_messages_until(|| ran.load(Ordering::SeqCst));
 }
 
 /// The platform web view of the main web view main of a window of create_main_window, as wry gives it to the host on

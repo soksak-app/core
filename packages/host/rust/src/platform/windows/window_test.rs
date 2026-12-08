@@ -29,6 +29,7 @@ use webview2_com::NavigationCompletedEventHandler;
 use crate::platform::Handle;
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
+use soksak_host_test_support::platform::messages::run_messages_until;
 
 /// The name of the desktop lock of the Windows tests of both hosts, a mutex of the session that the Go tests take under the same name.
 const DESKTOP_LOCK: PCWSTR = w!(r"Local\soksak-windows-desktop-tests");
@@ -636,11 +637,7 @@ fn the_page_process_is_the_renderer_of_the_main_page() {
         let process = read_facts(&window)["pageProcess"].as_u64();
         process.is_some_and(|process| process != 0 && renderer_processes(&main).contains(&process))
     };
-    assert!(
-        run_messages_until(named),
-        "the facts name no renderer of the main page: {}",
-        read_facts(&window)["pageProcess"]
-    );
+    run_messages_until(named);
 }
 
 // contract: platform.windows.window.facts-read-the-window
@@ -698,27 +695,6 @@ fn the_pointer_is_unknown_while_another_desktop_takes_the_input() {
     );
 }
 
-/// Runs the messages of the test thread until ended holds or the test waited five seconds, and tells whether ended holds.
-fn run_messages_until(ended: impl Fn() -> bool) -> bool {
-    use ::windows::Win32::UI::WindowsAndMessaging::{
-        DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
-        TranslateMessage,
-    };
-    let wait = std::time::Duration::from_secs(5);
-    let start = std::time::Instant::now();
-    while !ended() && start.elapsed() < wait {
-        // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
-        let rest = wait.saturating_sub(start.elapsed()).as_millis() as u32;
-        unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
-        let mut message = MSG::default();
-        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-            let _translated = unsafe { TranslateMessage(&message) };
-            unsafe { DispatchMessageW(&message) };
-        }
-    }
-    ended()
-}
-
 // contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
 #[test]
 fn the_occlusion_observation_follows_the_show_and_the_cloak_of_the_window() {
@@ -732,23 +708,12 @@ fn the_occlusion_observation_follows_the_show_and_the_cloak_of_the_window() {
     )
     .expect("no occlusion observation");
     show_transparent(&window);
-    assert!(
-        run_messages_until(|| *states.borrow() == [true]),
-        "states {:?}",
-        states.borrow()
-    );
+    run_messages_until(|| *states.borrow() == [true]);
     set_cloaked(window.handle(), true).expect("the test window was not cloaked");
-    assert!(
-        run_messages_until(|| *states.borrow() == [true, false]),
-        "states {:?}",
-        states.borrow()
-    );
+    run_messages_until(|| *states.borrow() == [true, false]);
     let key = window.handle();
     drop(window);
-    assert!(
-        run_messages_until(|| OCCLUSIONS.with(|occlusions| !occlusions.borrow().contains_key(&key))),
-        "the observation outlived its window"
-    );
+    run_messages_until(|| OCCLUSIONS.with(|occlusions| !occlusions.borrow().contains_key(&key)));
 }
 
 // contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction

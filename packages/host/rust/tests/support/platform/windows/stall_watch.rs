@@ -15,7 +15,7 @@ use soksak_host::event_record::{emit_host, use_host_event_log};
 use soksak_host::platform;
 use soksak_host::stall_watch::{StallWatchOptions, start_stall_watch};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
-use windows::Win32::System::Threading::{CreateEventW, INFINITE, SetEvent};
+use windows::Win32::System::Threading::{CreateEventW, SetEvent};
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
     TranslateMessage,
@@ -43,6 +43,7 @@ fn dispatch() {
 /// Runs the message loop of the calling thread, which must be the main thread, for `duration`: the loop waits for a message of the
 /// thread while it has none, and dispatches each message. The run is timed, because what it shows is that no stall is recorded while
 /// the loop waits, an absence that no event signals.
+// timer clock no stall record: the run of the loop for a time is the input that shows the absence of a stall record
 fn pump(duration: Duration) -> Result<(), String> {
     let end = Instant::now() + duration;
     while let Some(rest) = end.checked_duration_since(Instant::now()) {
@@ -154,16 +155,8 @@ impl Run {
     /// Runs the message loop until the watch stored `count` records of `name`.
     fn pump_until(&self, name: &str, count: usize) -> Result<(), String> {
         while Names::counted(&self.names.stored.lock().unwrap(), name) < count {
-            // SAFETY: the wait returns at the next record of the watch or at the next message of the thread.
-            unsafe {
-                MsgWaitForMultipleObjects(
-                    Some(&[self.names.noticed.0]),
-                    false,
-                    INFINITE,
-                    QS_ALLINPUT,
-                )
-            };
-            dispatch();
+            // The wait returns at the next record of the watch or at the next message of the thread.
+            crate::platform::messages::wait_and_dispatch(&[self.names.noticed.0]);
         }
         Ok(())
     }

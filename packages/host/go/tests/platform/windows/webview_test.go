@@ -585,9 +585,11 @@ func TestAnInjectedPressGoesToTheNativeWebViewUnderItsPoint(t *testing.T) {
 func TestAnInjectedKeyGoesToTheNativeWebViewThatHoldsTheFocus(t *testing.T) {
 	// A key goes to the system while its window is the foreground window, and the system gives it only to the windows of the input
 	// desktop.
-	if desktop, err := windowsplatform.InputDesktop(); err != nil || desktop != "Default" {
-		t.Fatalf("the input of the system reaches the windows of this session only while the desktop Default takes the input, and the input desktop is %q (%v): unlock the session and end its screen saver",
-			desktop, err)
+	switch desktop, err := windowsplatform.InputDesktop(); {
+	case err != nil:
+		t.Fatalf("the input of the system reaches the windows of this session only while the desktop Default takes the input, and the input desktop is one that this user cannot open (%v): unlock the session and end its screen saver", err)
+	case desktop != "Default":
+		t.Fatalf("the input of the system reaches the windows of this session only while the desktop Default takes the input, and the input desktop is %q: unlock the session and end its screen saver", desktop)
 	}
 	w := newInputWindow(t, 13, 40, 40, 100, 80)
 	onMainThread(func() { w.system.FocusModal(w.view, true) })
