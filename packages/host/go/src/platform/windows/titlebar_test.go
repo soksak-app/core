@@ -124,8 +124,6 @@ func TestAWindowInFullScreenKeepsNoTitlebar(t *testing.T) {
 	}
 }
 
-var procGetWindowRgn = user32.NewProc("GetWindowRgn")
-
 // contract: platform.windows.titlebar.start-page-sets-the-height
 func TestTheStartPageSetsTheTitlebar(t *testing.T) {
 	holdDesktop(t)

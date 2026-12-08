@@ -28,18 +28,21 @@ import (
 
 // The vtable slots of the WebView2 interfaces that the interface calls (WebView2.h).
 const (
-	slotAddRef                          = 1
-	slotRelease                         = 2
-	environmentCreateController         = 3
-	controllerPutBounds                 = 6
-	controllerClose                     = 24
-	controllerGetCoreWebView2           = 25
-	webviewNavigate                     = 5
-	webviewAddNavigationCompleted       = 15
-	webviewRemoveNavigationCompleted    = 16
-	webviewGetBrowserProcessID          = 37
-	navigationCompletedArgsGetIsSuccess = 3
-	navigationCompletedArgsGetWebError  = 4
+	slotAddRef                           = 1
+	slotRelease                          = 2
+	environmentCreateController          = 3
+	controllerPutBounds                  = 6
+	controllerClose                      = 24
+	controllerGetCoreWebView2            = 25
+	webviewNavigate                      = 5
+	webviewAddNavigationCompleted        = 15
+	webviewRemoveNavigationCompleted     = 16
+	webviewGetBrowserProcessID           = 37
+	navigationCompletedArgsGetIsSuccess  = 3
+	navigationCompletedArgsGetWebError   = 4
+	webviewAddWebMessageReceived         = 34
+	webviewRemoveWebMessageReceived      = 35
+	webMessageArgsTryGetWebMessageAsText = 5
 )
 
 // controllerCompletion is ICoreWebView2CreateCoreWebView2ControllerCompletedHandler.
@@ -54,7 +57,17 @@ type navigationCompletion interface {
 	NavigationCompleted(sender, args unsafe.Pointer) uintptr
 }
 
+// messageReceived is ICoreWebView2WebMessageReceivedEventHandler.
+type messageReceived interface {
+	combridge.IUnknown
+	MessageReceived(sender, args unsafe.Pointer) uintptr
+}
+
 func init() {
+	combridge.RegisterVTable[combridge.IUnknown, messageReceived]("{57213f19-00e6-49fa-8e07-898ea01ecbd2}",
+		func(this uintptr, sender, args unsafe.Pointer) uintptr {
+			return combridge.Resolve[messageReceived](this).MessageReceived(sender, args)
+		})
 	combridge.RegisterVTable[combridge.IUnknown, controllerCompletion]("{6c4819f3-c9b7-4260-8127-c9f5bde7f68c}",
 		func(this, result uintptr, controller unsafe.Pointer) uintptr {
 			return combridge.Resolve[controllerCompletion](this).ControllerCompleted(result, controller)
@@ -93,6 +106,11 @@ type mainPageView struct {
 	completion       *combridge.ComObject[controllerCompletion]
 	navigation       *combridge.ComObject[navigationCompletion]
 	navigationToken  int64
+	// messages receives the string messages of the page in their order, which received subscribes to with receivedToken. A message
+	// that finds the channel full is dropped and written to the standard error.
+	messages      chan string
+	received      *combridge.ComObject[messageReceived]
+	receivedToken int64
 	// loaded receives the end of the first navigation or the failure of the creation, once.
 	loaded chan error
 	// browser is the browser process that runs the page, 0 before its controller came.
@@ -127,7 +145,7 @@ func mainPage(t testing.TB, onMain func(func()), window platform.Window, fixture
 		t.Fatalf("the page fixture %s: %v", fixture, err)
 	}
 	address := (&url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(path)}).String()
-	view := &mainPageView{window: uintptr(window), address: address, loaded: make(chan error, 1)}
+	view := &mainPageView{window: uintptr(window), address: address, loaded: make(chan error, 1), messages: make(chan string, 64)}
 	onMain(func() { view.create() })
 	t.Cleanup(func() {
 		var err error
@@ -337,6 +355,10 @@ func (v *mainPageView) start() error {
 	if result := comCall(core, webviewAddNavigationCompleted, v.navigation.Ref(), uintptr(unsafe.Pointer(&v.navigationToken))); failed(result) {
 		return resultError("add_NavigationCompleted", result)
 	}
+	v.received = combridge.New[messageReceived](v)
+	if result := comCall(core, webviewAddWebMessageReceived, v.received.Ref(), uintptr(unsafe.Pointer(&v.receivedToken))); failed(result) {
+		return resultError("add_WebMessageReceived", result)
+	}
 	address, err := sys.UTF16PtrFromString(v.address)
 	if err != nil {
 		return err
@@ -364,6 +386,25 @@ func (v *mainPageView) NavigationCompleted(_, args unsafe.Pointer) uintptr {
 		return 0
 	}
 	v.finish(fmt.Errorf("the navigation to %s failed with the web error status %d", v.address, status))
+	return 0
+}
+
+// MessageReceived gives the string message of the page to messages; a message that is not a string is given as the failure of its
+// read. It runs on the main thread.
+func (v *mainPageView) MessageReceived(_, args unsafe.Pointer) uintptr {
+	var text *uint16
+	message := ""
+	if result := comCall(args, webMessageArgsTryGetWebMessageAsText, uintptr(unsafe.Pointer(&text))); failed(result) {
+		message = fmt.Sprintf("a message that is not a string: %v", resultError("TryGetWebMessageAsString", result))
+	} else {
+		message = sys.UTF16PtrToString(text)
+		sys.CoTaskMemFree(unsafe.Pointer(text))
+	}
+	select {
+	case v.messages <- message:
+	default:
+		fmt.Fprintf(os.Stderr, "the main page of the native test window %#x dropped the message %q: no test reads its messages\n", v.window, message)
+	}
 	return 0
 }
 
@@ -421,6 +462,11 @@ func (v *mainPageView) close() error {
 			err = errors.Join(err, resultError("remove_NavigationCompleted", result))
 		}
 	}
+	if v.core != nil && v.received != nil {
+		if result := comCall(v.core, webviewRemoveWebMessageReceived, uintptr(v.receivedToken)); failed(result) {
+			err = errors.Join(err, resultError("remove_WebMessageReceived", result))
+		}
+	}
 	if v.controller != nil {
 		if result := comCall(v.controller, controllerClose); failed(result) {
 			err = errors.Join(err, resultError("Close", result))
@@ -443,6 +489,10 @@ func (v *mainPageView) release() {
 	if v.navigation != nil {
 		v.navigation.Close()
 		v.navigation = nil
+	}
+	if v.received != nil {
+		v.received.Close()
+		v.received = nil
 	}
 	if v.completion != nil {
 		v.completion.Close()

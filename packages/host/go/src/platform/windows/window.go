@@ -645,6 +645,14 @@ func inputDesktop() desktopName {
 	return read
 }
 
+// InputDesktop returns the name of the desktop that takes the input of the session, or the failure of its read. The system gives the
+// input of SendInput only to the windows of that desktop, so the native test interface of the Go host tests reads it before a test that
+// gives input to the system. Call it on any thread.
+func InputDesktop() (string, error) {
+	desktop := inputDesktop()
+	return desktop.name, desktop.err
+}
+
 // pointerFacts is the pointer of the facts of window: its position on the screen, or what refused it.
 func pointerFacts(window uintptr) (map[string]any, error) {
 	var pointer [2]int32
