@@ -345,9 +345,11 @@ fn the_start_without_activation_shows_without_activating() {
             .iter()
             .map(|argument| format!("argument {argument}"))
             .collect();
-        want.extend(
-            ["console false", "input Ok(2)", "output Ok(2)", show].map(str::to_string),
+        want.extend(["console false", "input Ok(2)", "output Ok(2)", show].map(str::to_string));
+        assert_eq!(
+            report(&listener),
+            want,
+            "the start with activate {activate}"
         );
-        assert_eq!(report(&listener), want, "the start with activate {activate}");
     }
 }
