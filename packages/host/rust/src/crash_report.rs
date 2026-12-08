@@ -21,46 +21,95 @@ pub const CRASH_REPORT_LIMIT: usize = 64;
 /// The largest size in bytes of a report that the lookup reads.
 const CRASH_REPORT_BYTES: u64 = 16 << 20;
 
-/// The file of the logs folder that lists the announced reports, one path in each line.
-const CRASH_LEDGER_NAME: &str = "crash-found.txt";
+/// The file of the logs folder that lists the reports that the lookup read.
+const CRASH_SEEN_NAME: &str = "crash-seen.txt";
 
 /// The number of runs that the run ledger keeps, the newest.
 pub const CRASH_RUN_LIMIT: usize = 64;
 
 /// The file of the logs folder that lists the runs of the configuration folder.
-const CRASH_RUNS_NAME: &str = "crash-runs.txt";
+const CRASH_RUN_LEDGER_NAME: &str = "crash-run-ledger.txt";
 
 /// The file under the logs folder of `config` that lists the runs of the configuration folder, one run in each line: the
-/// process identifier and the time of the record in microseconds since the epoch.
-pub fn crash_runs_path(config: &Path) -> PathBuf {
-    config.join("logs").join(CRASH_RUNS_NAME)
+/// process identifier, the time of the record in microseconds since the epoch, and the marks of the platform.
+pub fn crash_run_ledger_path(config: &Path) -> PathBuf {
+    config.join("logs").join(CRASH_RUN_LEDGER_NAME)
 }
 
-/// A run of the configuration folder: its process and a moment, in microseconds since the epoch, at which that process ran.
-#[derive(Clone, Copy)]
+/// A run of the configuration folder: its process, a moment, in microseconds since the epoch, at which that process ran, and
+/// the marks of the process that the platform gives (`Platform::crash_run_marks`).
+#[derive(Clone)]
 struct Run {
     pid: i64,
     at_us: i64,
+    marks: Vec<String>,
 }
 
-/// Adds the run of the process `pid`, which runs at `at_us` microseconds since the epoch, to the run ledger and keeps the
-/// newest [`CRASH_RUN_LIMIT`] runs.
-pub fn record_crash_run(runs: &Path, pid: i64, at_us: i64) -> Result<(), String> {
-    let mut recorded = read_runs(runs)?;
-    recorded.push(Run { pid, at_us });
+/// Adds the run of the process `pid`, which runs at `at_us` microseconds since the epoch and has the `marks` of the platform,
+/// to the run ledger and keeps the newest [`CRASH_RUN_LIMIT`] runs. A run ledger whose lines hold another number of marks is
+/// an error.
+pub fn record_crash_run(
+    ledger: &Path,
+    pid: i64,
+    at_us: i64,
+    marks: &[String],
+) -> Result<(), String> {
+    if let Some(mark) = marks
+        .iter()
+        .find(|mark| mark.is_empty() || mark.chars().any(char::is_whitespace))
+    {
+        return Err(format!(
+            "crash reports: the mark {mark:?} of the run is empty or holds white space"
+        ));
+    }
+    let mut recorded = read_runs(ledger, marks.len())?;
+    recorded.push(Run {
+        pid,
+        at_us,
+        marks: marks.to_vec(),
+    });
     if recorded.len() > CRASH_RUN_LIMIT {
         recorded.drain(..recorded.len() - CRASH_RUN_LIMIT);
     }
     let text: String = recorded
         .iter()
-        .map(|run| format!("{} {}\n", run.pid, run.at_us))
+        .map(|run| {
+            let mut line = format!("{} {}", run.pid, run.at_us);
+            for mark in &run.marks {
+                line.push(' ');
+                line.push_str(mark);
+            }
+            line.push('\n');
+            line
+        })
         .collect();
-    std::fs::write(runs, text)
-        .map_err(|error| format!("crash reports: {}: {error}", runs.display()))
+    replace_file(ledger, &text)
 }
 
-/// Reads the run ledger. A missing file lists no run; a line that is not a run is an error that names the file.
-fn read_runs(runs: &Path) -> Result<Vec<Run>, String> {
+/// Replaces the file at `path` with `text`: it writes the temporary file `<path>.tmp` and renames it over `path`, so a run that
+/// ends during the write leaves the earlier file whole. The process lock of the configuration folder admits one host, so no
+/// other writer uses the temporary file, and the write truncates a temporary file that an ended run left.
+fn replace_file(path: &Path, text: &str) -> Result<(), String> {
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(".tmp");
+    let temporary = PathBuf::from(temporary);
+    std::fs::write(&temporary, text)
+        .map_err(|error| format!("crash reports: {}: {error}", temporary.display()))?;
+    std::fs::rename(&temporary, path).map_err(|error| {
+        let mut failure = format!("crash reports: {}: {error}", path.display());
+        if let Err(removal) = std::fs::remove_file(&temporary) {
+            failure.push_str(&format!(
+                "\ncrash reports: {}: {removal}",
+                temporary.display()
+            ));
+        }
+        failure
+    })
+}
+
+/// Reads the run ledger, whose runs hold `marks` marks. A missing file lists no run; a line that is not a run, also one with
+/// another number of marks, is an error that names the file and the line.
+fn read_runs(runs: &Path, marks: usize) -> Result<Vec<Run>, String> {
     let text = match std::fs::read_to_string(runs) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -71,12 +120,15 @@ fn read_runs(runs: &Path) -> Result<Vec<Run>, String> {
     };
     let mut recorded = Vec::new();
     for line in text.lines().filter(|line| !line.is_empty()) {
-        let mut parts = line.split_whitespace();
-        let run = match (parts.next(), parts.next(), parts.next()) {
-            (Some(pid), Some(at), None) => {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        let run = match parts[..] {
+            [pid, at, ..] if parts.len() == 2 + marks => {
                 number(pid, "process").and_then(|pid| Ok((pid, number(at, "moment")?)))
             }
-            _ => Err("it does not hold two fields".to_string()),
+            _ => Err(format!(
+                "it holds {} fields, not the process, the moment and {marks} marks",
+                parts.len()
+            )),
         };
         let (pid, at_us) = run.map_err(|error| {
             format!(
@@ -84,7 +136,11 @@ fn read_runs(runs: &Path) -> Result<Vec<Run>, String> {
                 runs.display()
             )
         })?;
-        recorded.push(Run { pid, at_us });
+        recorded.push(Run {
+            pid,
+            at_us,
+            marks: parts[2..].iter().map(|mark| mark.to_string()).collect(),
+        });
     }
     Ok(recorded)
 }
@@ -157,9 +213,9 @@ fn report_time_us(text: &str) -> Result<i64, String> {
     Ok(seconds * 1_000_000 + micros)
 }
 
-/// The file under the logs folder of `config` that lists the announced crash reports.
-pub fn crash_ledger_path(config: &Path) -> PathBuf {
-    config.join("logs").join(CRASH_LEDGER_NAME)
+/// The file under the logs folder of `config` that lists the crash reports that the lookup read.
+pub fn crash_seen_path(config: &Path) -> PathBuf {
+    config.join("logs").join(CRASH_SEEN_NAME)
 }
 
 /// The first line of a report: the name of the process and the time of the crash.
@@ -214,19 +270,46 @@ impl Report {
     }
 }
 
-/// Stores the event `host.crash.found` (`path`, `pid`, `time`) for each report of the application in `directory` that the ledger
-/// file does not list and that is a crash of a run of the run ledger `runs`, and lists every report it read there; a lookup that
-/// keeps no report removes the ledger. A report is a file `<application>-<date>.ips` whose header names the application; it is a
-/// crash of a run when its `pid` is the process of the run and its `procLaunch` and `captureTime` contain the moment of the run.
-/// The lookup reads the newest [`CRASH_REPORT_LIMIT`] reports. A report that cannot be read is an error that names the file; it is
-/// listed too, so the error is reported once. A folder that does not exist has no reports. The error joins the failures with a
-/// line feed.
+/// A file of the folder of the crash reports as the seen state lists it: its index in its volume (`Platform::file_index`), its
+/// modification time in nanoseconds since the epoch, its size and its path. A file that the system writes again at the same
+/// path, as apport does, has another index, time or size, so the lookup reads it again.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct SeenFile {
+    index: u64,
+    modified_ns: i128,
+    size: u64,
+    path: String,
+}
+
+impl SeenFile {
+    /// The line of the seen state for the file: the word file, the index, the time, the size and the path, which is last
+    /// because it can hold a space.
+    fn line(&self) -> String {
+        format!(
+            "file {} {} {} {}\n",
+            self.index, self.modified_ns, self.size, self.path
+        )
+    }
+}
+
+/// Stores the event `host.crash.found` (`path`, `pid`, `time`) for each report of the application in `directory` that the seen
+/// state `seen` does not list and that is a crash of a run of the run ledger `ledger`, and lists every report it read there; a
+/// lookup that keeps no report removes the seen state. A report is a file `<application>-<date>.ips` whose header names the
+/// application; it is a crash of a run when its `pid` is the process of the run and its `procLaunch` and `captureTime` contain the
+/// moment of the run. Each report is matched against every run of the ledger, so a report that the system writes after a later
+/// run started is a crash of its run. The lookup reads the newest [`CRASH_REPORT_LIMIT`] reports. A report that cannot be read is
+/// an error that names the file; it is listed too, so the error is reported once until the file changes. A folder that does not
+/// exist has no reports. The error joins the failures with a line feed.
 pub fn announce_crash_reports(
     directory: &Path,
+    seen: &Path,
     ledger: &Path,
-    runs: &Path,
     application: &str,
 ) -> Result<(), String> {
+    let system = crate::platform::current().map_err(|error| format!("crash reports: {error}"))?;
+    let marks = system
+        .crash_run_marks()
+        .map_err(|error| format!("crash reports: {error}"))?;
     let entries = match std::fs::read_dir(directory) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -237,8 +320,8 @@ pub fn announce_crash_reports(
             return Err(format!("crash reports: {}: {error}", directory.display()));
         }
     };
-    let announced = read_ledger(ledger)?;
-    let recorded = read_runs(runs)?;
+    let listed = read_seen(seen)?;
+    let recorded = read_runs(ledger, marks.len())?;
     let prefix = format!("{application}-");
     let mut names = Vec::new();
     for entry in entries {
@@ -261,9 +344,15 @@ pub fn announce_crash_reports(
     let mut kept = String::new();
     for name in names {
         let path = directory.join(&name);
-        kept.push_str(&path.to_string_lossy());
-        kept.push('\n');
-        if announced.contains(&path.to_string_lossy().into_owned()) {
+        let file = match seen_file(system, &path) {
+            Ok(file) => file,
+            Err(error) => {
+                failures.push(error);
+                continue;
+            }
+        };
+        kept.push_str(&file.line());
+        if listed.contains(&file) {
             continue;
         }
         match read_report(&path, application).and_then(|report| {
@@ -280,8 +369,9 @@ pub fn announce_crash_reports(
             Err(error) => failures.push(error),
         }
     }
-    // The ledger lists only the reports that the next lookup can still read, so it does not grow with the history of the folder.
-    if let Err(error) = write_ledger(ledger, &kept) {
+    // The seen state lists only the reports that the next lookup can still read, so it does not grow with the history of the
+    // folder.
+    if let Err(error) = write_seen(seen, &kept) {
         failures.push(error);
     }
     if failures.is_empty() {
@@ -291,35 +381,90 @@ pub fn announce_crash_reports(
     }
 }
 
-/// Writes `kept`, the paths of the kept reports with a line feed after each, to the ledger. A list without a path removes the
-/// ledger, so the file exists only with a path and a missing file lists none ([`read_ledger`]).
-fn write_ledger(ledger: &Path, kept: &str) -> Result<(), String> {
-    if kept.is_empty() {
-        return match std::fs::remove_file(ledger) {
-            Ok(()) => Ok(()),
-            // silent: a ledger that does not exist lists no report already, so its absence is the state that the removal makes.
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(format!("crash reports: {}: {error}", ledger.display())),
-        };
+/// The seen file of the report at `path` as it is now. A path that is not text or holds a line feed cannot be a line of the
+/// seen state and is an error that names it.
+fn seen_file(system: &dyn crate::platform::Platform, path: &Path) -> Result<SeenFile, String> {
+    let text = path
+        .to_str()
+        .ok_or_else(|| format!("crash report {}: the path is not text", path.display()))?;
+    if text.contains('\n') {
+        return Err(format!(
+            "crash report {text:?}: the path holds a line feed, which the seen state cannot list"
+        ));
     }
-    std::fs::write(ledger, kept)
-        .map_err(|error| format!("crash reports: {}: {error}", ledger.display()))
+    let failure = |error: String| format!("crash report {text}: {error}");
+    let metadata = std::fs::metadata(path).map_err(|error| failure(error.to_string()))?;
+    let index = system.file_index(path, &metadata).map_err(failure)?;
+    let modified = metadata
+        .modified()
+        .map_err(|error| failure(error.to_string()))?;
+    let modified_ns = match modified.duration_since(std::time::UNIX_EPOCH) {
+        Ok(after) => after.as_nanos() as i128,
+        Err(before) => -(before.duration().as_nanos() as i128),
+    };
+    Ok(SeenFile {
+        index,
+        modified_ns,
+        size: metadata.len(),
+        path: text.to_string(),
+    })
 }
 
-/// Reads the paths of the announced reports. A missing file lists none.
-fn read_ledger(ledger: &Path) -> Result<HashSet<String>, String> {
-    match std::fs::read_to_string(ledger) {
-        Ok(text) => Ok(text
-            .lines()
-            .filter(|line| !line.is_empty())
-            .map(str::to_string)
-            .collect()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            // silent: a lookup that keeps a report creates the ledger, so a missing file lists no announced report.
-            Ok(HashSet::new())
-        }
-        Err(error) => Err(format!("crash reports: {}: {error}", ledger.display())),
+/// Writes `kept`, the lines of the kept reports, to the seen state. A list without a line removes the seen state, so the file
+/// exists only with a line and a missing file lists none ([`read_seen`]).
+fn write_seen(seen: &Path, kept: &str) -> Result<(), String> {
+    if kept.is_empty() {
+        return match std::fs::remove_file(seen) {
+            Ok(()) => Ok(()),
+            // silent: a seen state that does not exist lists no report already, so its absence is the state that the removal
+            // makes.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(format!("crash reports: {}: {error}", seen.display())),
+        };
     }
+    replace_file(seen, kept)
+}
+
+/// Reads the files of the seen state. A missing file lists none; a line that is not `file <index> <modification time> <size>
+/// <path>` is an error that names the file and the line.
+fn read_seen(seen: &Path) -> Result<HashSet<SeenFile>, String> {
+    let text = match std::fs::read_to_string(seen) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            // silent: a lookup that keeps a report creates the seen state, so a missing file lists no report.
+            return Ok(HashSet::new());
+        }
+        Err(error) => return Err(format!("crash reports: {}: {error}", seen.display())),
+    };
+    let mut listed = HashSet::new();
+    for line in text.lines().filter(|line| !line.is_empty()) {
+        let parts: Vec<&str> = line.splitn(5, ' ').collect();
+        let file = match parts[..] {
+            ["file", index, modified, size, path] if !path.is_empty() => index
+                .parse::<u64>()
+                .map_err(|error| format!("the index {index:?}: {error}"))
+                .and_then(|index| {
+                    Ok(SeenFile {
+                        index,
+                        modified_ns: modified
+                            .parse::<i128>()
+                            .map_err(|error| format!("the time {modified:?}: {error}"))?,
+                        size: size
+                            .parse::<u64>()
+                            .map_err(|error| format!("the size {size:?}: {error}"))?,
+                        path: path.to_string(),
+                    })
+                }),
+            _ => Err("it has not these five fields".to_string()),
+        };
+        listed.insert(file.map_err(|error| {
+            format!(
+                "crash reports: {}: the line {line:?} is not `file <index> <modification time> <size> <path>`: {error}",
+                seen.display()
+            )
+        })?);
+    }
+    Ok(listed)
 }
 
 /// Reads the process identifier, the time and the launch and capture times of the report at `path`. A report whose header names
@@ -383,12 +528,15 @@ pub fn announce_crash_reports_at_start(config: &Path) -> Result<(), String> {
                 executable.display()
             )
         })?;
-    let runs = crash_runs_path(config);
+    let marks = crate::platform::current()
+        .and_then(|system| system.crash_run_marks())
+        .map_err(|error| format!("crash reports: {error}"))?;
+    let ledger = crash_run_ledger_path(config);
     let now_us = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|error| format!("crash reports: {error}"))?
         .as_micros();
     let now_us = i64::try_from(now_us).map_err(|error| format!("crash reports: {error}"))?;
-    record_crash_run(&runs, i64::from(std::process::id()), now_us)?;
-    announce_crash_reports(&directory, &crash_ledger_path(config), &runs, application)
+    record_crash_run(&ledger, i64::from(std::process::id()), now_us, &marks)?;
+    announce_crash_reports(&directory, &crash_seen_path(config), &ledger, application)
 }

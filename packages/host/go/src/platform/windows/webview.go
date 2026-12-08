@@ -742,21 +742,14 @@ func (implementation) AlignRect(window platform.Window, at platform.Rect) (platf
 // addedWebviewClass is the class of the container windows of the native web views.
 const addedWebviewClass = "soksak-native-webview"
 
-// The vtable slots that the native web views call (WebView2.h).
+// The vtable slots that only the native web views call (WebView2.h); com.go declares those that the regions call too.
 const (
-	webviewGetSource                     = 4
-	webviewNavigate                      = 5
 	webviewAddContentLoading             = 9
 	webviewRemoveContentLoading          = 10
 	webviewAddScriptOnDocumentCreated    = 27
 	webviewExecuteScript                 = 29
 	webview2AddDOMContentLoaded          = 64
 	webview2RemoveDOMContentLoaded       = 65
-	environmentCreateController          = 3
-	controllerPutIsVisible               = 4
-	controllerPutBounds                  = 6
-	controllerClose                      = 24
-	controllerGetCoreWebView2            = 25
 	webMessageArgsGetSource              = 3
 	webMessageArgsTryGetWebMessageAsText = 5
 	backgroundOnScript                   = "window.__soksakBackground = true"

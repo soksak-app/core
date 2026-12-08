@@ -101,10 +101,6 @@ func (implementation) MainWindow() (platform.Window, error) {
 	return 0, unsupported("main window")
 }
 
-func (implementation) CreateDocument(unsafe.Pointer, platform.DocumentOptions, func(string)) (unsafe.Pointer, error) {
-	return nil, unsupported("document view")
-}
-
 func (implementation) SetViewMessage(unsafe.Pointer, func(string)) error {
 	return unsupported("view channel")
 }
@@ -156,21 +152,6 @@ func (implementation) PostDocument(unsafe.Pointer, string) bool {
 	return false
 }
 
-func (implementation) LoadDocument(unsafe.Pointer, string) bool {
-	unreachable("document navigation")
-	return false
-}
-
-func (implementation) ZoomDocument(unsafe.Pointer, float64) bool {
-	unreachable("document zoom")
-	return false
-}
-
-func (implementation) GoDocument(unsafe.Pointer, int, int) bool {
-	unreachable("document history")
-	return false
-}
-
 func (implementation) QueryDocument(unsafe.Pointer, func(string)) {
 	unreachable("document query")
 }
@@ -192,16 +173,8 @@ func (implementation) RestoreDocument(unsafe.Pointer, string) error {
 	return unsupported("document restore")
 }
 
-func (implementation) PlaceDocument(unsafe.Pointer, float64, float64, float64, float64, bool) {
-	unreachable("document placement")
-}
-
 func (implementation) SetDocumentBackground(unsafe.Pointer, bool) {
 	unreachable("document background")
-}
-
-func (implementation) SetDocumentAppearance(unsafe.Pointer, bool) {
-	unreachable("document appearance")
 }
 
 func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8, float64, error) {
@@ -210,10 +183,6 @@ func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8,
 
 func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
 	return unsupported("covered drawing of document regions")
-}
-
-func (implementation) CloseDocument(unsafe.Pointer) {
-	unreachable("document removal")
 }
 
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
@@ -280,4 +249,8 @@ func (implementation) WantImageFrame(unsafe.Pointer) error {
 func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error) {
 	read, err := conn.Read(buffer)
 	return read, nil, err
+}
+
+func (implementation) FileIndex(string, os.FileInfo) (uint64, error) {
+	return 0, unsupported("file index")
 }

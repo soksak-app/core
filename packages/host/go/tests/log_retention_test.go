@@ -93,7 +93,7 @@ func TestTheOldestRunsAreRemovedWhenTheFilesPassTheBoundAndEachRemovalIsAnEvent(
 	older := run(t, logs, "vt-1791500002-2", 1_791_500_002_000_000, 1_791_500_002_800_000, 2000, now.Add(-3*time.Hour))
 	newer := run(t, logs, "host-1791500003-3", 1_791_500_003_000_000, 1_791_500_003_700_000, 2000, now.Add(-2*time.Hour))
 	// Files that are no part of a run are left alone.
-	for _, name := range []string{"application.log", "state-1.json", "crash-found.txt"} {
+	for _, name := range []string{"application.log", "state-1.json", "crash-seen.txt"} {
 		if err := os.WriteFile(filepath.Join(logs, name), []byte(strings.Repeat("z", 5000)), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -123,7 +123,7 @@ func TestTheOldestRunsAreRemovedWhenTheFilesPassTheBoundAndEachRemovalIsAnEvent(
 			t.Errorf("%s was not removed", gone)
 		}
 	}
-	for _, kept := range []string{"host-1791500003-3.jsonl", "host-1791500003-3.stderr", "application.log", "state-1.json", "crash-found.txt", filepath.Base(log.Path())} {
+	for _, kept := range []string{"host-1791500003-3.jsonl", "host-1791500003-3.stderr", "application.log", "state-1.json", "crash-seen.txt", filepath.Base(log.Path())} {
 		if _, err := os.Stat(filepath.Join(logs, kept)); err != nil {
 			t.Errorf("%s was removed: %v", kept, err)
 		}

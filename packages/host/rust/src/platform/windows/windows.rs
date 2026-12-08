@@ -1106,6 +1106,12 @@ impl Platform for Windows {
     fn diagnostic_reports_directory(&self) -> Result<std::path::PathBuf, String> {
         diagnostic_reports::directory()
     }
+    fn crash_run_marks(&self) -> Result<Vec<String>, String> {
+        diagnostic_reports::crash_run_marks()
+    }
+    fn file_index(&self, _path: &Path, _metadata: &Metadata) -> Result<u64, String> {
+        unsupported::file_index()
+    }
     fn watch_buttons(&self, changed: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
         mouse_watch_windows::watch_buttons(changed)
     }

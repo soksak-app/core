@@ -27,12 +27,21 @@ const (
 	// ICoreWebView2Profile.
 	profilePutPreferredColorScheme = 9
 
+	// ICoreWebView2Environment.
+	environmentCreateController = 3
+
 	// ICoreWebView2Controller.
-	controllerGetIsVisible = 3
-	controllerGetBounds    = 5
-	controllerMoveFocus    = 12
+	controllerGetIsVisible    = 3
+	controllerPutIsVisible    = 4
+	controllerGetBounds       = 5
+	controllerPutBounds       = 6
+	controllerMoveFocus       = 12
+	controllerClose           = 24
+	controllerGetCoreWebView2 = 25
 
 	// ICoreWebView2.
+	webviewGetSource                  = 4
+	webviewNavigate                   = 5
 	webviewAddNavigationCompleted     = 15
 	webviewRemoveNavigationCompleted  = 16
 	webviewAddProcessFailed           = 25
