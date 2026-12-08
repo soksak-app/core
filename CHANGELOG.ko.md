@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-127: Windows에서 Rust `sok`은 Go `sok`처럼 agent의 home을 `USERPROFILE`에서 받고, `sok.exe`의 folder를 user 변수 `Path`에 더하고 `WM_SETTINGCHANGE`로 알려 user PATH에 자신을 등록한다. 전에는 모든 setup part가 `HOME is not set`으로 실패했고 등록은 구현되지 않았다. setup, codex, hook check는 native fixture `docs/spec/cases/setup/fixture.go`로 Windows에서 실행된다.
 - F1798-90-2-126: CI의 job `build-native`는 `packages/process-identity`의 Node test를 test runner로 실행하므로, macOS의 native test는 macOS runner에서 실행되고 Linux의 것은 실행되지 않는다.
 - F1798-90-2-125: mygo framework adapter의 step test는 그 contract를 가진 system의 folder에 있다. 기록, 이름, drag case는 mygo가 main thread의 step을 기록하는 macOS에, 기록이 없음을 요구하는 case는 Linux와 Windows에 있고, 어느 것도 skip하지 않는다.
 - F1798-90-2-122: Root script의 Node test가 Windows에서 통과한다. macOS와 Linux 동작의 test는 `scripts/test/platform/unix/`에서 실행되고, 경로는 system의 형태로 비교되며, native test fixture와 standalone pnpm은 Go program이고, cargo case는 각 system에서 cargo가 주는 이름을 쓴다.

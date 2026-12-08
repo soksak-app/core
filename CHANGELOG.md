@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-127: On Windows the Rust `sok` takes the home of the agents from `USERPROFILE` and registers itself on the user PATH by adding the folder of `sok.exe` to the user variable `Path`, announced with `WM_SETTINGCHANGE`, as the Go `sok` does; before, every setup part failed with `HOME is not set` and the registration was not implemented. Its setup, codex and hook checks run on Windows with the native fixture `docs/spec/cases/setup/fixture.go`.
 - F1798-90-2-126: The job `build-native` of CI runs the Node tests of `packages/process-identity` through the test runner, so the native tests of macOS run on its macOS runner and those of Linux do not.
 - F1798-90-2-125: The step tests of the mygo framework adapter are in the folders of the systems that hold their contract: the recording, naming and drag cases on macOS, where mygo records the steps of its main thread, and a case on Linux and Windows that requires no recording; none of them skips.
 - F1798-90-2-122: The Node tests of the root scripts pass on Windows: tests of macOS and Linux behavior run from `scripts/test/platform/unix/`, paths are compared in the form of the system, the native test fixtures and the standalone pnpm are Go programs, and the cargo cases use the names that cargo gives on each system.
