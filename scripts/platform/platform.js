@@ -71,6 +71,14 @@ export async function processFolderRoot({ platform = process.platform } = {}) {
   return (await implementation('processFolderRoot', platform))();
 }
 
+/**
+ * The environment variables that give a process of a test run its temporary folder `folder`, as the variables that the libraries of
+ * the platform read for the temporary folder (docs/operations/examples.md#temporary-folders).
+ */
+export async function temporaryFolderVariables(folder, { platform = process.platform } = {}) {
+  return (await implementation('temporaryFolderVariables', platform))(folder);
+}
+
 /** The path of the declared application artifact of `app` in the build output `folder` (for example `<target>/debug`). */
 export async function applicationArtifact(folder, app, { platform = process.platform } = {}) {
   return (await implementation('applicationArtifact', platform))(folder, app);

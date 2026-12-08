@@ -20,6 +20,11 @@ export function processFolderRoot() {
   return realpathSync('/tmp');
 }
 
+/** The variables of the temporary folder of a process of a test run: TMPDIR, which ends with `/` as on macOS. */
+export function temporaryFolderVariables(folder) {
+  return { TMPDIR: `${folder}/` };
+}
+
 // The sources of the Linux library that use GNU declarations of the C library define _GNU_SOURCE before their first include. The
 // precompiled header is read before the first line of a unit, so it and every unit are compiled with _GNU_SOURCE.
 const GNU = '-D_GNU_SOURCE';

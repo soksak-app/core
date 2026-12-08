@@ -21,6 +21,11 @@ export function processFolderRoot() {
   return realpathSync('/tmp');
 }
 
+/** The variables of the temporary folder of a process of a test run: TMPDIR, which ends with `/` as the system sets it. */
+export function temporaryFolderVariables(folder) {
+  return { TMPDIR: `${folder}/` };
+}
+
 /**
  * The JSON AST of clang for the Objective-C translation unit `file`, compiled as cgo compiles the darwin layer: with blocks, with the
  * modules of the Apple frameworks (`#import <Cocoa/Cocoa.h>`) and for the macOS minimum of the Makefile, without warnings. With
