@@ -2,7 +2,7 @@
 // each package names its flags and files, and each file becomes one test with its folder and flags.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -422,6 +422,41 @@ test("a changed range whose tests the exclusions remove runs no test and says wh
   assert.deepEqual(planNodeRun(all, { range: "origin/main..HEAD", exclude: ["scripts"] }),
     { skip: "SKIP no test file of a package changed in origin/main..HEAD remains after --exclude scripts" });
   assert.deepEqual(planNodeRun([], { range: "origin/main..HEAD" }), { skip: "SKIP no test file of a package changed in origin/main..HEAD" });
-  assert.deepEqual(planNodeRun(all, { only: "a.test" }), { tests: [all[0]] });
+  assert.deepEqual(planNodeRun(all, { only: "a.test" }), { tests: [all[0]], otherSystem: [] });
   assert.throws(() => planNodeRun(all, { only: "missing" }), /no test file contains "missing"/);
+});
+
+// The folder platform/<os>/system/ of a system owner decides where it runs (docs/operations/examples.md#test-kinds).
+test("a test file of a folder platform/<os>/system/ runs only on the systems of that folder, and unix names darwin and linux", () => {
+  const all = ["a/test/common.test.mjs", "a/test/platform/windows/common.test.mjs", "a/test/platform/darwin/system/mac.test.mjs",
+    "a/test/platform/linux/system/linux.test.mjs", "a/test/platform/windows/system/windows.test.mjs", "a/test/platform/unix/system/unix.test.mjs"]
+    .map((name) => ({ name }));
+  const plan = (system) => {
+    const { tests, otherSystem } = planNodeRun(all, { system });
+    return { tests: tests.map(({ name }) => name), otherSystem: otherSystem.map(({ name, systems }) => `${name} ${systems.join(",")}`) };
+  };
+  assert.deepEqual(plan("darwin"), {
+    tests: ["a/test/common.test.mjs", "a/test/platform/windows/common.test.mjs", "a/test/platform/darwin/system/mac.test.mjs", "a/test/platform/unix/system/unix.test.mjs"],
+    otherSystem: ["a/test/platform/linux/system/linux.test.mjs linux", "a/test/platform/windows/system/windows.test.mjs win32"],
+  });
+  assert.deepEqual(plan("linux").tests, ["a/test/common.test.mjs", "a/test/platform/windows/common.test.mjs",
+    "a/test/platform/linux/system/linux.test.mjs", "a/test/platform/unix/system/unix.test.mjs"]);
+  assert.deepEqual(plan("win32").tests, ["a/test/common.test.mjs", "a/test/platform/windows/common.test.mjs", "a/test/platform/windows/system/windows.test.mjs"]);
+  // A selection whose files all run on another system runs nothing and names them.
+  assert.deepEqual(planNodeRun(all, { only: "windows/system", system: "darwin" }),
+    { skip: "SKIP every selected test file runs on another system: a/test/platform/windows/system/windows.test.mjs runs on win32" });
+  assert.throws(() => planNodeRun([{ name: "a/test/platform/beos/system/x.test.mjs" }], { system: "darwin" }),
+    /^Error: a\/test\/platform\/beos\/system\/x\.test\.mjs is in the folder platform\/beos\/system\/, which names no system of darwin, linux, windows, unix$/);
+});
+
+test("the test script of the window-check harness lists the files of each system folder of its tests but the Linux one", () => {
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const { tests } = discoverNodeTests({ root, packages: ["packages/window-check"] });
+  const listed = new Set(tests.map(({ name }) => name));
+  const folder = join(root, "packages", "window-check", "test", "platform");
+  const unlisted = readdirSync(folder).filter((os) => os !== "linux" && existsSync(join(folder, os, "system")))
+    .flatMap((os) => readdirSync(join(folder, os, "system")).filter((file) => file.endsWith(".test.mjs"))
+      .map((file) => `packages/window-check/test/platform/${os}/system/${file}`))
+    .filter((name) => !listed.has(name));
+  assert.deepEqual(unlisted, [], "the test script lists no folder of these system owners");
 });
