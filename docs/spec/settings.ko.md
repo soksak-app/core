@@ -402,7 +402,7 @@ manifest가 선언한 설정 페이지는 섹션을 선언 순서로 보인다. 
 
 `core.plugins.install`, `core.plugins.update`, `core.plugins.remove`, `core.plugins.enable`, `core.plugins.disable`은 `{plugin}`을 받고 자기 동작으로 host call `pluginsRun`을 실행한다. `core.plugins.install`, `core.plugins.update`, `core.plugins.enable`은 `end: true`도 받으며 이를 `pluginsRun`에 넘긴다. `plugin`이 비지 않은 문자열이 아니거나 `end`가 있으면서 `true`가 아니면 명령은 -32602(invalid params)로 실패한다. 작업이 실패하거나 다른 작업이 실행 중이면 host 오류로, host가 없으면 "plugin operations need a native host"로 실패한다. 명령은 host를 부르기 전에 작업을 `core.plugins`에 기록하고, 부른 뒤 결과를 기록한다.
 
-`core.plugins.apply`는 창의 수정된 탭마다 묻고, [변경 적용](installation.ko.md#변경-적용)이 정한 대로 작업 공간을 다시 시작한다. 새로 시작하기 전에 `{reloaded: true}`로 답하고, 탭이 남으면 `{reloaded: false}`로 답한다.
+`core.plugins.apply`는 창의 수정된 표면(탭과 section 표면)마다 묻고, [변경 적용](installation.ko.md#변경-적용)이 정한 대로 작업 공간을 다시 시작한다. 새로 시작하기 전에 `{reloaded: true}`로 답하고, 탭이 남으면 `{reloaded: false}`로 답한다.
 
 `core.plugins.replace {sidecar}`는 host call `sidecarsReplace`를 실행한다([영구 서비스](persistent-services.ko.md#updates)). `sidecar`가 비지 않은 문자열이 아니면 -32602(invalid params)로, 교체가 실패하면 host 오류로 실패한다.
 
