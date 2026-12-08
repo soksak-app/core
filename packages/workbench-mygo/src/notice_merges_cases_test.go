@@ -5,7 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
+	"time"
 )
 
 // noticeMergeCase is a case of docs/spec/cases/notice-merges.json.
@@ -18,7 +20,10 @@ type noticeMergeCase struct {
 			Title  string `json:"title"`
 			Source string `json:"source"`
 		} `json:"show"`
-		Close *int `json:"close"`
+		Close   *int   `json:"close"`
+		Advance *int64 `json:"advance"`
+		Toggle  bool   `json:"toggle"`
+		Quiet   bool   `json:"quiet"`
 	} `json:"steps"`
 	Entries []noticeMergeEntry `json:"entries"`
 	Toasts  []noticeMergeToast `json:"toasts"`
@@ -31,9 +36,16 @@ type noticeMergeEntry struct {
 }
 
 type noticeMergeToast struct {
-	Kind  string `json:"kind"`
-	Title string `json:"title"`
-	Count int    `json:"count"`
+	Kind      string `json:"kind"`
+	Title     string `json:"title"`
+	Count     int    `json:"count"`
+	Remaining *int64 `json:"remaining"`
+}
+
+// caseTimer is a timer of the clock of a case, which advance runs when its time comes.
+type caseTimer struct {
+	at  time.Time
+	run func()
 }
 
 // TestEachNoticeMergeCaseGivesItsEntries runs each case of notice-merges.json on the notice store of the workbench
@@ -59,9 +71,38 @@ func TestEachNoticeMergeCaseGivesItsEntries(t *testing.T) {
 		t.Run(each.Name, func(t *testing.T) {
 			store := NewShownErrors(func(string) {})
 			store.SetFocusSource(func() string { return "c" })
+			// The clock of the window and its timers belong to the test: advance runs each timer whose time came, in the order of its time.
+			clock := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
+			timers := []*caseTimer{}
+			store.UseClock(func() time.Time { return clock })
+			store.StartToastExpiry(func(ms int64, run func()) func() {
+				timer := &caseTimer{at: clock.Add(time.Duration(ms) * time.Millisecond), run: run}
+				timers = append(timers, timer)
+				return func() { timers = slices.DeleteFunc(timers, func(other *caseTimer) bool { return other == timer }) }
+			}, func() {})
 			ids := []string{}
 			for _, step := range each.Steps {
 				switch {
+				case step.Advance != nil:
+					end := clock.Add(time.Duration(*step.Advance) * time.Millisecond)
+					for {
+						due := slices.DeleteFunc(slices.Clone(timers), func(timer *caseTimer) bool { return timer.at.After(end) })
+						if len(due) == 0 {
+							break
+						}
+						next := slices.MinFunc(due, func(a, b *caseTimer) int { return a.at.Compare(b.at) })
+						timers = slices.DeleteFunc(timers, func(timer *caseTimer) bool { return timer == next })
+						clock = next.at
+						next.run()
+					}
+					clock = end
+					ids = append(ids, "")
+				case step.Toggle:
+					store.ToggleNotices()
+					ids = append(ids, "")
+				case step.Quiet:
+					store.ConfigureQuietToasts(true)
+					ids = append(ids, "")
 				case step.Restore != nil:
 					if err := store.RestoreNotices(map[string]any{"format": 2, "notices": step.Restore}); err != nil {
 						t.Fatal(err)
@@ -85,7 +126,7 @@ func TestEachNoticeMergeCaseGivesItsEntries(t *testing.T) {
 			}
 			toasts := []noticeMergeToast{}
 			for _, toast := range store.ToastStatuses() {
-				toasts = append(toasts, noticeMergeToast{Kind: toast.Kind, Title: toast.Title, Count: toast.Count})
+				toasts = append(toasts, noticeMergeToast{Kind: toast.Kind, Title: toast.Title, Count: toast.Count, Remaining: toast.Remaining})
 			}
 			if !reflect.DeepEqual(toasts, each.Toasts) {
 				t.Errorf("the toasts are %+v, want %+v", toasts, each.Toasts)

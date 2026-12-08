@@ -14,11 +14,36 @@ const tabs = {
 
 for (const each of file.cases) {
   test(each.name, () => {
-    const store = createNotices({ settings: () => false, view: globalThis, log: () => {} });
+    // The clock of the window and its timers belong to the test: advance runs each timer whose time came, in the order of its time.
+    let clock = 0;
+    let timers = [];
+    let timerId = 0;
+    const view = {
+      setTimeout: (run, ms) => { timers.push({ id: ++timerId, at: clock + ms, run }); return timerId; },
+      clearTimeout: (id) => { timers = timers.filter((timer) => timer.id !== id); },
+    };
+    const settings = { quietToasts: false, autoDismissProblemToasts: false };
+    const store = createNotices({ settings: (key) => settings[key] ?? false, view, log: () => {}, now: () => clock });
     store.focusCard("c");
     const ids = [];
     for (const step of each.steps) {
-      if (step.restore) {
+      if (step.advance !== undefined) {
+        const end = clock + step.advance;
+        const due = () => timers.filter((timer) => timer.at <= end).sort((x, y) => x.at - y.at)[0];
+        for (let timer = due(); timer; timer = due()) {
+          timers = timers.filter((other) => other !== timer);
+          clock = timer.at;
+          timer.run();
+        }
+        clock = end;
+        ids.push(null);
+      } else if (step.toggle) {
+        store.toggle();
+        ids.push(null);
+      } else if (step.quiet) {
+        settings.quietToasts = true;
+        ids.push(null);
+      } else if (step.restore) {
         store.restore(step.restore);
         ids.push(null);
       } else if (step.show) {
@@ -32,6 +57,6 @@ for (const each of file.cases) {
       }
     }
     assert.deepEqual(store.status().entries.map(({ title, count, read }) => ({ title, count, read })), each.entries);
-    assert.deepEqual(store.toastStatus().toasts.map(({ kind, title, count }) => ({ kind, title, count })), each.toasts);
+    assert.deepEqual(store.toastStatus().toasts.map(({ kind, title, count, remaining }) => ({ kind, title, count, remaining })), each.toasts);
   });
 }

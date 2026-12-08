@@ -2,9 +2,12 @@
 //! `docs/spec/cases/notice-merges.json`, which the page and the mygo workbench run as well
 //! ([notices](../../../docs/spec/notifications.md#notices)).
 
-use jiff::ZonedDateTime;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+use jiff::{SignedDuration, ZonedDateTime};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
+    commands::ModelCommand,
     notices::Clock,
     shell::{Model, Project},
 };
@@ -12,9 +15,16 @@ use soksak_workbench_gpuikit::{
 /// NOW is the time of the window of the tests.
 const NOW: &str = "2026-12-06T10:00:00+09:00[+09:00]";
 
-/// now returns [NOW].
+/// PASSED is the milliseconds that the steps advance of the running case let pass since [NOW]; the one test of this file runs the
+/// cases one after another.
+static PASSED: AtomicI64 = AtomicI64::new(0);
+
+/// now returns [NOW] and the time that the steps advance let pass.
 fn now() -> ZonedDateTime {
-    NOW.parse().expect("the time of the tests")
+    let start: ZonedDateTime = NOW.parse().expect("the time of the tests");
+    start
+        .checked_add(SignedDuration::from_millis(PASSED.load(Ordering::SeqCst)))
+        .expect("the time of the case")
 }
 
 /// model returns the model of a window at [NOW] that loaded the plugin acme, which declares the command acme.retry, and shows the
@@ -72,10 +82,31 @@ fn each_notice_merge_case_gives_its_entries() {
         serde_json::from_str(&std::fs::read_to_string(path).expect("read notice-merges.json"))
             .expect("notice-merges.json is JSON");
     for each in file["cases"].as_array().expect("cases") {
+        PASSED.store(0, Ordering::SeqCst);
         let mut model = model();
         let mut ids: Vec<Value> = Vec::new();
         for step in each["steps"].as_array().expect("steps") {
-            if let Some(stored) = step.get("restore") {
+            if let Some(passed) = step["advance"].as_i64() {
+                // The timer of the window ends at the time of the first toast that closes, and closes the toasts whose time passed.
+                let end = PASSED.load(Ordering::SeqCst) + passed;
+                while let Some(next) = model.next_toast_end() {
+                    if PASSED.load(Ordering::SeqCst) + next > end {
+                        break;
+                    }
+                    PASSED.fetch_add(next, Ordering::SeqCst);
+                    model.expire_toasts();
+                }
+                PASSED.store(end, Ordering::SeqCst);
+                ids.push(Value::Null);
+            } else if step["toggle"] == json!(true) {
+                model
+                    .run(ModelCommand::NoticesToggle, &json!({}))
+                    .expect("core.notices.toggle");
+                ids.push(Value::Null);
+            } else if step["quiet"] == json!(true) {
+                model.common.insert("quietToasts".into(), json!(true));
+                ids.push(Value::Null);
+            } else if let Some(stored) = step.get("restore") {
                 model
                     .notices
                     .take_stored(&json!({"format": 2, "notices": stored}), &now())
@@ -94,7 +125,9 @@ fn each_notice_merge_case_gives_its_entries() {
             } else {
                 // default: a close names the step whose notice it closes.
                 let at = step["close"].as_u64().unwrap_or_default() as usize;
-                run(&mut model, "core.notices.close", json!({"id": ids[at]}));
+                model
+                    .run(ModelCommand::NoticesClose, &json!({"id": ids[at]}))
+                    .expect("core.notices.close");
                 ids.push(Value::Null);
             }
         }
@@ -109,7 +142,7 @@ fn each_notice_merge_case_gives_its_entries() {
             .as_array()
             .expect("the toasts of core.toasts")
             .iter()
-            .map(|toast| json!({"kind": toast["kind"], "title": toast["title"], "count": toast["count"]}))
+            .map(|toast| json!({"kind": toast["kind"], "title": toast["title"], "count": toast["count"], "remaining": toast["remaining"]}))
             .collect();
         assert_eq!(Value::Array(toasts), each["toasts"], "{}", each["name"]);
     }

@@ -1,5 +1,5 @@
 {
-  "description": "The merge of notices by their key (docs/spec/notifications.md#notices): the kind, the title with each run of digits as one run, and the card. Each case runs its steps on an empty notice center: restore adds the stored entries of notices.json, show adds an occurrence of kind and title from the source plugin (the plugin acme), card a or card b (a tab of acme on that card, which does not have the focus) or card c (a tab of acme on the card that has the focus), and close closes the notice that the step at close showed. Then the entries of core.notices, the newest first, are the title of each as the status reports it, which ends in ×<count> once occurrences merged, its count and whether it is read, and the toasts of core.toasts, the newest first, are the kind, the title and the count of each shown toast: a notice of the plugin of any kind and a warning or an error of a card without the focus show as toasts; a notice of another kind of a card, a notice of the card that has the focus, a closed notice and a restored entry do not.",
+  "description": "The merge of notices by their key (docs/spec/notifications.md#notices): the kind, the title with each run of digits as one run, and the card. Each case runs its steps on an empty notice center: restore adds the stored entries of notices.json, show adds an occurrence of kind and title from the source plugin (the plugin acme), card a or card b (a tab of acme on that card, which does not have the focus) or card c (a tab of acme on the card that has the focus), close closes the notice that the step at close showed, toggle opens or closes the notice center (core.notices.toggle), quiet turns the setting 조용히 (quietToasts) on, and advance lets that many milliseconds pass on the clock of the window, whose timers then run. Then the entries of core.notices, the newest first, are the title of each as the status reports it, which ends in ×<count> once occurrences merged, its count and whether it is read, and the toasts of core.toasts, the newest first, are the kind, the title, the count and the remaining milliseconds of each shown toast, null while it waits for the person: a notice of the plugin of any kind and a warning or an error of a card without the focus show as toasts; a notice of another kind of a card, a notice of the card that has the focus, a closed notice, a restored entry, a notice that appears while the center is open and a notice other than an error while 조용히 is on do not. An info or success toast closes 4 seconds after it shows, and a warning or an error waits for the person, since 오류·경고 자동 닫힘 is off.",
   "cases": [
     {
       "name": "titles that differ only in their numbers are one entry",
@@ -8,7 +8,7 @@
         {"show": {"kind": "warning", "title": "port 4100 busy", "source": "plugin"}}
       ],
       "entries": [{"title": "port 4100 busy ×2", "count": 2, "read": false}],
-      "toasts": [{"kind": "warning", "title": "port 4100 busy ×2", "count": 2}]
+      "toasts": [{"kind": "warning", "title": "port 4100 busy ×2", "count": 2, "remaining": null}]
     },
     {
       "name": "an occurrence after the notice was closed merges into its entry",
@@ -18,7 +18,7 @@
         {"show": {"kind": "warning", "title": "row 2 failed", "source": "card a"}}
       ],
       "entries": [{"title": "row 2 failed ×2", "count": 2, "read": false}],
-      "toasts": [{"kind": "warning", "title": "row 2 failed ×2", "count": 2}]
+      "toasts": [{"kind": "warning", "title": "row 2 failed ×2", "count": 2, "remaining": null}]
     },
     {
       "name": "the same title on two cards is two entries",
@@ -31,8 +31,8 @@
         {"title": "row 1 failed", "count": 1, "read": false}
       ],
       "toasts": [
-        {"kind": "warning", "title": "row 1 failed", "count": 1},
-        {"kind": "warning", "title": "row 1 failed", "count": 1}
+        {"kind": "warning", "title": "row 1 failed", "count": 1, "remaining": null},
+        {"kind": "warning", "title": "row 1 failed", "count": 1, "remaining": null}
       ]
     },
     {
@@ -46,8 +46,8 @@
         {"title": "disk 1 full", "count": 1, "read": false}
       ],
       "toasts": [
-        {"kind": "error", "title": "disk 1 full", "count": 1},
-        {"kind": "warning", "title": "disk 1 full", "count": 1}
+        {"kind": "error", "title": "disk 1 full", "count": 1, "remaining": null},
+        {"kind": "warning", "title": "disk 1 full", "count": 1, "remaining": null}
       ]
     },
     {
@@ -61,7 +61,7 @@
         {"show": {"kind": "error", "title": "document title · the title has 999 characters", "source": "plugin"}}
       ],
       "entries": [{"title": "document title · the title has 999 characters ×5", "count": 5, "read": false}],
-      "toasts": [{"kind": "error", "title": "document title · the title has 999 characters ×5", "count": 5}]
+      "toasts": [{"kind": "error", "title": "document title · the title has 999 characters ×5", "count": 5, "remaining": null}]
     },
     {
       "name": "restored entries that are not all read merge into an unread entry",
@@ -80,7 +80,7 @@
         {"show": {"kind": "info", "title": "sync done", "source": "plugin"}}
       ],
       "entries": [{"title": "sync done", "count": 1, "read": false}],
-      "toasts": [{"kind": "info", "title": "sync done", "count": 1}]
+      "toasts": [{"kind": "info", "title": "sync done", "count": 1, "remaining": 4000}]
     },
     {
       "name": "a card notice that is neither a warning nor an error shows no toast",
@@ -97,6 +97,47 @@
       ],
       "entries": [{"title": "row 3 failed", "count": 1, "read": false}],
       "toasts": []
+    },
+    {
+      "name": "an info toast counts down its 4 seconds",
+      "steps": [
+        {"show": {"kind": "info", "title": "sync done", "source": "plugin"}},
+        {"advance": 1000}
+      ],
+      "entries": [{"title": "sync done", "count": 1, "read": false}],
+      "toasts": [{"kind": "info", "title": "sync done", "count": 1, "remaining": 3000}]
+    },
+    {
+      "name": "an info toast closes after 4 seconds and its entry stays",
+      "steps": [
+        {"show": {"kind": "info", "title": "sync done", "source": "plugin"}},
+        {"advance": 4000}
+      ],
+      "entries": [{"title": "sync done", "count": 1, "read": false}],
+      "toasts": []
+    },
+    {
+      "name": "a notice that appears while the center is open shows no toast",
+      "steps": [
+        {"toggle": true},
+        {"show": {"kind": "warning", "title": "disk low", "source": "plugin"}},
+        {"toggle": true}
+      ],
+      "entries": [{"title": "disk low", "count": 1, "read": false}],
+      "toasts": []
+    },
+    {
+      "name": "the setting quiet shows only errors as toasts",
+      "steps": [
+        {"quiet": true},
+        {"show": {"kind": "warning", "title": "disk low", "source": "plugin"}},
+        {"show": {"kind": "error", "title": "sync failed", "source": "plugin"}}
+      ],
+      "entries": [
+        {"title": "sync failed", "count": 1, "read": false},
+        {"title": "disk low", "count": 1, "read": false}
+      ],
+      "toasts": [{"kind": "error", "title": "sync failed", "count": 1, "remaining": null}]
     }
   ]
 }
