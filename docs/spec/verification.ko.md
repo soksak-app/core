@@ -8,6 +8,8 @@
 
 창 검사 세션은 클립보드를 변경할 수 있는 동작 전에 `open(t, app, { clipboard: true })`로 보존 소유를 명시한다. 복사 단축키·fixture 직접 쓰기·터미널 선택 해제·허용된 OSC 52 출력은 소유가 필요하다. 무관한 세션은 클립보드를 읽거나 복원하지 않는다. 소유 획득 실패는 검사를 실패시키며 보존을 건너뛰지 않는다. 연결·실행 슬롯 정리를 준비 전에 등록하고 준비 실패 시 즉시 실행하며 준비 오류와 정리 오류를 함께 보존한다.
 
+보존은 검사 전에 pasteboard의 모든 item을 format별로 저장하고 검사 뒤에 다시 쓰며(`pasteboard.mjs`), 그 뒤 pasteboard가 저장한 것과 다르면 restore가 검사를 실패시킨다. macOS는 system을 통해 NSPasteboard의 모든 type을 읽고, Windows는 하나뿐인 clipboard의 모든 format을 user32, kernel32, gdi32로 직접 읽는다(`platform/windows/pasteboard.mjs`). 각 format의 global memory의 byte, metafile format의 bit, 그리고 change count로 clipboard sequence number를 읽는다. Windows는 DIB에서 CF_BITMAP과 CF_PALETTE를 합성하므로, DIB가 있는 읽기는 둘을 빼고 DIB의 restore가 둘을 다시 준다. clipboard가 data를 주지 않는 handle인 format은 macOS의 읽을 수 없는 type처럼 읽을 수 없는 것으로 나열되고 검사의 diagnostic에 이름이 남는다. Windows에는 이름 있는 pasteboard가 없으므로 그 test는 사람의 clipboard를 저장하고 복원한다(`test/platform/windows/system/pasteboard.test.mjs`).
+
 
 View-drag benchmark는 캡처 드래그와 세 번째 드래그의 cadence와 시간을 측정값으로 기록하며, 그 값에 기준을 판정하지 않는다. 캡처 드래그가 실패하면 benchmark는 세 번째 드래그와 수치 기록 전에 멈춘다(`a structurally invalid captured drag prevents the third drag and metric publication`, `e2e/test/view-drag-case.test.mjs`). 녹화는 실패한 check의 증거로 남고, 녹화의 계약(쓴 still, 시각, gap, 잃은 still)은 capture check가 판정한다. B3 writer의 선택 조건과 실패 판정 규칙은 유지한다.
 
