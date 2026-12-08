@@ -191,6 +191,12 @@ impl Bound {
         self
     }
 
+    /// level sets the rank of a heading, one to six, which the element records with its role heading ([Facts]).
+    pub fn level(mut self, level: u8) -> Self {
+        self.facts.level = Some(level);
+        self
+    }
+
     /// checked sets the checked state of a radio, which the element records ([Facts]).
     pub fn checked(mut self, checked: bool) -> Self {
         self.facts.checked = Some(checked);

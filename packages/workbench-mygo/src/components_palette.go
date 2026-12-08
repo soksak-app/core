@@ -137,3 +137,31 @@ func (d *Declarations) AccentForegroundText(accent string) string {
 	color := d.AccentForeground(ui.Hex(accent))
 	return fmt.Sprintf("#%02x%02x%02x", color.R, color.G, color.B)
 }
+
+// stepMix is color-mix in srgb of color at the percent of the mix step name of steps with base, as the page draws a color of a mix step.
+func stepMix(steps map[string]float64, color ui.Color, name string, base ui.Color) ui.Color {
+	share, ok := steps[name]
+	if !ok {
+		panic(fmt.Sprintf("the scale has no step %s", name))
+	}
+	return mixed(color, base, float32(share/100))
+}
+
+// stepAlpha is color at the opacity of the alpha step name of steps, as the page draws a color of an alpha step.
+func stepAlpha(steps map[string]float64, color ui.Color, name string) ui.Color {
+	share, ok := steps[name]
+	if !ok {
+		panic(fmt.Sprintf("the scale has no step %s", name))
+	}
+	return faded(color, float32(share))
+}
+
+// mix returns color mixed with base at the mix step name of the scale.
+func (s *Shell) mix(color ui.Color, name string, base ui.Color) ui.Color {
+	return stepMix(s.steps(), color, name, base)
+}
+
+// alpha returns color at the alpha step name of the scale.
+func (s *Shell) alpha(color ui.Color, name string) ui.Color {
+	return stepAlpha(s.steps(), color, name)
+}

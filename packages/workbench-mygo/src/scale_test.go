@@ -1,6 +1,10 @@
 package workbench
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // The scale of workbench.json gives the steps that the generated components read through s.step, the same steps as scaleOf of
 // packages/workbench/scale.js (docs/spec/host-parity.md#the-scale).
@@ -103,5 +107,22 @@ func TestScaleRoleLengthsAreMultiplesOfTheRoleStep(t *testing.T) {
 	rules.Breakpoint = map[string]float64{"wide": 482}
 	if err := rules.Check(); err == nil || err.Error() != "workbench.json: scale breakpoint wide 482 is no multiple of 8" {
 		t.Fatalf("Check() = %v; want the breakpoint wide refused", err)
+	}
+}
+
+// A color of a look at a mix step is color-mix of two theme colors at the percent of the step, and at an alpha step the theme color at
+// the opacity of the step, as the page draws them (docs/spec/host-parity.md#the-scale).
+func TestAColorAtAMixStepOrAnAlphaStepIsTheMixOfThePage(t *testing.T) {
+	declared, err := ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps := declared.Scale.Steps(13, 10)
+	white, black := ui.Color{R: 255, G: 255, B: 255, A: 255}, ui.Color{A: 255}
+	if got := stepMix(steps, white, "mix-2", black); got != (ui.Color{R: 38, G: 38, B: 38, A: 255}) {
+		t.Fatalf("mix-2 of white with black = %v; want 15%% white", got)
+	}
+	if got := stepAlpha(steps, white, "alpha-1"); got != (ui.Color{R: 255, G: 255, B: 255, A: 64}) {
+		t.Fatalf("alpha-1 of white = %v; want a quarter of its opacity", got)
 	}
 }

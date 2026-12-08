@@ -109,11 +109,15 @@ func (c *scaleSteps) of(rules ScaleRules, size, radius float64) map[string]float
 	return c.steps
 }
 
+// steps returns the steps of the scale at the text size and the radius settings, computed once for each of them.
+func (s *Shell) steps() map[string]float64 {
+	return s.scaleSteps.of(s.options.Declared.Scale, s.settings.Value("size").(float64), s.settings.Value("radius").(float64))
+}
+
 // step returns the step name of the scale at the text size and the radius settings. A generated component names only a step that the
 // build declares, so an unknown name is a defect of the build.
 func (s *Shell) step(name string) float32 {
-	steps := s.scaleSteps.of(s.options.Declared.Scale, s.settings.Value("size").(float64), s.settings.Value("radius").(float64))
-	value, ok := steps[name]
+	value, ok := s.steps()[name]
 	if !ok {
 		panic(fmt.Sprintf("the scale has no step %s", name))
 	}

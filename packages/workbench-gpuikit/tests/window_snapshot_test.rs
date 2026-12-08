@@ -21,6 +21,7 @@ fn an_item_carries_the_facts_of_its_element() {
         font: Some((13., 400)),
         radius: Some([4., 4., 4., 4.]),
         params: Some(json!({"card": "a"})),
+        level: None,
         checked: None,
     };
     binder.record(

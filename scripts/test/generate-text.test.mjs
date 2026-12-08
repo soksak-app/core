@@ -132,7 +132,7 @@ test("a text that elides its end shrinks to no width and ends in an ellipsis in 
 test("the reader takes the wrap ellipsis of a text and refuses it on a box", () => {
   const read = (component) => readSpec({ components: [component] }, DECLARATION);
   assert.equal(read(elided()).length, 1);
-  assert.throws(() => read(elided({ fill: "bg4", pad: "u-2", radius: "r-3" })), /a text that elides draws no box/);
+  assert.throws(() => read(elided({ fill: "bg4", padding: ["u-2"], radius: "r-3" })), /a text that elides draws no box/);
   assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or ellipsis/);
 });
 
@@ -141,6 +141,6 @@ test("the reader takes the wrap ellipsis of a text and refuses it on a box", () 
 test("the reader takes the wrap elide-start of a text and refuses it on a box", () => {
   const read = (component) => readSpec({ components: [component] }, DECLARATION);
   assert.equal(read(elided({ wrap: "elide-start" })).length, 1);
-  assert.throws(() => read(elided({ wrap: "elide-start", fill: "bg4", pad: "u-2", radius: "r-3" })), /a text that elides draws no box/);
+  assert.throws(() => read(elided({ wrap: "elide-start", fill: "bg4", padding: ["u-2"], radius: "r-3" })), /a text that elides draws no box/);
   assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or ellipsis or elide-start/);
 });

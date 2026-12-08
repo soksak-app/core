@@ -26,7 +26,7 @@ The version of `@soksak/plugin-api` identifies the core manifest and installatio
 
 ## Release checks
 
-The checks of CI run only on a clear intent: the release workflow, which a person starts and which makes the tag, runs them on the commit that it releases, and a person can start the CI workflow by hand. A push, a pull request or the deletion of a branch starts no check and no build, and no git hook runs a check at a push. The commit-msg and pre-commit hooks check each commit when it is made. A run checks the commit messages, the checklist history and the changed owners of the commits since the previous release tag (`git describe --tags --abbrev=0`).
+The checks of CI run only on a clear intent: the release workflow, which a person starts and which makes the tag, runs them on the commit that it releases, and a person can start the CI workflow by hand. A push, a pull request or the deletion of a branch starts no check and no build, and no git hook runs a check at a push. The commit-msg and pre-commit hooks check each commit when it is made. A run checks the commit messages, the checklist history and the changed owners of the commits since the previous release tag (`git describe --tags --abbrev=0`). A message takes the word rules of the documents: the commit-msg hook and `make check-commits` refuse in a message each figurative verb that `make check-docs` refuses in a document, so a commit that skipped the hook is refused before a release. The range check reads each commit that descends from 66c3b5f89f (2026-12-09), the commit that made the rule, and no message before it.
 
 ## Plugin release
 

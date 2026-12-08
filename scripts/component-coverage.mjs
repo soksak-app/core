@@ -122,7 +122,7 @@ export function families(states) {
 }
 
 /** The fields of a look that take a step of the scale, by the kind of the step (docs/spec/host-parity.md#the-scale). */
-const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight", pad: "u", padX: "u", gap: "u", radius: "r" });
+const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight", padX: "u", gap: "u", radius: "r" });
 
 /**
  * Each value of a look of components that is no step of the scale of its field, as "<family> <name>: <place> <field> <value>": a chrome
@@ -131,12 +131,32 @@ const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight"
  */
 export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ size: 13, radius: 10 })))) {
   const findings = [];
-  const onScale = (field, value) => typeof value === "string" && steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`);
+  // A named ratio of a step is on the scale when the scale declares the ratio and the step is of the kind of the field.
+  const onScale = (field, value) => (value !== null && typeof value === "object"
+    ? steps.has(value.ratio) && value.ratio.startsWith("ratio-") && onScale(field, value.of)
+    : typeof value === "string" && steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`));
+  const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of}` : value);
   const check = (component, place, look) => {
     for (const field of Object.keys(STEP_FIELDS)) {
-      if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
+      if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(look[field])}`);
     }
     if (typeof look.height === "string") findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
+    // A track of a grid is fr, auto or a width of the scale.
+    for (const track of look.columns ?? []) {
+      if (track !== "fr" && track !== "auto" && !(steps.has(track) && track.startsWith("w-"))) {
+        findings.push(`${component.family} ${component.name}: ${place} columns ${track}`);
+      }
+    }
+    // A padding of four sides holds space steps, and u-0 for no space.
+    for (const side of look.padding ?? []) {
+      if (side !== "u-0" && !onScale("padX", side)) findings.push(`${component.family} ${component.name}: ${place} padding ${side}`);
+    }
+    // A width names a width step w-<role> of the scale.
+    for (const field of ["width", "minWidth", "maxWidth"]) {
+      if (look[field] !== undefined && !(steps.has(look[field]) && String(look[field]).startsWith("w-"))) {
+        findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
+      }
+    }
     // scale names the text size of a caption or a small text by a chrome ratio; size-caption and size-small replace it.
     if (look.scale !== undefined) findings.push(`${component.family} ${component.name}: ${place} scale ${look.scale}`);
   };
@@ -145,6 +165,33 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
     check(component, "the look", component.look);
     if (component.look.text !== undefined) check(component, "the look text", component.look.text);
     for (const state of component.states) check(component, `the state ${state.state}`, state.look);
+  }
+  return findings;
+}
+
+/** A color written as a value: a hexadecimal color, a color function of CSS or a named color, none of which follows a theme token. */
+const COLOR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(.*\)|black|white|transparent|currentcolor)$/i;
+/** The fields whose number is the form of a part, not a value that a token gives: the grow of a space. */
+const FORM_NUMBERS = new Set(["grow"]);
+
+/**
+ * Each literal value of a look of components, as "<family> <name>: <place> <field> <value>": a number or a color written as a value in
+ * the look, its text, each state and each mix of a color, which names no token and so does not follow a change of one
+ * (docs/spec/host-parity.md#values-are-tokens). A boolean, a token and the grow of a space are no literal.
+ */
+export function literals(components) {
+  const findings = [];
+  const walk = (component, place, value) => {
+    for (const [field, item] of Object.entries(value)) {
+      if (item !== null && typeof item === "object") walk(component, `${place} ${field}`, item);
+      else if ((typeof item === "number" && !FORM_NUMBERS.has(field)) || (typeof item === "string" && COLOR_LITERAL.test(item))) {
+        findings.push(`${component.family} ${component.name}: ${place} ${field} ${item}`);
+      }
+    }
+  };
+  for (const component of components) {
+    walk(component, "the look", component.look);
+    for (const state of component.states ?? []) walk(component, `the state ${state.state}`, state.look);
   }
   return findings;
 }
@@ -165,5 +212,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outside = outsideScale(repositorySpec());
   for (const finding of outside) console.log(`outside the scale: ${finding}`);
   console.log(`${outside.length} values of the spec are outside the scale`);
-  process.exitCode = hand === 0 && outside.length === 0 ? 0 : 1;
+  const written = literals(repositorySpec());
+  for (const finding of written) console.log(`literal: ${finding}`);
+  console.log(`${written.length} values of the spec are literals`);
+  process.exitCode = hand === 0 && outside.length === 0 && written.length === 0 ? 0 : 1;
 }

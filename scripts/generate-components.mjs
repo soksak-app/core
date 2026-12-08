@@ -31,7 +31,7 @@ const STEPS = stepNames(JSON.parse(readFileSync(join(ROOT, "packages/workbench/w
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
 /** The kind of step that each field of a look takes: its name starts with the kind and a dash. */
-const STEP_KINDS = Object.freeze({ size: "size", line: "line", weight: "weight", pad: "u", padX: "u", gap: "u", radius: "r" });
+const STEP_KINDS = Object.freeze({ size: "size", line: "line", weight: "weight", padX: "u", gap: "u", radius: "r" });
 
 /**
  * The folder of the spec of the components, one file <family>.json for each family, and the declaration whose chrome metrics and theme
@@ -72,17 +72,39 @@ export const FAMILIES = Object.freeze({
 });
 export const DECLARATION = "packages/workbench/workbench.json";
 
+// The widths of a look: each names a width step w-<role> of the scale, and the CSS property of each is its kebab name.
+const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
+
+// The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
+// sides, each a space step or u-0 for no space, as the CSS shorthand reads them.
+const STRUCTURE_KEYS = Object.freeze(["padding", ...WIDTH_KEYS]);
+
+// The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
+// (the rest of the room, down to no width), auto (the width of its content) or w-<role> (a width of the scale).
+const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "border", "radius"]);
+
+// The sides a border names, in the order of the CSS shorthand; its line has the width bw of the theme, and its style is solid or dashed.
+const BORDER_SIDES = Object.freeze(["top", "right", "bottom", "left"]);
+/** Whether track is a track of a grid of the scale steps steps. */
+const isTrack = (steps, track) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"));
+
+/** The four sides of a padding of one to four steps, top, right, bottom and left, as the CSS shorthand reads them. */
+export const paddingSides = (padding) => {
+  const [top, right = top, bottom = top, left = right] = padding;
+  return [top, right, bottom, left];
+};
+
 // A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4).
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag"]);
 const PART_KINDS = Object.freeze(["text", "button", "row", "space"]);
-const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono"]);
+const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
 /** The wraps of a text look: one line that does not shrink, lines that wrap, and one line cut at its end or at its start. */
 const WRAPS = Object.freeze(["none", "wrap", "ellipsis", "elide-start"]);
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
 // shorthand) and its radius (a chrome metric), the three together.
-const BOX_KEYS = Object.freeze(["fill", "pad", "radius"]);
+const BOX_KEYS = Object.freeze(["fill", "radius"]);
 // The text sizes of a step of the size setting: the custom property --text-<scale> of the page.
 const SCALES = Object.freeze(["caption", "small"]);
 // The tags of the page element of a text; a text without a tag is a span.
@@ -90,15 +112,16 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 // The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "background", "borderTop", "text"]);
+// A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
 const STATES = Object.freeze(["hover", "checked"]);
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4).
-const ROLES = Object.freeze([null, "button", "group", "radio"]);
+const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
-const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "params", "parts", "look", "states", "behaviors", "targets"]);
+const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "behaviors", "targets"]);
 
 /** Fails with the component and what is wrong. */
 const refuse = (component, text) => {
@@ -121,6 +144,13 @@ export function readSpec(spec, declaration) {
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
   // not have, is refused.
   const metric = (name, key, value, where = "the look") => {
+    // A named ratio of a step: a declared ratio of the scale times a step or a metric of the kind of the field.
+    if (value !== null && typeof value === "object") {
+      onlyKeys(name, `${where} ${key}`, value, ["ratio", "of"]);
+      if (!(steps.has(value.ratio) && value.ratio.startsWith("ratio-"))) refuse(name, `${where} ${key} ratio ${value.ratio} is no ratio of the scale`);
+      metric(name, key, value.of, where);
+      return;
+    }
     const kind = STEP_KINDS[key];
     if (kind !== undefined && (steps.has(value) || value.startsWith(`${kind}-`)) && !Object.hasOwn(chrome, value)) {
       if (!steps.has(value) || !value.startsWith(`${kind}-`)) refuse(name, `${where} ${key} ${value} is no step ${kind}- of the scale`);
@@ -149,8 +179,10 @@ export function readSpec(spec, declaration) {
     }
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
-    // A space is no element; every other part is the element of a parameter of the kind element.
-    if (kind === "space" ? component.element !== null : params.get(component.element)?.kind !== "element") {
+    // A space is no element; a row and a text may be no element, as a group of the title bar or the head of a menu that has no name; a
+    // button is the element of a parameter of the kind element, as every other named part.
+    const bare = component.element === null && (kind === "row" || kind === "text");
+    if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
       refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
     if (kind === "text" || kind === "button") {
@@ -162,13 +194,55 @@ export function readSpec(spec, declaration) {
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
     if (kind === "button" && component.role !== "button" && component.role !== "radio") refuse(name, "a button part needs the role button");
-    if (kind === "row" && component.role !== "group") refuse(name, "a row needs the role group");
+    // A heading and a paragraph are texts; the level of a heading is its rank, one to six.
+    if (["heading", "paragraph"].includes(component.role) && kind !== "text") refuse(name, `the role ${component.role} needs a text part`);
+    // A row of no element name has no role, and a text of no element name has no role but paragraph, which no target records as a role
+    // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
+    if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
+    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph")) {
+      refuse(name, `a ${kind} without an element has no role`);
+    }
+    if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
+    if (component.role === "heading" && !(Number.isInteger(component.level) && component.level >= 1 && component.level <= 6)) {
+      refuse(name, "a heading needs a level of one to six");
+    }
+    if (component.role !== "heading" && component.level !== undefined) refuse(name, "a level needs the role heading");
+    const tagged = component.targets?.page?.tag;
+    if (["heading", "paragraph"].includes(component.role) && tagged !== undefined) refuse(name, `has both the role ${component.role} and the page tag ${tagged}`);
     const color = (where, value) => {
+      // A color of a mix step mixes two theme colors, and a color of an alpha step is a theme color at that opacity.
+      if (value !== null && typeof value === "object") {
+        const kind = value.mix !== undefined ? "mix" : value.alpha !== undefined ? "alpha" : null;
+        if (kind === null) refuse(name, `${where} color names no mix and no alpha`);
+        onlyKeys(name, `${where} color`, value, kind === "mix" ? ["mix", "of", "with"] : ["alpha", "of"]);
+        if (!(steps.has(value[kind]) && value[kind].startsWith(`${kind}-`))) refuse(name, `${where} color ${kind} ${value[kind]} is no step ${kind}- of the scale`);
+        for (const key of kind === "mix" ? ["of", "with"] : ["of"]) if (!tokens.has(value[key])) refuse(name, `${where} color ${key} ${value[key]} is no theme token`);
+        return;
+      }
       if (params.get(value)?.kind === "color") return;
       if (!tokens.has(value)) refuse(name, `${where} color ${value} is no color parameter and no theme token`);
     };
+    // The structure fields of a look: each is checked once, for a row and for a text alike.
+    const structure = (where, value) => {
+      if (value.padding !== undefined) {
+        if (!Array.isArray(value.padding) || value.padding.length < 1 || value.padding.length > 4) refuse(name, `${where} padding holds one to four sides`);
+        for (const side of value.padding) {
+          if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-"))) refuse(name, `${where} padding ${side} is no step u- of the scale`);
+        }
+        if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
+      }
+      for (const key of WIDTH_KEYS) {
+        if (value[key] !== undefined && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
+          refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale`);
+        }
+      }
+      if (value.width !== undefined && paramsOf(component, "size").length > 0) refuse(name, `${where} has both width and a size parameter`);
+    };
     const look = (where, value, box = false) => {
+      // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
+      if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
       onlyKeys(name, where, value, box ? [...LOOK_KEYS, ...BOX_KEYS] : LOOK_KEYS);
+      structure(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
       if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
@@ -192,13 +266,36 @@ export function readSpec(spec, declaration) {
       if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
       const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
-      if (boxKeys.length > 0 && boxKeys.length < BOX_KEYS.length) refuse(name, "a box needs fill, pad and radius");
-      if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
-      for (const key of ["pad", "radius"]) if (value[key] !== undefined) metric(name, key, value[key], where);
+      if (boxKeys.length > 0 && (boxKeys.length < BOX_KEYS.length || value.padding === undefined)) refuse(name, "a box needs fill, padding and radius");
+      if (typeof value.fill === "object") color(`${where} fill`, value.fill);
+      else if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
+      if (value.radius !== undefined) metric(name, "radius", value.radius, where);
     };
     if (kind === "row") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
+      structure("the look", value);
+      if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
+      if (value.columns !== undefined) {
+        if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
+        for (const track of value.columns) {
+          if (!isTrack(steps, track)) refuse(name, `the look columns track ${track} is not fr, auto or a width w- of the scale`);
+        }
+        if (value.direction !== undefined) refuse(name, "the look has both columns and direction column");
+      }
+      if (value.border !== undefined) {
+        onlyKeys(name, "the look border", value.border, ["sides", "color", "style"]);
+        if (!Array.isArray(value.border.sides) || value.border.sides.length === 0) refuse(name, "the look border names no side");
+        for (const [at, side] of value.border.sides.entries()) {
+          if (!BORDER_SIDES.includes(side)) refuse(name, `the look border side ${side} is not top, right, bottom or left`);
+          if (value.border.sides.indexOf(side) !== at) refuse(name, `the look border names the side ${side} twice`);
+        }
+        color("the look border", value.border.color);
+        if (value.border.style !== undefined && value.border.style !== "dashed") refuse(name, `the look border style ${value.border.style} is not dashed`);
+      }
+      if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-"))) {
+        refuse(name, `the look radius ${value.radius} is no step r- of the scale`);
+      }
       for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
@@ -211,6 +308,7 @@ export function readSpec(spec, declaration) {
       }
       if (value.align !== undefined && value.align !== "center") refuse(name, `the look align ${value.align} is not center`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
+      if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
       if (value.borderTop !== undefined) {
         onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color"]);
@@ -304,17 +402,21 @@ function pageTextFactory(component) {
     if (param.optional) return `${param.name} = null`;
     return param.name;
   };
-  const tag = component.parts.kind === "button" ? "button" : (component.targets.page.tag ?? "span");
-  const exposed = element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`;
+  const tag = component.parts.kind === "button" ? "button" : component.role === "heading" ? `h${component.level}`
+    : component.role === "paragraph" ? "p" : (component.targets.page.tag ?? "span");
+  // A text of no element name is exposed as no element.
+  const exposed = element === undefined ? "" : `, exposed ${element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`}`;
   const lines = [
-    `/** Creates ${component.summary} in the document doc, showing ${text.name}, exposed ${exposed}. */`,
-    `export function ${component.name}Element(doc, ${[text, element, ...paramsOf(component, "flag")].map(arg).join(", ")}) {`,
+    `/** Creates ${component.summary} in the document doc, showing ${text.name}${exposed}. */`,
+    `export function ${component.name}Element(doc, ${[text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag")].map(arg).join(", ")}) {`,
     `  const el = doc.createElement(${JSON.stringify(tag)});`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
   ];
   if (tag === "button") lines.push(`  el.type = "button";`);
   if (component.role === "radio") lines.push(`  el.setAttribute("role", "radio");`, `  el.setAttribute("aria-checked", String(checked));`);
-  lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
+  if (element !== undefined) {
+    lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
+  }
   lines.push(`  el.textContent = ${text.name};`, "  return el;", "}");
   return lines.join("\n");
 }
@@ -327,24 +429,56 @@ function pageDeclarations(component, look) {
   const out = [];
   if (look.font !== undefined) out.push(`font-family:var(--${look.font})`);
   if (look.mono === true) out.push("font-family:var(--font-mono)");
-  if (look.size !== undefined) out.push(`font-size:var(--${look.size})`);
+  if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
   if (look.scale !== undefined) out.push(`font-size:var(--text-${look.scale})`);
   if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   if (look.wrap === "ellipsis") out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
+  out.push(...pageStructure(look));
   return out;
 }
 
-/** The CSS declarations of the box of a look on the page: its padding, its radius and its fill. */
+/** The CSS declarations of the structure fields of a look on the page: each step is its custom property, and u-0 is 0. */
+function pageStructure(look) {
+  const out = [];
+  const length = (step) => (step === "u-0" ? "0" : `var(--${step})`);
+  if (look.padding !== undefined) out.push(`padding:${look.padding.map(length).join(" ")}`);
+  for (const key of WIDTH_KEYS) if (look[key] !== undefined) out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:var(--${look[key]})`);
+  return out;
+}
+
+/** The CSS value of a length of a look: a step or a metric of the root, or a named ratio of one as their product. */
+function pageLength(value) {
+  return typeof value === "object" ? `calc(${pageLength(value.of)} * var(--${value.ratio}))` : `var(--${value})`;
+}
+
+/** The CSS declarations of the box of a look on the page: its radius and its fill; its padding is a structure field. */
 function pageBox(look) {
   if (look.fill === undefined) return [];
-  return [`padding:var(--${look.pad})`, `border-radius:var(--${look.radius})`, `background:var(--${look.fill})`];
+  return [`border-radius:var(--${look.radius})`, `background:${cssColor(look.fill)}`];
+}
+
+/**
+ * The CSS color of a theme token, or of a color at a mix step or an alpha step: a color-mix of the theme colors that reads the step from
+ * the root, so a change of a token or of the scale gives the new color without a new rule.
+ */
+function cssColor(value) {
+  if (typeof value === "string") return `var(--${value})`;
+  if (value.mix !== undefined) return `color-mix(in srgb, var(--${value.of}) var(--${value.mix}), var(--${value.with}))`;
+  return `color-mix(in srgb, var(--${value.of}) calc(var(--${value.alpha}) * 100%), transparent)`;
+}
+
+/** The words of a color in a comment: its token, or the mix or the alpha step and its theme colors. */
+function colorWords(value) {
+  if (value === undefined || typeof value === "string") return `${value}`;
+  return value.mix !== undefined ? `${value.of} mixed with ${value.with} at ${value.mix}` : `${value.of} at ${value.alpha}`;
 }
 
 /** The CSS color of a look on the page, or null when the element takes the color of its bar. */
 function pageColor(component, value) {
   if (value === undefined) return null;
+  if (typeof value === "object") return cssColor(value);
   const param = component.params.find((item) => item.name === value && item.kind === "color");
   if (param === undefined) return `var(--${value})`;
   return param.default === undefined ? null : `var(--${param.default})`;
@@ -356,26 +490,37 @@ function pageRules(component) {
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "row") {
     const look = component.look;
-    const out = ["display:flex"];
+    const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
+    const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
+    if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
-    if (look.gap !== undefined) out.push(`gap:var(--${look.gap})`);
+    if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
     else if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + 2 * var(--${look.height.space}))`);
     }
     if (look.padX !== undefined) out.push(`padding:0 var(--${look.padX})`);
+    out.push(...pageStructure(look));
     if (look.borderTop !== undefined) {
       const width = component.params.find((param) => param.name === look.borderTop.width);
-      out.push(`border-top:var(--${width.default}) solid var(--${look.borderTop.color})`);
+      out.push(`border-top:var(--${width.default}) solid ${cssColor(look.borderTop.color)}`);
     }
-    if (look.background !== undefined) out.push(`background:var(--${look.background})`);
+    if (look.border !== undefined) {
+      const line = `var(--bw) ${look.border.style ?? "solid"} ${component.params.some((each) => each.name === look.border.color && each.kind === "color") ? pageColor(component, look.border.color) : cssColor(look.border.color)}`;
+      if (look.border.sides.length === BORDER_SIDES.length) out.push(`border:${line}`);
+      else for (const side of BORDER_SIDES.filter((each) => look.border.sides.includes(each))) out.push(`border-${side}:${line}`);
+    }
+    if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
+    if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
       if (look.text.color !== undefined) out.push(`color:${pageColor(component, look.text.color)}`);
     }
-    return `${selector}{${out.join(";")}}`;
+    // A row of the frame zooms by the frame text factor while the root holds it.
+    const frame = look.frame === true ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
+    return [`${selector}{${out.join(";")}}`, ...frame].join("\n");
   }
   return pageTextRules(component);
 }
@@ -428,13 +573,22 @@ function commentLines(prefix, text) {
 
 /** The Go color of a look: a color parameter by its name, a theme token from the palette of the shell. */
 function goColor(component, value) {
+  if (typeof value === "object") {
+    return value.mix !== undefined ? `s.mix(${goColor(component, value.of)}, ${JSON.stringify(value.mix)}, ${goColor(component, value.with)})`
+      : `s.alpha(${goColor(component, value.of)}, ${JSON.stringify(value.alpha)})`;
+  }
   return component.params.some((param) => param.name === value && param.kind === "color") ? value : `s.palette.${goName(value, true)}`;
 }
 
-/** The builder chain of a text of a look in mygo, after ui.Text. */
-/** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric. */
-const goLength = (value) => (isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`);
+/** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric, at the frame factor when frame. */
+const goLength = (value, frame = false) => {
+  // A length of the frame is the length times the frame factor of the shell.
+  if (frame) return `s.frameLength(${goLength(value)})`;
+  if (typeof value === "object") return `${goLength(value.of)} * s.step(${JSON.stringify(value.ratio)})`;
+  return isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`;
+};
 
+/** The builder chain of a text of a look in mygo, after ui.Text. */
 function goText(component, look, weight = undefined) {
   let chain = "";
   if (look.wrap === "none") chain += ".SingleLine()";
@@ -448,6 +602,18 @@ function goText(component, look, weight = undefined) {
   else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(s.metrics.${goName(look.size)}, s.metrics.${goName(look.line)}))`;
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
+  return chain;
+}
+
+/**
+ * The builder chain of the structure fields of a look in mygo: each step of the shell, and 0 for u-0. The box of a text draws the padding
+ * of the look around the text, so the text itself takes none.
+ */
+function goStructure(look, frame = false) {
+  let chain = "";
+  const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
+  if (look.padding !== undefined && look.fill === undefined) chain += `.Padding(${paddingSides(look.padding).map(length).join(", ")})`;
+  for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
   return chain;
 }
 
@@ -484,16 +650,34 @@ function goRow(component) {
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
   }
-  let chain = `ui.Row(s.binder.Name(c, ${component.element}, ""))`;
+  const bare = component.element === null;
+  // A row of the frame reads each length at the frame factor of the shell.
+  const length = (value) => goLength(value, look.frame === true);
+  const kindOf = look.columns !== undefined ? "Grid" : look.direction === "column" ? "Column" : "Row";
+  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, "")`})`;
+  const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
+  if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
-  if (look.padX !== undefined) chain += `.Padding(0, ${goLength(look.padX)}, 0, ${goLength(look.padX)})`;
+  // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
+  if (look.fixed === true) chain += ".Shrink(0)";
+  if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
+  chain += goStructure(look, look.frame === true);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
-  if (look.gap !== undefined) chain += `.Gap(${goLength(look.gap)})`;
+  if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
-  chain += `.Role(ui.RoleGroup).Label(${component.element}).Children(${component.parts.children})`;
+  if (look.border !== undefined) {
+    const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? "s.palette.BorderWidth" : "0"));
+    chain += `.BorderWidth(${widths.join(", ")}).BorderColor(${goColor(component, look.border.color)})`;
+    if (look.border.style === "dashed") chain += ".BorderStyle(ui.BorderDashed)";
+  }
+  if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
+  if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  chain += `.Children(${component.parts.children})`;
+  const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
+    : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
   return [
-    ...commentLines("//", `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`),
+    ...commentLines("//", comment),
     `func (s *Shell) ${component.name}(${goParams(params)}) {`,
     `	${chain}`,
     "}",
@@ -515,16 +699,18 @@ function goTextMethod(component) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const press = component.behaviors.includes("press");
-  const strings = [element.name, ...(press ? ["command"] : []), ...paramsOf(component, "text").map((param) => param.name)];
+  // A text of no element name takes no element name.
+  const strings = [...(element === undefined ? [] : [element.name]), ...(press ? ["command"] : []), ...paramsOf(component, "text").map((param) => param.name)];
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const look = lookOf(component, "mygo");
   const hover = component.states.find((state) => state.state === "hover");
   const checked = component.states.find((state) => state.state === "checked");
-  const exposed = element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
-    : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
+  const exposed = element === undefined ? "It is no element."
+    : element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
+      : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
   const lines = [
-    ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${look.color}. ${exposed}`),
+    ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${colorWords(look.color)}. ${exposed}`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []),
       ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) {`,
   ];
@@ -554,7 +740,7 @@ function goTextMethod(component) {
     if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
     lines.push("\tif checked {", `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
   }
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goText(component, look, weightValue)}.TextColor(${colorValue})`;
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : ""}`;
   if (press) {
     const role = component.role === "radio" ? `.Role(ui.RoleRadio).Label(${text.name})` : `.Role(ui.RoleButton).Label(${text.name})`;
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
@@ -577,15 +763,15 @@ function goTextMethod(component) {
       lines.push("\t})");
     }
   } else {
-    let at = `s.binder.Name(c, ${element.name}, "")`;
-    if (element.optional) {
+    let at = element === undefined ? "c" : `s.binder.Name(c, ${element.name}, "")`;
+    if (element?.optional) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
       at = "at";
     }
     if (look.fill === undefined) lines.push(`\t${textLine(at)}`);
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text.
-      lines.push(isStep(look.pad) ? `\tpad := s.stepBox(${JSON.stringify(look.pad)})` : `\tpad := s.metrics.${goName(look.pad)}`);
+      lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ")}}`);
       const shrink = look.wrap === "none" ? ".Shrink(0)" : "";
       lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius)}).Background(${goColor(component, look.fill)}).Children(func() {`,
         `\t\t${textLine("c")}`, "\t})");
@@ -611,8 +797,31 @@ const rustField = (name) => name.replace(/-/g, "_");
 const rustSnake = (name) => name.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}`);
 
 /** The Rust value of a color of a look: a color parameter by its field, a theme token from the palette of the frame look. */
-function rustColor(component, value) {
+function rustColor(component, value, palette = "self.look.palette") {
+  if (typeof value === "object") {
+    return value.mix !== undefined ? `self.look.mix(${rustColor(component, value.of, palette)}, ${JSON.stringify(value.mix)}, ${rustColor(component, value.with, palette)})`
+      : `self.look.alpha(${rustColor(component, value.of, palette)}, ${JSON.stringify(value.alpha)})`;
+  }
+  if (palette !== "self.look.palette") return `${palette}.${rustField(value)}`;
   return component.params.some((param) => param.name === value && param.kind === "color") ? `self.${value}` : `self.look.palette.${rustField(value)}`;
+}
+
+/**
+ * The Rust value of a length of a look: a step of the frame look, a chrome metric by metricOf, or a named ratio of one, which the frame
+ * look reads without the frame factor because the length has it already.
+ */
+function rustLength(value, metricOf) {
+  if (value !== null && typeof value === "object") return `${rustLength(value.of, metricOf)} * self.look.ratio(${JSON.stringify(value.ratio)})`;
+  return isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metricOf(value);
+}
+
+/**
+ * The lines of the signature of new with args, in the form of rustfmt: on one line when it fits in the 100 columns of a line, else one
+ * argument a line with a trailing comma.
+ */
+function rustSignature(args) {
+  const line = `    pub fn new(${args.join(", ")}) -> Self {`;
+  return line.length <= 100 ? [line] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"];
 }
 
 /** The style chain of a look in gpuikit, one call per line at indent. */
@@ -621,7 +830,7 @@ function rustLook(component, look, indent) {
   const calls = [];
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
-  const size = isStep(look.size) ? `self.look.step(${JSON.stringify(look.size)})` : `declarations().length(${JSON.stringify(look.size)})`;
+  const size = rustLength(look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
@@ -635,12 +844,26 @@ function rustLook(component, look, indent) {
   // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
-  // The box of the text: the padding of its four edges, the radius and the fill on the div of the text.
+  calls.push(...rustStructure(look));
+  // The box of the text: the radius and the fill on the div of the text, whose padding the structure calls draw.
   if (look.fill !== undefined) {
-    calls.push(".pt(top)", ".pr(right)", ".pb(bottom)", ".pl(left)", (isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(declarations().length(${JSON.stringify(look.radius)}))`),
+    calls.push((isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(declarations().length(${JSON.stringify(look.radius)}))`),
       `.bg(${rustColor(component, look.fill)})`);
   }
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
+}
+
+/** The style calls of the structure fields of a look in gpuikit: each step of the frame look; a side of u-0 draws no call. */
+function rustStructure(look) {
+  const calls = [];
+  const step = (value) => `self.look.step(${JSON.stringify(value)})`;
+  if (look.padding !== undefined) {
+    paddingSides(look.padding).forEach((side, at) => {
+      if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
+    });
+  }
+  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
+  return calls;
 }
 
 /** Lines of a Rust documentation comment of at most 140 columns at indent. */
@@ -663,33 +886,60 @@ function rustRow(component) {
   const element = component.element;
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
-  const fields = ["binder: Rc<Binder>", `${element}: SharedString`, ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  // A row of no element name keeps no binder and no name, and Bound records nothing of it.
+  const bare = element === null;
+  const named = (items) => (bare ? [] : items);
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
-  const args = ["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`, ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook"];
-  const values = ["binder: binder.clone()", `${element}: ${element}.into()`, ...(hasSize ? ["size"] : []), ...lengths, "look", "children: Vec::new()"];
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, "look",
+    "children: Vec::new()"];
   const calls = [".flex()"];
+  if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
-  const rowLength = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : `d.length(${JSON.stringify(value)})`);
+  // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
+  const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
-  if (look.background !== undefined) calls.push(`.bg(p.${rustField(look.background)})`);
-  if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(p.${rustField(look.borderTop.color)})`);
-  calls.push(".children(self.children);");
+  calls.push(...rustStructure(look));
+  if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
+  if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
+  if (look.border !== undefined) {
+    // The line of each named side has the width bw of the palette of the frame look.
+    BORDER_SIDES.forEach((side, at) => {
+      if (look.border.sides.includes(side)) calls.push(`.${["border_t", "border_r", "border_b", "border_l"][at]}(p.bw)`);
+    });
+    calls.push(`.border_color(${rustColor(component, look.border.color, "p")})`);
+    if (look.border.style === "dashed") calls.push(".border_dashed()");
+  }
+  if (look.radius !== undefined) calls.push(`.rounded(self.look.step(${JSON.stringify(look.radius)}))`);
+  if (look.columns === undefined) calls.push(".children(self.children);");
+  else {
+    // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
+    // of the scale is fixed and auto fits its content; an item after the last track takes the last track.
+    const cell = (value) => (value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()"
+      : `div().flex_none().w(self.look.step(${JSON.stringify(value)}))`);
+    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
+      ...look.columns.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
+      `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");
+  }
+  // A row of no element name returns its div, so its chain ends without the statement end.
+  if (bare) calls.push(calls.pop().replace(/;$/, ""));
+  const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
+    : `${type} is ${component.summary}: a row of its size in ${colorWords(look.background)} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`;
   return [
-    ...rustDoc("", `${type} is ${component.summary}: a row of its size in ${look.background} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`),
+    ...rustDoc("", doc),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map((field) => `    ${field},`),
     "}",
     "",
     `impl ${type} {`,
-    `    /// new returns ${component.summary} of the element name ${element}.`,
-    "    pub fn new(",
-    ...args.map((arg) => `        ${arg},`),
-    "    ) -> Self {",
+    bare ? `    /// new returns ${component.summary}.` : `    /// new returns ${component.summary} of the element name ${element}.`,
+    ...rustSignature(args),
     "        Self {",
     ...values.map((value) => `            ${value},`),
     "        }",
@@ -714,9 +964,10 @@ function rustRow(component) {
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
-    "        let row = div()",
-    ...calls.map((call) => `            ${call}`),
-    `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`,
+    // A row of no element name is its div, which the render returns as it is.
+    ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
+      : ["        let row = div()", ...calls.map((call) => `            ${call}`),
+        `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
     "    }",
     "}",
   ].join("\n");
@@ -754,9 +1005,12 @@ function rustTextComponent(component) {
   const look = lookOf(component, "gpuikit");
   const hover = component.states.find((state) => state.state === "hover");
   const checked = component.states.find((state) => state.state === "checked");
-  const named = element.optional;
+  // A text of no element name keeps no binder and no name, and Bound records nothing of it.
+  const bare = element === undefined;
+  const named = element?.optional === true;
+  const binding = (items) => (bare ? [] : items);
   const fields = [
-    ...(named ? [`named: Option<(Rc<Binder>, SharedString)>`] : ["binder: Rc<Binder>", `${element.name}: SharedString`]),
+    ...(named ? [`named: Option<(Rc<Binder>, SharedString)>`] : binding(["binder: Rc<Binder>", `${element?.name}: SharedString`])),
     ...texts.map((name) => `${name}: SharedString`),
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`),
@@ -764,33 +1018,32 @@ function rustTextComponent(component) {
     ...(press ? ["press: Option<Press>"] : []),
   ];
   const args = [
-    ...(named ? [] : ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`]),
+    ...(named ? [] : binding(["binder: &Rc<Binder>", `${element?.name}: impl Into<SharedString>`])),
     ...texts.map((name) => `${name}: impl Into<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`),
     "look: FrameLook",
   ];
   const values = [
-    ...(named ? ["named: None"] : ["binder: binder.clone()", `${element.name}: ${element.name}.into()`]),
+    ...(named ? ["named: None"] : binding(["binder: binder.clone()", `${element?.name}: ${element?.name}.into()`])),
     ...texts.map((name) => `${name}: ${name}.into()`),
     ...colors,
     ...flags,
     "look",
     ...(press ? ["press: None"] : []),
   ];
-  const signature = `    pub fn new(${args.join(", ")}) -> Self {`;
-  const exposed = named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`
+  const exposed = bare ? "It is no element." : named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`
     : `It is the element of its ${element.name}${component.role === null ? "" : ` with the role ${component.role}`}.`;
   const hoverWords = hover === undefined ? "" : `, which the hover draws ${hoverText(hover).replace("the label in the token ", "in ").replace(" underlines it", " underlines")}`;
   const lines = [
-    ...rustDoc("", `${type} is ${component.summary}, showing ${text.name} in the color ${look.color}${hoverWords}. ${exposed}`),
+    ...rustDoc("", `${type} is ${component.summary}, showing ${text.name} in the color ${colorWords(look.color)}${hoverWords}. ${exposed}`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map((field) => `    ${field},`),
     "}",
     "",
     `impl ${type} {`,
-    ...(signature.length <= 100 ? [signature] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"]),
+    ...rustSignature(args),
     "        Self {",
     ...values.map((value) => `            ${value},`),
     "        }",
@@ -808,11 +1061,8 @@ function rustTextComponent(component) {
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
   const local = press ? "button" : "text";
-  if (look.fill !== undefined) {
-    lines.push(isStep(look.pad) ? `        let [top, right, bottom, left] = [self.look.step(${JSON.stringify(look.pad)}); 4];`
-      : `        let [top, right, bottom, left] = declarations().lengths(${JSON.stringify(look.pad)});`);
-  }
-  lines.push(`        let ${local} = div()`);
+  // A text of no element name is its div, which the render returns as it is.
+  lines.push(bare ? "        div()" : `        let ${local} = div()`);
   if (press) lines.push("            .id(ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.${text.name}).into(),`, "            ))");
   lines.push(...rustLook(component, look, "            "));
   if (hover !== undefined) {
@@ -834,13 +1084,16 @@ function rustTextComponent(component) {
   if (press) {
     lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
   }
-  lines.push(`            .child(self.${text.name}.clone());`);
+  lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
   if (named) {
-    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, `                .text(self.${text.name})`,
+    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`,
+      ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []), `                .text(self.${text.name})`,
       "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
-  } else {
+  } else if (!bare) {
     lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
-    if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
+    // A paragraph is a text of the element tree, which records no role for it.
+    if (component.role !== null && component.role !== "paragraph") lines.push(`            .role(${JSON.stringify(component.role)})`);
+    if (component.role === "heading") lines.push(`            .level(${component.level})`);
     if (component.role === "radio") lines.push("            .checked(self.checked)");
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
     if (press) {

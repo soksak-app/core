@@ -92,7 +92,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* Frame text scale (docs/spec/text-size.md). The first row never becomes smaller than --chrome-h, and when the enlarged tab row
    is higher, the row follows that height. */
 :root[data-frame-text] .chrome-bar > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
-:root[data-frame-text] .chrome-bar__acts,:root[data-frame-text] .tabs--space,
+:root[data-frame-text] .tabs--space,
 :root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}
 /* The first row takes its scaled height in whole pixels, which is the title bar height that the page gives the host
    (chromeRow of frame-text.js, docs/spec/native-surfaces.md#title-bar-height). The rows above and left of the plane need no
@@ -117,7 +117,10 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .brand__logo{display:block;height:calc(var(--size) * var(--brand-logo-at-base) / var(--text-base));width:auto}
 
 
+/* generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .chrome-bar__acts{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}
+:root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}
+/* generated:end chromeTools */
 
 /* Project tab row. Its height is set by --chrome-row-h. */
 .tabs{display:flex;align-items:stretch;gap:var(--tabs-gap);flex:1 1 auto;min-width:0;
@@ -752,7 +755,7 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
 .notice-center__text { margin-top: var(--notice-meta-top); }
 .notice-center__meta { display: flex; align-items: center; gap: var(--notice-meta-gap); margin-top: var(--notice-meta-top); color: var(--fg3); font-size: var(--text-caption); }
 /* generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-center__source{font-family:var(--font-mono);font-size:var(--notice-src-size);flex:none;white-space:nowrap;padding:var(--notice-chip-pad);border-radius:var(--notice-radius-xs);background:var(--bg4);color:var(--fg2)}
+.notice-center__source{font-family:var(--font-mono);font-size:var(--notice-src-size);flex:none;white-space:nowrap;padding:0 var(--u-3);border-radius:var(--notice-radius-xs);background:var(--bg4);color:var(--fg2)}
 /* generated:end noticeSource */
 .notice-center__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--toast-gap); }
 /* generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */

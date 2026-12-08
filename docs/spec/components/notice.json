@@ -206,7 +206,7 @@
         "wrap": "none",
         "color": "fg2",
         "fill": "bg4",
-        "pad": "notice-chip-pad",
+        "padding": ["u-0", "u-3"],
         "radius": "notice-radius-xs"
       },
       "states": [],
