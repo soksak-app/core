@@ -16,7 +16,7 @@ use gpui_kit::{
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
-    components::{Look, Palette, mono_font, read_font_families},
+    components::{Look, Palette, mix, mono_font, read_font_families},
     components_binder::Root,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
@@ -313,6 +313,26 @@ fn the_look_of_a_button_has_the_measures_of_the_sheet() {
     assert_eq!(danger.ink, p.no);
     let ghost = button_look(&look, Variant::Ghost, false);
     assert_eq!((ghost.ink, ghost.hover_ink), (p.fg2, p.fg));
+}
+
+#[test]
+fn a_hovered_primary_button_is_rail_with_acc_fg_mixed_in() {
+    // The design lights the primary Button by brightness 1.08 under the pointer (docs/design/settings-projects-plugins.html line
+    // 179); the page fills and edges it rail with acc-fg mixed in at set-primary-hover-mix, and keeps the label acc-fg.
+    let look = look();
+    let p = look.palette;
+    let lit = mix(
+        p.acc_fg,
+        declarations().share("set-primary-hover-mix"),
+        p.rail,
+    );
+    let primary = button_look(&look, Variant::Primary, false);
+    assert_eq!(
+        (primary.hover, primary.hover_edge, primary.hover_ink),
+        (lit, lit, p.acc_fg)
+    );
+    let secondary = button_look(&look, Variant::Secondary, false);
+    assert_eq!(secondary.hover_edge, secondary.edge);
 }
 
 #[gpui_kit::test]
