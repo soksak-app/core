@@ -519,9 +519,9 @@ pub fn segment_ink(look: &Look, on: bool) -> Rgba {
     }
 }
 
-/// segment_fill returns the fill of the chosen segment of a Segmented in look: rail at chip-on-mix.
+/// segment_fill returns the fill of the chosen segment of a Segmented in look: acc-soft (`.set-segmented__b[data-on="true"]` of the page).
 pub fn segment_fill(look: &Look) -> Rgba {
-    look.palette.chip_on()
+    look.palette.acc_soft
 }
 
 /// Choice is one choice of a Segmented: its value, its text and an optional declared icon before the text.

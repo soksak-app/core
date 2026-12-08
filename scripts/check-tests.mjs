@@ -404,6 +404,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2009-5",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "button.Background(s.palette.AccSoft).DrawOver(" },
+      { file: "packages/workbench-gpuikit/src/components_controls.rs", symbol: "pub fn segment_fill(look: &Look) -> Rgba {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_segment_fill_test.go", id: "TestTheChosenSegmentFillsWithAccSoft" },
+      { file: "packages/workbench-gpuikit/tests/components_controls_test.rs", id: "the_chosen_segment_fills_with_acc_soft" },
+    ],
+    expected: "The chosen segment of a mygo and a gpuikit Segmented fills with acc-soft.",
+    levels: ["unit"],
+  },
+  {
     id: "F2009-1",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "chip.BorderStyle(ui.BorderDashed).Opacity(float32(s.options.Declared.ChromeNumber(\"set-miss-opacity\", \"\"))).Tooltip(control.missingTip)" },

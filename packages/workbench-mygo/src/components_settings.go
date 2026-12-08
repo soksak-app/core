@@ -1398,14 +1398,14 @@ func (s *Shell) segmentBox(c *ui.Context, item, label string, pane settingsPane)
 }
 
 // segmentChoice draws one segment of a Segmented on its pressed element (.set-segmented__b): the muted label at set-text-sm with
-// set-seg-b-pad on each side in the set-r-in corner, the text color under the pointer, and while it is the chosen one the chip-on fill,
+// set-seg-b-pad on each side in the set-r-in corner, the text color under the pointer, and while it is the chosen one the acc-soft fill,
 // the rail ring of set-seg-on-mix inside its edge and the weight 600.
 func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on bool, pane settingsPane) {
 	color := s.palette.Fg2
 	if on {
 		color = s.palette.Fg
 		ring := faded(s.palette.Rail, pane.segOnMix)
-		button.Background(faded(s.palette.Rail, s.metrics.chipOnMix)).DrawOver(func(painter *ui.Painter, box ui.Rect) {
+		button.Background(s.palette.AccSoft).DrawOver(func(painter *ui.Painter, box ui.Rect) {
 			painter.Stroke(box, ring, pane.segR, s.palette.BorderWidth)
 		})
 	} else if button.Hovered() {
