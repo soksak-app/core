@@ -1843,11 +1843,11 @@ use soksak_workbench_gpuikit::components_settings::{
     Account, NewAccount, account_list, account_new,
 };
 
-/// AccountList draws each account as the element core.settings-tab.account with the role group: the identifier, the kind in
-/// set-account-kind-w and the login badge on its head, its lines space-2 under one another, and the button of its login state with
-/// the removal; a running login offers its cancel, an unknown state no login button. The form of a new account holds the field, the
-/// kind in set-account-kind-w and the add, which has no press without its handler, and the error line under them
-/// (docs/spec/settings.md#plugin-page).
+/// AccountList draws each account as the element core.settings-tab.account with the role group: the identifier in set-account-id-w,
+/// the kind in set-account-cli-w set-slider-gap after it, the state cell with the login badge and its captions, and the button of its
+/// login state with the removal; a running login offers its cancel, an unknown state no login button. The form of a new account holds
+/// the field, the kind in set-account-kind-w and the add in one line, the add without a press without its handler, and the error line
+/// under them (docs/spec/settings.md#plugin-page).
 #[test]
 fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
     let look = look();
@@ -1919,13 +1919,13 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
     assert!(accounts.iter().all(|account| account.role == Some("group")));
     let name = text(&texts, "work").bounds();
     let kind = text(&texts, "claude").bounds();
-    assert_eq!(kind.size.width, px(metric("set-account-kind-w")));
+    assert_eq!(kind.size.width, px(metric("set-account-cli-w")));
     assert_eq!(
         kind.origin.x,
-        name.origin.x + name.size.width + px(metric("space-1"))
+        name.origin.x + px(metric("set-account-id-w")) + px(metric("set-slider-gap"))
     );
     let source = bounds(&tree, "core.settings-tab.account-source");
-    assert!(source.origin.y > name.origin.y + name.size.height);
+    assert!(source.origin.x > kind.origin.x + kind.size.width);
     let count = |name: &str| tree.iter().filter(|element| element.name == name).count();
     assert_eq!(count("core.settings-tab.account-state"), 4);
     assert_eq!(count("core.settings-tab.account-logout"), 1);
@@ -1935,10 +1935,8 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
     let field = bounds(&tree, "account id");
     let select = bounds(&tree, "core.settings-tab.account-kind");
     assert_eq!(select.size.width, px(metric("set-account-kind-w")));
-    assert_eq!(
-        select.origin.y,
-        field.origin.y + field.size.height + px(metric("space-2"))
-    );
+    assert_eq!(select.origin.y, field.origin.y);
+    assert!(select.origin.x > field.origin.x + field.size.width);
     assert!(
         element(&tree, "core.settings-tab.account-add")
             .press
