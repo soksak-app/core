@@ -78,3 +78,9 @@ func (child *CrashChild) Wait() (syscall.WaitStatus, int, error) {
 func AbortSelf() error {
 	return syscall.Kill(os.Getpid(), syscall.SIGABRT)
 }
+
+// EndedBySystemCrash reports whether status is the end of a Go process by the system crash of a fatal error: the signal SIGABRT,
+// which the Go runtime raises under the traceback mode crash.
+func EndedBySystemCrash(status syscall.WaitStatus) bool {
+	return status.Signaled() && status.Signal() == syscall.SIGABRT
+}
