@@ -12,8 +12,6 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-var procPtInRegion = gdi32.NewProc("PtInRegion")
-
 // inWindowRegion tells whether the point x, y in the pixels of window lies in its window region.
 func inWindowRegion(t *testing.T, window uintptr, x, y int32) bool {
 	t.Helper()
