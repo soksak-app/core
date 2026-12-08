@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-09
+- F1990: page, mygo, gpuikit workbench의 상태 줄 row `statusBar`와 늘어나는 빈 자리 `statusSpacer`는 component spec `docs/spec/components.json`에서 쓰인다.
+
 ## 2026-12-08
 - F1989: gpuikit workbench의 상태 줄 항목 `StatusText`와 `StatusButton`은 component spec `docs/spec/components.json`에서 쓰이고, style chain은 전과 같다.
 - F1988: mygo workbench의 상태 줄 항목 `statusText`와 `statusButton`은 component spec `docs/spec/components.json`에서 쓰이고, builder chain은 전과 같다.

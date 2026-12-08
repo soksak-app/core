@@ -25,12 +25,17 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const SPEC = "docs/spec/components.json";
 export const DECLARATION = "packages/workbench/workbench.json";
 
-const PARAM_KINDS = Object.freeze(["element", "text", "color"]);
-const PART_KINDS = Object.freeze(["text", "button"]);
+const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline"]);
+// The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
+// that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
+// gives its items by inheritance; the look of a space is its growth.
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "background", "borderTop", "text"]);
+const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 const STATES = Object.freeze(["hover"]);
 const BEHAVIORS = Object.freeze(["press"]);
-const ROLES = Object.freeze([null, "button"]);
+const ROLES = Object.freeze([null, "button", "group"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "params", "parts", "look", "states", "behaviors", "targets"]);
 
@@ -67,15 +72,26 @@ export function readSpec(spec, declaration) {
     for (const param of component.params) {
       onlyKeys(name, `the parameter ${param.name}`, param, ["name", "kind", "optional", "default"]);
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
-      if (param.kind === "color" && param.default !== undefined && !tokens.has(param.default)) {
+      if (["color", "length"].includes(param.kind) && param.default !== undefined && !tokens.has(param.default)) {
         refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
       }
       params.set(param.name, param);
     }
-    if (params.get(component.element)?.kind !== "element") refuse(name, `its element ${component.element} is no parameter of the kind element`);
-    if (!PART_KINDS.includes(component.parts.kind)) refuse(name, `has the part ${component.parts.kind}`);
-    if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its part shows ${component.parts.text}, which is no text parameter`);
-    if (component.parts.kind === "button" && component.role !== "button") refuse(name, "a button part needs the role button");
+    const kind = component.parts.kind;
+    if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
+    // A space is no element; every other part is the element of a parameter of the kind element.
+    if (kind === "space" ? component.element !== null : params.get(component.element)?.kind !== "element") {
+      refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
+    }
+    if (kind === "text" || kind === "button") {
+      onlyKeys(name, "the part", component.parts, ["kind", "text"]);
+      if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its part shows ${component.parts.text}, which is no text parameter`);
+    } else if (kind === "row") {
+      onlyKeys(name, "the part", component.parts, ["kind", "children"]);
+      if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+    } else onlyKeys(name, "the part", component.parts, ["kind"]);
+    if (kind === "button" && component.role !== "button") refuse(name, "a button part needs the role button");
+    if (kind === "row" && component.role !== "group") refuse(name, "a row needs the role group");
     const color = (where, value) => {
       if (params.get(value)?.kind === "color") return;
       if (!tokens.has(value)) refuse(name, `${where} color ${value} is no color parameter and no theme token`);
@@ -87,7 +103,23 @@ export function readSpec(spec, declaration) {
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
     };
-    look("the look", component.look);
+    if (kind === "row") {
+      const value = component.look;
+      onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
+      for (const key of ["height", "padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
+      if (value.align !== undefined && value.align !== "center") refuse(name, `the look align ${value.align} is not center`);
+      if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
+      if (value.background !== undefined) color("the look background", value.background);
+      if (value.borderTop !== undefined) {
+        onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color"]);
+        if (params.get(value.borderTop.width)?.kind !== "length") refuse(name, `the top line width ${value.borderTop.width} is no length parameter`);
+        color("the look borderTop", value.borderTop.color);
+      }
+      if (value.text !== undefined) look("the look text", value.text);
+    } else if (kind === "space") {
+      onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
+      if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
+    } else look("the look", component.look);
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
@@ -118,8 +150,41 @@ function lookOf(component, target) {
 
 // ---- page ----------------------------------------------------------------------------------------------------------------------------
 
-/** The factory of a component on the page and its parameters: doc, the text, then the element name, in the order of the spec. */
+/** The factory of a component on the page, by its part. */
 function pageFactory(component) {
+  if (component.parts.kind === "row") return pageRowFactory(component);
+  if (component.parts.kind === "space") return pageSpaceFactory(component);
+  return pageTextFactory(component);
+}
+
+/**
+ * The factory of a row on the page: the shell of the page creates the element of the row with its element name, and the factory gives
+ * it the class of the row and returns it; the items are appended to it.
+ */
+function pageRowFactory(component) {
+  return [
+    `/** Sets the class of root to ${component.summary} and returns root. */`,
+    `export function ${component.name}Element(root) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The factory of a space on the page: an empty span of its class. */
+function pageSpaceFactory(component) {
+  return [
+    `/** Creates ${component.summary} in the document doc. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const el = doc.createElement("span");`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The factory of a text or a button on the page and its parameters: doc, the text, then the element name, in the order of the spec. */
+function pageTextFactory(component) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const arg = (param) => {
@@ -161,6 +226,33 @@ function pageColor(component, value) {
 
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
+  if (component.parts.kind === "row") {
+    const look = component.look;
+    const out = ["display:flex"];
+    if (look.align === "center") out.push("align-items:center");
+    if (look.gap !== undefined) out.push(`gap:var(--${look.gap})`);
+    if (look.fixed === true) out.push("flex:0 0 auto");
+    if (look.height !== undefined) out.push(`height:var(--${look.height})`);
+    if (look.padX !== undefined) out.push(`padding:0 var(--${look.padX})`);
+    if (look.borderTop !== undefined) {
+      const width = component.params.find((param) => param.name === look.borderTop.width);
+      out.push(`border-top:var(--${width.default}) solid var(--${look.borderTop.color})`);
+    }
+    if (look.background !== undefined) out.push(`background:var(--${look.background})`);
+    // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
+    if (look.text !== undefined) {
+      out.push(...pageDeclarations(component, look.text));
+      if (look.text.color !== undefined) out.push(`color:${pageColor(component, look.text.color)}`);
+    }
+    return `${selector}{${out.join(";")}}`;
+  }
+  return pageTextRules(component);
+}
+
+/** The rules of a text or a button on the page. */
+function pageTextRules(component) {
   const page = component.targets.page;
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
   const declarations = pageDeclarations(component, lookOf(component, "page"));
@@ -218,8 +310,64 @@ function goText(component, look) {
   return chain;
 }
 
-/** The draw method of a component on the Shell of mygo: the element name, the command of a press, the texts, then the colors. */
+/** The parameters of a Go function as Go writes them: consecutive parameters of one type share it. */
+function goParams(params) {
+  const groups = [];
+  for (const [name, type] of params) {
+    if (groups.length > 0 && groups.at(-1).type === type) groups.at(-1).names.push(name);
+    else groups.push({ names: [name], type });
+  }
+  return groups.map(({ names, type }) => `${names.join(", ")} ${type}`).join(", ");
+}
+
+/** The Go code of a component of mygo, by its part. */
 function goMethod(component) {
+  if (component.parts.kind === "row") return goRow(component);
+  if (component.parts.kind === "space") return goSpace(component);
+  return goTextMethod(component);
+}
+
+/**
+ * The draw method of a row: a ui.Row that is the element of its name with the role group, labelled by the name, of the size that the
+ * caller gives, and whose children draw its items. The page draws the height of the look; here the caller reads the same metric.
+ */
+function goRow(component) {
+  const look = component.look;
+  const params = [["c", "*ui.Context"]];
+  for (const param of component.params) {
+    if (param.kind === "element") params.push([param.name, "string"]);
+    else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
+    else if (param.kind === "length") params.push([param.name, "float32"]);
+    else if (param.kind === "children") params.push([param.name, "func()"]);
+  }
+  let chain = `ui.Row(s.binder.Name(c, ${component.element}, ""))`;
+  if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
+  if (look.padX !== undefined) chain += `.Padding(0, s.metrics.${goName(look.padX)}, 0, s.metrics.${goName(look.padX)})`;
+  if (look.align === "center") chain += ".AlignItems(ui.Center)";
+  if (look.gap !== undefined) chain += `.Gap(s.metrics.${goName(look.gap)})`;
+  if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
+  if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
+  chain += `.Role(ui.RoleGroup).Label(${component.element}).Children(${component.parts.children})`;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`),
+    `func (s *Shell) ${component.name}(${goParams(params)}) {`,
+    `	${chain}`,
+    "}",
+  ].join("\n");
+}
+
+/** The draw function of a space: a row that grows and draws nothing; it reads nothing of the shell, so it is a function. */
+function goSpace(component) {
+  return [
+    `// ${component.name} draws ${component.summary}.`,
+    `func ${component.name}(c *ui.Context) {`,
+    "\tui.Row(c).Grow(1).Children(func() {})",
+    "}",
+  ].join("\n");
+}
+
+/** The draw method of a text or a button on the Shell of mygo: the element name, the command of a press, the texts, then the colors. */
+function goTextMethod(component) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const press = component.behaviors.includes("press");
@@ -270,6 +418,7 @@ function hoverText(hover) {
 /** The Rust names of a declared name: statusText is StatusText as a type, and acc-soft is acc_soft as a field. */
 const rustType = (name) => name[0].toUpperCase() + name.slice(1);
 const rustField = (name) => name.replace(/-/g, "_");
+const rustSnake = (name) => name.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}`);
 
 /** The Rust value of a color of a look: a color parameter by its field, a theme token from the palette of the frame look. */
 function rustColor(component, value) {
@@ -294,11 +443,102 @@ function rustLook(component, look, indent) {
 /** Lines of a Rust documentation comment of at most 140 columns at indent. */
 const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
 
-/**
- * The component of gpuikit: a struct that keeps the binder and the element name (or a named builder for an optional one), the texts,
- * the colors, the frame look and the press of a press behavior, and that renders its look as a div recorded by Bound.
- */
+/** The component of gpuikit, by its part. */
 function rustComponent(component) {
+  if (component.parts.kind === "row") return rustRow(component);
+  if (component.parts.kind === "space") return rustSpace(component);
+  return rustTextComponent(component);
+}
+
+/**
+ * The component of a row: a struct with the binder, the element name, the size that the caller gives, the length parameters, the frame
+ * look and its children, which a page adds through part, as a page names no trait that adds a child to an element.
+ */
+function rustRow(component) {
+  const type = rustType(component.name);
+  const look = component.look;
+  const element = component.element;
+  const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
+  const hasSize = paramsOf(component, "size").length > 0;
+  const fields = ["binder: Rc<Binder>", `${element}: SharedString`, ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+    ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
+  const args = ["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`, ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+    ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook"];
+  const values = ["binder: binder.clone()", `${element}: ${element}.into()`, ...(hasSize ? ["size"] : []), ...lengths, "look", "children: Vec::new()"];
+  const calls = [".flex()"];
+  if (look.align === "center") calls.push(".items_center()");
+  if (look.fixed === true) calls.push(".flex_none()");
+  if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
+  if (look.padX !== undefined) calls.push(`.px(d.length(${JSON.stringify(look.padX)}))`);
+  if (look.gap !== undefined) calls.push(`.gap(d.length(${JSON.stringify(look.gap)}))`);
+  if (look.background !== undefined) calls.push(`.bg(p.${rustField(look.background)})`);
+  if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(p.${rustField(look.borderTop.color)})`);
+  calls.push(".children(self.children);");
+  return [
+    ...rustDoc("", `${type} is ${component.summary}: a row of its size in ${look.background} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    ...fields.map((field) => `    ${field},`),
+    "}",
+    "",
+    `impl ${type} {`,
+    `    /// new returns ${component.summary} of the element name ${element}.`,
+    "    pub fn new(",
+    ...args.map((arg) => `        ${arg},`),
+    "    ) -> Self {",
+    "        Self {",
+    ...values.map((value) => `            ${value},`),
+    "        }",
+    "    }",
+    "",
+    "    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a",
+    "    /// child to an element.",
+    "    pub fn part(mut self, part: impl IntoElement) -> Self {",
+    "        self.children.push(part.into_any_element());",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl ParentElement for ${type} {`,
+    "    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {",
+    "        self.children.extend(elements);",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let d = declarations();",
+    "        let p = self.look.palette;",
+    "        let row = div()",
+    ...calls.map((call) => `            ${call}`),
+    `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`,
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+/** The component of a space: a unit struct that renders a div that grows. */
+function rustSpace(component) {
+  const type = rustType(component.name);
+  return [
+    `/// ${type} is ${component.summary}.`,
+    "#[derive(IntoElement)]",
+    `pub struct ${type};`,
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        div().flex_1()",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a text or a button in gpuikit: a struct that keeps the binder and the element name (or a named builder for an
+ * optional one), the texts, the colors, the frame look and the press of a press behavior, and that renders its look as a div recorded
+ * by Bound.
+ */
+function rustTextComponent(component) {
   const type = rustType(component.name);
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);

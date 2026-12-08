@@ -81,7 +81,7 @@ test("the page rules of statusText and statusButton draw what the bar, the body 
 /** A spec of one component, changed by change. */
 function specWith(change = (component) => component) {
   const spec = JSON.parse(read("docs/spec/components.json"));
-  spec.components = [change(structuredClone(spec.components[0]))];
+  spec.components = [change(structuredClone(spec.components.find((component) => component.name === "statusText")))];
   return spec;
 }
 const DECLARATION = JSON.parse(read("packages/workbench/workbench.json"));
@@ -287,4 +287,121 @@ impl RenderOnce for StatusButton {
     }
 }`;
   assert.equal(rustTokens(`${block("statusText")}\n${block("statusButton")}`), rustTokens(hand));
+});
+
+// F1990: the row and the space of the bars family.
+
+test("the page writes statusBar and statusSpacer with the rules that app.css held", () => {
+  const css = read("packages/workbench/app.css");
+  // The rules of .statusbar and .statusbar__spacer before F1990.
+  assert.deepEqual([...declarationsOf(css, ".statusbar")], [["display", "flex"], ["align-items", "center"], ["gap", "var(--statusbar-gap)"],
+    ["flex", "0 0 auto"], ["height", "var(--statusbar-h)"], ["padding", "0 var(--statusbar-pad)"], ["border-top", "var(--bw) solid var(--line)"],
+    ["background", "var(--bg2)"], ["font-family", "var(--ui-mono-font)"], ["font-size", "var(--statusbar-text)"], ["color", "var(--fg3)"]]);
+  assert.deepEqual([...declarationsOf(css, ".statusbar__spacer")], [["flex", "1 1 auto"]]);
+});
+
+test("the page factories of statusBar and statusSpacer draw the elements that the hand-written factories drew", async () => {
+  const { statusBarElement, statusSpacerElement } = await import("../../packages/workbench/components-bars.js");
+  const doc = fakeDocument();
+  const root = doc.createElement("div");
+  root.dataset.expose = "core.statusbar";
+  assert.equal(statusBarElement(root), root);
+  assert.equal(String(root), '<div class="statusbar" data-expose="core.statusbar"></div>');
+  assert.equal(String(statusSpacerElement(doc)), '<span class="statusbar__spacer"></span>');
+});
+
+test("the mygo writer draws statusBar and statusSpacer with the builder chains of the hand-written components", () => {
+  const { files } = componentOutputs(repositorySpec());
+  const go = files["packages/workbench-mygo/src/components_bars.go"];
+  // The statements of the hand-written components of components_bars.go before F1990, with m := s.metrics written out.
+  const hand = {
+    statusBar: `func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
+	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
+}`,
+    statusSpacer: `func statusSpacer(c *ui.Context) {
+	ui.Row(c).Grow(1).Children(func() {})
+}`,
+  };
+  for (const [name, text] of Object.entries(hand)) {
+    const { start, end } = blocksOf(go, "components_bars.go").get(name);
+    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")), goStatements(text), `${name} draws another chain`);
+  }
+});
+
+test("the gpuikit writer draws StatusBar and StatusSpacer with the style chains of the hand-written components", () => {
+  const { files } = componentOutputs(repositorySpec());
+  const rust = files["packages/workbench-gpuikit/src/components_bars.rs"];
+  const block = (name) => {
+    const { start, end } = blocksOf(rust, "components_bars.rs").get(name);
+    return rust.split("\n").slice(start, end + 1).join("\n");
+  };
+  // The hand-written components of components_bars.rs before F1990, with the local bar named row.
+  const hand = `#[derive(IntoElement)]
+pub struct StatusBar {
+    binder: Rc<Binder>,
+    name: SharedString,
+    size: (Pixels, Pixels),
+    top_line: Pixels,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl StatusBar {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        size: (Pixels, Pixels),
+        top_line: Pixels,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            size,
+            top_line,
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for StatusBar {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for StatusBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let bar = div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .w(self.size.0)
+            .h(self.size.1)
+            .px(d.length("statusbar-pad"))
+            .gap(d.length("statusbar-gap"))
+            .bg(p.bg2)
+            .border_t(self.top_line)
+            .border_color(p.line)
+            .children(self.children);
+        Bound::new(self.binder, self.name, bar).role("group")
+    }
+}`.replace("let bar = div()", "let row = div()").replace("Bound::new(self.binder, self.name, bar)", "Bound::new(self.binder, self.name, row)");
+  assert.equal(rustTokens(block("statusBar")), rustTokens(hand));
+  assert.equal(rustTokens(block("statusSpacer")), rustTokens(`#[derive(IntoElement)]
+pub struct StatusSpacer;
+
+impl RenderOnce for StatusSpacer {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex_1()
+    }
+}`));
 });

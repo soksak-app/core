@@ -404,6 +404,23 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1990",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRow(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageRowFactory(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what docs/spec/components.json gives" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the page writes statusBar and statusSpacer with the rules that app.css held" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the page factories of statusBar and statusSpacer draw the elements that the hand-written factories drew" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws statusBar and statusSpacer with the builder chains of the hand-written components" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the gpuikit writer draws StatusBar and StatusSpacer with the style chains of the hand-written components" },
+    ],
+    expected: "statusBar and statusSpacer are generated blocks of the bars component files of the page, mygo and gpuikit with the rules and chains of the hand-written components.",
+    levels: ["unit"],
+  },
+  {
     id: "F1989",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function rustComponent(component) {" },

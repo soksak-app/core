@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09
+- F1990: The status bar row `statusBar` and its flexible space `statusSpacer` of the page, mygo and gpuikit workbenches are written from the component spec `docs/spec/components.json`.
+
 ## 2026-12-08
 - F1989: The status bar items `StatusText` and `StatusButton` of the gpuikit workbench are written from the component spec `docs/spec/components.json`, with the style chains that they had.
 - F1988: The status bar items `statusText` and `statusButton` of the mygo workbench are written from the component spec `docs/spec/components.json`, with the builder chains that they had.

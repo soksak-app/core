@@ -4,13 +4,15 @@ package workbench
 
 import "github.com/egoist/mygo/ui"
 
-// statusBar draws the status bar of a window as the declared element name, which is also its label: a row of width and height whose
-// top line has the width topLine, and children draw its items.
+// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// statusBar draws the status bar of a window as the element name, which is also its label: a row of the size width by height whose top line
+// has the width topLine, and children draws its items.
 func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
-	m := s.metrics
-	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Padding(0, m.statusbarPad, 0, m.statusbarPad).AlignItems(ui.Center).Gap(m.statusbarGap).
-		Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
+	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
 }
+
+// generated:end statusBar
 
 // generated:begin statusText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
 
@@ -47,7 +49,11 @@ func (s *Shell) statusButton(c *ui.Context, name, command, label string, color u
 
 // generated:end statusButton
 
-// statusSpacer draws the flexible space that moves the items after it to the right edge of a status bar.
+// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// statusSpacer draws the flexible space that moves the items after it to the end of a status bar.
 func statusSpacer(c *ui.Context) {
 	ui.Row(c).Grow(1).Children(func() {})
 }
+
+// generated:end statusSpacer

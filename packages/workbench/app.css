@@ -188,9 +188,13 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .closed-hint{position:absolute;right:var(--space-4);bottom:var(--space-4);z-index:3;display:flex;align-items:center;gap:var(--space-2);padding:var(--closed-hint-pad-y) var(--closed-hint-pad-end) var(--closed-hint-pad-y) var(--closed-hint-pad-start);border:var(--bw) solid var(--line2);border-radius:var(--closed-hint-radius);background:var(--bg2);font-size:var(--set-text-sm);color:var(--fg2);box-shadow:0 var(--closed-hint-shadow-y) var(--closed-hint-shadow-blur) rgb(0 0 0 / var(--closed-hint-shadow-alpha))}
 .closed-hint[hidden]{display:none}
 /* The status bar at the bottom of the main window (docs/spec/external-sidebars.md#status-bar). */
+/* generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
 .statusbar{display:flex;align-items:center;gap:var(--statusbar-gap);flex:0 0 auto;height:var(--statusbar-h);padding:0 var(--statusbar-pad);border-top:var(--bw) solid var(--line);background:var(--bg2);font-family:var(--ui-mono-font);font-size:var(--statusbar-text);color:var(--fg3)}
+/* generated:end statusBar */
 .statusbar[hidden],.statusbar__item[hidden]{display:none}
+/* generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
 .statusbar__spacer{flex:1 1 auto}
+/* generated:end statusSpacer */
 /* generated:begin statusText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
 .statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);line-height:var(--line-height);flex:none;white-space:nowrap}
 /* generated:end statusText */

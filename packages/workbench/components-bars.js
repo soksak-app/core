@@ -1,11 +1,13 @@
 // The bar components of the web workbench (F1290-11): the status bar and its items. The drawing module statusbar.js composes them and
 // creates no element itself, so the items of a bar keep one structure in every screen that shows them.
 
-/** Sets the class of root to the status bar and returns root. */
+// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+/** Sets the class of root to the status bar of a window and returns root. */
 export function statusBarElement(root) {
   root.className = "statusbar";
   return root;
 }
+// generated:end statusBar
 
 // generated:begin statusText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
 /** Creates one text item of a status bar in one line of the size statusbar-text in the document doc, showing text, exposed when name is a string. */
@@ -46,12 +48,14 @@ export function statusKeyElement(doc, text) {
   return el;
 }
 
-/** Creates the flexible space in the document doc that moves the items after it to the right edge of a status bar. */
+// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+/** Creates the flexible space that moves the items after it to the end of a status bar in the document doc. */
 export function statusSpacerElement(doc) {
   const el = doc.createElement("span");
   el.className = "statusbar__spacer";
   return el;
 }
+// generated:end statusSpacer
 
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */
 export function cardToolbarElement(doc) {

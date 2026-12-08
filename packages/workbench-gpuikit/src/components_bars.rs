@@ -15,8 +15,10 @@ use crate::{
     declarations::declarations,
 };
 
-/// StatusBar is the status bar of a window: a row of the width width and the height height in bg2 whose top line has the width
-/// top_line, recorded as the element of its name with the role group. Its children are its items.
+// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// StatusBar is the status bar of a window: a row of its size in bg2 whose top line has the width top_line, recorded as the element of its
+/// name with the role group. Its children are its items.
 #[derive(IntoElement)]
 pub struct StatusBar {
     binder: Rc<Binder>,
@@ -28,7 +30,7 @@ pub struct StatusBar {
 }
 
 impl StatusBar {
-    /// new returns the status bar of the element name name with the size (width, height) and the top line top_line.
+    /// new returns the status bar of a window of the element name name.
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
@@ -46,8 +48,8 @@ impl StatusBar {
         }
     }
 
-    /// part adds part, an item of the bar, as its next child: a page composes the bar through it, because a page names no trait that
-    /// adds a child to an element.
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
         self
@@ -64,7 +66,7 @@ impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
-        let bar = div()
+        let row = div()
             .flex()
             .items_center()
             .flex_none()
@@ -76,9 +78,11 @@ impl RenderOnce for StatusBar {
             .border_t(self.top_line)
             .border_color(p.line)
             .children(self.children);
-        Bound::new(self.binder, self.name, bar).role("group")
+        Bound::new(self.binder, self.name, row).role("group")
     }
 }
+
+// generated:end statusBar
 
 // generated:begin statusText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
 
@@ -197,6 +201,8 @@ impl RenderOnce for StatusButton {
 
 // generated:end statusButton
 
+// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
 /// StatusSpacer is the flexible space that moves the items after it to the end of a status bar.
 #[derive(IntoElement)]
 pub struct StatusSpacer;
@@ -206,3 +212,5 @@ impl RenderOnce for StatusSpacer {
         div().flex_1()
     }
 }
+
+// generated:end statusSpacer
