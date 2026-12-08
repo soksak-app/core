@@ -55,6 +55,8 @@ func (system) SignalSelf(name string, ignoringTerm bool) error {
 	}
 	// The signal ends the program; nothing runs after it.
 	for {
+		// timer bound signal delivery: the Go runtime ends the process with the default action of the signal on a thread of its own,
+		// which no event of the program announces, and a blocked select would end the process first as a deadlock.
 		time.Sleep(time.Hour)
 	}
 }

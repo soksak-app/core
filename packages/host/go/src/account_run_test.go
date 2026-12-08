@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // accountDeclarations are the programs of a plugin whose account programs take the kind and the home.
@@ -146,9 +148,13 @@ func TestAccountHomesAreListedCreatedAndRemoved(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(folder, "note"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	info, err := os.Stat(filepath.Join(folder, "account-1"))
-	if err != nil || info.Mode().Perm() != 0o700 {
-		t.Fatalf("the home is %v, %v", info, err)
+	// The mode is the one that the platform reads, on Windows the view of the access list.
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mode, err := system.FileMode(filepath.Join(folder, "account-1")); err != nil || mode&0o777 != 0o700 {
+		t.Fatalf("the home has the mode %o, %v, want 700", mode, err)
 	}
 	if err := os.WriteFile(filepath.Join(folder, "account-1", "settings.json"), []byte("{}"), 0o600); err != nil {
 		t.Fatal(err)

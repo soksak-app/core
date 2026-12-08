@@ -1066,8 +1066,9 @@ type Platform interface {
 	TryLockFile(file *os.File) (bool, error)
 	// IsNamedFile reports whether file is the file that path names now, which is the same device and inode. A missing path names no file.
 	IsNamedFile(file *os.File, path string) (bool, error)
-	// FileMode is the permission bits of the file that info describes, in the form of the Unix mode (0o7777).
-	FileMode(info os.FileInfo) (uint32, error)
+	// FileMode is the permission bits of the file or directory at path, in the form of the Unix mode (0o7777); on Windows the view of
+	// its access list.
+	FileMode(path string) (uint32, error)
 	// SetFileMode sets the permission bits of the file or directory at path to mode, in the form of the Unix mode (0o7777). It
 	// changes an existing file or directory as well.
 	SetFileMode(path string, mode uint32) error

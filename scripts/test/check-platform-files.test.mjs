@@ -131,6 +131,10 @@ test("platform selection holds an OS condition only on the mod and use items of 
     '#[path = "linux/linux.rs"]',
     "mod linux;",
     "",
+    "#[cfg(unix)]",
+    '#[path = "unix/unix.rs"]',
+    "mod unix;",
+    "",
     "#[cfg(any(windows, test))]",
     '#[path = "windows/show.rs"]',
     "mod show;",
@@ -166,10 +170,13 @@ test("platform selection holds an OS condition only on the mod and use items of 
     "mod linux;",
     '#[cfg(target_os = "macos")]',
     "pub mod windows;",
+    "#[cfg(windows)]",
+    "mod unix;",
   ].join("\n")), [
     `${path}:3: mod darwin without the condition of its system`,
     `${path}:5: mod linux without the condition of its system`,
     `${path}:7: mod windows without the condition of its system`,
+    `${path}:9: mod unix without the condition of its system`,
   ]);
 });
 

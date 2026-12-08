@@ -1175,23 +1175,25 @@ impl Notifier {
 }
 
 /// An open local endpoint and its endpoint.json.
-/// Accept faults that a test injects. A fault names a sockets directory and the error text; the next accept of a listener whose
-/// address lies under that directory returns the error instead of a connection. No ordinary input makes an accept fail, so the
+/// Accept faults that a test injects. A fault names a sockets directory and the error text; the next accept of the endpoint
+/// that listens with that sockets directory returns the error instead of a connection. The directory and not the address
+/// names the endpoint, because the address of a named pipe on Windows is no path under the directory
+/// (docs/spec/endpoint.md#transport). No ordinary input makes an accept fail, so the
 /// owning test of the accept error record uses this seam.
 static ACCEPT_FAULTS: Mutex<Vec<(PathBuf, String)>> = Mutex::new(Vec::new());
 
-/// Accepts one connection of listener, or returns the injected fault of its address.
+/// Accepts one connection of listener, or returns the injected fault of its sockets directory.
 fn accept_connection(
     listener: &dyn Listener,
+    sockets: &Path,
 ) -> Result<Box<dyn crate::platform::Connection>, String> {
-    let address = PathBuf::from(listener.address());
     let fault = {
         // default: a lock that a panicking thread poisoned still holds the accept faults, which only a test sets; the
         // panic hook records the panic.
         let mut faults = ACCEPT_FAULTS.lock().unwrap_or_else(PoisonError::into_inner);
         faults
             .iter()
-            .position(|(directory, _)| address.starts_with(directory))
+            .position(|(directory, _)| directory == sockets)
             .map(|index| faults.remove(index).1)
     };
     match fault {
@@ -1216,7 +1218,6 @@ pub struct Endpoint {
     process_lock: Mutex<Option<ProcessLock>>,
     unrecorded_end: Option<UnrecordedEnd>,
     address: String,
-    directory: PathBuf,
     file: PathBuf,
     // The content of the endpoint.json that this endpoint publishes. At close, the file is deleted only when it has
     // this content.
@@ -1466,7 +1467,6 @@ impl Endpoint {
             process_lock: Mutex::new(Some(process_lock)),
             unrecorded_end,
             address,
-            directory: directory.to_path_buf(),
             file,
             record: Value::Null,
             published: AtomicBool::new(false),
@@ -1488,9 +1488,10 @@ impl Endpoint {
         let listener = endpoint.listener.clone();
         let shared = endpoint.shared.clone();
         let stopped = endpoint.stopped.clone();
+        let sockets = sockets.to_path_buf();
         crate::routine::spawn_named("endpoint-accept", move || {
             loop {
-                match accept_connection(&*listener) {
+                match accept_connection(&*listener, &sockets) {
                     Ok(connection) => {
                         let shared = shared.clone();
                         crate::routine::spawn_named("endpoint-serve", move || {
@@ -1520,7 +1521,7 @@ impl Endpoint {
         if self.published.swap(true, Ordering::SeqCst) {
             return Err("endpoint.json is already written".into());
         }
-        write_record(&self.directory, &self.file, &self.record)
+        write_record(&self.file, &self.record)
     }
 
     /// The earlier run that left process.lock without removing it. The host reports it with [`report_unrecorded_end`].
@@ -1742,16 +1743,9 @@ pub fn read_frame<R: Read + ?Sized>(reader: &mut R) -> Result<Option<Value>, Str
     }
 }
 
-/// Writes endpoint.json at once by renaming a file.
-fn write_record(directory: &Path, file: &Path, record: &Value) -> Result<(), String> {
-    platform::current()?.create_private_directories(directory)?;
-    let mut temporary = tempfile::NamedTempFile::new_in(directory).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut temporary, record).map_err(|e| e.to_string())?;
-    temporary.write_all(b"\n").map_err(|e| e.to_string())?;
-    temporary
-        .persist(file)
-        .map_err(|e| format!("{}: {e}", file.display()))?;
-    Ok(())
+/// Writes endpoint.json at once by renaming a file, as the settings files are written.
+fn write_record(file: &Path, record: &Value) -> Result<(), String> {
+    crate::workspace::write(file, record)
 }
 
 /// Converts a time to an ISO 8601 UTC string in seconds.

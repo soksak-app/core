@@ -356,6 +356,8 @@ func runOp(line string) {
 		for i := range held {
 			held[i] = 'a'
 		}
+		// timer clock hold-memory end: the command holds the memory for the seconds that its control line names, so elapsed time is
+		// its input, and the end of the hold ends the process.
 		time.Sleep(time.Duration(seconds) * time.Second)
 		if len(held) != bytes {
 			os.Exit(1)
@@ -364,6 +366,8 @@ func runOp(line string) {
 	case "sleep":
 		seconds := o.needNumber("seconds")
 		o.end()
+		// timer clock sleep end: the command runs for the seconds that its control line names, so elapsed time is its input, and the
+		// end of the sleep ends the process.
 		time.Sleep(time.Duration(seconds) * time.Second)
 		os.Exit(0)
 	case "exit":

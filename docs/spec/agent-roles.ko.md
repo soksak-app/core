@@ -101,7 +101,7 @@ terminal session의 `open` 요청은 `env`도 가질 수 있다. `env`는 텍스
 - fingerprint: role 식별자, line feed 하나(U+000A), 저장된 정의 텍스트, line feed 하나, `files` 경로 목록을 목록 순서대로 쓴 compact JSON 배열을 이어 붙인 UTF-8 바이트의 SHA-256 digest에서 앞 16자리 소문자 16진수. 배열은 큰따옴표, 역슬래시, U+0020 아래의 제어 문자만 이스케이프한다. 짧은 형식 `\b`, `\f`, `\n`, `\r`, `\t`를 쓰고, 나머지는 `\u00XX`로 쓴다. 그 밖의 문자(non-ASCII 포함)는 UTF-8 그대로 둔다. 배열에는 날 line feed가 없으므로 마지막 line feed가 텍스트와 목록을 구분한다. 같은 식별자, 텍스트, 파일 목록은 언제나 같은 fingerprint을 내며, 파일 목록이 바뀌면 fingerprint도 바뀐다.
 - 길이: soksak은 정의를 길이와 상관없이 그대로 쓴다. 짧은 정의를 권장하며 그 이유는 위에 적었다.
 - 파일은 configuration directory에 속하며 person의 repository에는 속하지 않는다.
-- 모드: 디렉터리 `<config-dir>/agents/<surface>/`는 모드 0700으로 만든다. `role.md`는 모드 0600으로 쓴다. 임시 파일의 모드는 이름을 바꾸기 전에 확인한다. 모드가 다르면 최종 이름으로는 보이지 않으며, 쓰기는 `role file <path>: mode <mode> is not 0600`으로 실패하고 임시 파일을 지운다. 각 쓰기 단계의 실패는 `role file <path>: write failed: <os error>`로 실패하며, `<path>`는 그 단계가 쓴 경로다. `role.ko.md`도 모드 0600으로 쓴다.
+- 모드: 디렉터리 `<config-dir>/agents/<surface>/`는 모드 0700으로 만든다. `role.md`는 모드 0600으로 쓴다. 임시 파일의 모드는 이름을 바꾸기 전에 확인한다. 모드가 다르면 최종 이름으로는 보이지 않으며, 쓰기는 `role file <path>: mode <mode> is not 0600`으로 실패하고 임시 파일을 지운다. 각 쓰기 단계의 실패는 `role file <path>: write failed: <os error>`로 실패하며, `<path>`는 그 단계가 쓴 경로다. `role.ko.md`도 모드 0600으로 쓴다. Windows에서 파일의 모드는 platform이 읽는 access list의 view다([Windows state](hosts.md#windows-state)). folder는 private access list로 만들고, 임시 파일은 folder의 access와 관계없이 파일의 private access list로 만들어 0600으로 읽힌다. 다른 access list를 가진 임시 파일은 그 모드로 확인에 실패한다.
 - 원자적 쓰기: host는 같은 폴더에 `.role-<random>.tmp` 이름의 임시 파일에 새 내용을 쓰고 `role.md` 위로 이름을 바꾼다. 읽는 쪽은 이전 파일 전체 또는 새 파일 전체만 본다. launch는 첫 쓰기 전에 surface 폴더에서 `.role-*.tmp`와 맞는 파일을 지운다. 이전 충돌이 남긴 파일이다. 두 파일은 같은 순서를 따른다. host는 각 임시 파일을 쓰고 모드를 확인한 뒤 `role.md`를 먼저, `role.ko.md`를 다음에 이름 바꾼다. `role.ko.md`의 이름 바꾸기 실패는 `role file <path>: rename failed: <os error>`로 보고하며, `<path>`는 그 파일의 경로다.
 - 쓰는 주체: host가 파일을 쓴다. terminal page는 파일을 만들지 않는다. 실패한 쓰기는 `role file <path>: write failed: <os error>`라는 문장으로 경로와 이유를 적는다. `core.layout.open`이나 `core.tab.role`의 role 파일 쓰기가 실패하면 그 실패는 명령의 답이자 tab의 오류다([role 실패](#failures-of-a-role)).
 - 수명: host는 launch 전에 디렉터리를 만든다. tab이 layout에서 제거되면 host는 tab의 프로그램을 멈추고, 진행 중인 쓰기가 끝나기를 기다리고, 그 tab의 이후 role 변경을 `tab <tab> was removed; its role cannot change`로 거부하며, 디렉터리를 지운다. 제거 뒤의 이름 바꾸기가 실패하면 임시 파일을 지우고 `role file <path>: rename failed: <os error>` 문장으로 기록한다. 제거된 tab의 보류 message는 버린다. 각 message마다 state `skipped`와 reason `tab removed`의 delivery record를 쓴다. 제거된 tab은 resume할 수 없다.
@@ -121,7 +121,7 @@ role 파일이 담는 정의 텍스트, 그 한국어 번역, agent가 role과 �
 - role 식별자는 `[a-z][a-z0-9-]*`에 맞고 최대 64자다.
 - `text`는 UTF-8 텍스트이며 role 파일에 그대로 쓴다.
 - `ko`는 `text`의 한국어 번역인 UTF-8 텍스트이며 `role.ko.md`에 그대로 쓴다. 필수다. `ko`가 없는 정의는 거부하므로 짝이 빠질 수 없다. soksak은 번역하지 않는다.
-- `files`는 agent가 role과 함께 읽는 절대 경로의 필수 목록이며, 각 항목은 텍스트다. 빈 목록일 수 있고, 목록은 순서를 지킨다. role 파일은 경로를 텍스트 뒤에 적는다([role 파일](#role-file)). 경로에는 제어 문자가 없다.
+- `files`는 agent가 role과 함께 읽는, host system의 절대 경로의 필수 목록이며, 각 항목은 텍스트다. 빈 목록일 수 있고, 목록은 순서를 지킨다. role 파일은 경로를 텍스트 뒤에 적는다([role 파일](#role-file)). 경로에는 제어 문자가 없다.
 - tab이 이름을 댄 role이 `roles.json`에 없으면 `unknown agent role <id>`로 거부하고, tab은 이전 role을 유지한다.
 
 정의의 member는 `text`, `ko`, `files`, 그다음 알 수 없는 member의 순서로 검사한다. 읽기나 쓰기는 처음 실패한 검사를 아래 줄 중 맞는 문장으로 밝히며, 파일 전체를 거부하고 아무것도 쓰지 않는다. `<file>`은 `roles.json`의 경로다:

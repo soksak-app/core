@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -14,6 +15,7 @@ import (
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 const fingerprintCasesPath = "../../../../docs/spec/cases/agent-roles/fingerprint.json"
@@ -133,8 +135,7 @@ func TestWriteRoleFileWritesLayoutAtomicallyWithModes(t *testing.T) {
 	if want := host.RoleFileContent("reviewer", "You review.\n", nil); string(data) != want {
 		t.Fatalf("file is %q, want %q", data, want)
 	}
-	assertMode(t, path, 0o600)
-	assertMode(t, filepath.Dir(path), 0o700)
+	assertPrivate(t, testplatform.PrivateFile(path), testplatform.PrivateDirectory(filepath.Dir(path)))
 	if _, err := host.WriteRoleFile(config, "tab-1", "reviewer", "You review the tests.\n", "검토한다.\n", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +168,7 @@ func TestWriteRoleFileWritesKoreanFileBesideRoleFile(t *testing.T) {
 	if want := first + "\n검토한다.\n" + host.RoleFingerprint("reviewer", "You review.\n", nil) + "\n"; string(data) != want {
 		t.Fatalf("Korean file is %q, want %q", data, want)
 	}
-	assertMode(t, korean, 0o600)
+	assertPrivate(t, testplatform.PrivateFile(korean))
 	if _, err := host.WriteRoleFile(config, "tab-1", "reviewer", "You review the tests.\n", "test를 검토한다.\n", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -212,14 +213,12 @@ func TestWriteRoleFileRefusesASurfaceWithARelativePartOrAControlCharacter(t *tes
 	}
 }
 
-func assertMode(t *testing.T, path string, want os.FileMode) {
+// assertPrivate fails the test with each failure of the checks of the private access of the system: mode 0600 for a file and 0700
+// for a directory on macOS and Linux, the private access list on Windows.
+func assertPrivate(t *testing.T, checks ...error) {
 	t.Helper()
-	info, err := os.Stat(path)
-	if err != nil {
+	if err := errors.Join(checks...); err != nil {
 		t.Fatal(err)
-	}
-	if got := info.Mode().Perm(); got != want {
-		t.Fatalf("%s has mode %o, want %o", path, got, want)
 	}
 }
 

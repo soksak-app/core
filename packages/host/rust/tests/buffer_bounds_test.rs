@@ -6,8 +6,8 @@ use soksak_host_test_support::folder;
 
 use soksak_host_test_support::records;
 use soksak_host_test_support::sidecar_recorder;
+use soksak_host_test_support::test_system::{self, Fifo};
 
-use std::io::Write;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -56,7 +56,7 @@ fn roomy_writer(config: &Path) -> Arc<EventLog> {
 /// A sidecar that reads nothing until it is released, with a full write queue and the surfaces s1 to s<surfaces> registered.
 struct Blocked {
     sidecars: Sidecars<SidecarRecorder>,
-    fifo: std::path::PathBuf,
+    fifo: Fifo,
     released: bool,
     _directory: folder::Folder,
     _messages: Messages,
@@ -78,34 +78,25 @@ impl Blocked {
         input_end_stops: bool,
     ) -> (Blocked, SidecarRecorder) {
         let directory = folder::Folder::new();
-        let fifo = directory.path().join("go");
-        let made = std::process::Command::new("mkfifo")
-            .arg(&fifo)
-            .output()
-            .expect("mkfifo failed");
-        assert!(made.status.success());
+        let fifo = test_system::fifo(directory.path(), "go").expect("make the FIFO go");
         let received = directory.path().join("received");
         // The sidecar ignores the terminate signal when input_end_stops is set, so the end of its input is its stop. It then
         // appends a line to the ready FIFO, and the check reads that line before it sends: a stop that came before the trap would
         // end the fixture by the terminate signal before the writer wrote the queued lines.
-        let ready = directory.path().join("ready");
-        if input_end_stops {
-            let made = std::process::Command::new("mkfifo")
-                .arg(&ready)
-                .output()
-                .expect("mkfifo failed");
-            assert!(made.status.success());
-        }
-        let stop = if input_end_stops {
-            format!("ignore-term\nappend {} ready\n", ready.display())
+        let ready = if input_end_stops {
+            Some(test_system::fifo(directory.path(), "ready").expect("make the FIFO ready"))
         } else {
-            String::new()
+            None
+        };
+        let stop = match &ready {
+            Some(ready) => format!("ignore-term\nappend {} ready\n", ready.path().display()),
+            None => String::new(),
         };
         directory.fixture(
             "echo",
             &format!(
                 "{stop}wait {}\ndrain {}\n",
-                fifo.display(),
+                fifo.path().display(),
                 received.display()
             ),
         );
@@ -129,9 +120,13 @@ impl Blocked {
         }
         // The first send started the fixture; the open of the ready FIFO waits for the fixture to open it, and the read for
         // its line.
-        if input_end_stops {
-            let line = std::fs::read_to_string(&ready).expect("read the ready FIFO");
-            assert_eq!(line, "ready\n", "the fixture is not ready");
+        if let Some(ready) = &ready {
+            let line = ready.read_all().expect("read the ready FIFO");
+            assert_eq!(
+                String::from_utf8_lossy(&line),
+                "ready\n",
+                "the fixture is not ready"
+            );
         }
         // A line larger than the pipe of the sidecar (64 KiB at most on macOS) keeps the writer inside its write, so it takes
         // no more lines from the queue; a surface line of a long root does the same. The fixture waits until the writer starts
@@ -167,12 +162,11 @@ impl Blocked {
             return;
         }
         self.released = true;
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .open(&self.fifo)
-            .unwrap();
-        let _ = file.write_all(b"go\n");
-        drop(file);
+        // A release on drop runs while a failed check unwinds, where a panic would abort the run, so a failed write is written
+        // to the standard error; the stop that follows ends the sidecar.
+        if let Err(error) = self.fifo.write("go\n") {
+            eprintln!("cannot release the sidecar: {error}");
+        }
         self.sidecars.stop();
     }
 }

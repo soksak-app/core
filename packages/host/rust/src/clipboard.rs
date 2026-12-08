@@ -271,13 +271,14 @@ pub fn persist_png(app: &AppHandle, data: String) -> Result<String, String> {
 fn persist_png_at(root: &Path, bytes: &[u8]) -> Result<String, String> {
     validate_png_payload(bytes)?;
     let directory = root.join("clipboard");
-    platform::current()?.create_private_directories(&directory)?;
-    // tempfile creates a new file with a name that does not collide, with permission 0600 so that only the owner reads
-    // and writes it.
+    let platform = platform::current()?;
+    platform.create_private_directories(&directory)?;
+    // tempfile picks a name that does not collide, and the platform creates the new file that only the owner reads and
+    // writes: mode 0600, or the private access list on Windows.
     let mut file = tempfile::Builder::new()
         .prefix("pasted-image-")
         .suffix(".png")
-        .tempfile_in(&directory)
+        .make_in(&directory, |path| platform.create_private_file(path))
         .map_err(|e| e.to_string())?;
     file.write_all(bytes).map_err(|e| e.to_string())?;
     file.as_file().sync_all().map_err(|e| e.to_string())?;
@@ -313,5 +314,26 @@ mod tests {
         assert_ne!(first, second);
         assert_eq!(std::fs::read(&first).unwrap(), png);
         assert_eq!(std::fs::read(&second).unwrap(), other);
+    }
+
+    // A clipboard folder that already exists with a wider access, which its new files take on Windows, gives the image no
+    // access beyond the owner.
+    // contract: clipboard.persist-png.owner-only-mode
+    #[test]
+    fn persists_a_png_owner_only_in_a_wider_folder() {
+        let png: Vec<u8> = [
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48,
+            0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00,
+            0x00, 0x1F, 0x15, 0xC4, 0x89,
+        ]
+        .to_vec();
+        let root = crate::test_folder::Folder::new();
+        let platform = crate::platform::current().unwrap();
+        let folder = root.path().join("clipboard");
+        std::fs::create_dir(&folder).unwrap();
+        platform.set_file_mode(&folder, 0o755).unwrap();
+        let image = persist_png_at(root.path(), &png).unwrap();
+        let mode = platform.file_mode(std::path::Path::new(&image)).unwrap();
+        assert_eq!(mode & 0o777, 0o600, "clipboard image mode {mode:o}");
     }
 }
