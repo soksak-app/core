@@ -21,7 +21,7 @@ use soksak_workbench_gpuikit::{
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
         Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton, button_look,
-        segment_fill, segment_ink,
+        segment_fill, segment_ink, slider_focus_ring,
     },
     declarations::declarations,
 };
@@ -274,6 +274,19 @@ fn the_label_of_a_segment_is_fg2_and_fg_while_chosen() {
 fn the_chosen_segment_fills_with_acc_soft() {
     let look = look();
     assert_eq!(segment_fill(&look), look.palette.acc_soft);
+}
+
+/// A focused slider takes the focus of the settings, as `.set-range:focus-visible` of the page: the rail line bw wide around its
+/// track, and the acc-soft ring set-focus-ring wide outside that line.
+#[test]
+fn a_focused_slider_has_the_rail_line_and_the_acc_soft_ring() {
+    let look = look();
+    let p = &look.palette;
+    let ring = declarations().length("set-focus-ring");
+    assert_eq!(
+        slider_focus_ring(&look),
+        [(p.acc_soft, p.bw + ring), (p.rail, p.bw)]
+    );
 }
 
 #[test]
