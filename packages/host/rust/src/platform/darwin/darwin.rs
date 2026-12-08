@@ -1233,6 +1233,9 @@ impl Platform for Darwin {
     fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String> {
         private_files::set_file_mode(path, mode)
     }
+    fn path_variable(&self, name: &str) -> bool {
+        private_files::path_variable(name)
+    }
     fn directory_identity(&self, path: &Path, metadata: &Metadata) -> Result<String, String> {
         identity::identity(path, metadata)
     }

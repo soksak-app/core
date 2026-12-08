@@ -1692,6 +1692,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Sets the permission bits of the file or directory at path to mode, in the form of the Unix mode (`0o7777`). It
     /// changes an existing file or directory as well.
     fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String>;
+    /// Whether name is the name of the PATH of an environment: PATH on Unix, whose names are case sensitive, and PATH in any letter
+    /// case on Windows, whose names are not and whose logon environment names it Path (docs/spec/sidecars.md#processes-of-a-surface).
+    fn path_variable(&self, name: &str) -> bool;
     #[cfg(feature = "diagnostics")]
     /// Creates a directory that only the current user can access, together with its parent directories.
     fn private_directory(&self, path: &Path) -> Result<(), String>;

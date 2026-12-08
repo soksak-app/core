@@ -23,7 +23,7 @@ use ::windows::core::{GUID, Interface, w};
 use serde_json::json;
 
 use super::observe::{record_observe_failure, record_registration};
-use super::ui_thread::{class_window, post};
+use super::ui_thread::{class_window, on_ui_thread, post};
 use crate::event_log::Level;
 use crate::event_record::emit_native;
 
@@ -47,10 +47,30 @@ thread_local! {
     static ACTIVITY: RefCell<Activity> = RefCell::default();
 }
 
-/// Installs the activity observers on the UI thread; a second call installs nothing more. A registration that the system refuses
-/// stores `native.observe.failed`, and the others still record their activity.
+/// Installs the activity observers on the UI thread and returns after they are installed; a second call installs nothing more. A
+/// call on the UI thread installs them at once, and a call on another thread waits for the task of the UI thread, so the records of
+/// the registration follow the policy that the caller applied before it. A registration that the system refuses stores
+/// `native.observe.failed`, and the others still record their activity.
 pub(super) fn observe_activity() -> Result<(), String> {
-    post(Box::new(install))
+    if on_ui_thread() {
+        install();
+        return Ok(());
+    }
+    let (installed, wait) = std::sync::mpsc::channel();
+    post(Box::new(move || {
+        install();
+        // The caller waits for this message; a send fails only when the caller no longer waits, which the log of the application
+        // records.
+        if let Err(error) = installed.send(()) {
+            super::application_log::log_error(
+                "the end of the installation of the activity observers",
+                error,
+            );
+        }
+    }))?;
+    // The message loop of the UI thread runs the task; the host runs that loop for its whole life.
+    wait.recv()
+        .map_err(|_| "the UI thread dropped the installation of the activity observers".to_string())
 }
 
 /// Registers the observers on the UI thread.

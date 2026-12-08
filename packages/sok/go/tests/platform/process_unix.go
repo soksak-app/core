@@ -30,8 +30,6 @@ func ScriptFixtures() error { return nil }
 // ProcessReplacement is nil: a process replaces itself with another program (execve).
 func ProcessReplacement() error { return nil }
 
-// FileSizeLimit is nil: a shell sets the file size limit of a process (ulimit -f), past which a write fails with EFBIG.
-func FileSizeLimit() error { return nil }
 
 // ClosedFileError is EBADF, the error of a call on a closed file.
 func ClosedFileError() error { return syscall.EBADF }

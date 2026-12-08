@@ -32,16 +32,11 @@ import (
 // login and interactive shell.
 const setupShell = "/bin/zsh"
 
-// setupSok builds the sok of this module into a temporary folder of the test, before the test changes the home, so the build uses
-// the build cache of the environment that the test process started with.
+// setupSok is the sok of this module, which the test support builds once for the test process with the environment of its start,
+// before a test changes the home or the user variables (support.SokProgram).
 func setupSok(t *testing.T) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), sokSystem(t).ProgramFile("sok"))
-	build := exec.Command("go", "build", "-o", path, "github.com/soksak-app/core/packages/sok/go/src/cmd/sok")
-	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build sok: %v\n%s", err, output)
-	}
-	return path
+	return support.SokProgram(t)
 }
 
 // sokSystem is the platform of the sok library, which names the program files and the variable of the home.

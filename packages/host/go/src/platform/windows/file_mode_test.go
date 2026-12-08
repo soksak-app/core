@@ -68,6 +68,7 @@ func TestAPathextThatIsNoUnicodeTextIsRefused(t *testing.T) {
 
 // The names of the environment of Windows are not case sensitive, so PATH in any letter case names the PATH, as the logon
 // environment names it Path (docs/spec/sidecars.md#processes-of-a-surface).
+// contract: sidecars.environment.sok-folder-first-on-path
 func TestThePathVariableIsNamedInAnyLetterCase(t *testing.T) {
 	for name, want := range map[string]bool{"PATH": true, "Path": true, "path": true, "PATHEXT": false, "": false} {
 		if got := (implementation{}).PathVariable(name); got != want {
