@@ -105,6 +105,10 @@ impl Host {
             if roles::is_read(name, &argument) {
                 return Ok(roles::status());
             }
+            // The tab state store that the window reads when it opens is empty.
+            if name == "workspace" && argument["kind"] == "tabState" {
+                return Ok(Value::Null);
+            }
             host.calls
                 .lock()
                 .expect("the calls of the host")

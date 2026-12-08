@@ -61,8 +61,10 @@ fn model() -> Model {
 fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
-    let calls: Calls = Arc::new(|name, _| match name {
+    let calls: Calls = Arc::new(|name, argument| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         _ => Ok(Value::Null),
     });
     let (shell, cx) =
@@ -351,6 +353,8 @@ fn a_modal_keeps_its_tab_files_as_long_as_its_tab_state(app: &mut TestAppContext
     let recorded = workspace.clone();
     let calls: Calls = Arc::new(move |name, argument| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         "workspace" => {
             let kind = argument["kind"].as_str().unwrap_or("");
             if kind == "tabFilesMove" || kind == "tabFilesRemove" {

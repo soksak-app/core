@@ -84,6 +84,10 @@ impl Host {
             if roles::is_read(name, &argument) {
                 return Ok(roles::status());
             }
+            // The tab state store that the window reads when it opens is empty.
+            if name == "workspace" && argument["kind"] == "tabState" {
+                return Ok(Value::Null);
+            }
             // The arguments decode as the handlers of HOST_CALLS decode them, with the request types of the host library.
             let decoded = match name {
                 "debugRecord" => decode::<debug::RecordRequest>("request", &argument).map(drop),

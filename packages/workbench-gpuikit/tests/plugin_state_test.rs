@@ -303,6 +303,8 @@ fn open_model(
         "pluginsState" => host.lock().map_err(|error| error.to_string())?.clone(),
         "sidecarsOutdated" => Ok(json!([])),
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         "appUpdateState" => Ok(json!({"version": "1.4.0", "available": null})),
         _ => Ok(Value::Null),
     });

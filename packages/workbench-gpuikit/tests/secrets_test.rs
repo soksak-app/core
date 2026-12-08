@@ -73,6 +73,8 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
                 .push(serde_json::from_str(text).map_err(|error| error.to_string())?);
             return Ok(Value::Null);
         }
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => return Ok(Value::Null),
         "projectOpen" => return Ok(json!({"local": true, "staged": true})),
         "projectFolder" => return Ok(json!({"root": argument, "identity": "1:1"})),
         "syncSurfaces" => {

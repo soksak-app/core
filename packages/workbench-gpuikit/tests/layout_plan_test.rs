@@ -100,8 +100,10 @@ fn pair() -> Model {
 fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
-    let calls: Calls = Arc::new(|name, _| match name {
+    let calls: Calls = Arc::new(|name, argument| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         _ => Ok(Value::Null),
     });

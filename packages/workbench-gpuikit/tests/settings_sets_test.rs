@@ -271,6 +271,8 @@ fn open(
     let calls: Calls = Arc::new(move |name, argument| {
         match name {
             "appearance" => return Ok(json!({"mode": "dark"})),
+            // The tab state store that the window reads when it opens is empty.
+            "workspace" if argument["kind"] == "tabState" => return Ok(Value::Null),
             "pluginsState" => {
                 return Ok(
                     json!({"core": "1.0.0", "registry": null, "index": null, "folders": 1, "firstRun": false,

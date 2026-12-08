@@ -37,6 +37,8 @@ fn open<'a>(
     let calls: Calls = Arc::new(|name, argument| match name {
         _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let drawn = binder.clone();

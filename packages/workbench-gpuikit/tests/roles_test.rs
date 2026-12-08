@@ -48,6 +48,8 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     match name {
         "appearance" => return Ok(json!({"mode": "dark"})),
         "appUpdateState" => return Ok(json!({"version": "1.0.0", "available": null})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => return Ok(Value::Null),
         "workspace" if argument["kind"] == "snapshot" => {
             return Ok(json!({"projects": [], "common": {}, "pluginData": {}}));
         }
