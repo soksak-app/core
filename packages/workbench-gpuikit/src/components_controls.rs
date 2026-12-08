@@ -1449,6 +1449,9 @@ impl RenderOnce for Text {
             .as_ref()
             .and_then(|validate| validate(&self.state.read(cx).value()));
         let focused = self.state.focus_handle(cx).is_focused(window);
+        // The placeholder shows only while the field is empty and is a hint and no code, so a mono field takes the mono font only while it
+        // holds a value, and its placeholder keeps the font of the window at the size of the field (docs/spec/settings.md#controls).
+        let held = !self.state.read(cx).value().is_empty();
         let frame = field_frame(
             &self.look,
             focused,
@@ -1456,11 +1459,8 @@ impl RenderOnce for Text {
             disabled,
         )
         .px(d.length("set-input-pad"))
-        .when(self.mono, |frame| {
-            frame
-                .text_size(d.length("set-text-sm"))
-                .stack_font(&mono_font())
-        })
+        .when(self.mono, |frame| frame.text_size(d.length("set-text-sm")))
+        .when(self.mono && held, |frame| frame.stack_font(&mono_font()))
         .child(Input::new(&self.state));
         let bound = Bound::new(self.binder.clone(), self.name, frame)
             .role("textbox")

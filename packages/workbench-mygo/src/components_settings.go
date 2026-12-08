@@ -1625,8 +1625,12 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		// The padding and the text size of .set-input: set-input-pad at each side and set-text (docs/spec/settings.md#controls).
 		field.Padding(0, pane.inputPadX, 0, pane.inputPadX).FontSize(s.settingsText("set-text"))
 		if control.mono {
-			// An address field draws its text in the mono font at set-text-sm (.set-input--mono).
-			field.Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
+			// A mono field draws its text at set-text-sm (.set-input--mono): the value in the mono font, and the placeholder, which shows
+			// only while the field is empty, in the UI font of the field, since it is a hint and no code (docs/spec/settings.md#controls).
+			field.FontSize(s.settingsText("set-text-sm"))
+			if value != "" {
+				field.Font(s.settingsMono())
+			}
 		}
 		// A masked field hides what it holds: its text stays in the draft until Enter or its set button runs the command, never on blur.
 		if control.masked {
