@@ -23,11 +23,11 @@ mod application_test;
 mod hook;
 #[path = "pipe.rs"]
 pub mod pipe;
+#[path = "process.rs"]
+mod process;
 #[cfg(test)]
 #[path = "process_wait_signal_test.rs"]
 mod process_wait_signal_test;
-#[path = "process.rs"]
-mod process;
 #[cfg(test)]
 #[path = "setup_test.rs"]
 mod setup_test;

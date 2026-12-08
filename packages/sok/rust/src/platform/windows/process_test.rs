@@ -164,7 +164,7 @@ fn the_replacement_waits_for_the_child_that_takes_the_interrupt() {
             // SAFETY: the one test thread of this part sets the variable before the child starts, and no other thread reads it.
             unsafe { std::env::set_var(REPLACEMENT_ROLE, "replaced") };
             let error = super::Platform::exec(
-                &super::Windows,
+                &super::Windows::of_the_system(),
                 &std::env::current_exe().unwrap(),
                 &arguments,
             );
