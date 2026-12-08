@@ -45,16 +45,6 @@ pub fn executable_path(path: &str) -> String {
     path.to_string()
 }
 
-/// Whether a test sends a signal to a process: this system sends one.
-pub fn signals() -> Result<(), String> {
-    Ok(())
-}
-
-/// Whether a test sets the file size limit of a process: a shell sets it (ulimit -f), past which a write fails with EFBIG.
-pub fn file_size_limit() -> Result<(), String> {
-    Ok(())
-}
-
 /// Whether a test reads Unix modes: this system keeps the Unix mode of a file, and a process has a umask.
 pub fn unix_modes() -> Result<(), String> {
     Ok(())
@@ -183,10 +173,13 @@ pub fn end_process(pid: u32) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Asks the process pid to terminate with SIGTERM.
-pub fn request_termination(pid: u32) -> std::io::Result<()> {
+/// Prepares nothing: interrupt sends its signal to the process alone.
+pub fn prepare_interrupt(_command: &mut std::process::Command) {}
+
+/// Sends the interrupt of this system to the process pid: SIGINT.
+pub fn interrupt(pid: u32) -> std::io::Result<()> {
     // SAFETY: kill(2) takes a process id and a signal number.
-    if unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) } != 0 {
+    if unsafe { libc::kill(pid as libc::pid_t, libc::SIGINT) } != 0 {
         return Err(std::io::Error::last_os_error());
     }
     Ok(())

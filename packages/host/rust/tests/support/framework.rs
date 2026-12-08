@@ -220,8 +220,8 @@ pub struct FixtureFrontend {
     page: bool,
     /// The window identifier, which is the label of the window.
     name: String,
-    /// The native main webview of the window, which `with_webview` hands to the work of its label.
-    main: Option<usize>,
+    /// The native main webview of the window and its controller, which `with_webview` hands to the work of its label.
+    main: Option<(usize, usize)>,
     /// Whether the window is a real window of the platform, which reports the scale of the standard display.
     scaled: bool,
     /// The frames of a window whose workbench the host draws, or None for a window whose main page draws it.
@@ -277,14 +277,14 @@ impl FixtureFrontend {
     }
 
     /// A window whose native window is the real window native and whose main webview is the real webview main, which the
-    /// platform of the test created on the main thread. Its name is the label of the window.
+    /// platform of the test created on the main thread, as the framework of the system gives it. Its name is the label of the window.
     pub fn with_main_webview(
         native: usize,
-        main: usize,
+        main: PlatformWebview,
         presentation: std::result::Result<usize, String>,
     ) -> Self {
         Self {
-            main: Some(main),
+            main: Some((main.webview as usize, main.controller as usize)),
             scaled: true,
             listeners: Mutex::new(Vec::new()),
             // The main page of the window receives the events of the window, such as the page-ready event of its first commit.
@@ -541,10 +541,10 @@ impl Frontend for FixtureFrontend {
     ) -> Result<()> {
         // Only the main webview of a window with a real native window has a platform handle; the other labels have none.
         match (self.main, self.native.as_ref(), webview == self.name) {
-            (Some(main), Ok(native), true) => {
+            (Some((main, controller)), Ok(native), true) => {
                 work(PlatformWebview {
                     webview: main as *mut c_void,
-                    controller: std::ptr::null_mut(),
+                    controller: controller as *mut c_void,
                     window: *native as *mut c_void,
                 });
                 Ok(())

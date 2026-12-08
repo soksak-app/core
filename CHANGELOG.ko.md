@@ -4,6 +4,14 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-8-3: Windows에서 Go host의 주입된 input은 사람의 input을 받을 native web view로 간다: press는 그 점 아래의 가장 위에 보이는 native web view로 가서 그것을 답하고, 그 drag와 release는 press의 web view로, key, 기다린 key, composition step은 focus를 가진 native web view로 간다. virtual key window의 focus emulation은 input을 받은 그 창의 각 web view를 덮는다. 전에는 주입된 모든 input이 main web view로 갔다. Go host test의 native test interface는 main page의 message를 읽는다.
+- F1798-90-8-8-2: Windows에서 Go host의 modal은 title과 둥근 모서리를 갖고, 자신을 올리고 keyboard를 가지며, 다른 modal이 가지지 않는 한 그것을 workbench에 돌려주고, fault point `SOKSAK_FAULT_VIEW_PRESENTATION=hold`와 함께 presentation 대기에 답한다. 창의 settled wait는 보이는 modal을 기다린다. 전에는 `ConfigureModal`과 `FocusModal`이 process를 멈췄고 `AfterViewPresentation`은 false를 답했다.
+- F1798-90-2-117: Rust host plugin operation test가 Windows에서 통과한다. 동시 operation check는 release 자리의 FIFO 읽기 대신 Go check처럼 첫 install을 그 변경의 apply에서 붙잡고, registry fixture는 backslash가 든 경로 앞에 `file://`를 쓰던 것 대신 release와 index를 file URL로 쓴다.
+- F1798-90-2-117: Windows에서 Rust host surface test는 WebView2 browser process와 main page를 시간 한도 없이 기다리고, drawing state 대기는 전에 10 ms turn으로 기다리던 것을 main thread의 message나 echo sidecar requests 폴더의 change notification에서 깨어난다. 대기를 끝내지 않는 새 관찰은 각각 한 번 log에 남는다.
+- F1798-90-2-117: check는 kit 0.0.25를 쓰며, 그 term 목록은 Rust zip crate의 reader type `zip::ZipArchive`를 허용하므로 Rust `sok`의 Windows bundle 추출이 term check를 통과한다.
+- F1798-90-2-117: Rust host surface test는 test support의 test window와 WebView2 main page로 Windows에서 build되고, Windows에서 main web view 등록 실패는 계약대로 `the main web view was not registered: <cause>`이다.
+- F1798-90-2-117: Rust host test는 Go test처럼 Windows에서 child의 crash에 그 debugger로 응답하고, 그곳에서 unwind할 수 없는 panic의 abort를 확인한다. fatal signal check는 row가 이제 말하듯 macOS와 Linux에서만 실행된다.
+- F1798-90-2-117: watch를 끝내는 interrupt의 Rust `sok` check는 Windows에서 실행된다. Go check처럼 `sok`를 새 process group에서 시작하고 그 group에 Ctrl+Break를 보낸다.
 - F1798-90-8-3-8: Windows에서 Go region은 icon이 없는 page에 대해 WebView2가 스스로 하는 `/favicon.ico` 요청을, plugin 파일이 답하지 않으면 record 없이 404로 답한다. 전에는 region이 page가 하지 않은 그 요청을 plugin file not found로 기록했다.
 - F1798-90-8-3-3: Windows에서 Go region과 view의 각 WebView2는 자기 local host의 요청에 답한다. plugin 파일은 파일 stream으로, view page는 doctype 뒤의 view import map과 함께, view의 core root는 view의 origin과 함께 답하고, 다른 owner, 빈 segment나 `.`나 `..` segment나 backslash나 colon을 담은 segment가 있는 경로, 없는 파일은 404와 error record로 거절한다. 전에는 `http://soksak.<owner>.localhost`의 요청에 답하는 handler가 없었다.
 - F1798-90-8-3-6: Go host의 Windows document region 테스트는 늘 다 쓰던 30초 bound 대신 자기 bound 없이 process의 signal로 browser process의 끝을 기다리고, region의 state도 bound 없이 기다리며, 실패한 테스트가 열어 둔 region을 닫으므로, 실행이 34초에서 44초 대신 9초에서 17초가 걸린다. 전에는 wait가 thread의 message에서만 돌아왔고, region이 열린 채인 browser process는 끝날 수 없었다. 세 copy를 함께 돌린 15번 중 한 번은 30초 안에 끝나지 않은 새 data store directory의 browser process의 출력을 보관했고, F1798-90-8-3-7이 그것을 잇는다.
@@ -64,6 +72,9 @@
 - F1798-90-8-21: Windows의 Go host test는 native test window에 WebView2 main page를 주고 platform은 그것을 window의 main web view로 가지며, test 뒤에 WebView2의 browser process를 끝내고 그 user data folder를 지운다. 전에는 main page가 필요한 모든 test가 `the native test interface creates no WebView2`로 실패했다.
 
 ## 2026-12-08
+- F1798-90-2-117: Windows에서 Rust `sok`는 application folder `soksak/`와 그 zip release를 읽고 풀고 복사하며, Rust host는 Go host처럼 update와 relaunch에 `sok.exe`를 쓴다.
+- F1798-90-2-117: Windows에서 Rust host는 시작이 이어지기 전에 activity observer를 설치하고, sidecar의 PATH를 logon 환경의 이름 `Path` 아래 하나로 유지하며, run의 program을 PATHEXT로 찾는다.
+- F1798-90-2-117: Windows에서 Rust `sok`의 `cargo clippy --all-targets`가 깨끗하고, native setup fixture의 Rust test를 그 check-tests lane이 맡는다.
 - F1798-90-2-121: Go `sok` replay test는 sh script `engine.sh` 대신 모든 system의 replay fixture program `engine.go`를 실행하므로 Windows에서 돈다. 명세는 replay 실행 파일 `replay`가 Windows에서 파일 `replay.exe`임을 적는다.
 - F1798-90-2-121: Go `sok`의 파일 교체 write 실패 check는 새 파일을 읽기 전용으로 열어 돌려주는 등록된 platform으로 write를 실패시키므로 모든 system에서 돈다. 전에는 `sh`로 file size limit을 두고 Windows를 건너뛰었다.
 - F1798-90-2-128: Windows에서 Go host는 endpoint의 connection activity를 쥐고 놓을 때 macOS와 Linux처럼 `held`와 함께 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.

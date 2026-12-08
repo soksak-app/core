@@ -16,8 +16,8 @@ importers:
         version: link:packages/window-check
     devDependencies:
       '@soksak/kit':
-        specifier: https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz
-        version: https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz
+        specifier: https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz
+        version: https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz
       '@yarnpkg/parsers':
         specifier: 3.1.0
         version: 3.1.0
@@ -178,8 +178,8 @@ importers:
         specifier: workspace:*
         version: link:../client
       '@soksak/kit':
-        specifier: https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz
-        version: https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz
+        specifier: https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz
+        version: https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz
       '@soksak/log-contract':
         specifier: workspace:*
         version: link:../log-contract
@@ -391,9 +391,9 @@ packages:
       - '@parcel/watcher-linux-x64-glibc'
       - '@parcel/watcher-win32-x64'
 
-  '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz':
-    resolution: {integrity: sha512-grnz4/znlojPlAhQz8UkqBmJz5kPf7foQYXXuce82R7OvKhJJ9oDuo5CPSLO6NgFJquMwDNJe4S6nK4frcXFKw==, tarball: https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz}
-    version: 0.0.24
+  '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz':
+    resolution: {integrity: sha512-S4ZRXOpYeDxWfNujh6I1pMVHlqPGVtjXYVhiJGmBinU85LXGsH8GEnX0uNbkiKHOkhmFxIB3ZRQlEdzeN9c7gw==, tarball: https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz}
+    version: 0.0.25
     hasBin: true
 
   '@typescript/typescript-aix-ppc64@7.0.2':
@@ -859,7 +859,7 @@ snapshots:
       is-glob: 4.0.3
       picomatch: 4.0.7
 
-  '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz':
+  '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz':
     dependencies:
       acorn: 8.19.0
       acorn-walk: 8.3.5
