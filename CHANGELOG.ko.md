@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-119: Node test의 발견은 깊이와 관계없이 `platform/<os>/` 아래의 file을 그 system에서만, `platform/unix/` 아래의 file을 macOS와 Linux에서 실행한다. 이전에는 system owner만 system으로 골랐다.
+- F1798-90-2-124: 끝난 workspace copy의 sweep test는 fixture program `ended-owner`가 새 process에 주지 않는 process ID를 owner로 쓰므로, Windows가 끝난 owner의 ID를 준 새 process가 더 이상 test 중에 copy를 남기지 않는다.
 - F1798-90-2-40: Go host의 setup check가 Windows에서 실행된다: 환경 읽기는 사용자 변수가 test의 key에 남는 일회용 home의 logon block으로 sok을 시작하고, claude, codex, sudo fixture는 native program `docs/spec/cases/setup/fixture.go`다. 전에는 모든 check가 `/bin/zsh`와 sh fixture를 실행했다.
 - F1798-90-2-123: Windows에서 실패하던 `scripts/` 밖의 Node test가 Windows에서 통과한다. 경로는 각 system의 구분자로 비교하고 보고하며, normal shutdown 검사의 fixture sok program은 Go program이고, 읽을 수 없는 test 파일은 Windows에서 access list를 쓰고, 끝난 workspace copy의 sweep은 각 copy를 rename으로 차지하며, macOS와 Linux의 process가 필요한 case는 `platform/<os>/system/`에 있다.
 - F1798-90-2-119: `@soksak/window-check`의 `test/cargo.test.mjs`는 cargo의 이름을 platform layer에서 얻고 모든 system에서 cargo tree를 build한다.

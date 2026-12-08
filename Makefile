@@ -537,9 +537,11 @@ build: install
 # Runs the headless owner tests of the verification pipeline: the Node tests of scripts/test, e2e/test and
 # packages/window-check/test, which start no application and need no display. The fixture registry test reads target/debug/sok,
 # so the target builds it first. The owners of a platform implementation take
-# its facilities by injection, so they run on any system; CI runs this selection on Linux. A test that needs a live facility of
-# macOS (the SDK, FSEvents, sample) is a system owner placed in platform/darwin/system/, which the macOS jobs run, and one of
-# Windows (kernel32 and its locks and processes) is placed in platform/windows/system/, which runs on Windows.
+# its facilities by injection, so they run on any system; CI runs this selection on Linux. The runner selects the files of
+# platform/<os>/ by the system that runs it, and platform/unix/ on macOS and Linux. A test that needs a live facility of macOS
+# (the SDK, FSEvents, sample) is a system owner placed in platform/darwin/system/, which the macOS jobs run, and one of Windows
+# (kernel32 and its locks and processes) is placed in platform/windows/system/, which runs on Windows; this headless selection
+# leaves out the system owners of macOS and Windows, and runs those of Linux.
 test-headless-owners: build-sok
 	@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system --exclude-folder platform/windows/system
 
