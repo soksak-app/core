@@ -95,8 +95,8 @@ func (s *Shell) drawBarAdd(c *ui.Context, button ui.Element, project bool) {
 	if project {
 		high = m.projectChipH
 	}
-	button.Height(s.frameLength(high)).PaddingX(s.frameLength(m.barAddPad)).Radius(s.radiusSmall()).AlignItems(ui.Center).Label("+").Children(func() {
-		ui.Text(c, "+").SingleLine().FontSize(s.frameFont(m.barAddText)).TextColor(s.palette.Muted)
+	button.Height(s.frameLength(high)).PaddingX(s.frameLength(s.step("u-4"))).Radius(s.radiusSmall()).AlignItems(ui.Center).Label("+").Children(func() {
+		ui.Text(c, "+").SingleLine().FontSize(s.frameFont(s.step("size-title"))).TextColor(s.palette.Muted)
 	})
 	if button.Hovered() {
 		button.Background(faded(s.palette.Fg, m.chipHoverMix))
@@ -138,7 +138,7 @@ func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on
 // drawBrand draws the logo of the workbench as the element core.chrome.projects, the first element of the title bar. A press on it runs
 // core.projects.browse (docs/spec/external-sidebars.md#window-tools).
 func (s *Shell) drawBrand(c *ui.Context) {
-	s.binder.Press(c, "core.chrome.projects", "core.projects.browse", "", nil).Shrink(0).MarginEnd(s.frameLength(s.metrics.brandGap)).Role(ui.RoleButton).Label("soksak").Children(func() {
+	s.binder.Press(c, "core.chrome.projects", "core.projects.browse", "", nil).Shrink(0).MarginEnd(s.frameLength(s.step("u-1"))).Role(ui.RoleButton).Label("soksak").Children(func() {
 		s.drawLogo(c)
 	})
 }
