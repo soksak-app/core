@@ -235,6 +235,32 @@ fn a_project_patch_stores_plugin_data_and_rejects_unknown_fields() {
     );
 }
 
+// contract: workspace.stored.whole-numbers
+#[test]
+fn a_stored_file_writes_a_whole_number_without_a_fraction() {
+    let config = folder::Folder::new();
+    let root = folder::Folder::new();
+    let store = Workspace::new(config.path().into());
+    apply(
+        &store,
+        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
+    );
+    // A native workbench hands the host its sizes as doubles, such as the size 240 of a card sidebar.
+    apply(
+        &store,
+        json!({"kind":"patch", "id":"prj-test", "patch":{"plugins":{"probe":{"sizes":[240.0, 0.5, 3]}}}}),
+    );
+    let text = fs::read_to_string(config.path().join("projects.json")).unwrap();
+    let sizes: String = text
+        .split("\"sizes\": [")
+        .nth(1)
+        .and_then(|rest| rest.split(']').next())
+        .expect("projects.json holds the sizes")
+        .split_whitespace()
+        .collect();
+    assert_eq!(sizes, "240,0.5,3", "{text}");
+}
+
 // contract: workspace.folder.messages
 #[test]
 fn folder_errors_name_the_folder_once() {

@@ -1645,6 +1645,7 @@ Items:
 | `workspace.config-dir.rejects-path-under-file` | A configuration directory path under a regular file is rejected. | all |
 | `workspace.settings.project-file-holds-only-overrides` | The project settings file holds only the project overrides. | all |
 | `workspace.settings.persist-across-reopen` | A workspace opened again on the same configuration directory shows the saved common and project settings. | all |
+| `workspace.stored.whole-numbers` | A stored file writes a whole number without a fraction part, `240` for the double 240 that a native workbench hands the host, as JSON.stringify writes it ([stored data formats](installation.md#stored-data-formats)). | tauriv2, gpuikit only: the Go host writes with encoding/json, which writes a whole float64 without a fraction part |
 | `workspace.settings.reset-removes-override` | Removing a project override leaves an empty project settings object. | all |
 | `workspace.settings.rejects-project-opening-override` | A project override of projectOpening is rejected. | all |
 | `workspace.notices.put-replaces-list` | `notices` reads `null` without `notices.json`; `noticesPut` writes `{format: 1, notices}` and `notices` reads the same list back from another store of the configuration directory. | all |

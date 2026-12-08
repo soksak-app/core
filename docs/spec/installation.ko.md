@@ -176,7 +176,7 @@ Core version과 플랫폼에 맞춰 plugin을 설치하면, `engines.soksak`이 
 | `services/<name>/` | sidecar | sidecar가 정한다 | external |
 | 가져온 registry index | registry | 그 `format` | fetched |
 
-모든 reader는 각 계약 파일의 공유 reader 입구에서 파일을 읽을 때 member를 검사한다. 그래서 모든 process의 모든 reader는, 즉 시작 때와 그 뒤의 모든 읽기에서의 host, 그 파일을 읽는 모든 `sok` 입구는 현재가 아닌 형태를 거부한다. Reader는 없는 파일을 만들지 않는다. 없는 파일은 현재 형식의 빈 상태다. 각 writer는 현재 형태만 쓴다.
+모든 reader는 각 계약 파일의 공유 reader 입구에서 파일을 읽을 때 member를 검사한다. 그래서 모든 process의 모든 reader는, 즉 시작 때와 그 뒤의 모든 읽기에서의 host, 그 파일을 읽는 모든 `sok` 입구는 현재가 아닌 형태를 거부한다. Reader는 없는 파일을 만들지 않는다. 없는 파일은 현재 형식의 빈 상태다. 각 writer는 현재 형태만 쓰고, 정수는 JSON.stringify가 쓰는 대로 소수 부분 없이 `240.0`이 아니라 `240`으로 쓴다. 그래서 native workbench가 double을 넘겨도 모든 host가 같은 값에 같은 글을 쓴다.
 
 Plugin은 설정 폴더의 저장 파일을 소유하지 않는다. Plugin이 남기는 값은 `projects.json`의 key로, plugin 전용 key는 `plugin-data.json`의 key로 저장된다. 그 per-key 형식은 [프로젝트 데이터](plugins.ko.md#프로젝트-데이터) 검사가 읽는다. Plugin이 쓰는 탭 상태는 코어가 소유하는 `tab-state.json`에 산다. 형식은 plugin이 `surface.unload`에 선언한 대로다([메모리 절약](plugins.ko.md#메모리-절약)). Sidecar는 자기 `services/<name>/` 트리의 파일을 소유하며 그 형태를 스스로 정한다. 공개된 plugin과 settings section의 식별자는 한 번 공개되면 바꾸지 않는다. 이름을 바꾸면 저장된 참조가 해석되지 않는다.
 
