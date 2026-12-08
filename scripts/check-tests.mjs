@@ -397,6 +397,44 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1966",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "border = mixed(s.palette.Fg, s.palette.Line2, pane.hoverEdgeMix)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_head_test.go", id: "TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel" },
+      { file: "packages/workbench-mygo/tests/settings_declared_look_test.go", id: "TestADeclaredSectionDrawsItsRowsInABox" },
+      { file: "packages/workbench-mygo/tests/settings_section_test.go", id: "TestTheSectionCardHasTheLineEdgeFillAndTenPointRadius" },
+      { file: "packages/workbench-mygo/tests/settings_design_colors_test.go", id: "TestTheSettingsTabDrawsTheColorsOfTheDesign" },
+      { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestOpeningASpaceRefusesALayoutMemberThatTheStorageDoesNotDefine" },
+      { file: "packages/workbench-mygo/tests/sidecar_sessions_test.go", id: "TestAStoredLayoutThatCannotBeReadKeepsTheStoredEntries" },
+    ],
+    expected: "The tests of the mygo settings tab want the rule color of the section box and row line, the chip line moved from line2, and the ring of an item that Tab reached; the layout tests count the home record and notice of a refused layout.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1965",
+    implementation: [
+      { file: "packages/host/go/src/surfaces.go", symbol: "func checkViewDialog(surface string, section, dialog json.RawMessage) error {" },
+      { file: "packages/host/go/src/surfaces.go", symbol: "func checkViewProcess(surface, process string) error {" },
+      { file: "packages/host/mygo/src/platform/darwin/dock.go", symbol: "func installDockMenu(functions abi.NativeFunctions, newWindow func()) func(identifier, newWindowTitle *byte) *byte {" },
+    ],
+    tests: [
+      { file: "packages/host/mygo/tests/platform/darwin/system/view_still_test.go", id: "TestE2EAStillOfTheWindowShowsTheViewPage" },
+      { file: "packages/host/mygo/src/platform/darwin/dock_test.go", id: "TestTheDockMenuHoldsTheNewWindowItemOfTheHost" },
+    ],
+    expected: "The mygo system tests start their views with the dialog and the view process that the hosts require, and the Dock menu test runs while the mygo application runs on the main thread.",
+    levels: ["unit", "native"],
+  },
+  {
+    id: "F1964",
+    implementation: [{ file: "packages/host/mygo/src/frontend.go", symbol: "waits := !f.framework.transaction" }],
+    tests: [{ file: "packages/host/mygo/tests/presentation_test.go", id: "TestE2EANoticeAskedBeforeTheTransactionOfAnotherWindowWaitsForItsCommit" }],
+    expected: "A mygo presentation notice asked outside a layout transaction waits for the release of a hold that a transaction of another window takes before its frame presents, and answers after that commit.",
+    levels: ["native"],
+  },
+  {
     id: "F1963",
     implementation: [
       { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) closePending" },
@@ -7886,7 +7924,7 @@ const FEATURE_LINKS = [
   {
     id: "F751",
     implementation: [
-      { file: "e2e/projects.test.mjs", symbol: "const framework = { wailsv3: \"Wails v3\", tauriv2: \"Tauri v2\", mygo: \"mygo\" }[app.name];" },
+      { file: "e2e/projects.test.mjs", symbol: "const framework = { wailsv3: \"Wails v3\", tauriv2: \"Tauri v2\", mygo: \"mygo\", gpuikit: \"GPUI\" }[app.name];" },
     ],
     tests: [
       { file: "e2e/projects.test.mjs", id: "project windows persist files, inherit settings, and isolate native state" },
@@ -19793,7 +19831,7 @@ const FEATURE_LINKS = [
   {
     id: "F336",
     implementation: [
-      { file: "scripts/check-versions.mjs", symbol: 'export const RELEASE = "0.0.76"' },
+      { file: "scripts/check-versions.mjs", symbol: 'export const RELEASE = "0.0.77"' },
     ],
     tests: [
       { file: "scripts/test/versions.test.mjs", id: "every declared workspace version is the release candidate" },

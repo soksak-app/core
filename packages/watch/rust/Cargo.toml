@@ -1,6 +1,6 @@
 [package]
 name = "soksak-watch"
-version = "0.0.76"
+version = "0.0.77"
 edition = "2024"
 description = "File watch library of core in Rust (docs/spec/file-watch.md)"
 # The cases run as one test target: the runner counts the descriptors of the process, which another test of the same process would

@@ -8357,7 +8357,7 @@ dependencies = [
 
 [[package]]
 name = "sok-gpuikit"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "gpui-kit",
  "pkg-config",
@@ -8369,7 +8369,7 @@ dependencies = [
 
 [[package]]
 name = "sok-tauriv2"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "pkg-config",
  "serde_json",
@@ -8395,7 +8395,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "base64 0.22.1",
  "block2 0.6.2",
@@ -8428,7 +8428,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host-gpuikit"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "block2 0.6.2",
  "dirs 6.0.0",
@@ -8456,7 +8456,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host-tauriv2"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "gtk",
  "libc",
@@ -8477,7 +8477,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host-test-support"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "caps",
  "core-foundation 0.10.1",
@@ -8493,7 +8493,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-rust-syntax"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "proc-macro2",
  "serde_json",
@@ -8502,7 +8502,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-sok"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "flate2",
  "hex",
@@ -8533,7 +8533,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-watch"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "libc",
  "notify",
@@ -8546,7 +8546,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-workbench-gpuikit"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "base64 0.22.1",
  "futures",

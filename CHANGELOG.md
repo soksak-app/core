@@ -3,6 +3,13 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-08
+- F1967-1: Declare version 0.0.77.
+- F1798-1-7: The window checks run on the gpuikit application: `make test-app` builds and checks wailsv3, tauriv2, mygo and gpuikit, and the 133 window check files pass on the four applications on macOS. The Linux run is F1798-1-25.
+- F1964: A mygo presentation notice asked outside a layout transaction waits for the commit of a transaction of another window that starts before its frame presents, so the end capture of a window no longer fails with `held` while a project window closes.
+- F1965: The mygo system tests start their views with the dialog and the view process that the hosts require, and the Dock menu test runs while the mygo application runs on the main thread.
+- F1966: The tests of the mygo settings tab follow the drawn design: the rule color of a section box and row line, the chip line moved from line2, and the focus ring of an item that the keyboard reached.
+
 ## 2026-12-07
 - Host contracts: `node scripts/test-hosts.mjs --static` passes on macOS with no exception; new darwin tests cover the native start, the callback tables, the table installation answer, the output end and the gpuikit main-thread step, and the Wails fork pin returns to v3.1.0-soksak.6 (F1798-468).
 - F1963: A sidecar message for a surface whose `closed` the sidecar has not answered yet is written at info as `message for surface <surface> discarded: the sidecar sent it before its answer to closed: <body>`, the race that the protocol allows, instead of at warn; any other sidecar message without an owning window stays at warn. Both the Rust and the Go hosts.

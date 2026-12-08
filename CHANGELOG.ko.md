@@ -3,6 +3,13 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-08
+- F1967-1: 버전 0.0.77을 선언한다.
+- F1798-1-7: window check가 gpuikit application에서 돈다. `make test-app`이 wailsv3, tauriv2, mygo, gpuikit을 빌드하고 확인하며, macOS의 네 application에서 133개 window check 파일이 통과한다. Linux run은 F1798-1-25다.
+- F1964: layout transaction 밖에서 요청한 mygo presentation notice는 그 frame이 present되기 전에 시작된 다른 창의 transaction이 commit될 때까지 기다린다. 그래서 project 창이 닫히는 동안 창의 끝 capture가 더는 `held`로 실패하지 않는다.
+- F1965: mygo system test는 host가 요구하는 dialog와 view process로 view를 시작하고, Dock menu test는 mygo application이 main thread에서 도는 동안 실행된다.
+- F1966: mygo 설정 탭의 테스트가 그려진 디자인을 따른다. section 상자와 행 선의 rule 색, line2에서 옮겨 간 chip 선, 키보드로 들어간 항목의 focus ring이다.
+
 ## 2026-12-07
 - Host contract: macOS에서 `node scripts/test-hosts.mjs --static`이 예외 없이 통과한다. 새 darwin test가 native start, callback table, table 설치 답, output end, gpuikit main-thread step을 다루고, Wails fork pin은 v3.1.0-soksak.6으로 돌아간다 (F1798-468).
 - F1963: 사이드카가 아직 `closed`에 답하지 않은 표면의 사이드카 메시지는 프로토콜이 허용하는 경쟁이므로 warn 대신 info 수준의 `message for surface <surface> discarded: the sidecar sent it before its answer to closed: <body>`로 쓴다. 소유 창이 없는 그 밖의 사이드카 메시지는 warn으로 남는다. Rust와 Go 호스트 모두 해당한다.

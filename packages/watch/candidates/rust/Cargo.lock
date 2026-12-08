@@ -346,7 +346,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-watch"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "libc",
  "notify 9.0.0",
@@ -358,7 +358,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-watch-candidates"
-version = "0.0.76"
+version = "0.0.77"
 dependencies = [
  "libc",
  "notify 8.2.1",
