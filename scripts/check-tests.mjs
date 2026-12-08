@@ -726,7 +726,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1939",
-    implementation: [{ file: "scripts/signal-observation.mjs", symbol: "export function sanitize(text, length = COMMAND_LENGTH) {" }],
+    implementation: [{ file: "scripts/signal-observation.mjs", symbol: "export function sanitize(text, length = COMMAND_LENGTH, { account = userInfo().username } = {}) {" }],
     tests: [{ file: "scripts/test/signal-observation.test.mjs", id: "a process whose command holds the name of the account names it <user>" }],
     expected: "A command that holds the name of the account outside the home folder names it <user> on macOS and on a Linux runner whose home folder is /home/<account>.",
     levels: ["unit"],
@@ -19114,7 +19114,7 @@ const FEATURE_LINKS = [
     id: "F1870",
     implementation: [
       { file: "scripts/signal-observation.mjs", symbol: "export function redactArguments(command) {" },
-      { file: "scripts/signal-observation.mjs", symbol: "export function commandOfTree(row) {" },
+      { file: "scripts/signal-observation.mjs", symbol: "export function commandOfTree(row, { account } = {}) {" },
     ],
     tests: [
       { file: "scripts/test/signal-observation.test.mjs", id: "a record writes no command line of another program and redacts each value of the tree that may be a secret" },
