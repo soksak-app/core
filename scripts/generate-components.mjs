@@ -85,7 +85,8 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 // The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "background", "borderTop", "text"]);
+// A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 const STATES = Object.freeze(["hover"]);
 const BEHAVIORS = Object.freeze(["press"]);
@@ -203,6 +204,7 @@ export function readSpec(spec, declaration) {
       }
       if (value.align !== undefined && value.align !== "center") refuse(name, `the look align ${value.align} is not center`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
+      if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
       if (value.borderTop !== undefined) {
         onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color"]);
@@ -356,7 +358,9 @@ function pageRules(component) {
       out.push(...pageDeclarations(component, look.text));
       if (look.text.color !== undefined) out.push(`color:${pageColor(component, look.text.color)}`);
     }
-    return `${selector}{${out.join(";")}}`;
+    // A row of the frame zooms by the frame text factor while the root holds it.
+    const frame = look.frame === true ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
+    return [`${selector}{${out.join(";")}}`, ...frame].join("\n");
   }
   return pageTextRules(component);
 }
