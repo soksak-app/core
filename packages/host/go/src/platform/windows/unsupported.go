@@ -42,9 +42,6 @@ func (implementation) AnswerDialog(_ uint64, _ []string, _ bool, answered func(s
 	answered(unsupported("dialog answer").Error())
 }
 
-func (implementation) WindowColorSpace(platform.Window) (string, error) {
-	return "", unsupported("window color space")
-}
 func (implementation) ProcessorTime() (time.Duration, error) {
 	return 0, unsupported("processor time")
 }

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-10-3: Windows에서 Go와 Rust host는 창의 color space를 Windows가 창의 monitor에 연결한 ICC profile, 곧 recording이 이미 담는 profile의 description과 SHA-256으로 읽는다. description은 ICC version 2 또는 4의 `desc` tag이다. 전에는 둘 다 `window color space is not implemented on windows`로 답했다.
 - F1798-90-8-10-2: Windows에서 Go와 Rust host의 refresh wait는 창을 보여 주는 DXGI output의 다음 vertical blank 뒤에 UI thread에서 답하며, capture clock으로 된 blank 시각에 그 monitor의 rate의 refresh 주기를 더한 값을 준다. 보이지 않거나 어느 monitor에도 없는 창에는 `the window is on no screen`으로 답한다. 전에는 둘 다 `display refresh wait is not implemented on windows`로 답했다.
 - F1798-90-8-10-1: Windows에서 Go와 Rust host는 display를 창 facts의 `display` index 순서로 된 monitor로 나열하며, 각각 사각형, work area, effective DPI를 96으로 나눈 값을 갖고, 창의 refresh rate를 그 facts가 주는 대로 준다. 전에는 둘 다 `display list is not implemented on windows`와 `window refresh rate is not implemented on windows`를 답했다.
 - F1798-90-8-8-3: Windows에서 Go host의 주입된 input은 사람의 input을 받을 native web view로 간다: press는 그 점 아래의 가장 위에 보이는 native web view로 가서 그것을 답하고, 그 drag와 release는 press의 web view로, key, 기다린 key, composition step은 focus를 가진 native web view로 간다. virtual key window의 focus emulation은 input을 받은 그 창의 각 web view를 덮는다. 전에는 주입된 모든 input이 main web view로 갔다. Go host test의 native test interface는 main page의 message를 읽는다.

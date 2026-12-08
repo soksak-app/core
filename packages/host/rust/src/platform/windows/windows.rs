@@ -238,7 +238,7 @@ impl Platform for Windows {
     }
     #[cfg(feature = "diagnostics")]
     fn window_color_space(&self, window: Handle) -> Result<Value, String> {
-        unsupported::window_color_space(window)
+        window::window_color_space(window)
     }
     fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String> {
         // The Rust host has no preparation of its own: the registration of the main web view is the step of each new window before its

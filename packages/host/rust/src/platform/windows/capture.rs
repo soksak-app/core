@@ -38,16 +38,15 @@ use ::windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowA
 use ::windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
 use ::windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use ::windows::Win32::Graphics::Gdi::{
-    BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDCW, CreateDIBSection, DIB_RGB_COLORS,
-    DeleteDC, DeleteObject, GetMonitorInfoW, HBITMAP, HDC, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-    MONITORINFOEXW, MonitorFromWindow, SelectObject,
+    BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC,
+    DeleteObject, GetMonitorInfoW, HBITMAP, HDC, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    MonitorFromWindow, SelectObject,
 };
 use ::windows::Win32::Storage::Xps::{PRINT_WINDOW_FLAGS, PrintWindow};
 use ::windows::Win32::System::WinRT::Direct3D11::{
     CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess,
 };
 use ::windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop;
-use ::windows::Win32::UI::ColorSystem::GetICMProfileW;
 use ::windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext,
 };
@@ -55,14 +54,14 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
     PW_RENDERFULLCONTENT, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
-use ::windows::core::{HRESULT, IInspectable, Interface, PCWSTR, PWSTR, w};
+use ::windows::core::{HRESULT, IInspectable, Interface};
 
 use serde_json::json;
 
 use super::capture_frame::{StillImage, StillLayer, compose_still, still_png};
 use super::capture_recording::{end_of, forget_still_end, keep_still_end};
 use super::ui_thread::error;
-use super::window::{exists, on_screen, top_level_windows};
+use super::window::{display_profile, exists, on_screen, top_level_windows};
 use crate::event_log::Level;
 use crate::event_record::emit_native;
 use crate::framework::Window;
@@ -952,78 +951,6 @@ pub(super) fn take_layers(
             })
         })
         .collect()
-}
-
-/// The ICC profile of the monitor that holds the most of window, which names the colour space of the pixels that the desktop window
-/// manager sends to it: GetICMProfileW of a device context of that monitor names the file of the profile.
-pub(super) fn display_profile(window: Handle) -> Result<Vec<u8>, String> {
-    let monitor = unsafe { MonitorFromWindow(hwnd(window), MONITOR_DEFAULTTONEAREST) };
-    let mut info = MONITORINFOEXW::default();
-    info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
-    if !unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) }.as_bool() {
-        return Err(format!(
-            "the colour profile of the display of window {window}: GetMonitorInfoW: {}",
-            ::windows::core::Error::from_thread()
-        ));
-    }
-    let device = String::from_utf16_lossy(
-        &info.szDevice[..info
-            .szDevice
-            .iter()
-            .position(|&unit| unit == 0)
-            // default: a device name of 32 characters has no terminating 0 and ends at the end of the field.
-            .unwrap_or(info.szDevice.len())],
-    );
-    let context = unsafe {
-        CreateDCW(
-            w!("DISPLAY"),
-            PCWSTR(info.szDevice.as_ptr()),
-            PCWSTR::null(),
-            None,
-        )
-    };
-    if context.is_invalid() {
-        return Err(format!(
-            "the colour profile of the display {device}: CreateDCW: {}",
-            ::windows::core::Error::from_thread()
-        ));
-    }
-    let profile = profile_of(context, &device);
-    if !unsafe { DeleteDC(context) }.as_bool() {
-        let deleted = format!("the device context of the display {device} was not deleted");
-        return Err(match profile {
-            Ok(_) => deleted,
-            Err(failure) => format!("{failure}; {deleted}"),
-        });
-    }
-    profile
-}
-
-/// The ICC profile that GetICMProfileW names for the device context of the display device.
-fn profile_of(context: HDC, device: &str) -> Result<Vec<u8>, String> {
-    let mut size = 260u32;
-    loop {
-        let mut name = vec![0u16; size as usize];
-        let got = unsafe { GetICMProfileW(context, &mut size, Some(PWSTR(name.as_mut_ptr()))) };
-        if !got.as_bool() && size as usize > name.len() {
-            continue;
-        }
-        if !got.as_bool() {
-            return Err(format!(
-                "the colour profile of the display {device}: GetICMProfileW: {}",
-                ::windows::core::Error::from_thread()
-            ));
-        }
-        let end = name
-            .iter()
-            .position(|&unit| unit == 0)
-            // default: a name that fills the buffer has no terminating 0 and ends at the end of the buffer.
-            .unwrap_or(name.len());
-        let path = String::from_utf16(&name[..end])
-            .map_err(|e| format!("the colour profile of the display {device}: {e}"))?;
-        return std::fs::read(&path)
-            .map_err(|e| format!("the colour profile of the display {device}: {path}: {e}"));
-    }
 }
 
 /// The frames of the sources of the stills that wait for their first frames, which the end of the wait of a still wakes.

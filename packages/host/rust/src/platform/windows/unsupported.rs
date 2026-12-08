@@ -2,8 +2,6 @@
 //! error.
 
 use crate::framework::PlatformWebview;
-#[cfg(feature = "diagnostics")]
-use serde_json::Value;
 
 use super::super::{DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets};
 
@@ -12,10 +10,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on windows"))
 }
 
-#[cfg(feature = "diagnostics")]
-pub fn window_color_space(_window: Handle) -> Result<Value, String> {
-    missing("window color space")
-}
 pub fn fullscreen(
     _window: Handle,
     _on: bool,

@@ -21,6 +21,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     IsWindow, MSG, RegisterClassExW, SW_MINIMIZE, SetWindowLongPtrW, ShowWindow, WINDOW_EX_STYLE,
     WINDOW_STYLE, WNDCLASSEXW, WS_CHILD, WS_OVERLAPPEDWINDOW, WS_POPUP, WS_VISIBLE,
 };
+use ::windows::core::PCWSTR;
 
 use super::super::capture_recording::end_wait;
 use super::super::ui_thread::{post, start_task_window};
