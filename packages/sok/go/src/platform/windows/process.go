@@ -460,6 +460,10 @@ func (windows) OpenAgentSetupLockFile(path string) (*os.File, error) {
 	return file, nil
 }
 
+// volumeInformation reads the information of a volume, GetVolumeInformationW of the system; a test answers the flags of a
+// read-only volume through it.
+var volumeInformation = sys.GetVolumeInformation
+
 // ReadOnlyVolume reads the flags of the volume that holds the path; FILE_READ_ONLY_VOLUME is the flag of a volume that is mounted
 // read-only.
 func (windows) ReadOnlyVolume(path string) (bool, error) {
@@ -472,7 +476,7 @@ func (windows) ReadOnlyVolume(path string) (bool, error) {
 		return false, &os.PathError{Op: "GetVolumePathName", Path: path, Err: err}
 	}
 	var flags uint32
-	if err := sys.GetVolumeInformation(&volume[0], nil, 0, nil, nil, &flags, nil, 0); err != nil {
+	if err := volumeInformation(&volume[0], nil, 0, nil, nil, &flags, nil, 0); err != nil {
 		return false, &os.PathError{Op: "GetVolumeInformation", Path: path, Err: err}
 	}
 	return flags&sys.FILE_READ_ONLY_VOLUME != 0, nil
