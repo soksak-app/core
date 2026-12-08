@@ -1149,3 +1149,218 @@ fn a_weight_of_a_child_of_a_split_gives_it_that_share_and_a_balance_makes_the_sp
     }
     assert_eq!(layout(&narrow_shell, cx), before);
 }
+
+/// run_as runs command with params as a view call of the tab surface, whose caller is that surface
+/// ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)), draws the next frame and returns the answer.
+fn run_as(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    surface: &str,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let answered = cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.answer_as(surface, command, &params, cx)
+        })
+    });
+    redraw(cx);
+    answered
+}
+
+/// box_data returns the data of the box id in the stored tree node, or null when the tree holds no such box.
+fn box_data(node: &Value, id: &str) -> Value {
+    if node["box"] == id {
+        return node["data"].clone();
+    }
+    if !node["inner"].is_null() {
+        return box_data(&node["inner"], id);
+    }
+    node["kids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|kid| box_data(&kid["node"], id))
+        .find(|data| !data.is_null())
+        .unwrap_or(Value::Null)
+}
+
+/// owned_room opens the model of uneven, in which the tab tab-aaaaa1 of card a arranges card b and a new card as the group Room with
+/// owner true, and returns the shell, the window and the answer of the apply.
+fn owned_room(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext, Value) {
+    let (shell, cx) = open(app, uneven());
+    let tree = json!({"direction": "column", "children": [{"tabs": [{"tab": "tab-aaaaa2"}, {"tab": "tab-aaaaa3"}]}, {"tabs": [{"plugin": TERM}]}]});
+    let applied = run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.layout.apply",
+        json!({"group": {"name": "Room", "card": "b"}, "tree": tree, "owner": true}),
+    )
+    .expect("the apply of the owner");
+    (shell, cx, applied)
+}
+
+// contract: layout.apply.group-owner
+#[test]
+fn an_apply_with_owner_records_the_calling_tab_as_the_owner_and_only_that_caller_may() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, applied) = owned_room(&mut app);
+    let room = applied["group"].as_str().expect("the group").to_string();
+    let data = box_data(&layout(&shell, cx)["state"]["root"], &room);
+    assert_eq!(
+        data,
+        json!({"name": "Room", "leader": data["leader"], "owner": "tab-aaaaa1"})
+    );
+    let request = json!({"group": room, "tree": applied["tree"]});
+    let with = |owner: Value| {
+        let mut asked = request.clone();
+        asked["owner"] = owner;
+        asked
+    };
+    // The owner applies again, with or without owner, and keeps its record; the plan takes the member and changes nothing.
+    run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.layout.apply",
+        with(json!(true)),
+    )
+    .expect("again");
+    run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.layout.apply",
+        request.clone(),
+    )
+    .expect("without owner");
+    assert_eq!(
+        box_data(&layout(&shell, cx)["state"]["root"], &room)["owner"],
+        "tab-aaaaa1"
+    );
+    let before = layout(&shell, cx);
+    let planned = run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.layout.plan",
+        with(json!(true)),
+    )
+    .expect("the plan of the owner");
+    assert_eq!(planned["feasible"], true);
+    assert_eq!(layout(&shell, cx), before);
+    // The refusals of owned groups, the same for the plan and the apply.
+    let owned = format!("group {room} is owned by tab-aaaaa1");
+    let mut tree_only = json!({"tree": applied["tree"], "owner": true});
+    for (command, params, caller, want) in [
+        (
+            "core.layout.plan",
+            with(json!("yes")),
+            "tab-aaaaa1",
+            "owner must be true",
+        ),
+        (
+            "core.layout.apply",
+            with(json!(false)),
+            "tab-aaaaa1",
+            "owner must be true",
+        ),
+        (
+            "core.layout.apply",
+            tree_only.clone(),
+            "tab-aaaaa1",
+            "owner needs group",
+        ),
+        (
+            "core.layout.plan",
+            tree_only.take(),
+            "tab-aaaaa1",
+            "owner needs group",
+        ),
+        (
+            "core.layout.apply",
+            with(json!(true)),
+            "tab-zzzzz9",
+            "owner needs a caller tab; tab-zzzzz9 is not a tab",
+        ),
+        (
+            "core.layout.apply",
+            with(json!(true)),
+            "tab-aaaaa2",
+            owned.as_str(),
+        ),
+        (
+            "core.layout.plan",
+            with(json!(true)),
+            "tab-aaaaa2",
+            owned.as_str(),
+        ),
+    ] {
+        assert_eq!(
+            run_as(&shell, cx, caller, command, params),
+            Err(want.to_string())
+        );
+        assert_eq!(layout(&shell, cx), before, "{want}");
+    }
+    // A caller that is no surface names its kind.
+    assert_eq!(
+        run(&shell, cx, "core.layout.apply", with(json!(true))),
+        Err("owner needs a caller tab; core is not a tab".to_string())
+    );
+}
+
+// contract: layout.group-owner.release
+#[test]
+fn a_group_is_released_when_its_owner_tab_closes_and_keeps_its_name_and_leader() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, applied) = owned_room(&mut app);
+    let room = applied["group"].as_str().expect("the group").to_string();
+    let leader = box_data(&layout(&shell, cx)["state"]["root"], &room)["leader"].clone();
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().group_owner(&room)),
+        Some("tab-aaaaa1".to_string())
+    );
+    run(&shell, cx, "core.tab.close", json!({"tab": "tab-aaaaa1"})).expect("the close");
+    assert_eq!(
+        box_data(&layout(&shell, cx)["state"]["root"], &room),
+        json!({"name": "Room", "leader": leader})
+    );
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().group_owner(&room)),
+        None
+    );
+}
+
+/// owned_space returns the model whose space is the group grp-aaaaaa owned by owner, with tools, choices and choice, over the cards c
+/// and d, whose tab tab-ddddd1 is of plugin.
+fn owned_space(owner: &str, plugin: &str) -> Model {
+    model(
+        json!({"box": "grp-aaaaaa", "data": {"name": "Room", "leader": "c", "owner": owner, "tools": ["fullscreen"], "choices": ["a", "b"], "choice": "a"},
+        "inner": {"cut": "y", "kids": [
+            {"share": 0.5, "node": card("c", vec![tab("tab-ccccc1", PLAIN, Value::Null)])},
+            {"share": 0.5, "node": card("d", vec![tab("tab-ddddd1", plugin, Value::Null)])},
+        ]}}),
+        "grp-aaaaaa",
+    )
+}
+
+// contract: layout.group-owner.release
+#[test]
+fn a_stored_group_whose_owner_is_absent_or_not_loaded_opens_released() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, owned_space("tab-ddddd1", PLAIN));
+    assert_eq!(
+        box_data(&layout(&shell, cx)["state"]["root"], "grp-aaaaaa")["owner"],
+        "tab-ddddd1"
+    );
+    for (owner, plugin) in [("tab-gone01", PLAIN), ("tab-ddddd1", "gone")] {
+        let mut app = TestAppContext::single();
+        let (shell, cx) = open(&mut app, owned_space(owner, plugin));
+        assert_eq!(
+            box_data(&layout(&shell, cx)["state"]["root"], "grp-aaaaaa"),
+            json!({"name": "Room", "leader": "c"}),
+            "{owner} of {plugin}"
+        );
+    }
+}

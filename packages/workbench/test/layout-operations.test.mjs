@@ -1005,6 +1005,92 @@ test("core.layout.apply with a new group {name, card} makes a group card in the 
   assert.deepEqual(frameOf(groups[0].card), bothB);
 });
 
+/** Runs a command whose caller is the view of the tab surface, as a view call of that tab does (docs/spec/exposure.md#the-caller-of-a-command). */
+async function asTab(surface, name, params) {
+  const answer = await registry.handle({ method: "command.run", params: { name, params, caller: { kind: "surface", surface } } });
+  if (answer.error) throw new Error(answer.error.message);
+  return answer.result;
+}
+/** The data of the box of the group card id in the stored tree of the shown space, or undefined when no box has that identifier. */
+const boxData = (id) => {
+  const find = (node) => {
+    if (node.box === id) return node.data;
+    if (node.box !== undefined) return find(node.inner);
+    return node.cut ? node.kids.map((kid) => find(kid.node)).find((data) => data !== undefined) : undefined;
+  };
+  return find(plane.currentGrid().toJSON().root);
+};
+/** Shows card a with the owner tab tab-aaaaa1 beside card b with tab-aaaaa2, and arranges card b as the group Room owned by tab-aaaaa1. */
+async function ownedRoom() {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  const tree = { direction: "column", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] };
+  return { tree, applied: await asTab("tab-aaaaa1", "core.layout.apply", { group: { name: "Room", card: "b" }, tree, owner: true }) };
+}
+
+// contract: layout.apply.group-owner
+test("core.layout.apply with owner true records the calling tab as the owner of the group card, and only that caller may", { timeout: 5000 }, async () => {
+  const { tree, applied } = await ownedRoom();
+  const room = applied.group;
+  assert.deepEqual(boxData(room), { name: "Room", leader: boxData(room).leader, owner: "tab-aaaaa1" });
+  // The owner applies again, with or without owner, and keeps its record; the plan takes the member and changes nothing.
+  const again = await asTab("tab-aaaaa1", "core.layout.apply", { group: room, tree: applied.tree, owner: true });
+  assert.equal(again.group, room);
+  await asTab("tab-aaaaa1", "core.layout.apply", { group: room, tree: applied.tree });
+  assert.equal(boxData(room).owner, "tab-aaaaa1");
+  const before = plane.currentGrid().toJSON();
+  const plan = await asTab("tab-aaaaa1", "core.layout.plan", { group: room, tree: applied.tree, owner: true });
+  assert.equal(plan.feasible, true);
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  // The refusals of owned groups (docs/spec/groups.md#owned-groups), the same for the plan and the apply.
+  for (const [command, params, caller, error] of [
+    ["core.layout.plan", { group: room, tree: applied.tree, owner: "yes" }, "tab-aaaaa1", "owner must be true"],
+    ["core.layout.apply", { group: room, tree: applied.tree, owner: false }, "tab-aaaaa1", "owner must be true"],
+    ["core.layout.apply", { tree, owner: true }, "tab-aaaaa1", "owner needs group"],
+    ["core.layout.plan", { tree, owner: true }, "tab-aaaaa1", "owner needs group"],
+    ["core.layout.apply", { group: room, tree: applied.tree, owner: true }, "tab-zzzzz9", "owner needs a caller tab; tab-zzzzz9 is not a tab"],
+    ["core.layout.apply", { group: room, tree: applied.tree, owner: true }, "tab-aaaaa2", "group " + room + " is owned by tab-aaaaa1"],
+    ["core.layout.plan", { group: room, tree: applied.tree, owner: true }, "tab-aaaaa2", "group " + room + " is owned by tab-aaaaa1"],
+  ]) {
+    await refuses(asTab(caller, command, params), error);
+    assert.deepEqual(plane.currentGrid().toJSON(), before, error);
+  }
+  // A caller that is no surface names its kind.
+  await refuses(run("core.layout.apply", { group: room, tree: applied.tree, owner: true }), "owner needs a caller tab; core is not a tab");
+  assert.equal(boxData(room).owner, "tab-aaaaa1");
+});
+
+// contract: layout.group-owner.release
+test("a group is released when its owner tab closes or a stored layout does not hold its owner, and keeps its name and leader", { timeout: 5000 }, async () => {
+  // The close of the owner tab releases the group: the box keeps name and leader and loses owner, tools, choices and choice.
+  const { applied } = await ownedRoom();
+  const room = applied.group;
+  const { leader } = boxData(room);
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.deepEqual(boxData(room), { name: "Room", leader });
+  // A stored layout whose owner is no tab of the layout opens with the group released (owner-absent), and so does a stored layout
+  // whose owner tab is of a plugin that the window has not loaded.
+  const stored = (owner, plugin) => {
+    const state = { root: { box: "grp-aaaaaa", data: { name: "Room", leader: "c", owner, tools: ["fullscreen"], choices: ["a", "b"], choice: "a" },
+      inner: { cut: "y", kids: [
+        { share: 0.5, node: { card: "c", data: { tabs: [view("tab-ccccc1", PLAIN)], activeId: "tab-ccccc1" } } },
+        { share: 0.5, node: { card: "d", data: { tabs: [view("tab-ddddd1", plugin)], activeId: "tab-ddddd1" } } },
+      ] } } };
+    plane.adopt({ focusedId: "c", named: 0, windowSidebars: {}, sidebars: {}, leader: "grp-aaaaaa", lastCard: 1, state }, "spc-aaaaaa");
+    return boxData("grp-aaaaaa");
+  };
+  assert.deepEqual(stored("tab-ddddd1", PLAIN), { name: "Room", leader: "c", owner: "tab-ddddd1", tools: ["fullscreen"], choices: ["a", "b"], choice: "a" });
+  assert.deepEqual(stored("tab-gone01", PLAIN), { name: "Room", leader: "c" });
+  assert.deepEqual(stored("tab-ddddd1", "fixture-gone"), { name: "Room", leader: "c" });
+  // The close menu of a released group lists 그룹 풀기 again.
+  const { applied: again } = await ownedRoom();
+  assert.equal(plane.groupOwner(again.group), "tab-aaaaa1");
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.equal(plane.groupOwner(again.group), null);
+});
+
 // contract: layout.apply.weights
 test("a weight of a child of a split gives it that share of the split, and core.layout.balance makes the split even again", { timeout: 5000 }, async () => {
   const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) < 1e-6, `${what}: ${actual}, not ${expected}`);
