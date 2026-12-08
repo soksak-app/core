@@ -813,7 +813,10 @@ func TestALayoutApplyWithAGroupReplacesOnlyTheMembersOfThatGroupCard(t *testing.
 	}
 	width := -1.0
 	for _, id := range after.Members {
-		node, _ := layout.card(id)
+		node, ok := layout.card(id)
+		if !ok || node.Frame == nil {
+			t.Fatalf("the layout has no member %s of the group card %s: %s", id, after.Card, f.described())
+		}
 		if width >= 0 && math.Abs(node.Frame.Width-width) > 1e-6 {
 			t.Fatalf("the members of the group are drawn at other widths: %s", f.described())
 		}

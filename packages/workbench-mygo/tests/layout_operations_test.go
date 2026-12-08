@@ -243,6 +243,10 @@ type describedNode struct {
 		Active bool            `json:"active"`
 		Params json.RawMessage `json:"params"`
 	} `json:"tabs"`
+	// Group is set on a group card node, whose root is the tree of its members (docs/spec/exposure.md#window-snapshot).
+	Group *struct {
+		Root *describedNode `json:"root"`
+	} `json:"group"`
 }
 
 func (f *tabShell) layout() describedLayout {
@@ -269,12 +273,18 @@ func (n describedNode) shape() string {
 	return n.Direction + "[" + strings.Join(parts, ", ") + "]"
 }
 
-// card returns the node of the card id.
+// card returns the node of the card id: a content card or a group card at any level, the members of a group card included.
 func (l describedLayout) card(id string) (describedNode, bool) {
 	var find func(n describedNode) (describedNode, bool)
 	find = func(n describedNode) (describedNode, bool) {
 		if n.Direction == "" {
-			return n, n.Card == id
+			if n.Card == id {
+				return n, true
+			}
+			if n.Group != nil && n.Group.Root != nil {
+				return find(*n.Group.Root)
+			}
+			return describedNode{}, false
 		}
 		for _, child := range n.Children {
 			if found, ok := find(child); ok {
