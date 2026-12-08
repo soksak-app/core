@@ -6,6 +6,7 @@ use ::windows::Win32::Graphics::Dwm::{
     DwmGetWindowAttribute,
 };
 use ::windows::Win32::System::Power::{ES_CONTINUOUS, SetThreadExecutionState};
+use ::windows::Win32::System::Threading::GetCurrentThreadId;
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateWindowExW, DestroyWindow, IsWindow, IsWindowVisible, SW_SHOWNOACTIVATE,
     ShowWindow, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
