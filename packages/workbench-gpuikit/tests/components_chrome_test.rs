@@ -14,7 +14,7 @@ use soksak_workbench_gpuikit::{
     components::logo_shape,
     components_chrome::{
         Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, TextAct, ToolSeparator, act_color,
-        bell_count_colors, chrome_height,
+        act_fill, bell_count_colors, chrome_height,
     },
     components_tabs::{BarTab, TabKind},
     declarations::declarations,
@@ -26,9 +26,20 @@ fn the_bar_grows_with_the_frame_factor_from_its_least_height() {
     // chrome-h 38 and chrome-row-h 36: round(max(38, 36 × factor)).
     assert_eq!(chrome_height(&frame_look(1.)), px(38.));
     assert_eq!(chrome_height(&frame_look(1.25)), px(45.));
+}
+
+#[test]
+fn an_act_is_fg3_at_rest_fg_when_on_or_hovered_and_bg4_when_hovered() {
+    // The intent of the design .tb-tg (docs/design/settings-projects-plugins.html line 87): fg3 at rest and fg when on, so a
+    // person sees which switch is on; .c-btn.ghost:hover (line 181) draws fg on bg4.
     let look = frame_look(1.);
-    assert_eq!(act_color(&look, false), look.palette.fg2);
-    assert_eq!(act_color(&look, true), look.palette.fg);
+    let p = look.palette;
+    assert_eq!(act_color(&look, false, false), p.fg3);
+    assert_eq!(act_color(&look, true, false), p.fg);
+    assert_eq!(act_color(&look, false, true), p.fg);
+    assert_eq!(act_color(&look, true, true), p.fg);
+    assert_eq!(act_fill(&look, false), None);
+    assert_eq!(act_fill(&look, true), Some(p.bg4));
 }
 
 #[test]
