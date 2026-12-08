@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
 import { readSpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
@@ -45,4 +46,102 @@ test("the reader takes a dot of a diameter step filled with a token or a tone, a
   ]) {
     assert.throws(() => read(component), refusal);
   }
+});
+
+const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
+
+// F1987-6.8: the page draws a dot as a span of its class whose rule holds the diameter and the default fill, with one rule for each
+// value of its tone, which the factory sets as a data attribute.
+test("a dot of a tone is a span of its class on the page with a rule for each value of the tone", () => {
+  const [component] = readSpec({ components: [stateDot()] }, DECLARATION);
+  assert.equal(writerOf("page", 0)(component), [
+    "/** Creates a sample state dot in the document doc, in the tone of state. */",
+    "export function sampleDotElement(doc, state) {",
+    '  const el = doc.createElement("span");',
+    '  el.className = "sample-dot";',
+    "  el.dataset.state = state;",
+    "  return el;",
+    "}",
+  ].join("\n"));
+  assert.equal(writerOf("page", 1)(component), [
+    ".sample-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--edge)}",
+    '.sample-dot[data-state="work"]{background:var(--rail)}',
+    '.sample-dot[data-state="wait"]{background:var(--warn)}',
+  ].join("\n"));
+});
+
+test("a dot of a token is a span of its class on the page filled with the token", () => {
+  const [component] = readSpec({ components: [stateDot({ params: [], look: { diameter: "u-3", fill: "ok" } })] }, DECLARATION);
+  assert.ok(writerOf("page", 0)(component).includes("export function sampleDotElement(doc) {"));
+  assert.equal(writerOf("page", 1)(component),
+    ".sample-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--ok)}");
+});
+
+// mygo draws a dot as a box of the diameter with half of it as its radius, and returns it, so a caller places it.
+test("a dot of mygo is a box of its diameter that the tone fills and that the caller places", () => {
+  const [component] = readSpec({ components: [stateDot()] }, DECLARATION);
+  assert.equal(writerOf("mygo")(component), [
+    "// sampleDot draws a sample state dot, in the tone of state, and returns it.",
+    "func (s *Shell) sampleDot(c *ui.Context, state string) ui.Element {",
+    "\tfill := s.palette.Edge",
+    "\tswitch state {",
+    '\tcase "work":',
+    "\t\tfill = s.palette.Rail",
+    '\tcase "wait":',
+    "\t\tfill = s.palette.Warn",
+    "\t}",
+    '\tdiameter := s.step("u-3")',
+    "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)",
+    "}",
+  ].join("\n"));
+  const [plain] = readSpec({ components: [stateDot({ params: [], look: { diameter: "u-3", fill: "ok" } })] }, DECLARATION);
+  assert.ok(writerOf("mygo")(plain).includes("func (s *Shell) sampleDot(c *ui.Context) ui.Element {\n\tfill := s.palette.Ok\n"));
+});
+
+// gpuikit draws a dot as a div of the diameter, rounded in full, that a match on the tone fills.
+test("a dot of gpuikit is a rounded div of its diameter that a match on the tone fills", () => {
+  const [component] = readSpec({ components: [stateDot()] }, DECLARATION);
+  assert.equal(writerOf("gpuikit")(component), [
+    "/// SampleDot is a sample state dot, in the tone of state.",
+    "#[derive(IntoElement)]",
+    "pub struct SampleDot {",
+    "    state: SharedString,",
+    "    look: FrameLook,",
+    "}",
+    "",
+    "impl SampleDot {",
+    "    pub fn new(state: impl Into<SharedString>, look: FrameLook) -> Self {",
+    "        Self {",
+    "            state: state.into(),",
+    "            look,",
+    "        }",
+    "    }",
+    "}",
+    "",
+    "impl RenderOnce for SampleDot {",
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let fill = match self.state.as_ref() {",
+    '            "work" => self.look.palette.rail,',
+    '            "wait" => self.look.palette.warn,',
+    "            _ => self.look.palette.edge,",
+    "        };",
+    '        let diameter = self.look.step("u-3");',
+    "        div().flex_none().size(diameter).rounded_full().bg(fill)",
+    "    }",
+    "}",
+  ].join("\n"));
+  const [plain] = readSpec({ components: [stateDot({ params: [], look: { diameter: "u-3", fill: "ok" } })] }, DECLARATION);
+  const rust = writerOf("gpuikit")(plain);
+  assert.ok(rust.includes("    pub fn new(look: FrameLook) -> Self {\n        Self { look }\n    }"), rust);
+  assert.ok(rust.includes("        let fill = self.look.palette.ok;\n"), rust);
+});
+
+// The four dots of state draw one role, so the spec draws them at one diameter, u-3, the 6px of the design dot .c-dot.
+test("the four dots of state are dots of the spec at the diameter u-3", () => {
+  const dots = ["status", "notice", "settings", "card"].flatMap((family) => {
+    const file = join(REPOSITORY, "docs/spec/components", `${family}.json`);
+    return JSON.parse(readFileSync(file, "utf8")).components.filter((component) => component.parts.kind === "dot");
+  });
+  assert.deepEqual(dots.map((dot) => [dot.name, dot.look.diameter]).sort(),
+    [["cardHeadDot", "u-3"], ["noticeUnreadDot", "u-3"], ["settingsMenuDot", "u-3"], ["statusDot", "u-3"]]);
 });

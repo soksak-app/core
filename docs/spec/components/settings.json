@@ -1,0 +1,27 @@
+{
+  "family": "settings",
+  "components": [
+    {
+      "name": "settingsMenuDot",
+      "family": "settings",
+      "summary": "the ok dot at the end of a menu item of an enabled plugin",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "ok"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-dot"
+        }
+      }
+    }
+  ]
+}

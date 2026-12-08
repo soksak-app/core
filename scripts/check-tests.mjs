@@ -661,6 +661,11 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/generate-dot.test.mjs", id: "the reader takes a dot of a diameter step filled with a token or a tone, and refuses the rest" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "a dot of a tone is a span of its class on the page with a rule for each value of the tone" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "a dot of a token is a span of its class on the page filled with the token" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "a dot of mygo is a box of its diameter that the tone fills and that the caller places" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "a dot of gpuikit is a rounded div of its diameter that a match on the tone fills" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "the four dots of state are dots of the spec at the diameter u-3" },
     ],
     expected: "A dot is a round mark of state of one diameter, a space step, filled with a theme token, a color parameter or a tone parameter whose values and default each name a theme token; the four dots of state, of a member, an unread notice, a plugin of the settings menu and a card head, are drawn from the spec at u-3 in the three hosts.",
     levels: ["unit"],

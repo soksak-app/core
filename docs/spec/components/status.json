@@ -179,6 +179,38 @@
           "class": "statusbar__spacer"
         }
       }
+    },
+    {
+      "name": "statusDot",
+      "family": "status",
+      "summary": "the round run-state dot of a member or a work item",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "state",
+          "kind": "tone",
+          "tones": {
+            "work": "rail",
+            "wait": "warn"
+          },
+          "default": "edge"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "state"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "status-dot"
+        }
+      }
     }
   ]
 }

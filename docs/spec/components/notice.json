@@ -318,6 +318,37 @@
           "class": "notice-center__quiet-label"
         }
       }
+    },
+    {
+      "name": "noticeUnreadDot",
+      "family": "notice",
+      "summary": "the unread dot at the left of an unread entry",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "kind",
+          "kind": "tone",
+          "tones": {
+            "error": "no"
+          },
+          "default": "rail"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "kind"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__dot"
+        }
+      }
     }
   ]
 }
