@@ -198,8 +198,9 @@ func sidebarBands(frame SidebarFrame, metrics SidebarMetrics) (top, bottom float
 }
 
 // DrawSidebar draws the sidebar of the frame in a box of width and height. seat runs in the body of an open section, where the
-// native view of the section surface stands, and at the end for each section that is not visible.
-func DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, height float32, seat seatDrawer) {
+// native view of the section surface stands, and at the end for each section that is not visible. The shell draws it, so its
+// parts read the steps of the scale of the shell (docs/spec/host-parity.md#the-scale).
+func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, height float32, seat seatDrawer) {
 	// A window sidebar has its head as the top row and no status line, and a card sidebar has its status line as the bottom row
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	window := frame.Side != ""
@@ -225,7 +226,7 @@ func DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics Side
 	shown := whole.Hovered() || whole.FocusWithin()
 	whole.Children(func() {
 		if window {
-			drawSidebarHead(c, binder, frame, metrics, shown)
+			s.drawSidebarHead(c, binder, frame, metrics, shown)
 		}
 		// The set takes all the room, so a set of short sections leaves the status line at the bottom.
 		var set ui.Element
@@ -408,7 +409,7 @@ func drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFrame, metric
 // drawSidebarHead draws the head row at the top of a window sidebar: the place of the side in sidebarOrder as the text of the head, the
 // name of its set (the side name without a set), the layout badge Tab or List of the set, and the × that turns the side off. shown tells
 // whether the pointer is over the sidebar or the sidebar has focus: the × is absent otherwise, as the page keeps it hidden.
-func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, shown bool) {
+func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, shown bool) {
 	theme := c.Theme()
 	name, badge := sideNames[frame.Side], ""
 	if frame.Set != "" {
