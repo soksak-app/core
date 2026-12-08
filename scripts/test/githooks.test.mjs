@@ -74,3 +74,36 @@ test("the pre-commit hook runs the document check of the repository and refuses 
   assert.equal(done.status, 1, `the hook passed: ${done.stdout}${done.stderr}`);
   assert.match(done.stderr, /figurative verb reaches/);
 });
+
+// A commit message is a record that stays like a document, so it takes the word rules of the documents: the commit-msg hook runs
+// scripts/check-message-words.mjs of the checkout, which reads the message by auditFigurativeVerbs of scripts/checklist.mjs.
+test("the commit-msg hook runs the word check of the repository and refuses what it refuses", { timeout: 20_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const repository = join(holder, "repository");
+  execFileSync("git", ["init", "-q", repository]);
+  mkdirSync(join(repository, ".githooks"));
+  execFileSync("cp", [join(ROOT, ".githooks", "commit-msg"), join(repository, ".githooks", "commit-msg")]);
+  mkdirSync(join(repository, "scripts"));
+  writeFileSync(join(repository, "scripts", "check-message-words.mjs"), 'console.error(`${process.argv[2]}:3: figurative verb reaches; state the literal action`);\nprocess.exit(1);\n');
+  const message = join(holder, "message");
+  writeFileSync(message, "test(scope): Subject (#F1987)\n\nThe step reaches every host.\n");
+  const done = spawnSync("sh", [join(repository, ".githooks", "commit-msg"), message], { cwd: repository, encoding: "utf8" });
+  assert.equal(done.status, 1, `the hook passed: ${done.stdout}${done.stderr}`);
+  assert.match(done.stderr, /figurative verb reaches/);
+});
+
+test("the word check of a commit message refuses a figurative verb of the body and passes the comment lines of git", (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-message-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const message = join(holder, "COMMIT_EDITMSG");
+  const check = (text) => {
+    writeFileSync(message, text);
+    return spawnSync("node", [join(ROOT, "scripts", "check-message-words.mjs"), message], { cwd: ROOT, encoding: "utf8" });
+  };
+  const refused = check("test(scope): Subject (#F1987)\n\nThe step reaches every host and `reach` is a name.\n");
+  assert.equal(refused.status, 1);
+  assert.equal(refused.stderr, `${message}:3: figurative verb reaches; state the literal action\n`);
+  const passed = check("test(scope): Subject (#F1987)\n\nThe step gives every host its value.\n# Please enter the commit message; lines that reach git are kept.\n");
+  assert.equal(passed.status, 0, passed.stderr);
+});
