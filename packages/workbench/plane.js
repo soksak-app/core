@@ -3716,6 +3716,8 @@ export function layersState() {
     home: grid?.card(layer.home)?.data ? layer.home : null,
     // default: a tab without an activity reports null.
     activity: Object.hasOwn(tabs, layer.tab.id) ? tabs[layer.tab.id] : null,
+    // No workbench follows a note status before F1983-2, so a tab has no note (docs/spec/activity.md).
+    note: null,
   }));
 }
 

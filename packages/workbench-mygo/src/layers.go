@@ -68,6 +68,8 @@ type layerStatusEntry struct {
 	Shown    bool       `json:"shown"`
 	Home     *string    `json:"home"`
 	Activity *string    `json:"activity"`
+	// Note is the note of the tab, which no workbench follows before F1983-2, so it is null (docs/spec/activity.md).
+	Note *string `json:"note"`
 }
 
 // checkLayerFrame reads the frame of a place, which needs finite numbers and the least size.
