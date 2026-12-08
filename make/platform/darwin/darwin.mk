@@ -165,7 +165,7 @@ endef
 
 # The release checks read the macOS application bundles that the macOS release publishes. The first argument is the host, or
 # empty for every host, and the second names the bundles.
-RELEASE_BUILDS = build-wailsv3-release build-tauriv2-release build-mygo-release
+RELEASE_BUILDS = build-wailsv3-release build-tauriv2-release build-mygo-release build-gpuikit-release
 release-build = build-$(1)-release
 release-check = node scripts/check-release.mjs $(if $(1),--host $(1) )--macos-minimum $(MACOS_MINIMUM) $(2)
 

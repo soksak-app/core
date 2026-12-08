@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { auditDiagnostics, auditFrontend, auditMinimum, diagnosticRelease, frontendSources, machoMinimum, viewRootSources } from "../check-release.mjs";
@@ -76,19 +76,27 @@ test("minimum audit requires the declared minimum in Info.plist and the applicat
   assert.deepEqual(audit("<plist><dict></dict></plist>", []), ["app.app/Contents/Info.plist: LSMinimumSystemVersion is missing, not the macOS minimum 14.4"]);
 });
 
-/** Makes three bundle folders that hold an application executable and an extra executable, whose bytes the audit reads as data. */
-function bundles(t, extra = {}) {
+/**
+ * Makes four bundle folders that hold an application executable and an extra executable, whose bytes the audit reads as data. The
+ * gpuikit application reads its pages from the folder frontend beside its executable, so its bundle holds that folder with `frontend`.
+ */
+function bundles(t, extra = {}, frontend = {}) {
   const dir = mkdtempSync(join(tmpdir(), "soksak-release-bundles-"));
   t.after(() => rmSync(dir, { recursive: true }));
   const paths = {};
-  for (const app of ["wailsv3", "tauriv2", "mygo"]) {
+  for (const app of ["wailsv3", "tauriv2", "mygo", "gpuikit"]) {
     const executables = join(dir, `${app}.app/Contents/MacOS`);
     mkdirSync(executables, { recursive: true });
     writeFileSync(join(executables, `sok-${app}`), "\0application\0");
     writeFileSync(join(executables, "soksak-fixture-sidecar"), extra[app] ?? "\0clean sidecar\0");
     paths[app] = { bundle: join(dir, `${app}.app`), executables };
   }
-  return { paths, args: ["--macos-minimum", "14.4", "--wailsv3-bundle", paths.wailsv3.bundle, "--tauriv2-bundle", paths.tauriv2.bundle, "--mygo-bundle", paths.mygo.bundle] };
+  for (const [path, text] of Object.entries(frontend)) {
+    mkdirSync(dirname(join(paths.gpuikit.executables, "frontend", path)), { recursive: true });
+    writeFileSync(join(paths.gpuikit.executables, "frontend", path), text);
+  }
+  return { paths, args: ["--macos-minimum", "14.4", "--wailsv3-bundle", paths.wailsv3.bundle, "--tauriv2-bundle", paths.tauriv2.bundle,
+    "--mygo-bundle", paths.mygo.bundle, "--gpuikit-bundle", paths.gpuikit.bundle] };
 }
 
 test("frontend audit accepts an executable that embeds every published file and the release module", () => {
@@ -155,13 +163,16 @@ test("release CLI inspects the supplied bundles instead of default release paths
   const wails = join(dir, "isolated-wails.app");
   const tauri = join(dir, "isolated-tauri.app");
   const mygo = join(dir, "isolated-mygo.app");
-  const stderr = check(["--macos-minimum", "14.4", "--wailsv3-bundle", wails, "--tauriv2-bundle", tauri, "--mygo-bundle", mygo]);
+  const gpuikit = join(dir, "isolated-gpuikit.app");
+  const stderr = check(["--macos-minimum", "14.4", "--wailsv3-bundle", wails, "--tauriv2-bundle", tauri, "--mygo-bundle", mygo,
+    "--gpuikit-bundle", gpuikit]);
   assert.ok(stderr.includes(join(wails, "Contents/MacOS/sok-wailsv3") + ": missing"), stderr);
   assert.ok(stderr.includes(join(tauri, "Contents/MacOS/sok-tauriv2") + ": missing"), stderr);
   assert.ok(stderr.includes(join(mygo, "Contents/MacOS/sok-mygo") + ": missing"), stderr);
+  assert.ok(stderr.includes(join(gpuikit, "Contents/MacOS/sok-gpuikit") + ": missing"), stderr);
 });
 
-for (const [host, other] of [["wailsv3", "tauriv2"], ["tauriv2", "mygo"], ["mygo", "wailsv3"]]) {
+for (const [host, other] of [["wailsv3", "tauriv2"], ["tauriv2", "mygo"], ["mygo", "gpuikit"], ["gpuikit", "wailsv3"]]) {
   test(`release CLI audits only the explicitly selected ${host} bundle`, { timeout: 5000 }, (t) => {
     const dir = mkdtempSync(join(tmpdir(), "soksak-release-host-path-"));
     t.after(() => rmSync(dir, { recursive: true }));
@@ -203,10 +214,13 @@ test("release CLI preserves the default audit of every host bundle", { timeout: 
   const wails = join(dir, "isolated-wails.app");
   const tauri = join(dir, "isolated-tauri.app");
   const mygo = join(dir, "isolated-mygo.app");
-  const stderr = check(["--macos-minimum", "14.4", "--wailsv3-bundle", wails, "--tauriv2-bundle", tauri, "--mygo-bundle", mygo]);
+  const gpuikit = join(dir, "isolated-gpuikit.app");
+  const stderr = check(["--macos-minimum", "14.4", "--wailsv3-bundle", wails, "--tauriv2-bundle", tauri, "--mygo-bundle", mygo,
+    "--gpuikit-bundle", gpuikit]);
   assert.ok(stderr.includes(join(wails, "Contents/MacOS/sok-wailsv3") + ": missing"), stderr);
   assert.ok(stderr.includes(join(tauri, "Contents/MacOS/sok-tauriv2") + ": missing"), stderr);
   assert.ok(stderr.includes(join(mygo, "Contents/MacOS/sok-mygo") + ": missing"), stderr);
+  assert.ok(stderr.includes(join(gpuikit, "Contents/MacOS/sok-gpuikit") + ": missing"), stderr);
 });
 
 /**
@@ -237,6 +251,13 @@ function applications(t) {
   writeFileSync(join(mygo, "environment.json"), "{}");
   writeFileSync(join(mygo, "src/frontend/modules/view.js"), "staged view root");
   args.push("--mygo-app", mygo);
+  // The gpuikit application has no main page either, and stages its view root in frontend, which its bundle carries as a folder.
+  const gpuikit = join(dir, "gpuikit");
+  mkdirSync(join(gpuikit, "frontend/modules"), { recursive: true });
+  writeFileSync(join(gpuikit, "environment.json"), "{}");
+  writeFileSync(join(gpuikit, "frontend/modules/view.js"), "staged view root");
+  writeFileSync(join(gpuikit, "frontend/modules/panel.js"), "staged panel");
+  args.push("--gpuikit-app", gpuikit);
   return args;
 }
 
@@ -246,6 +267,19 @@ test("release CLI inspects every executable in the bundle", { timeout: 5000 }, (
   assert.ok(stderr.includes(`${join(paths.tauriv2.executables, "soksak-fixture-sidecar")}: contains a sidecar diagnostic symbol`), stderr);
   assert.ok(stderr.includes(`${join(paths.wailsv3.executables, "sok-wailsv3")}: does not embed a readable frontend`), stderr);
   assert.ok(stderr.includes(`${join(paths.mygo.executables, "sok-mygo")}: does not embed a readable frontend; missing ${join("modules", "view.js")}`), stderr);
+  // The staged files are read in the order of their names, so panel.js comes before view.js.
+  assert.ok(stderr.includes(`${join(paths.gpuikit.executables, "frontend")}: does not hold the staged frontend; missing or changed ${join("modules", "panel.js")}, ${join("modules", "view.js")}`), stderr);
+  assert.doesNotMatch(stderr, /sok-gpuikit: does not embed/, "the executable of a folder frontend is not searched for an embedded frontend");
+  assert.doesNotMatch(stderr, /frontend: contains a /, "the frontend folder is not read as an executable");
+});
+
+// The gpuikit application reads its pages from the folder frontend beside its executable (apps/gpuikit/src/main.rs), so the audit
+// compares that folder with the staged view root file by file: a copied file passes and a changed one is named.
+test("release CLI compares the frontend folder of the gpuikit bundle with its staged view root", { timeout: 5000 }, (t) => {
+  const { paths, args } = bundles(t, {}, { [join("modules", "view.js")]: "staged view root", [join("modules", "panel.js")]: "changed panel" });
+  const stderr = check([...args, ...applications(t)]);
+  assert.ok(stderr.includes(`${join(paths.gpuikit.executables, "frontend")}: does not hold the staged frontend; missing or changed ${join("modules", "panel.js")}`), stderr);
+  assert.doesNotMatch(stderr, new RegExp(`missing or changed [^\\n]*${join("modules", "view.js").replace(/[.\\/]/g, "\\$&")}`), stderr);
 });
 
 for (const [name, args, message] of [
@@ -258,7 +292,7 @@ for (const [name, args, message] of [
   ["empty value", ["--wailsv3-bundle", ""], /requires a bundle path/],
   ["option as value", ["--wailsv3-bundle", "--tauriv2-bundle"], /argument is ambiguous/],
   ["duplicate option", ["--wailsv3-bundle", "a", "--wailsv3-bundle", "b"], /duplicate release option/],
-  ["unknown host", ["--host", "other", "--macos-minimum", "14.4", "--wailsv3-bundle", "a"], /--host must be wailsv3, tauriv2 or mygo/],
+  ["unknown host", ["--host", "other", "--macos-minimum", "14.4", "--wailsv3-bundle", "a"], /--host must be wailsv3, tauriv2, mygo or gpuikit/],
   ["missing selected host bundle", ["--host", "wailsv3", "--macos-minimum", "14.4"], /required release option: --wailsv3-bundle PATH/],
   ["empty selected host bundle", ["--host", "wailsv3", "--macos-minimum", "14.4", "--wailsv3-bundle", ""], /--wailsv3-bundle requires a bundle path/],
   ["duplicate host", ["--host", "wailsv3", "--host", "tauriv2", "--macos-minimum", "14.4", "--wailsv3-bundle", "a"], /duplicate release option: --host/],

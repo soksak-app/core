@@ -21,15 +21,15 @@ async function rootFixture(t) {
   return root;
 }
 
-// The release files of a run: the zip of each candidate host bundle of macOS, the gzip tar of each candidate host folder of Linux and
-// the release file of each package, with the tree hash of each application.
+// The release files of a run: the zip of each candidate host bundle of macOS, gpuikit among them, the gzip tar of each candidate host
+// folder of Linux and the release file of each package, with the tree hash of each application.
 async function releaseFiles(t) {
   const root = await rootFixture(t);
   const files = join(root, 'files');
   await mkdir(files);
   const { names } = await candidateAssetNames(root);
   const expected = [];
-  for (const host of ['mygo', 'tauriv2', 'wailsv3']) {
+  for (const host of ['gpuikit', 'mygo', 'tauriv2', 'wailsv3']) {
     const folder = join(root, 'darwin', host);
     const bundle = join(folder, 'soksak.app');
     await cp(join(BUNDLES, host, 'Contents'), join(bundle, 'Contents'), { recursive: true });
@@ -59,7 +59,7 @@ async function releaseFiles(t) {
 test('candidate publication hashes the exact downloaded files and complete bundle contents', { timeout: 10000 }, async (t) => {
   const { root, files, expected } = await releaseFiles(t);
   const observed = await candidateFiles(root, files);
-  assert.equal(observed.assets.length, 11);
+  assert.equal(observed.assets.length, 12);
   assert.deepEqual(observed.bundles.map((b) => [b.platform, b.app, b.bundleSha256]), expected);
 });
 

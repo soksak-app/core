@@ -558,7 +558,7 @@ comma := ,
 WAILS_DEBUG_TAGS     = diagnostics dev
 # The declared core release candidate is the RELEASE constant of scripts/check-versions.mjs.
 DIAGNOSTIC_RELEASE := $(filter 0.0.%,$(shell sed -n 's/^export const RELEASE = "\(.*\)";$$/\1/p' scripts/check-versions.mjs))
-.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
+.PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-release-gpuikit check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
 
 # GNU Make 3.81 runs a recipe line without shell characters itself and looks its program up in its own PATH, not in the
 # exported one, and $(shell) does not receive the exported PATH either; so cargo is resolved once with that PATH and every
@@ -809,7 +809,7 @@ test-mygo: build-native-mygo build-native-tests copy-frontend-mygo
 # application bundles that the macOS release publishes, so on Linux it builds nothing and fails with the reason
 # (docs/operations/examples.md#release).
 check-release: $(RELEASE_BUILDS)
-	@$(call release-check,,--wailsv3-bundle "$(WAILS_RELEASE_BUNDLE)" --tauriv2-bundle "$(TAURI_RELEASE_BUNDLE)" --mygo-bundle "$(MYGO_RELEASE_BUNDLE)")
+	@$(call release-check,,--wailsv3-bundle "$(WAILS_RELEASE_BUNDLE)" --tauriv2-bundle "$(TAURI_RELEASE_BUNDLE)" --mygo-bundle "$(MYGO_RELEASE_BUNDLE)" --gpuikit-bundle "$(GPUKIT_RELEASE_BUNDLE)")
 
 # Release host checks build and audit only the selected application bundle; the release reads no registry (docs/spec/verification.md).
 # On Linux each builds nothing and fails with the reason of check-release.
@@ -821,6 +821,9 @@ check-release-tauriv2: $(call release-build,tauriv2)
 
 check-release-mygo: $(call release-build,mygo)
 	@$(call release-check,mygo,--mygo-bundle "$(MYGO_RELEASE_BUNDLE)")
+
+check-release-gpuikit: $(call release-build,gpuikit)
+	@$(call release-check,gpuikit,--gpuikit-bundle "$(GPUKIT_RELEASE_BUNDLE)")
 
 # The window checks drive running applications in sequence through the local endpoint; the harness does not start them.
 # The end-to-end checks (docs/operations/examples.md#test-kinds): the window checks of the running applications and the native

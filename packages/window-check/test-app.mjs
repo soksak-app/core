@@ -40,10 +40,17 @@ import { applicationBundle, applicationExecutables, extractApplication, listProc
   runPlatform, waitForLockRelease } from "./platform/platform.mjs";
 import { START_PROBE } from "./start.mjs";
 
-// The applications that a core release publishes, in the order of APP_NAMES. A window session of core covers every application of
-// APP_NAMES, and a run of a plugin repository downloads its applications from the release, so it covers only these
-// (scripts/test/workflows.test.mjs holds the list equal to the application files of the release workflow).
-export const RELEASED_APPS = Object.freeze(["wailsv3", "tauriv2", "mygo"]);
+// The applications that a core release publishes on each system, in the order of APP_NAMES: gpuikit is released on macOS, where its
+// window checks pass. A window session of core covers every application of APP_NAMES, and a run of a plugin repository downloads its
+// applications from the release, so it covers only those of its system (scripts/test/workflows.test.mjs holds each list equal to the
+// application files of the release workflow for that system).
+export const RELEASED_APPS_OF = Object.freeze({
+  darwin: Object.freeze(["wailsv3", "tauriv2", "mygo", "gpuikit"]),
+  linux: Object.freeze(["wailsv3", "tauriv2", "mygo"]),
+});
+
+// The applications that a core release publishes for the system of the run; a system without a release has none.
+export const RELEASED_APPS = RELEASED_APPS_OF[runPlatform()] ?? Object.freeze([]);
 
 /**
  * The applications of a run: those that SOKSAK_APP of env names (requiredApps of app.mjs), or every application of RELEASED_APPS

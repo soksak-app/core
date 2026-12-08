@@ -151,6 +151,56 @@ jobs:
         if: always()
         run: git diff --exit-code -- Cargo.lock pnpm-lock.yaml go.work.sum ':(glob)**/go.mod' ':(glob)**/go.sum'
 
+  # The gpuikit application is released on macOS, where its window checks pass; its Linux run is F1798-1-25.
+  release-gpuikit:
+    needs: gate
+    if: needs.gate.outputs.release == 'true'
+    # The actool of Xcode 26.3 on macOS 15 ends with a dyld error while it compiles the Icon Composer source of the application icon
+    # (docs/spec/hosts.md#frontend-and-executables, F1183).
+    runs-on: macos-26
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: core
+      - uses: ./core/.github/actions/setup-node
+        with:
+          root: core
+      - uses: ./core/.github/actions/setup-rust
+        with:
+          root: core
+      - uses: ./core/.github/actions/setup-native
+        with:
+          root: core
+      - name: Install locked dependencies
+        run: |
+          make check-tools
+          CI=1 PNPM_DISABLE_SELF_UPDATE_CHECK=1 pnpm install --frozen-lockfile
+          cargo fetch --locked
+      - name: Build and audit gpuikit release bundle offline
+        env:
+          npm_config_offline: 'true'
+          CARGO_NET_OFFLINE: 'true'
+        run: make check-release-gpuikit
+      - name: Package gpuikit release bundle
+        run: |
+          version="${{ needs.gate.outputs.version }}"
+          mkdir -p dist
+          ditto -c -k --keepParent target/release/gpuikit/soksak.app "dist/soksak-$version-darwin-arm64-gpuikit.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-gpuikit
+          path: core/dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify lockfiles remain unchanged
+        if: always()
+        run: git diff --exit-code -- Cargo.lock pnpm-lock.yaml go.work.sum ':(glob)**/go.mod' ':(glob)**/go.sum'
+
   release-mygo:
     needs: gate
     if: needs.gate.outputs.release == 'true'
@@ -382,7 +432,7 @@ jobs:
 
   # Publication waits for every check and every build of the run and publishes the files of that run, so no file is built again.
   publish:
-    needs: [checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo]
+    needs: [checks, gate, release-wailsv3, release-tauriv2, release-gpuikit, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo]
     if: needs.gate.outputs.release == 'true'
     runs-on: ubuntu-26.04-arm
     permissions:
