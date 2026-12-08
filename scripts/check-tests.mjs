@@ -602,6 +602,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-3.1",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"cardStatus\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the badge that the owner puts on a card head is a part of the card family drawn by the head of the canvas" },
+      { file: "scripts/test/components-card.test.mjs", id: "the status lines of a card and a card sidebar take no design from the status bar of the window of the canvas" },
+    ],
+    expected: "The inventory names the badge of the owner on a card head as the card part cardHeadBadge drawn by the canvas head, and the status lines of a card and a card sidebar name no canvas design, as the canvas .status is the status bar of the window.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
