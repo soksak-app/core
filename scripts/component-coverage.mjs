@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The coverage of the components spec (docs/spec/host-parity.md#components-from-one-spec): docs/spec/component-inventory.json lists every
 // design part that the workbenches draw and where each workbench draws it. A part is written from the spec when it names a component of
-// docs/spec/components/<family>.json and each of the three workbenches draws it only inside the generated block of that component; every other
-// part is drawn by hand. The count of the parts drawn by hand is what remains of F1987.
+// docs/spec/components/<family>.json and each of the three workbenches, and the plugin kit that copies the page controls, draws it only
+// inside the generated block of that component; every other part is drawn by hand. The count of the parts drawn by hand is what remains
+// of F1987.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +11,14 @@ import { blocksOf } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const INVENTORY = "docs/spec/component-inventory.json";
-export const HOSTS = Object.freeze(["page", "mygo", "gpuikit"]);
+export const HOSTS = Object.freeze(["page", "mygo", "gpuikit", "plugin"]);
+// The workbenches whose places the inventory names. The plugin kit of @soksak/plugin-api has no places of its own: scripts/generate-view-ui.mjs
+// copies components-form.js into ui-shapes.js and the kit rules of settings.css into ui-style.js, so the kit draws the parts that the page
+// draws in those places, in the state of the page there.
+const PLACED = HOSTS.slice(0, 3);
+const KIT_SHAPES = "packages/workbench/components-form.js";
+const KIT_RULES = "packages/workbench/settings.css";
+const KIT_STYLE = "packages/plugin-api/ui-style.js";
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -60,7 +68,7 @@ export function coverage(inventory, read) {
   return inventory.parts.map((part) => {
     const hosts = {};
     const hand = [];
-    for (const host of HOSTS) {
+    for (const host of PLACED) {
       const places = part[host] ?? [];
       if (places.length === 0) {
         hosts[host] = "none";
@@ -79,7 +87,16 @@ export function coverage(inventory, read) {
       }
       hosts[host] = state;
     }
-    return { name: part.name, family: part.family, hosts, hand, fromSpec: HOSTS.every((host) => hosts[host] === "spec") };
+    const kitRule = (symbol) => new RegExp(`${escape(symbol)}(?![\\w-])`).test(textOf(KIT_STYLE));
+    const kit = (part.page ?? []).filter(({ file, symbol }) => file === KIT_SHAPES || (file === KIT_RULES && kitRule(symbol)));
+    hosts.plugin = kit.length === 0 ? "none" : kit.every(({ file, symbol }) => {
+      const text = textOf(file);
+      const line = symbolLine(text, file, symbol);
+      const block = part.spec === null ? undefined : blocksOf(text, file).get(part.spec);
+      return block !== undefined && line >= block.start && line <= block.end;
+    }) ? "spec" : "hand";
+    return { name: part.name, family: part.family, hosts, hand,
+      fromSpec: PLACED.every((host) => hosts[host] === "spec") && hosts.plugin !== "hand" };
   });
 }
 
@@ -112,6 +129,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const states = repositoryCoverage();
   for (const { family, parts, hand, lines } of families(states)) console.log(`${family}: ${hand} of ${parts} parts by hand, ${lines} lines`);
   const hand = states.filter((state) => !state.fromSpec).length;
+  const kit = states.filter((state) => state.hosts.plugin !== "none");
+  console.log(`plugin kit: ${kit.filter((state) => state.hosts.plugin === "hand").length} of ${kit.length} parts by hand`);
   console.log(`${hand} of ${states.length} parts are drawn by hand`);
   process.exitCode = hand === 0 ? 0 : 1;
 }

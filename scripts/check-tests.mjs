@@ -595,9 +595,10 @@ const FEATURE_LINKS = [
     tests: [
       { file: "scripts/test/component-coverage.test.mjs", id: "a symbol is found by the kind of its file" },
       { file: "scripts/test/component-coverage.test.mjs", id: "a part is from the spec only when every workbench draws it inside its generated block" },
+      { file: "scripts/test/component-coverage.test.mjs", id: "a part that the page draws in the files of the plugin kit is a part of the kit in the state of the page" },
       { file: "scripts/test/component-coverage.test.mjs", id: "every part of the inventory is written from the components spec in the three workbenches" },
     ],
-    expected: "Every design part of docs/spec/component-inventory.json is drawn by the page, mygo and gpuikit only inside the generated block of its component of docs/spec/components/<family>.json.",
+    expected: "Every design part of docs/spec/component-inventory.json is drawn by the page, mygo, gpuikit and the plugin kit that copies the page controls only inside the generated block of its component of docs/spec/components/<family>.json.",
     levels: ["unit"],
   },
   {
