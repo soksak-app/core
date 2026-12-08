@@ -829,6 +829,30 @@ pub struct FilterChoice {
     pub press: Press,
 }
 
+/// NoticeFilterLook is the look of the filter segment of the center: the fill of the group and its inset, and for one choice its fill,
+/// the color of its label and its weight, or none for the regular weight.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct NoticeFilterLook {
+    pub group_fill: Option<Rgba>,
+    pub group_inset: Pixels,
+    pub fill: Option<Rgba>,
+    pub ink: Rgba,
+    pub weight: Option<f32>,
+}
+
+/// notice_filter_look returns the look of the filter segment in look for a choice that is checked when on: the group on bg with an
+/// inset of the border width, and the checked choice in fg on the card fill, the others in muted.
+pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {
+    let p = &look.palette;
+    NoticeFilterLook {
+        group_fill: Some(p.bg),
+        group_inset: p.bw,
+        fill: on.then_some(p.card),
+        ink: if on { p.fg } else { p.muted },
+        weight: None,
+    }
+}
+
 /// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high on the bg fill with the radius
 /// `notice-radius-sm` and an inset of the border width: each choice is a radio named `core.notices.filter` with the parameter
 /// `filter`, the side padding `notice-filter-pad` and the radius `notice-radius-xs` in the caption size, the checked one in fg on the
@@ -842,18 +866,20 @@ pub fn notice_filters(
     let declared = declarations();
     let count = choices.len();
     let pad = edges("notice-filter-pad");
+    let outer = notice_filter_look(look, false);
     let mut group = RadioGroup::new("notice-filters")
         .axis(Axis::Horizontal)
         .flex()
         .flex_none()
         .items_center()
         .h(declared.length("notice-seg-h"))
-        .p(look.palette.bw)
+        .p(outer.group_inset)
         .rounded(declared.length("notice-radius-sm"))
-        .bg(look.palette.bg)
+        .when_some(outer.group_fill, |segment, fill| segment.bg(fill))
         .aria_label(SharedString::from("알림 필터"));
     for (index, choice) in choices.into_iter().enumerate() {
         let on = choice.filter.as_ref() == now;
+        let drawn = notice_filter_look(look, on);
         let click = choice.press.clone();
         let segment = Radio::new(ElementId::Name(
             format!("core.notices.filter/{index}").into(),
@@ -870,12 +896,11 @@ pub fn notice_filters(
         .whitespace_nowrap()
         .cursor_pointer()
         .text_size(look.text("text-caption-at-base"))
-        .text_color(if on {
-            look.palette.fg
-        } else {
-            look.palette.muted
+        .text_color(drawn.ink)
+        .when_some(drawn.weight, |segment, weight| {
+            segment.font_weight(FontWeight(weight))
         })
-        .when(on, |segment| segment.bg(look.palette.card))
+        .when_some(drawn.fill, |segment, fill| segment.bg(fill))
         .on_change(move |_, _, window, cx| click(window, cx))
         .child(choice.text.clone());
         group = group.child(
