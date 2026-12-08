@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"image/color"
 	"image/png"
 	"reflect"
 	"slices"
@@ -27,11 +28,51 @@ func debugEntries() []workbench.DebugEntry {
 func drawDebug(view *workbench.DebugView, errors *workbench.ShownErrors, binder *workbench.Binder) *ui.Tester {
 	view.CardWidth, view.CardMaxHeight = 640, 880
 	view.Style = workbench.DebugStyle{HeadH: 40, ActW: 56, RowH: 30, TextControl: 12, TextSmall: 11, LineHeight: 1.45,
-		Plain: workbench.PlainControls{Size: 13, Figures: 20, PadX: 7, PadY: 6, SelectH: 23, SelectRoom: 34},
+		Form:  debugForm(),
 		Close: func(_ *ui.Context, button ui.Element, title string) { button.Size(24, 24).Label(title) }}
 	return ui.NewTester(func(c *ui.Context) {
 		workbench.DrawDebugView(c, binder, *view, errors)
 	}, 1000, 900)
+}
+
+// debugForm is the look of the Text and Select parts that the tests of the view draw: a background and an edge that no other part
+// of the card has.
+func debugForm() workbench.FormControls {
+	return workbench.FormControls{Background: ui.Hex("#102030"), Edge: ui.Hex("#c08040"), HoverEdge: ui.Hex("#c08040"), Fg: ui.Hex("#e0e0e0"),
+		Muted: ui.Hex("#909090"), Card: ui.Hex("#202020"), Highlight: ui.Hex("#304050"), Rail: ui.Hex("#4080c0"), AccSoft: ui.Hex("#203040"),
+		Text: 12.5, TextXs: 11, EdgeW: 1, Height: 28, PadX: 10, PadEnd: 8, Gap: 8, Radius: 6, Ring: 3,
+		MenuIcon: 16, PopPad: 4, PopRadius: 8, OptPadStart: 6, OptRadius: 5}
+}
+
+// The filters of the timeline and the comparison of a state file are the Text and Select parts of the settings
+// (docs/spec/settings.md#controls): each stands on the background of the form inside its edge, field-h high.
+func TestTheDebugFiltersAreTheTextAndSelectOfTheSettings(t *testing.T) {
+	form := debugForm()
+	for _, test := range []struct {
+		view workbench.DebugView
+		name string
+	}{
+		{timelineView(), "core.debug.timeline.level"},
+		{timelineView(), "core.debug.timeline.text"},
+		{workbench.DebugView{State: &workbench.DebugStateView{Path: "logs/state-a.json", Compare: []string{"logs/state-b.json"}}}, "core.debug.state.with"},
+	} {
+		var calls []call
+		view := test.view
+		tt := drawDebug(&view, noErrors(), recorder(t, &calls, screenCommands...))
+		box := positional(t, tt, test.name, 0).Bounds
+		if box.H != form.Height {
+			t.Errorf("%s is %g high, not the field height %g", test.name, box.H, form.Height)
+		}
+		drawn := tt.Image()
+		scale := float32(drawn.Bounds().Dx()) / tt.ElementTree()[0].Bounds.W
+		at := func(x, y float32) color.RGBA { return drawn.RGBAAt(int(x*scale), int(y*scale)) }
+		if got := at(box.X+form.PadX/2, box.Y+box.H/2); got != opaque(form.Background) {
+			t.Errorf("%s stands on %v, not on the background of the form %v", test.name, got, opaque(form.Background))
+		}
+		if got := at(box.X+box.W/2, box.Y+form.EdgeW/2); got != opaque(form.Edge) {
+			t.Errorf("the edge of %s is %v, not the edge of the form %v", test.name, got, opaque(form.Edge))
+		}
+	}
 }
 
 func TestTheDebugFilesAreNewestFirstAndThenByPath(t *testing.T) {
