@@ -83,7 +83,14 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"soksak.local/sidecar-fixture/platform"
+	_ "soksak.local/sidecar-fixture/platform/unix"
+	_ "soksak.local/sidecar-fixture/platform/windows"
 )
+
+// system is the behavior of the operating system that runs the program (platform/<os>/), registered when the program starts.
+var system = platform.Current
 
 // The variables that make a process of this program a helper process of holder or detached, and the operands of that helper.
 const (
@@ -201,7 +208,7 @@ func writeFile(path, text string, appendTo bool) error {
 	if appendTo {
 		flags = os.O_WRONLY | os.O_CREATE | os.O_APPEND
 	}
-	file, err := openPath(path, flags)
+	file, err := system.OpenPath(path, flags)
 	if err != nil {
 		return err
 	}
@@ -299,7 +306,7 @@ func runOp(line string) {
 		}
 	case "ignore-term":
 		o.end()
-		ignoreTerm()
+		system.IgnoreTerm()
 		ignoringTerm = true
 	case "holder":
 		hold := o.need("hold")
@@ -362,14 +369,14 @@ func runOp(line string) {
 	case "exit":
 		code := o.needNumber("code")
 		o.end()
-		if code > maxExitCode {
-			fail(fmt.Sprintf("exit code above %d: %s", maxExitCode, o.w))
+		if code > system.MaxExitCode() {
+			fail(fmt.Sprintf("exit code above %d: %s", system.MaxExitCode(), o.w))
 		}
 		os.Exit(code)
 	case "signal":
 		name := o.need("name")
 		o.end()
-		if err := signalSelf(name); err != nil {
+		if err := system.SignalSelf(name, ignoringTerm); err != nil {
 			fail("cannot send signal " + name)
 		}
 	case "flood":
@@ -389,7 +396,7 @@ func runOp(line string) {
 
 // readLineOf reads one line from the file at path.
 func readLineOf(path string) bool {
-	file, err := openPath(path, os.O_RDONLY)
+	file, err := system.OpenPath(path, os.O_RDONLY)
 	if err != nil {
 		return false
 	}
@@ -409,7 +416,7 @@ func readLineOf(path string) bool {
 
 // copyToOutput copies the file at path to the standard output until its end and answers the exit code of a cat.
 func copyToOutput(path string) int {
-	file, err := openPath(path, os.O_RDONLY)
+	file, err := system.OpenPath(path, os.O_RDONLY)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "fixture: %s: %v\n", path, err)
 		return 1
@@ -460,7 +467,7 @@ func startDetached(hold, pidPath string) error {
 		return err
 	}
 	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
-	command.SysProcAttr = detachedAttributes()
+	command.SysProcAttr = system.DetachedAttributes()
 	return command.Start()
 }
 
@@ -798,7 +805,7 @@ func run() {
 		case "drain":
 			path := o.need("path")
 			o.end()
-			file, err := openPath(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND)
+			file, err := system.OpenPath(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND)
 			if err != nil {
 				fail("cannot append to " + path)
 			}

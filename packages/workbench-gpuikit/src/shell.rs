@@ -4064,7 +4064,8 @@ impl Shell {
                 | ShellCommand::SessionResize
                 | ShellCommand::SessionEnd
                 | ShellCommand::SessionInput
-                | ShellCommand::SessionSubmit
+                | ShellCommand::SessionSend
+                | ShellCommand::SessionSendNow
                 | ShellCommand::SessionRead),
             )) => self
                 .run_session(command.name(), &params, caller.surface.as_deref(), cx)
@@ -5940,7 +5941,8 @@ impl Shell {
             | ShellCommand::SessionResize
             | ShellCommand::SessionEnd
             | ShellCommand::SessionInput
-            | ShellCommand::SessionSubmit
+            | ShellCommand::SessionSend
+            | ShellCommand::SessionSendNow
             | ShellCommand::SessionRead => self.run_session(command, params, None, cx),
             // The host checks and stores a role definition and answers the stored definition, or true for a removal; it changes
             // roles.json also when it fails for a tab of the role, so the window reads the role status after each answer

@@ -220,10 +220,20 @@ func (f *ownedFixture) run(call func(answer func(error))) error {
 
 func (f *ownedFixture) open(owner, plugin string, params string, size workbench.Size) (string, error) {
 	f.t.Helper()
+	return f.openWith(owner, plugin, params, size, "")
+}
+
+// openWith opens a session as open does, with input the raw input member of core.session.open, "" for an absent member.
+func (f *ownedFixture) openWith(owner, plugin string, params string, size workbench.Size, input string) (string, error) {
+	f.t.Helper()
 	var session string
 	var got error
 	answered := false
-	f.sessions.Open(owner, plugin, json.RawMessage(params), size, nil, false, func(id string, err error) {
+	var raw json.RawMessage
+	if input != "" {
+		raw = json.RawMessage(input)
+	}
+	f.sessions.Open(owner, plugin, json.RawMessage(params), size, nil, false, raw, func(id string, err error) {
 		session, got, answered = id, err, true
 	})
 	f.pending.drain(f.t)
@@ -247,11 +257,17 @@ func (f *ownedFixture) eventsNamed(name string) []map[string]any {
 // openFixtureSession opens session of the owner tab and answers the open with the session identifier s-1.
 func openFixtureSession(t *testing.T, f *ownedFixture) string {
 	t.Helper()
+	return openFixtureSessionWith(t, f, "")
+}
+
+// openFixtureSessionWith opens session s-1 of the owner tab as openFixtureSession does, with input the raw input member of the open.
+func openFixtureSessionWith(t *testing.T, f *ownedFixture, input string) string {
+	t.Helper()
 	f.host.reply = func(op string, body map[string]any) map[string]any {
 		creation := body["session"].(map[string]any)["creation"]
 		return map[string]any{"session": "s-1", "creation": creation}
 	}
-	session, err := f.open("owner-tab", "terminal", `{"cwd":"/work"}`, cardSize)
+	session, err := f.openWith("owner-tab", "terminal", `{"cwd":"/work"}`, cardSize, input)
 	if err != nil || session != "s-1" {
 		t.Fatalf("open = %q, %v; want s-1", session, err)
 	}
@@ -300,7 +316,7 @@ func TestOpenSendsTheOpenRequestToTheOwnerAndRecordsTheSession(t *testing.T) {
 	opened := f.eventsNamed("workbench.session.open")
 	equal(t, len(opened), 1)
 	equal(t, opened[0]["session"], "s-1")
-	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-1", "plugin": "terminal", "owner": "owner-tab", "shownBy": nil, "program": nil, "params": map[string]any{"cwd": "/work"}}})
+	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-1", "plugin": "terminal", "owner": "owner-tab", "shownBy": nil, "program": nil, "params": map[string]any{"cwd": "/work"}, "input": map[string]any{"steer": "\r"}}})
 }
 
 func TestOpenWithoutParamsSendsNullAndRecordsNull(t *testing.T) {
@@ -423,7 +439,7 @@ func TestRetireEndsTheSessionsOfOwnersThatLeftEveryLayout(t *testing.T) {
 	equal(t, len(ends), 1)
 	equal(t, ends[0]["session"], "s-1")
 	equal(t, ends[0]["reason"], "owner-closed")
-	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-2", "plugin": "terminal", "owner": "other-tab", "shownBy": nil, "program": nil, "params": map[string]any{}}})
+	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-2", "plugin": "terminal", "owner": "other-tab", "shownBy": nil, "program": nil, "params": map[string]any{}, "input": map[string]any{"steer": "\r"}}})
 }
 
 func TestAdoptionKeepsTheSessionsOfRestoredOwnersAndEndsTheOthers(t *testing.T) {
@@ -439,7 +455,7 @@ func TestAdoptionKeepsTheSessionsOfRestoredOwnersAndEndsTheOthers(t *testing.T) 
 	if !answered || adopted != nil {
 		t.Fatalf("adopt = %v, answered %v", adopted, answered)
 	}
-	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-3", "plugin": "terminal", "owner": "kept-tab", "shownBy": nil, "program": nil, "params": map[string]any{"program": "claude", "role": "manager-lead"}}})
+	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-3", "plugin": "terminal", "owner": "kept-tab", "shownBy": nil, "program": nil, "params": map[string]any{"program": "claude", "role": "manager-lead"}, "input": map[string]any{"steer": "\r"}}})
 	sends := f.host.sent()
 	equal(t, len(sends), 1)
 	equal(t, sends[0].surface, "gone-tab")
@@ -461,7 +477,7 @@ func TestAnAdoptedSessionOfAnOwnerWithoutSidecarIsReadThroughItsOpeningPlugin(t 
 	}); err != nil {
 		t.Fatalf("adopt = %v", err)
 	}
-	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-5", "plugin": "terminal", "owner": "plain-tab", "shownBy": nil, "program": nil, "params": nil}})
+	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-5", "plugin": "terminal", "owner": "plain-tab", "shownBy": nil, "program": nil, "params": nil, "input": map[string]any{"steer": "\r"}}})
 	f.host.reply = func(op string, body map[string]any) map[string]any {
 		return map[string]any{"session": "s-5", "from": 0, "rows": []any{"$ "}, "cells": []any{[]any{map[string]any{"ch": "$", "width": 1}}}, "cursor": map[string]any{"row": 0, "column": 2}}
 	}
@@ -493,8 +509,8 @@ func TestAnAdoptedSessionKeepsTheProgramStateOfItsEntry(t *testing.T) {
 		t.Fatalf("adopt = %v", err)
 	}
 	equal(t, f.sessions.Status(), []map[string]any{
-		{"session": "s-6", "plugin": "terminal", "owner": "tab-a", "shownBy": nil, "program": map[string]any{"state": "idle"}, "params": nil},
-		{"session": "s-7", "plugin": "terminal", "owner": "tab-a", "shownBy": nil, "program": nil, "params": nil},
+		{"session": "s-6", "plugin": "terminal", "owner": "tab-a", "shownBy": nil, "program": map[string]any{"state": "idle"}, "params": nil, "input": map[string]any{"steer": "\r"}},
+		{"session": "s-7", "plugin": "terminal", "owner": "tab-a", "shownBy": nil, "program": nil, "params": nil, "input": map[string]any{"steer": "\r"}},
 	})
 }
 
@@ -537,7 +553,7 @@ func TestMountedOwnerSendsItsRequestsThroughItsView(t *testing.T) {
 	var session string
 	var got error
 	answered := false
-	f.sessions.Open("owner-tab", "terminal", json.RawMessage(`{}`), cardSize, nil, false, func(id string, err error) { session, got, answered = id, err, true })
+	f.sessions.Open("owner-tab", "terminal", json.RawMessage(`{}`), cardSize, nil, false, nil, func(id string, err error) { session, got, answered = id, err, true })
 	f.pending.drain(f.t)
 	if !answered || got != nil || session != "s-9" {
 		t.Fatalf("open = %q, %v, answered %v", session, got, answered)
@@ -569,7 +585,7 @@ func TestRestoredTabShowsItsOpenSessionAfterAdoption(t *testing.T) {
 	if !answered || adopted != nil {
 		t.Fatalf("adopt = %v, answered %v", adopted, answered)
 	}
-	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-3", "plugin": "terminal", "owner": "owner-tab", "shownBy": "kept-tab", "program": nil, "params": nil}})
+	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-3", "plugin": "terminal", "owner": "owner-tab", "shownBy": "kept-tab", "program": nil, "params": nil, "input": map[string]any{"steer": "\r"}}})
 	// The restored tab whose session did not return states it through the error display (docs/spec/plugins.md#owned-sessions).
 	equal(t, f.failures, []string{`restored tab gone-tab: the session s-missing of tab "member work-b" ended before the restart`})
 }
@@ -583,7 +599,7 @@ func TestWindowCloseKeepsTheSessionAndTheReopenedWindowReattachesIt(t *testing.T
 	}
 	var session string
 	answered := false
-	f.sessions.Open("owner-tab", "terminal", json.RawMessage(`{}`), cardSize, nil, false, func(id string, err error) { session, answered = id, true })
+	f.sessions.Open("owner-tab", "terminal", json.RawMessage(`{}`), cardSize, nil, false, nil, func(id string, err error) { session, answered = id, true })
 	f.pending.drain(t)
 	if !answered || session != "s-7" {
 		t.Fatalf("open = %q, answered %v", session, answered)
@@ -602,7 +618,7 @@ func TestWindowCloseKeepsTheSessionAndTheReopenedWindowReattachesIt(t *testing.T
 	if !adoptAnswered || adopted != nil {
 		t.Fatalf("adopt = %v, answered %v", adopted, adoptAnswered)
 	}
-	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-7", "plugin": "terminal", "owner": "owner-tab", "shownBy": "kept-tab", "program": nil, "params": nil}})
+	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-7", "plugin": "terminal", "owner": "owner-tab", "shownBy": "kept-tab", "program": nil, "params": nil, "input": map[string]any{"steer": "\r"}}})
 	if sent := f.host.sent(); len(sent) != before {
 		t.Fatalf("closing and reopening the window sent %d requests, want none: %+v", len(sent)-before, sent[before:])
 	}
@@ -631,7 +647,7 @@ func TestCardFrameResizesTheSessionItsTabShows(t *testing.T) {
 	equal(t, len(sends), 1)
 	equal(t, sends[0].surface, "owner-tab")
 	equal(t, sends[0].body, map[string]any{"operation": "resize", "session": "s-1", "size": map[string]any{"width": float64(800), "height": float64(500), "scale": float64(2)}})
-	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-1", "plugin": "terminal", "owner": "owner-tab", "shownBy": "other-tab", "program": nil, "params": map[string]any{"cwd": "/work"}}})
+	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-1", "plugin": "terminal", "owner": "owner-tab", "shownBy": "other-tab", "program": nil, "params": map[string]any{"cwd": "/work"}, "input": map[string]any{"steer": "\r"}}})
 }
 
 // The frame of a card that shows no session sends nothing.
@@ -694,7 +710,7 @@ func TestShowSendsTheCardSizeAtOnce(t *testing.T) {
 	equal(t, len(sends), 1)
 	equal(t, sends[0].surface, "owner-tab")
 	equal(t, sends[0].body, map[string]any{"operation": "resize", "session": "s-1", "size": map[string]any{"width": float64(800), "height": float64(500), "scale": float64(2)}})
-	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-1", "plugin": "terminal", "owner": "owner-tab", "shownBy": "other-tab", "program": nil, "params": map[string]any{"cwd": "/work"}}})
+	equal(t, f.sessions.Status(), []map[string]any{{"session": "s-1", "plugin": "terminal", "owner": "owner-tab", "shownBy": "other-tab", "program": nil, "params": map[string]any{"cwd": "/work"}, "input": map[string]any{"steer": "\r"}}})
 }
 
 // A frame that does not change sends nothing, however many frames the window draws (docs/spec/plugins.md#owned-sessions).

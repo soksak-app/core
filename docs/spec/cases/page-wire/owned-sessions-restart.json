@@ -63,6 +63,10 @@
               "params": {
                 "program": "claude",
                 "role": "manager-lead"
+              },
+              "input": {
+                "steer": "\r",
+                "sendNow": "\u0018\u0013"
               }
             },
             {
@@ -221,21 +225,6 @@
     },
     {
       "call": {
-        "name": "sidecarListen",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "id": "service/main/fixture-session",
-          "on": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -252,6 +241,21 @@
               }
             }
           ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "service/main/fixture-session",
+          "on": true
         }
       }
     },

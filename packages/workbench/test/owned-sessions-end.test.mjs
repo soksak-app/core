@@ -65,7 +65,7 @@ plane.nameWindow("main");
 
 test("session.ended of the owner ends its session once and refuses its repetition", async () => {
   await startOwnedSessions();
-  assert.deepEqual(ownedSessionsState(), [{ session: "ses-keep", plugin: SESSION, owner: OWNER, shownBy: null, program: null, params: { program: "claude", role: "manager-lead" } }]);
+  assert.deepEqual(ownedSessionsState(), [{ session: "ses-keep", plugin: SESSION, owner: OWNER, shownBy: null, program: null, params: { program: "claude", role: "manager-lead" }, input: { steer: "\r" } }]);
   wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.ended", session: "ses-keep", reason: "ended" } } });
   assert.deepEqual(ownedSessionsState(), []);
   wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.ended", session: "ses-keep", reason: "ended" } } });

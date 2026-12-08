@@ -1,6 +1,6 @@
 {
   "name": "owned-sessions-open",
-  "description": "The page lists the owned sessions of its sidecar at its restart, opens a session for its tab, resizes it through the window and, while the host holds a view source of the tab, through that view with its source generation, types, submits and reads its screen with the cells of its rows, refuses screen replies without a valid from or without cells for each row, reads 2 retained rows from row 120, receives the program state of its session, and ends it through the owner surface.",
+  "description": "The page lists the owned sessions of its sidecar at its restart, opens a session for its tab, resizes it through the window and, while the host holds a view source of the tab, through that view with its source generation, types, sends and sends now and reads its screen with the cells of its rows, refuses screen replies without a valid from or without cells for each row, reads 2 retained rows from row 120, receives the program state of its session, and ends it through the owner surface.",
   "replay": false,
   "reason": "The host side of the owned session messages lands with the host work of F1062-3; the producer runs this case once the host answers sidecarSessions and the owned session messages.",
   "variables": {
@@ -79,6 +79,16 @@
       "example": "ebcf0de4-1c95-4763-81d0-591cc815d1e5",
       "source": "page"
     },
+    "owned-cid-16": {
+      "type": "string",
+      "example": "aecb4521-e453-4ed6-989c-7f434a0198e6",
+      "source": "page"
+    },
+    "owned-cid-17": {
+      "type": "string",
+      "example": "f1c9943b-7326-4f6e-941e-6d2f4553e414",
+      "source": "page"
+    },
     "creation-1": {
       "type": "string",
       "example": "fc965c60-7a87-4271-81e5-44ef5255f493",
@@ -135,6 +145,10 @@
             },
             "params": {
               "name": "agent"
+            },
+            "input": {
+              "steer": "\r",
+              "sendNow": "\u0018\u0013"
             }
           },
           "cids": [
@@ -351,11 +365,61 @@
           "sidecar": "@scope/fixture-sidecar",
           "surface": "tab-aaaaa1",
           "body": {
+            "operation": "paste",
+            "session": "ses-1",
+            "text": "stop"
+          },
+          "cids": [
+            "$owned-cid-7"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "input",
+            "session": "ses-1",
+            "text": "\u0018\u0013"
+          },
+          "cids": [
+            "$owned-cid-8"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
             "operation": "read",
             "session": "ses-1"
           },
           "cids": [
-            "$owned-cid-7"
+            "$owned-cid-9"
           ],
           "answer": true
         }
@@ -509,67 +573,6 @@
             "session": "ses-1"
           },
           "cids": [
-            "$owned-cid-8"
-          ],
-          "answer": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "rows": [
-            "$ ls"
-          ],
-          "cursor": {
-            "row": 0,
-            "column": 4
-          }
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSend",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-aaaaa1",
-          "body": {
-            "operation": "read",
-            "session": "ses-1"
-          },
-          "cids": [
-            "$owned-cid-9"
-          ],
-          "answer": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "from": -1,
-          "rows": [
-            "$ ls"
-          ],
-          "cursor": {
-            "row": 0,
-            "column": 4
-          }
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSend",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-aaaaa1",
-          "body": {
-            "operation": "read",
-            "session": "ses-1"
-          },
-          "cids": [
             "$owned-cid-10"
           ],
           "answer": true
@@ -579,7 +582,6 @@
     {
       "reply": {
         "result": {
-          "from": 0,
           "rows": [
             "$ ls"
           ],
@@ -610,11 +612,10 @@
     {
       "reply": {
         "result": {
-          "from": 0,
+          "from": -1,
           "rows": [
             "$ ls"
           ],
-          "cells": "cells",
           "cursor": {
             "row": 0,
             "column": 4
@@ -646,7 +647,6 @@
           "rows": [
             "$ ls"
           ],
-          "cells": [],
           "cursor": {
             "row": 0,
             "column": 4
@@ -666,6 +666,70 @@
           },
           "cids": [
             "$owned-cid-13"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "from": 0,
+          "rows": [
+            "$ ls"
+          ],
+          "cells": "cells",
+          "cursor": {
+            "row": 0,
+            "column": 4
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "read",
+            "session": "ses-1"
+          },
+          "cids": [
+            "$owned-cid-14"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "from": 0,
+          "rows": [
+            "$ ls"
+          ],
+          "cells": [],
+          "cursor": {
+            "row": 0,
+            "column": 4
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "read",
+            "session": "ses-1"
+          },
+          "cids": [
+            "$owned-cid-15"
           ],
           "answer": true
         }
@@ -703,7 +767,7 @@
             "count": 2
           },
           "cids": [
-            "$owned-cid-14"
+            "$owned-cid-16"
           ],
           "answer": true
         }
@@ -797,7 +861,7 @@
             "session": "ses-1"
           },
           "cids": [
-            "$owned-cid-15"
+            "$owned-cid-17"
           ],
           "answer": true
         }
