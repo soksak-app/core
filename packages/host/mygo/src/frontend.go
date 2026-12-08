@@ -524,7 +524,8 @@ func awaitPresentation(name string, notice func(func(mygo.Presentation, error)) 
 // opened it or the frame that an earlier preparation asked for, has that frame for its frame: the window has held its frames since
 // that frame, so the frame drew the lines that the preparation placed, and done runs at once without asking for another, which could
 // only present after the commit that waits for this notice; the preparation places the surfaces that it creates itself. A diagnostics recording holds the time of this call as the request of the frame of the transaction and the time
-// of the notice as its presentation.
+// of the notice as its presentation. A call outside a transaction waits for the release of a hold that a transaction of another
+// window takes before the frame presents.
 func (f *Frontend) AfterPresentation(done func(err error)) error {
 	recorded := func() {}
 	if f.framework.transaction {
@@ -542,7 +543,11 @@ func (f *Frontend) AfterPresentation(done func(err error)) error {
 		}
 		f.release()
 	}
-	return f.presented(false, func(err error) {
+	// Outside a transaction nothing holds the window at the request, so a hold that comes before the frame presents is the
+	// transaction of another window that started meanwhile: the frame presents after its commit, so the notice waits for the
+	// release. Inside a transaction the frame asked for is the frame of the transaction, and a hold fails it.
+	waits := !f.framework.transaction
+	return f.presented(waits, func(err error) {
 		if err == nil && f.framework.transaction {
 			recorded()
 			f.transacted = true
