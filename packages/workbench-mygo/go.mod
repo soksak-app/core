@@ -44,8 +44,10 @@ require (
 // the application decide the show of a window and holds the native view of a
 // window, which the host needs to show and to place its views; on Windows it
 // draws the frames of a hidden window and sets the height of a hidden title
-// bar after the window was created.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.37
+// bar after the window was created; on Windows it holds the menu of each
+// window under a window property, from which the host reads the
+// application menu.
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.38
 
 // The local modules of this repository, as go.work maps them. A module-only tidy reads these replacements, since go.work is not part of its module graph.
 replace github.com/soksak-app/core/packages/host/go => ../host/go

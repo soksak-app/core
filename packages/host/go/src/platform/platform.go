@@ -74,6 +74,11 @@ type WindowFactsRead struct {
 	Order int64
 }
 
+// WindowMenuProperty is the name of the window property under which a framework adapter on Windows gives the host the menu of a
+// window: each window hides its menu bar, which has no place under the page title bar, so the host reads the application menu
+// from this property (docs/spec/hosts.md#menu-titles). It is WINDOW_MENU_PROPERTY of the Rust host.
+const WindowMenuProperty = "soksak.menu"
+
 // Window is the handle of a native window: the address of an NSWindow on macOS and an HWND on Windows. An HWND is a value that
 // the system owns and not an address, so a handle is an integer on every operating system, and only an implementation whose
 // handle is an address turns it into a pointer. The zero Window is no window.

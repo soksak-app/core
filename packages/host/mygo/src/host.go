@@ -103,6 +103,9 @@ func ConfigureApplication() {
 	mygo.App.SetName("soksak")
 	mygo.App.SetSelfActivation(false)
 	mygo.App.SetWindowShow(func(window uintptr) { host.ShowWindow(platform.Window(window)) })
+	// On Windows each window holds its menu under the property from which the host reads the application menu, because the
+	// window shows no menu bar under the page title bar (docs/spec/hosts.md#menu-titles).
+	mygo.App.SetWindowMenuProperty(platform.WindowMenuProperty)
 	mygo.App.SetSignalQuit(false)
 	mygo.App.SetNotificationDelegate(false)
 	mygo.App.OnWindowAllClosed(func() {})

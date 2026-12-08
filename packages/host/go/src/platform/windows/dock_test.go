@@ -188,7 +188,7 @@ var menuWindowProcedure = syscall.NewCallback(func(window, message, wParam, lPar
 var menuWindowClasses int
 
 // menuWindow returns a hidden top-level window of the thread of the test, which the test locks to it, that holds under
-// WindowMenuProperty a menu as the framework adapters give it: the File menu with Settings (`Ctrl+,`), a separator, Text Larger
+// platform.WindowMenuProperty a menu as the framework adapters give it: the File menu with Settings (`Ctrl+,`), a separator, Text Larger
 // (`Ctrl+Shift+=`) and a disabled item, with the mnemonic marks of a Windows menu. The window and its menu end with the test.
 func menuWindow(t *testing.T) uintptr {
 	t.Helper()
@@ -228,7 +228,7 @@ func menuWindow(t *testing.T) uintptr {
 			t.Fatalf("the menu item %q: %v", item.text, err)
 		}
 	}
-	name := text(WindowMenuProperty)
+	name := text(platform.WindowMenuProperty)
 	if ok, _, err := procSetPropW.Call(window, name, root); ok == 0 {
 		t.Fatalf("the property of the menu: %v", err)
 	}

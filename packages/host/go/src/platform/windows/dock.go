@@ -7,7 +7,7 @@ package windows
 // Windows starts a program with the arguments of a task, so each task starts the program with the deep link of the declared command
 // of its item, which the deep link of the application arguments delivers to the running process
 // (docs/spec/hosts.md#application-arguments). The application menu is the menu that the framework adapter gives each window under the
-// window property WindowMenuProperty, because each window hides its menu bar, which has no place under the page title bar
+// window property platform.WindowMenuProperty, because each window hides its menu bar, which has no place under the page title bar
 // (docs/spec/hosts.md#menu-titles); the host reads its submenus, items and keys, and runs an item by the WM_COMMAND of its command id,
 // which the window procedure of the framework receives.
 
@@ -283,10 +283,6 @@ func mainLanguageTag(languages []string) (string, error) {
 	return strings.ToLower(tag), nil
 }
 
-// WindowMenuProperty is the name of the window property under which a framework adapter on Windows gives the host the menu of a
-// window, WINDOW_MENU_PROPERTY of the menu of the Rust host.
-const WindowMenuProperty = "soksak.menu"
-
 var (
 	procGetPropW           = user32.NewProc("GetPropW")
 	procEnumThreadWindows  = user32.NewProc("EnumThreadWindows")
@@ -432,9 +428,9 @@ func hostMenuKey(text, title string) string {
 	return key.String()
 }
 
-// windowMenu returns the menu that window gives the host under WindowMenuProperty, or 0.
+// windowMenu returns the menu that window gives the host under platform.WindowMenuProperty, or 0.
 func windowMenu(window uintptr) uintptr {
-	name, err := sys.UTF16PtrFromString(WindowMenuProperty)
+	name, err := sys.UTF16PtrFromString(platform.WindowMenuProperty)
 	if err != nil {
 		return 0
 	}
