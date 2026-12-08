@@ -22,14 +22,16 @@ func (s *Shell) drawBell(c *ui.Context) {
 		if unread == 0 {
 			return
 		}
+		// The count is the .tb-n pill of the design (docs/design/settings-projects-plugins.html line 90) in the accent rail, or in no
+		// while an unread warning or error exists (docs/spec/notifications.md#bell); its text is acc-fg, the text on the accent.
 		m := s.metrics
-		tone := s.palette.Focus
+		tone := s.palette.Rail
 		if problems {
 			tone = s.palette.No
 		}
-		h := scale * m.noticeGlyph
-		ui.Box(c).Absolute().Top(0).Right(0).MinWidth(h).Height(h).PaddingX(scale * m.toastMorePadX).Radius(h / 2).Background(tone).Center().Children(func() {
-			ui.Text(c, strconv.Itoa(unread)).SingleLine().TextColor(s.palette.Card)
+		h, at := scale*m.bellCountH, scale*m.bellCountOffset
+		ui.Box(c).Absolute().Top(at).Right(at).MinWidth(h).Height(h).PaddingX(scale * m.bellCountPad).Radius(scale * m.bellCountR).Background(tone).Center().Children(func() {
+			ui.Text(c, strconv.Itoa(unread)).SingleLine().FontSize(scale * m.bellCountText).FontWeight(int(m.bellCountWeight)).FixedLineHeight(h).TextColor(s.palette.AccFg)
 		})
 	}
 	s.drawAct(c, s.binder.Press(c, "core.chrome.notices", "core.notices.toggle", "", nil), s.bellTitle(), "bell", s.errors.noticeOpen, scale, badge)

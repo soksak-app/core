@@ -161,6 +161,9 @@ type metrics struct {
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeGlyph float32
+	// The count of the bell, the .tb-n pill of the design: its height, its offset over the corner of the bell, its padding, its radius,
+	// and the size and weight of its text (bell-count-h and the others of workbench.json).
+	bellCountH, bellCountOffset, bellCountPad, bellCountR, bellCountText, bellCountWeight float32
 	// noticeEntryDot, noticeProgH and noticeProgRadius are the unread dot of an entry and the height and radius of its progress bar
 	// (notice-entry-dot-size, notice-prog-h and notice-prog-radius).
 	noticeEntryDot, noticeProgH, noticeProgRadius float32
@@ -416,6 +419,12 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-glyph", &m.noticeGlyph)
+	read("bell-count-h", &m.bellCountH)
+	read("bell-count-offset", &m.bellCountOffset)
+	read("bell-count-pad", &m.bellCountPad)
+	read("bell-count-r", &m.bellCountR)
+	read("bell-count-text", &m.bellCountText)
+	read("bell-count-weight", &m.bellCountWeight)
 	read("notice-entry-dot-size", &m.noticeEntryDot)
 	read("notice-prog-h", &m.noticeProgH)
 	read("notice-prog-radius", &m.noticeProgRadius)
