@@ -1012,8 +1012,9 @@ impl Model {
 
     /// release_groups releases each group of the shown space whose owner does not hold: its owner is no tab of a content card, or a
     /// tab whose plugin the window has not loaded. The box keeps its name and its leader and loses owner, tools, choices and choice
-    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The window runs it before each frame, so it follows each change
-    /// of the layout, the read of a stored layout and each change of the loaded plugins; it reports whether it released a group.
+    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The window runs it at its start, at each read of the workspace and
+    /// before each write of the layout, so it follows each change of the layout and each read of a stored layout; a change of the loaded
+    /// plugins reaches it through the new start of the workbench. It reports whether it released a group.
     pub fn release_groups(&mut self) -> bool {
         let Some(root) = self
             .opened()

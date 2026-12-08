@@ -2380,6 +2380,9 @@ impl Shell {
             },
         };
         shell.model.record_start(std::time::SystemTime::now());
+        // A start reads the stored layout with the plugins that it loaded, which a plugin change reaches through the new start of the
+        // workbench, so a group whose owner it does not hold opens released ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        shell.model.release_groups();
         shell.send_events(cx);
         shell.call_in_order(
             "appearance",
@@ -2408,6 +2411,9 @@ impl Shell {
             |model, answer| {
                 let changed = answer.and_then(|snapshot| model.take_snapshot(&snapshot))?;
                 model.projects_read = true;
+                // The read layouts open with the groups whose owner they do not hold released
+                // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+                model.release_groups();
                 Ok(changed)
             },
             cx,
@@ -6481,6 +6487,9 @@ impl Shell {
     /// model before a change, and shows a refused write as an error of place. A write that drops a tab or a space of the same
     /// project makes a retain due, which follows the write in its order ([send_retain](Shell::send_retain)).
     fn write_layout(&mut self, before: Option<Value>, place: &str, cx: &mut Context<Self>) {
+        // A change of the layout that removed the owner of a group releases the group, and the write stores it so
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        self.model.release_groups();
         if let Some(write) = self
             .model
             .layout_write()
@@ -7470,8 +7479,6 @@ impl Render for Shell {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
-        // A group whose owner went is released before the frame draws it ([owned groups](../../../docs/spec/groups.md#owned-groups)).
-        self.model.release_groups();
         self.give_back_focus(window, cx);
         // The text fields of the filter of the debug timeline show the filter, except the field that the person types in.
         if let Some(timeline) = self.model.debug.timeline.as_ref() {
