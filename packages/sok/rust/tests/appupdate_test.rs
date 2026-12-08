@@ -15,6 +15,9 @@ use soksak_sok::appupdate::{
 use soksak_sok::install::{CoreRelease, Index, RegistryCore, Release, Revoked, RevokedCore};
 use soksak_sok::platform::{self, Connection, Platform};
 
+#[path = "support/file_url.rs"]
+mod file_url;
+use file_url::file_url;
 #[path = "support/folder.rs"]
 mod folder;
 
@@ -172,7 +175,7 @@ fn update(zip: &Path, version: &str, sha256: &str) -> AppUpdate {
     AppUpdate {
         version: version.into(),
         release: Release {
-            url: format!("file://{}", zip.display()),
+            url: file_url(&zip),
             sha256: sha256.into(),
         },
     }

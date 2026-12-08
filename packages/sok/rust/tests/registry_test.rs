@@ -6,6 +6,9 @@ use serde_json::{Value, json};
 #[path = "support/platform/system.rs"]
 mod system;
 
+#[path = "support/file_url.rs"]
+mod file_url;
+use file_url::file_url;
 #[path = "support/folder.rs"]
 mod folder;
 #[path = "support/package_release.rs"]
@@ -109,15 +112,17 @@ fn registry_tree_with(plugin_json: &str) -> Registry {
     let plugin_entry = format!(
         r#"{{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
         "license": "MIT", "repository": "https://github.com/{owner}/probe", "versions": [{{"version": "0.2.0",
-        "release": {{"url": "file://{}", "sha256": "{}"}},
+        "release": {{"url": "{}", "sha256": "{}"}},
         "engines": {{"soksak": "^0.0.2"}}, "sidecars": {{"@scope/sidecar-worker": "^0.1.0"}}}}]}}"#,
-        plugin.0, plugin.1
+        file_url(&plugin.0),
+        plugin.1
     );
     let sidecar_entry = format!(
         r#"{{"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker",
         "versions": [{{"version": "0.1.0", "protocol": 1, "releases": {{"{platform}":
-        {{"url": "file://{}", "sha256": "{}"}}}}}}]}}"#,
-        sidecar.0, sidecar.1
+        {{"url": "{}", "sha256": "{}"}}}}}}]}}"#,
+        file_url(&sidecar.0),
+        sidecar.1
     );
     write_tree(
         dir.path(),
@@ -221,7 +226,7 @@ fn registry_build_writes_the_index_after_checking_every_release() {
         {{
           "version": "0.2.0",
           "release": {{
-            "url": "file://{}",
+            "url": "{}",
             "sha256": "{}"
           }},
           "engines": {{
@@ -245,7 +250,7 @@ fn registry_build_writes_the_index_after_checking_every_release() {
           "protocol": 1,
           "releases": {{
             "{platform}": {{
-              "url": "file://{}",
+              "url": "{}",
               "sha256": "{}"
             }}
           }}
@@ -268,9 +273,9 @@ fn registry_build_writes_the_index_after_checking_every_release() {
   }}
 }}
 "#,
-        registry.plugin.0,
+        file_url(&registry.plugin.0),
         registry.plugin.1,
-        registry.sidecar.0,
+        file_url(&registry.sidecar.0),
         registry.sidecar.1,
         owner = registry.owner,
         platform = platform,
@@ -348,7 +353,7 @@ fn registry_build_carries_the_updated_date_of_a_listed_version() {
     let previous = Folder::new("registry");
     let previous_path = previous.path().join("previous.json");
     std::fs::write(&previous_path, serde_json::to_vec(&document).unwrap()).unwrap();
-    let location = format!("file://{}", previous_path.display());
+    let location = file_url(&previous_path);
     std::fs::remove_file(&registry.plugin.0).unwrap();
     let (code, _, stderr) = run(&[
         "registry",
@@ -400,7 +405,7 @@ fn dependency_tree(plugins: Plugins) -> (Folder, Folder) {
             .collect();
         let entry = json!({"id": id, "package": format!("@scope/plugin-{id}"), "name": id,
             "description": "검사용 plugin.", "license": "MIT", "repository": format!("https://github.com/{owner}/{id}"),
-            "versions": [{"version": "1.0.0", "release": {"url": format!("file://{}", result["release"].as_str().unwrap()),
+            "versions": [{"version": "1.0.0", "release": {"url": file_url(&result["release"].as_str().unwrap()),
             "sha256": result["sha256"]}, "engines": {"soksak": "^0.0.2"}, "sidecars": sidecars}]});
         write_tree(
             dir.path(),
@@ -425,7 +430,7 @@ fn dependency_tree(plugins: Plugins) -> (Folder, Folder) {
     let released = package_release::pack(sidecar.path(), releases.path());
     let worker = json!({"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker",
         "versions": [{"version": "0.1.0", "protocol": 1, "releases": {platform.as_str():
-        {"url": format!("file://{}", released["release"].as_str().unwrap()), "sha256": released["sha256"]}}}]});
+        {"url": file_url(&released["release"].as_str().unwrap()), "sha256": released["sha256"]}}}]});
     write_tree(
         dir.path(),
         &[
@@ -620,8 +625,8 @@ fn core_tree() -> (Registry, PathBuf) {
         .join("soksak-0.0.9-darwin-arm64-wailsv3.zip");
     std::fs::write(&release, "the zip of an application bundle").unwrap();
     let core = format!(
-        r#"{{"versions": [{{"version": "0.0.9", "releases": {{"darwin-arm64-wailsv3": {{"url": "file://{}", "sha256": "{CORE_SUM}"}}}}}}]}}"#,
-        release.display()
+        r#"{{"versions": [{{"version": "0.0.9", "releases": {{"darwin-arm64-wailsv3": {{"url": "{}", "sha256": "{CORE_SUM}"}}}}}}]}}"#,
+        file_url(&release)
     );
     write_tree(registry.dir.path(), &[("core.json", &core)]);
     (registry, release)
@@ -645,7 +650,7 @@ fn registry_build_lists_the_core_releases_after_checking_their_hashes() {
         "version": "0.0.9",
         "releases": {{
           "darwin-arm64-wailsv3": {{
-            "url": "file://{}",
+            "url": "{}",
             "sha256": "{CORE_SUM}"
           }}
         }}
@@ -653,7 +658,7 @@ fn registry_build_lists_the_core_releases_after_checking_their_hashes() {
     ]
   }},
 "#,
-        release.display()
+        file_url(&release)
     );
     assert!(index.contains(&want), "the index has no core list: {index}");
     // An index of a registry without core.json lists no core release.
@@ -700,7 +705,7 @@ fn previous_with_dependency(index: &Path, name: &str, range: &str) -> (Folder, S
     let folder = Folder::new("registry");
     let path = folder.path().join("previous.json");
     std::fs::write(&path, serde_json::to_vec(&document).unwrap()).unwrap();
-    (folder, format!("file://{}", path.display()))
+    (folder, file_url(&path))
 }
 
 // contract: cli.registry.carries-unchanged-releases
@@ -713,7 +718,7 @@ fn registry_build_carries_the_releases_that_the_previous_index_lists_unchanged()
     let previous = Folder::new("registry");
     let previous_path = previous.path().join("previous.json");
     std::fs::copy(&index, &previous_path).unwrap();
-    let location = format!("file://{}", previous_path.display());
+    let location = file_url(&previous_path);
     // The unchanged plugin release is removed, so a build that reads it fails. The sidecar release moves to a file of the
     // same bytes, so its entry changes and the build reads that release once.
     let moved = format!("{}.moved", registry.sidecar.0);
@@ -793,7 +798,7 @@ fn registry_build_rejects_a_previous_index_that_is_missing_invalid_or_of_another
     let write = |name: &str, text: String| -> String {
         let path = folder.path().join(name);
         std::fs::write(&path, text).unwrap();
-        format!("file://{}", path.display())
+        file_url(&path)
     };
     // A format 2 index whose plugin version has no plugins member.
     let mut without_plugins: Value = serde_json::from_slice(&written).unwrap();
@@ -802,7 +807,7 @@ fn registry_build_rejects_a_previous_index_that_is_missing_invalid_or_of_another
         .unwrap()
         .remove("plugins");
     let locations = [
-        format!("file://{}", folder.path().join("missing.json").display()),
+        file_url(&folder.path().join("missing.json")),
         write("invalid.json", r#"{"format": 1}"#.to_string()),
         write(
             "format1.json",
@@ -871,8 +876,8 @@ fn registry_build_rejects_malformed_core_releases_without_writing_the_index() {
         (
             |r, release| {
                 let twice = format!(
-                    r#""versions": [{{"version": "0.0.9", "releases": {{"darwin-arm64-tauriv2": {{"url": "file://{}", "sha256": "{}"}}}}}}, "#,
-                    release.display(),
+                    r#""versions": [{{"version": "0.0.9", "releases": {{"darwin-arm64-tauriv2": {{"url": "{}", "sha256": "{}"}}}}}}, "#,
+                    file_url(&release),
                     "a".repeat(64)
                 );
                 replace_in(&r.dir.path().join("core.json"), r#""versions": ["#, &twice)

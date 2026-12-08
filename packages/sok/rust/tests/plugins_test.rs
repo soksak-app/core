@@ -11,6 +11,9 @@ mod system;
 
 #[path = "support/access_denied.rs"]
 mod access_denied;
+#[path = "support/file_url.rs"]
+mod file_url;
+use file_url::file_url;
 #[path = "support/folder.rs"]
 mod folder;
 #[path = "support/package_release.rs"]
@@ -106,9 +109,9 @@ fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
         );
         let result = package_release::pack(dir.path(), releases.path());
         entries.push(format!(
-            r#"{{"version": "{version}", "release": {{"url": "file://{}", "sha256": "{}"}},
+            r#"{{"version": "{version}", "release": {{"url": "{}", "sha256": "{}"}},
             "engines": {{"soksak": "^{core}"}}, "sidecars": {{"@scope/sidecar-worker": "^0.1.0"}}}}"#,
-            result["release"].as_str().unwrap(),
+            file_url(&result["release"].as_str().unwrap()),
             result["sha256"].as_str().unwrap()
         ));
         work.push(dir);
@@ -139,8 +142,8 @@ fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
     let sidecar_entry = format!(
         r#"{{"name": "@scope/sidecar-worker", "repository": "https://github.com/{owner}/worker",
         "versions": [{{"version": "0.1.0", "protocol": 1, "releases": {{"{platform}":
-        {{"url": "file://{}", "sha256": "{}"}}}}}}]}}"#,
-        released["release"].as_str().unwrap(),
+        {{"url": "{}", "sha256": "{}"}}}}}}]}}"#,
+        file_url(&released["release"].as_str().unwrap()),
         released["sha256"].as_str().unwrap()
     );
     write_tree(
@@ -165,10 +168,10 @@ fn plugin_install_extracts_checked_releases_and_records_the_state() {
     let index = registry.index();
     let config = Folder::new("plugins");
     let used = run_json(&["registry", "use", &index, "--config-dir", config.text()]);
-    assert_eq!(used["index"], format!("file://{index}").as_str());
+    assert_eq!(used["index"], file_url(&index).as_str());
     assert_eq!(
         read_text(&config.path().join("plugins/registry.json")),
-        format!("{{\"format\":1,\"index\":\"file://{index}\"}}\n")
+        format!("{{\"format\":1,\"index\":\"{}\"}}\n", file_url(&index))
     );
     let (code, stdout, stderr) =
         run(&["plugin", "install", "probe", "--config-dir", config.text()]);
@@ -274,7 +277,7 @@ fn plugin_install_failure_keeps_the_previous_state() {
     let url = index["plugins"][0]["versions"][0]["release"]["url"]
         .as_str()
         .unwrap();
-    let release = PathBuf::from(url.strip_prefix("file://").unwrap());
+    let release = PathBuf::from(soksak_sok::install::file_path(url).expect("a file: URL"));
     std::fs::write(&release, "changed").unwrap();
     let (code, _, stderr) = run(&["plugin", "install", "probe", "--config-dir", config.text()]);
     assert_eq!(code, 1);
@@ -341,14 +344,14 @@ fn install_release(
     );
     let text = read_text(&entry);
     let url = text
-        .split(r#""url": "file://"#)
+        .split(r#""url": ""#)
         .nth(1)
         .unwrap()
         .split('"')
         .next()
         .unwrap()
         .to_string();
-    replace_in(&entry, &url, &release.display().to_string());
+    replace_in(&entry, &url, &file_url(&release));
     let old = text
         .split(r#""sha256": ""#)
         .nth(1)
@@ -560,14 +563,14 @@ fn plugin_install_refuses_a_sidecar_release_without_its_executable() {
         .join("sidecars/scope-sidecar-worker.json");
     let text = read_text(&entry);
     let url = text
-        .split(r#""url": "file://"#)
+        .split(r#""url": ""#)
         .nth(1)
         .unwrap()
         .split('"')
         .next()
         .unwrap()
         .to_string();
-    replace_in(&entry, &url, &release.display().to_string());
+    replace_in(&entry, &url, &file_url(&release));
     let old = text
         .split(r#""sha256": ""#)
         .nth(1)
@@ -720,7 +723,7 @@ fn plugins_state_reports_the_registry_and_the_installation() {
     )
     .expect("install");
     let state: Value = serde_json::from_str(&state_json(&config)).unwrap();
-    assert_eq!(state["registry"], format!("file://{}", registry.index()));
+    assert_eq!(state["registry"], file_url(&registry.index()));
     assert_eq!(state["index"]["plugins"][0]["id"], "probe");
     assert_eq!(state["installed"]["plugins"]["probe"]["version"], "0.2.0");
     assert_eq!(state["installed"]["plugins"]["probe"]["enabled"], true);
@@ -792,7 +795,7 @@ fn starter_job_transitions_are_durable_and_bound_to_the_snapshot() {
     let request = StarterJobRequest {
         state: "pending".into(),
         pack: "starter".into(),
-        registry: format!("file://{}", registry.index()),
+        registry: file_url(&registry.index()),
         plugins: vec!["probe".into()],
     };
     let job = write_starter_job(config.path(), request.clone()).expect("pending job");
@@ -880,7 +883,7 @@ fn starter_job_transitions_are_durable_and_bound_to_the_snapshot() {
     let pending = StarterJobRequest {
         state: "pending".into(),
         pack: "starter".into(),
-        registry: format!("file://{}", registry.index()),
+        registry: file_url(&registry.index()),
         plugins: vec!["probe".into()],
     };
     assert!(write_starter_job(legacy.path(), pending).is_err());
@@ -1174,7 +1177,7 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
                 "repository": format!("https://github.com/{owner}/{}", item.id), "versions": []})
         });
         entry["versions"].as_array_mut().unwrap().push(json!({"version": item.version,
-            "release": {"url": format!("file://{}", result["release"].as_str().unwrap()), "sha256": result["sha256"]},
+            "release": {"url": file_url(&result["release"].as_str().unwrap()), "sha256": result["sha256"]},
             "engines": {"soksak": "^0.0.2"}, "sidecars": sidecars}));
         work.push(dir);
     }
@@ -1196,7 +1199,7 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
     let released = package_release::pack(sidecar.path(), releases.path());
     let worker = json!({"name": "@scope/sidecar-worker", "repository": format!("https://github.com/{owner}/worker"),
         "versions": [{"version": "0.1.0", "protocol": 1, "releases": {platform.as_str():
-        {"url": format!("file://{}", released["release"].as_str().unwrap()), "sha256": released["sha256"]}}}]});
+        {"url": file_url(&released["release"].as_str().unwrap()), "sha256": released["sha256"]}}}]});
     let revoked = json!({"plugins": [], "sidecars": []});
     let mut files = vec![
         (
@@ -1600,7 +1603,7 @@ fn mismatched_index() -> Registry {
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
         "description": "검사용 plugin.", "license": "MIT", "repository": format!("https://github.com/{owner}/probe"), "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7,
         "versions": [{"version": "0.2.0",
-            "release": {"url": format!("file://{}", result["release"].as_str().unwrap()), "sha256": result["sha256"]},
+            "release": {"url": file_url(&result["release"].as_str().unwrap()), "sha256": result["sha256"]},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
     let index_json = json!({"format": 4, "plugins": [plugin], "sidecars": [], "packs": [],
         "revoked": {"plugins": [], "sidecars": []}});
@@ -1927,7 +1930,7 @@ fn plugins_state_holds_the_format_error_of_an_index_of_another_format() {
     std::fs::create_dir_all(config.path().join("plugins")).unwrap();
     std::fs::write(
         config.path().join("plugins/registry.json"),
-        format!(r#"{{"format":1,"index":"file://{}"}}"#, index.display()),
+        format!(r#"{{"format":1,"index":"{}"}}"#, file_url(&index)),
     )
     .unwrap();
     let state: Value = serde_json::from_str(&state_json(&config)).unwrap();

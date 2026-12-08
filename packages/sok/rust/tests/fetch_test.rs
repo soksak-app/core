@@ -10,6 +10,9 @@ use rcgen::{BasicConstraints, CertificateParams, CertifiedIssuer, IsCa, KeyPair}
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use soksak_sok::fetch::{Fetcher, Limit};
 
+#[path = "support/file_url.rs"]
+mod file_url;
+use file_url::file_url;
 #[path = "support/folder.rs"]
 mod folder;
 
@@ -259,7 +262,7 @@ fn other_schemes_are_rejected() {
     let file = dir.join("index.json");
     std::fs::write(&file, "{}").expect("index");
     assert_eq!(
-        fetcher.read(&format!("file://{}", file.display()), fetcher.index),
+        fetcher.read(&file_url(&file), fetcher.index),
         Ok(b"{}".to_vec())
     );
 }

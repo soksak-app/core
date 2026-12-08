@@ -10,6 +10,9 @@ use soksak_sok::service_hold::{Held, HeldSidecar, Running, Services};
 #[path = "support/platform/system.rs"]
 mod system;
 
+#[path = "support/file_url.rs"]
+mod file_url;
+use file_url::file_url;
 #[path = "support/folder.rs"]
 mod folder;
 #[path = "support/package_release.rs"]
@@ -96,9 +99,9 @@ fn held_registry(versions: &[&str]) -> Registry {
         );
         let result = package_release::pack(dir.path(), releases.path());
         entries.push(format!(
-            r#"{{"version": "{version}", "release": {{"url": "file://{}", "sha256": "{}"}},
+            r#"{{"version": "{version}", "release": {{"url": "{}", "sha256": "{}"}},
             "engines": {{"soksak": "^0.0.2"}}, "sidecars": {{"{SIDECAR}": "{range}"}}}}"#,
-            result["release"].as_str().unwrap(),
+            file_url(&result["release"].as_str().unwrap()),
             result["sha256"].as_str().unwrap()
         ));
         work.push(dir);
@@ -123,8 +126,8 @@ fn held_registry(versions: &[&str]) -> Registry {
         );
         let released = package_release::pack(sidecar.path(), releases.path());
         sidecars.push(format!(
-            r#"{{"version": "{version}", "protocol": 1, "releases": {{"{platform}": {{"url": "file://{}", "sha256": "{}"}}}}}}"#,
-            released["release"].as_str().unwrap(),
+            r#"{{"version": "{version}", "protocol": 1, "releases": {{"{platform}": {{"url": "{}", "sha256": "{}"}}}}}}"#,
+            file_url(&released["release"].as_str().unwrap()),
             released["sha256"].as_str().unwrap()
         ));
         work.push(sidecar);

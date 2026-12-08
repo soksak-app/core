@@ -5,6 +5,9 @@ use std::path::Path;
 #[path = "support/platform/system.rs"]
 mod system;
 
+#[path = "support/file_url.rs"]
+mod file_url;
+use file_url::file_url;
 #[path = "support/folder.rs"]
 mod folder;
 #[path = "support/package_release.rs"]
@@ -92,9 +95,9 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
             format!(
                 r#"{{"id": "{id}", "package": "@scope/plugin-{id}", "name": "Probe", "description": "검사용 plugin.",
                 "license": "MIT", "repository": "https://github.com/{owner}/{id}", "versions": [{{"version": "1.0.0",
-                "release": {{"url": "file://{}", "sha256": "{}"}}, "engines": {{"soksak": "^0.0.2"}},
+                "release": {{"url": "{}", "sha256": "{}"}}, "engines": {{"soksak": "^0.0.2"}},
                 "sidecars": {{"{sidecar}": "^0.1.0"}}}}]}}"#,
-                packed["release"].as_str().unwrap(),
+                file_url(&packed["release"].as_str().unwrap()),
                 packed["sha256"].as_str().unwrap()
             ),
         ));
@@ -127,8 +130,8 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
             format!("sidecars/scope-sidecar-{id}.json"),
             format!(
                 r#"{{"name": "{sidecar}", "repository": "https://github.com/{owner}/{id}", "versions": [{{"version": "0.1.0",
-                "protocol": 1, "releases": {{"{platform}": {{"url": "file://{}", "sha256": "{}"}}}}}}]}}"#,
-                released["release"].as_str().unwrap(),
+                "protocol": 1, "releases": {{"{platform}": {{"url": "{}", "sha256": "{}"}}}}}}]}}"#,
+                file_url(&released["release"].as_str().unwrap()),
                 released["sha256"].as_str().unwrap()
             ),
         ));
