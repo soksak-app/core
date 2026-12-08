@@ -417,7 +417,12 @@ function pageTextFactory(component) {
   if (element !== undefined) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
-  lines.push(`  el.textContent = ${text.name};`, "  return el;", "}");
+  if (component.look.wrap === "elide-start") {
+    // A text cut at its start runs left to right in a run of its own inside the box that runs right to left, so the box cuts the start
+    // of the text and keeps its order; the whole text is the title (F1987-6.7).
+    lines.push(`  el.title = ${text.name};`, `  const run = doc.createElement("bdi");`, `  run.dir = "ltr";`, `  run.textContent = ${text.name};`, "  el.append(run);");
+  } else lines.push(`  el.textContent = ${text.name};`);
+  lines.push("  return el;", "}");
   return lines.join("\n");
 }
 
@@ -434,7 +439,8 @@ function pageDeclarations(component, look) {
   if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
-  if (look.wrap === "ellipsis") out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
+  if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
+  if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
   out.push(...pageStructure(look));
   return out;
 }
@@ -594,6 +600,7 @@ function goText(component, look, weight = undefined) {
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
   if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
+  if (look.wrap === "elide-start") chain += '.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)';
   if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   if (look.size !== undefined) chain += `.FontSize(${goLength(look.size)})`;
@@ -830,6 +837,7 @@ function rustLook(component, look, indent) {
   const calls = [];
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
+  if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");
   const size = rustLength(look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
