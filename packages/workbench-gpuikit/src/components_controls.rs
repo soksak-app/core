@@ -509,12 +509,13 @@ impl RenderOnce for Toggle {
     }
 }
 
-/// segment_ink returns the color of the label of a segment of a Segmented in look: fg while the segment is chosen, muted while it is not.
+/// segment_ink returns the color of the label of a segment of a Segmented in look: fg while the segment is chosen, fg2 while it is not
+/// (`.set-segmented__b` of the page, `.c-seg-b` of the design).
 pub fn segment_ink(look: &Look, on: bool) -> Rgba {
     if on {
         look.palette.fg
     } else {
-        look.palette.muted
+        look.palette.fg2
     }
 }
 

@@ -404,6 +404,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2009-2",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/components_controls.rs", symbol: "pub fn segment_ink(look: &Look, on: bool) -> Rgba {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/components_controls_test.rs", id: "the_label_of_a_segment_is_fg2_and_fg_while_chosen" },
+    ],
+    expected: "The label of a gpuikit segment that is not chosen is fg2 and the chosen one fg.",
+    levels: ["unit"],
+  },
+  {
     id: "F2009-3",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settingsPane) {" },
