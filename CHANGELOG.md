@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2050: The Go host writes a stored file as JSON.stringify writes its value, with `<`, `>`, `&`, U+2028 and U+2029 in a text as themselves and -0 as `0`, so page, mygo and gpuikit write the same `projects.json` text.
 - F2046: The gpuikit workbench writes the numbers of its answers and of its watched status values as the page writes them, `190` and not `190.0`, and the Rust host writes each whole number of a stored file without a fraction part, so `projects.json` holds `240` for a card sidebar of gpuikit as it does for page and mygo.
 - F1798-1-5: The gpuikit workbench draws the sidebars of a card: the sidebar controls in the card head, the grip of each side that folds, opens and sizes it with three dots on a folded side, the status line of each open side, and the text of the sides folded for lack of space in the content footer.
 - F1798-1-5: The gpuikit workbench runs `core.card.sidebar.set`, `toggle`, `size` and `show`, and `core.grid` reports the sides of each card in `sidebars`.
