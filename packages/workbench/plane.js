@@ -3297,6 +3297,20 @@ function directMembers(box) {
 }
 
 /** The operations of the size rule of the layout library (packages/soksak/docs/layout.md#add-and-remove) on the content cards of the plane. */
+/** The data of the box id in the stored tree node, or undefined when the tree holds no such box. */
+function boxDataIn(node, id) {
+  if (node.box === id) return node.data;
+  if (node.box !== undefined) return boxDataIn(node.inner, id);
+  // default: a card holds no box.
+  return node.cut ? node.kids.map((kid) => boxDataIn(kid.node, id)).find((data) => data !== undefined) : undefined;
+}
+
+/** The members of the owner of a group in the data of its box (docs/spec/groups.md#storage). */
+function ownedOf(data) {
+  // default: a box without data holds no member of an owner.
+  return Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => ["owner", "tools", "choices", "choice"].includes(key)));
+}
+
 const planOperations = {
   cards: () => contentCards().map((card) => card.id),
   boxes: () => tree.nodes().map((node) => node.card),
@@ -3305,7 +3319,8 @@ const planOperations = {
   withdraw: (id) => grid.withdraw(id),
   insert: (target, side, node) => grid.insert(target, side, node),
   group: (target, side, node, init) => grid.group(target, side, node, init),
-  setData: (id, data) => grid.setData(id, data),
+  // A kept group card keeps the members of its owner, which the data of its box holds until this write (docs/spec/groups.md#storage).
+  setData: (id, data) => grid.setData(id, { ...data, ...ownedOf(boxDataIn(grid.toJSON().root, id)) }),
   head: () => tree.headStep(),
   even: () => grid.even(),
   weigh: (weights) => grid.weigh(weights),

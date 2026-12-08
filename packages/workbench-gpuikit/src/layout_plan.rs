@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 
 use gpui_kit::{Bounds, Pixels};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::{
     card_commands::{card_data_of, same_json},
@@ -1513,6 +1513,7 @@ fn build(
     let mut cards = Vec::new();
     let mut groups = Vec::new();
     let root = read_state(&space.layout["state"])?;
+    let old = root.clone();
     let root = match &space.scope {
         None => {
             let content = node_of(shape, ids, datas, names, &mut last, &mut cards, &mut groups)?;
@@ -1546,6 +1547,7 @@ fn build(
             replace_scope(&root, scope, &canonical(content))?
         }
     };
+    let root = keep_owned(&old, &root);
     let members = level_ids(&root);
     let stored_leader = space.layout["leader"]
         .as_str()
@@ -1774,6 +1776,54 @@ fn node_of(
                 inner: Box::new(inner),
             })
         }
+    }
+}
+
+/// The members of the data of a group box that its owner holds (docs/spec/groups.md#storage).
+const OWNED_MEMBERS: [&str; 4] = ["owner", "tools", "choices", "choice"];
+
+/// keep_owned returns root with the members of the owner of each kept group card copied from the box of the same id in old, so a
+/// kept group card keeps its owner, tools and choices (docs/spec/groups.md#storage).
+fn keep_owned(old: &Node, root: &Node) -> Node {
+    fn owned_of(node: &Node, target: &str) -> Option<Map<String, Value>> {
+        match node {
+            Node::Box { id, data, .. } if id == target => Some(
+                data.as_ref()
+                    .and_then(Value::as_object)
+                    .map(|data| {
+                        data.iter()
+                            .filter(|(key, _)| OWNED_MEMBERS.contains(&key.as_str()))
+                            .map(|(key, value)| (key.clone(), value.clone()))
+                            .collect()
+                    })
+                    // default: a box without data holds no member of an owner.
+                    .unwrap_or_default(),
+            ),
+            Node::Box { inner, .. } => owned_of(inner, target),
+            Node::Cut { kids, .. } => kids.iter().find_map(|(_, kid)| owned_of(kid, target)),
+            Node::Card(_) => None,
+        }
+    }
+    match root {
+        Node::Box { id, data, inner } => {
+            let mut data = data.clone();
+            if let (Some(Value::Object(fields)), Some(owned)) = (data.as_mut(), owned_of(old, id)) {
+                fields.extend(owned);
+            }
+            Node::Box {
+                id: id.clone(),
+                data,
+                inner: Box::new(keep_owned(old, inner)),
+            }
+        }
+        Node::Cut { axis, kids } => Node::Cut {
+            axis: *axis,
+            kids: kids
+                .iter()
+                .map(|(share, kid)| (*share, keep_owned(old, kid)))
+                .collect(),
+        },
+        Node::Card(_) => root.clone(),
     }
 }
 

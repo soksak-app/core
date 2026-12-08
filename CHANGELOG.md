@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1992: `projects.json` is format 5. A file of format 4 reads as format 5 with every project and the next write stores format 5, the single exception of the stored data formats rule. The box data of a group card may hold `owner`, `tools`, `choices` and `choice`, a tab `closable` and `home`, and a space `layers`; the Go and Rust hosts, the three workbenches and the e2e projects reader read them with the refusals of `groups.md#storage` and `projects.md#owned-members`, and a rename, a leader change and a group-scoped apply keep them.
 - F1974: A node of the tree of `core.layout.plan` and `core.layout.apply` takes `weight`, and the children of a split take shares in the ratio of their weights, through the new `weigh` of the layout library; `core.layout.balance` makes the split even again.
 - F1975: `core.layout.plan` and `core.layout.apply` take `group`, the identifier of a group card or `{name, card}` for a new group card in the place of a card, and then change only the members of that group card and keep every other share of the plane; the result names the group card as `group`.
 

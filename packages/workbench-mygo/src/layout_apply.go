@@ -406,6 +406,8 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 			}
 		}
 	}
+	// The members of the owners of the group cards, which a kept group card keeps (docs/spec/groups.md#storage).
+	owned := s.planes.Owned()
 	// silent: a root level without a leader yields the empty string, which groupLeaders reads as no leader.
 	rootLeader, _ := s.planes.Leader("")
 	// A new group card takes the place of its card, and the level that the card led is led by the new group card
@@ -528,7 +530,7 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 			rootNext = built.Group.Box
 		}
 		if placeLed && placeLevel != "" {
-			data, err := groupData(placeName, built.Group.Box)
+			data, err := groupData(placeName, built.Group.Box, owned[placeLevel])
 			if err != nil {
 				return nil, err
 			}
@@ -538,7 +540,7 @@ func (s *Shell) applyLayout(value layoutApplyParam) (map[string]any, error) {
 		}
 	}
 	for _, group := range collectGroups(built) {
-		data, err := groupData(group.Group.Name, leaders[group.Group.Box])
+		data, err := groupData(group.Group.Name, leaders[group.Group.Box], owned[group.Group.Box])
 		if err != nil {
 			return nil, err
 		}

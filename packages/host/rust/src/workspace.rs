@@ -382,7 +382,7 @@ fn project_settings(path: &Path) -> Result<Map<String, Value>, String> {
 }
 
 /// The current format numbers of the stored files that the host writes (docs/spec/installation.md#stored-data-formats).
-pub(crate) const PROJECTS_FORMAT: u64 = 4;
+pub(crate) const PROJECTS_FORMAT: u64 = 5;
 pub(crate) const SETTINGS_FORMAT: u64 = 1;
 
 /// Writes the projects under the `projects` member with the format member of the current form.
@@ -433,10 +433,14 @@ fn read_projects_document(path: &Path) -> Result<Option<Map<String, Value>>, Str
     let Some(value) = read_stored_value(path)? else {
         return Ok(None);
     };
+    // Format 4 holds the members of format 5 without its optional members, so it reads as format 5 with the same members and the
+    // next write stores format 5: the single exception of the rule (docs/spec/installation.md#stored-data-formats).
     if let Some(document) = value.as_object()
-        && format_holds(document, PROJECTS_FORMAT)
+        && (format_holds(document, PROJECTS_FORMAT) || format_holds(document, PROJECTS_FORMAT - 1))
     {
-        return Ok(Some(document.clone()));
+        let mut document = document.clone();
+        document.insert("format".into(), Value::from(PROJECTS_FORMAT));
+        return Ok(Some(document));
     }
     let found = value.as_object().map_or(Value::Null, |document| {
         document.get("format").cloned().unwrap_or(Value::Null) // default: a format member that is absent is reported as null, as docs/spec/agent-roles.md#tab-role-state states.

@@ -86,7 +86,7 @@ const PROJECT = { id: "prj-aaaaaa", root: "/work/project", identity: "1:1", titl
   spaces: [{ id: "spc-aaaaaa", title: "SPACE1", layout }], settings: {} };
 // A recording answers the host state from the workspace that the test seeds; the window owns the project that it activates, so the
 // activities of the page follow the tabs of its shown space (docs/spec/program-state.md#following).
-wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 4, projects: [structuredClone(PROJECT)] },
+wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 5, projects: [structuredClone(PROJECT)] },
   open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
 // The projects switch the plane as the page connects them (index.html); the test keeps every surface module and waits for no presentation.
 projects.onSwitch({ check: checkStoredLayout, save: plane.capture, load: plane.adopt, update: plane.settle, retain: () => {},
