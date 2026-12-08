@@ -73,7 +73,7 @@ func TestResolveGrantFolderNamesTheFolderOrRefusesIt(t *testing.T) {
 		{"empty value", `""`, "assets", "plugin tty grant assets: folder is not set"},
 		{"relative value", `"relative/dir"`, "assets", "plugin tty grant assets: relative/dir is not an absolute path"},
 		{"user of another account", `"~other/dir"`, "assets", "plugin tty grant assets: ~other/dir is not an absolute path"},
-		{"value longer than 2048 characters", `"/` + strings.Repeat("a", 2048) + `"`, "assets", "plugin tty grant assets: folder value is longer than 2048 characters"},
+		{"value longer than 2048 characters", jsonString(t, filepath.Join(folder, strings.Repeat("a", 2048))), "assets", "plugin tty grant assets: folder value is longer than 2048 characters"},
 		{"missing folder", jsonString(t, filepath.Join(folder, "missing")), "assets", "plugin tty grant assets: " + filepath.Join(folder, "missing") + " is not a directory"},
 		{"home folder", `"~/"`, "assets", "plugin tty grant assets: " + home + " is not grantable"},
 		{"configuration folder", "", "assets", ""},
@@ -110,19 +110,24 @@ func TestResolveGrantFolderNamesTheFolderOrRefusesIt(t *testing.T) {
 // contract: sidecars.requests.refuses-grant-folder
 func TestResolveGrantFolderRefusesAFolderThatCannotBeRead(t *testing.T) {
 	config := t.TempDir()
+	// The user has no access to the parent of the folder: on macOS and Linux its mode is 0000, and on Windows its access list is
+	// empty, which the folder in it takes as well.
 	parent := t.TempDir()
-	if err := os.Chmod(parent, 0o000); err != nil {
+	folder := filepath.Join(parent, "assets")
+	if err := os.Mkdir(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	allow, err := testplatform.DenyFolder(parent)
+	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := os.Chmod(parent, 0o755); err != nil {
+		if err := allow(); err != nil {
 			t.Error(err)
 		}
 	})
-	folder := filepath.Join(parent, "assets")
 	grantFixture(t, config, "@scope/sidecar-worker", jsonString(t, folder))
 	// A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
-	var err error
 	if permissions := testplatform.WithFilePermissions(func() {
 		_, err = resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")
 	}); permissions != nil {
@@ -136,7 +141,7 @@ func TestResolveGrantFolderRefusesAFolderThatCannotBeRead(t *testing.T) {
 
 // contract: sidecars.requests.refuses-grant-folder
 func TestResolveGrantFolderNamesAnUnknownHomeFolder(t *testing.T) {
-	t.Setenv("HOME", "")
+	setHome(t, "")
 	config := t.TempDir()
 	grantFixture(t, config, "@scope/sidecar-worker", `"~/assets"`)
 	_, err := resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")

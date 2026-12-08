@@ -480,15 +480,17 @@ func TestTheListingOfTheStoreFolderLeavesOutADirectoryThatVanishes(t *testing.T)
 		"Origins/b/salt": {Data: []byte("b")},
 		"WebsiteData/x":  {Data: []byte("x")},
 	}
-	got, err := storeDirectories(vanishingFS{MapFS: files, vanished: "Origins/a"}, "/store")
+	// The store folder is a clean path of the system, as the listing joins the directories with the separator of the system.
+	store := filepath.Join(t.TempDir(), "store")
+	got, err := storeDirectories(vanishingFS{MapFS: files, vanished: "Origins/a"}, store)
 	if err != nil {
 		t.Fatalf("list the store folder: %v", err)
 	}
-	want := []string{"/store", filepath.Join("/store", "Origins"), filepath.Join("/store", "Origins/b"), filepath.Join("/store", "WebsiteData")}
+	want := []string{store, filepath.Join(store, "Origins"), filepath.Join(store, "Origins/b"), filepath.Join(store, "WebsiteData")}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("the directories are %q, want %q", got, want)
 	}
-	if _, err := storeDirectories(vanishingFS{MapFS: files, vanished: "."}, "/store"); err == nil {
+	if _, err := storeDirectories(vanishingFS{MapFS: files, vanished: "."}, store); err == nil {
 		t.Fatal("the listing of a missing store folder succeeded")
 	}
 }
