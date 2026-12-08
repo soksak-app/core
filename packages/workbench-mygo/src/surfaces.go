@@ -77,6 +77,9 @@ type installedUnit struct {
 	// Activity holds the names of the statuses that declare activity, which the activity of each tab of the plugin follows
 	// (docs/spec/activity.md).
 	Activity []string
+	// Note holds the names of the statuses that declare note, which the note of each tab of the plugin follows
+	// (docs/spec/activity.md#note).
+	Note []string
 	// Dialogs holds the declaration of each dialog that the plugin declares (docs/spec/plugins.md#dialogs).
 	Dialogs map[string]dialogDeclaration
 	// Service is the service that the plugin declares, and nil for a plugin without one (docs/spec/plugins.md#services).
@@ -214,6 +217,11 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 			return nil, err
 		}
 		unit.Activity = activity
+		note, err := readNoteStatuses(plugin.ID, unit.Exposes.Status)
+		if err != nil {
+			return nil, err
+		}
+		unit.Note = note
 		if plugin.Manifest.Surface == nil || len(plugin.Manifest.Surface.Composition) == 0 {
 			continue
 		}

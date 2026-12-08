@@ -403,6 +403,24 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1983-5",
+    implementation: [
+      { file: "packages/workbench/activity.js", symbol: "const { note, error: noteError } = tabNote(follow.plugin, tab, [...follow.noteWatches].map(([name, { value }]) => ({ name, value })));" },
+      { file: "packages/workbench/plane.js", symbol: "note: Object.hasOwn(notes, layer.tab.id) ? notes[layer.tab.id] : null," },
+      { file: "packages/workbench-mygo/src/activity.go", symbol: "func (a *ActivityFollow) UseNotes(statuses func(plugin string) []string, shown func(tab, text string)) {" },
+      { file: "packages/workbench-gpuikit/src/activity.rs", symbol: "pub fn note_status(&mut self, tab: &str, status: &str, value: &Value) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/note-follow.test.mjs", id: "the note of a tab follows the statuses of its plugin that declare note, and a refused value shows its error until a valid one" },
+      { file: "packages/workbench/test/layer-commands.test.mjs", id: "core.layers lists the note of the tab of each layer, and null for a tab without one" },
+      { file: "packages/workbench-mygo/tests/note_follow_test.go", id: "TestTheNoteOfATabFollowsTheWatchOfItsSurface" },
+      { file: "packages/workbench-gpuikit/tests/note_status_test.rs", id: "the_note_of_a_tab_is_the_first_note_status_with_a_value_and_a_refused_value_shows_its_error" },
+      { file: "packages/workbench-gpuikit/tests/note_status_test.rs", id: "core_layers_lists_the_note_of_the_tab_of_each_layer" },
+    ],
+    expected: "The page, mygo and gpuikit workbenches follow the note statuses of each tab, show a refused value at note <tab> until a valid one, and core.layers lists the note of each layer.",
+    levels: ["unit"],
+  },
+  {
     id: "F1983-2",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "if (entry.activity !== undefined && entry.note !== undefined) throw new Error(`${at}: a status is an activity or a note, not both`);" },

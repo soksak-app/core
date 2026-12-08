@@ -892,6 +892,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		s.activityStatuses, s.programStatus, s.activityProjects, s.activityChanged, s.activityError, s.programError, s.fail,
 		s.publishActivity, s.statusLate)
 	s.activity.UseBackground(func() map[string]string { return s.background.activities })
+	s.activity.UseNotes(s.noteStatuses, s.noteError)
 	s.projectRecord = ActivityRecord{Revision: -1, Projects: map[string]ActivityProjectState{}}
 	s.contributions = NewContributions()
 	if err := s.contributions.Install(s.installed); err != nil {

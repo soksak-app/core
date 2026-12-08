@@ -68,7 +68,7 @@ type layerStatusEntry struct {
 	Shown    bool       `json:"shown"`
 	Home     *string    `json:"home"`
 	Activity *string    `json:"activity"`
-	// Note is the note of the tab, which no workbench follows before F1983-2, so it is null (docs/spec/activity.md).
+	// Note is the note of the tab, or null without one (docs/spec/activity.md#note).
 	Note *string `json:"note"`
 }
 
@@ -210,9 +210,9 @@ func (s *Shell) layersStatus() any {
 	layers := s.shownLayers()
 	list := make([]layerStatusEntry, 0, len(layers))
 	cards := s.contentCards()
-	activities := map[string]string{}
+	activities, notes := map[string]string{}, map[string]string{}
 	if s.activity != nil {
-		activities = s.activity.State().Tabs
+		activities, notes = s.activity.State().Tabs, s.activity.Notes()
 	}
 	for _, entry := range layers {
 		var title *string
@@ -224,7 +224,7 @@ func (s *Shell) layersStatus() any {
 			home = &entry.home
 		}
 		list = append(list, layerStatusEntry{Tab: entry.tab.ID, Plugin: entry.tab.Plugin, Title: title, Frame: entry.frame, Shown: entry.shown,
-			Home: home, Activity: optionalText(activities[entry.tab.ID])})
+			Home: home, Activity: optionalText(activities[entry.tab.ID]), Note: optionalText(notes[entry.tab.ID])})
 	}
 	return list
 }

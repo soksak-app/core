@@ -245,9 +245,8 @@ impl Model {
                         "shown": layer.shown,
                         "home": home,
                         "activity": self.tab_activity_of(layer.id()),
-                        // No workbench follows a note status before F1983-2, so a tab has no note
-                        // ([activity](../../../docs/spec/activity.md)).
-                        "note": null,
+                        // default: a tab without a note reports null ([note](../../../docs/spec/activity.md#note)).
+                        "note": self.tab_note_of(layer.id()),
                     })
                 })
                 .collect(),

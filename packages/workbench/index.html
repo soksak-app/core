@@ -96,7 +96,7 @@ import { pressesFrame, setTextScope } from "./text-size.js";
 import { applyFrameText, chromeRow, drawnFrameText } from "./frame-text.js";
 
 /* Public entries and diagnostic methods of the core. The registry answers requests of the host. */
-import { activityState, coreChanged, followPlugins, installCoreExposure, installErrorExposure, mountSettingsTab, onActivity, onActivityError, onProgramError, onSettingsTabFront, redrawSettings, setVerify, settingsTabFront, settingsTabOpen, syncActivity } from "./core-exposure.js";
+import { activityState, coreChanged, followPlugins, installCoreExposure, installErrorExposure, mountSettingsTab, noteState, onActivity, onActivityError, onProgramError, onSettingsTabFront, redrawSettings, setVerify, settingsTabFront, settingsTabOpen, syncActivity } from "./core-exposure.js";
 /* The setup parts of the agents of this machine, which the settings tab shows (docs/spec/settings.md#agents). */
 import { installSetupExposure } from "./setup-exposure.js";
 import { installAccountsExposure } from "./accounts-exposure.js";
@@ -553,7 +553,7 @@ setActivityReader(() => {
   const shown = projects.inHome() ? null : projects.active();
   const space = shown ? activityState().projects[shown.id]?.spaces[shown.activeSpaceId] : undefined;
   // default: a space without an activity is not listed in core.activity.
-  return { tabs: activityState().tabs, groups: space?.groups ?? {} };
+  return { tabs: activityState().tabs, groups: space?.groups ?? {}, notes: noteState() };
 });
 onActivity(() => { redrawActivities(); drawBars(); });
 

@@ -250,6 +250,25 @@ func WindowActivity(projects []ActivityProject, tabs map[string]string) (WindowA
 	return out, nil
 }
 
+// readNoteStatuses reads the names of the statuses of a plugin that declare note from its status entries, in their order
+// (docs/spec/activity.md#note).
+func readNoteStatuses(plugin string, entries []json.RawMessage) ([]string, error) {
+	var out []string
+	for _, raw := range entries {
+		var entry struct {
+			Name string `json:"name"`
+			Note bool   `json:"note"`
+		}
+		if err := json.Unmarshal(raw, &entry); err != nil {
+			return nil, fmt.Errorf("plugin %s status: %w", plugin, err)
+		}
+		if entry.Note {
+			out = append(out, entry.Name)
+		}
+	}
+	return out, nil
+}
+
 // readActivityStatuses reads the names of the statuses of a plugin that declare activity from its status entries, in their order.
 func readActivityStatuses(plugin string, entries []json.RawMessage) ([]string, error) {
 	var out []string
@@ -276,11 +295,14 @@ type activityWatch struct {
 	leave func()
 }
 
-// activityTab is a followed tab: its plugin and its followed statuses in the order of their declaration.
+// activityTab is a followed tab: its plugin, its followed statuses that declare activity and those that declare note, each in the
+// order of their declaration.
 type activityTab struct {
-	plugin  string
-	names   []string
-	watches map[string]*activityWatch
+	plugin      string
+	names       []string
+	watches     map[string]*activityWatch
+	noteNames   []string
+	noteWatches map[string]*activityWatch
 	// program is the program status of the plugin, "" when it declares none, and programWatch its watch (docs/spec/program-state.md).
 	program      string
 	programWatch *activityWatch
@@ -377,7 +399,23 @@ type ActivityFollow struct {
 	// background gives the activity of each tab that holds a background session, by tab id, which a tab takes while no status of
 	// its surface gives one (docs/spec/activity.md#activity-of-a-tab); nil while the window has none.
 	background func() map[string]string
+	// noteStatuses are the names of the statuses of a plugin that declare note, in the order of its declaration, and noteShown shows
+	// the error text of the note values of a tab, "" when it is withdrawn; notes are the notes of the tabs that have one, by tab id,
+	// and noteErrors the shown note errors by tab id (docs/spec/activity.md#note).
+	noteStatuses func(plugin string) []string
+	noteShown    func(tab, text string)
+	notes        map[string]string
+	noteErrors   map[string]string
 }
+
+// UseNotes sets the source of the statuses of each plugin that declare note and the display of the error of a note value.
+func (a *ActivityFollow) UseNotes(statuses func(plugin string) []string, shown func(tab, text string)) {
+	a.noteStatuses = statuses
+	a.noteShown = shown
+}
+
+// Notes are the notes of the tabs of the window that have one, by tab id (docs/spec/activity.md#note).
+func (a *ActivityFollow) Notes() map[string]string { return a.notes }
 
 // UseBackground sets the source of the activities of the tabs that hold a background session.
 func (a *ActivityFollow) UseBackground(background func() map[string]string) {
@@ -395,8 +433,9 @@ func NewActivityFollow(observe func(name, surface string, fn func(value any)) (f
 	return &ActivityFollow{observe: observe, statuses: statuses, programStatus: programStatus, projects: projects, changed: changed,
 		shown: shown, programShown: programShown, failed: failed, publish: publish, late: late, followed: map[string]*activityTab{},
 		errors: map[string]string{}, published: map[string]string{}, programs: map[string]*ProgramState{},
-		programErrors: map[string]string{},
-		state:         WindowActivities{Spaces: map[string]map[string]ActivitySpaceState{}, Tabs: map[string]string{}}}
+		programErrors: map[string]string{}, notes: map[string]string{}, noteErrors: map[string]string{},
+		noteStatuses: func(string) []string { return nil }, noteShown: func(string, string) {},
+		state: WindowActivities{Spaces: map[string]map[string]ActivitySpaceState{}, Tabs: map[string]string{}}}
 }
 
 // State is the activities that the window derived.
@@ -412,7 +451,28 @@ func (a *ActivityFollow) derive() {
 	}
 	tabs := map[string]string{}
 	programs := map[string]*ProgramState{}
+	notes := map[string]string{}
 	for tab, follow := range a.followed {
+		noteStatuses := make([]ActivityStatus, 0, len(follow.noteNames))
+		for _, name := range follow.noteNames {
+			noteStatuses = append(noteStatuses, ActivityStatus{Name: name, Value: follow.noteWatches[name].value})
+		}
+		note, noteErr := TabNote(follow.plugin, tab, noteStatuses)
+		if note != "" {
+			notes[tab] = note
+		}
+		noteText := ""
+		if noteErr != nil {
+			noteText = noteErr.Error()
+		}
+		if noteText != a.noteErrors[tab] {
+			if noteText == "" {
+				delete(a.noteErrors, tab)
+			} else {
+				a.noteErrors[tab] = noteText
+			}
+			a.noteShown(tab, noteText)
+		}
 		statuses := make([]ActivityStatus, 0, len(follow.names))
 		for _, name := range follow.names {
 			statuses = append(statuses, ActivityStatus{Name: name, Value: follow.watches[name].value})
@@ -467,6 +527,12 @@ func (a *ActivityFollow) derive() {
 			a.shown(tab, "")
 		}
 	}
+	for tab := range a.noteErrors {
+		if a.followed[tab] == nil {
+			delete(a.noteErrors, tab)
+			a.noteShown(tab, "")
+		}
+	}
 	for tab := range a.programErrors {
 		if follow := a.followed[tab]; follow == nil || follow.programWatch == nil {
 			delete(a.programErrors, tab)
@@ -514,11 +580,13 @@ func (a *ActivityFollow) derive() {
 		a.publish(project.ID, spaces)
 	}
 	programsChanged := !reflect.DeepEqual(programs, a.programs)
-	if reflect.DeepEqual(a.state, next) && !programsChanged {
+	notesChanged := !reflect.DeepEqual(notes, a.notes)
+	if reflect.DeepEqual(a.state, next) && !programsChanged && !notesChanged {
 		return
 	}
 	a.state = next
 	a.programs = programs
+	a.notes = notes
 	a.changed()
 }
 
@@ -540,9 +608,10 @@ func (a *ActivityFollow) Sync() {
 			stored.State.Root.eachCard(func(card activityNode) {
 				for _, tab := range card.Data.Tabs {
 					names := a.statuses(tab.Plugin)
+					noteNames := a.noteStatuses(tab.Plugin)
 					program := a.programStatus(tab.Plugin)
-					if len(names) > 0 || program != "" {
-						wanted[tab.ID] = &activityTab{plugin: tab.Plugin, names: names, program: program}
+					if len(names) > 0 || len(noteNames) > 0 || program != "" {
+						wanted[tab.ID] = &activityTab{plugin: tab.Plugin, names: names, noteNames: noteNames, program: program}
 					}
 				}
 			})
@@ -550,7 +619,8 @@ func (a *ActivityFollow) Sync() {
 	}
 	a.syncing = true
 	for tab, follow := range a.followed {
-		if want := wanted[tab]; want != nil && want.plugin == follow.plugin && slices.Equal(want.names, follow.names) && want.program == follow.program {
+		if want := wanted[tab]; want != nil && want.plugin == follow.plugin && slices.Equal(want.names, follow.names) &&
+			slices.Equal(want.noteNames, follow.noteNames) && want.program == follow.program {
 			continue
 		}
 		delete(a.followed, tab)
@@ -563,6 +633,9 @@ func (a *ActivityFollow) Sync() {
 		for _, watch := range follow.watches {
 			end(watch)()
 		}
+		for _, watch := range follow.noteWatches {
+			end(watch)()
+		}
 		if follow.programWatch != nil {
 			end(follow.programWatch)()
 		}
@@ -571,8 +644,15 @@ func (a *ActivityFollow) Sync() {
 		if a.followed[tab] != nil {
 			continue
 		}
-		follow := &activityTab{plugin: want.plugin, names: want.names, watches: map[string]*activityWatch{}, program: want.program}
+		follow := &activityTab{plugin: want.plugin, names: want.names, watches: map[string]*activityWatch{}, noteNames: want.noteNames,
+			noteWatches: map[string]*activityWatch{}, program: want.program}
 		a.followed[tab] = follow
+		for _, name := range want.noteNames {
+			// A surface that has not registered the status delivers nil, which gives no note.
+			watch := &activityWatch{}
+			follow.noteWatches[name] = watch
+			watch.stop, watch.leave = a.observe(name, tab, a.receive(tab, follow, name, watch))
+		}
 		for _, name := range want.names {
 			watch := &activityWatch{}
 			follow.watches[name] = watch
@@ -714,6 +794,12 @@ func (s *Shell) statusLate(tab, status string) {
 // `activity <tab>`, and withdraws it for "" (docs/spec/activity.md#activity-of-a-tab).
 func (s *Shell) activityError(tab, text string) {
 	s.sourceError("activity "+tab, text)
+}
+
+// noteError shows the error text of the note values of the tab with the source note <tab>, or withdraws it for ""
+// (docs/spec/activity.md#note).
+func (s *Shell) noteError(tab, text string) {
+	s.sourceError("note "+tab, text)
 }
 
 // backgroundActivityError shows the error text of the event activity of the background session of the tab in the error banner of the

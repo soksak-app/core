@@ -210,6 +210,9 @@ export function installEnvironment(environmentDocument, installedDocument) {
         // The statuses that declare activity, which the activity of each tab of the plugin follows (docs/spec/activity.md).
         // default: exposes and its status are optional; a plugin without them declares no activity.
         activity: (exposes?.status ?? []).filter((entry) => entry.activity === true).map(({ name }) => name),
+        // The statuses that declare note, which the note of each tab of the plugin follows (docs/spec/activity.md#note).
+        // default: exposes and its status are optional; a plugin without them declares no note.
+        note: (exposes?.status ?? []).filter((entry) => entry.note === true).map(({ name }) => name),
         surface: surfaceOf(name, manifest.id, {
           ...manifest.surface,
           // default: exposes is an optional field of plugin.json; without it there is no declaration.

@@ -242,6 +242,7 @@ pub struct ProjectRecord {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Activities {
     statuses: BTreeMap<String, BTreeMap<String, Value>>,
+    notes: BTreeMap<String, BTreeMap<String, Value>>,
     background: BTreeMap<String, &'static str>,
     pub record: ProjectRecord,
     published: BTreeMap<String, Value>,
@@ -268,6 +269,58 @@ impl Model {
             .insert(status.to_string(), value.clone());
         let (_, error) = self.surface_activity(tab);
         self.show_activity_error(tab, error);
+    }
+
+    /// note_status takes value, the value that the watch of the status status of the surface of the tab delivered, null while the
+    /// surface has not registered it, and shows the error of the note values of the tab with the source `note <tab>`, or withdraws
+    /// it ([note](../../../docs/spec/activity.md#note)). A tab that no space of the projects of the window holds, or whose plugin
+    /// does not declare the status with `note`, has no follow of it, so a value for it crossed the end of its follow: the window
+    /// drops it and records `workbench.status.late`.
+    pub fn note_status(&mut self, tab: &str, status: &str, value: &Value) {
+        let followed = self
+            .note_source(tab)
+            .is_some_and(|(_, names)| names.iter().any(|name| name == status));
+        if !followed {
+            self.status_late(tab, status);
+            return;
+        }
+        self.activities
+            .notes
+            .entry(tab.to_string())
+            .or_default()
+            .insert(status.to_string(), value.clone());
+        let (_, error) = self.surface_note(tab);
+        self.show_failure_once(&format!("note {tab}"), error);
+    }
+
+    /// tab_note_of returns the note of the tab from the values of the statuses of its surface that declare note, None when it has
+    /// none ([note](../../../docs/spec/activity.md#note)).
+    pub fn tab_note_of(&self, tab: &str) -> Option<String> {
+        self.surface_note(tab).0
+    }
+
+    /// surface_note returns the note of the tab from the values of the note statuses of its surface in the order of their
+    /// declaration and the error of a first value that is not a text of 1 to 16 characters.
+    fn surface_note(&self, tab: &str) -> (Option<String>, Option<String>) {
+        let (Some((plugin, names)), Some(values)) =
+            (self.note_source(tab), self.activities.notes.get(tab))
+        else {
+            return (None, None);
+        };
+        let statuses: Vec<(&str, Option<&Value>)> = names
+            .iter()
+            .map(|name| (name.as_str(), values.get(name)))
+            .collect();
+        tab_note(&plugin, tab, &statuses)
+    }
+
+    /// note_source returns the plugin of the tab and the statuses that it declares with `note`, in the order of their declaration,
+    /// or None for a tab that no space of the projects of the window holds or whose plugin the window did not load.
+    fn note_source(&self, tab: &str) -> Option<(String, Vec<String>)> {
+        let held = self.held_tabs();
+        let plugin = held.iter().find(|held| held["id"] == tab)?["plugin"].as_str()?;
+        let loaded = self.plugins.iter().find(|loaded| loaded.id == plugin)?;
+        Some((plugin.to_string(), loaded.notes.clone()))
     }
 
     /// activity_event takes value, the value of the event `activity` that the sidecar sidecar sent for the background session of the
@@ -316,11 +369,12 @@ impl Model {
     pub fn forget_left_activities(&mut self) {
         let held: HashSet<String> = self.held_tab_ids().into_iter().collect();
         self.activities.statuses.retain(|tab, _| held.contains(tab));
+        self.activities.notes.retain(|tab, _| held.contains(tab));
         self.activities
             .background
             .retain(|tab, _| held.contains(tab));
         self.withdraw(|failure| {
-            ["activity ", "background activity "]
+            ["activity ", "note ", "background activity "]
                 .iter()
                 .find_map(|source| failure.place.strip_prefix(source))
                 .is_some_and(|tab| !held.contains(tab))

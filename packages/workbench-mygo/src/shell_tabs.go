@@ -342,6 +342,14 @@ func (s *Shell) activityStatuses(id string) []string {
 	return nil
 }
 
+// noteStatuses are the statuses of the plugin id that declare note, and none for a plugin that is not loaded.
+func (s *Shell) noteStatuses(id string) []string {
+	if unit := s.units[id]; unit != nil {
+		return unit.Note
+	}
+	return nil
+}
+
 // programStatus is the program status of the plugin id, and "" for a plugin that is not loaded or declares none (docs/spec/program-state.md).
 func (s *Shell) programStatus(id string) string {
 	if unit := s.units[id]; unit != nil {

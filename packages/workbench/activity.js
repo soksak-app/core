@@ -192,7 +192,7 @@ export function createProjectActivities() {
 }
 
 /**
- * Follows the statuses that declare activity on the surface of each tab of the projects of the window, by a watch of each surface
+ * Follows the statuses that declare activity or note on the surface of each tab of the projects of the window, by a watch of each surface
  * (docs/spec/activity.md#activity-of-a-tab), and publishes the activities of the spaces of each project of the window after each change
  * of them (docs/spec/activity.md#activity-of-a-project).
  *
@@ -200,6 +200,8 @@ export function createProjectActivities() {
  *                               registered it, and the function returns {stop, leave}: stop ends it, and leave ends it for a tab
  *                               that left the layouts, whose surface closes (observeSurface of exposure.js)
  *   statuses(plugin)            the names of the statuses of the plugin that declare activity, in the order of its declaration
+ *   noteStatuses(plugin)        the names of the statuses of the plugin that declare note, in the order of its declaration
+ *   noteFailed(tab, text)       shows the error text of the note values of the tab, or withdraws it with null
  *   projects()                  the projects of the window, each {id, spaces} with the stored layout of each space
  *   changed()                   called after the value of core.activity changed
  *   failed(tab, text)           shows the error text of the activity values of the tab, or withdraws it with null
@@ -211,11 +213,12 @@ export function createProjectActivities() {
  *                               status of its surface gives one (docs/spec/activity.md#activity-of-a-tab)
  *
  * sync() starts and ends the watches after a layout, a project or the plugins changed; refresh() derives the activities again after an
- * activity of a background session changed; state() is {spaces, tabs} of windowActivity.
+ * activity of a background session changed; state() is {spaces, tabs} of windowActivity; notes() is the note of each tab that has one,
+ * by tab id (docs/spec/activity.md#note).
  * A project that leaves the window is not published again: the host removes its entry with its release.
  */
-export function createActivity({ observe, statuses, programStatus = () => null, background = () => new Map(), projects, changed, failed, programFailed,
-  publish, late }) {
+export function createActivity({ observe, statuses, noteStatuses = () => [], programStatus = () => null, background = () => new Map(), projects,
+  changed, failed, noteFailed = () => {}, programFailed, publish, late }) {
   // The followed tabs by id: the plugin, each followed status by name with its value and the functions that end its watch, and the
   // program status with its watch (null when the plugin declares none).
   const followed = new Map();
@@ -223,6 +226,10 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
   const errors = new Map();
   // The tabs whose program error is shown, with its text.
   const programErrors = new Map();
+  // The tabs whose note error is shown, with its text.
+  const noteErrors = new Map();
+  // The note of each tab that has one, by tab id (docs/spec/activity.md#note).
+  let notes = {};
   let state = { spaces: {}, tabs: {} };
   // The program state of each tab that has one, by tab id (docs/spec/program-state.md#status).
   let programs = {};
@@ -234,6 +241,7 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
     if (syncing) return;
     const tabs = {};
     const programStates = {};
+    const noteTexts = {};
     for (const [tab, follow] of followed) {
       const { activity, error } = tabActivity(follow.plugin, tab, [...follow.watches].map(([name, { value }]) => ({ name, value })));
       if (activity !== null) tabs[tab] = activity;
@@ -242,6 +250,14 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
         if (error === null) errors.delete(tab);
         else errors.set(tab, error);
         failed(tab, error);
+      }
+      const { note, error: noteError } = tabNote(follow.plugin, tab, [...follow.noteWatches].map(([name, { value }]) => ({ name, value })));
+      if (note !== null) noteTexts[tab] = note;
+      // default: a tab without a recorded note error has the error null.
+      if (noteError !== (noteErrors.get(tab) ?? null)) {
+        if (noteError === null) noteErrors.delete(tab);
+        else noteErrors.set(tab, noteError);
+        noteFailed(tab, noteError);
       }
       if (follow.programWatch === null) continue;
       const { program, error: programError } = tabProgram(follow.plugin, follow.program, tab, follow.programWatch.value);
@@ -259,6 +275,11 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
       if (followed.has(tab)) continue;
       errors.delete(tab);
       failed(tab, null);
+    }
+    for (const tab of [...noteErrors.keys()]) {
+      if (followed.has(tab)) continue;
+      noteErrors.delete(tab);
+      noteFailed(tab, null);
     }
     for (const tab of [...programErrors.keys()]) {
       if (followed.get(tab)?.programWatch) continue;
@@ -280,7 +301,9 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
     }
     const activityChanged = JSON.stringify(next) !== JSON.stringify(state);
     const programChanged = JSON.stringify(programStates) !== JSON.stringify(programs);
-    if (!activityChanged && !programChanged) return;
+    const notesChanged = JSON.stringify(noteTexts) !== JSON.stringify(notes);
+    if (!activityChanged && !programChanged && !notesChanged) return;
+    notes = noteTexts;
     state = next;
     programs = programStates;
     changed();
@@ -295,8 +318,9 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
           // default: a seat card has null data, so it holds no tabs.
           for (const tab of card.data?.tabs ?? []) {
             const names = statuses(tab.plugin);
+            const noteNames = noteStatuses(tab.plugin);
             const program = programStatus(tab.plugin);
-            if (names.length || program !== null) wanted.set(tab.id, { plugin: tab.plugin, names, program });
+            if (names.length || noteNames.length || program !== null) wanted.set(tab.id, { plugin: tab.plugin, names, noteNames, program });
           }
         }
       }
@@ -306,17 +330,28 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
       for (const [tab, follow] of [...followed]) {
         const want = wanted.get(tab);
         if (want?.plugin === follow.plugin && want.names.join("\n") === [...follow.watches.keys()].join("\n") &&
+          want.noteNames.join("\n") === [...follow.noteWatches.keys()].join("\n") &&
           want.program === follow.program) continue;
         followed.delete(tab);
         // default: a tab that left the layouts ends with its surface, and a tab that stays releases the watches it no longer follows.
         const end = want === undefined ? "leave" : "stop";
-        for (const watch of follow.watches.values()) watch.end[end]();
+        for (const watch of [...follow.watches.values(), ...follow.noteWatches.values()]) watch.end[end]();
         follow.programWatch?.end[end]();
       }
-      for (const [tab, { plugin, names, program }] of wanted) {
+      for (const [tab, { plugin, names, noteNames, program }] of wanted) {
         if (followed.has(tab)) continue;
-        const follow = { plugin, watches: new Map(), program, programWatch: null };
+        const follow = { plugin, watches: new Map(), noteWatches: new Map(), program, programWatch: null };
         followed.set(tab, follow);
+        for (const name of noteNames) {
+          const watch = { value: null, end: null };
+          follow.noteWatches.set(name, watch);
+          watch.end = observe(name, tab, (value) => {
+            if (followed.get(tab) !== follow) return late(tab, name);
+            // A surface that has not registered the status gives null, which gives no note.
+            watch.value = value;
+            derive();
+          });
+        }
         for (const name of names) {
           const watch = { value: null, end: null };
           follow.watches.set(name, watch);
@@ -345,7 +380,7 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
     derive();
   }
 
-  return { sync, refresh: derive, state: () => state, programs: () => programs };
+  return { sync, refresh: derive, state: () => state, programs: () => programs, notes: () => notes };
 }
 
 /** The program states of a tab, from the first to the last (docs/spec/program-state.md#value). */

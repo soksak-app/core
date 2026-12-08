@@ -72,6 +72,9 @@ pub struct LoadedPlugin {
     /// activities are the statuses that the plugin declares with `activity: true` in `exposes.status`, which carry the activity of
     /// its tabs, in the order of their declaration ([declaration](../../../docs/spec/activity.md#declaration)).
     pub activities: Vec<String>,
+    /// notes are the statuses that the plugin declares with `note: true` in `exposes.status`, which carry the note of its tabs, in
+    /// the order of their declaration ([note](../../../docs/spec/activity.md#note)).
+    pub notes: Vec<String>,
     /// params is the `surface.params` schema of the tabs of the plugin, or None when the plugin declares none.
     pub params: Option<Map<String, Value>>,
     /// opens holds the file name extensions of `surface.opens`, empty when the plugin declares none.
@@ -150,6 +153,7 @@ impl LoadedPlugin {
             }
         };
         let activities = activity_statuses(id, manifest)?;
+        let notes = note_statuses(manifest);
         let params = match manifest["surface"].get("params") {
             // default: surface.params is an optional member of plugin.json; a plugin without it declares no tab params.
             None => None,
@@ -312,6 +316,7 @@ impl LoadedPlugin {
             icon: icon.map(str::to_string),
             program,
             activities,
+            notes,
             params,
             opens,
             presentations,
@@ -453,6 +458,18 @@ fn activity_statuses(id: &str, manifest: &Value) -> Result<Vec<String>, String> 
         }
     }
     Ok(names)
+}
+
+/// note_statuses returns the names of the statuses that the manifest declares with `note: true` in `exposes.status`, in their
+/// order ([note](../../../docs/spec/activity.md#note)). activity_statuses has read the form of the status list and of each name.
+fn note_statuses(manifest: &Value) -> Vec<String> {
+    manifest["exposes"]["status"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .filter(|entry| entry.get("note") == Some(&Value::Bool(true)))
+        .filter_map(|entry| entry["name"].as_str().map(str::to_string))
+        .collect()
 }
 
 /// open_path returns file in the normal form of the path of a tab: without `.` segments, empty segments or a final `/`, and in Unicode

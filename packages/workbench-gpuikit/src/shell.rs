@@ -3677,6 +3677,13 @@ impl Shell {
         cx.notify();
     }
 
+    /// note_status takes value, the value that the watch of the status status of the surface of tab delivered, null while the
+    /// surface has not registered it ([note](../../../docs/spec/activity.md#note), `Model::note_status`), and draws the window again.
+    pub fn note_status(&mut self, tab: &str, status: &str, value: &Value, cx: &mut Context<Self>) {
+        self.model.note_status(tab, status, value);
+        cx.notify();
+    }
+
     /// activity_event takes value, the value of the event `activity` that the sidecar sidecar sent for the background session of tab
     /// (`Model::activity_event`), and draws the window again.
     pub fn activity_event(

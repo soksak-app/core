@@ -1790,8 +1790,9 @@ const keptTools = (acts) => [...acts.querySelectorAll(".chrome__act[data-do=lead
 /** The kept tools that the head row shows beside ⋯: those of keptTools in the menu stage, none in the stage all, where ⋯ holds them. */
 const shownKept = (row, acts) => (row.dataset.tools === "menu" ? keptTools(acts) : []);
 
-/* The reader of the activities of the shown space: {tabs, groups} by tab and group card identifier (docs/spec/activity.md#drawing). */
-let readActivities = () => ({ tabs: {}, groups: {} });
+/* The reader of the activities of the shown space: {tabs, groups, notes}, the activities by tab and group card identifier
+   (docs/spec/activity.md#drawing) and the notes by tab identifier (docs/spec/activity.md#note). */
+let readActivities = () => ({ tabs: {}, groups: {}, notes: {} });
 
 /** Sets the reader of the activities of the shown space, which the drawing of the plane reads. */
 export function setActivityReader(read) {
@@ -3709,15 +3710,16 @@ export const shownLayerIds = () => spaceLayers().filter((layer) => layer.shown).
 
 /** core.layers: the layers of the shown space in the order of their places. */
 export function layersState() {
-  const { tabs } = readActivities();
+  // default: a reader without notes gives no tab a note.
+  const { tabs, notes = {} } = readActivities();
   return spaceLayers().map((layer) => ({
     tab: layer.tab.id, plugin: layer.tab.plugin, title: tabLabel(layer.tab.id), frame: { ...layer.frame }, shown: layer.shown,
     // default: a home card that left the space is no home.
     home: grid?.card(layer.home)?.data ? layer.home : null,
     // default: a tab without an activity reports null.
     activity: Object.hasOwn(tabs, layer.tab.id) ? tabs[layer.tab.id] : null,
-    // No workbench follows a note status before F1983-2, so a tab has no note (docs/spec/activity.md).
-    note: null,
+    // default: a tab without a note reports null (docs/spec/activity.md#note).
+    note: Object.hasOwn(notes, layer.tab.id) ? notes[layer.tab.id] : null,
   }));
 }
 

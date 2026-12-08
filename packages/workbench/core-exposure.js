@@ -128,11 +128,14 @@ const activity = createActivity({
   observe: (name, surface, fn) => registry.observeSurface(name, surface, fn),
   // default: a tab of a plugin that is not loaded, and a plugin record without activity, follow no status.
   statuses: (id) => (hasPlugin(id) ? plugin(id).activity ?? [] : []),
+  // default: a tab of a plugin that is not loaded, and a plugin record without note, follow no note status.
+  noteStatuses: (id) => (hasPlugin(id) ? plugin(id).note ?? [] : []),
   // default: a tab of a plugin that is not loaded, and a plugin without surface.program, has no program status.
   programStatus: (id) => (hasPlugin(id) ? plugin(id).program ?? null : null),
   background: () => backgroundActivities,
   projects: activityProjects,
   failed: (tab, text) => activityFailed(`activity ${tab}`, text),
+  noteFailed: (tab, text) => activityFailed(`note ${tab}`, text),
   programFailed: (tab, text) => programFailed(tab, text),
   changed: activityChanged,
   late: (tab, status) => emitEvent("info", "workbench.status.late", { tab, status }),
@@ -152,6 +155,9 @@ export const syncActivity = () => activity.sync();
  */
 export const activityState = () => ({ projects: projectRecord.projects, tabs: activity.state().tabs });
 
+/** The note of each tab of this window that has one, by tab id (docs/spec/activity.md#note). */
+export const noteState = () => activity.notes();
+
 /** Keeps the record of the project activities of the highest revision that the host sent. */
 function receivedProjectRecord(record) {
   if (record.revision <= projectRecord.revision) return;
@@ -162,8 +168,9 @@ projects.onProjectActivity(receivedProjectRecord);
 
 /**
  * Sets the receiver of the error text of the activity values of a source, null when it is withdrawn: the source `activity <tab>` of the
- * statuses of the surface of a tab and the source `background activity <tab>` of the event activity of its background session, so a
- * valid value of one withdraws only its own error (docs/spec/activity.md#activity-of-a-tab).
+ * statuses of the surface of a tab, the source `note <tab>` of its note statuses (docs/spec/activity.md#note) and the source
+ * `background activity <tab>` of the event activity of its background session, so a valid value of one withdraws only its own error
+ * (docs/spec/activity.md#activity-of-a-tab).
  */
 export function onActivityError(receiver) {
   activityFailed = receiver;
