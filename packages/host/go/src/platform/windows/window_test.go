@@ -532,3 +532,73 @@ func TestAnEventOfAGoneWindowEndsItsOcclusionObservation(t *testing.T) {
 		t.Fatalf("%d ends, observation %v, states %v after an event of the gone window", ended, occlusions[window], states)
 	}
 }
+
+// contract: platform.windows.window.screens-are-the-monitors
+func TestTheScreensAreTheMonitorsWithTheirWorkAreasAndScales(t *testing.T) {
+	holdDesktop(t)
+	window := transparentShownWindow(t)
+	text, err := (implementation{}).Screens()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var screens []struct {
+		X, Y, Width, Height, Scale float64
+		Visible                    struct{ X, Y, Width, Height float64 }
+	}
+	if err := json.Unmarshal([]byte(text), &screens); err != nil {
+		t.Fatalf("the displays %s: %v", text, err)
+	}
+	// default: GetSystemMetrics answers the count of the monitors of the desktop.
+	if count, _, _ := procGetSystemMetrics.Call(80); len(screens) != int(count) { // SM_CMONITORS
+		t.Fatalf("%d displays, want the %d monitors: %s", len(screens), count, text)
+	}
+	for _, screen := range screens {
+		visible := screen.Visible
+		if screen.Width <= 0 || screen.Height <= 0 || screen.Scale < 1 || visible.X < screen.X || visible.Y < screen.Y ||
+			visible.X+visible.Width > screen.X+screen.Width || visible.Y+visible.Height > screen.Y+screen.Height {
+			t.Fatalf("the display %+v is no monitor with its work area inside it and a scale of at least 1", screen)
+		}
+	}
+	display, ok := readFacts(t, window)["display"].(float64)
+	if !ok || int(display) >= len(screens) {
+		t.Fatalf("the window is on the display %v of %d", display, len(screens))
+	}
+	screen := screens[int(display)]
+	frame, err := windowRect(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	centerX, centerY := float64(frame.left+frame.right)/2, float64(frame.top+frame.bottom)/2
+	if centerX < screen.X || centerX >= screen.X+screen.Width || centerY < screen.Y || centerY >= screen.Y+screen.Height {
+		t.Fatalf("the display %+v of the window does not hold the frame %+v", screen, frame)
+	}
+	scale, err := windowScale(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if screen.Scale != scale {
+		t.Fatalf("the display of the window has the scale %v, want the scale %v of the window", screen.Scale, scale)
+	}
+}
+
+// contract: platform.windows.window.refresh-rate-is-the-rate-of-the-facts
+func TestTheRefreshRateOfAWindowIsTheRateOfItsFacts(t *testing.T) {
+	holdDesktop(t)
+	window := transparentShownWindow(t)
+	rate, err := (implementation{}).WindowRefreshRate(platform.Window(window))
+	if err != nil {
+		t.Fatal(err)
+	}
+	facts := readFacts(t, window)
+	var got any
+	if rate != nil {
+		got = float64(*rate)
+	}
+	if got != facts["refreshRate"] {
+		t.Fatalf("the refresh rate %v, want the rate %v of the facts", got, facts["refreshRate"])
+	}
+	destroyTestWindow(t, window)
+	if rate, err := (implementation{}).WindowRefreshRate(platform.Window(window)); rate != nil || err != nil {
+		t.Fatalf("a destroyed window has the refresh rate %v (%v), want none", rate, err)
+	}
+}

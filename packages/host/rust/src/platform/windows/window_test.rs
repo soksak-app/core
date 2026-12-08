@@ -743,3 +743,68 @@ fn an_event_of_a_gone_window_ends_its_occlusion_observation() {
     );
     assert_eq!(*states.borrow(), Vec::<bool>::new());
 }
+
+// contract: platform.windows.window.screens-are-the-monitors
+#[test]
+fn the_screens_are_the_monitors_with_their_work_areas_and_scales() {
+    use super::super::super::Platform;
+    use super::super::Windows;
+    use ::windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CMONITORS};
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    show_transparent(&window);
+    let screens = Windows.screens().expect("the displays were not read");
+    let screens = screens.as_array().expect("the displays are no list");
+    let count = unsafe { GetSystemMetrics(SM_CMONITORS) };
+    assert_eq!(screens.len(), count as usize, "the displays {screens:?}");
+    let number = |value: &Value| value.as_f64().expect("a member of a display is no number");
+    for screen in screens {
+        let visible = &screen["visible"];
+        assert!(
+            number(&screen["width"]) > 0.0
+                && number(&screen["height"]) > 0.0
+                && number(&screen["scale"]) >= 1.0
+                && number(&visible["x"]) >= number(&screen["x"])
+                && number(&visible["y"]) >= number(&screen["y"])
+                && number(&visible["x"]) + number(&visible["width"])
+                    <= number(&screen["x"]) + number(&screen["width"])
+                && number(&visible["y"]) + number(&visible["height"])
+                    <= number(&screen["y"]) + number(&screen["height"]),
+            "the display {screen} is no monitor with its work area inside it and a scale of at least 1"
+        );
+    }
+    let facts = read_facts(&window);
+    let display = facts["display"].as_u64().expect("the window is on no display") as usize;
+    let screen = &screens[display];
+    let frame = window_rect(window.0).expect("no frame");
+    let (x, y) = (
+        f64::from(frame.left + frame.right) / 2.0,
+        f64::from(frame.top + frame.bottom) / 2.0,
+    );
+    assert!(
+        x >= number(&screen["x"])
+            && x < number(&screen["x"]) + number(&screen["width"])
+            && y >= number(&screen["y"])
+            && y < number(&screen["y"]) + number(&screen["height"]),
+        "the display {screen} of the window does not hold the frame {frame:?}"
+    );
+    let dpi = unsafe { GetDpiForWindow(window.0) };
+    assert_eq!(number(&screen["scale"]), f64::from(dpi) / 96.0);
+}
+
+// contract: platform.windows.window.refresh-rate-is-the-rate-of-the-facts
+#[test]
+fn the_refresh_rate_of_a_window_is_the_rate_of_its_facts() {
+    use super::super::super::Platform;
+    use super::super::Windows;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    show_transparent(&window);
+    let rate = Windows
+        .window_refresh_rate(window.handle())
+        .expect("the refresh rate was not read");
+    assert_eq!(json!(rate), read_facts(&window)["refreshRate"]);
+    let gone = window.handle();
+    drop(window);
+    assert_eq!(Windows.window_refresh_rate(gone), Ok(None));
+}
