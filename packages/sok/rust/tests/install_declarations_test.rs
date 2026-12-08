@@ -9,6 +9,8 @@ use serde_json::{Value, json};
 mod folder;
 #[path = "support/package_release.rs"]
 mod package_release;
+#[path = "support/platform/system.rs"]
+mod system;
 
 use folder::Folder;
 

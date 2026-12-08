@@ -12,6 +12,8 @@ mod agents;
 mod folder;
 #[path = "support/signal_end.rs"]
 mod signal_end;
+#[path = "support/platform/system.rs"]
+mod system;
 
 use agents::{Machine, add_call, calls, entry, path_of, run_sok, skill_text};
 
