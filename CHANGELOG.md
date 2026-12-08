@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2015: The Rust tests of `scripts/test/test-discovery.test.mjs` copy `rust-toolchain.toml` of the repository into the temporary folder of their Cargo package, so rustup builds it with the declared toolchain; before, a default toolchain older than the declared one failed their builds on the lock file of version 4.
 - F2014: `scripts/node-tests.mjs` reads the running system through `runPlatform` of the window-check platform, so `make check-platform-files` passes; F2011 had read `process.platform` outside a platform folder.
 - F2013: The search for cargo and for the Node programs reads `PATH`, `PATHEXT`, `CARGO`, `CARGO_HOME` and `HOME` of an environment object through `environmentValue`, which on Windows reads a name without regard to case and fails for two keys of different case with different values. Before, `cargoCommand({ ...process.env, ...env })` on Windows read no folder of PATH, because the copy names the search path `Path`.
 - F2012: The macOS and Linux cases of `cargoCommand`, whose fixtures are shell scripts and whose PATH uses ":", move to `packages/window-check/test/platform/unix/system/cargo.test.mjs`, which runs on darwin and linux; before, they ran and failed on Windows. The check that no script starts cargo by its bare name stays in `test/cargo.test.mjs` and runs on every system.

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -11,6 +11,13 @@ const folder = () => mkdtempSync(join(tmpdir(), "discovery-"));
 
 /** The text `text` as a pattern of a regular expression that matches only that text. */
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Gives the Cargo package in the temporary folder `root` the Rust toolchain that the repository declares. rustup selects the toolchain of
+ * the rust-toolchain.toml of the folder of a cargo command or of a parent folder, as it does for a build in the repository, and a
+ * temporary folder lies outside the repository, where cargo would be the default toolchain of the user.
+ */
+const declareToolchain = (root) => copyFileSync(join(import.meta.dirname, "..", "..", "rust-toolchain.toml"), join(root, "rust-toolchain.toml"));
 
 // The owner of a discovered test is the path of its package or crate from the root of the repository, which the host-contract check
 // compares with the owner of a declaration, a path with "/"; on Windows path.relative separates the folders with "\" (F2008).
@@ -176,6 +183,7 @@ test("a Rust package lists its tests, each test runs by itself, and an ignored t
   mkdirSync(join(root, "tests"));
   writeFileSync(join(root, "Cargo.toml"), '[package]\nname = "fixture"\nversion = "0.0.1"\nedition = "2021"\n\n[workspace]\n');
   writeFileSync(join(root, "Cargo.lock"), 'version = 4\n\n[[package]]\nname = "fixture"\nversion = "0.0.1"\n');
+  declareToolchain(root);
   writeFileSync(join(root, "src", "lib.rs"), "pub fn one() -> u32 { 1 }\n");
   writeFileSync(join(root, "tests", "a.rs"), [
     "#[test] fn passes() { assert!(std::path::Path::new(\"Cargo.toml\").exists()); }",
@@ -205,6 +213,7 @@ test("a Rust test binary whose listing ends after the limit of a test is still l
     '[[test]]', 'name = "slow"', 'harness = false', '',
   ].join("\n"));
   writeFileSync(join(root, "Cargo.lock"), 'version = 4\n\n[[package]]\nname = "slowlist"\nversion = "0.0.1"\n');
+  declareToolchain(root);
   writeFileSync(join(root, "src", "lib.rs"), "pub fn one() -> u32 { 1 }\n");
   writeFileSync(join(root, "tests", "slow.rs"), 'fn main() { std::thread::sleep(std::time::Duration::from_secs(3)); println!("case: test"); }\n');
   const env = { CARGO_TARGET_DIR: join(root, "target"), CARGO_INCREMENTAL: "0" };
@@ -226,6 +235,7 @@ test("each Rust list step reports its start and elapsed time, and a list that ex
     '[[test]]', 'name = "refused"', 'harness = false', '',
   ].join("\n"));
   writeFileSync(join(root, "Cargo.lock"), 'version = 4\n\n[[package]]\nname = "listing"\nversion = "0.0.1"\n');
+  declareToolchain(root);
   writeFileSync(join(root, "src", "lib.rs"), "pub fn one() -> u32 { 1 }\n");
   writeFileSync(join(root, "tests", "answers.rs"), 'fn main() { std::thread::sleep(std::time::Duration::from_secs(1)); println!("case: test"); }\n');
   writeFileSync(join(root, "tests", "refused.rs"), 'fn main() { eprintln!("listing refused"); std::process::exit(3); }\n');
