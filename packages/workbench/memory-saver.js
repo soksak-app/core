@@ -2,7 +2,6 @@
 // memory pressure and restores it when the tab is shown again. Only this module decides when a tab is unloaded.
 
 import { emitEvent } from "./page-log.js";
-import { keepsBackground } from "./registry.js";
 
 const MINUTE = 60_000;
 const LEVELS = new Set(["normal", "warn", "critical"]);
@@ -10,14 +9,14 @@ const LEVELS = new Set(["normal", "warn", "critical"]);
 const REGION_REASONS = new Set(["media", "media-unknown", "capture", "form"]);
 // The order of the one enumeration of reasons (docs/spec/exposure.md#tab-memory).
 const ORDER = ["shown", "recent", "keep:modified", "keep:busy", "media", "media-unknown", "capture", "form", "kept", "off",
-  "undeclared", "background"];
+  "undeclared"];
 
 /**
- * The declaration of a tab or section surface {plugin, kind, unload}: "background" for a tab of a plugin with background,
- * "unload" for a surface whose descriptor declares unload, otherwise "undeclared" (docs/spec/plugins.md#memory-saver).
+ * The declaration of a tab or section surface {unload}: "unload" for a surface whose descriptor declares unload, otherwise
+ * "undeclared". A view may be released when its state lives outside it; background keeps the session of a hidden tab in its
+ * sidecar, so it protects no tab (docs/spec/plugins.md#memory-saver).
  */
-export function unloadDeclaration({ plugin, kind, unload }) {
-  if (keepsBackground({ plugin, kind })) return "background";
+export function unloadDeclaration({ unload }) {
   return unload ? "unload" : "undeclared";
 }
 
@@ -495,7 +494,7 @@ export function memorySaverCore({ declaration }) {
  * the next deadline and runs the actions of the decisions:
  *   enabled(), delay()  the settings memorySaver and memorySaverDelay (minutes);
  *   declaration(entry) "unload" for a tab or section surface {id, plugin, kind, unload} whose descriptor declares unload,
- *                       otherwise "undeclared" or "background";
+ *                       otherwise "undeclared";
  *   keeps(tab)          the keep reasons of the tab reports (keep:modified, keep:busy); kept(tab) the stored mark, which
  *                       setKept(tab, on) stores;
  *   regions(tab)        resolves the reasons of the document regions of the tab at a decision (media, media-unknown,

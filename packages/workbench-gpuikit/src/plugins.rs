@@ -109,9 +109,6 @@ pub struct LoadedPlugin {
     /// unload is `surface.unload` of plugin.json, the form of the tab state of the tabs of the plugin, None for a plugin that
     /// declares none, whose tabs keep no tab state ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
     pub unload: Option<StateForm>,
-    /// background is whether plugin.json declares `background`, whose session keeps the program of a hidden tab, so the memory
-    /// saver never unloads a tab of the plugin ([background sessions](../../../docs/spec/plugins.md#background-sessions)).
-    pub background: bool,
 }
 
 impl LoadedPlugin {
@@ -299,7 +296,6 @@ impl LoadedPlugin {
             surface,
             service,
             unload,
-            background: manifest.get("background").is_some(),
             composition: manifest["surface"].get("composition").cloned(),
             // default: programs is an optional member of plugin.json; a plugin without it declares no program.
             programs: manifest

@@ -517,7 +517,7 @@ func (s *Shell) tabOf(id string) (layout.Tab, error) {
 // tabMenuItems are the items of the context menu of a tab from the reasons of the memory saver, as tab-menu.js builds them: a tab
 // that can never be unloaded has no keep item.
 func tabMenuItems(reasons []string) []pickerItem {
-	if slices.Contains(reasons, "undeclared") || slices.Contains(reasons, "background") {
+	if slices.Contains(reasons, "undeclared") {
 		return nil
 	}
 	return []pickerItem{{Key: "keep", Name: "메모리에 유지", Expose: "core.tab.menu-keep", Active: slices.Contains(reasons, "kept")}}

@@ -1,6 +1,6 @@
 //! The protections of the memory saver of a window: the reasons that keep a tab loaded, from the one enumeration of
 //! [tab memory](../../../docs/spec/exposure.md#tab-memory). This module gives the reasons that the state of the window holds:
-//! `shown`, `keep:modified`, `keep:busy`, `kept`, `off`, `undeclared` and `background`; `recent` follows from the time a tab was
+//! `shown`, `keep:modified`, `keep:busy`, `kept`, `off` and `undeclared`; `recent` follows from the time a tab was
 //! hidden, and `media`, `media-unknown`, `capture` and `form` are the result of a decision that reads the document regions of the tab
 //! ([memory saver](../../../docs/spec/plugins.md#memory-saver)). It also holds the unload and the restore of a tab: an unload marks
 //! a hidden tab unloaded, which leaves its surface out of the next placement, and ends when the host took that placement; a show of
@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::{events::Event, placement::Held, shell::Model, tab_overlays::cards_of};
 
 /// REASONS is the one enumeration of the reasons that protect a tab, in the order in which a list of reasons names them.
-pub const REASONS: [&str; 12] = [
+pub const REASONS: [&str; 11] = [
     "shown",
     "recent",
     "keep:modified",
@@ -26,7 +26,6 @@ pub const REASONS: [&str; 12] = [
     "kept",
     "off",
     "undeclared",
-    "background",
 ];
 
 /// TRIGGERS are the triggers of an unload: the delay deadline, a memory pressure report and the command `core.tab.unload`.
@@ -110,8 +109,8 @@ impl Model {
                 });
         let kept = self.tab_states.kept(tab)?;
         let off = self.applied("memorySaver").0 != Value::Bool(true);
-        let background = plugin.is_some_and(|plugin| plugin.background);
-        let undeclared = !background && plugin.is_none_or(|plugin| plugin.unload.is_none());
+        // background keeps the session of a hidden tab in its sidecar and protects no tab (docs/spec/plugins.md#memory-saver).
+        let undeclared = plugin.is_none_or(|plugin| plugin.unload.is_none());
         let held_reasons = [
             ("shown", shown),
             ("keep:modified", self.modified.contains(tab)),
@@ -119,7 +118,6 @@ impl Model {
             ("kept", kept),
             ("off", off),
             ("undeclared", undeclared),
-            ("background", background),
         ];
         Ok(REASONS
             .into_iter()

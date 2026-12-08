@@ -1845,12 +1845,9 @@ fn check_surface(
         .get("composition")
         .ok_or_else(|| format!("{where_}: surface requires a composition"))?;
     check_composition(&format!("{where_} surface"), composition, sidecars)?;
+    // surface.unload is also valid beside background, whose session keeps the sidecar session of an unloaded tab
+    // (docs/spec/plugins.md#memory-saver).
     if let Some(raw) = surface.get("unload") {
-        if manifest.contains_key("background") {
-            return Err(format!(
-                "{where_}: surface unload is forbidden beside background"
-            ));
-        }
         check_unload(where_, "surface", raw)?;
     }
     if !is_text(manifest.get("mark")) {

@@ -2,7 +2,7 @@
 // item runs its declared command.
 
 // The reasons of a tab that can never be unloaded; such a tab has no keep item.
-const NEVER = new Set(["undeclared", "background"]);
+const NEVER = new Set(["undeclared"]);
 
 /**
  * The items of the context menu of a tab from the reasons that core.tab.memory reports for it: the keep item shows the mark

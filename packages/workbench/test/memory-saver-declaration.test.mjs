@@ -16,3 +16,10 @@ test("a tab and a section surface take their declaration from their own unload, 
   assert.equal(unloadDeclaration({ plugin: "fixture-sections", kind: "section", unload: false }), "undeclared");
   assert.equal(unloadDeclaration({ plugin: "fixture-background", kind: "section", unload: false }), "undeclared");
 });
+
+test("only a tab of a plugin with background keeps its session through the background path", async () => {
+  const { keepsBackground } = await import("../registry.js");
+  assert.equal(keepsBackground({ plugin: "fixture-background", kind: "tab" }), true);
+  assert.equal(keepsBackground({ plugin: "fixture-background", kind: "section" }), false);
+  assert.equal(keepsBackground({ plugin: "fixture-sections", kind: "section" }), false);
+});

@@ -113,10 +113,7 @@ func (s *Shell) connectTabs(ports TabPorts) {
 	}
 	tabs.saver = NewMemorySaver(MemorySaverPorts{
 		Now: ports.Now, Enabled: ports.Enabled, Delay: ports.Delay,
-		Declaration: func(surface MemorySurface) string {
-			plugin := s.pluginOf(surface.Plugin)
-			return UnloadDeclaration(surface, plugin != nil && plugin.Background != nil)
-		},
+		Declaration: UnloadDeclaration,
 		Keeps:       ports.Surfaces.Keeps,
 		Kept:        func(tab string) bool { return tabs.states.Kept(tab) },
 		SetKept:     func(tab string, on bool) { tabs.states.SetKept(tab, on) },

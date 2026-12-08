@@ -41,7 +41,7 @@ function surfaceOf(name, pluginId, surface) {
     pluginId, declarations: surface.declarations, sidecars: surface.sidecars, diagnostics: surface.diagnostics,
     // default: programs is an optional field of plugin.json; a surface without it runs no program (null).
     programs: surface.programs,
-    // default: a surface without surface.unload (undeclared, or beside background) is never unloaded.
+    // default: a surface without surface.unload (undeclared) is never unloaded.
     unload: surface.unload ?? false,
     contributions: (point) => contributionsOf(pluginId, point) });
 }

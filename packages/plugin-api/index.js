@@ -1512,12 +1512,9 @@ export function validateManifest(manifest, options = {}) {
     if (surface.module !== undefined) throw new Error(`${where}: surface module is removed; a surface is a view (docs/spec/plugins.md#view-surfaces)`);
     if (surface.composition === undefined) throw new Error(`${where}: surface requires a composition`);
     checkComposition(`${where} surface`, surface.composition, manifestSidecars(manifest));
-    // surface.unload is absent (the tabs are never unloaded, undeclared) or {format, maxBytes} (docs/spec/plugins.md#memory-saver).
-    if (manifest.background !== undefined) {
-      if (surface.unload !== undefined) throw new Error(`${where}: surface unload is forbidden beside background`);
-    } else if (surface.unload !== undefined) {
-      checkUnload(where, "surface", surface.unload);
-    }
+    // surface.unload is absent (the tabs are never unloaded, undeclared) or {format, maxBytes}, also beside background, whose session
+    // keeps the sidecar session of an unloaded tab (docs/spec/plugins.md#memory-saver).
+    if (surface.unload !== undefined) checkUnload(where, "surface", surface.unload);
     if (!isText(manifest.mark)) throw new Error(`${where}: mark is required with a surface`);
     if (!isText(manifest.icon)) throw new Error(`${where}: icon is required with a surface`);
   }

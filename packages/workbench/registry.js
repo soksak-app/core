@@ -159,8 +159,9 @@ export const surfacePlugins = () => [...new Set([...registeredPlugins.map((p) =>
   ...registeredOverlays.map((o) => o.plugin)])];
 
 /**
- * Whether a surface {plugin, kind} keeps its session through the background path: only a tab of a plugin with background does; a
- * section surface is not a tab (docs/spec/plugins.md#memory-saver).
+ * Whether a surface {plugin, kind} keeps its session through the background path while it is not mounted, so the preparation of
+ * hidden views prepares none for it: only a tab of a plugin with background does; a section surface is not a tab
+ * (docs/spec/plugins.md#background-sessions).
  */
 export const keepsBackground = ({ plugin: id, kind }) => kind === "tab" && Boolean(plugin(id).background);
 

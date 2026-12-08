@@ -12,7 +12,7 @@ const minuteMilliseconds = int64(60_000)
 
 // memoryReasons is the order of the one enumeration of reasons (docs/spec/exposure.md#tab-memory).
 var memoryReasons = []string{"shown", "recent", "keep:modified", "keep:busy", "media", "media-unknown", "capture", "form", "kept",
-	"off", "undeclared", "background"}
+	"off", "undeclared"}
 
 // MemorySurface is a tab or a section surface of a loaded plugin as the memory saver reads it.
 type MemorySurface struct {
@@ -24,13 +24,11 @@ type MemorySurface struct {
 	Unload bool
 }
 
-// UnloadDeclaration returns the declaration of surface: background for a tab of a plugin with background, unload for a surface
-// whose descriptor declares unload, otherwise undeclared (docs/spec/plugins.md#memory-saver).
-func UnloadDeclaration(surface MemorySurface, background bool) string {
-	switch {
-	case background && surface.Kind == "tab":
-		return "background"
-	case surface.Unload:
+// UnloadDeclaration returns the declaration of surface: unload for a surface whose descriptor declares unload, otherwise undeclared.
+// A view may be released when its state lives outside it; background keeps the session of a hidden tab in its sidecar, so it protects
+// no tab (docs/spec/plugins.md#memory-saver).
+func UnloadDeclaration(surface MemorySurface) string {
+	if surface.Unload {
 		return "unload"
 	}
 	return "undeclared"
@@ -44,7 +42,7 @@ type MemorySaverPorts struct {
 	// Enabled and Delay read the settings memorySaver and memorySaverDelay (minutes).
 	Enabled func() bool
 	Delay   func() int
-	// Declaration returns unload, undeclared or background for surface.
+	// Declaration returns unload or undeclared for surface.
 	Declaration func(surface MemorySurface) string
 	// Keeps returns the keep reasons of the tab reports (keep:modified, keep:busy).
 	Keeps func(tab string) []string

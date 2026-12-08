@@ -1794,10 +1794,9 @@ func checkSurface(where string, manifest map[string]any, raw any, sidecars []str
 	if err := checkComposition(where+" surface", composition, sidecars); err != nil {
 		return err
 	}
+	// surface.unload is also valid beside background, whose session keeps the sidecar session of an unloaded tab
+	// (docs/spec/plugins.md#memory-saver).
 	if raw, ok := surface["unload"]; ok {
-		if _, hasBackground := manifest["background"]; hasBackground {
-			return fmt.Errorf("%s: surface unload is forbidden beside background", where)
-		}
 		if err := checkUnload(where, "surface", raw); err != nil {
 			return err
 		}
