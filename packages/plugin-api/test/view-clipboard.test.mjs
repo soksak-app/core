@@ -20,8 +20,8 @@ const settle = async () => {
  * body}, view.respond(response) sets the answer of the next fetch {status, json} or {status, bytes}, and view.answer(answer) answers the
  * last posted call. The host answers the runtime.log calls of the view as the real host does, and view.posted leaves them out.
  */
-async function withView(body) {
-  const dom = new JSDOM("", { url: "soksak://probe/", runScripts: "outside-only" });
+async function withView(body, url = "soksak://probe/") {
+  const dom = new JSDOM("", { url, runScripts: "outside-only" });
   const posted = [];
   const fetched = [];
   const responses = [];
@@ -143,4 +143,22 @@ test("a text read and writeText are calls of the view", async () => {
       [{ command: "runtime.clipboard.read", params: "text" }, { command: "runtime.clipboard.writeText", params: "pasted" }]);
     assert.deepEqual(view.fetched, []);
   });
+});
+
+test("a view at the local host of its plugin requests its binary path on its own origin", async () => {
+  await withView(async (view) => {
+    view.respond({ status: 200, json: { id: BINARY_ID, length: 3 } });
+    const persisted = view.clipboard.persistPNG(new Uint8Array([7, 8, 9]));
+    await settle();
+    await view.answer({ result: { path: "/tmp/clip.png", shellQuotedPath: "/tmp/clip.png" } });
+    await persisted;
+    view.respond({ status: 200, bytes: [1, 2, 3] });
+    const read = view.clipboard.read("png");
+    await view.answer({ result: { present: true, type: "png", binary: BINARY_ID } });
+    await read;
+    assert.deepEqual(view.fetched.map(({ url, method }) => ({ url, method })), [
+      { url: "http://soksak.probe.localhost/.binary", method: "POST" },
+      { url: `http://soksak.probe.localhost/.binary/${BINARY_ID}`, method: "GET" },
+    ]);
+  }, "http://soksak.probe.localhost/ui/page.html");
 });
