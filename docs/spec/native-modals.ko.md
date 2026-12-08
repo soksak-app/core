@@ -105,6 +105,10 @@ adopted 스타일시트는 제외한다. 내용 갱신에도 같은 규칙을 �
 호출한다. 보이는 modal에 대해 host가 마지막으로 받은 복사본과 같은 복사본의 update는
 보내지 않으므로, 한 변경을 두 호출자가 알려도 update는 하나만 나간다. 복사본은 update를 보낼 때 읽으므로, 기다리는 동안 생긴 변경은 그 update가 보낸다. JavaScript 리스너와 폼 프로퍼티는 직렬화되지 않는다. 복사할 초기 상태는
 `checked`, `selected`, `value` 등의 속성에 적는다.
+component set의 Select([컨트롤](settings.ko.md#컨트롤))는 페이지와 복사본에서 같은 part
+하나다. box가 option(`data-choices`)과 값을 가지며, modal 문서는 내용을 그린 뒤 새 box마다
+Select의 목록을 붙인다. 열린 목록은 복사본의 것이며 update가 이를 지우지 않는다. 고르면
+box의 값이 바뀌고 `change`가 나며, 복사본은 이를 box의 `data-set` 값으로 응답한다.
 
 [`workbench/card.js`](../../packages/workbench/card.js)가 `data-key` 클릭과 `data-set` 변경을
 `(key, value)`로 전달한다. `menu`의 Escape는 빈 key를 보낸다. 응답의 의미를 처리하고

@@ -113,6 +113,12 @@ The copy is read when the update is sent, so a change made while an update
 waits is sent by that update.
 JavaScript listeners and form properties are not serialized; use attributes
 such as `checked`, `selected` and `value` for the copied initial state.
+A Select of the component set ([controls](settings.md#controls)) is one part
+in the page and in the copy: its box carries its options (`data-choices`) and
+its value, and the modal document gives each new box the list of the Select
+after it draws the content. The open list belongs to the copy and an update
+keeps it. A choice sets the value of the box and fires `change`, which the copy
+answers as the value of the `data-set` of the box.
 
 [`workbench/card.js`](../../packages/workbench/card.js) forwards `data-key` clicks and `data-set`
 changes as `(key, value)`. Escape in a `menu` sends an empty key. The owning
