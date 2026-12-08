@@ -1489,3 +1489,115 @@ fn the_owner_puts_a_badge_on_a_member_card_and_only_the_owner_may() {
     run(&shell, cx, "core.tab.close", json!({"tab": "tab-aaaaa1"})).expect("the close");
     assert_eq!(badge_of(&shell, cx, &member), Value::Null);
 }
+
+/// grid returns the status `core.grid` of the window of shell.
+fn grid_status(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": "core.grid"}), &changed)
+        })
+    })
+    .map_err(|refusal| refusal.message)
+    .expect("the status core.grid")
+}
+
+/// parent_of_tab returns the group card that holds the content card of the tab id, as `core.grid` reports it, or null in the root
+/// level.
+fn parent_of_tab(shell: &Entity<Shell>, cx: &mut VisualTestContext, id: &str) -> Value {
+    grid_status(shell, cx)["cards"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|card| {
+            card["tabs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|tab| tab["tab"] == id)
+        })
+        .unwrap_or_else(|| panic!("core.grid reports no card of the tab {id}"))["parent"]
+        .clone()
+}
+
+// contract: layout.apply.owned-one-card
+#[test]
+fn an_owned_group_holds_one_card_and_a_group_of_the_person_keeps_two_or_more() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, applied) = owned_room(&mut app);
+    let room = applied["group"].as_str().expect("the group").to_string();
+    let one =
+        json!({"group": room, "tree": {"tabs": [{"tab": "tab-aaaaa2"}, {"tab": "tab-aaaaa3"}]}});
+    let plan = run_as(&shell, cx, "tab-aaaaa1", "core.layout.plan", one.clone())
+        .expect("the plan of one card");
+    assert_eq!(plan["feasible"], true, "{plan}");
+    run_as(&shell, cx, "tab-aaaaa1", "core.layout.apply", one.clone())
+        .expect("the apply of one card");
+    assert_eq!(
+        box_data(&layout(&shell, cx)["state"]["root"], &room)["owner"],
+        "tab-aaaaa1"
+    );
+    assert_eq!(parent_of_tab(&shell, cx, "tab-aaaaa2"), json!(room));
+    let members = grid_status(&shell, cx)["cards"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|card| card["parent"] == room.as_str())
+        .count();
+    assert_eq!(members, 1, "the group holds one card");
+    let after = layout(&shell, cx);
+    run_as(&shell, cx, "tab-aaaaa1", "core.layout.apply", one).expect("the repeat");
+    assert_eq!(layout(&shell, cx), after, "a repeat changed the layout");
+    // The release of the owner replaces the group of one member with its member.
+    run(&shell, cx, "core.tab.close", json!({"tab": "tab-aaaaa1"})).expect("the close");
+    assert_eq!(
+        box_data(&layout(&shell, cx)["state"]["root"], &room),
+        Value::Null
+    );
+    assert_eq!(parent_of_tab(&shell, cx, "tab-aaaaa2"), Value::Null);
+    // A group of the person refuses a tree of one card.
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, uneven());
+    let before = layout(&shell, cx);
+    assert_eq!(
+        run_as(
+            &shell,
+            cx,
+            "tab-aaaaa1",
+            "core.layout.apply",
+            json!({"group": {"name": "Room", "card": "b"}, "tree": {"tabs": [{"tab": "tab-aaaaa2"}]}}),
+        ),
+        Err("a group of the tree holds at least two cards".to_string())
+    );
+    assert_eq!(layout(&shell, cx), before);
+}
+
+/// owned_one returns the model whose space holds the card c beside the group grp-aaaaaa owned by owner around the one card d.
+fn owned_one(owner: &str) -> Model {
+    model(
+        json!({"cut": "x", "kids": [
+            {"share": 0.5, "node": card("c", vec![tab("tab-ccccc1", PLAIN, Value::Null)])},
+            {"share": 0.5, "node": {"box": "grp-aaaaaa", "data": {"name": "Room", "leader": "d", "owner": owner},
+                "inner": card("d", vec![tab("tab-ddddd1", PLAIN, Value::Null)])}},
+        ]}),
+        "c",
+    )
+}
+
+// contract: layout.group-owner.release-one-card
+#[test]
+fn a_stored_owned_group_of_one_card_opens_as_its_member_when_its_owner_is_absent() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, owned_one("tab-ccccc1"));
+    assert_eq!(
+        box_data(&layout(&shell, cx)["state"]["root"], "grp-aaaaaa"),
+        json!({"name": "Room", "leader": "d", "owner": "tab-ccccc1"})
+    );
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, owned_one("tab-gone01"));
+    assert_eq!(
+        box_data(&layout(&shell, cx)["state"]["root"], "grp-aaaaaa"),
+        Value::Null
+    );
+    assert_eq!(parent_of_tab(&shell, cx, "tab-ddddd1"), Value::Null);
+}

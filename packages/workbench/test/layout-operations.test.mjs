@@ -1134,6 +1134,58 @@ test("the owner puts a badge on a member card, core.grid reports it, and only th
   assert.equal(await badgeOf(member), null);
 });
 
+/** The group card that holds the content card that shows the tab id, as core.grid reports it, or null in the root level. */
+async function parentOfTab(id) {
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  return grid.cards.find((card) => card.tabs.some((tab) => tab.tab === id)).parent;
+}
+
+// contract: layout.apply.owned-one-card
+test("an owned group holds one card, a group of the person keeps two or more", { timeout: 5000 }, async () => {
+  const { applied } = await ownedRoom();
+  const room = applied.group;
+  const one = { group: room, tree: { tabs: [{ tab: "tab-aaaaa2" }] } };
+  const plan = await asTab("tab-aaaaa1", "core.layout.plan", one);
+  assert.equal(plan.feasible, true, plan.reason);
+  await asTab("tab-aaaaa1", "core.layout.apply", one);
+  const after = plane.currentGrid().toJSON();
+  assert.equal(boxData(room).owner, "tab-aaaaa1");
+  assert.equal(await parentOfTab("tab-aaaaa2"), room);
+  const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
+  assert.deepEqual(grid.cards.filter((card) => card.parent === room).length, 1, "the group holds one card");
+  await asTab("tab-aaaaa1", "core.layout.apply", one);
+  assert.deepEqual(plane.currentGrid().toJSON(), after, "a repeat changed the layout");
+  // The release of the owner replaces the group of one member with its member.
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.equal(boxData(room), undefined);
+  assert.equal(await parentOfTab("tab-aaaaa2"), null);
+  // A group of the person refuses a tree of one card.
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  const before = plane.currentGrid().toJSON();
+  await refuses(asTab("tab-aaaaa1", "core.layout.apply", { group: { name: "Room", card: "b" }, tree: { tabs: [{ tab: "tab-aaaaa2" }] } }),
+    "a group of the tree holds at least two cards");
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+});
+
+// contract: layout.group-owner.release-one-card
+test("a stored owned group of one card opens as its member when its owner is absent", { timeout: 5000 }, async () => {
+  const stored = (owner) => {
+    const state = { root: { cut: "x", kids: [
+      { share: 0.5, node: { card: "c", data: { tabs: [view("tab-ccccc1", PLAIN)], activeId: "tab-ccccc1" } } },
+      { share: 0.5, node: { box: "grp-aaaaaa", data: { name: "Room", leader: "d", owner },
+        inner: { card: "d", data: { tabs: [view("tab-ddddd1", PLAIN)], activeId: "tab-ddddd1" } } } },
+    ] } };
+    plane.adopt({ focusedId: "c", named: 0, windowSidebars: {}, sidebars: {}, leader: "c", lastCard: 1, state }, "spc-aaaaaa");
+    return boxData("grp-aaaaaa");
+  };
+  assert.deepEqual(stored("tab-ccccc1"), { name: "Room", leader: "d", owner: "tab-ccccc1" });
+  assert.equal(stored("tab-gone01"), undefined);
+  assert.equal(await parentOfTab("tab-ddddd1"), null);
+});
+
 /** The left sidebar of the card main as core.grid reports it. */
 async function leftSidebar() {
   const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;

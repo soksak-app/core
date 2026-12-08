@@ -243,3 +243,89 @@ func TestTheOwnerPutsABadgeOnAMemberCardAndOnlyTheOwnerMay(t *testing.T) {
 		t.Fatalf("the released group left the badge %v", got)
 	}
 }
+
+// parentOfTab is the group card that holds the content card of the tab id, as core.grid reports it, or nil in the root level.
+func (f *tabShell) parentOfTab(id string) any {
+	f.t.Helper()
+	cards, _ := f.read("core.grid")["cards"].([]any)
+	for _, entry := range cards {
+		card, _ := entry.(map[string]any)
+		tabs, _ := card["tabs"].([]any)
+		for _, held := range tabs {
+			if held.(map[string]any)["tab"] == id {
+				return card["parent"]
+			}
+		}
+	}
+	f.t.Fatalf("core.grid reports no card of the tab %s", id)
+	return nil
+}
+
+// contract: layout.apply.owned-one-card
+func TestAnOwnedGroupHoldsOneCardAndAGroupOfThePersonKeepsTwoOrMore(t *testing.T) {
+	f, applied := ownedRoom(t)
+	room, _ := applied["group"].(string)
+	one := `{"group":"` + room + `","tree":{"tabs":[{"tab":"tab-bbbbbb"}]}}`
+	if plan, err := f.applyAs("tab-aaaaaa", "core.layout.plan", one); err != nil || plan["feasible"] != true {
+		t.Fatalf("the plan of one card answered %v, %v", plan, err)
+	}
+	if _, err := f.applyAs("tab-aaaaaa", "core.layout.apply", one); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.boxData(room)["owner"]; got != "tab-aaaaaa" {
+		t.Fatalf("the group of one card holds the owner %v", got)
+	}
+	if got := f.parentOfTab("tab-bbbbbb"); got != room {
+		t.Fatalf("the card of tab-bbbbbb stands in %v", got)
+	}
+	members := 0
+	cards, _ := f.read("core.grid")["cards"].([]any)
+	for _, entry := range cards {
+		if entry.(map[string]any)["parent"] == room {
+			members++
+		}
+	}
+	if members != 1 {
+		t.Fatalf("the group holds %d cards", members)
+	}
+	after := f.storedLayout()
+	if _, err := f.applyAs("tab-aaaaaa", "core.layout.apply", one); err != nil || !reflect.DeepEqual(f.storedLayout(), after) {
+		t.Fatalf("a repeat answered %v or changed the layout", err)
+	}
+	// The release of the owner replaces the group of one member with its member.
+	f.run(t, "core.tab.close", `{"tab":"tab-aaaaaa"}`)
+	if got := f.boxData(room); got != nil {
+		t.Fatalf("the released group of one card stays with %v", got)
+	}
+	if got := f.parentOfTab("tab-bbbbbb"); got != nil {
+		t.Fatalf("the member of the released group stands in %v", got)
+	}
+	// A group of the person refuses a tree of one card.
+	g := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
+		kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"))))))
+	before := g.storedLayout()
+	_, err := g.applyAs("tab-aaaaaa", "core.layout.apply", `{"group":{"name":"Room","card":"b"},"tree":{"tabs":[{"tab":"tab-bbbbbb"}]}}`)
+	if err == nil || err.Error() != "a group of the tree holds at least two cards" || !reflect.DeepEqual(g.storedLayout(), before) {
+		t.Fatalf("a group of the person took one card: %v", err)
+	}
+}
+
+// contract: layout.group-owner.release-one-card
+func TestAStoredOwnedGroupOfOneCardOpensAsItsMemberWhenItsOwnerIsAbsent(t *testing.T) {
+	space := func(owner string) map[string]any {
+		box := boxNode("grp-aaaaaa", "Room", "d", cardNode("d", tab("tab-dddddd", "plain")))
+		box["data"].(map[string]any)["owner"] = owner
+		return treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.5, cardNode("c", tab("tab-cccccc", "plain"))), kidNode(0.5, box)))
+	}
+	kept := layoutShell(t, space("tab-cccccc"))
+	if got := kept.boxData("grp-aaaaaa"); !reflect.DeepEqual(got, map[string]any{"name": "Room", "leader": "d", "owner": "tab-cccccc"}) {
+		t.Fatalf("a stored owned group of one card opens with %v", got)
+	}
+	f := layoutShell(t, space("tab-gone00"))
+	if got := f.boxData("grp-aaaaaa"); got != nil {
+		t.Fatalf("a stored group of one card whose owner is absent opens with %v", got)
+	}
+	if got := f.parentOfTab("tab-dddddd"); got != nil {
+		t.Fatalf("its member stands in %v", got)
+	}
+}
