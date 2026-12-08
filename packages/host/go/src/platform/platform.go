@@ -1044,6 +1044,9 @@ type Platform interface {
 	// name on Unix; on Windows the name itself when it has a program extension of PATHEXT, and otherwise the name with each
 	// extension of PATHEXT in order, as the command processor searches. A PATHEXT that is no Unicode text is an error.
 	ProgramFileNames(name string) ([]string, error)
+	// PathVariable reports whether name is the name of the PATH of an environment: PATH on Unix, whose names are case sensitive,
+	// and PATH in any letter case on Windows, whose names are not and whose logon environment names it Path.
+	PathVariable(name string) bool
 
 	// DirectoryIdentity returns the string that identifies a directory.
 	DirectoryIdentity(path string, info os.FileInfo) (string, error)

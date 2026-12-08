@@ -143,8 +143,9 @@ func resolveProgram(program, directory, pluginFolder string, environment []strin
 		return path, nil
 	}
 	pathValue := ""
+	// The PATH is the entry that the name rule of the platform names PATH, in any letter case on Windows.
 	for _, entry := range environment {
-		if value, ok := strings.CutPrefix(entry, "PATH="); ok {
+		if name, value, _ := strings.Cut(entry, "="); system.PathVariable(name) { // silent: an entry has the form name=value.
 			pathValue = value
 		}
 	}

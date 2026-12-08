@@ -9,6 +9,7 @@ package windows
 
 import (
 	"os"
+	"strings"
 
 	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 	// The Windows platform of the Go sok registers itself with the platform package when it is imported.
@@ -33,3 +34,6 @@ func (implementation) ProgramFileNames(name string) ([]string, error) {
 	}
 	return system.ProgramFileNames(name)
 }
+
+// PathVariable is PATH in any letter case: the names of an environment of Windows are not case sensitive.
+func (implementation) PathVariable(name string) bool { return strings.EqualFold(name, "PATH") }
