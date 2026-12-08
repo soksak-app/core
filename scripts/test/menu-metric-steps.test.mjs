@@ -11,6 +11,9 @@ const root = new URL("../../", import.meta.url);
 const TITLE_BAR = ["title-bar-gap", "title-bar-pad-r", "title-bar-tools-gap", "title-bar-sep-h", "title-bar-sep-mx", "title-bar-chip-gap",
   "title-bar-chip-pad", "title-bar-chip-h", "title-bar-chip-x", "title-bar-chip-x-end"];
 
+// The brand gap and the add button of the tab rows: its side padding and the size of its mark.
+const BAR_ADD = ["brand-gap", "bar-tab-add-pad", "bar-tab-add-text"];
+
 /** The text of the source files of dir under the root whose name ends with suffix, without the test files. */
 function sources(dir, suffix) {
   return readdirSync(new URL(dir, root))
@@ -43,4 +46,21 @@ test("gpuikit reads the title bar lengths as steps of the scale", () => {
 test("workbench.json declares no title bar length of its own", () => {
   const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
   assert.deepEqual(TITLE_BAR.filter((name) => name in declared.chrome), []);
+});
+
+test("the page reads the brand gap and the add button lengths as steps of the scale", () => {
+  assert.deepEqual(named(sources("packages/workbench/", ".css"), BAR_ADD), []);
+});
+
+test("mygo reads the brand gap and the add button lengths as steps of the scale", () => {
+  assert.deepEqual(named(sources("packages/workbench-mygo/src/", ".go"), BAR_ADD), []);
+});
+
+test("gpuikit reads the brand gap and the add button lengths as steps of the scale", () => {
+  assert.deepEqual(named(sources("packages/workbench-gpuikit/src/", ".rs"), BAR_ADD), []);
+});
+
+test("workbench.json declares no brand gap or add button length of its own", () => {
+  const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
+  assert.deepEqual(BAR_ADD.filter((name) => name in declared.chrome), []);
 });
