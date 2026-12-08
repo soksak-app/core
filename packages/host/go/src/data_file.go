@@ -24,6 +24,11 @@ func DataFileAppend(configDir, plugin, name, text string) (DataFileAppendReply, 
 	return DataFileAppendReply{}, errDataFileNotImplemented
 }
 
+// DataFileRemove removes the data file name of plugin; a file that does not exist changes nothing.
+func DataFileRemove(configDir, plugin, name string) error {
+	return errDataFileNotImplemented
+}
+
 // DataFileRead reads the bytes from from up to to of the data file name of plugin.
 func DataFileRead(configDir, plugin, name string, from, to int64) (DataFileReadReply, error) {
 	return DataFileReadReply{}, errDataFileNotImplemented

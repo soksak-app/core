@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use serde_json::json;
 
-use crate::data_file::{append, read};
+use crate::data_file::{append, read, remove};
 use crate::test_folder as folder;
 
 fn mode(path: &std::path::Path) -> u32 {
@@ -79,6 +79,19 @@ fn data_file_read_refuses_a_range() {
     assert_eq!(read(path, "plugin-x", "long.txt", 1, 1_048_577).unwrap()["text"].as_str().unwrap().len(), 1_048_576);
 }
 
+// contract: data-file.remove.removes-the-file
+#[test]
+fn data_file_remove_removes_the_file() {
+    let config = folder::Folder::new();
+    let path = config.path();
+    remove(path, "plugin-x", "room.jsonl").unwrap();
+    append(path, "plugin-x", "room.jsonl", "line\n").unwrap();
+    remove(path, "plugin-x", "room.jsonl").unwrap();
+    assert!(!path.join("plugin-data/plugin-x/files/room.jsonl").exists());
+    assert_eq!(read(path, "plugin-x", "room.jsonl", 0, 0).unwrap()["size"], 0);
+    assert_eq!(append(path, "plugin-x", "room.jsonl", "again\n").unwrap()["offset"], 0);
+}
+
 // contract: data-file.name.refuses-a-path
 #[test]
 fn data_file_refuses_a_name_and_a_plugin() {
@@ -88,6 +101,7 @@ fn data_file_refuses_a_name_and_a_plugin() {
     for name in ["../x", "a/b", "", ".hidden", "A.txt", long.as_str()] {
         assert_eq!(append(path, "plugin-x", name, "x").unwrap_err(), format!("data file {name} is not a file name"));
         assert_eq!(read(path, "plugin-x", name, 0, 0).unwrap_err(), format!("data file {name} is not a file name"));
+        assert_eq!(remove(path, "plugin-x", name).unwrap_err(), format!("data file {name} is not a file name"));
     }
     assert_eq!(append(path, "../x", "room.jsonl", "x").unwrap_err(), "data file: plugin ../x is not a plugin identifier");
     assert!(!path.join("plugin-data").exists(), "a refusal made a folder");

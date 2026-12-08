@@ -122,6 +122,29 @@ func TestDataFileReadRefusesARange(t *testing.T) {
 	}
 }
 
+// contract: data-file.remove.removes-the-file
+func TestDataFileRemoveRemovesTheFile(t *testing.T) {
+	config := t.TempDir()
+	if err := DataFileRemove(config, "plugin-x", "room.jsonl"); err != nil {
+		t.Fatalf("a remove of a file that does not exist: %v", err)
+	}
+	if _, err := DataFileAppend(config, "plugin-x", "room.jsonl", "line\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := DataFileRemove(config, "plugin-x", "room.jsonl"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(config, "plugin-data", "plugin-x", "files", "room.jsonl")); !os.IsNotExist(err) {
+		t.Fatalf("the file stays: %v", err)
+	}
+	if read, err := DataFileRead(config, "plugin-x", "room.jsonl", 0, 0); err != nil || read.Size != 0 {
+		t.Fatalf("a read after the remove: %+v, %v", read, err)
+	}
+	if appended, err := DataFileAppend(config, "plugin-x", "room.jsonl", "again\n"); err != nil || appended.Offset != 0 {
+		t.Fatalf("an append after the remove: %+v, %v", appended, err)
+	}
+}
+
 // contract: data-file.name.refuses-a-path
 func TestDataFileRefusesANameAndAPlugin(t *testing.T) {
 	config := t.TempDir()
@@ -131,6 +154,9 @@ func TestDataFileRefusesANameAndAPlugin(t *testing.T) {
 		}
 		if _, err := DataFileRead(config, "plugin-x", name, 0, 0); err == nil || err.Error() != fmt.Sprintf("data file %s is not a file name", name) {
 			t.Fatalf("read of %q: %v", name, err)
+		}
+		if err := DataFileRemove(config, "plugin-x", name); err == nil || err.Error() != fmt.Sprintf("data file %s is not a file name", name) {
+			t.Fatalf("remove of %q: %v", name, err)
 		}
 	}
 	if _, err := DataFileAppend(config, "../x", "room.jsonl", "x"); err == nil || err.Error() != "data file: plugin ../x is not a plugin identifier" {

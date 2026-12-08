@@ -11,6 +11,12 @@ pub fn append(config: &Path, plugin: &str, name: &str, text: &str) -> Result<Val
     Err("data file: not implemented".to_string())
 }
 
+/// Removes the data file name of plugin; a file that does not exist changes nothing.
+pub fn remove(config: &Path, plugin: &str, name: &str) -> Result<(), String> {
+    let _ = (config, plugin, name);
+    Err("data file: not implemented".to_string())
+}
+
 /// Reads the bytes from `from` up to `to` of the data file name of plugin and answers `{text, size}`.
 pub fn read(config: &Path, plugin: &str, name: &str, from: u64, to: u64) -> Result<Value, String> {
     let _ = (config, plugin, name, from, to);
