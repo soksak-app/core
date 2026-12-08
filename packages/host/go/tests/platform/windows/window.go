@@ -298,12 +298,16 @@ func PresentLeaseFrame(t testing.TB, _ func(func()), _ unsafe.Pointer, _, _ uint
 // environment of the main pages ends, the wait lasts until its browser process ended, and its user data folder is removed.
 func EndNativeTest(onMain func(func())) error { return endWebview2(onMain) }
 
-// EndDocumentStore answers that the data store of documents is not implemented: the platform of Windows creates no document region.
-func EndDocumentStore(string) error {
-	return errors.New("the data store of documents is not implemented on windows: the platform creates no document region")
-}
+// EndDocumentStore ends the data store of the documents of directory, the WebView2 environment of its regions, through the platform and
+// returns when the browser process of the store ended, so no process of WebView2 writes into the directory afterward and its folder can
+// be removed. Every document of the directory must be closed first. The end runs on the UI thread, the main thread, which the test
+// runs, and waits for the end of a process, so EndDocumentStore runs on a goroutine of the test and never on the main thread. It
+// returns the refusal of the end (docs/spec/hosts.md#windows-state).
+func EndDocumentStore(directory string) error { return windowsplatform.EndDocumentStore(directory) }
 
-// DocumentStoreIsOpen answers as EndDocumentStore does.
+// DocumentStoreIsOpen reports whether the platform holds the data store of the documents of directory, an ending store included. A
+// directory without a store, such as a folder of the user data folder of WebView2, reports false. The query runs on the main thread,
+// so DocumentStoreIsOpen runs on a goroutine of the test and never on the main thread.
 func DocumentStoreIsOpen(directory string) (bool, error) {
-	return false, EndDocumentStore(directory)
+	return windowsplatform.DocumentStoreIsOpen(directory)
 }

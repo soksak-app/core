@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-128-1: Windows에서 Go host의 native test interface가 한 directory의 document data store를 끝내고 그것이 열려 있는지 답한다. store는 그 directory의 region의 WebView2 environment이고, 그 끝은 열린 document를 거절하고, environment를 release하고, platform이 첫 controller에서 여는 browser process의 handle에서 process가 끝날 때까지 기다리므로 store의 folder가 지워진다. 전에는 두 함수가 store가 windows에서 구현되지 않았다고 답했다. Red: `tests/platform/windows`의 `TestTheEndOfADocumentStoreWaitsForItsBrowserProcess`가 그 답으로 실패했다. Green: 그것이 통과하고, `packages/host/go/src`의 `TestTheEndOfTheViewStoresLetsTheirFolderBeRemoved`가 Windows에서 통과한다.
 - F1798-90-8-3-10: Windows에서 framework가 이미 COM의 single-threaded apartment에 넣은 UI thread에서 Go region이 만들어진다. 전에는 생성이 `golang.org/x/sys/windows`가 error로 돌려주는 `CoInitializeEx`의 답 `S_FALSE`를 실패로 받아 모든 region을 `the COM apartment of the UI thread: Incorrect function`으로 거절했다.
 - F1798-90-2-121-g-2: Go host가 Windows에서 `input.pointer.attributes-the-press-to-the-view-it-reached`를 선언한다. Windows 테스트가, 전달된 press나 release는 그것을 전달한 input queue의 web view를 답하고, 전달되지 않은 input이나 press도 release도 아닌 input은 web view를 답하지 않음을 확인한다.
 - F1798-90-2-121-g-1: Go host가 Windows에서 `view.overlays.native-mask-values`를 선언한다. Windows 테스트가 surface host의 window region 각 가장자리에서, 보이는 overlay는 네 inset을 그 순서대로 빼고 숨은 overlay는 아무것도 빼지 않음을 읽는다.

@@ -102,9 +102,6 @@ func TestTheViewImportMapIsKeptAtTheLocalHosts(t *testing.T) {
 	}
 }
 
-// webviewGetBrowserProcessID is the slot of ICoreWebView2::get_BrowserProcessId.
-const webviewGetBrowserProcessID = 37
-
 // infinite is INFINITE, the wait of MsgWaitForMultipleObjects that ends only at a message or a signal.
 const infinite = 0xFFFFFFFF
 
@@ -205,6 +202,9 @@ func endRegionEnvironment(t *testing.T, directory string, browser *regionBrowser
 		delete(regionEnvironments, directory)
 		if entry != nil && entry.environment != 0 {
 			comCall(entry.environment, slotRelease)
+		}
+		if entry != nil && entry.browser != 0 {
+			sys.CloseHandle(entry.browser)
 		}
 		if browser.handle == 0 {
 			return
