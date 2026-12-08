@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, watch,
   writeFileSync } from "node:fs";
 import { request as httpsRequest } from "node:https";
@@ -22,6 +22,7 @@ import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA25
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 import { startGithubStub } from "@soksak/kit/github-stub";
 import { lockFolder, unlockFolder } from "./fixtures/platform/read-only-folder.mjs";
+import { selfSignedCertificate } from "./fixtures/fixture-registry/self-signed-certificate.mjs";
 
 const SHA = "a".repeat(64);
 const MODULE = fileURLToPath(new URL("../fixture-registry.mjs", import.meta.url));
@@ -459,19 +460,16 @@ test("a fixture registry refuses an option that it does not take and names the o
 });
 
 test("serveRegistry answers its documents and the files inside the registry folder and nothing else", { timeout: 20000 }, async (t) => {
-  const { root, folder } = registryToServe(t);
-  // A self-signed certificate of the loopback address, made by the real openssl as `make create-test-certificates` makes its certificates.
-  const cert = join(root, "server.pem");
-  const key = join(root, "server-key.pem");
-  execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1",
-    "-keyout", key, "-out", cert], { stdio: "pipe" });
-  const server = await serveRegistry(folder, { "/good/index.json": { plugins: [] } }, { cert: readFileSync(cert), key: readFileSync(key) });
+  const { folder } = registryToServe(t);
+  // A self-signed certificate of the loopback address, made by node, which a plain Windows has, where it has no openssl.
+  const { cert, key } = selfSignedCertificate();
+  const server = await serveRegistry(folder, { "/good/index.json": { plugins: [] } }, { cert, key });
   t.after(server.close);
   assert.match(server.base, /^https:\/\/127\.0\.0\.1:\d+$/);
   const { port } = new URL(server.base);
   // The path goes to the server as it is written, so the encoded dot segments reach it without a client that resolves them.
   const get = (path) => new Promise((resolve, reject) => {
-    httpsRequest({ host: "127.0.0.1", port, path, ca: readFileSync(cert) }, (response) => {
+    httpsRequest({ host: "127.0.0.1", port, path, ca: cert }, (response) => {
       const chunks = [];
       response.on("data", (chunk) => chunks.push(chunk));
       response.on("end", () => resolve([response.statusCode, Buffer.concat(chunks).toString()]));
