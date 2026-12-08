@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F2005: `workbench.session.open`과 `workbench.session.end`는 페이지 workbench의 gate와 Go, Rust writer의 모든 gate를 지나므로, 기본 정책에서도 로그가 소유 세션이 언제 시작했고 어떤 이유로 끝났는지 밝힌다. 기본 정책은 둘 다 저장하지 않았다.
 - F2003: 창을 다시 읽거나 재시작해도 방의 멤버처럼 그룹 카드 안에 있는 탭의 소유 세션이 남는다. 페이지 workbench는 이 세션을 `owner-absent`로 끝냈다.
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.
 - F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.

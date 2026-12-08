@@ -403,6 +403,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2005",
+    implementation: [
+      { file: "packages/plugin-api/log-batch.js", symbol: 'const UNGATED = ["start", "fixture.step", "session.open", "session.end"];' },
+      { file: "packages/sok/go/src/log_policy.go", symbol: '"native.app.activated", "native.app.deactivated", "workbench.session.open", "workbench.session.end":' },
+      { file: "packages/sok/rust/src/event_log.rs", symbol: '| "workbench.session.open"' },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/log-batch.test.mjs", id: "the open and the end of an owned session pass a gate that refuses every lifecycle info event" },
+      { file: "packages/sok/go/tests/log_policy_test.go", id: "TestTheOpenAndTheEndOfASessionPassEveryGate" },
+      { file: "packages/sok/rust/tests/log_policy_test.rs", id: "the_open_and_the_end_of_a_session_pass_every_gate" },
+    ],
+    expected: "The open and the end of an owned session, with the reason of the end, are stored under every policy, the default one too, and the program state of a session stays gated.",
+    levels: ["unit"],
+  },
+  {
     id: "F2003",
     implementation: [
       { file: "packages/workbench/owned-sessions.js", symbol: "stateCards(space.layout.state).flatMap((card) => card.data?.tabs ?? []) : [])));" },

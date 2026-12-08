@@ -395,3 +395,20 @@ fn the_activity_of_the_application_passes_every_gate() {
         "native.app.hidden passes every gate; only the activation and the deactivation do"
     );
 }
+
+// The open and the end of an owned session pass every gate, so the log says when a session began and which reason ended it under
+// every selected policy, the default one too; the program state of a session stays gated.
+// contract: log.session-ends-pass-every-gate
+#[test]
+fn the_open_and_the_end_of_a_session_pass_every_gate() {
+    for event in ["workbench.session.open", "workbench.session.end"] {
+        assert!(
+            soksak_sok::event_log::passes_every_gate(event),
+            "{event} does not pass every gate"
+        );
+    }
+    assert!(
+        !soksak_sok::event_log::passes_every_gate("workbench.session.program"),
+        "workbench.session.program passes every gate; only the open and the end do"
+    );
+}
