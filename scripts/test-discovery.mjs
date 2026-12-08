@@ -4,13 +4,22 @@
 // `go test` and `cargo test` give it.
 import { execFile } from 'node:child_process';
 import { mkdirSync, realpathSync, rmSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative } from 'node:path';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 import { runTests } from './test-runner.mjs';
 import { resolveGoNativeInputs } from './go-repeat-inputs.mjs';
 
 const execFileAsync = promisify(execFile);
+
+/**
+ * The path of `path` from the folder `root`, with `/` between its folders on every system, and `.` for `root` itself: the form of a
+ * path of the repository that the host-contract check compares, such as the owner of a test (posix.dirname of its file). path.relative
+ * separates the folders with the separator of the system, which is `\` on Windows.
+ */
+export function repositoryPath(root, path) {
+  return relative(root, path).split(sep).join('/') || '.';
+}
 
 /**
  * The check of a Go test package after its tests (docs/operations/examples.md#test-parity). A TestMain that judges what all tests of
@@ -117,7 +126,7 @@ export async function discoverGo({ patterns, cwd, tags, ldflags, buildDir, id, w
     const env = { ...selectedEnv, [GO_TEST_RECORDS]: records };
     const own = [];
     for (const testName of names.output.split('\n').filter((line) => /^(Test|Example)/.test(line))) {
-      own.push({ name: `${id} ${pkg.importPath}.${testName}`, run: id, testName, owner: relative(realpathSync(cwd), pkg.dir), command: binary,
+      own.push({ name: `${id} ${pkg.importPath}.${testName}`, run: id, testName, owner: repositoryPath(realpathSync(cwd), pkg.dir), command: binary,
         args: ['-test.run', `^${testName}$`, '-test.count=1', '-test.v', `-test.timeout=${timeoutMs}ms`], cwd: pkg.dir, env, timeoutMs, stacksAtLimit: true });
     }
     tests.push(...own);
@@ -168,7 +177,7 @@ export async function discoverRust({ packageName, features, target, cwd, env, id
     }
     for (const line of list.output.split('\n')) {
       const match = line.match(/^(.+): test$/);
-      if (match) tests.push({ name: `${id} ${target}::${match[1]}`, run: id, testName: match[1], owner: relative(realpathSync(cwd), dir), target, sourcePath: srcPath, command: executable, args: ['--exact', match[1]], cwd: dir, env, timeoutMs });
+      if (match) tests.push({ name: `${id} ${target}::${match[1]}`, run: id, testName: match[1], owner: repositoryPath(realpathSync(cwd), dir), target, sourcePath: srcPath, command: executable, args: ['--exact', match[1]], cwd: dir, env, timeoutMs });
     }
   }
   if (listOnly) for (const { executable } of executables) rmSync(executable);

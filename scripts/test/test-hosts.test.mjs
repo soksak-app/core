@@ -522,13 +522,12 @@ test('the checked-in English and Korean host contract tables contain unique case
 
 test('every Go test function of the tests of the Go language host library and the Wails framework adapter declares a contract case that the specification defines for wailsv3', () => {
   const cases = parseContractCases(readFileSync(new URL('../../docs/spec/host-contract.md', import.meta.url), 'utf8'));
+  const root = fileURLToPath(new URL('../../', import.meta.url));
   for (const testRoot of ['packages/host/go/tests', 'packages/host/wailsv3/tests']) {
     const tests = [];
     const errors = [];
-    for (const file of readdirSync(fileURLToPath(new URL(`../../${testRoot}/`, import.meta.url)), { recursive: true })) {
-      if (!file.endsWith('_test.go')) continue;
-      const path = `${testRoot}/${file}`;
-      const parsed = parseDeclarations(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'), 'go', path);
+    for (const path of sourceFiles(testRoot, '_test.go', root)) {
+      const parsed = parseDeclarations(readFileSync(join(root, path), 'utf8'), 'go', path);
       tests.push(...parsed.tests);
       errors.push(...parsed.errors);
     }
@@ -559,9 +558,7 @@ test('every contract case of each host scope has a declaring test in the current
   // A run of the host-call tests of a workbench reads only those files of its package.
   const goSourcesOf = (runs) => declarationsOf([...new Set(runs.flatMap((run) => goTestSourceFilesForRun({ cwd: root, ...run, write: () => {} })
     .filter((file) => run.files === undefined || run.files.test(file))))].sort(), 'go');
-  const rustSourcesOf = (roots) => declarationsOf(roots.flatMap((dir) => readdirSync(join(root, dir), { recursive: true })
-    .filter((file) => file.endsWith('.rs'))
-    .map((file) => `${dir}/${file}`)), 'rust');
+  const rustSourcesOf = (roots) => declarationsOf(roots.flatMap((dir) => sourceFiles(dir, '.rs', root)), 'rust');
   const wails = goSourcesOf(GO_RUNS.wailsv3());
   const mygo = goSourcesOf(GO_RUNS.mygo());
   const tauri = rustSourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/tauriv2/tests', 'packages/host/tauriv2/src',

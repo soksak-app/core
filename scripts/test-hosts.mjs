@@ -7,12 +7,12 @@
 import { parseArgs } from 'node:util';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
-import { isAbsolute, join, posix, relative } from 'node:path';
+import { isAbsolute, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseToml } from 'smol-toml';
 import { cpus } from 'node:os';
 import { tableCells } from './markdown-table.mjs';
-import { auditStatus, discoverGo, discoverRust, runGoPackageChecks } from './test-discovery.mjs';
+import { auditStatus, discoverGo, discoverRust, repositoryPath, runGoPackageChecks } from './test-discovery.mjs';
 import { runTests } from './test-runner.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
 import { currentSystem } from './platform/platform.js';
@@ -69,7 +69,7 @@ function contractTestsOf(file, parsed) {
 /** The files of the workbench host-call tests of `host` under `root`, as paths from the root of the repository. */
 function workbenchHostCallFiles(host, root) {
   const { folder, file, language } = WORKBENCH_HOST_CALL_TESTS[host];
-  return sources(folder, language === 'go' ? '.go' : '.rs', root).filter((path) => file.test(path));
+  return sourceFiles(folder, language === 'go' ? '.go' : '.rs', root).filter((path) => file.test(path));
 }
 
 /** The names of the test functions of the workbench host-call tests of `host` under `root` that declare a contract case. */
@@ -140,9 +140,11 @@ const PLATFORM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['wind
 
 /**
  * The platforms of a source in a folder `platform/<name>/`, or null for a source that runs on every platform. A folder whose name
- * names no platform fails, because no run would count its tests.
+ * names no platform fails, because no run would count its tests. A path with "\", which path.relative gives on Windows, fails: it names
+ * no folder `platform/<os>/`, so its test would count on every platform (repositoryPath and sourceFiles give each path with "/").
  */
 function platformsOfFile(file) {
+  if (file.includes('\\')) throw new Error(`${file} is no path from the root of the repository: it separates its folders with "\\", not "/"`);
   const name = /(?:^|\/)platform\/([^/]+)\//.exec(file)?.[1] ?? null;
   if (name === null) return null;
   if (!Object.hasOwn(PLATFORM_FOLDERS, name)) throw new Error(`${file} is in the folder platform/${name}/, which names no platform of ${Object.keys(PLATFORM_FOLDERS).join(', ')}`);
@@ -496,8 +498,11 @@ export function auditHostContract(cases, hosts, { selectedHosts = HOSTS, platfor
   return { errors, covered };
 }
 
-/** The files with `extension` in `directory` and its folders, as paths from `root`. */
-function sources(directory, extension, root) {
+/**
+ * The files with `extension` in `directory` and its folders, as paths from `root` with "/" on every system, the form of every path of
+ * this check; a recursive readdirSync gives the separator of the system.
+ */
+export function sourceFiles(directory, extension, root) {
   const result = [];
   const walk = (path) => {
     for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
@@ -574,8 +579,8 @@ export function goTestSourceFilesForRun({ cwd, patterns, tags, env = process.env
     if (typeof item.Dir !== 'string' || !Array.isArray(item.TestGoFiles ?? []) || !Array.isArray(item.XTestGoFiles ?? [])) {
       fail(`returned a malformed package record: ${JSON.stringify(item)}`);
     }
-    const directory = relative(canonicalCwd, item.Dir).split('\\').join('/') || '.';
-    if (directory === '..' || directory.startsWith('../') || directory.startsWith('/')) {
+    const directory = repositoryPath(canonicalCwd, item.Dir);
+    if (directory === '..' || directory.startsWith('../') || isAbsolute(directory)) {
       fail(`returned package directory outside ${canonicalCwd}: ${item.Dir}`);
     }
     const inPattern = roots.some(({ directory: root, recursive }) => directory === root
@@ -706,7 +711,7 @@ function runHosts(id) {
  */
 function rustSourceFiles(root) {
   const workbenches = Object.entries(WORKBENCH_HOST_CALL_TESTS).filter(([, { language }]) => language === 'rust').flatMap(([host]) => workbenchHostCallFiles(host, root));
-  return [...RUST_CRATES.flatMap((crate) => [...sources(`${crate}/tests`, '.rs', root), ...sources(`${crate}/src`, '.rs', root)]), ...workbenches];
+  return [...RUST_CRATES.flatMap((crate) => [...sourceFiles(`${crate}/tests`, '.rs', root), ...sourceFiles(`${crate}/src`, '.rs', root)]), ...workbenches];
 }
 
 /**
@@ -740,8 +745,8 @@ export function selectRustDeclarations(items, sourceFiles, platform = CURRENT_PL
       errors.push(`${item.run} ${item.target}::${item.testName} has no absolute Cargo target source path`);
       continue;
     }
-    const targetSource = relative(ROOT, item.sourcePath).split('\\').join('/');
-    if (targetSource === '..' || targetSource.startsWith('../') || targetSource.startsWith('/')) {
+    const targetSource = repositoryPath(ROOT, item.sourcePath);
+    if (targetSource === '..' || targetSource.startsWith('../') || isAbsolute(targetSource)) {
       errors.push(`${item.run} ${item.target}::${item.testName} has a target source outside the repository: ${item.sourcePath}`);
       continue;
     }

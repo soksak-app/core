@@ -176,6 +176,16 @@ export function nodeProgramCommand(name, args) {
 }
 
 /**
+ * The program file of the program `name` in the folder `folder`, as the system finds a program in a folder of PATH, or null when the
+ * folder holds none: on macOS and Linux the file `name` with an execute bit, and on Windows the first file `name<extension>` with an
+ * extension of PATHEXT of `environment`, as rustup installs `cargo.exe` (docs/spec/verification.md#node-programs).
+ */
+export function programInFolder(folder, name, environment = process.env) {
+  if (nodeProgram === undefined) throw new PlatformOperationNotImplemented("programInFolder", runPlatform());
+  return nodeProgram.programInFolder(folder, name, environment);
+}
+
+/**
  * The fields of `processes` that a sample of the use of memory and CPU of a process reads on the computer of the run: `residentKb` and
  * `cpuSeconds`, and on macOS also `peakFootprintBytes`, the lifetime peak of the footprint, which only the macOS kernel gives.
  */

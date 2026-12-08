@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2008: The host-contract check reads each test path and each owner of a discovered test with "/" on Windows, and fails a path with "\" instead of counting its test on every platform; `cargoCommand` finds `cargo.exe` through PATHEXT. Before, five tests of `scripts/test/test-hosts.test.mjs` failed on Windows: two counted a test of `platform\linux\` on every platform, and three Rust runs found no cargo in `.cargo\bin`.
 - F2007: The static check of the host tests counts the declaration of a Go test only on the platforms of its file, its folder `platform/<os>/` or else its build constraint; before, a Go test of `src/platform/darwin/` counted as declared on Windows, which hid the Windows gaps of the Go hosts.
 
 ## 2026-12-08

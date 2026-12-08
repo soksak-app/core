@@ -403,6 +403,24 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2008",
+    implementation: [
+      { file: "scripts/test-discovery.mjs", symbol: "return relative(root, path).split(sep).join('/') || '.';" },
+      { file: "scripts/test-hosts.mjs", symbol: "if (file.includes('\\\\')) throw new Error(" },
+      { file: "packages/window-check/platform/windows/node-programs.mjs", symbol: "export function programInFolder(folder, name, environment = process.env)" },
+      { file: "packages/window-check/cargo.mjs", symbol: "const file = programInFolder(folder, \"cargo\", env);" },
+    ],
+    tests: [
+      { file: "scripts/test/test-hosts.test.mjs", id: "a test file whose path separates its folders with a backslash fails, because its platform folder is not read" },
+      { file: "scripts/test/test-hosts.test.mjs", id: "the inventory of a source folder names each file by its path from the root of the repository with \"/\" on every system" },
+      { file: "scripts/test/test-discovery.test.mjs", id: "a path from the root of the repository separates its folders with / on every system" },
+      { file: "packages/window-check/test/platform/windows/system/cargo.test.mjs", id: "on Windows the cargo of the cargo folder of rustup is cargo.exe of .cargo/bin of HOME" },
+      { file: "packages/window-check/test/platform/windows/system/cargo.test.mjs", id: "on Windows the cargo of PATH is the first cargo with an extension of PATHEXT in a folder of PATH" },
+    ],
+    expected: "Every path of a test source and every owner of a discovered test that the host-contract check compares separates its folders with / on Windows too, a path with \\ fails instead of counting on every platform, and cargoCommand finds cargo.exe in the cargo folder of rustup or in PATH by an extension of PATHEXT.",
+    levels: ["unit"],
+  },
+  {
     id: "F2007",
     implementation: [
       { file: "scripts/test-hosts.mjs", symbol: "const runsHere = (test.platforms ?? filePlatforms ?? PLATFORMS).includes(platform);" },
