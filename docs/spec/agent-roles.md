@@ -121,7 +121,7 @@ A role definition is the text that a role file holds, its Korean translation, an
 - A role identifier matches `[a-z][a-z0-9-]*` with at most 64 characters.
 - `text` is UTF-8 text, written into the role file as it is.
 - `ko` is UTF-8 text, the Korean translation of `text`, written into `role.ko.md` as it is. It is required: a definition without `ko` is refused, so the pair cannot go missing. soksak does not translate it.
-- `files` is a required list of absolute paths, each a text, that the agent reads with the role. The list may be empty and keeps its order. The role file lists the paths after the text ([role file](#role-file)). A path holds no control character.
+- `files` is a required list of absolute paths of the system of the host, each a text, that the agent reads with the role. The list may be empty and keeps its order. The role file lists the paths after the text ([role file](#role-file)). A path holds no control character.
 - A role that a tab names and `roles.json` does not define is refused with `unknown agent role <id>`, and the tab keeps its earlier role.
 
 The members of a definition are checked in the order `text`, `ko`, `files` and then the unknown members. A read or a write refuses the whole file with the first failing check, named by the line below that matches, and writes nothing. `<file>` is the path of `roles.json`:

@@ -121,7 +121,7 @@ role 파일이 담는 정의 텍스트, 그 한국어 번역, agent가 role과 �
 - role 식별자는 `[a-z][a-z0-9-]*`에 맞고 최대 64자다.
 - `text`는 UTF-8 텍스트이며 role 파일에 그대로 쓴다.
 - `ko`는 `text`의 한국어 번역인 UTF-8 텍스트이며 `role.ko.md`에 그대로 쓴다. 필수다. `ko`가 없는 정의는 거부하므로 짝이 빠질 수 없다. soksak은 번역하지 않는다.
-- `files`는 agent가 role과 함께 읽는 절대 경로의 필수 목록이며, 각 항목은 텍스트다. 빈 목록일 수 있고, 목록은 순서를 지킨다. role 파일은 경로를 텍스트 뒤에 적는다([role 파일](#role-file)). 경로에는 제어 문자가 없다.
+- `files`는 agent가 role과 함께 읽는, host system의 절대 경로의 필수 목록이며, 각 항목은 텍스트다. 빈 목록일 수 있고, 목록은 순서를 지킨다. role 파일은 경로를 텍스트 뒤에 적는다([role 파일](#role-file)). 경로에는 제어 문자가 없다.
 - tab이 이름을 댄 role이 `roles.json`에 없으면 `unknown agent role <id>`로 거부하고, tab은 이전 role을 유지한다.
 
 정의의 member는 `text`, `ko`, `files`, 그다음 알 수 없는 member의 순서로 검사한다. 읽기나 쓰기는 처음 실패한 검사를 아래 줄 중 맞는 문장으로 밝히며, 파일 전체를 거부하고 아무것도 쓰지 않는다. `<file>`은 `roles.json`의 경로다:

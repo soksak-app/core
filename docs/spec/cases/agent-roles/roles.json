@@ -1,5 +1,5 @@
 {
-  "description": "Shared cases of roles.json, the role definitions of docs/spec/agent-roles.md#role-definitions. The Go host and the Rust host run each read case against a roles.json holding `stored` (no file when `stored` is absent) and expect `result` or `error`; each write case passes `roles` to the write request on an absent file and expects `file` (the written document) or `error`, with the file still absent. `<file>` in an error stands for the path of roles.json. A `found` value is the compact JSON text of the format member, or null when the member is absent or the document is not an object. Each definition of format 3 has the members text, ko and files; a definition without files is refused.",
+  "description": "Shared cases of roles.json, the role definitions of docs/spec/agent-roles.md#role-definitions. The Go host and the Rust host run each read case against a roles.json holding `stored` (no file when `stored` is absent) and expect `result` or `error`; each write case passes `roles` to the write request on an absent file and expects `file` (the written document) or `error`, with the file still absent. `<file>` in an error stands for the path of roles.json. `<root>` in a path, a result, a file or an error stands for an absolute folder of the system that the harness chooses, written as the system writes it, so `<root>/a` is an absolute path on every system; the harness puts that folder, as a JSON string holds it, for each `<root>` of the case file before it reads the cases. A `found` value is the compact JSON text of the format member, or null when the member is absent or the document is not an object. Each definition of format 3 has the members text, ko and files; a definition without files is refused.",
   "reads": [
     {
       "name": "absent-file-reads-no-role",
@@ -14,8 +14,8 @@
             "text": "You review the changes of the other agents in this project.",
             "ko": "이 프로젝트의 다른 agent 변경을 검토한다.",
             "files": [
-              "/path/to/checklist.md",
-              "/path/검토/규칙 \"가이드\".md"
+              "<root>/path/to/checklist.md",
+              "<root>/path/검토/규칙 \"가이드\".md"
             ]
           },
           "ops-1": {
@@ -40,8 +40,8 @@
           "text": "You review the changes of the other agents in this project.",
           "ko": "이 프로젝트의 다른 agent 변경을 검토한다.",
           "files": [
-            "/path/to/checklist.md",
-            "/path/검토/규칙 \"가이드\".md"
+            "<root>/path/to/checklist.md",
+            "<root>/path/검토/규칙 \"가이드\".md"
           ]
         },
         "ops-1": {
@@ -355,12 +355,12 @@
             "text": "x",
             "ko": "x",
             "files": [
-              "/a\tb"
+              "<root>/a\tb"
             ]
           }
         }
       },
-      "error": "<file>: roles: role reviewer file /a\tb holds a control character"
+      "error": "<file>: roles: role reviewer file <root>/a\tb holds a control character"
     },
     {
       "name": "file-order-is-kept",
@@ -371,8 +371,8 @@
             "text": "x",
             "ko": "x",
             "files": [
-              "/b",
-              "/a"
+              "<root>/b",
+              "<root>/a"
             ]
           }
         }
@@ -382,8 +382,8 @@
           "text": "x",
           "ko": "x",
           "files": [
-            "/b",
-            "/a"
+            "<root>/b",
+            "<root>/a"
           ]
         }
       }
@@ -477,8 +477,8 @@
           "text": "x",
           "ko": "x",
           "files": [
-            "/b",
-            "/a"
+            "<root>/b",
+            "<root>/a"
           ]
         }
       },
@@ -489,8 +489,8 @@
             "text": "x",
             "ko": "x",
             "files": [
-              "/b",
-              "/a"
+              "<root>/b",
+              "<root>/a"
             ]
           }
         }
