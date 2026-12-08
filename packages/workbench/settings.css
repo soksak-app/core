@@ -630,6 +630,12 @@
   min-width: 0;
 }
 
+/* The kind select keeps the 110 of the design's .acct-add select over the full width of .set-select-w, which comes later. */
+.set-account-add > .set-account__kind {
+  flex: none;
+  width: var(--set-account-kind-w);
+}
+
 /* The AccountList item of the agent page holds the row of each plugin one under another (docs/spec/settings.md#agents). */
 .set-account-plugins {
   display: flex;
