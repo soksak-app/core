@@ -5159,52 +5159,6 @@
       "gpuikit": []
     },
     {
-      "name": "quickPick",
-      "family": "menu",
-      "summary": "Design-only quick open palette of the VSCode-style home: a floating box with an input, a group line and highlighted rows.",
-      "spec": null,
-      "design": [
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 395,
-          "selector": ".vs-qp"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 396,
-          "selector": ".vs-qp-l"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 397,
-          "selector": ".vs-qp-g"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 399,
-          "selector": ".vs-qp-i"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 400,
-          "selector": ".vs-qp-i.hi"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 401,
-          "selector": ".vs-qp-i em"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 402,
-          "selector": ".vs-qp-i .x"
-        }
-      ],
-      "page": [],
-      "mygo": [],
-      "gpuikit": []
-    },
-    {
       "name": "controlsButton",
       "family": "controls",
       "summary": "Button of the component set: label with optional icon, variants secondary/primary/ghost/danger, sizes md 28 and sm 24, disabled",
