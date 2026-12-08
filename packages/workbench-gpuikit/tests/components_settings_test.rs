@@ -1976,6 +1976,214 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
     );
 }
 
+/// Field is the fixture of the identifier field of the new account line: a control of the input height that fills the width of its
+/// box, as the Text of the page does, and records its bounds under the name `account id`.
+struct Field {
+    binder: Rc<Binder>,
+    height: f32,
+}
+
+impl Element for Field {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        let style = Style {
+            size: size(gpui_kit::relative(1.).into(), px(self.height).into()),
+            ..Style::default()
+        };
+        (window.request_layout(style, [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+        self.binder.record(
+            "account id".into(),
+            Some(bounds),
+            None,
+            None,
+            None,
+            None,
+            false,
+            Facts::default(),
+        );
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+}
+
+/// An account is one line of the grid of the design's .acct-row (110px 70px minmax(0,1fr) auto, gap 10, padding 6 6 6 10) inside the
+/// list box, and the new account line .acct-add holds the field, the kind select of set-account-kind-w and the button Add in one line,
+/// set-account-add-gap apart, the field taking the width that the select and the button leave
+/// (docs/spec/settings.md#plugin-page).
+#[test]
+fn an_account_is_one_line_of_the_design_grid_and_the_new_account_line_is_one_row() {
+    let look = look();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let press: Press = Rc::new(|_: &mut Window, _: &mut App| {});
+        let accounts = vec![
+            Account::new(
+                "work".to_string(),
+                ("claude", "Claude Code"),
+                Some(true),
+                press.clone(),
+                press.clone(),
+                press.clone(),
+                press.clone(),
+            )
+            .until("2026-12-31"),
+        ];
+        let form = NewAccount {
+            kinds: vec![SelectOption {
+                value: "claude".into(),
+                text: "Claude".into(),
+                hint: None,
+            }],
+            kind: "claude".into(),
+            on_kind: Rc::new(|_: SharedString, _: &mut Window, _: &mut App| {}),
+            error: None,
+            add: None,
+        };
+        let field = Field {
+            binder: binder.clone(),
+            height: 28.,
+        };
+        div()
+            .flex()
+            .flex_col()
+            .w(px(800.))
+            .child(account_list(
+                binder,
+                &look,
+                accounts,
+                account_new(binder, &look, field, form),
+            ))
+            .into_any_element()
+    });
+    let x = |b: Bounds<Pixels>| f32::from(b.origin.x);
+    let end = |b: Bounds<Pixels>| f32::from(b.origin.x + b.size.width);
+    let middle = |b: Bounds<Pixels>| f32::from(b.origin.y + b.size.height / 2.);
+    let near = |a: f32, b: f32| (a - b).abs() <= 0.5;
+    let row = bounds(&tree, "core.settings-tab.account");
+    let name = text(&texts, "work").bounds();
+    let kind = text(&texts, "claude").bounds();
+    let state = bounds(&tree, "core.settings-tab.account-state");
+    let remove = bounds(&tree, "core.settings-tab.account-remove");
+    let (pad, id_w, cli_w, gap) = (
+        metric("set-input-pad"),
+        metric("set-account-id-w"),
+        metric("set-account-cli-w"),
+        metric("set-slider-gap"),
+    );
+    assert!(
+        f32::from(row.size.width) > 700.,
+        "the account row is {:?} wide, want the width of the list",
+        row.size.width
+    );
+    assert!(
+        near(x(name), x(row) + pad),
+        "the identifier starts at {}, want {}",
+        x(name),
+        x(row) + pad
+    );
+    assert!(
+        near(x(kind), x(row) + pad + id_w + gap),
+        "the CLI starts at {}, want {}",
+        x(kind),
+        x(row) + pad + id_w + gap
+    );
+    let third = x(row) + pad + id_w + gap + cli_w + gap;
+    assert!(
+        near(x(state), third),
+        "the login state starts at {}, want {}",
+        x(state),
+        third
+    );
+    let last = end(row) - metric("set-account-pad-end");
+    assert!(
+        near(end(remove), last),
+        "the remove button ends at {}, want {}",
+        end(remove),
+        last
+    );
+    for (part, bounds) in [
+        ("identifier", name),
+        ("CLI", kind),
+        ("state", state),
+        ("remove", remove),
+    ] {
+        assert!(
+            near(middle(bounds), middle(row)),
+            "the {part} stands at the middle {}, want the middle of its row {}",
+            middle(bounds),
+            middle(row)
+        );
+    }
+    let field = bounds(&tree, "account id");
+    let select = bounds(&tree, "core.settings-tab.account-kind");
+    let add = bounds(&tree, "core.settings-tab.account-add");
+    let add_gap = metric("set-account-add-gap");
+    assert!(near(
+        f32::from(select.size.width),
+        metric("set-account-kind-w")
+    ));
+    assert!(
+        near(x(select), end(field) + add_gap),
+        "the select starts at {}, want {} after the field",
+        x(select),
+        end(field) + add_gap
+    );
+    assert!(
+        near(x(add), end(select) + add_gap),
+        "the button starts at {}, want {} after the select",
+        x(add),
+        end(select) + add_gap
+    );
+    assert!(
+        near(x(field), x(row) - 1.) && near(end(add), end(row) + 1.),
+        "the new account line spans {}..{}, want the span of the list around the row {}..{}",
+        x(field),
+        end(add),
+        x(row),
+        end(row)
+    );
+    assert!(
+        near(middle(field), middle(select)) && near(middle(field), middle(add)),
+        "the field, the select and the button do not stand in one line"
+    );
+}
+
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
     Button, Chip, Choice, Segmented, Select, Toggle,
