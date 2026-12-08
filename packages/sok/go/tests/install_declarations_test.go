@@ -44,7 +44,7 @@ func installCases(t *testing.T) []installCase {
 func installIndexForRelease(t *testing.T, path, sum string) string {
 	t.Helper()
 	dir := t.TempDir()
-	writeTree(t, dir, map[string]string{
+	support.WriteTree(t, dir, map[string]string{
 		"index.json": jsonText(t, map[string]any{"format": 4, "sidecars": []any{}, "packs": []any{},
 			"revoked": map[string]any{"plugins": []any{}, "sidecars": []any{}},
 			"plugins": []any{map[string]any{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
@@ -62,19 +62,19 @@ func TestPluginInstallReplaysTheInstallDeclarations(t *testing.T) {
 	for _, c := range installCases(t) {
 		t.Run(c.ID, func(t *testing.T) {
 			dir := t.TempDir()
-			writeTree(t, dir, map[string]string{
+			support.WriteTree(t, dir, map[string]string{
 				"package.json": jsonText(t, map[string]any{"name": "@scope/plugin-probe", "version": "0.2.0",
 					"engines": map[string]any{"soksak": "^0.0.2"}, "files": c.PackageFiles}),
 				"plugin.json": string(c.Manifest),
 			})
 			for _, file := range c.PackageFiles {
 				if file != "plugin.json" {
-					writeTree(t, dir, map[string]string{file + "*": ""}) // executable, so a plugin program file of an accepted case runs
+					support.WriteTree(t, dir, map[string]string{file + "*": ""}) // executable, so a plugin program file of an accepted case runs
 				}
 			}
 			release := support.PackRelease(t, dir, t.TempDir())
 			config := t.TempDir()
-			runJSON(t, "registry", "use", installIndexForRelease(t, release["release"], release["sha256"]), "--config-dir", config)
+			support.RunJSON(t, "registry", "use", installIndexForRelease(t, release["release"], release["sha256"]), "--config-dir", config)
 			code, _, stderr := run("plugin", "install", "probe", "--config-dir", config)
 			installed := exists(filepath.Join(config, "plugins", "installed.json"))
 			if c.Accepted {

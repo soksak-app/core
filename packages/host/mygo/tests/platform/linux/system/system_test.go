@@ -512,14 +512,29 @@ func drop(t *testing.T, window *adapter.Frontend, x, y int32, paths ...string) {
 	}
 	t.Cleanup(func() { mygo.RunOnMain(func() { gtkWidgetDestroy(source.window) }) })
 	// The window answers the motion of a drag of files with the action copy, and a drop before that answer is no drop.
-	<-source.answered
+	support.Wait(t, "the answer copy of the window to the drag", closed(source.answered), support.OnClosed(source.answered))
 	mygo.RunOnMain(func() { pointerEvent(source.box, gdkButtonRelease, rootX, rootY) })
-	<-source.ended
+	support.Wait(t, "the end of the drag", closed(source.ended), support.OnClosed(source.ended))
+}
+
+// closed answers whether ended is closed, without waiting.
+func closed(ended <-chan struct{}) func() bool {
+	return func() bool {
+		select {
+		case <-ended:
+			return true
+		default:
+			return false
+		}
+	}
 }
 
 // contract: mygo.system.file-drop-reaches-the-workbench
 func TestAFileDroppedOnAWindowReachesItsWorkbenchAsTheTextOfTheFileDropView(t *testing.T) {
 	_, workbench, window := support.Open(t, "drop")
+	// XDND sends the drag only to a window that is on the screen, and the framework puts a window there only when the host shows it.
+	window.Show()
+	support.Wait(t, "the show", window.Window().IsVisible, window.Window().OnShow)
 	// The drag finds the window once it shows its first screen.
 	support.Wait(t, "the first screen", func() bool { return slices.Contains(workbench.Received(), "draw drop") }, workbench.OnRecord)
 	folder, err := filepath.EvalSymlinks(t.TempDir())

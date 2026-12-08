@@ -463,8 +463,9 @@ func (w *Watcher) release(each *watch, path string) error {
 		return nil
 	}
 	delete(w.held, path)
-	// The system ends the watch of a removed folder by itself; the removal of a watch that the system ended is no error.
-	if err := w.system.Remove(path); err != nil && !errors.Is(err, fsnotify.ErrNonExistentWatch) {
+	// The system ends the watch of a removed folder by itself; the removal of a watch that the system ended is no error, both when
+	// fsnotify already read that end and when the system answers the removal before fsnotify reads it.
+	if err := w.system.Remove(path); err != nil && !errors.Is(err, fsnotify.ErrNonExistentWatch) && !w.platform.EndedWatch(err) {
 		return fmt.Errorf("file watch: unwatch %s: %w", path, err)
 	}
 	return nil

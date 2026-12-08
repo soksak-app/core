@@ -1,8 +1,11 @@
 package support
 
-// The fixture program of the external commands that the setup operations run (docs/spec/cases/setup/fixture.go).
+// The fixture programs of the shared cases: the program of the external commands that the setup operations run
+// (docs/spec/cases/setup/fixture.go) and the replay executable (docs/spec/cases/log-contract/replay/engine.go).
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,25 +21,33 @@ var (
 )
 
 // SetupFixture builds the setup fixture program into a temporary folder of the test and returns the path of the program, with the
-// program extension of the system. The program is a module of its own outside the workspace of the repository, and the build cache
-// keeps a repeated build short.
+// program extension of the system.
 func SetupFixture(t testing.TB) string {
 	t.Helper()
+	program := ExecutablePath(filepath.Join(t.TempDir(), "fixture"))
+	if err := BuildCaseProgram("setup", program); err != nil {
+		t.Fatal(err)
+	}
+	return program
+}
+
+// BuildCaseProgram builds the fixture program of the folder cases of docs/spec/cases, such as setup or log-contract/replay, to the
+// path program. The program is a module of its own outside the workspace of the repository, and the build cache keeps a repeated
+// build short.
+func BuildCaseProgram(cases, program string) error {
 	// The source is found from this file: support, tests, go, sok, packages and the repository root.
 	_, here, _, ok := runtime.Caller(0)
 	if !ok {
-		t.Fatal("the source file of the support is unknown")
+		return errors.New("the source file of the support is unknown")
 	}
-	source := filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "..", "docs", "spec", "cases", "setup")
-	program := ExecutablePath(filepath.Join(t.TempDir(), "fixture"))
 	if goCommandErr != nil {
-		t.Fatal(goCommandErr)
+		return goCommandErr
 	}
 	build := exec.Command(goCommand, "build", "-o", program, ".")
-	build.Dir = source
+	build.Dir = filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "..", "docs", "spec", "cases", filepath.FromSlash(cases))
 	build.Env = append(buildEnvironment, "GOWORK=off")
 	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build the setup fixture program: %v: %s", err, output)
+		return fmt.Errorf("build the fixture program of %s: %w: %s", cases, err, output)
 	}
-	return program
+	return nil
 }

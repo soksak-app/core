@@ -16,7 +16,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -29,9 +28,7 @@ import (
 )
 
 func run(args ...string) (int, string, string) {
-	var stdout, stderr bytes.Buffer
-	code := sok.Run(args, &stdout, &stderr, sok.Options{Identifier: "com.soksak.test", CoreVersion: "0.0.2"})
-	return code, stdout.String(), stderr.String()
+	return support.Run(args...)
 }
 
 // contract: cli.usage.unknown-command-exits-2
@@ -363,13 +360,11 @@ func TestNoCommandNeedsAdministratorRights(t *testing.T) {
 // TestAnInterruptEndsAWatchThatWaitsInAWrite runs.
 const watchChild = "SOK_TEST_WATCH_CHILD"
 
-// SIGINT ends a watch whose write to its standard output waits, because nothing reads it: the routine that receives the
-// signal closes the connection and ends the process with status 0 (docs/spec/cli.md).
+// An interrupt ends a watch whose write to its standard output waits, because nothing reads it: the routine that receives the
+// signal closes the connection and ends the process with status 0 (docs/spec/cli.md). The interrupt is SIGINT on macOS and
+// Linux and the Ctrl+Break event of the console on Windows, which the Go runtime delivers as SIGINT.
 // contract: cli.status.signal-ends-a-watch-that-waits-in-a-write
 func TestAnInterruptEndsAWatchThatWaitsInAWrite(t *testing.T) {
-	if reason := testplatform.Signals(); reason != nil {
-		t.Skip(reason)
-	}
 	if config := os.Getenv(watchChild); config != "" {
 		os.Exit(sok.Main([]string{"status", "fixture.value", "--window", "main", "--watch", "--config-dir", config}, os.Stdout, os.Stderr,
 			sok.Options{Identifier: "com.soksak.test", CoreVersion: "0.0.2"}))
@@ -385,6 +380,7 @@ func TestAnInterruptEndsAWatchThatWaitsInAWrite(t *testing.T) {
 	cmd := exec.Command(os.Args[0], "-test.run=^TestAnInterruptEndsAWatchThatWaitsInAWrite$")
 	cmd.Env = append(os.Environ(), watchChild+"="+player.configDir)
 	cmd.Stdout, cmd.Stderr = stdout, &stderr
+	testplatform.PrepareInterrupt(cmd)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -393,11 +389,11 @@ func TestAnInterruptEndsAWatchThatWaitsInAWrite(t *testing.T) {
 	// that never writes leaves the test to the limit of its runner, which reports the stall.
 	first := make([]byte, 1)
 	if _, err := io.ReadFull(unread, first); err != nil || first[0] != '"' {
-		cmd.Process.Signal(syscall.SIGKILL)
+		cmd.Process.Kill()
 		cmd.Wait()
 		t.Fatalf("the watch wrote %q (%v), want the start of the value", first, err)
 	}
-	if err := cmd.Process.Signal(syscall.SIGINT); err != nil {
+	if err := testplatform.Interrupt(cmd.Process); err != nil {
 		t.Fatal(err)
 	}
 	// The pipe stays unread, so the write still waits while the watch ends. A watch that does not end leaves the test to the
@@ -411,7 +407,7 @@ func TestAnInterruptEndsAWatchThatWaitsInAWrite(t *testing.T) {
 		code = exit.ExitCode()
 	}
 	if code != 0 || stderr.String() != "" {
-		t.Fatalf("exit status %d stderr %q, want 0 and no error after SIGINT", code, stderr.String())
+		t.Fatalf("exit status %d stderr %q, want 0 and no error after the interrupt", code, stderr.String())
 	}
 }
 

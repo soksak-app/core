@@ -139,6 +139,7 @@ type operands struct {
 
 // newOperands splits line into its operation word and the rest after one space.
 func newOperands(line string) *operands {
+	// silent: a line without a space is its operation word alone, and the rest is read below from the line itself.
 	op, _, _ := strings.Cut(line, " ")
 	rest := strings.TrimPrefix(strings.TrimPrefix(line, op), " ")
 	return &operands{op: op, rest: rest}
@@ -739,6 +740,7 @@ func run() {
 			rules = append(rules, rule{lineno, line})
 			continue
 		case "at-eof":
+			// silent: an operation without a space is its first word alone; only that word is judged here.
 			switch first, _, _ := strings.Cut(o.rest, " "); first {
 			case "flood", "write", "append", "exit", "sleep", "signal", "wait":
 			default:
