@@ -36,7 +36,7 @@ fn the_start_of_a_page_runs_as_a_step_of_the_main_thread() -> Result<(), String>
     let (native, main) = surface_drawing::create_main_window(500.0, 400.0, "main-page.html")?;
     let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
         native.address(),
-        main as usize,
+        surface_drawing::platform_webview(&native, main),
         Ok(1),
     ));
     let (checked, closed) = surface_drawing::release_pool(|| {

@@ -131,13 +131,15 @@ fn a_failed_registration_of_the_main_web_view_names_its_cause() -> Result<(), St
     let answer = second.and_then(|(second, main)| {
         let answer =
             soksak_host::platform::current()?.set_main_webview(first.address(), main as usize);
+        let cause = surface_drawing::another_window_cause(main, &second, &first);
         surface_drawing::close_window(second)?;
-        Ok(answer)
+        Ok((answer, cause))
     });
     surface_drawing::close_window(first)?;
     surface_drawing::end_native_test()?;
-    let want = "the main web view was not registered: the main web view to register is missing or belongs to another window";
-    match answer? {
+    let (answer, cause) = answer?;
+    let want = format!("the main web view was not registered: {cause}");
+    match answer {
         Err(error) if error == want => Ok(()),
         other => Err(format!(
             "the registration of the main web view of another window answered {other:?}, want Err({want:?})"
@@ -177,7 +179,7 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
     let (app, framework) = test_framework::application_with_queue();
     let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
         native.address(),
-        main as usize,
+        surface_drawing::platform_webview(&native, main),
         Ok(1),
     ));
     framework.add_window(frontend.clone());

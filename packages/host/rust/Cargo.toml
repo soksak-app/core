@@ -14,7 +14,9 @@ diagnostics = ["soksak-sok/diagnostics", "soksak-host-test-support/diagnostics"]
 dev = ["soksak-sok/dev"]
 # host-test links the native host test library of macOS (packages/native/tests/platform/darwin/support) for the tests that run a
 # handled crash child or a window of the test library; on Linux those tests start the child through the standard library and load
-# the test library of Linux by its soname (tests/support/platform/linux/surface_drawing.rs), so the feature links nothing.
+# the test library of Linux by its soname (tests/support/platform/linux/surface_drawing.rs), and on Windows the test support is the
+# debugger of the child and creates the windows and their WebView2 through the Windows API (tests/support/platform/windows), so
+# the feature links nothing there.
 host-test = []
 # test-seam exposes the buffered error records of the host to the tests of the framework adapters.
 test-seam = []

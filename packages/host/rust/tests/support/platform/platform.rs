@@ -15,7 +15,7 @@ mod implementation;
 pub use implementation::*;
 
 /// The windows of the surface tests (tests/surface_fixture_test.rs, tests/surfaces_sync_close_test.rs): a real window with its main
-/// web view from the host test library of the system, the turns of its main loop and the end of its data stores. The test files
+/// web view from the host test library of the system, or on Windows from the test windows of the support, the turns of its main loop and the end of its data stores. The test files
 /// name the module here, so the operating system condition stays in the platform directory.
 #[cfg(target_os = "macos")]
 #[allow(dead_code)]
@@ -24,6 +24,10 @@ pub mod surface_drawing;
 
 #[cfg(target_os = "linux")]
 #[path = "linux/surface_drawing.rs"]
+pub mod surface_drawing;
+
+#[cfg(windows)]
+#[path = "windows/surface_drawing.rs"]
 pub mod surface_drawing;
 
 /// The operating system key of the sidecar folders of the installation (docs/spec/installation.md).

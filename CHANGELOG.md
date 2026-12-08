@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117: The Rust host surface tests build on Windows with test windows and a WebView2 main page of the test support, and on Windows the failed registration of a main web view is `the main web view was not registered: <cause>`, as the contract states.
 - F1798-90-2-117: The Rust host tests answer the crash of a child on Windows as its debugger, as the Go tests do, and check the abort of a panic that cannot unwind there; the check of a fatal signal runs only on macOS and Linux, as its row now states.
 - F1798-90-2-117: The Rust `sok` check of an interrupt that ends a watch runs on Windows: it starts `sok` in a new process group and sends Ctrl+Break to it, as the Go check does.
 - F1798-90-2-117: On Windows the Rust host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux and as the Go host does; before, no event recorded the hold on Windows.

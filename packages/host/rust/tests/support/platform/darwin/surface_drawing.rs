@@ -222,3 +222,26 @@ pub fn end_document_store(directory: &str) -> Result<(), String> {
 pub fn end_native_test() -> Result<(), String> {
     Ok(())
 }
+
+/// The platform web view of the main web view main of a window of create_main_window, as the framework of this system gives it to
+/// the host: the native web view, without a controller.
+pub fn platform_webview(
+    window: &MainWindow,
+    main: *mut c_void,
+) -> soksak_host::framework::PlatformWebview {
+    soksak_host::framework::PlatformWebview {
+        webview: main,
+        controller: std::ptr::null_mut(),
+        window: window.address() as *mut c_void,
+    }
+}
+
+/// The cause with which the platform refuses to register main, the main web view of the window owner, for the window window: the
+/// native library names a web view that is missing or belongs to another window.
+pub fn another_window_cause(
+    _main: *mut c_void,
+    _owner: &MainWindow,
+    _window: &MainWindow,
+) -> String {
+    "the main web view to register is missing or belongs to another window".to_string()
+}
