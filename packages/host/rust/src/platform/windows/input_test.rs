@@ -49,14 +49,8 @@ impl Drop for CursorBack {
 #[test]
 fn a_persons_input_ends_the_synthetic_gesture() {
     let _desktop = hold_desktop();
-    match super::super::window::input_desktop() {
-        Ok(name) if name == "Default" => {}
-        Ok(name) => panic!(
-            "the input of the system reaches the windows of this session only while the desktop Default takes the input, and the input desktop is \"{name}\": unlock the session and end its screen saver"
-        ),
-        Err(failure) => panic!(
-            "the input of the system reaches the windows of this session only while the desktop Default takes the input, and the input desktop is one that this user cannot open ({failure}): unlock the session and end its screen saver"
-        ),
+    if let Some(failure) = soksak_host_test_support::platform::desktop::input_desktop_failure() {
+        panic!("{failure}");
     }
     // The test thread is the UI thread: it owns the web view of the window, and the hook of a person posts its tasks to it.
     super::super::ui_thread::start_task_window().expect("the task window of the test thread");

@@ -485,3 +485,28 @@ func TestARetainedSurfaceHostOutlivesItsCloseUntilItsLastRelease(t *testing.T) {
 		t.Fatal("a retained host of a destroyed window is still a surface host")
 	}
 }
+
+// A surface operation without a result has no caller to answer, so it stores its failure in the records of the native layer.
+// contract: platform.windows.surface-host.failure-without-a-caller-is-recorded
+func TestAFailureOfASurfaceHostWithoutACallerIsRecorded(t *testing.T) {
+	holdDesktop(t)
+	captureNativeRecords()
+	window := topLevelWindow(t)
+	implementation{}.NativeView(window)
+	gone := testSurface(t, window)
+	procDestroyWindow.Call(gone)
+	from := recordCount()
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(gone), false)
+	want := fmt.Sprintf("the visibility: %#x is no surface host", gone)
+	nativeRecords.Lock()
+	var records []string
+	for _, record := range nativeRecords.all[from:] {
+		if record.fields["where"] == "surface host" {
+			records = append(records, fmt.Sprintf("%s %v", record.event, record.fields["text"]))
+		}
+	}
+	nativeRecords.Unlock()
+	if fmt.Sprint(records) != fmt.Sprint([]string{"native.record.error " + want}) {
+		t.Fatalf("records %v, want one native.record.error %q", records, want)
+	}
+}

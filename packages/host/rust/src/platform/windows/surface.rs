@@ -211,12 +211,12 @@ unsafe extern "system" fn content_procedure(
     unsafe { DefSubclassProc(window, message, wparam, lparam) }
 }
 
-/// Writes the failure of a surface operation that the system calls to standard error.
+/// Stores the failure of a surface operation that the system calls, which has no caller to answer, in the records of the native layer.
 fn report(failure: String) {
-    eprintln!("surface host: {failure}");
+    super::application_log::log_error("surface host", failure);
 }
 
-/// Sets the region of the surface host window, when it is one, and writes a failure to standard error.
+/// Sets the region of the surface host window, when it is one, and reports a failure.
 fn set_region_reported(window: HWND, changed: HWND, state: Content) {
     if HOSTS.with(|hosts| hosts.borrow().contains_key(&(window.0 as Handle)))
         && let Err(failure) = set_region(window, changed, state)

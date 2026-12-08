@@ -408,3 +408,78 @@ func TestTheSettledWaitEndsWithTheFailureOfItsPresentationOrOfTheInjection(t *te
 		t.Fatalf("the settled wait of no presentation answered %v", refused)
 	}
 }
+
+// refreshAnswer is the answer of a refresh wait of a test: the target time, the time of the clock of the capture at the answer, the
+// failure, and whether the answer ran on the UI thread.
+type refreshAnswer struct {
+	target, answered float64
+	err              error
+	onUI             bool
+}
+
+// afterRefresh starts the refresh wait of window on the UI thread of the test and returns the channel of its answer.
+func afterRefresh(t *testing.T, window uintptr) <-chan refreshAnswer {
+	t.Helper()
+	answers := make(chan refreshAnswer, 1)
+	onUI(t, func() {
+		if err := (implementation{}).AfterRefresh(platform.Window(window), func(target float64, err error) {
+			answers <- refreshAnswer{target: target, answered: clockNow(t), err: err, onUI: onUIThread()}
+		}); err != nil {
+			t.Errorf("the refresh wait was refused: %v", err)
+		}
+	})
+	return answers
+}
+
+// contract: platform.windows.presentation.refresh-wait-answers-the-next-refresh
+func TestTheRefreshWaitAnswersAtTheNextRefreshOfTheDisplayOfTheWindow(t *testing.T) {
+	holdDesktop(t)
+	if err := startTestUIThread(); err != nil {
+		t.Fatal(err)
+	}
+	window := transparentShownWindow(t)
+	rate, err := (implementation{}).WindowRefreshRate(platform.Window(window))
+	if err != nil || rate == nil {
+		t.Fatalf("the window has the refresh rate %v (%v), want one", rate, err)
+	}
+	called := clockNow(t)
+	answer := <-afterRefresh(t, window)
+	if answer.err != nil {
+		t.Fatal(answer.err)
+	}
+	if !answer.onUI {
+		t.Fatal("the refresh wait answered outside the UI thread")
+	}
+	period := 1000 / float64(*rate)
+	if answer.target <= called || answer.target > answer.answered+period {
+		t.Fatalf("the target time %v, want later than the call at %v and at most the period %v ms later than the answer at %v",
+			answer.target, called, period, answer.answered)
+	}
+}
+
+// contract: platform.windows.presentation.refresh-wait-answers-the-next-refresh
+func TestTheRefreshWaitOfAWindowOnNoScreenAnswersItsError(t *testing.T) {
+	holdDesktop(t)
+	if err := startTestUIThread(); err != nil {
+		t.Fatal(err)
+	}
+	window := testWindow(t)
+	for _, state := range []string{"hidden", "destroyed"} {
+		if state == "destroyed" {
+			destroyTestWindow(t, window)
+		}
+		answer := <-afterRefresh(t, window)
+		if answer.err == nil || answer.err.Error() != "the window is on no screen" || !answer.onUI {
+			t.Fatalf("the refresh wait of a %s window answered %+v, want that it is on no screen on the UI thread", state, answer)
+		}
+	}
+}
+
+// clockNow is the time (ms) of the clock of the capture, the clock of MonotonicNanos.
+func clockNow(t *testing.T) float64 {
+	nanos, err := (implementation{}).MonotonicNanos()
+	if err != nil {
+		t.Error(err)
+	}
+	return float64(nanos) / 1e6
+}

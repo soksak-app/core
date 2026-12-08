@@ -7,10 +7,6 @@ use ::windows::Win32::Foundation::{POINT, RECT};
 use ::windows::Win32::Graphics::Gdi::ClientToScreen;
 use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
-use ::windows::Win32::UI::Input::KeyboardAndMouse::{
-    INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
-    MOUSEEVENTF_MOVE, MOUSEEVENTF_VIRTUALDESK, MOUSEINPUT, SendInput,
-};
 use ::windows::Win32::UI::TextServices::{
     CLSID_TF_InputProcessorProfiles, GUID_TFCAT_TIP_KEYBOARD, ITfInputProcessorProfileMgr,
     TF_INPUTPROCESSORPROFILE, TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE,
@@ -18,8 +14,7 @@ use ::windows::Win32::UI::TextServices::{
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateWindowExW, DestroyWindow, DispatchMessageW, EnumWindows, GA_ROOT,
     GWL_EXSTYLE, GetAncestor, GetClientRect, GetCursorPos, GetMessageW, GetShellWindow,
-    GetSystemMetrics, GetWindowLongPtrW, HWND_NOTOPMOST, HWND_TOPMOST, IsWindowVisible, MSG,
-    RegisterClassExW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    GetWindowLongPtrW, HWND_NOTOPMOST, HWND_TOPMOST, IsWindowVisible, MSG, RegisterClassExW,
     SW_MINIMIZE, SW_RESTORE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SendMessageW, SetForegroundWindow, SetWindowPos, ShowWindow, ShowWindowAsync, WINDOW_EX_STYLE,
     WNDCLASSEXW, WS_OVERLAPPEDWINDOW, WindowFromPoint,
@@ -37,7 +32,7 @@ fn serial() -> DesktopHold {
 }
 
 /// Runs the UI thread of the tasks on a thread of its own with a message loop, as the framework runs it.
-fn start_test_ui_thread() {
+pub(in crate::platform) fn start_test_ui_thread() {
     static STARTED: OnceLock<Result<(), String>> = OnceLock::new();
     let started = STARTED.get_or_init(|| {
         let (sender, receiver) = mpsc::channel();
@@ -64,7 +59,9 @@ fn start_test_ui_thread() {
 }
 
 /// Runs task on the UI thread and returns its result.
-fn on_ui<T: Send + 'static>(task: impl FnOnce() -> T + Send + 'static) -> T {
+pub(in crate::platform) fn on_ui<T: Send + 'static>(
+    task: impl FnOnce() -> T + Send + 'static,
+) -> T {
     let (sender, receiver) = mpsc::channel();
     post(Box::new(move || {
         sender.send(task()).expect("the test waits for the task");
@@ -237,57 +234,8 @@ pub(in crate::platform) fn window_center(window: HWND) -> POINT {
     point
 }
 
-/// Sends the press or the move of a person at point through the input of the system: a move of the pointer to the point in absolute
-/// coordinates of the virtual desktop and, for a press, the down and the up of the left button there, as diagnostics.input.person
-/// sends them, with extra as the extra information of each input: PERSON_MARK, the mark of diagnostics.input.person, makes an
-/// injected input the input of a person, and any other value an input that another program sends. The person input is a module of
-/// the diagnostic builds, and the tests that send a person's input run in every build, so this builds the inputs.
-pub(in crate::platform) fn send_person(press: bool, point: POINT, extra: usize) {
-    let (left, top, width, height) = unsafe {
-        (
-            GetSystemMetrics(SM_XVIRTUALSCREEN),
-            GetSystemMetrics(SM_YVIRTUALSCREEN),
-            GetSystemMetrics(SM_CXVIRTUALSCREEN),
-            GetSystemMetrics(SM_CYVIRTUALSCREEN),
-        )
-    };
-    assert!(width > 0 && height > 0, "the virtual desktop has no size");
-    // The system maps the coordinate n to the pixel n * length / 65536, rounded down, so the pixel takes the quotient rounded up.
-    let absolute = |offset: i32, length: i32| {
-        ((i64::from(offset) * 65536 + i64::from(length) - 1) / i64::from(length)).clamp(0, 65535)
-            as i32
-    };
-    let place = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
-    let mut flags = vec![place];
-    if press {
-        flags.push(place | MOUSEEVENTF_LEFTDOWN);
-        flags.push(place | MOUSEEVENTF_LEFTUP);
-    }
-    let inputs: Vec<INPUT> = flags
-        .into_iter()
-        .map(|flags| INPUT {
-            r#type: INPUT_MOUSE,
-            Anonymous: INPUT_0 {
-                mi: MOUSEINPUT {
-                    dx: absolute(point.x - left, width),
-                    dy: absolute(point.y - top, height),
-                    mouseData: 0,
-                    dwFlags: flags,
-                    time: 0,
-                    dwExtraInfo: extra,
-                },
-            },
-        })
-        .collect();
-    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
-    assert_eq!(
-        sent as usize,
-        inputs.len(),
-        "SendInput inserted {sent} of the {} inputs of the person: {}",
-        inputs.len(),
-        ::windows::core::Error::from_thread()
-    );
-}
+/// The input of a person, which the test support sends through SendInput.
+pub(in crate::platform) use soksak_host_test_support::platform::desktop::send_person;
 
 // contract: platform.windows.activity.registrations-are-recorded
 #[test]

@@ -1,9 +1,8 @@
 //! The system calls of the integration tests on Linux that the host library does not offer: the local socket (local_socket.rs),
 //! the file facilities (files.rs), FIFOs (fifo.rs), the checks of processes (processes.rs), and here the signals and sessions of
-//! processes and the local time. The tests call these functions instead of the Unix extensions of the standard library and libc,
+//! processes. The tests call these functions instead of the Unix extensions of the standard library and libc,
 //! so the tests compile on every system.
 
-use std::ffi::CString;
 use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::process::ExitStatus;
@@ -30,29 +29,6 @@ pub fn abnormal_stop_exit() -> (&'static str, &'static str) {
 
 /// The null device, which the control text of a fixture names to discard its input.
 pub const NULL_DEVICE: &str = "/dev/null";
-
-/// The current local time in the strftime format `format`. The standard library has no local time, so libc formats it.
-pub fn local_time(format: &str) -> String {
-    let now = unsafe { libc::time(std::ptr::null_mut()) };
-    let mut parts: libc::tm = unsafe { std::mem::zeroed() };
-    assert!(
-        !unsafe { libc::localtime_r(&now, &mut parts) }.is_null(),
-        "localtime_r: {}",
-        std::io::Error::last_os_error()
-    );
-    let format = CString::new(format).unwrap();
-    let mut buffer = [0u8; 64];
-    let length = unsafe {
-        libc::strftime(
-            buffer.as_mut_ptr().cast(),
-            buffer.len(),
-            format.as_ptr(),
-            &parts,
-        )
-    };
-    assert!(length > 0, "strftime wrote nothing");
-    String::from_utf8_lossy(&buffer[..length]).into_owned()
-}
 
 /// The file of the descriptor fd that this process inherited from its parent.
 ///
