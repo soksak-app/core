@@ -1,4 +1,4 @@
-//! The user variables and the folder access of the setup tests on Linux, which keeps the PATH of the user in the start files of
+//! The user variables and the unwritable folder of the setup tests on Linux, which keeps the PATH of the user in the start files of
 //! the login shell, which a test writes in a home of its own.
 
 use std::os::unix::fs::PermissionsExt;

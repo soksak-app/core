@@ -1,4 +1,4 @@
-//! The user variables and the folder access of the setup tests on Windows: the variables of the user that the system holds in
+//! The user variables and the unwritable folder of the setup tests on Windows: the variables of the user that the system holds in
 //! HKEY_CURRENT_USER\Environment, which the user PATH registration edits (docs/spec/cli.md#user-path-registration), and the
 //! access list of a folder.
 
