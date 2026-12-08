@@ -376,10 +376,6 @@ static void notifyScale(NSView *view) {
     [super setFrameOrigin:origin];
     [self placeShadow];
 }
-- (void)setFrameSize:(NSSize)size {
-    [super setFrameSize:size];
-    [self placeShadow];
-}
 - (void)setHidden:(BOOL)hidden {
     [super setHidden:hidden];
     [self placeShadow];
@@ -469,6 +465,7 @@ static void notifyScale(NSView *view) {
     if (self.webview && self.webview.superview == self) self.webview.frame = self.bounds;
     notifyScale(self.nativePlane);
     [self applyOverlayMask];
+    [self placeShadow];
     surfaceTransactionCommit();
 }
 @end
