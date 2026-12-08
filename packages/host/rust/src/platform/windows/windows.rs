@@ -1210,9 +1210,8 @@ impl Platform for Windows {
     fn terminate_process_group(&self, pid: u32) -> Result<(), String> {
         child_process::terminate_process_group(pid)
     }
-    fn exited_by_termination(&self, _status: std::process::ExitStatus) -> bool {
-        // Windows has no terminate signal, and a process that the termination asked to end exits with the code that it chooses.
-        false
+    fn exited_by_termination(&self, status: std::process::ExitStatus) -> bool {
+        child_process::exited_by_termination(status)
     }
     fn wait_process_exit(&self, pid: u32) -> Result<(), String> {
         child_process::wait_process_exit(pid)

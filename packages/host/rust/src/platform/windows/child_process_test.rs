@@ -189,7 +189,30 @@ fn terminating_a_group_that_cannot_be_asked_ends_it() {
         ends_within(leader.id(), Duration::from_secs(10)),
         "the leader runs"
     );
-    assert_eq!(leader.wait().unwrap().code(), Some(1));
+    let status = leader.wait().unwrap();
+    assert_eq!(
+        status.code().map(|code| code as u32),
+        Some(STATUS_CONTROL_C_EXIT),
+        "the exit of the end of the termination"
+    );
+    assert!(
+        exited_by_termination(status),
+        "the exit of the end of the termination is not the exit by the termination"
+    );
+}
+
+// An exit with another code than STATUS_CONTROL_C_EXIT, such as the code 1 of a force-kill, is no exit by the termination.
+// contract: platform.windows.process-group.termination-ends-the-group
+#[test]
+fn an_exit_with_another_code_is_no_exit_by_the_termination() {
+    let status = Command::new("cmd.exe")
+        .args(["/c", "exit 1"])
+        .status()
+        .unwrap();
+    assert!(
+        !exited_by_termination(status),
+        "the exit code 1 is the exit by the termination"
+    );
 }
 
 // contract: platform.windows.process-group.end-ends-every-process
