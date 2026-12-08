@@ -403,6 +403,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2003",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "stateCards(space.layout.state).flatMap((card) => card.data?.tabs ?? []) : [])));" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, also in the box of a group card, or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
+      { file: "packages/workbench-mygo/tests/layout_apply_sessions_test.go", id: "TestTheStartAdoptsTheSessionOfATabInsideAGroupCard" },
+      { file: "packages/workbench-gpuikit/tests/session_recovery_test.rs", id: "the_session_of_a_tab_inside_a_group_card_is_adopted" },
+    ],
+    expected: "A reload or a restart adopts the owned session of a tab whose card stands in the box of a group card, as the cards of a room do, and ends none of them with owner-absent.",
+    levels: ["unit"],
+  },
+  {
     id: "F1998",
     implementation: [
       { file: "scripts/test-hosts.mjs", symbol: "const PLATFORM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['windows'], unix: ['darwin', 'linux'] };" },
@@ -5075,7 +5088,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/sidecars_sessions_test.go", id: "TestSessionsRefusesAnEntryWithAnInvalidProgram" },
       { file: "packages/host/rust/src/sidecars_sessions_test.rs", id: "service_sessions_refuses_an_entry_with_an_invalid_program" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestAnAdoptedSessionKeepsTheProgramStateOfItsEntry" },
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, also in the box of a group card, or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
     ],
     expected: "An adopted session keeps the program state of its sessions entry, and the hosts refuse an entry whose program is invalid.",
     levels: ["unit"],
@@ -5145,7 +5158,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/sidecars_sessions_test.rs", id: "service_sessions_refuses_an_entry_without_plugin" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestAnAdoptedSessionOfAnOwnerWithoutSidecarIsReadThroughItsOpeningPlugin" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestAdoptionEndsASessionWhoseOpeningPluginDeclaresNoSessions" },
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, also in the box of a group card, or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
     ],
     expected: "An adopted session is served by the plugin that opened it, and the hosts refuse a sessions entry without plugin.",
     levels: ["unit"],
@@ -5201,7 +5214,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) showRestored(live func(surface string) bool) {" },
     ],
     tests: [
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, also in the box of a group card, or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestRestoredTabShowsItsOpenSessionAfterAdoption" },
     ],
     expected: "A restored tab whose session did not return shows restored tab <tab>: session <id> is not open on the page and on mygo.",
@@ -6830,7 +6843,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) Status() []map[string]any {" },
     ],
     tests: [
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, also in the box of a group card, or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestOpenWithoutParamsSendsNullAndRecordsNull" },
     ],
     expected: "core.sessions lists the params of each owned session at its open and after a restart.",
@@ -22614,7 +22627,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestPersistentRetainKeepsTheServicesOfOpenWindows" },
       { file: "packages/host/rust/tests/sidecars_transport_test.rs", id: "persistent_retain_keeps_the_services_of_open_windows" },
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, also in the box of a group card, or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
       { file: "packages/workbench-mygo/tests/layout_apply_sessions_test.go", id: "TestTheStartAdoptsTheSessionsOfTheServiceOfTheWindow" },
     ],
     expected: "The owned sessions of the service of a window stay across a page reload and an application restart: the hosts keep them while the window is open, and both workbenches adopt them.",

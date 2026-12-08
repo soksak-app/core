@@ -67,14 +67,22 @@ const { registry } = await import("../exposure.js");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
 const { begin } = await import("../projects.js");
 const plane = await import("../plane.js");
-// The stored layout is read before the page start: the restart reconciliation reads the restored tabs when the start is done.
+// The stored layout is read before the page start: the restart reconciliation reads the restored tabs when the start is done. Its cards
+// stand in the box of a group card, as the cards of a room do, so the restored tabs are the tabs of the cards inside the boxes too (F2003).
 begin({ common: { "diagnostics.log": { lifecycle: "info" } }, open: [], projects: [{ id: "prj-aaaaaa", root: "/work/project", spaces: [
-  { id: "spc-aaaaaa", title: "SPACE1", layout: { focusedId: "main", named: 0, windowSidebars: {}, sidebars: {}, leader: "main", lastCard: 1, state: {
-    root: { card: "main", data: { tabs: [
-      { id: OWNER, plugin: SESSION, title: SESSION, params: { session: "ses-keep" }, origin: { directory: null }, role: null },
-      { id: STALE, plugin: SESSION, title: SESSION, params: { session: "ses-missing" }, origin: { directory: null }, role: null },
-      { id: ROOM, plugin: ROOM_PLUGIN, title: ROOM_PLUGIN, params: {}, origin: { directory: null }, role: null },
-    ], activeId: OWNER } } } } },
+  { id: "spc-aaaaaa", title: "SPACE1", layout: { focusedId: "main", named: 0, windowSidebars: {}, sidebars: {}, leader: "card-2", lastCard: 4, state: {
+    root: { cut: "x", kids: [
+      { share: 0.75, node: { box: "card-2", data: { name: "Room", leader: "main" }, inner: { cut: "x", kids: [
+        { share: 0.5, node: { card: "main", data: { tabs: [
+          { id: OWNER, plugin: SESSION, title: SESSION, params: { session: "ses-keep" }, origin: { directory: null }, role: null },
+          { id: STALE, plugin: SESSION, title: SESSION, params: { session: "ses-missing" }, origin: { directory: null }, role: null },
+        ], activeId: OWNER } } },
+        { share: 0.5, node: { card: "card-3", data: { tabs: [
+          { id: ROOM, plugin: ROOM_PLUGIN, title: ROOM_PLUGIN, params: {}, origin: { directory: null }, role: null },
+        ], activeId: ROOM } } },
+      ] } } },
+      { share: 0.25, node: { card: "card-4", data: { tabs: [], activeId: null } } },
+    ] } } } },
 ], activeSpaceId: "spc-aaaaaa", named: 2 }] });
 const { installCoreExposure } = await import("../core-exposure.js");
 const { ownedSessionsState, sendNowOwnedSession, startOwnedSessions } = await import("../owned-sessions.js");
@@ -88,7 +96,7 @@ await installCoreExposure({ home: { state: () => null }, renames: { state: () =>
 plane.nameWindow("main");
 
 // contract: service.keeps-its-sessions
-test("the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return", async () => {
+test("the restart adopts the session whose owner is in the restored layout, also in the box of a group card, or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return", async () => {
   await startOwnedSessions();
   // The restored tab that names the adopted session shows it, and the tab whose session did not return shows the error
   // restored tab <tab>: the session <id> of tab "<title>" ended before the restart (docs/spec/plugins.md#owned-sessions).

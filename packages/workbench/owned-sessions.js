@@ -12,6 +12,7 @@ import { all as allProjects, waitForInitialProjectContext } from "./projects.js"
 import { isServiceSurface } from "./exposure.js";
 import { serviceSurfaceId, serviceSurfacePlugin } from "./services.js";
 import { nameOfWindow } from "./window-name.js";
+import { stateCards } from "./layout-tree.js";
 
 /**
  * Sends body to the sidecar for the owner surface: through the view that the host mounted on the surface, with its source generation,
@@ -558,36 +559,25 @@ function tabsClosed(ids) {
 }
 onTabsClosed(tabsClosed);
 
+/**
+ * The tabs of the stored layouts of every project and space, each in the order of its layout, with the cards inside the box of each
+ * group card: a room keeps its cards in a group, and a reload that missed them ended the sessions of their tabs with owner-absent (F2003).
+ */
+function restoredTabList() {
+  // default: a project without spaces, or a space without a layout state, holds no tabs to restore; a card without a tab list holds none.
+  return allProjects().flatMap((project) => (project.spaces ?? []).flatMap((space) => (space.layout?.state?.root
+    ? stateCards(space.layout.state).flatMap((card) => card.data?.tabs ?? []) : [])));
+}
+
 /** The tabs of the stored layouts of every project and space, each with its plugin, as the map of tab identifier to plugin. */
 function restoredTabs() {
-  const tabs = new Map();
-  const walk = (node) => {
-    if (node === null || node === undefined) return;
-    // default: a node with cut is a split of cards, and the other nodes are cards with their tabs.
-    if (node.cut !== undefined) for (const kid of node.kids) walk(kid.node);
-    // default: a card without a tab list holds no tabs to restore.
-    else for (const tab of node.data?.tabs ?? []) tabs.set(tab.id, tab.plugin);
-  };
-  // default: a project without spaces, or a space without a layout state, holds no tabs to restore.
-  for (const project of allProjects()) for (const space of project.spaces ?? []) walk(space.layout?.state?.root);
-  return tabs;
+  return new Map(restoredTabList().map((tab) => [tab.id, tab.plugin]));
 }
 
 /** The tabs of the stored layouts whose params name a session, each with its plugin and the session, in the order of the layouts. */
 function restoredShownSessions() {
-  const shown = [];
-  const walk = (node) => {
-    if (node === null || node === undefined) return;
-    // default: a node with cut is a split of cards, and the other nodes are cards with their tabs.
-    if (node.cut !== undefined) for (const kid of node.kids) walk(kid.node);
-    // default: a card without a tab list holds no tabs to restore.
-    else for (const tab of node.data?.tabs ?? []) {
-      if (typeof tab.params?.session === "string") shown.push({ tab: tab.id, title: tab.title, plugin: tab.plugin, session: tab.params.session });
-    }
-  };
-  // default: a project without spaces, or a space without a layout state, holds no tabs to restore.
-  for (const project of allProjects()) for (const space of project.spaces ?? []) walk(space.layout?.state?.root);
-  return shown;
+  return restoredTabList().filter((tab) => typeof tab.params?.session === "string")
+    .map((tab) => ({ tab: tab.id, title: tab.title, plugin: tab.plugin, session: tab.params.session }));
 }
 
 let restoring = null;

@@ -281,6 +281,27 @@ func TestTheStartAdoptsTheSessionsOfTheServiceOfTheWindow(t *testing.T) {
 	}
 }
 
+// A tab in the box of a group card is a tab of the layout, as the cards of a room are: the start adopts the session that it owns and
+// ends nothing, so a reload or a restart keeps the sessions of the members of a room (F2003, docs/spec/persistent-services.md#owned-sessions).
+// contract: service.keeps-its-sessions
+func TestTheStartAdoptsTheSessionOfATabInsideAGroupCard(t *testing.T) {
+	owned := &ownedHost{sessions: []map[string]any{{"session": "s-room", "deferred": false, "started": true, "surface": "tab-owner", "root": "/a",
+		"creation": "c-room", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "term", "program": nil, "params": nil}}}
+	root := cutNode("x",
+		kidNode(0.75, boxNode("card-2", "Room", "main", cutNode("x",
+			kidNode(0.5, cardNode("main", tab("tab-owner", "term"))),
+			kidNode(0.5, cardNode("card-3", tab("tab-member", "term")))))),
+		kidNode(0.25, cardNode("card-4", tab("tab-side", "term"))))
+	f := newTabShell(t, &storedHost{installed: sessionPlugins, extra: owned.table(),
+		projects: []map[string]any{gridProject(treeSpace("spc-aaaaaa", root))}})
+	f.open(t)
+	f.settle()
+	equal(t, f.status("core.sessions"), `[{"input":{"steer":"\r"},"owner":"tab-owner","params":null,"plugin":"term","program":null,"session":"s-room","shownBy":null}]`)
+	if sent := owned.sent(); len(sent) != 0 {
+		t.Fatalf("the start sent %+v, want nothing", sent)
+	}
+}
+
 // followPlugins holds the plugin follow, whose tabs take the tab that they follow in their params.
 const followPlugins = `{"plugins": [
 	{"id": "follow", "package": "@scope/plugin-follow", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "follow", "name": "Follow", "description": "follow", "mark": "f", "icon": "<path d=\"M1 1h14\"/>",
