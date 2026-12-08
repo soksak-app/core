@@ -859,3 +859,127 @@ func TestARegionShowsABlurredStillOfItselfWhileADialogIsOpen(t *testing.T) {
 		t.Errorf("the close of the region left the blurred still %#x", second)
 	}
 }
+
+// openPluginRegion creates a region of the plugin fixture in surface with the data store directory, and returns it with the states
+// that it sends.
+func openPluginRegion(t *testing.T, surface unsafe.Pointer, directory, channel string) (unsafe.Pointer, *regionStates) {
+	t.Helper()
+	folder, err := filepath.Abs(filepath.Join("testdata", "plugin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	states := &regionStates{}
+	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Folder: folder,
+		Plugin: "probe", Label: "probe", Channel: channel}, func(text string) {
+		var state regionState
+		if err := json.Unmarshal([]byte(text), &state); err != nil {
+			panic(fmt.Sprintf("the state of the region is not JSON: %v: %s", err, text))
+		}
+		states.last = state
+		states.all = append(states.all, state)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return document, states
+}
+
+// regionTexts receives the texts that a receiver of a region gets, in order.
+type regionTexts struct{ all []string }
+
+// receive keeps a text.
+func (r *regionTexts) receive(text string) { r.all = append(r.all, text) }
+
+// holding returns the number of texts that hold fragment.
+func (r *regionTexts) holding(fragment string) int {
+	found := 0
+	for _, text := range r.all {
+		if strings.Contains(text, fragment) {
+			found++
+		}
+	}
+	return found
+}
+
+// wait runs the messages of the thread until a text holds fragment.
+func (r *regionTexts) wait(t *testing.T, fragment string) {
+	t.Helper()
+	t.Logf("waiting for a text that holds %s", fragment)
+	runRegionMessages(func() bool { return r.holding(fragment) > 0 })
+}
+
+// infoRecords returns the texts of the info records of where since the record from.
+func infoRecords(from int, where string) []string {
+	nativeRecords.Lock()
+	defer nativeRecords.Unlock()
+	var texts []string
+	for _, record := range nativeRecords.all[from:] {
+		if record.event == "native.record.info" && record.fields["where"] == where {
+			texts = append(texts, fmt.Sprint(record.fields["text"]))
+		}
+	}
+	return texts
+}
+
+// contract: platform.windows.document-region.messages-and-posts
+func TestARegionDeliversTheMessagesOfItsPluginDocumentAndItsPosts(t *testing.T) {
+	captureNativeRecords()
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	messages := &regionTexts{}
+	if err := (implementation{}).SetDocumentMessage(document, messages.receive); err != nil {
+		t.Fatal(err)
+	}
+	if (implementation{}).PostDocument(document, `{"echo":"early"}`) {
+		t.Error("a post before the first commit ran")
+	}
+	nativeRecords.Lock()
+	from := len(nativeRecords.all)
+	nativeRecords.Unlock()
+	if !(implementation{}).LoadDocument(document, "soksak://probe/messages.html") {
+		t.Fatal("the region refused soksak://probe/messages.html")
+	}
+	states.wait(t, "the load of the page of messages", func(s regionState) bool { return s.Title == "messages" && !s.Loading })
+	browser.hold(t, region)
+	messages.wait(t, "ArrayBuffer")
+	if want := `{"error":"the message holds an ArrayBuffer, which is not JSON"}`; messages.all[0] != want {
+		t.Errorf("the message that is not plain JSON arrived as %s, want %s", messages.all[0], want)
+	}
+	want := "message without data: the message holds an ArrayBuffer, which is not JSON (http://soksak.probe.localhost/messages.html)"
+	if got := infoRecords(from, "document view"); len(got) != 1 || got[0] != want {
+		t.Errorf("the region recorded %q, want %q", got, want)
+	}
+
+	// The host posts JSON text, which the page receives as a value and answers.
+	if !(implementation{}).PostDocument(document, `{"echo":"x"}`) {
+		t.Fatal("a post to the plugin document did not run")
+	}
+	messages.wait(t, "echoed")
+	if messages.holding(`{"message":{"echo":"x"}}`) != 1 || messages.holding(`{"message":{"echoed":"x"}}`) != 1 {
+		t.Errorf("the page sent %q, want the posted message and its answer once each", messages.all)
+	}
+	if !(implementation{}).PostDocument(document, "{") {
+		t.Fatal("a post of text that is not JSON did not run")
+	}
+	messages.wait(t, `{"error":"post failed: SyntaxError: `)
+	if (implementation{}).PostDocument(document, "\xff\xfe") {
+		t.Error("a post of text that is not UTF-8 ran")
+	}
+
+	// The host posts to no document of an address that is not at the local host of the plugin of the region.
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-second.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the load of a file page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+	if (implementation{}).PostDocument(document, `{"echo":"x"}`) {
+		t.Error("a post to a document of a file address ran")
+	}
+	implementation{}.CloseDocument(document)
+	if (implementation{}).PostDocument(document, `{"echo":"x"}`) {
+		t.Error("a post to a closed region ran")
+	}
+}

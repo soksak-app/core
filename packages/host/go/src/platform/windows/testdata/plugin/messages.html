@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>messages</title>
+<script>
+  // The page answers each posted value that carries echo, and posts a value that is not plain JSON at its start.
+  addEventListener("message", (event) => {
+    if (event.data && event.data.echo) window.postMessage({ echoed: event.data.echo }, location.origin);
+  });
+  window.postMessage(new ArrayBuffer(2), location.origin);
+</script>
