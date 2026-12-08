@@ -729,8 +729,23 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
     Ok(state)
 }
 
+/// usage_line writes a usage entry `{label, used, resets}` of the state of an account as its line of the account row, `<label> <used>%`
+/// with `· <resets>` and the word of a reset when resets is not null, in zone ([accounts](../../../docs/spec/plugins.md#accounts)).
+pub fn usage_line(usage: &Value, _zone: &jiff::tz::TimeZone) -> String {
+    // default: a usage entry passed read_status, whose label is a text.
+    let mut line = format!(
+        "{} {}%",
+        usage["label"].as_str().unwrap_or_default(),
+        usage["used"]
+    );
+    if let Some(resets) = usage["resets"].as_str() {
+        line.push_str(&format!(" · {resets} 초기화"));
+    }
+    line
+}
+
 /// until_text writes until, the ISO 8601 instant of the end of a login, as the caption of an account row writes it in zone (shared
-/// cases `docs/spec/cases/until-texts.json`, [accounts](../../../docs/spec/plugins.md#accounts)): `YYYY. MM. DD. HH:mm` with a 24-hour
+/// cases `docs/spec/cases/account-times.json`, [accounts](../../../docs/spec/plugins.md#accounts)): `YYYY. MM. DD. HH:mm` with a 24-hour
 /// clock, every field of two digits but the year, and no seconds, as the design writes `2026. 12. 26. 04:24`. The status program
 /// printed an instant that is_instant took, so jiff reads it as is_instant does.
 pub fn until_text(until: &str, zone: &jiff::tz::TimeZone) -> String {

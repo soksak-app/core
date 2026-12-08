@@ -410,11 +410,11 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-gpuikit/src/accounts.rs", symbol: "pub fn until_text(until: &str, zone: &jiff::tz::TimeZone) -> String {" },
     ],
     tests: [
-      { file: "packages/workbench/test/settings-account-until.test.mjs", id: "an account row writes its until in the time zone of the system as the shared cases do" },
+      { file: "packages/workbench/test/settings-account-until.test.mjs", id: "an account row writes its until and the resets of its usage in the time zone of the system as the shared cases do" },
       { file: "packages/workbench-mygo/tests/settings_account_until_test.go", id: "TestAnAccountRowWritesItsUntilInTheLocalZoneAsTheSharedCasesDo" },
-      { file: "packages/workbench-gpuikit/tests/accounts_until_cases_test.rs", id: "an_until_is_written_in_its_zone_as_the_shared_cases_do" },
+      { file: "packages/workbench-gpuikit/tests/accounts_until_cases_test.rs", id: "an_until_and_a_resets_are_written_in_their_zone_as_the_shared_cases_do" },
     ],
-    expected: "An account row of each workbench writes its until in the local time zone as 2026. 12. 26. 04:24, a 24-hour clock with no seconds, as the shared cases until-texts.json do.",
+    expected: "An account row of each workbench writes its until in the local time zone as 2026. 12. 26. 04:24, a 24-hour clock with no seconds, as the shared cases account-times.json do.",
     levels: ["unit"],
   },
   {

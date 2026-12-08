@@ -169,7 +169,7 @@ func accountSource(text string) bool {
 
 // untilText writes until, the ISO 8601 instant of the end of a login, as the caption of an account row writes it in zone: YYYY. MM. DD.
 // HH:mm with a 24-hour clock, every field of two digits but the year, and no seconds, as the design writes 2026. 12. 26. 04:24
-// (docs/spec/plugins.md#accounts, docs/spec/cases/until-texts.json). The status program printed an instant that isInstant took, so
+// (docs/spec/plugins.md#accounts, docs/spec/cases/account-times.json). The status program printed an instant that isInstant took, so
 // one of its layouts reads it.
 func untilText(until string, zone *time.Location) string {
 	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04Z07:00"} {

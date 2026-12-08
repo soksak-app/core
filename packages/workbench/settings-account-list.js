@@ -19,7 +19,7 @@ export function loginBadge(account) {
 
 /**
  * The text of until, the ISO 8601 instant of the end of a login, in the local time zone as the design writes it: `YYYY. MM. DD. HH:mm` with
- * a 24-hour clock, every field of two digits but the year, and no seconds (docs/spec/plugins.md#accounts, docs/spec/cases/until-texts.json).
+ * a 24-hour clock, every field of two digits but the year, and no seconds (docs/spec/plugins.md#accounts, docs/spec/cases/account-times.json).
  * The text is composed from the fields of the date, since the form of Intl.DateTimeFormat changes with the ICU data of the runtime.
  */
 export function untilText(until) {
