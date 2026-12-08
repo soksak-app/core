@@ -158,6 +158,11 @@ mod process_footprint;
 #[cfg(test)]
 #[path = "process_footprint_test.rs"]
 mod process_footprint_test;
+#[path = "secret.rs"]
+mod secret;
+#[cfg(test)]
+#[path = "secret_test.rs"]
+mod secret_test;
 #[path = "show_windows.rs"]
 mod show_windows;
 #[path = "stall_sample.rs"]
@@ -348,13 +353,13 @@ impl Platform for Windows {
         login_shell::logon_environment()
     }
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
-        unsupported::secret_set(service, account, value)
+        secret::set_secret(service, account, value)
     }
     fn secret_get(&self, service: &str, account: &str) -> Result<Option<Vec<u8>>, String> {
-        unsupported::secret_get(service, account)
+        secret::get_secret(service, account)
     }
     fn secret_delete(&self, service: &str, account: &str) -> Result<(), String> {
-        unsupported::secret_delete(service, account)
+        secret::delete_secret(service, account)
     }
     fn move_window(&self, window: Handle, x: f64, y: f64) -> Result<(), String> {
         unsupported::move_window(window, x, y)

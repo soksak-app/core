@@ -438,6 +438,8 @@ func TestTheOpacityOfASurfaceHostIsItsLayeredAlpha(t *testing.T) {
 
 // The test executable embeds the manifest of the package testmanifest, so the tests of layered child windows run their whole
 // measurement instead of the refusal of a process without the declaration.
+//
+// contract: platform.windows.test-executable.may-make-layered-child-windows
 func TestTheTestExecutableMakesLayeredChildWindows(t *testing.T) {
 	holdDesktop(t)
 	window := topLevelWindow(t)

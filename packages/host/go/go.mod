@@ -8,6 +8,7 @@ require (
 	github.com/pierrec/lz4/v4 v4.1.22
 	github.com/soksak-app/core/packages/sok/go v0.0.0
 	github.com/soksak-app/core/packages/watch/go v0.0.0
+	github.com/wailsapp/go-webview2 v1.0.23
 	golang.org/x/sys v0.46.0
 )
 
