@@ -25,6 +25,12 @@ test("on Windows the cargo of the cargo folder of rustup is cargo.exe of .cargo/
   assert.equal(cargoCommand({ HOME: home, PATH: "", PATHEXT }), join(home, ".cargo", "bin", "cargo.exe"));
 });
 
+test("on Windows the cargo of PATH is found in an environment object that names the search path Path, as process.env does", (t) => {
+  const programs = folder(t, ["bin/cargo.exe"]);
+  const home = folder(t, []);
+  assert.equal(cargoCommand({ HOME: home, Path: join(programs, "bin"), PathExt: PATHEXT }), join(programs, "bin", "cargo.exe"));
+});
+
 test("on Windows the cargo of PATH is the first cargo with an extension of PATHEXT in a folder of PATH", (t) => {
   const programs = folder(t, ["first/cargo", "second/cargo.exe"]);
   const home = folder(t, []);
