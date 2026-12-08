@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117: check는 kit 0.0.25를 쓰며, 그 term 목록은 Rust zip crate의 reader type `zip::ZipArchive`를 허용하므로 Rust `sok`의 Windows bundle 추출이 term check를 통과한다.
 - F1798-90-2-117: Rust host surface test는 test support의 test window와 WebView2 main page로 Windows에서 build되고, Windows에서 main web view 등록 실패는 계약대로 `the main web view was not registered: <cause>`이다.
 - F1798-90-2-117: Rust host test는 Go test처럼 Windows에서 child의 crash에 그 debugger로 응답하고, 그곳에서 unwind할 수 없는 panic의 abort를 확인한다. fatal signal check는 row가 이제 말하듯 macOS와 Linux에서만 실행된다.
 - F1798-90-2-117: watch를 끝내는 interrupt의 Rust `sok` check는 Windows에서 실행된다. Go check처럼 `sok`를 새 process group에서 시작하고 그 group에 Ctrl+Break를 보낸다.
