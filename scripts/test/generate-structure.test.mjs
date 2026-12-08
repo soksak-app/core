@@ -1,0 +1,87 @@
+// The structure fields of a look of the components spec (docs/spec/host-parity.md#components-from-one-spec): the padding of four sides,
+// the column direction, the grid columns, the border of chosen sides, the widths of a role and the role of a heading or a paragraph. Each
+// writer draws a field from the steps of the scale and the theme tokens only: the page by var(), mygo by the steps of the shell and its
+// palette, gpuikit by the steps of the frame look and its palette, and the plugin kit by the page rules it copies (F1987).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { outsideScale } from "../component-coverage.mjs";
+import { readSpec, TARGETS } from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const write = (target, comment) => TARGETS.find((each) => each.target === target && each.comment === comment).write;
+const page = (component) => write("page", "js")(component);
+const css = (component) => write("page", "css")(component);
+const go = (component) => write("mygo", "go")(component);
+const rust = (component) => write("gpuikit", "rust")(component);
+/** The one component of a spec that holds component, as the reader gives it. */
+const read = (component) => readSpec({ components: [component] }, DECLARATION)[0];
+const refused = (component, pattern) => assert.throws(() => read(component), pattern);
+
+/** A row of the family settings whose look is look. */
+const row = (look) => ({
+  name: "sampleRow",
+  family: "settings",
+  summary: "a sample row",
+  element: "name",
+  role: "group",
+  params: [{ name: "name", kind: "element" }, { name: "children", kind: "children" }],
+  parts: { kind: "row", children: "children" },
+  look,
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-row" } },
+});
+
+/** A text of the family settings whose look is look. */
+const text = (look, extra = {}) => ({
+  name: "sampleText",
+  family: "settings",
+  summary: "a sample text",
+  element: "name",
+  role: null,
+  params: [{ name: "name", kind: "element", optional: true }, { name: "text", kind: "text" }],
+  parts: { kind: "text", text: "text" },
+  look,
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-text" } },
+  ...extra,
+});
+
+// ---- padding of four sides -----------------------------------------------------------------------------------------------------------
+
+// padding is the CSS shorthand of one to four space steps, top, right, bottom and left, where u-0 is no space. A row and a text without
+// a box take it; the box of a text keeps pad, and a row keeps padX for its two sides only.
+test("padding takes one to four space steps or u-0, and refuses another kind, five sides and a second padding", () => {
+  assert.deepEqual(read(row({ padding: ["u-6", "u-6", "u-2", "u-6"] })).look.padding, ["u-6", "u-6", "u-2", "u-6"]);
+  assert.deepEqual(read(text({ padding: ["u-0", "u-4"], color: "fg" })).look.padding, ["u-0", "u-4"]);
+  refused(row({ padding: ["r-1"] }), /the look padding r-1 is no step u- of the scale/);
+  refused(row({ padding: ["set-row-pad-y"] }), /the look padding set-row-pad-y is no step u- of the scale/);
+  refused(row({ padding: [] }), /the look padding holds one to four sides/);
+  refused(row({ padding: ["u-1", "u-1", "u-1", "u-1", "u-1"] }), /the look padding holds one to four sides/);
+  refused(row({ padding: ["u-2"], padX: "u-4" }), /the look has both padding and padX/);
+  refused(text({ padding: ["u-2"], fill: "bg4", pad: "u-2", radius: "r-1" }), /the look has both padding and the pad of a box/);
+});
+
+test("the writers draw the padding of four sides from the space steps", () => {
+  const sides = row({ padding: ["u-6", "u-4", "u-0", "u-6"] });
+  assert.match(css(sides), /^\.sample-row\{display:flex;padding:var\(--u-6\) var\(--u-4\) 0 var\(--u-6\)\}$/);
+  assert.match(go(sides), /\.Padding\(s\.step\("u-6"\), s\.step\("u-4"\), 0, s\.step\("u-6"\)\)/);
+  assert.match(rust(sides), /\.pt\(self\.look\.step\("u-6"\)\)\s*\.pr\(self\.look\.step\("u-4"\)\)\s*\.pl\(self\.look\.step\("u-6"\)\)/);
+  assert.doesNotMatch(rust(sides), /\.pb\(/, "a side of u-0 draws no padding call");
+  // One step is every side, two are the top and bottom then the sides, three the top, the sides and the bottom, as CSS reads them.
+  const label = text({ padding: ["u-6", "u-6", "u-2"], color: "muted" });
+  assert.match(css(label), /padding:var\(--u-6\) var\(--u-6\) var\(--u-2\)/);
+  assert.match(go(label), /ui\.Text\(at, text\)\.Padding\(s\.step\("u-6"\), s\.step\("u-6"\), s\.step\("u-2"\), s\.step\("u-6"\)\)/);
+  assert.match(rust(label), /\.pt\(self\.look\.step\("u-6"\)\)\s*\.pr\(self\.look\.step\("u-6"\)\)\s*\.pb\(self\.look\.step\("u-2"\)\)\s*\.pl\(self\.look\.step\("u-6"\)\)/);
+});
+
+test("a padding that is no space step is outside the scale", () => {
+  assert.deepEqual(outsideScale([{ ...row({ padding: ["u-6", "set-row-pad-x"] }), family: "settings" }]),
+    ["settings sampleRow: the look padding set-row-pad-x"]);
+  assert.deepEqual(outsideScale([text({ padding: ["u-0", "u-4"] })]), []);
+});
