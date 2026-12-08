@@ -1995,7 +1995,8 @@ impl ReplacementService {
                 hold.path().display()
             ),
         );
-        let started = thread::spawn(move || String::from_utf8(started.read_all().unwrap()).unwrap());
+        let started =
+            thread::spawn(move || String::from_utf8(started.read_all().unwrap()).unwrap());
         ReplacementService { started, hold }
     }
 

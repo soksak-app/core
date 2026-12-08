@@ -65,7 +65,9 @@ fn the_activity_observers_register_under_the_policy_of_the_host_start() -> Resul
     // A registration that the system refused stores native.observe.failed, so a start that the log shows without one installed
     // every observer.
     if !failed.is_empty() {
-        return Err(format!("the start stored native.observe.failed: {failed:?}"));
+        return Err(format!(
+            "the start stored native.observe.failed: {failed:?}"
+        ));
     }
     Ok(())
 }

@@ -6,7 +6,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, MSG, TranslateMessage};
+use windows::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, GetMessageW, MSG, TranslateMessage,
+};
 
 /// The sources of the activity observers that the platform code of Windows registers at the start of a host
 /// (packages/host/rust/src/platform/windows/activity_observers.rs): the foreground window, the minimize of the windows of the
@@ -31,7 +33,9 @@ pub fn run(start: fn() -> Result<(), String>) -> Result<(), String> {
         let result = std::panic::catch_unwind(start)
             .unwrap_or_else(|_| Err("the start of the host ended with a panic".to_string()));
         let ending = soksak_host::platform::current().and_then(|platform| {
-            platform.enqueue_ui(Box::new(move || thread_ended.store(true, Ordering::Release)))
+            platform.enqueue_ui(Box::new(move || {
+                thread_ended.store(true, Ordering::Release)
+            }))
         });
         result.and(ending)
     });
