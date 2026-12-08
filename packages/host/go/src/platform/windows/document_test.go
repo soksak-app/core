@@ -1025,3 +1025,115 @@ func TestAPressOfTheLeftButtonOnARegionIsAClickEvent(t *testing.T) {
 		t.Error("a closed region took an event receiver")
 	}
 }
+
+// contract: platform.windows.document-region.streams
+func TestARegionSendsItsElementAndRequestStreams(t *testing.T) {
+	captureNativeRecords()
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	streams := &regionTexts{}
+	if err := (implementation{}).SetDocumentStream(document, streams.receive); err != nil {
+		t.Fatal(err)
+	}
+	if !(implementation{}).LoadDocument(document, "soksak://probe/streams.html") {
+		t.Fatal("the region refused soksak://probe/streams.html")
+	}
+	states.wait(t, "the load of the page of streams", func(s regionState) bool { return s.Title == "streams" && !s.Loading })
+	browser.hold(t, region)
+
+	// The element stream sends a snapshot and no further one until the host acknowledges it.
+	if (implementation{}).SetDocumentStreamOn(document, "bogus", true) {
+		t.Error("an unknown stream turned on")
+	}
+	if !(implementation{}).SetDocumentStreamOn(document, "elements", true) {
+		t.Fatal("the element stream did not turn on")
+	}
+	streams.wait(t, `"seq":1`)
+	snapshot := streams.all[0]
+	for _, fragment := range []string{`"stream":"elements"`, `"type":"snapshot"`, `{"node":1,"depth":0,"tag":"html","id":"","class":""}`,
+		`"tag":"div","id":"box","class":"a b"`, `"truncated":false`} {
+		if !strings.Contains(snapshot, fragment) {
+			t.Errorf("the snapshot %s does not hold %s", snapshot, fragment)
+		}
+	}
+	callRegion(t, region, "Runtime.evaluate", `{"expression":"document.body.appendChild(document.createElement('section')); `+
+		`document.body.appendChild(document.createElement('aside'))"}`)
+	callRegion(t, region, "Runtime.evaluate", `{"expression":"document.body.appendChild(document.createElement('footer'))"}`)
+	if streams.holding(`"type":"snapshot"`) != 1 {
+		t.Errorf("a snapshot came before the acknowledgement: %q", streams.all)
+	}
+	nativeRecords.Lock()
+	from := len(nativeRecords.all)
+	nativeRecords.Unlock()
+	if (implementation{}).AckDocumentStream(document, 9) {
+		t.Error("an acknowledgement of a snapshot that was not sent was taken")
+	}
+	want := "the elements snapshot 9 of http://soksak.probe.localhost/streams.html is not sent"
+	if got := streamRecords(from); len(got) != 1 || got[0] != want {
+		t.Errorf("the region recorded %q, want %q", got, want)
+	}
+	if !(implementation{}).AckDocumentStream(document, 1) {
+		t.Fatal("the acknowledgement of the snapshot was not taken")
+	}
+	streams.wait(t, `"seq":2`)
+	if last := streams.all[len(streams.all)-1]; !strings.Contains(last, `"tag":"footer"`) || !strings.Contains(last, `"tag":"section"`) {
+		t.Errorf("the next snapshot %s does not hold every change made meanwhile", last)
+	}
+	if streams.holding(`"type":"snapshot"`) != 2 {
+		t.Errorf("the changes made meanwhile made more than one snapshot: %q", streams.all)
+	}
+
+	// The request stream sends the navigation entry first and then the resources of the document.
+	if !(implementation{}).SetDocumentStreamOn(document, "requests", true) {
+		t.Fatal("the request stream did not turn on")
+	}
+	streams.wait(t, `"type":"entries"`)
+	for _, text := range streams.all {
+		if strings.Contains(text, `"type":"entries"`) {
+			if !strings.Contains(text, `{"url":"http://soksak.probe.localhost/streams.html","type":"navigation"`) {
+				t.Errorf("the first entries %s do not begin with the navigation", text)
+			}
+			break
+		}
+	}
+	streams.wait(t, "pixel.png")
+
+	// A new document resets both streams.
+	streams.all = nil
+	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
+		t.Fatal("the region refused soksak://probe/second.html")
+	}
+	states.wait(t, "the load of the second page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+	streams.wait(t, `"seq":3`)
+	if streams.holding(`{"stream":"elements","message":{"type":"reset"}}`) != 1 ||
+		streams.holding(`{"stream":"requests","message":{"type":"reset"}}`) != 1 {
+		t.Errorf("the new document did not reset both streams once: %q", streams.all)
+	}
+	if !(implementation{}).AckDocumentStream(document, 2) {
+		t.Error("an acknowledgement of a snapshot from before the reset was refused")
+	}
+	if !(implementation{}).SetDocumentStreamOn(document, "elements", false) || !(implementation{}).SetDocumentStreamOn(document, "requests", false) {
+		t.Error("the streams did not turn off")
+	}
+	implementation{}.CloseDocument(document)
+	if (implementation{}).SetDocumentStreamOn(document, "elements", true) || (implementation{}).AckDocumentStream(document, 3) {
+		t.Error("a closed region took a stream switch or an acknowledgement")
+	}
+}
+
+// streamRecords returns the texts of the error records of the document streams since the record from.
+func streamRecords(from int) []string {
+	nativeRecords.Lock()
+	defer nativeRecords.Unlock()
+	var texts []string
+	for _, record := range nativeRecords.all[from:] {
+		if record.event == "native.record.error" && record.fields["where"] == "document stream" {
+			texts = append(texts, fmt.Sprint(record.fields["text"]))
+		}
+	}
+	return texts
+}
