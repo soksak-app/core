@@ -9,7 +9,7 @@ import "github.com/egoist/mygo/ui"
 // statusBar draws the status bar of a window as the element name, which is also its label: a row of the size width by height whose top line
 // has the width topLine, and children draws its items.
 func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
-	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
+	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Shrink(0).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
 }
 
 // generated:end statusBar

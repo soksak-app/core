@@ -182,7 +182,7 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 			}
 		})
 		s.drawSettingsChip(c)
-		ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleToolsGap)).Children(func() { s.drawChromeActs(c, browsing) })
+		s.chromeTools(c, func() { s.drawChromeActs(c, browsing) })
 	})
 }
 
@@ -246,3 +246,12 @@ func (s *Shell) actColor(on, hovered bool) ui.Color {
 func settingsChipFont(mono string) string {
 	return mono
 }
+
+// generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeTools draws the group of tools at the end of the title bar: a row of no element name, and children draws its items.
+func (s *Shell) chromeTools(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
+}
+
+// generated:end chromeTools
