@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // png is a 1x1 RGBA PNG. The CRC of IHDR is 0x1F15C489.
@@ -30,12 +31,8 @@ func TestPersistClipboardPNGCreatesOwnedFile(t *testing.T) {
 	if string(data) != string(png) {
 		t.Fatalf("saved %q", data)
 	}
-	info, err := os.Stat(path)
-	if err != nil {
+	if err := testplatform.PrivateFile(path); err != nil {
 		t.Fatal(err)
-	}
-	if info.Mode().Perm() != 0600 {
-		t.Fatalf("mode %o", info.Mode().Perm())
 	}
 }
 

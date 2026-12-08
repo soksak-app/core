@@ -5,6 +5,7 @@ package host_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -17,6 +18,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
@@ -390,16 +392,8 @@ func TestTheEventLogFolderIs0700AndTheFileIs0600(t *testing.T) {
 	if err := log.Flush(); err != nil {
 		t.Fatal(err)
 	}
-	file, err := os.Stat(log.Path())
-	if err != nil {
+	if err := errors.Join(testplatform.PrivateFile(log.Path()), testplatform.PrivateDirectory(filepath.Dir(log.Path()))); err != nil {
 		t.Fatal(err)
-	}
-	folder, err := os.Stat(filepath.Dir(log.Path()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if file.Mode().Perm() != 0o600 || folder.Mode().Perm() != 0o700 {
-		t.Fatalf("file %v, folder %v", file.Mode().Perm(), folder.Mode().Perm())
 	}
 }
 
