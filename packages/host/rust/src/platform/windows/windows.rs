@@ -148,6 +148,11 @@ mod private_files;
 #[cfg(feature = "diagnostics")]
 #[path = "process_exit.rs"]
 mod process_exit;
+#[path = "process_footprint.rs"]
+mod process_footprint;
+#[cfg(test)]
+#[path = "process_footprint_test.rs"]
+mod process_footprint_test;
 #[path = "show_windows.rs"]
 mod show_windows;
 #[path = "stall_sample.rs"]
@@ -321,7 +326,7 @@ impl Platform for Windows {
         unsupported::window_refresh_rate(window)
     }
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
-        unsupported::process_footprint(pid)
+        process_footprint::process_footprint(pid)
     }
     fn bundle_original_path(&self, path: &std::path::Path) -> Result<std::path::PathBuf, String> {
         unsupported::bundle_original_path(path)

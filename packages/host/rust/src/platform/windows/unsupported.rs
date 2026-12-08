@@ -4,9 +4,7 @@
 use crate::framework::PlatformWebview;
 use serde_json::Value;
 
-use super::super::{
-    DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets, ProcessFootprint,
-};
+use super::super::{DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets};
 
 /// Returns an error that contains operation in its name.
 fn missing<T>(operation: &str) -> Result<T, String> {
@@ -303,10 +301,6 @@ pub fn main_window() -> Result<Handle, String> {
 
 pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
     missing("window refresh rate")
-}
-
-pub fn process_footprint(_pid: u32) -> Result<ProcessFootprint, String> {
-    missing("process footprint")
 }
 
 pub fn bundle_original_path(_path: &std::path::Path) -> Result<std::path::PathBuf, String> {

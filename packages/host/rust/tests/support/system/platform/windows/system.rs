@@ -46,6 +46,12 @@ pub fn abnormal_stop_exit() -> (&'static str, &'static str) {
     ("exit 3221225477", "exit status 3221225477")
 }
 
+/// The start of the error of a footprint reading of the process pid that does not exist: Windows opens the process first,
+/// and a pid without a process cannot be opened.
+pub fn footprint_failure_prefix(pid: u32) -> String {
+    format!("OpenProcess {pid}: ")
+}
+
 /// The null device, which the control text of a fixture names to discard its input.
 pub const NULL_DEVICE: &str = "NUL";
 

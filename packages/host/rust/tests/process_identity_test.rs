@@ -195,6 +195,54 @@ fn the_surface_of_a_process_outside_every_surface_is_refused() {
     sidecars.stop();
 }
 
+// A process whose parent has ended is outside every surface: Windows keeps the id of the ended parent, which the process table
+// no longer lists, and macOS and Linux give the process to another parent (docs/spec/sidecars.md#process-identity). The
+// sidecar fixture program starts a holder that reads the held FIFO, writes its id and exits, so the holder outlives its parent.
+// contract: sidecars.process-identity.refuses-a-process-outside-every-surface
+#[test]
+fn the_surface_of_a_process_whose_parent_ended_is_refused() {
+    let folder = folder::Folder::new();
+    let mut hold = soksak_host_test_support::test_system::fifo(folder.path(), "hold").unwrap();
+    hold.hold().unwrap();
+    let pid_file = folder.path().join("holder.pid");
+    folder.fixture(
+        "parent",
+        &format!(
+            "holder {} {}\nexit 0\n",
+            hold.path().display(),
+            pid_file.display()
+        ),
+    );
+    let program = soksak_sok::platform::current()
+        .unwrap()
+        .program_file(&folder.path().join("parent"));
+    let status = Command::new(program)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success(), "the parent exited with {status}");
+    let pid: u32 = std::fs::read_to_string(&pid_file)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    let sidecars = process_sidecars(folder.path(), WITH_PROCESSES);
+    let result = sidecars.process_surface(pid);
+    // The holder ends before the folder of its program, which a running process keeps on Windows.
+    if let Err(error) = soksak_host_test_support::test_system::kill_and_reap(pid as i32, "holder") {
+        eprintln!("{error}");
+    }
+    sidecars.stop();
+    assert_eq!(
+        refusal(result),
+        format!(
+            "process {pid} is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface"
+        )
+    );
+}
+
 // contract: sidecars.process-identity.refuses-a-helper-of-the-sidecar
 #[test]
 fn the_surface_of_a_process_that_the_sidecar_started_for_no_surface_is_refused() {
