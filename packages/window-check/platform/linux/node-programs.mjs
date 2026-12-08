@@ -6,6 +6,11 @@ export function nodeProgramCommand(name, args) {
   return { file: name, args };
 }
 
+/** The file name of the executable program `name`: the name itself, as an executable has no suffix. */
+export function executableName(name) {
+  return name;
+}
+
 /** The `{file, args}` that starts the program file `file` with `args`: the file itself, which the system starts by its interpreter line. */
 export function programCommand(file, args) {
   return { file, args };

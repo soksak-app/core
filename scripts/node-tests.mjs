@@ -212,12 +212,24 @@ export function planNodeRun(all, { range, only = '', exclude = [], excludeFolder
   return { skip: `SKIP no test file of a package changed in ${range}${after}` };
 }
 
+// The folder of the system owners of each system, as Node names the system.
+const SYSTEM_FOLDERS = new Map([['darwin', 'darwin'], ['linux', 'linux'], ['win32', 'windows']]);
+
+/** Whether the file `name` (with `/` between its folders) runs on `system`: a file of `platform/<os>/system/` runs only on `<os>`. */
+function ownsSystem(name, system) {
+  const owner = /(?:^|\/)platform\/(darwin|linux|windows)\/system\//.exec(name)?.[1];
+  return owner === undefined || owner === SYSTEM_FOLDERS.get(system);
+}
+
 /**
  * The tests of the packages (folders relative to `root`, or `.` for the root): one test per file, with the folder of its package
  * and the flags of its script, and the commands to run before them. With `changed` (the changed files), only the packages that hold
  * a changed file or declare it in `specFiles` are discovered. `testTimeoutMs` is the limit of each test that declares none (`--test-timeout`).
+ * A file under `platform/<os>/system/` is a system owner, which needs a facility of that system: it is discovered only when `system`,
+ * the system of the run as Node names it, is that system (`darwin`, `linux`, `windows` for `win32`), so a run on another system leaves it
+ * out instead of reporting it skipped, which the runner counts as a test that did not run.
  */
-export function discoverNodeTests({ root, packages, script: scriptName = 'test', changed, testTimeoutMs = TEST_TIMEOUT_MS }) {
+export function discoverNodeTests({ root, packages, script: scriptName = 'test', changed, testTimeoutMs = TEST_TIMEOUT_MS, system = process.platform }) {
   const tests = [];
   const before = [];
   const manifests = new Map(packages.map((folder) => [folder, JSON.parse(readFileSync(join(root, folder, 'package.json'), 'utf8'))]));
@@ -233,7 +245,8 @@ export function discoverNodeTests({ root, packages, script: scriptName = 'test',
     for (const step of script.before) {
       before.push({ ...step, name: `${folder}: ${step.name}`, cwd: directory });
     }
-    const files = [...new Set(script.paths.flatMap((path) => filesOf(directory, path, folder)))].sort();
+    const files = [...new Set(script.paths.flatMap((path) => filesOf(directory, path, folder)))].sort()
+      .filter((file) => ownsSystem(relative(root, file).split('\\').join('/'), system));
     for (const file of files) {
       // The TAP reporter on the standard output writes the error of each test when the test ends, so a file that is killed keeps the
       // errors of the tests that failed before. The file process ends by itself when

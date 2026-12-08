@@ -117,10 +117,10 @@ test("the package ships the platform operations of the run", () => {
   for (const file of ["platform/"]) assert.ok(pkg.files.includes(file), `package.json files lists ${file}`);
 });
 
-// A gpuikit window holds a main page only on macOS; on Linux each GPUI window holds the composition window of the native library
-// (docs/spec/hosts.md#gpuikit-host).
-test("the applications with a main page are Wails, Tauri and gpuikit on macOS and Wails and Tauri on Linux", async () => {
+// A gpuikit window holds a main page only on macOS; on Linux and Windows each GPUI window holds the composition window of the native
+// library (docs/spec/hosts.md#gpuikit-host).
+test("the applications with a main page are Wails, Tauri and gpuikit on macOS and Wails and Tauri on Linux and Windows", async () => {
   assert.deepEqual(await mainPageApplications({ platform: "darwin" }), ["wailsv3", "tauriv2", "gpuikit"]);
   assert.deepEqual(await mainPageApplications({ platform: "linux" }), ["wailsv3", "tauriv2"]);
-  await assert.rejects(mainPageApplications({ platform: "win32" }), PlatformOperationNotImplemented);
+  assert.deepEqual(await mainPageApplications({ platform: "win32" }), ["wailsv3", "tauriv2"]);
 });

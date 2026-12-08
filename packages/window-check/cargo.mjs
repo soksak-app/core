@@ -2,10 +2,12 @@
 // cargo sets CARGO for the processes that it starts, so CARGO comes first. Without it the order is the order of the Makefile: the
 // cargo folder of rustup, $CARGO_HOME/bin or ~/.cargo/bin when CARGO_HOME is not set, before PATH, so the rustup proxy, which
 // selects the toolchain of rust-toolchain.toml, runs instead of another cargo of PATH. A shell that did not read the profile of
-// rustup has no cargo folder in its PATH (docs/operations/examples.md).
+// rustup has no cargo folder in its PATH (docs/operations/examples.md). The cargo of rustup is an executable of the system,
+// cargo.exe on Windows (executableName of the platform).
 import { accessSync, constants, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
+import { executableName } from "./platform/platform.mjs";
 
 function executable(file) {
   try {
@@ -23,8 +25,9 @@ export function cargoCommand(env = process.env) {
     return env.CARGO;
   }
   const toolchain = join(env.CARGO_HOME || join(env.HOME || homedir(), ".cargo"), "bin");
+  const cargo = executableName("cargo");
   for (const folder of [toolchain, ...(env.PATH ?? "").split(delimiter).filter(Boolean)]) {
-    if (executable(join(folder, "cargo"))) return join(folder, "cargo");
+    if (executable(join(folder, cargo))) return join(folder, cargo);
   }
   throw new Error(`cargo is in neither ${toolchain} nor PATH; rustup installs it in $CARGO_HOME/bin`);
 }

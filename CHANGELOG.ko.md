@@ -11,6 +11,15 @@
 - F1798-90-2-118: 닫았다: 두 host의 group test가 Windows에서 통과하며, group 시작 직후 끝나는 host의 test도 통과한다. 명세는 Windows 10을 Windows에서 지원하는 가장 낮은 버전으로 정한다.
 - F1798-90-2-118: Windows에서 두 host는 각 process group의 process(표준 입출력의 sidecar, `sok setup environment`, program 실행)를 `CreateProcessW`와 `PROC_THREAD_ATTRIBUTE_JOB_LIST`로 job 안에 만든다. 그래서 어느 순간에, process의 시작과 첫 명령 사이에도 끝나는 host는 process를 남기지 않으며, 어떤 process도 더는 suspended로 시작하지 않는다. Go platform은 `StartProcessGroup`으로, Rust platform은 `start_process_group`으로 group을 시작하며, 시작 뒤 join을 대신한다.
 - F1798-90-3-3-10: Windows 실행 부분을 닫았다: mygo application과 Go host Windows platform의 menu test가 Windows에서 통과한다. mygo workbench의 MenuTitle과 Go host의 `pageMenu`는 F1798-90-16과 함께 기다린다.
+- F1798-90-2-99-6: Windows의 mygo 창 단추도 mygo fork `v0.7.4-244-g4abb83d-soksak.39`를 통해 UI Automation의 button element이다.
+- F1798-90-2-99-6: Windows에서 Go와 Rust host가 그리는 창 단추는 system의 caption 단추처럼 command 이름과 Invoke pattern을 가진 UI Automation의 button element이다.
+- F1798-90-2-120: Windows에서 `@soksak/window-check`의 `trusted`와 `readWindowElements`는 UI Automation으로 application 창의 element를 읽는다. 전에는 `automationScript is not implemented on win32`로 실패했다.
+- F1798-90-2-120: Windows에서 `@soksak/window-check`의 `frontmostApp`, `windowPlace`, `windowsBehind`는 user32, dwmapi, kernel32로 foreground 창과 보통의 top-level 창을 읽는다. 전에는 `automationScript is not implemented on win32`로 실패했다.
+- F1798-90-2-120: Windows에서 `@soksak/window-check`는 `clipboard: true`로 세션을 여는 창 검사의 clipboard를 user32, kernel32, gdi32로 모든 format을 byte 단위로 저장하고 복원한다. 전에는 `automationScript is not implemented on win32`로 실패했다.
+- F1798-90-8-14: Go와 Rust 호스트는 Windows에서 user32의 clipboard 함수로 clipboard를 `text`, `png`, `fileURLs`로 읽고 text를 쓴다. 전에는 둘 다 `clipboard read is not implemented on windows`를 답했다.
+- F1798-90-17-6: `@soksak/window-check`의 `cargoCommand`는 Windows에서 platform의 `executableName`이 주는 이름인 `cargo.exe`를 찾는다.
+- F1798-90-2-119: 경로를 읽거나, `/bin/sh`나 `perl`을 시작하거나, Windows에 없는 동작을 판정하는 `@soksak/window-check`의 test는 Windows에서 통과하거나 이유와 함께 skip한다.
+- F1798-90-2-119: Windows에서 `@soksak/client/testing/sok-build.js`의 test `sok`은 접미사 `.exe`를 가지므로 그것으로 연결하는 test가 시작되고, `@soksak/window-check`의 `mainPageApplications`는 `wailsv3`와 `tauriv2`를 나열한다.
 - F1798-90-3-3-10: Windows에서 mygo 창은 fork tag `v0.7.4-244-g4abb83d-soksak.38`로 host에 menu를 `soksak.menu`로 주므로, 그곳에서 mygo application의 `host.menu`와 `host.menu.select`가 동작한다.
 - F1798-90-2-116: 완료: Windows에서 mygo application의 실행 test, bundle된 executable, test process 안의 host test가 Go `sok`의 endpoint 읽기 test와 함께 통과한다.
 - F1798-90-3-3-10: Go host는 Windows에서 창이 `soksak.menu`로 가진 menu에서 application menu를 읽고, item을 그 `WM_COMMAND`로 실행한다. Rust host와 같다.

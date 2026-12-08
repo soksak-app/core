@@ -2,71 +2,21 @@
 // selects a named pasteboard. The harness saves the general pasteboard for each window check and restores it when the check
 // ends (open in app.mjs); a test of the harness itself names its own pasteboard and releases it, so it never touches the
 // pasteboard of the person.
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { systemCommand } from "./platform/platform.mjs";
+import { PlatformOperationNotImplemented, runPlatform } from "./platform/platform.mjs";
 
-// Runs a script with the JavaScript of osascript and returns the JSON result.
-function jxa(body) {
-  const script = `ObjC.import("AppKit");
-function run(argv) { const input = JSON.parse(argv[0]); ${body} }`;
-  return (input = {}) => {
-    const output = execFileSync(...systemCommand("automationScript", [script, input]),
-      { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
-    return output.trim() === "" ? null : JSON.parse(output);
-  };
+// The pasteboard of each system (platform/<platform>/pasteboard.mjs): NSPasteboard on macOS and the clipboard on Windows, which
+// reads every format directly as macOS reads every type through the system. The operations are synchronous, so the module of the
+// system that runs the check is loaded with this file.
+const systems = new Map([["darwin", "./platform/darwin/pasteboard.mjs"], ["win32", "./platform/windows/pasteboard.mjs"]]);
+const systemModule = systems.get(runPlatform());
+const board = systemModule === undefined ? null : await import(systemModule);
+
+/** The pasteboard module of the system; a system without one fails with the operation that it lacks. */
+function system(operation) {
+  if (board === null) throw new PlatformOperationNotImplemented(operation, runPlatform());
+  return board;
 }
-
-// The JavaScript that selects the pasteboard of input.name; a null name is the general pasteboard.
-const selectBoard = "const board = input.name === null ? $.NSPasteboard.generalPasteboard : $.NSPasteboard.pasteboardWithName(input.name);";
-
-const readItems = jxa(`
-${selectBoard}
-const items = [];
-const unreadable = [];
-const list = board.pasteboardItems;
-for (let i = 0; i < list.count; i++) {
-  const item = list.objectAtIndex(i);
-  const entry = {};
-  const missing = [];
-  const types = item.types;
-  for (let k = 0; k < types.count; k++) {
-    const type = types.objectAtIndex(k).js;
-    const data = item.dataForType(type);
-    if (data.isNil()) missing.push(type);
-    else entry[type] = data.base64EncodedStringWithOptions(0).js;
-  }
-  items.push(entry);
-  unreadable.push(missing);
-}
-return JSON.stringify({ changeCount: board.changeCount, items, unreadable });`);
-
-// An item can exceed the size limit of command arguments, so it is passed as a file.
-const writeItems = jxa(`
-const text = $.NSString.stringWithContentsOfFileEncodingError(input.file, $.NSUTF8StringEncoding, null).js;
-input.items = JSON.parse(text);
-${selectBoard}
-board.clearContents;
-const objects = $.NSMutableArray.array;
-for (const entry of input.items) {
-  const item = $.NSPasteboardItem.alloc.init;
-  for (const [type, value] of Object.entries(entry)) {
-    item.setDataForType($.NSData.alloc.initWithBase64EncodedStringOptions(value, 0), type);
-  }
-  objects.addObject(item);
-}
-if (input.items.length > 0 && !board.writeObjects(objects)) {
-  throw new Error("pasteboard write failed for items with the types " + JSON.stringify(input.items.map((entry) => Object.keys(entry))));
-}
-return JSON.stringify(board.changeCount);`);
-
-const releaseBoard = jxa(`
-${selectBoard}
-board.releaseGlobally;
-return "null";`);
 
 /**
  * The fault point of the pasteboard operations, null in production. `before(operation)` is called with `read` or `write` before
@@ -81,20 +31,13 @@ export const pasteboardFault = { before: null };
  */
 export function readPasteboard(name = null) {
   pasteboardFault.before?.("read");
-  return readItems({ name });
+  return system("pasteboard read").readBoard(name);
 }
 
 /** Replaces the pasteboard `name` (the general pasteboard when null) with items. items has the shape of readPasteboard().items. */
 export function writePasteboard(items, name = null) {
   pasteboardFault.before?.("write");
-  const directory = mkdtempSync(join(tmpdir(), "soksak-pasteboard-"));
-  try {
-    const file = join(directory, "items.json");
-    writeFileSync(file, JSON.stringify(items));
-    return writeItems({ file, name });
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  return system("pasteboard write").writeBoard(items, name);
 }
 
 /**
@@ -122,14 +65,13 @@ export function restorableItems({ items, unreadable }) {
  */
 export function releasePasteboard(name) {
   if (typeof name !== "string" || name === "") throw new TypeError("a released pasteboard needs a name");
-  releaseBoard({ name });
+  system("pasteboard release").releaseBoard(name);
 }
 
 /** The text of the pasteboard `name` (the general pasteboard when null); null when there is no text. */
 export function pasteboardText(name = null) {
   const { items } = readPasteboard(name);
-  const text = items.find((item) => item["public.utf8-plain-text"] !== undefined)?.["public.utf8-plain-text"];
-  return text === undefined ? null : Buffer.from(text, "base64").toString("utf8");
+  return system("pasteboard text").boardText(items);
 }
 
 /**

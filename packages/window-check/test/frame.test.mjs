@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { frames } from "../frame.mjs";
 
 test("frames are listed in the order of their stills, with the stills that wrote no frame left out", (t) => {
@@ -11,7 +11,7 @@ test("frames are listed in the order of their stills, with the stills that wrote
   t.after(() => rmSync(directory, { recursive: true }));
   for (const index of [0, 1, 3, 10, 4095]) writeFileSync(join(directory, `frame-${String(index).padStart(4, "0")}.bgra`), "");
   writeFileSync(join(directory, "frame-0004.bgra.partial"), "");
-  assert.deepEqual(frames(directory).map((path) => path.split("/").at(-1)),
+  assert.deepEqual(frames(directory).map((path) => basename(path)),
     ["frame-0000.bgra", "frame-0001.bgra", "frame-0003.bgra", "frame-0010.bgra", "frame-4095.bgra"]);
 });
 

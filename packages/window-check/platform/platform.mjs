@@ -193,6 +193,12 @@ export function programCommand(file, args) {
   return nodeProgram.programCommand(file, args);
 }
 
+/** The file name of the executable program `name` on the computer of the run: `<name>.exe` on Windows and the name elsewhere. */
+export function executableName(name) {
+  if (nodeProgram === undefined) throw new PlatformOperationNotImplemented("executableName", runPlatform());
+  return nodeProgram.executableName(name);
+}
+
 /** The working directory of the process pid, or null when it ended. */
 export function workingDirectory(pid) {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("workingDirectory", runPlatform());

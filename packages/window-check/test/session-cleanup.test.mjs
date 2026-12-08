@@ -160,8 +160,8 @@ test("a recording folder that the check left fails the check and is preserved", 
   const result = spawnSync(process.execPath, ["--test", "--test-reporter=tap", probe("left-recording.mjs")],
     { encoding: "utf8", timeout: 20000, env: { ...environment, FORCE_COLOR: "0", SESSION_PROBE: JSON.stringify({ configDir: dir }) } });
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /untracked recording: .*captures\/left/);
-  assert.match(result.stdout, /kept recording: .*captures\/left/);
+  assert.match(result.stdout, /untracked recording: .*captures[\\/]+left/);
+  assert.match(result.stdout, /kept recording: .*captures[\\/]+left/);
   assert.deepEqual(readdirSync(join(dir, "logs", "captures")), ["earlier", "left"]);
 });
 
@@ -176,6 +176,6 @@ test("a failed check preserves its capture without an opt-in", { timeout: 30000 
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout, /probe body failed/);
   assert.deepEqual(readdirSync(join(dir, "logs", "captures")).sort(), ["capture-1", "failed"]);
-  assert.match(result.stdout, /kept recording: .*captures\/capture-1/);
-  assert.match(result.stdout, /kept recording: .*captures\/failed/);
+  assert.match(result.stdout, /kept recording: .*captures[\\/]+capture-1/);
+  assert.match(result.stdout, /kept recording: .*captures[\\/]+failed/);
 });
