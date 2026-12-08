@@ -191,6 +191,12 @@ impl Bound {
         self
     }
 
+    /// level sets the rank of a heading, one to six, which the element records with its role heading ([Facts]).
+    pub fn level(mut self, level: u8) -> Self {
+        self.facts.level = Some(level);
+        self
+    }
+
     /// command sets the declared command that the element runs, which the element tree holds. A command that the declaration does
     /// not hold stops the build with the command.
     pub fn command(mut self, command: impl Into<SharedString>) -> Self {

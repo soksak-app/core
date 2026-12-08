@@ -908,12 +908,13 @@ function rustTextComponent(component) {
   lines.push(`            .child(self.${text.name}.clone());`);
   if (named) {
     lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`,
-      ...(component.role === "heading" ? ['                .role("heading")'] : []), `                .text(self.${text.name})`,
+      ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []), `                .text(self.${text.name})`,
       "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
   } else {
     lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
     // A paragraph is a text of the element tree, which records no role for it.
     if (component.role !== null && component.role !== "paragraph") lines.push(`            .role(${JSON.stringify(component.role)})`);
+    if (component.role === "heading") lines.push(`            .level(${component.level})`);
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
     if (press) {
       lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");

@@ -342,6 +342,7 @@ fn the_binder_element_records_the_facts_of_its_element() {
             font: Some((13., 600)),
             radius: Some([6., 6., 0., 0.]),
             params: Some(serde_json::json!({"card": "a"})),
+            level: None,
         }
     );
     assert_eq!(

@@ -74,7 +74,7 @@ A look also takes structure fields, which name steps of the scale and theme toke
 - `columns` lays the items of a row in one track each. A track is `fr` (it grows and shrinks to no width), `auto` (it fits its content) or a width step `w-`. The page writes a grid. mygo writes `ui.Grid` with `ColumnTracks`. gpuikit writes one cell for each track in a flex row, as its grid has equal columns only. The reader refuses `columns` together with `direction`.
 - `border` of a row is `{sides, color, style?}`. `sides` is a subset of `top`, `right`, `bottom` and `left`. `color` is a color parameter or a theme token. `style` is `dashed`, and solid when it is absent. The line has the width `bw` of the theme. `radius` of a row is a radius step `r-`.
 - `width`, `minWidth` and `maxWidth` of a text or a row are width steps `w-`. The reader refuses `width` on a row with a size parameter.
-- The role `heading` of a text needs `level`, one to six, and the role `paragraph` is a paragraph. Neither takes `page.tag`. The page draws `h<level>` and `p`. mygo records `RoleHeading` and its level. gpuikit records the role `heading`; its binder holds no level yet. A paragraph is a text in mygo and gpuikit.
+- The role `heading` of a text needs `level`, one to six, and the role `paragraph` is a paragraph. Neither takes `page.tag`. The page draws `h<level>` and `p`. mygo records `RoleHeading` and its level. gpuikit records the role `heading` and its level in the facts of the binder element. A paragraph is a text in mygo and gpuikit.
 
 The coverage counts a padding side, a track, a width and a row radius that is no step of its kind as outside the scale.
 
