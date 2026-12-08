@@ -85,9 +85,13 @@ fn a_pointer_phase_becomes_its_mouse_event() {
             json!({"type": "mouseWheel", "x": 10.5, "y": 20.0, "button": "none", "buttons": 0, "clickCount": 0, "deltaX": 3.0, "deltaY": -4.0}),
         ),
     ] {
-        let call = PressState { open, holder: None }
-            .call(&pointer(phase, button, 2))
-            .unwrap();
+        let call = PressState {
+            open,
+            holder: None,
+            ..PressState::default()
+        }
+        .call(&pointer(phase, button, 2))
+        .unwrap();
         assert_eq!(call.method, "Input.dispatchMouseEvent");
         assert_eq!(params(&call), want);
     }
@@ -113,7 +117,12 @@ fn a_pointer_that_breaks_the_press_rules_is_not_sent() {
         (closed, PHASE_PRESS, 2, 1, Delivery::Rejected(String::new())),
     ] {
         let holder = open.contains(&true).then(|| "main".to_string());
-        let got = PressState { open, holder }.call(&pointer(phase, button, clicks));
+        let got = PressState {
+            open,
+            holder,
+            ..PressState::default()
+        }
+        .call(&pointer(phase, button, clicks));
         assert_eq!(got, Err(want));
     }
 }
@@ -122,12 +131,12 @@ fn a_pointer_that_breaks_the_press_rules_is_not_sent() {
 #[test]
 fn only_a_delivered_pointer_changes_the_press() {
     let mut state = PressState::default();
-    state.delivered("main", PHASE_PRESS, 1);
+    state.delivered("main", PHASE_PRESS, 1, 0.0, 0.0);
     assert_eq!(state.open, [false, true]);
     assert_eq!(state.holder.as_deref(), Some("main"));
-    state.delivered("main", PHASE_DRAG, 1);
+    state.delivered("main", PHASE_DRAG, 1, 0.0, 0.0);
     assert_eq!(state.open, [false, true]);
-    state.delivered("main", PHASE_RELEASE, 1);
+    state.delivered("main", PHASE_RELEASE, 1, 0.0, 0.0);
     assert_eq!(state.open, [false, false]);
     assert_eq!(state.holder, None);
 }
@@ -138,7 +147,7 @@ fn only_a_delivered_pointer_changes_the_press() {
 #[test]
 fn another_pointer_waits_for_the_release_of_a_page() {
     let mut state = PressState::default();
-    state.delivered("a", PHASE_PRESS, 0);
+    state.delivered("a", PHASE_PRESS, 0, 0.0, 0.0);
     let held = Delivery::PointerHeld(PointerHeld {
         pointer: "a".to_string(),
         reason: POINTER_HELD_REASON.to_string(),
@@ -152,7 +161,7 @@ fn another_pointer_waits_for_the_release_of_a_page() {
     }
     assert!(state.call(&named("b", PHASE_SCROLL, 0, 1)).is_ok());
     assert!(state.call(&named("a", PHASE_DRAG, 0, 1)).is_ok());
-    state.delivered("a", PHASE_RELEASE, 0);
+    state.delivered("a", PHASE_RELEASE, 0, 0.0, 0.0);
     assert!(state.call(&named("b", PHASE_PRESS, 0, 1)).is_ok());
 }
 
@@ -314,16 +323,16 @@ fn a_step_of_a_composition_outside_its_text_is_not_sent() {
 
 /// Holds the calls of a queue, which end when the test completes them, and the waits of a queue.
 #[derive(Default)]
-struct Mock {
-    methods: RefCell<Vec<&'static str>>,
-    params: RefCell<Vec<String>>,
-    completes: RefCell<Vec<Option<Complete>>>,
+pub(in crate::platform) struct Mock {
+    pub(in crate::platform) methods: RefCell<Vec<&'static str>>,
+    pub(in crate::platform) params: RefCell<Vec<String>>,
+    pub(in crate::platform) completes: RefCell<Vec<Option<Complete>>>,
     refuse: RefCell<Option<String>>,
     waits: RefCell<Vec<Option<Task>>>,
 }
 
 impl Mock {
-    fn complete(&self, index: usize, result: Result<(), String>) {
+    pub(in crate::platform) fn complete(&self, index: usize, result: Result<(), String>) {
         let complete = self.completes.borrow_mut()[index].take().unwrap();
         complete(result);
     }
@@ -368,7 +377,7 @@ fn call(method: &'static str) -> Call {
     }
 }
 
-fn queue() -> (InputQueue, Rc<Mock>) {
+pub(in crate::platform) fn queue() -> (InputQueue, Rc<Mock>) {
     let mock = Rc::new(Mock::default());
     let after = mock.after();
     (
