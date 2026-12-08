@@ -357,6 +357,27 @@ func TestAStoredFileWritesItsTextsAndNumbersAsJSONStringify(t *testing.T) {
 	}
 }
 
+// contract: workspace.stored.member-order
+func TestAStoredFileWritesTheMembersInTheOrderOfTheirNames(t *testing.T) {
+	config := t.TempDir()
+	root := t.TempDir()
+	store := host.NewWorkspace(config)
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": directoryIdentity(t, root)}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "patch", ID: "prj-test", Patch: host.Record{"plugins": map[string]any{"probe": map[string]any{"zeta": 1.0, "alpha": 2.0}}}}); err != nil {
+		t.Fatalf("plugins patch: %v", err)
+	}
+	text, err := os.ReadFile(filepath.Join(config, "projects.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	alpha, zeta := strings.Index(string(text), `"alpha"`), strings.Index(string(text), `"zeta"`)
+	if alpha < 0 || zeta < 0 || alpha > zeta {
+		t.Fatalf("projects.json = %s", text)
+	}
+}
+
 // contract: workspace.folder.messages
 func TestFolderMessages(t *testing.T) {
 	root := t.TempDir()

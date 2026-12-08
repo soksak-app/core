@@ -394,3 +394,16 @@ fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
     );
     assert_eq!(side(&shell, cx, "left")["shownSize"], json!(190));
 }
+
+// contract: workspace.stored.member-order
+#[test]
+fn the_stored_text_in_the_build_of_gpuikit_writes_the_members_in_the_order_of_their_names() {
+    // The build of gpuikit keeps the order in which the members of a value arrive, so the host decides the stored order itself.
+    assert_eq!(
+        stored_text(&json!({"zeta": 1, "alpha": {"size": 240.0, "card": "main"}})),
+        Ok(
+            "{\n  \"alpha\": {\n    \"card\": \"main\",\n    \"size\": 240\n  },\n  \"zeta\": 1\n}"
+                .to_string()
+        )
+    );
+}

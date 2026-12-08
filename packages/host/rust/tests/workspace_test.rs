@@ -287,6 +287,29 @@ fn a_stored_file_writes_its_texts_and_numbers_as_json_stringify() {
     assert_eq!(probe, "\"<a&b>\u{2028}\u{2029}\",0", "{text}");
 }
 
+// contract: workspace.stored.member-order
+#[test]
+fn a_stored_file_writes_the_members_in_the_order_of_their_names() {
+    let config = folder::Folder::new();
+    let root = folder::Folder::new();
+    let store = Workspace::new(config.path().into());
+    apply(
+        &store,
+        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
+    );
+    // A build whose serde_json keeps the order of arrival, as the build of gpuikit does, receives zeta before alpha.
+    let mut members = serde_json::Map::new();
+    members.insert("zeta".into(), json!(1));
+    members.insert("alpha".into(), json!(2));
+    apply(
+        &store,
+        json!({"kind":"patch", "id":"prj-test", "patch":{"plugins":{"probe": Value::Object(members)}}}),
+    );
+    let text = fs::read_to_string(config.path().join("projects.json")).unwrap();
+    let (alpha, zeta) = (text.find("\"alpha\""), text.find("\"zeta\""));
+    assert!(alpha.is_some() && zeta.is_some() && alpha < zeta, "{text}");
+}
+
 // contract: workspace.folder.messages
 #[test]
 fn folder_errors_name_the_folder_once() {
