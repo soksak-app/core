@@ -1367,3 +1367,82 @@ func TestARegionRestoresOnlyAnEmptyInteractionState(t *testing.T) {
 		t.Errorf("the restore of a closed region failed with %v", err)
 	}
 }
+
+// contract: platform.windows.document-region.view-channel
+func TestAViewSendsItsMessagesItsResponsivenessAndItsEnd(t *testing.T) {
+	captureNativeRecords()
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	channel := `window.webkit.messageHandlers["sok-view"].postMessage({ event: "view.ready", top: window.top === window });`
+	document, states := openPluginRegion(t, surface, directory, channel)
+	region := documentRegionOf(document)
+	messages, notices := &regionTexts{}, &regionTexts{}
+	ended := 0
+	if err := (implementation{}).SetViewMessage(document, messages.receive); err != nil {
+		t.Fatal(err)
+	}
+	if err := (implementation{}).SetViewEnded(document, func() { ended++ }); err != nil {
+		t.Fatal(err)
+	}
+	if err := (implementation{}).SetViewResponsiveness(document, func(responsive bool) { notices.receive(fmt.Sprint(responsive)) }); err != nil {
+		t.Fatal(err)
+	}
+	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
+		t.Fatal("the region refused soksak://probe/second.html")
+	}
+	states.wait(t, "the load of the view page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+	browser.hold(t, region)
+
+	// The channel script posts through sok-view in the page world of the main frame, and so does the page.
+	messages.wait(t, `{"message":{"event":"view.ready","top":true}}`)
+	runInPage(t, region, `window.webkit.messageHandlers["sok-view"].postMessage([1, "two", null]); return "";`)
+	messages.wait(t, `{"message":[1,"two",null]}`)
+	if count := messages.holding("view.ready"); count != 1 {
+		t.Errorf("the view received %d ready messages, want the one of the main frame: %q", count, messages.all)
+	}
+
+	// A page that runs without a pause past the hang check of WebView2 while a press waits is unresponsive, and responsive again
+	// when it handles its work.
+	runInPage(t, region, `setTimeout(() => { const end = Date.now() + 45000; while (Date.now() < end) {} }, 0); return "";`)
+	for _, kind := range []string{"mousePressed", "mouseReleased"} {
+		params := fmt.Sprintf(`{"type":%q,"x":20,"y":20,"button":"left","buttons":1,"clickCount":1}`, kind)
+		if err := region.devTools("Input.dispatchMouseEvent", params, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	notices.wait(t, "false")
+	notices.wait(t, "true")
+	if len(notices.all) != 2 {
+		t.Errorf("the view received the responsiveness notices %q, want false and then true", notices.all)
+	}
+
+	// The end of the process of the page ends the page and calls the end receiver once.
+	from := len(nativeRecords.all)
+	address := states.last.URL
+	if err := region.devTools("Page.crash", "{}", nil); err != nil {
+		t.Fatal(err)
+	}
+	t.Log("waiting for the end of the view")
+	runRegionMessages(func() bool { return ended > 0 })
+	if !errorRecorded(from, "web content process terminated: "+address) {
+		t.Errorf("the end of the process of %s was not recorded", address)
+	}
+	if states.last.Error == nil || *states.last.Error != "the web content process ended" {
+		t.Errorf("the state after the end holds the error %v", states.last.Error)
+	}
+	implementation{}.CloseDocument(document)
+	for name, set := range map[string]func() error{
+		"the view message receiver":        func() error { return (implementation{}).SetViewMessage(document, messages.receive) },
+		"the view end receiver":            func() error { return (implementation{}).SetViewEnded(document, func() {}) },
+		"the view responsiveness receiver": func() error { return (implementation{}).SetViewResponsiveness(document, func(bool) {}) },
+	} {
+		if err := set(); err == nil || err.Error() != name+" names no document region" {
+			t.Errorf("%s of a closed region was set with %v", name, err)
+		}
+	}
+	if ended != 1 {
+		t.Errorf("the end receiver was called %d times, want once", ended)
+	}
+}
