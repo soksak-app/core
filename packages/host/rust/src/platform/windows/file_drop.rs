@@ -383,7 +383,7 @@ fn long_path(path: &[u16]) -> Result<Vec<u16>, String> {
 }
 
 /// The file URL of path: a directory ends with a slash, as the drop of the other systems writes it.
-fn file_url(path: &std::path::Path) -> Result<String, String> {
+pub(super) fn file_url(path: &std::path::Path) -> Result<String, String> {
     let url = if path.is_dir() {
         url::Url::from_directory_path(path)
     } else {

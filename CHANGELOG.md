@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-8-14: The Go and Rust hosts read the clipboard on Windows as `text`, `png` and `fileURLs` and write text to it through the clipboard functions of user32, where both answered `clipboard read is not implemented on windows`.
 - F1798-90-17-6: `cargoCommand` of `@soksak/window-check` finds `cargo.exe` on Windows, the name that `executableName` of the platform gives.
 - F1798-90-2-119: The tests of `@soksak/window-check` that read paths, start `/bin/sh` or `perl`, or judge a behavior that Windows lacks pass or skip with the reason on Windows.
 - F1798-90-2-119: On Windows the test `sok` of `@soksak/client/testing/sok-build.js` has the suffix `.exe`, so the tests that connect through it start, and `mainPageApplications` of `@soksak/window-check` lists `wailsv3` and `tauriv2`.
