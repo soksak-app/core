@@ -325,3 +325,59 @@ test("gpuikit records the expanded state of a button, as the page sets aria-expa
   const squeeze = (value) => value.replace(/\s+/g, "");
   assert.ok(squeeze(rust(read(flagged("expanded")))).includes('.role("button").expanded(self.expanded).text(self.label)'), rust(read(flagged("expanded"))));
 });
+
+// ---- the focus of a part -------------------------------------------------------------------------------------------------------------
+
+// A press part that holds the keyboard focus and a row of the look focusWithin that holds it in an item draw the one focus of the parts
+// (docs/spec/cases/part-focus.json), the values of the focus of a settings field: a line of the edge around the box and the ring outside
+// it. The page draws it by :focus-visible and :focus-within, mygo by partFocus of the shell, and gpuikit by a focus handle that the
+// window keeps for the part and the shadows of part_focus.
+const FOCUS = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/part-focus.json"), "utf8"));
+const focusRule = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) solid var(--${FOCUS.edge});outline-offset:0;`
+  + `box-shadow:0 0 0 calc(var(--${FOCUS.edgeWidth}) + var(--${FOCUS.width})) var(--${FOCUS.ring})}`;
+const squeezed = (value) => value.replace(/\s+/g, "");
+
+test("focusWithin is true on a row of an element name, and the reader refuses another value and a row of no element name", () => {
+  assert.equal(read(row({ focusWithin: true })).look.focusWithin, true);
+  refused(row({ focusWithin: "yes" }), /the look focusWithin is not true/);
+  refused({ ...row({ focusWithin: true }), element: null, role: null, params: [{ name: "children", kind: "children" }] },
+    /a row of no element name takes no focus/);
+  refused(text({ color: "muted", focusWithin: true }), /has the unknown field focusWithin/);
+});
+
+test("the page draws the focus of the parts on a focused press part and on a row of the look focusWithin", () => {
+  assert.ok(css(read(flagged("active"))).split("\n").includes(focusRule("button.sample-button:focus-visible")), css(read(flagged("active"))));
+  assert.ok(css(read(row({ focusWithin: true }))).split("\n").includes(focusRule(".sample-row:focus-within")), css(read(row({ focusWithin: true }))));
+  assert.ok(!css(read(row({}))).includes(":focus-within"), css(read(row({}))));
+});
+
+test("mygo gives a press part and a row of the look focusWithin the focus of the parts", () => {
+  const button = go(read(flagged("active")));
+  assert.ok(button.includes("\ts.partFocus(button, button.FocusVisible())\n"), button);
+  const within = go(read(row({ focusWithin: true })));
+  assert.ok(within.includes('\trow := ui.Row(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(name)\n'), within);
+  assert.ok(within.includes("\ts.partFocus(row, row.FocusWithin()).Children(children)\n"), within);
+  assert.ok(!go(read(row({}))).includes("partFocus"), go(read(row({}))));
+});
+
+test("gpuikit gives a press part a focus handle of the window and draws the focus of the parts while the keys focus it", () => {
+  const button = squeezed(rust(read(flagged("active"))));
+  assert.ok(button.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), button);
+  assert.ok(button.includes('letid=ElementId::Name(format!("{}/{}",self.name,self.label).into());'), button);
+  assert.ok(button.includes("letfocus=part_focus_handle(id.clone(),true,window,cx);letring=part_focus(&self.look);"), button);
+  assert.ok(button.includes("letbutton=div().id(id).track_focus(&focus)"), button);
+  assert.ok(button.includes(".focus_visible(move|style|style.shadow(ring))"), button);
+  assert.ok(button.includes('Bound::new(self.binder,self.name,button).focus(&focus).role("button")'), button);
+  // A disabled button is no stop of the keys, as the page and mygo pass over a disabled button.
+  assert.ok(squeezed(rust(read(flagged("disabled")))).includes("letfocus=part_focus_handle(id.clone(),!self.disabled,window,cx);"), rust(read(flagged("disabled"))));
+});
+
+test("gpuikit draws the focus of the parts on a row of the look focusWithin while an item holds the focus", () => {
+  const within = squeezed(rust(read(row({ focusWithin: true }))));
+  assert.ok(within.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), within);
+  assert.ok(within.includes("letfocus=part_focus_handle(ElementId::Name(self.name.clone()),false,window,cx);"), within);
+  assert.ok(within.includes("letwithin=focus.contains_focused(window,cx)&&!focus.is_focused(window);"), within);
+  assert.ok(within.includes("letrow=div().id(ElementId::Name(self.name.clone())).track_focus(&focus).flex()"), within);
+  assert.ok(within.includes(".when(within,|row|row.shadow(part_focus(&self.look)))"), within);
+  assert.ok(!squeezed(rust(read(row({})))).includes("part_focus"), rust(read(row({}))));
+});
