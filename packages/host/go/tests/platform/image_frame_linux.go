@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"golang.org/x/sys/unix"
+
+	hostplatform "github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // The image frames of the envelope tests on Linux: a memfd token, which names its image through the transfer image that comes
@@ -16,9 +18,16 @@ func ImageFrameToken() map[string]any { return map[string]any{"kind": "memfd"} }
 // ImageFrameNonce is the nonce that the decision presents for a frame of the token: a memfd token has none, so it is zero.
 func ImageFrameNonce() [16]byte { return [16]byte{} }
 
-// ImageFrameTransferImage is a transfer image as a supplier sends it: a memfd sealed against shrinking and growing. The test
-// closes it when the decision does not take it.
-func ImageFrameTransferImage(t testing.TB) *os.File {
+// SupplyImageFrame gives the body of an envelope with the transfer image that comes with its line, as a supplier sends it: a memfd
+// sealed against shrinking and growing, which the test closes when the decision does not take it. A memfd token names no
+// supplier process.
+func SupplyImageFrame(t testing.TB, body []byte) ([]byte, *os.File, hostplatform.ImageSupplier) {
+	t.Helper()
+	return body, transferImage(t), nil
+}
+
+// transferImage is a memfd sealed against shrinking and growing.
+func transferImage(t testing.TB) *os.File {
 	t.Helper()
 	descriptor, err := unix.MemfdCreate("soksak-image-envelope-test", unix.MFD_ALLOW_SEALING|unix.MFD_CLOEXEC)
 	if err != nil {
@@ -31,8 +40,14 @@ func ImageFrameTransferImage(t testing.TB) *os.File {
 	return os.NewFile(uintptr(descriptor), "soksak-image-envelope-test")
 }
 
-// ImageFrameTokenID is the token identifier that the decision presents for a frame of image: the number of its descriptor.
-func ImageFrameTokenID(image *os.File) uint32 { return uint32(image.Fd()) }
+// CheckPresentedImage checks the image that the decision presents for a frame: the transfer image sent, by the number of its
+// descriptor.
+func CheckPresentedImage(t testing.TB, sent *os.File, id uint32, presented *os.File) {
+	t.Helper()
+	if want := uint32(sent.Fd()); id != want || presented != sent {
+		t.Fatalf("expected id %d with the transfer image %v, got %d with %v", want, sent, id, presented)
+	}
+}
 
 // ImageTokenCauses are the tokens of the platform kind that the host refuses with a recorded cause: a memfd token that names a
 // nonce is malformed, and the record states the envelope.
