@@ -766,3 +766,39 @@ test("the spec reader refuses a mix or an alpha of another step, of no theme col
     assert.throws(() => read(color), refusal);
   }
 });
+
+// A length of a look may be a named ratio of a step, {"ratio": "ratio-<name>", "of": <step>}, so a part that the design sizes by a ratio
+// of a text (an activity icon at 1.2 of the text) follows the step and the ratio that the scale declares (docs/spec/host-parity.md#the-scale).
+const ICON_SIZE = { ratio: "ratio-activity-icon", of: "size-base" };
+const RATIO_GAP = { ratio: "ratio-activity-gap", of: "u-8" };
+
+test("a length of a named ratio of a step draws the step times the ratio at the page, in mygo and in gpuikit", () => {
+  const [chip] = readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, size: ICON_SIZE, line: undefined })] }, DECLARATION);
+  const [bar] = readSpec({ components: [{ ...scaleBar(), look: { ...scaleBar().look, gap: RATIO_GAP } }] }, DECLARATION);
+  const page = `${writerOf("page", 1)(chip)}\n${writerOf("page", 1)(bar)}`;
+  for (const declaration of ["font-size:calc(var(--size-base) * var(--ratio-activity-icon))", "gap:calc(var(--u-8) * var(--ratio-activity-gap))"]) {
+    assert.ok(page.includes(declaration), `${declaration} in ${page}`);
+  }
+  const go = `${writerOf("mygo")(chip)}\n${writerOf("mygo")(bar)}`;
+  for (const call of ['.FontSize(s.step("size-base") * s.step("ratio-activity-icon"))', '.Gap(s.step("u-8") * s.step("ratio-activity-gap"))']) {
+    assert.ok(go.includes(call), `${call} in mygo`);
+  }
+  const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
+  for (const call of ['.text_size(self.look.step("size-base") * self.look.ratio("ratio-activity-icon"))',
+    '.gap(self.look.step("u-8") * self.look.ratio("ratio-activity-gap"))']) {
+    assert.ok(rust.includes(call), `${call} in gpuikit`);
+  }
+});
+
+test("the spec reader refuses a ratio that the scale does not declare and a ratio of a step of another kind", () => {
+  const read = (size) => readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, size, line: undefined })] }, DECLARATION);
+  assert.equal(read(ICON_SIZE).length, 1);
+  for (const [size, refusal] of [
+    [{ ...ICON_SIZE, ratio: "ratio-huge" }, /the look size ratio ratio-huge is no ratio of the scale/],
+    [{ ...ICON_SIZE, ratio: "u-2" }, /the look size ratio u-2 is no ratio of the scale/],
+    [{ ...ICON_SIZE, of: "u-2" }, /the look size u-2 is no step size- of the scale/],
+    [{ ...ICON_SIZE, times: 2 }, /the look size has the unknown field times/],
+  ]) {
+    assert.throws(() => read(size), refusal);
+  }
+});

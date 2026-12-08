@@ -135,6 +135,16 @@ test("a value of a look that is no step of the scale is a finding by its compone
   ]);
 });
 
+test("a named ratio of a step of its kind is on the scale, and a ratio that the scale does not declare is a finding", () => {
+  const look = { size: { ratio: "ratio-activity-icon", of: "size-base" }, gap: { ratio: "ratio-activity-gap", of: "u-8" } };
+  const on = { name: "sampleIcon", family: "card", parts: { kind: "text" }, states: [], look };
+  const off = { ...on, name: "sampleOff", look: { size: { ratio: "ratio-huge", of: "size-base" }, gap: { ratio: "ratio-activity-gap", of: "card-gap" } } };
+  assert.deepEqual(coverageModule.outsideScale([on, off]), [
+    "card sampleOff: the look size ratio-huge of size-base",
+    "card sampleOff: the look gap ratio-activity-gap of card-gap",
+  ]);
+});
+
 test("every value of the spec files is a step of the scale", async () => {
   assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
   const { repositorySpec } = await import("../generate-components.mjs");

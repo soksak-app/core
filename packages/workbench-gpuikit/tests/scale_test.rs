@@ -167,3 +167,16 @@ fn a_color_at_a_mix_step_or_an_alpha_step_is_the_mix_of_the_page() {
         "{faded:?}"
     );
 }
+
+/// A named ratio of the scale is a number that no frame factor multiplies: the length that it scales has the factor already.
+#[test]
+fn the_frame_look_reads_a_ratio_of_the_scale_without_the_frame_factor() {
+    let look = FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+        frame: 2.,
+    };
+    assert_eq!(look.ratio("ratio-activity-icon"), 1.2);
+    let icon = f32::from(look.step("size-base") * look.ratio("ratio-activity-icon"));
+    assert!((icon - 31.2).abs() < 1e-4, "{icon}");
+}
