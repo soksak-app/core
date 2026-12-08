@@ -717,13 +717,14 @@ func TestStopReadsOutputToItsEnd(t *testing.T) {
 }
 
 // TestStopReportsExitStatus verifies that, while stopping, a sidecar that ended with a non-zero exit status or a signal is written to the log in the same form on both
-// hosts.
+// hosts; on Windows, which has no signals, the abnormal end is an exit code above 255.
 // contract: sidecars.stop.reports-exit-status
 func TestStopReportsExitStatus(t *testing.T) {
 	written := support.CaptureLog(t)
+	abnormal, abnormalExit := testplatform.AbnormalStopExit()
 	for ending, want := range map[string]string{
-		"exit 3":     "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n",
-		"signal HUP": "error host sidecar @fixture/sidecar-echo: exited while stopping: signal 1\n",
+		"exit 3": "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n",
+		abnormal: "error host sidecar @fixture/sidecar-echo: exited while stopping: " + abnormalExit + "\n",
 	} {
 		sidecars := fixtureSidecars(t, t.TempDir(), "ignore-term\non any echo\nat-eof "+ending+"\n")
 		owner := support.NewSidecarRecorder(t, "/projects/test")

@@ -243,8 +243,23 @@ func TestTerminatingAGroupThatCannotBeAskedEndsIt(t *testing.T) {
 	if !endsWithin(t, leader.Process.Pid, 10*time.Second) {
 		t.Errorf("the leader %d runs", leader.Process.Pid)
 	}
-	if err := leader.Wait(); leader.ProcessState.ExitCode() != 1 {
-		t.Errorf("leader: %v, want the exit code 1 of its end", err)
+	if err := leader.Wait(); leader.ProcessState.ExitCode() != 0xC000013A {
+		t.Errorf("leader: %v, want the exit code STATUS_CONTROL_C_EXIT of its end", err)
+	}
+	if !(implementation{}).ExitedByTermination(leader.ProcessState) {
+		t.Error("the exit of the end of the termination is not the exit by the termination")
+	}
+}
+
+// An exit with another code than STATUS_CONTROL_C_EXIT, such as the code 1 of a force-kill, is no exit by the termination.
+// contract: platform.windows.process-group.termination-ends-the-group
+func TestAnExitWithAnotherCodeIsNoExitByTheTermination(t *testing.T) {
+	child := exec.Command("cmd.exe", "/c", "exit 1")
+	if err := child.Run(); child.ProcessState == nil {
+		t.Fatalf("run: %v", err)
+	}
+	if (implementation{}).ExitedByTermination(child.ProcessState) {
+		t.Error("the exit code 1 is the exit by the termination")
 	}
 }
 
