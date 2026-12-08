@@ -162,8 +162,8 @@ test("a project tab and a space tab show the icon of their activity before the n
   tabs.draw("top");
   const icons = (strip, expose) => [...strip.querySelectorAll(`[data-expose="${expose}"]`)]
     .map((icon) => [icon.parentElement.querySelector(".bar-tab__name").textContent, icon.dataset.activity, icon.getAttribute("aria-label")]);
-  assert.deepEqual(icons(projectBar, "core.activity.project"), [["first", "attention", "응답 대기"]]);
-  assert.deepEqual(icons(spaceBar, "core.activity.space"), [["two", "attention", "응답 대기"]]);
+  assert.deepEqual(icons(projectBar, "core.activity.project"), [["first", "attention", "확인 필요"]]);
+  assert.deepEqual(icons(spaceBar, "core.activity.space"), [["two", "attention", "확인 필요"]]);
   assert.equal(spaceBar.querySelector(".activity").nextElementSibling.className, "bar-tab__name", "the icon does not stand before the name");
   // A change of activity draws the tab again with the next icon, and an ended activity removes it.
   state.activities = { projects: { p1: { activity: "running", spaces: { s2: { activity: "running", cards: {}, groups: {} } } } }, tabs: {} };

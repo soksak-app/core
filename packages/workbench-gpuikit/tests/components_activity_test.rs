@@ -85,7 +85,7 @@ fn an_activity_icon_carries_the_name_of_its_activity(app: &mut TestAppContext) {
             })
             .collect()
     });
-    let names = ["응답 대기", "실패", "실행 중", "유휴"];
+    let names = ["확인 필요", "실패", "실행 중", "유휴"];
     let images = cx.update(|window, _| {
         test_support::snapshots(window)
             .into_iter()

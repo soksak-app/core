@@ -324,8 +324,8 @@ func TestTheIconsOfAnActivityStandOnItsHolders(t *testing.T) {
 	}
 	tree := r.f.tester.ElementTree()
 	for name, item := range map[string]string{"core.activity.tab": surface, "core.activity.group": group, "core.activity.space": spaceID, "core.activity.project": projectID} {
-		if got := activityIcons(tree, name); !slices.Equal(got, []activityIcon{{item, ui.RoleImage, "응답 대기"}}) {
-			t.Errorf("the icons of %s are %v, want the image of %s named 응답 대기", name, got, item)
+		if got := activityIcons(tree, name); !slices.Equal(got, []activityIcon{{item, ui.RoleImage, "확인 필요"}}) {
+			t.Errorf("the icons of %s are %v, want the image of %s named 확인 필요", name, got, item)
 		}
 	}
 	// Each icon is the declared share of the text size of its name, so the four holders draw it at one ratio
@@ -346,8 +346,8 @@ func TestTheIconsOfAnActivityStandOnItsHolders(t *testing.T) {
 	}
 	// The project tabs in the column keep the icon of the project.
 	r.f.run("core.settings.set", map[string]any{"patch": map[string]any{"projectTabs": "left"}})
-	if got := activityIcons(r.f.tester.ElementTree(), "core.activity.project"); !slices.Equal(got, []activityIcon{{projectID, ui.RoleImage, "응답 대기"}}) {
-		t.Errorf("the icons of the column are %v, want the image of %s named 응답 대기", got, projectID)
+	if got := activityIcons(r.f.tester.ElementTree(), "core.activity.project"); !slices.Equal(got, []activityIcon{{projectID, ui.RoleImage, "확인 필요"}}) {
+		t.Errorf("the icons of the column are %v, want the image of %s named 확인 필요", got, projectID)
 	}
 	// A null value ends the activity, so every icon leaves.
 	r.call(surface, "runtime.native.call", map[string]any{"name": "changed", "payload": map[string]any{"name": "textprobe.screen", "value": nil, "version": 2}})
