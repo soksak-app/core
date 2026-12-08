@@ -563,7 +563,8 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             .iter()
             .filter_map(|tab| {
                 let tab_id = tab["id"].as_str()?;
-                let mut entry = card_data::tab_description(&data, tab_id, None)?;
+                let label = model.labels.get(tab_id).map(String::as_str);
+                let mut entry = card_data::tab_description(&data, tab_id, label)?;
                 let program = model
                     .program(tab_id)
                     .map_or(Value::Null, ProgramState::value);
@@ -573,7 +574,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                     .map(TabOverlayState::value)
                     .collect::<Vec<_>>();
                 for (key, value) in [
-                    ("label", Value::Null),
+                    ("label", label.map_or(Value::Null, |label| json!(label))),
                     ("footer", Value::Null),
                     ("modified", json!(model.modified.contains(tab_id))),
                     (
@@ -1152,7 +1153,11 @@ fn card(
         CardTab::new(
             draw.binder,
             key.clone(),
-            card_data::tab_name(&tab, None, draw.model.modified.contains(&key)),
+            card_data::tab_name(
+                &tab,
+                draw.model.labels.get(&key).map(String::as_str),
+                draw.model.modified.contains(&key),
+            ),
             draw.look,
         )
         .on(key == active_id)

@@ -83,6 +83,7 @@ pub enum Route {
     Command,
     TabParams,
     TabModified,
+    TabTitle,
     TabKeep,
     TabFocus,
     TabError,
@@ -115,6 +116,7 @@ pub fn route(command: &str) -> Route {
         _ if command.starts_with("core.") => Route::Command,
         "tab.params" => Route::TabParams,
         "tab.modified" => Route::TabModified,
+        "tab.title" => Route::TabTitle,
         "tab.keep" => Route::TabKeep,
         "tab.focus" => Route::TabFocus,
         "tab.error" => Route::TabError,
@@ -145,6 +147,24 @@ pub fn modified(params: &Value) -> Result<bool, String> {
     params
         .as_bool()
         .ok_or_else(|| format!("view call tab.modified requires true or false, not {params}"))
+}
+
+/// title reads the params of the view call `tab.title`: a text of 1 to 256 characters without control characters, which the tab shows
+/// in place of its name, or null, which removes it; any other value is refused with the text of the page
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+pub fn title(params: &Value) -> Result<Option<String>, String> {
+    match params {
+        Value::Null => Ok(None),
+        Value::String(text)
+            if (1..=256).contains(&text.chars().count())
+                && !text
+                    .chars()
+                    .any(|c| matches!(c, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}')) =>
+        {
+            Ok(Some(text.clone()))
+        }
+        _ => Err("a tab title must be 1 to 256 characters without control characters".to_string()),
+    }
 }
 
 /// menu_point reads the params of the view call `surface.menu`, the point `{x, y}` of a right click in the coordinates of the view,

@@ -432,6 +432,9 @@ pub struct Model {
     /// directories holds the working directory that the surface of each tab reported, by tab id, which the layout does not store
     /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) directories: HashMap<String, String>,
+    /// labels holds the title that the view of each tab reported with `tab.title`, by tab id, which the tab shows in place of its
+    /// name and the layout does not store ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) labels: HashMap<String, String>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -630,6 +633,7 @@ impl Model {
             tab_errors: HashMap::new(),
             closing: None,
             directories: HashMap::new(),
+            labels: HashMap::new(),
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -1601,6 +1605,7 @@ impl Model {
                     self.overlays_open.remove(&tab);
                     self.modified.remove(&tab);
                     self.directories.remove(&tab);
+                    self.labels.remove(&tab);
                     self.tab_errors.remove(&tab);
                 }
             }
@@ -4226,6 +4231,17 @@ impl Shell {
                 }
                 changed.map(|()| Value::Null).map_err(view_calls::failed)
             }
+            // The view reports the title that its tab shows in place of its name, or removes it with null.
+            Route::TabTitle => view_calls::title(&call.params)
+                .map(|title| {
+                    match title {
+                        Some(title) => self.model.labels.insert(call.surface.clone(), title),
+                        None => self.model.labels.remove(&call.surface),
+                    };
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
             // The tab of a view is the tab whose identifier is the surface of the view.
             Route::TabModified => view_calls::modified(&call.params)
                 .map(|modified| {

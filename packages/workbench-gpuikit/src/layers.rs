@@ -108,7 +108,7 @@ impl Model {
                 let shown = match params.get("shown") {
                     None => None,
                     Some(Value::Bool(shown)) => Some(*shown),
-                    Some(_) => return Err("shown must be a boolean".to_string()),
+                    Some(_) => return Err("invalid params for core.layer.place".to_string()),
                 };
                 self.place_layer(tab, params.get("frame"), shown, plane)
             }
@@ -125,6 +125,7 @@ impl Model {
                 self.layers.remove(at);
                 self.overlays_open.remove(tab);
                 self.directories.remove(tab);
+                self.labels.remove(tab);
                 self.tab_errors.remove(tab);
                 self.closed_tabs.insert(tab.to_string());
                 self.withdraw_tab_notices(tab);
@@ -238,8 +239,8 @@ impl Model {
                     json!({
                         "tab": layer.id(),
                         "plugin": layer.tab["plugin"],
-                        // The gpuikit workbench serves no view call tab.title, so no view reported a title.
-                        "title": Value::Null,
+                        // default: a tab whose view reported no title has the title null.
+                        "title": self.labels.get(layer.id()).map_or(Value::Null, |label| json!(label)),
                         "frame": layer.frame.value(),
                         "shown": layer.shown,
                         "home": home,

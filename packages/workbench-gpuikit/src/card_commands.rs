@@ -575,7 +575,10 @@ impl Model {
                 key: tab["id"].as_str().unwrap_or_default().to_string(),
                 name: card_data::tab_name(
                     tab,
-                    None,
+                    tab["id"]
+                        .as_str()
+                        .and_then(|id| self.labels.get(id))
+                        .map(String::as_str),
                     tab["id"]
                         .as_str()
                         .is_some_and(|id| self.modified.contains(id)),
@@ -644,7 +647,11 @@ impl Model {
                 let tab_id = tab["id"].as_str().unwrap_or_default();
                 items.push(LayerItem {
                     key: format!("{card}/{tab_id}"),
-                    name: card_data::tab_name(&tab, None, false),
+                    name: card_data::tab_name(
+                        &tab,
+                        self.labels.get(tab_id).map(String::as_str),
+                        false,
+                    ),
                     icon: self.tab_icon(&tab),
                     mark: String::new(),
                     active: card == id && active.as_ref() == Some(&tab["id"]),
@@ -750,6 +757,7 @@ impl Model {
             self.overlays_open.remove(&tab);
             self.modified.remove(&tab);
             self.directories.remove(&tab);
+            self.labels.remove(&tab);
             self.tab_errors.remove(&tab);
             self.closed_tabs.insert(tab);
         }
@@ -774,7 +782,10 @@ impl Model {
             .tab_anchor(binder, tree, card, &id)
             .ok_or_else(|| format!("tab {id} is not drawn"))?;
         self.picker = Some(Picker {
-            title: format!("{} {UNSAVED_ASK}", card_data::tab_name(tab, None, false)),
+            title: format!(
+                "{} {UNSAVED_ASK}",
+                card_data::tab_name(tab, self.labels.get(&id).map(String::as_str), false)
+            ),
             items: match then {
                 Unsaved::Apply => APPLY_ANSWERS,
                 _ => UNSAVED_ANSWERS,
@@ -872,6 +883,7 @@ impl Model {
         self.overlays_open.remove(tab);
         self.modified.remove(tab);
         self.directories.remove(tab);
+        self.labels.remove(tab);
         self.tab_errors.remove(tab);
         self.closed_tabs.insert(tab.to_string());
         self.withdraw_tab_notices(tab);

@@ -3661,7 +3661,7 @@ function layerFrame(frame) {
  */
 export function placeLayer({ tab: id, frame, shown }) {
   const checked = frame === undefined ? null : layerFrame(frame);
-  if (shown !== undefined && typeof shown !== "boolean") throw new Error("shown must be a boolean");
+  if (shown !== undefined && typeof shown !== "boolean") throw new Error("invalid params for core.layer.place");
   const layer = layerOf(id);
   if (layer !== null) {
     if (checked !== null) layer.frame = checked;
