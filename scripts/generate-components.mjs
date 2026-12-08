@@ -552,12 +552,14 @@ function goTextMethod(component) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const press = component.behaviors.includes("press");
-  const strings = [element.name, ...(press ? ["command"] : []), ...paramsOf(component, "text").map((param) => param.name)];
+  // A text of no element name takes no element name.
+  const strings = [...(element === undefined ? [] : [element.name]), ...(press ? ["command"] : []), ...paramsOf(component, "text").map((param) => param.name)];
   const colors = paramsOf(component, "color").map((param) => param.name);
   const look = lookOf(component, "mygo");
   const hover = component.states.find((state) => state.state === "hover");
-  const exposed = element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
-    : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
+  const exposed = element === undefined ? "It is no element."
+    : element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
+      : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${colorWords(look.color)}. ${exposed}`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : [])].join(", ")}) {`,
@@ -578,8 +580,8 @@ function goTextMethod(component) {
       lines.push("\t})");
     }
   } else {
-    let at = `s.binder.Name(c, ${element.name}, "")`;
-    if (element.optional) {
+    let at = element === undefined ? "c" : `s.binder.Name(c, ${element.name}, "")`;
+    if (element?.optional) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
       at = "at";
     }
