@@ -133,7 +133,7 @@ Location 은 두 글자 이상의 scheme 과 `:` 로 시작하면 URL 이고 그
 
 이유:
 
-- Windows 에서 share 는 그것을 연결한 drive letter 로 닿으며, host 가 있는 URL 은 한 system 에서만 `file:` 에 두 번째 형태를 줄 것이다. 다른 system 도 host 로 file 을 이름 짓지 않는다.
+- Windows 에서 program 은 share 를 연결한 drive letter 로 share 의 file 을 열며, host 가 있는 URL 은 한 system 에서만 `file:` 에 두 번째 형태를 줄 것이다. 다른 system 도 host 로 file 을 이름 짓지 않는다.
 - `file://C:\a` 처럼 `file://` 뒤에 쓴 Windows path 는 RFC 8089 의 URL 이 아니며, browser, Node 의 `fileURLToPath`, index 의 다른 reader 는 `file:///C:/a` 를 읽는다.
 
 ## Version 선택

@@ -133,7 +133,7 @@ A location is a URL when it begins with a scheme of at least two characters and 
 
 Reasons:
 
-- A share is reached on Windows through a drive letter that maps it, and a URL with a host would give `file:` a second form on one system only; the other systems name no file by a host either.
+- On Windows a program opens a file of a share through a drive letter that maps the share, and a URL with a host would give `file:` a second form on one system only; the other systems name no file by a host either.
 - A Windows path written after `file://`, such as `file://C:\a`, is no URL of RFC 8089, and a browser, Node's `fileURLToPath` and the other readers of an index read `file:///C:/a`.
 
 ## Version selection
