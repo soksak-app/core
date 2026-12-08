@@ -111,9 +111,9 @@ const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", 
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 const STATES = Object.freeze(["hover"]);
 const BEHAVIORS = Object.freeze(["press"]);
-const ROLES = Object.freeze([null, "button", "group"]);
+const ROLES = Object.freeze([null, "button", "group", "heading", "paragraph"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
-const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "params", "parts", "look", "states", "behaviors", "targets"]);
+const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "behaviors", "targets"]);
 
 /** Fails with the component and what is wrong. */
 const refuse = (component, text) => {
@@ -176,7 +176,15 @@ export function readSpec(spec, declaration) {
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (kind === "button" && component.role !== "button") refuse(name, "a button part needs the role button");
+    // A heading and a paragraph are texts; the level of a heading is its rank, one to six.
+    if (["heading", "paragraph"].includes(component.role) && kind !== "text") refuse(name, `the role ${component.role} needs a text part`);
     if (kind === "row" && component.role !== "group") refuse(name, "a row needs the role group");
+    if (component.role === "heading" && !(Number.isInteger(component.level) && component.level >= 1 && component.level <= 6)) {
+      refuse(name, "a heading needs a level of one to six");
+    }
+    if (component.role !== "heading" && component.level !== undefined) refuse(name, "a level needs the role heading");
+    const tagged = component.targets?.page?.tag;
+    if (["heading", "paragraph"].includes(component.role) && tagged !== undefined) refuse(name, `has both the role ${component.role} and the page tag ${tagged}`);
     const color = (where, value) => {
       if (params.get(value)?.kind === "color") return;
       if (!tokens.has(value)) refuse(name, `${where} color ${value} is no color parameter and no theme token`);
@@ -351,7 +359,8 @@ function pageTextFactory(component) {
     if (param.optional) return `${param.name} = null`;
     return param.name;
   };
-  const tag = component.parts.kind === "button" ? "button" : (component.targets.page.tag ?? "span");
+  const tag = component.parts.kind === "button" ? "button" : component.role === "heading" ? `h${component.level}`
+    : component.role === "paragraph" ? "p" : (component.targets.page.tag ?? "span");
   const exposed = element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`;
   const lines = [
     `/** Creates ${component.summary} in the document doc, showing ${text.name}, exposed ${exposed}. */`,
@@ -601,7 +610,7 @@ function goTextMethod(component) {
     ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${look.color}. ${exposed}`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : [])].join(", ")}) {`,
   ];
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look)}.TextColor(${goColor(component, look.color)})`;
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look)}.TextColor(${goColor(component, look.color)})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : ""}`;
   if (press) {
     const role = component.role === "button" ? `.Role(ui.RoleButton).Label(${text.name})` : "";
     lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}`);
@@ -898,11 +907,13 @@ function rustTextComponent(component) {
   }
   lines.push(`            .child(self.${text.name}.clone());`);
   if (named) {
-    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, `                .text(self.${text.name})`,
+    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`,
+      ...(component.role === "heading" ? ['                .role("heading")'] : []), `                .text(self.${text.name})`,
       "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
   } else {
     lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
-    if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
+    // A paragraph is a text of the element tree, which records no role for it.
+    if (component.role !== null && component.role !== "paragraph") lines.push(`            .role(${JSON.stringify(component.role)})`);
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
     if (press) {
       lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
