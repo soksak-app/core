@@ -163,7 +163,7 @@ fn build_fixture_program(case: &str, kind: &str) -> Result<PathBuf, String> {
 /// in one layout of cargo and at `<root>/<profile>/build/<crate>/<hash>/out/` in another, and CARGO_TARGET_DIR can put the root
 /// anywhere, so no fixed number of folders above the executable is the root. An executable with no such folder above it is an
 /// error that names it.
-pub(crate) fn cache_root() -> Result<PathBuf, String> {
+fn cache_root() -> Result<PathBuf, String> {
     let executable =
         std::env::current_exe().map_err(|error| format!("the test executable: {error}"))?;
     executable

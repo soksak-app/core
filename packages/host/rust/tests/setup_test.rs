@@ -140,8 +140,8 @@ struct Home {
 
 impl Home {
     fn new(steps: &[Start]) -> Home {
-        // The sok is built with the environment of the start of the process, before a check changes the home.
-        let built = support::sok_program();
+        // The sok of the workspace, which cargo built from the main of soksak-sok before it built this test.
+        let built = PathBuf::from(env!("CARGO_BIN_EXE_workspace-sok"));
         let system = platform::current().unwrap();
         let held = system.logon_environment().unwrap().is_some();
         let user = support::isolate_user_environment();

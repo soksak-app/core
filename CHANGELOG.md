@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117: The Rust host setup tests run the binary `workspace-sok` of soksak-host, which cargo builds from the main of soksak-sok before the tests, where the first test built the sok with cargo within the limit of the test runner.
 - F1798-90-2-117: The old service of the held update tests of the Go and Rust hosts is the built sidecar fixture program with an empty control, which reads its standard input until its end, where it was `cat`, which a plain Windows does not have.
 - F1798-90-2-117: The Rust host tests of the real native ring sit under `tests/platform/unix/` and the test support records into the ring only on macOS and Linux, since the ring of the Windows platform is always empty; the Windows form of the record, which answered "not implemented", is removed.
 - F1798-90-2-117: The Rust host plugin update tests write the release of their registry as a file URL, as the plugin operation test does, so sok takes the index that they build on Windows; the held update test packs the built sidecar fixture program as the program file of its worker, and its installation ends the services before it removes their folders.
