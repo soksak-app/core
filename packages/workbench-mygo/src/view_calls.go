@@ -937,6 +937,12 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if err != nil {
 			return err
 		}
+		// null removes the report; a text is checked against the limit of its report (docs/spec/plugins.md#tab-reports).
+		if call.Command != "tab.directory" && strings.TrimSpace(string(call.Params)) != "null" {
+			if err := checkTabReport(call.Command, value); err != nil {
+				return err
+			}
+		}
 		report := s.report(call.Surface)
 		if call.Command == "tab.title" && s.tabs != nil {
 			s.tabs.states.CacheLabel(call.Surface, call.Plugin, &value)

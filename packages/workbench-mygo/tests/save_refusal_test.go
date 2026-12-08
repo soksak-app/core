@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
-	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // A save that the surface refuses with a cause longer than the tab error limit shows the operation and a cause within the limit, and
@@ -37,7 +37,7 @@ func TestASaveRefusedWithALongCauseShowsTheOperationWithinTheLimit(t *testing.T)
 	if !cut || !strings.HasSuffix(full, strings.Repeat("x", 1100)) {
 		t.Fatalf("the log line does not hold the full cause: %q", text)
 	}
-	if n := len(utf16.Encode([]rune(shownText))); n > 1024 {
+	if n := utf8.RuneCountInString(shownText); n > 1024 {
 		t.Fatalf("the shown error has %d characters, which is over the limit of 1024", n)
 	}
 	f.settle()

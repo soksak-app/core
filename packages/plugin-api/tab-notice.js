@@ -11,8 +11,18 @@ const ACTION_FIELDS = Object.freeze(["label", "command", "params"]);
 const PROGRESS_FIELDS = Object.freeze(["id", "progress"]);
 const DONE_FIELDS = Object.freeze(["id", "kind", "title"]);
 
-const isTitle = (value) => typeof value === "string" && value.length >= 1 && value.length <= 120 && !CONTROL.test(value);
-const isText = (value) => typeof value === "string" && value.length <= 1024 && !CONTROL.test(value);
+/**
+ * The length of text in Unicode scalar values, the unit of every length in characters (docs/spec/plugins.md#tab-reports): the string
+ * iterator steps over code points, so a character outside the basic plane counts once.
+ */
+export function scalarLength(text) {
+  let length = 0;
+  for (const _character of text) length += 1;
+  return length;
+}
+
+const isTitle = (value) => typeof value === "string" && scalarLength(value) >= 1 && scalarLength(value) <= 120 && !CONTROL.test(value);
+const isText = (value) => typeof value === "string" && scalarLength(value) <= 1024 && !CONTROL.test(value);
 
 const TITLE_ERROR = "a notice title must be 1 to 120 characters without control characters";
 const TEXT_ERROR = "a notice text must be 0 to 1024 characters without control characters";
@@ -29,7 +39,7 @@ function plainObject(value, allowed, name) {
 
 function actionOf(value) {
   const action = plainObject(value, ACTION_FIELDS, "a notice action");
-  if (typeof action.label !== "string" || action.label.length < 1 || action.label.length > 24) {
+  if (typeof action.label !== "string" || scalarLength(action.label) < 1 || scalarLength(action.label) > 24) {
     throw new TypeError("a notice action label must be 1 to 24 characters");
   }
   if (typeof action.command !== "string" || action.command === "") throw new TypeError("a notice action command must be a non-empty string");

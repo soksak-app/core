@@ -38,15 +38,17 @@ export function errorToasts(document) {
 // when it has 1 to TITLE_MAX characters, else the words of the line that fit in TITLE_MAX characters, or its first TITLE_MAX characters when
 // its first word is longer; the text is the rest after the title and its separator, up to TEXT_MAX characters
 // (docs/spec/notifications.md#notices). The application log keeps the text as it was reported.
+// The line is read as its Unicode scalar values, the unit of the limits, so a cut never splits a character.
 function titleAndText(text) {
-  const line = text.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " · ");
-  if (line === "") return { title: "error", text: "" };
-  const colon = line.indexOf(": ");
-  if (colon > 0 && colon <= TITLE_MAX) return { title: line.slice(0, colon), text: line.slice(colon + 2, colon + 2 + TEXT_MAX) };
-  if (line.length <= TITLE_MAX) return { title: line, text: "" };
+  const line = [...text.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " · ")];
+  if (line.length === 0) return { title: "error", text: "" };
+  const part = (from, to) => line.slice(from, to).join("");
+  const colon = line.findIndex((character, index) => character === ":" && line[index + 1] === " ");
+  if (colon > 0 && colon <= TITLE_MAX) return { title: part(0, colon), text: part(colon + 2, colon + 2 + TEXT_MAX) };
+  if (line.length <= TITLE_MAX) return { title: part(0), text: "" };
   const space = line.lastIndexOf(" ", TITLE_MAX);
-  if (space <= 0) return { title: line.slice(0, TITLE_MAX), text: line.slice(TITLE_MAX, TITLE_MAX + TEXT_MAX) };
-  return { title: line.slice(0, space), text: line.slice(space + 1, space + 1 + TEXT_MAX) };
+  if (space <= 0) return { title: part(0, TITLE_MAX), text: part(TITLE_MAX, TITLE_MAX + TEXT_MAX) };
+  return { title: part(0, space), text: part(space + 1, space + 1 + TEXT_MAX) };
 }
 
 /**

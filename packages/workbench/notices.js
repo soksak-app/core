@@ -2,7 +2,7 @@
 // a card status line, or only the notice center), runs the timers of the shown places and merges the occurrences of a shown notice. It has no
 // element: the views read its state through status() and toasts() and redraw on each change. The application log is written here, one line
 // when a notice appears or merges.
-import { checkNotice } from "@soksak/plugin-api";
+import { checkNotice, scalarLength } from "@soksak/plugin-api";
 
 export const KINDS = Object.freeze(["success", "info", "warning", "error", "progress"]);
 // The time that a success or an info notice shows as a toast, and on its card status line (docs/spec/notifications.md#places).
@@ -159,10 +159,10 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
 
   function validate({ kind, title, text, source, actions, progress }) {
     if (!KINDS.includes(kind)) throw new TypeError(`a notice kind must be one of ${KINDS.join(", ")}`);
-    if (typeof title !== "string" || title.length < 1 || title.length > 120 || /[\u0000-\u001f\u007f-\u009f]/.test(title)) {
+    if (typeof title !== "string" || scalarLength(title) < 1 || scalarLength(title) > 120 || /[\u0000-\u001f\u007f-\u009f]/.test(title)) {
       throw new TypeError("a notice title must be 1 to 120 characters without control characters");
     }
-    if (typeof text !== "string" || text.length > 1024 || /[\u0000-\u001f\u007f-\u009f]/.test(text)) {
+    if (typeof text !== "string" || scalarLength(text) > 1024 || /[\u0000-\u001f\u007f-\u009f]/.test(text)) {
       throw new TypeError("a notice text must be 0 to 1024 characters without control characters");
     }
     if (!SOURCE_KINDS.includes(source.kind)) throw new TypeError(`a notice source kind must be one of ${SOURCE_KINDS.join(", ")}`);

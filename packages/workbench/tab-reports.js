@@ -1,4 +1,4 @@
-import { checkNotice, checkNoticeDone, checkNoticeProgress, isAbsolutePath, originFault } from "@soksak/plugin-api";
+import { checkNotice, checkNoticeDone, checkNoticeProgress, isAbsolutePath, originFault, scalarLength } from "@soksak/plugin-api";
 import { log, report } from "./host.js";
 import { createNotices } from "./notices.js";
 import { onSettingsChange, value as settingValue } from "./settings.js";
@@ -93,7 +93,7 @@ export function reportTitle(tabId, text) {
     if (labels.delete(tabId)) notify();
     return;
   }
-  if (typeof text !== "string" || text.length === 0 || text.length > 256 || CONTROL.test(text)) {
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > 256 || CONTROL.test(text)) {
     throw new TypeError("a tab title must be 1 to 256 characters without control characters");
   }
   if (labels.get(tabId) === text) return;
@@ -119,7 +119,7 @@ export function reportError(tabId, text) {
     if (errors.delete(tabId)) notify();
     return;
   }
-  if (typeof text !== "string" || text.length === 0 || text.length > 1024 || CONTROL.test(text)) {
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > 1024 || CONTROL.test(text)) {
     throw new TypeError("a tab error must be 1 to 1024 characters without control characters, or null");
   }
   if (errors.get(tabId) === text) return;
@@ -135,14 +135,16 @@ export function refusalText(prefix, cause) {
   const plain = cause.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
   const limit = 1024;
   const shown = `${prefix}${plain}`;
-  if (shown.length <= limit) return shown;
-  const ellipsis = "…";
+  if (scalarLength(shown) <= limit) return shown;
+  // The ellipsis takes one character of the limit; the cause keeps whole scalar values.
+  let room = limit - scalarLength(prefix) - 1;
   let kept = "";
   for (const character of plain) {
-    if (prefix.length + kept.length + character.length + ellipsis.length > limit) break;
+    if (room <= 0) break;
     kept += character;
+    room -= 1;
   }
-  return `${prefix}${kept}${ellipsis}`;
+  return `${prefix}${kept}…`;
 }
 
 /** The start of the error of a tab whose agent role core could not assign. */
@@ -282,7 +284,7 @@ export function reportFooter(tabId, text) {
     if (footers.delete(tabId)) notify();
     return;
   }
-  if (typeof text !== "string" || text.length === 0 || text.length > 1024 || CONTROL.test(text)) {
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > 1024 || CONTROL.test(text)) {
     throw new TypeError("a tab footer must be 1 to 1024 characters without control characters");
   }
   if (footers.get(tabId) === text) return;
