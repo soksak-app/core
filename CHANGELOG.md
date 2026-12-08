@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117-5: The Rust host test of the connection activity of the endpoint passes on Windows, which records the hold through its platform code; the logging specification names that writer.
 - F1798-90-2-117-5: The Go host test of the window reload holds its runs with the test binary in the program child role sleeper, where it ran `/bin/sleep`, which a plain Windows does not have.
 - F1798-90-2-117-4: The process sidecar of the Rust host process identity tests is the binary `process-sidecar` of soksak-host, which cargo builds under host-test before the tests, where it was a `#!/bin/sh` script that ran the test binary, `/bin/sh` and `/bin/sleep`, which Windows does not start; the tests end and wait for the processes that they caused before their folder is removed.
 - F1798-90-2-117-4: The Rust host account run tests run the built sidecar fixture program, where they wrote `#!/bin/sh` programs that Windows does not start, and wait for the starts of the programs by their writes to a FIFO, where `a_repeated_account_run_cancel_ends_the_run_once` read a marker file in a loop without an end. The sidecar fixture program reads its control file beside its program file, because a program run starts it under its declared name.

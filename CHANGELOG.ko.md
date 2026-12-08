@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117-5: endpoint의 connection activity에 대한 Rust host test가 platform code로 hold를 기록하는 Windows에서 통과한다. logging specification은 그 writer를 명시한다.
 - F1798-90-2-117-5: Go host의 window reload test는 plain Windows에 없는 `/bin/sleep` 대신 program child role sleeper의 test binary로 run을 잡는다.
 - F1798-90-2-117-4: Rust host process identity test의 process sidecar는 Windows가 시작하지 않는 test binary, `/bin/sh`, `/bin/sleep`을 실행하던 `#!/bin/sh` script 대신 cargo가 test 전에 host-test로 build하는 soksak-host의 binary `process-sidecar`다. test는 folder를 제거하기 전에 자기가 일으킨 process를 끝내고 기다린다.
 - F1798-90-2-117-4: Rust host account run test는 Windows가 시작하지 않는 `#!/bin/sh` program을 쓰는 대신 build된 sidecar fixture program을 실행하고, program의 시작을 FIFO에 대한 그 write로 기다린다. 전에는 `a_repeated_account_run_cancel_ends_the_run_once`가 끝없는 loop에서 marker file을 읽었다. program run이 선언된 이름으로 시작하므로 sidecar fixture program은 control file을 자기 program file 옆에서 읽는다.
