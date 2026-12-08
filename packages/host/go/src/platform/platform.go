@@ -975,9 +975,13 @@ type Platform interface {
 	// 0 means the ring is empty (docs/spec/logging.md#writers).
 	PullNativeEvents(buffer []byte) (int, error)
 
-	// NativeEventWake returns the read end of the non-blocking pipe that turns readable when the native event ring holds
-	// something for PullNativeEvents. The process owns the descriptor for its whole life.
+	// NativeEventWake returns the wake of the native event ring, which turns set when the ring holds something for
+	// PullNativeEvents: the read end of the non-blocking pipe of the native library on macOS and Linux, and the handle of the
+	// auto-reset event object of the platform on Windows (docs/spec/logging.md#writers). The process owns it for its whole life.
 	NativeEventWake() (int, error)
+	// NativeEventWaiter answers the wait of the wake of NativeEventWake: each call of wait blocks without a timer until the wake
+	// is set and takes the set, or answers the error of the wait. Each wake has one waiter for the life of the process.
+	NativeEventWaiter(wake int) (wait func() error)
 	// TakeNativeEventLoss returns the events and bytes that the native ring refused in a channel (0 for the main file, 1 for the
 	// debug file) since the last call.
 	TakeNativeEventLoss(channel uint8) (events, bytes uint64, err error)
@@ -1040,6 +1044,13 @@ type Platform interface {
 	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows. A PATHEXT that is no
 	// Unicode text is an error, because no list of extensions can be read from it.
 	ExecutableFile(path string, info os.FileInfo) (bool, error)
+	// ProgramFileNames are the file names under which a folder of PATH holds the program name, in the order of the search: the
+	// name on Unix; on Windows the name itself when it has a program extension of PATHEXT, and otherwise the name with each
+	// extension of PATHEXT in order, as the command processor searches. A PATHEXT that is no Unicode text is an error.
+	ProgramFileNames(name string) ([]string, error)
+	// PathVariable reports whether name is the name of the PATH of an environment: PATH on Unix, whose names are case sensitive,
+	// and PATH in any letter case on Windows, whose names are not and whose logon environment names it Path.
+	PathVariable(name string) bool
 
 	// DirectoryIdentity returns the string that identifies a directory.
 	DirectoryIdentity(path string, info os.FileInfo) (string, error)

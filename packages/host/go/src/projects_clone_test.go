@@ -32,7 +32,12 @@ func bareRepository(t *testing.T) string {
 	if err := os.WriteFile(filepath.Join(source, "README.md"), []byte("widget\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	run("add", "README.md")
+	// The repository marks its file as no text, so a checkout writes its bytes as they are, whatever line end conversion the
+	// configuration of git asks for (core.autocrlf, which Git for Windows sets).
+	if err := os.WriteFile(filepath.Join(source, ".gitattributes"), []byte("README.md -text\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	run("add", "README.md", ".gitattributes")
 	run("commit", "-q", "-m", "init")
 	bare := filepath.Join(dir, "widget.git")
 	if out, err := exec.Command("git", "clone", "-q", "--bare", source, bare).CombinedOutput(); err != nil {

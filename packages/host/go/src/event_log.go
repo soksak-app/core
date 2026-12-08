@@ -240,22 +240,22 @@ func FlushEventLog(log *EventLog, flushObservers func() error) error {
 	return errors.Join(observers, log.Flush())
 }
 
-// nativeWakes holds the Wake of each descriptor of a native wake pipe. The library owns the descriptor and keeps it open for
-// the life of the process (event_ring.h), so one file reads it for every writer that the process starts: the file stays
-// reachable here and is never closed. A file that the collector reclaims closes the descriptor, after which each record of the
-// library writes to a pipe without its read end, and a second file of the descriptor cannot register with the runtime poller.
+// nativeWakes holds the Wake of each native wake. The native layer owns the wake and keeps it open for the life of the process
+// (event_ring.h, docs/spec/logging.md#writers), so one waiter of the platform waits for it for every writer that the process
+// starts: the waiter stays reachable here. On macOS and Linux the waiter reads the pipe through a file, which a collector that
+// reclaimed it would close, after which each record of the library writes to a pipe without its read end.
 var (
 	nativeWakesLock sync.Mutex
 	nativeWakes     = map[int]nativeWakeReader{}
 )
 
 type nativeWakeReader struct {
-	pipe *os.File
+	wait func() error
 	wake chan struct{}
 }
 
-// nativeWake turns the pipe of the native ring into the Wake of the writer. The goroutine sleeps in the runtime poller until
-// a native thread writes the pipe. A later writer of the process takes the Wake of the earlier one, because the ring has one
+// nativeWake turns the wake of the native ring into the Wake of the writer. The goroutine sleeps in the wait of the platform,
+// without a timer, until the native layer sets the wake. A later writer of the process takes the Wake of the earlier one, because the ring has one
 // drain at a time.
 func nativeWake(system platform.Platform) (<-chan struct{}, error) {
 	descriptor, err := system.NativeEventWake()
@@ -267,12 +267,11 @@ func nativeWake(system platform.Platform) (<-chan struct{}, error) {
 	if reader, ok := nativeWakes[descriptor]; ok {
 		return reader.wake, nil
 	}
-	reader := nativeWakeReader{pipe: os.NewFile(uintptr(descriptor), "native event wake"), wake: make(chan struct{}, 1)}
+	reader := nativeWakeReader{wait: system.NativeEventWaiter(descriptor), wake: make(chan struct{}, 1)}
 	nativeWakes[descriptor] = reader
 	routine.Go("native-event-wake", func() {
-		buffer := make([]byte, 64)
 		for {
-			if _, err := reader.pipe.Read(buffer); err != nil {
+			if err := reader.wait(); err != nil {
 				fmt.Fprintf(os.Stderr, "event writer: the wake of the native ring failed: %v\n", err)
 				return
 			}

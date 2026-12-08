@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 func projectOpenFixture(t *testing.T) (*Host, *Surfaces, context.Context) {
@@ -477,6 +479,17 @@ func (*frontendRecord) Frames() *WindowFrames { return nil }
 
 func (*frontendRecord) Name() string { return "" }
 
+// setHome makes home the home folder of the test: the variable of the home of the system, HOME on macOS and Linux and
+// USERPROFILE on Windows (docs/spec/cli.md#operating-systems).
+func setHome(t *testing.T, home string) {
+	t.Helper()
+	system, err := sokplatform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(system.HomeVariable(), home)
+}
+
 // A root of ~ is the home directory and a root that starts with ~/ is a path under it, and an empty or blank root is refused.
 // contract: workspace.folder.tilde-names-the-home-directory
 func TestATildeRootNamesTheHomeDirectory(t *testing.T) {
@@ -487,7 +500,7 @@ func TestATildeRootNamesTheHomeDirectory(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(home, "work"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HOME", home)
+	setHome(t, home)
 	for root, want := range map[string]string{"~": home, "~/work": filepath.Join(home, "work")} {
 		folder, err := ResolveProjectFolder(root)
 		if err != nil || folder.Root != want || folder.Identity == "" {

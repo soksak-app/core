@@ -12,6 +12,9 @@ import (
 	"testing"
 )
 
+// personFolder is the folder that the panels of a dialog test answer: an absolute path of the system, as a person chooses one.
+var personFolder = filepath.Join(os.TempDir(), "person")
+
 // panelFramework is the framework of a dialog test: its save panel and folder panel answer the person's choice and count their
 // calls, so a test tells a request that the client answered from one that a person's panel answered.
 type panelFramework struct {
@@ -28,14 +31,14 @@ func (f *panelFramework) SaveFile(_ Frontend, name, directory string) (string, e
 	if f.cancel {
 		return "", nil
 	}
-	return "/person/" + name, nil
+	return filepath.Join(personFolder, name), nil
 }
 
 func (f *panelFramework) ChooseFolder(_ Frontend, title string) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.panels = append(f.panels, "folder "+title)
-	return "/person", nil
+	return personFolder, nil
 }
 
 func (f *panelFramework) shown() []string {
@@ -114,10 +117,10 @@ func TestAWatchedWindowHoldsTheSaveAndFolderPanelsOfTheHost(t *testing.T) {
 	h, s, ctx, panels, changes := dialogHost(t)
 	folder := t.TempDir()
 
-	if got, err := h.savePath(ctx, s, "host.jsonl", ""); err != nil || got != "/person/host.jsonl" {
+	if got, err := h.savePath(ctx, s, "host.jsonl", ""); err != nil || got != filepath.Join(personFolder, "host.jsonl") {
 		t.Fatalf("an unwatched save answered %q, %v; want the person's panel", got, err)
 	}
-	if got, err := h.folderPath(ctx, s, "프로젝트 폴더 선택"); err != nil || got != "/person" {
+	if got, err := h.folderPath(ctx, s, "프로젝트 폴더 선택"); err != nil || got != personFolder {
 		t.Fatalf("an unwatched folder answered %q, %v; want the person's panel", got, err)
 	}
 	h.dialogs.Watched("w1", true)
@@ -190,7 +193,7 @@ func TestTheEndOfTheWatchCancelsTheHeldDialogs(t *testing.T) {
 	if pending := pendingOf(t, announced(t, changes)); len(pending) != 0 {
 		t.Fatalf("requests stay after the end of the watch: %+v", pending)
 	}
-	if got, err := h.savePath(ctx, s, "host.jsonl", ""); err != nil || got != "/person/host.jsonl" || len(panels.shown()) != 1 {
+	if got, err := h.savePath(ctx, s, "host.jsonl", ""); err != nil || got != filepath.Join(personFolder, "host.jsonl") || len(panels.shown()) != 1 {
 		t.Fatalf("a save after the end of the watch answered %q, %v with the panels %v", got, err, panels.shown())
 	}
 }
@@ -402,8 +405,8 @@ func TestFolderSaveAnswersTheChosenPathOrNull(t *testing.T) {
 	h, _, ctx, panels, _ := dialogHost(t)
 	folder := projectsFolderSetting(t, h)
 	got, err := h.FolderSave(ctx, json.RawMessage(`{"suggestedName":"new-project"}`))
-	if err != nil || got == nil || *got != "/person/new-project" {
-		t.Fatalf("FolderSave answered %v, %v; want the chosen path /person/new-project", got, err)
+	if err != nil || got == nil || *got != filepath.Join(personFolder, "new-project") {
+		t.Fatalf("FolderSave answered %v, %v; want the chosen path %s", got, err, filepath.Join(personFolder, "new-project"))
 	}
 	if shown := panels.shown(); len(shown) != 1 || shown[0] != "save new-project in "+folder {
 		t.Fatalf("FolderSave showed the panels %v; want one save panel named new-project", shown)
@@ -421,7 +424,7 @@ func TestFolderSaveAnswersTheChosenPathOrNull(t *testing.T) {
 func TestFolderSaveOpensTheSavePanelInTheProjectsFolder(t *testing.T) {
 	h, _, ctx, panels, _ := dialogHost(t)
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	setHome(t, home)
 	if _, err := h.FolderSave(ctx, json.RawMessage(`{"suggestedName":"new-project"}`)); err != nil {
 		t.Fatal(err)
 	}

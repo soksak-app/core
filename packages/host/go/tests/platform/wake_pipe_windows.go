@@ -1,17 +1,29 @@
 package platform
 
 import (
-	"errors"
-	"os"
+	"unsafe"
+
+	sys "golang.org/x/sys/windows"
 )
 
-// LibraryWakePipe fails: the wake of the native event ring on Windows is not a descriptor pipe, and its test support is the work
-// of F1798-90-2-7.
-func LibraryWakePipe() (int, *os.File, error) {
-	return 0, nil, errors.New("the wake pipe of the native event ring is not implemented on windows")
+var procGetHandleInformation = sys.NewLazySystemDLL("kernel32.dll").NewProc("GetHandleInformation")
+
+// LibraryWake makes the wake of a native event ring as the Windows platform makes it: an auto-reset event object that the process
+// keeps for its life. It returns the handle of the event, the set of the wake, which sets the event, and a release that leaves the
+// event open, as the platform never closes its wake.
+func LibraryWake() (wake int, set func() error, release func() error, err error) {
+	event, err := sys.CreateEvent(nil, 0, 0, nil)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	return int(event), func() error { return sys.SetEvent(event) }, func() error { return nil }, nil
 }
 
-// DescriptorOpen fails: Windows has no descriptor table of fcntl(2).
-func DescriptorOpen(int) error {
-	return errors.New("the descriptor check is not implemented on windows")
+// WakeOpen returns nil when the wake names an open handle of the process, and the error of GetHandleInformation otherwise.
+func WakeOpen(wake int) error {
+	var flags uint32
+	if ok, _, err := procGetHandleInformation.Call(uintptr(wake), uintptr(unsafe.Pointer(&flags))); ok == 0 {
+		return err
+	}
+	return nil
 }

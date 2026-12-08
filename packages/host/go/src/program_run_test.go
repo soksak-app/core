@@ -14,8 +14,9 @@ import (
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
-// Programs of a test run with the PATH of the test environment, so each test names its own PATH.
-var programRunEnvironment = []string{"PATH=/usr/bin:/bin"}
+// Programs of a test run with the PATH of the test environment, so each test names its own PATH. The program of a run is this test
+// binary in a program child role (program_child_test.go), which runs on every system.
+var programRunEnvironment = pathOf()
 
 // runProgramOrFail runs one program and fails the test when the run answers an error that the test does not expect.
 func runProgramOrFail(t *testing.T, run ProgramRun) ProgramOutcome {
@@ -27,12 +28,18 @@ func runProgramOrFail(t *testing.T, run ProgramRun) ProgramOutcome {
 	return outcome
 }
 
+// childRun is the run of this test binary in the role, with the arguments, in a folder of its own and with the PATH of the test.
+func childRun(t *testing.T, role string, args ...string) ProgramRun {
+	t.Helper()
+	return ProgramRun{
+		Name: "run", Program: childProgram(t), Args: args,
+		Directory: t.TempDir(), Environment: childEnvironment(role, programRunEnvironment...),
+	}
+}
+
 // contract: program.run.exit-reply
 func TestProgramRunReplyCarriesExitStatusAndOutput(t *testing.T) {
-	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "/bin/sh", Args: []string{"-c", "echo ok; echo warn >&2; exit 3"},
-		Directory: t.TempDir(), Environment: programRunEnvironment,
-	})
+	outcome := runProgramOrFail(t, childRun(t, "exit-reply"))
 	if outcome.Result != "exited" || outcome.Code == nil || *outcome.Code != 3 {
 		t.Fatalf("result %q code %v, want exited with 3", outcome.Result, outcome.Code)
 	}
@@ -46,33 +53,32 @@ func TestProgramRunReplyCarriesExitStatusAndOutput(t *testing.T) {
 
 // contract: program.run.argument-vector-without-shell
 func TestProgramRunArgumentsReachTheProgramWithoutShell(t *testing.T) {
-	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "/usr/bin/printf", Args: []string{"%s\n", "$HOME", ";"},
-		Directory: t.TempDir(), Environment: programRunEnvironment,
-	})
-	if outcome.Stdout != "$HOME\n;\n" {
+	outcome := runProgramOrFail(t, childRun(t, "arguments", "$HOME", ";", "a b", `"%PATH%"`))
+	if outcome.Stdout != "$HOME\n;\na b\n\"%PATH%\"\n" {
 		t.Fatalf("stdout %q: the arguments were expanded or split", outcome.Stdout)
 	}
 }
 
 // contract: program.run.path-lookup-as-terminal
 func TestProgramRunBareNameIsFoundThroughTheRunPath(t *testing.T) {
+	tools := t.TempDir()
+	placeChildProgram(t, tools, programFile(t, "soksak-run-tool"))
 	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "sh", Args: []string{"-c", "exit 0"},
-		Directory: t.TempDir(), Environment: []string{"PATH=/nonexistent-folder:/bin:/usr/bin"},
+		Name: "run", Program: "soksak-run-tool", Directory: t.TempDir(),
+		Environment: childEnvironment("say:found", pathOf(filepath.Join(t.TempDir(), "missing"), tools)...),
 	})
-	if outcome.Result != "exited" {
-		t.Fatalf("result %q", outcome.Result)
+	if outcome.Result != "exited" || outcome.Stdout != "found\n" {
+		t.Fatalf("result %q stdout %q", outcome.Result, outcome.Stdout)
 	}
 	_, err := RunProgram(context.Background(), ProgramRun{
-		Name: "run", Program: "soksak-no-such-program", Directory: t.TempDir(), Environment: programRunEnvironment,
+		Name: "run", Program: "soksak-no-such-program", Directory: t.TempDir(), Environment: pathOf(tools),
 	})
 	if err == nil || err.Error() != "program not found: soksak-no-such-program" {
 		t.Fatalf("error %v, want program not found", err)
 	}
 }
 
-// pathOf answers the run environment whose PATH lists the folders in their order.
+// pathOf answers the run environment whose PATH lists the folders in their order, joined by the list separator of the system.
 func pathOf(folders ...string) []string {
 	return []string{"PATH=" + strings.Join(folders, string(os.PathListSeparator))}
 }
@@ -88,27 +94,26 @@ func wantPrefix(t *testing.T, path string, err error, prefix string) {
 // contract: program.run.path-lookup-passes-as-exec
 func TestProgramRunMissingOrDeniedCandidatePassesToTheNextFolder(t *testing.T) {
 	project := t.TempDir()
+	name := programFile(t, "soksak-run-tool")
 	tools := filepath.Join(project, "tools")
-	writeProgramFile(t, tools, "soksak-run-tool", "#!/bin/sh\necho found\n", 0o755)
-	// A file as a folder of the PATH makes its candidate fail with ENOTDIR.
+	placeChildProgram(t, tools, name)
+	// A file as a folder of the PATH makes its candidate fail with ENOTDIR, or on Windows with ERROR_PATH_NOT_FOUND.
 	file := filepath.Join(project, "file")
 	if err := os.WriteFile(file, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// A regular file without an execute bit and a folder are candidates that execve refuses with EACCES.
-	plain := filepath.Join(project, "plain")
-	writeProgramFile(t, plain, "soksak-run-tool", "#!/bin/sh\necho plain\n", 0o644)
+	// A folder under the file name of the program is a candidate that is not a regular file, which execve refuses with EACCES.
 	folders := filepath.Join(project, "folders")
-	if err := os.MkdirAll(filepath.Join(folders, "soksak-run-tool"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(folders, name), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
-	path, err := resolveProgram("soksak-run-tool", project, "", pathOf(file, plain, folders, tools))
-	if want := filepath.Join(tools, "soksak-run-tool"); err != nil || path != want {
+	path, err := resolveProgram("soksak-run-tool", project, "", pathOf(file, folders, tools))
+	if want := filepath.Join(tools, name); err != nil || path != want {
 		t.Fatalf("resolved %q with error %v, want %q", path, err, want)
 	}
-	path, err = resolveProgram("soksak-run-tool", project, "", pathOf(file, plain, folders))
-	want := "program soksak-run-tool: permission denied: " + filepath.Join(plain, "soksak-run-tool")
+	path, err = resolveProgram("soksak-run-tool", project, "", pathOf(file, folders))
+	want := "program soksak-run-tool: permission denied: " + filepath.Join(folders, name)
 	if err == nil || err.Error() != want {
 		t.Fatalf("resolved %q with error %v, want %q", path, err, want)
 	}
@@ -121,17 +126,19 @@ func TestProgramRunMissingOrDeniedCandidatePassesToTheNextFolder(t *testing.T) {
 // contract: program.run.path-lookup-passes-as-exec, program.run.relative-path-reports-error
 func TestProgramRunFolderThatCannotBeSearchedPassesAndIsReportedWhenNoCandidateRuns(t *testing.T) {
 	project := t.TempDir()
+	name := programFile(t, "soksak-run-tool")
 	tools := filepath.Join(project, "tools")
-	writeProgramFile(t, tools, "soksak-run-tool", "#!/bin/sh\necho found\n", 0o755)
+	placeChildProgram(t, tools, name)
+	// The locked folder holds the program, and the user has no access to the folder: on macOS and Linux its mode is 0000, and on
+	// Windows its access list is empty, which the program in it takes as well.
 	locked := filepath.Join(project, "locked")
-	if err := os.Mkdir(locked, 0o000); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(locked, 0o000); err != nil {
+	placeChildProgram(t, locked, name)
+	unlock, err := testplatform.DenyFolder(locked)
+	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := os.Chmod(locked, 0o755); err != nil {
+		if err := unlock(); err != nil {
 			t.Error(err)
 		}
 	})
@@ -141,31 +148,32 @@ func TestProgramRunFolderThatCannotBeSearchedPassesAndIsReportedWhenNoCandidateR
 	if permissions := testplatform.WithFilePermissions(func() {
 		passed, passedErr = resolveProgram("soksak-run-tool", project, "", pathOf(locked, tools))
 		denied, deniedErr = resolveProgram("soksak-run-tool", project, "", pathOf(locked))
-		relative, relativeErr = resolveProgram("locked/soksak-run-tool", project, "", pathOf(tools))
+		relative, relativeErr = resolveProgram("locked/"+name, project, "", pathOf(tools))
 	}); permissions != nil {
 		t.Fatal(permissions)
 	}
-	candidate := filepath.Join(locked, "soksak-run-tool")
-	if want := filepath.Join(tools, "soksak-run-tool"); passedErr != nil || passed != want {
+	candidate := filepath.Join(locked, name)
+	if want := filepath.Join(tools, name); passedErr != nil || passed != want {
 		t.Fatalf("resolved %q with error %v, want %q", passed, passedErr, want)
 	}
 	if want := "program soksak-run-tool: permission denied: " + candidate; deniedErr == nil || deniedErr.Error() != want {
 		t.Fatalf("resolved %q with error %v, want %q", denied, deniedErr, want)
 	}
-	wantPrefix(t, relative, relativeErr, "program locked/soksak-run-tool: "+candidate+": ")
+	wantPrefix(t, relative, relativeErr, "program locked/"+name+": "+candidate+": ")
 }
 
 // contract: program.run.path-lookup-reports-other-error
 func TestProgramRunCandidateErrorOtherThanMissingOrDeniedFailsTheLookup(t *testing.T) {
 	project := t.TempDir()
+	name := programFile(t, "soksak-run-tool")
 	tools := filepath.Join(project, "tools")
-	writeProgramFile(t, tools, "soksak-run-tool", "#!/bin/sh\necho found\n", 0o755)
-	// A symbolic link to itself makes its candidate fail with ELOOP.
+	placeChildProgram(t, tools, name)
+	// A symbolic link to itself makes its candidate fail with ELOOP, or on Windows with ERROR_CANT_RESOLVE_FILENAME.
 	looped := filepath.Join(project, "looped")
 	if err := os.Mkdir(looped, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	candidate := filepath.Join(looped, "soksak-run-tool")
+	candidate := filepath.Join(looped, name)
 	if err := os.Symlink(candidate, candidate); err != nil {
 		t.Fatal(err)
 	}
@@ -200,16 +208,10 @@ func TestProgramRunPathWithSeparatorReportsAnErrorOtherThanAMissingFile(t *testi
 // contract: program.run.relative-path-from-project
 func TestProgramRunRelativePathResolvesFromTheProjectFolder(t *testing.T) {
 	project := t.TempDir()
-	folder := filepath.Join(project, "bin")
-	if err := os.Mkdir(folder, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	script := filepath.Join(folder, "tool")
-	if err := os.WriteFile(script, []byte("#!/bin/sh\necho relative\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	name := "bin/" + programFile(t, "tool")
+	placeChildProgram(t, project, name)
 	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "bin/tool", Directory: project, Environment: programRunEnvironment,
+		Name: "run", Program: name, Directory: project, Environment: childEnvironment("say:relative", programRunEnvironment...),
 	})
 	if outcome.Stdout != "relative\n" {
 		t.Fatalf("stdout %q", outcome.Stdout)
@@ -222,9 +224,9 @@ func TestProgramRunWorkingDirectoryIsTheProjectFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "/bin/pwd", Directory: project, Environment: programRunEnvironment,
-	})
+	run := childRun(t, "directory")
+	run.Directory = project
+	outcome := runProgramOrFail(t, run)
 	if strings.TrimSpace(outcome.Stdout) != project {
 		t.Fatalf("working directory %q, want %q", outcome.Stdout, project)
 	}
@@ -232,20 +234,15 @@ func TestProgramRunWorkingDirectoryIsTheProjectFolder(t *testing.T) {
 
 // contract: program.run.standard-input-is-null
 func TestProgramRunStandardInputIsEndOfFile(t *testing.T) {
-	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "/bin/cat", Directory: t.TempDir(), Environment: programRunEnvironment,
-	})
-	if outcome.Result != "exited" || outcome.Stdout != "" {
-		t.Fatalf("result %q stdout %q: standard input was not the end of file", outcome.Result, outcome.Stdout)
+	outcome := runProgramOrFail(t, childRun(t, "copy"))
+	if outcome.Result != "exited" || outcome.Stdout != "" || outcome.Code == nil || *outcome.Code != 0 {
+		t.Fatalf("result %q code %v stdout %q: standard input was not the end of file", outcome.Result, outcome.Code, outcome.Stdout)
 	}
 }
 
 // contract: program.run.output-bound-truncates
 func TestProgramRunOutputBeyondTheBoundIsDiscardedAndMarked(t *testing.T) {
-	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "/bin/sh", Args: []string{"-c", "head -c 1048577 /dev/zero"},
-		Directory: t.TempDir(), Environment: programRunEnvironment,
-	})
+	outcome := runProgramOrFail(t, childRun(t, "zeros"))
 	if int64(len(outcome.Stdout)) != programOutputMaxBytes || !outcome.StdoutTruncated {
 		t.Fatalf("kept %d bytes, truncated %v", len(outcome.Stdout), outcome.StdoutTruncated)
 	}
@@ -257,11 +254,7 @@ func TestProgramRunOutputBeyondTheBoundIsDiscardedAndMarked(t *testing.T) {
 // contract: program.run.output-bound-keeps-whole-characters
 // A kept part that ends inside a UTF-8 character ends before that character (docs/spec/native-surfaces.md#program-runs).
 func TestProgramRunTruncationKeepsWholeCharacters(t *testing.T) {
-	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "/bin/sh",
-		Args:      []string{"-c", "head -c 1048575 /dev/zero | tr '\\000' a; printf '\\303\\251'"},
-		Directory: t.TempDir(), Environment: programRunEnvironment,
-	})
+	outcome := runProgramOrFail(t, childRun(t, "cut-character"))
 	if len(outcome.Stdout) != programOutputMaxBytes-1 || !outcome.StdoutTruncated {
 		t.Fatalf("kept %d bytes, truncated %v: the character was cut", len(outcome.Stdout), outcome.StdoutTruncated)
 	}
@@ -269,10 +262,7 @@ func TestProgramRunTruncationKeepsWholeCharacters(t *testing.T) {
 
 // contract: program.run.output-not-utf8-fails
 func TestProgramRunStreamThatIsNotUTF8Fails(t *testing.T) {
-	_, err := RunProgram(context.Background(), ProgramRun{
-		Name: "run", Program: "/bin/sh", Args: []string{"-c", "printf '\\377' >&2"},
-		Directory: t.TempDir(), Environment: programRunEnvironment,
-	})
+	_, err := RunProgram(context.Background(), childRun(t, "not-utf8"))
 	if err == nil || err.Error() != "program run: stderr is not UTF-8" {
 		t.Fatalf("error %v, want stderr is not UTF-8", err)
 	}
@@ -324,10 +314,8 @@ func startProgramRun(t *testing.T, ctx context.Context, run ProgramRun) <-chan p
 // contract: program.run.cancel-ends-the-group
 func TestProgramRunCancelKillsTheProgramGroup(t *testing.T) {
 	ctx, cancel := context.WithCancelCause(context.Background())
-	answers := startProgramRun(t, ctx, ProgramRun{
-		Name: "run", Program: "/bin/sh", Args: []string{"-c", "sleep 30 & echo started; wait"},
-		Directory: t.TempDir(), Environment: programRunEnvironment,
-	})
+	// The program starts a sleeper that holds its standard output, so the run ends only when the kill ends the whole group.
+	answers := startProgramRun(t, ctx, childRun(t, "group"))
 	cancel(ProgramCancelled)
 	select {
 	case answer := <-answers:
@@ -346,10 +334,7 @@ func TestProgramRunCancelKillsTheProgramGroup(t *testing.T) {
 func TestProgramRunEndKindsAreReportedAsTheirResult(t *testing.T) {
 	for _, end := range []ProgramEnd{ProgramProcessEnded, ProgramSurfaceClosed, ProgramWindowClosed} {
 		ctx, cancel := context.WithCancelCause(context.Background())
-		answers := startProgramRun(t, ctx, ProgramRun{
-			Name: "run", Program: "/bin/sleep", Args: []string{"30"},
-			Directory: t.TempDir(), Environment: programRunEnvironment,
-		})
+		answers := startProgramRun(t, ctx, childRun(t, "sleeper"))
 		cancel(end)
 		select {
 		case answer := <-answers:
@@ -566,7 +551,9 @@ func TestProgramRunEnvironmentIsTheSidecarEnvironment(t *testing.T) {
 	}
 	c.sokFolder = sokFolder
 	// The login shell variables pass through the production filter of the sidecar source before the environment is built.
-	login := map[string]string{"PATH": "/usr/bin:" + sokFolder + ":/opt/bin", "PWD": "/somewhere", "SHLVL": "2", "_": "/usr/bin/env"}
+	// The folders of the PATH are joined by the list separator of the system, which the environment keeps.
+	list := func(folders ...string) string { return strings.Join(folders, string(os.PathListSeparator)) }
+	login := map[string]string{"PATH": list("/usr/bin", sokFolder, "/opt/bin"), "PWD": "/somewhere", "SHLVL": "2", "_": "/usr/bin/env"}
 	c.SetEnvironment(func() (map[string]string, error) {
 		return withoutShellProcessVariables(login), nil
 	})
@@ -574,7 +561,7 @@ func TestProgramRunEnvironmentIsTheSidecarEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("environment: %v", err)
 	}
-	if !slices.Contains(environment, "PATH="+sokFolder+":/usr/bin:/opt/bin") {
+	if !slices.Contains(environment, "PATH="+list(sokFolder, "/usr/bin", "/opt/bin")) {
 		t.Fatalf("PATH does not start with the sok folder: %v", environment)
 	}
 	for _, entry := range environment {
@@ -583,7 +570,7 @@ func TestProgramRunEnvironmentIsTheSidecarEnvironment(t *testing.T) {
 		}
 	}
 	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "/usr/bin/env", Directory: t.TempDir(), Environment: environment,
+		Name: "run", Program: childProgram(t), Directory: t.TempDir(), Environment: childEnvironment("environment", environment...),
 	})
 	if strings.Contains(outcome.Stdout, "PWD=") || strings.Contains(outcome.Stdout, "SHLVL=") {
 		t.Fatalf("the program saw a shell variable: %q", outcome.Stdout)
@@ -631,10 +618,12 @@ func writeProgramFile(t *testing.T, folder, name, content string, mode os.FileMo
 // contract: program.run.plugin-path-runs-installed-file
 func TestProgramRunPluginPathRunsTheInstalledFile(t *testing.T) {
 	folder := t.TempDir()
-	writeProgramFile(t, folder, "bin/tool", "#!/bin/sh\necho \"$1\"\n", 0o755)
+	// The installed file is a program of the system: on Windows its name has the program extension .exe.
+	name := "bin/" + programFile(t, "tool")
+	placeChildProgram(t, folder, name)
 	outcome := runProgramOrFail(t, ProgramRun{
-		Name: "run", Program: "plugin:bin/tool", Args: []string{"$HOME"},
-		Directory: t.TempDir(), Environment: programRunEnvironment, PluginFolder: folder,
+		Name: "run", Program: "plugin:" + name, Args: []string{"$HOME"},
+		Directory: t.TempDir(), Environment: childEnvironment("arguments", programRunEnvironment...), PluginFolder: folder,
 	})
 	if outcome.Result != "exited" || outcome.Stdout != "$HOME\n" {
 		t.Fatalf("result %q stdout %q: the program of the plugin folder did not run with its argument", outcome.Result, outcome.Stdout)
