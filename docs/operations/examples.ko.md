@@ -144,6 +144,8 @@ test는 unit test이거나 end-to-end 검사다. end-to-end 검사는 CI runner�
 
 저장소의 CI와 release job은 자기 unit test와 구조 검사만 실행하고 workspace의 다른 저장소를 checkout하지 않는다. end-to-end 검사는 display가 있는 컴퓨터에서 make로 로컬에서만 실행한다. make target의 이름이 그 검사의 종류를 정한다: 이름이 `test-app` 또는 `benchmark-`로 시작하는 target은 end-to-end 검사를 실행하고, `test`와 그 밖의 test target은 unit test만 실행한다. `scripts/test/test-kinds.test.mjs`가 target, `@soksak/e2e`의 test script(`node --test test/`, 창 검사 helper의 unit test), 어떤 workflow도 그 target이나 창 검사 script를 부르지 않음을 검사한다.
 
+한 system에만 있는 system library, program, process table 같은 live facility가 필요한 Node test는 system owner이며 그 owner의 test 안 `platform/<os>/system/` folder에 둔다. folder가 실행 위치를 정한다. `darwin`, `linux`, `windows`는 자기 system을, `unix`는 darwin과 linux를 이름한다. `scripts/node-tests.mjs`는 그런 folder의 test file을 그 system에서만 실행하고, 빼는 선택된 file마다 `SKIP <file>: platform/<os>/system/ runs on <systems>`를 쓴다. 따라서 test script는 모든 system의 system folder를 나열하고, 어떤 test도 실행 중인 system의 상수로 자신을 skip하지 않는다. 그런 system을 이름하지 않는 `platform/<os>/system/` folder는 그 file을 이름하는 error다. `scripts/test/platform/linux/system/`과 `packages/window-check/test/platform/linux/system/`의 Linux system owner는 display session, `taskset` 또는 perf event가 필요하고 `pnpm test` 선택의 host는 이것을 제공하지 않으므로, `make -C packages/native test`가 그것을 실행하고 어떤 test script도 그것을 나열하지 않는다.
+
 test는 실제 입력으로만 code를 판정한다. 실제 입력은 다음 넷 중 하나다.
 
 1. 데이터: 값, 시각, 파일, byte, 기록된 event. 시간에 의존하는 동작은 받는 시각의 함수이고 production이 clock을 넘긴다. platform의 답으로 결과를 계산하는 로직은 그 답의 함수이고, 그 test는 실제 platform이 준 답이나 platform interface가 문서로 정한 답을 넘긴다.
