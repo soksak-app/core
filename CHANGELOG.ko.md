@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-1-6: Wails adapter의 Windows test가 창의 크기 변경, dark appearance, 창의 focus, workbench로의 keyboard 이동 뒤에도 Go host library의 surface host가 Wails 창의 WebView2 위에 있는지, 각각 main page의 다음 presentation 뒤에 읽어 확인한다. 이전에는 gpuikit adapter만 그런 test를 가졌다.
 - F1798-90-8-10-3: Windows에서 Go와 Rust host는 창의 color space를 Windows가 창의 monitor에 연결한 ICC profile, 곧 recording이 이미 담는 profile의 description과 SHA-256으로 읽는다. description은 ICC version 2 또는 4의 `desc` tag이다. 전에는 둘 다 `window color space is not implemented on windows`로 답했다.
 - F1798-90-8-10-2: Windows에서 Go와 Rust host의 refresh wait는 창을 보여 주는 DXGI output의 다음 vertical blank 뒤에 UI thread에서 답하며, capture clock으로 된 blank 시각에 그 monitor의 rate의 refresh 주기를 더한 값을 준다. 보이지 않거나 어느 monitor에도 없는 창에는 `the window is on no screen`으로 답한다. 전에는 둘 다 `display refresh wait is not implemented on windows`로 답했다.
 - F1798-90-8-10-1: Windows에서 Go와 Rust host는 display를 창 facts의 `display` index 순서로 된 monitor로 나열하며, 각각 사각형, work area, effective DPI를 96으로 나눈 값을 갖고, 창의 refresh rate를 그 facts가 주는 대로 준다. 전에는 둘 다 `display list is not implemented on windows`와 `window refresh rate is not implemented on windows`를 답했다.
