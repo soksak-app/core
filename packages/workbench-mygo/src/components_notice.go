@@ -122,6 +122,7 @@ func NoticeProgressLook(p Palette) (track, done ui.Color) {
 // noticeProgressBar draws the track of the bar of a progress entry.
 func noticeProgressBar(c *ui.Context, s *Shell) ui.Element {
 	m := s.metrics
+	// silent: the track takes the first color; noticeProgressFill draws the done part in the second.
 	track, _ := NoticeProgressLook(s.palette)
 	return ui.Row(c).FillWidth().Height(m.noticeProgH).Background(track).Radius(m.noticeProgRadius)
 }
