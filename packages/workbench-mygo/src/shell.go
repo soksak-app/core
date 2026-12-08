@@ -670,7 +670,9 @@ type Shell struct {
 	modalsOpened map[string]bool
 	// layers holds the layers of each space of the window by the key of the space, in the order of their places
 	// (docs/spec/plugins.md#layers).
-	layers    map[string][]*layerEntry
+	layers map[string][]*layerEntry
+	// layerDrag is the drag of the chip of the head of a layer, or nil.
+	layerDrag *layerDragging
 	debugView debugViewState
 	// Diagnostic listing input belongs to this shell lifetime, not the live log store.
 	debugFixtureEntries []DebugEntry

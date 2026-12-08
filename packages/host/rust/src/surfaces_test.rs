@@ -59,8 +59,8 @@ use super::{
     create_in_open_window, create_registered_surface, end_page_layout, end_run, mark_first_commit,
     prepare_surface_visibility, pressed_surface, removed_surfaces, set_run,
     surface_dispatch_clock_from, surface_dispatch_context_with, surface_dispatch_fields,
-    surface_dispatch_result_with, surface_raster_wait_with, uncommitted_presentation, when_settled,
-    with_registered_surface,
+    surface_dispatch_result_with, surface_raster_wait_with, take_layer, uncommitted_presentation,
+    when_settled, with_registered_surface,
 };
 
 // contract: view.start-values.omitted-keeps-held
@@ -70,7 +70,7 @@ fn a_view_without_start_keeps_the_values_that_the_host_holds() {
     use crate::view_lifecycle::ViewLifecycle;
     let surface = |start: &str| {
         format!(
-            r#"{{"settled":true,"titlebar":40,"viewport":{{"width":800,"height":600}},"declarations":[{{}}],"surfaces":[{{"id":"probe","visible":true,"dim":false,"plugin":"probe","composition":{{"kind":"view","page":"ui/page.html"}},"x":0,"y":0,"w":10,"h":10{start}}}]}}"#
+            r#"{{"settled":true,"titlebar":40,"viewport":{{"width":800,"height":600}},"declarations":[{{}}],"surfaces":[{{"id":"probe","visible":true,"dim":false,"layer":10,"plugin":"probe","composition":{{"kind":"view","page":"ui/page.html"}},"x":0,"y":0,"w":10,"h":10{start}}}]}}"#
         )
     };
     let request = |text: String| {
@@ -133,7 +133,7 @@ mod declaration_table {
                 "settled": true,
                 "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0},
                 "declarations": [{}],
-                "surfaces": [{"id":"tab-a","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,
+                "surfaces": [{"id":"tab-a","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,"layer":10,
                               "plugin":"plugin-x","composition":{"kind":"view","page":"ui/page.html"},
                               "start":{"params":{},"origin":{},"project":{"id":"p","root":"/projects/p"},"declarations":0,
                                        "diagnostics":null,"section":null,"dialog":null},
@@ -178,7 +178,7 @@ mod declaration_table {
             "settled": true,
             "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0},
             "declarations": [{"commands": []}],
-            "surfaces": [{"id":"spc-aaaaaa/left/probe.tree","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,
+            "surfaces": [{"id":"spc-aaaaaa/left/probe.tree","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,"layer":10,
                           "plugin":"probe","composition":{"kind":"view","page":"tree.html"},
                           "start":{"params":null,"origin":{"directory":null},"project":null,"declarations":0,
                                    "diagnostics":null,"section":null,"dialog":null,"process":"plugin"}}]
@@ -202,11 +202,11 @@ mod declaration_table {
             "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0},
             "declarations": [{"commands": ["open"], "element": ["alpha"], "nested": {"keep": true}}],
             "surfaces": [
-                {"id":"one","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,
+                {"id":"one","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,"layer":10,
                  "plugin":"page","composition":{"kind":"view","page":"one.html"},
                  "start":{"params":{"path":"one.md"},"origin":{"directory":"/work/one"},
                           "project":{"id":"project-one","root":"/work/one"},"declarations":0,"diagnostics":null,"section":null,"dialog":null,"process":"plugin"}},
-                {"id":"two","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,
+                {"id":"two","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,"layer":10,
                  "plugin":"page","composition":{"kind":"view","page":"two.html"},
                  "start":{"params":null,"origin":{"directory":null},"project":null,"declarations":0,"diagnostics":null,"section":null,"dialog":null,"process":"plugin"}}
             ]
@@ -255,7 +255,7 @@ mod declaration_table {
             "settled": true,
             "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0},
             "declarations": [{"commands": ["save"]}],
-            "surfaces": [{"id":"three","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,
+            "surfaces": [{"id":"three","x":0.0,"y":0.0,"w":10.0,"h":10.0,"visible":true,"dim":false,"layer":10,
                           "plugin":"page","composition":{"kind":"view","page":"three.html"},
                           "start":{"origin":{"directory":null},"project":null,"params":null,"declarations":0}}]
         }))
@@ -1596,5 +1596,38 @@ fn the_end_of_the_page_process_cancels_the_layout_of_its_window() {
     assert!(
         cancelled.load(Ordering::SeqCst),
         "the queued work of the end of the page cancelled no layout"
+    );
+}
+
+// A surface host takes the layer of its surface when it has none and at each change of it, and a request that keeps the layer moves
+// nothing; a failed call leaves the host without the new layer, so the next request gives it again
+// (docs/spec/native-surfaces.md#surface-host-container).
+// contract: surface-host.hosts-stand-in-the-order-of-their-layers
+#[test]
+fn a_surface_host_takes_the_layer_of_its_surface_at_each_change() {
+    let mut taken = HashMap::new();
+    let mut given = Vec::new();
+    for layer in [10, 10, 30, 30, 20] {
+        take_layer(&mut taken, "tab-1", layer, |layer| {
+            given.push(layer);
+            Ok(())
+        })
+        .expect("the layer was refused");
+    }
+    assert_eq!(given, [10, 30, 20]);
+    given.clear();
+    assert_eq!(
+        take_layer(&mut taken, "tab-1", 30, |_| Err("refused".to_string())),
+        Err("refused".to_string())
+    );
+    take_layer(&mut taken, "tab-1", 30, |layer| {
+        given.push(layer);
+        Ok(())
+    })
+    .expect("the layer was refused");
+    assert_eq!(
+        given,
+        [30],
+        "after a refusal the host gave the layers {given:?}"
     );
 }

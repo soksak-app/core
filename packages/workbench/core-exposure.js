@@ -32,7 +32,7 @@ import {
   openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession,
-  placeLayer, showLayer, offLayer, layersState,
+  placeLayer, showLayer, offLayer, dragLayer, layersState,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -1199,6 +1199,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.layer.show", (params) => showLayer(params, true));
   registry.command("core.layer.hide", (params) => showLayer(params, false));
   registry.command("core.layer.off", (params) => offLayer(params));
+  registry.command("core.layer.drag", (params) => dragLayer(params));
   status("core.layers", () => layersState());
   onDialogChange(coreChanged);
   registry.command("core.tab.overlay", ({ tab, overlay, shown }) => {

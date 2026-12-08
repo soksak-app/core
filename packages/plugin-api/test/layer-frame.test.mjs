@@ -1,7 +1,8 @@
 // The head of a layer (docs/spec/plugins.md#layer-head): the view of a tab that core.layers lists gets, from @soksak/plugin-api, the head
 // of the layer in its document: the tab chip with its grip, the icon of the plugin and the title, the badge of the declared activity, the
-// move area, 카드로 돌려놓기 when the layer has a home card, 닫기 and 끄기, and the edges that resize the layer. Each control runs its core
-// command with the tab of the layer, and the head leaves the document when the layer becomes a tab again.
+// move area, the buttons that return the layer to its home card when it has one, hide it and end it, and the edges that resize the
+// layer. Each control runs its core command with the tab of the layer, and the head leaves the document when the layer becomes a tab
+// again.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { installLayerFrame } from "../layer-frame.js";

@@ -4,7 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
-- F1980: `core.layer.place {tab, frame?}` turns a tab of a plugin that declares `layer` into a layer of the shown space in a floating frame, with the card it left as its `home`; `core.layer.show`, `core.layer.hide` and `core.layer.off` show, hide and end a layer, and `core.layers` lists the layers of the shown space. The stored layout keeps the tab of a layer in its home card.
+- F1980: `core.layer.place {tab, frame?}` turns a tab of a plugin that declares `layer` into a layer of the shown space in a floating frame, with the card it left as its `home`; `core.layer.show`, `core.layer.hide` and `core.layer.off` show, hide and end a layer, and `core.layers` lists the layers of the shown space. The stored layout keeps the tab of a layer in its home card. `core.layout.move` takes the tab of a layer back into a card with the same surface, and `core.layer.drag` drops the chip of a layer onto the card under the pointer.
 - F1995: `@soksak/plugin-api` draws the head of a layer in its view: the tab chip with grip, plugin icon and title, the badge of the declared activity, the move area, `카드로 돌려놓기`, `닫기` and `끄기`, and eight edges that resize the layer, each running its core command.
 - F1995: The view of a tab starts with the start value `icon`, the icon of its plugin, which the head of a layer draws; the hosts refuse a start value `icon` that is not a text.
 - F1979: A plugin may declare `layer` in `surface.presentations`: the readers of `@soksak/plugin-api`, the Go `sok` and the Rust `sok` take a list of 1 to 3 values among `tab`, `modal` and `layer` that holds `tab`, and refuse an unknown value with `<value> is not tab, modal or layer`. A plugin that declares `layer` declares `engines.soksak` `>=0.0.78`.

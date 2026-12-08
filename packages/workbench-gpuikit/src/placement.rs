@@ -404,7 +404,7 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
 fn layer_seat(model: &Model, layer: &Layer) -> Value {
     let shown = model.screen() == Screen::Work
         && model
-            .shown_space_id()
+            .shown_project_and_space()
             .is_some_and(|(project, space)| layer.project == project && layer.space == space);
     json!({
         "x": layer.frame.x,

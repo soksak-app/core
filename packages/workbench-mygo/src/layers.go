@@ -176,6 +176,159 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 	return map[string]any{"tab": id, "frame": frame}, nil
 }
 
+// moveLayerTab serves core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): the layer ends and its tab record joins
+// card as its last tab, or a new card of the group card, or with a side a new card that a split of card toward the side makes, as a drop
+// of the tab does; an empty card splits as every card does. The tab keeps its record and its surface id, so the view stays. A refusal
+// keeps the layer, and a repeat finds the tab in its target as a move of the tab of a card does.
+func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[string]string, error) {
+	card, err := s.layoutCard(value.Card)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.layoutChangeable(card); err != nil {
+		return nil, err
+	}
+	tab := entry.tab
+	at := card
+	switch {
+	case value.Side != nil || s.isGroup(card):
+		encoded, err := json.Marshal(tabData([]layout.Tab{tab}, tab.ID))
+		if err != nil {
+			return nil, err
+		}
+		zone := "centre"
+		var born string
+		if value.Side != nil {
+			zone = *value.Side
+			born, err = s.planes.Split(card, zone, encoded)
+		} else {
+			born, err = s.planes.AddCard(card, encoded)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("tab %s cannot move to the %s of %s", tab.ID, zone, card)
+		}
+		at = born
+	default:
+		held, ok := s.findCard(card)
+		if !ok {
+			return nil, fmt.Errorf("no card %s", card)
+		}
+		data, err := layout.DecodeCardData(held.Data)
+		if err != nil {
+			return nil, fmt.Errorf("card %s: %w", card, err)
+		}
+		// default: an empty card stored without data holds no tab.
+		if data == nil {
+			data = &layout.CardData{}
+		}
+		data.AppendTab(tab)
+		if err := s.storeCard(card, data); err != nil {
+			return nil, err
+		}
+	}
+	key := s.shownSpaceKey()
+	s.layers[key] = slices.DeleteFunc(s.layers[key], func(item *layerEntry) bool { return item == entry })
+	// The select focuses the card and settles the plane, which seats the surface in the card.
+	if err := s.selectTab(tab.ID); err != nil {
+		return nil, err
+	}
+	return map[string]string{"card": at, "tab": tab.ID}, nil
+}
+
+// layerDragging is the drag of the chip of the head of a layer: its tab, whether a move came after its start, and the card of its drop
+// target with the rectangle of that card on the plane, or none.
+type layerDragging struct {
+	tab     string
+	moved   bool
+	card    string
+	preview *layout.Rect
+}
+
+type layerDragParam struct {
+	Tab   string  `json:"tab"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+	Phase string  `json:"phase"`
+}
+
+// status is the value of core.drag for the drag of the chip of a layer, which has no card and drops on the centre of a content card.
+func (drag *layerDragging) status() dragStatus {
+	status := dragStatus{Tab: drag.tab, Card: "", Moved: drag.moved, Preview: drag.preview, Layer: true}
+	if drag.card != "" {
+		status.Target = &dragTarget{Card: layout.Target{drag.card}, Zone: "centre"}
+	}
+	return status
+}
+
+// currentLayerDrag returns the drag of the chip of a layer, which ends with its layer and with a change of the shown space.
+func (s *Shell) currentLayerDrag() *layerDragging {
+	if s.layerDrag != nil && s.layerOf(s.layerDrag.tab) == nil {
+		s.layerDrag = nil
+	}
+	return s.layerDrag
+}
+
+// layerDropCard returns the content card of the shown plane under the point x, y of the window, or "": a point inside the frame of a
+// shown layer is over that layer, and a window sidebar and a place are no drop target (docs/spec/plugins.md#layers).
+func (s *Shell) layerDropCard(x, y float64) (string, *layout.Rect) {
+	within := func(left, top, width, height float64) bool {
+		return x >= left && x < left+width && y >= top && y < top+height
+	}
+	for _, entry := range s.shownLayers() {
+		if entry.shown && within(entry.frame.X, entry.frame.Y, entry.frame.Width, entry.frame.Height) {
+			return "", nil
+		}
+	}
+	origin := s.planeOrigin()
+	for _, card := range s.contentCards() {
+		if isPlace(card.ID) || layout.IsWindowSide(card.ID) {
+			continue
+		}
+		rect, ok := s.cardRect(card.ID)
+		if ok && rect.W > 0 && within(origin.X+rect.X, origin.Y+rect.Y, rect.W, rect.H) {
+			return card.ID, &rect
+		}
+	}
+	return "", nil
+}
+
+// dragLayer serves core.layer.drag: the drag of the chip of the layer follows the points that its view sends, the content card under
+// the point is its drop target, a drop over a card moves the tab into it as core.layout.move does, and a drop over no card or a cancel
+// keeps the layer.
+func (s *Shell) dragLayer(value layerDragParam) (any, error) {
+	if s.layerOf(value.Tab) == nil {
+		return nil, s.noLayer(value.Tab)
+	}
+	if drag := s.currentLayerDrag(); value.Phase != "start" && (drag == nil || drag.tab != value.Tab) {
+		return nil, fmt.Errorf("tab %s is not dragged", value.Tab)
+	}
+	none := map[string]any{"tab": value.Tab, "card": nil}
+	if value.Phase == "cancel" {
+		s.layerDrag = nil
+		s.options.Invalidate()
+		return none, nil
+	}
+	card, rect := s.layerDropCard(value.X, value.Y)
+	if value.Phase == "drop" {
+		s.layerDrag = nil
+		s.options.Invalidate()
+		if card == "" {
+			return none, nil
+		}
+		moved, err := s.moveLayoutTab(layoutMoveParam{Tab: value.Tab, Card: card})
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"tab": value.Tab, "card": moved["card"]}, nil
+	}
+	s.layerDrag = &layerDragging{tab: value.Tab, moved: value.Phase == "move", card: card, preview: rect}
+	s.options.Invalidate()
+	if card == "" {
+		return none, nil
+	}
+	return map[string]any{"tab": value.Tab, "card": card}, nil
+}
+
 // showLayer serves core.layer.show and core.layer.hide: the layer is shown or hidden and keeps its view and its frame.
 func (s *Shell) showLayer(value tabParam, shown bool) (any, error) {
 	entry := s.layerOf(value.Tab)
@@ -347,5 +500,11 @@ func (s *Shell) registerLayers() {
 	command(s, "core.layer.show", func(value tabParam) (any, error) { return s.showLayer(value, true) })
 	command(s, "core.layer.hide", func(value tabParam) (any, error) { return s.showLayer(value, false) })
 	command(s, "core.layer.off", s.offLayer)
+	command(s, "core.layer.drag", func(value layerDragParam) (any, error) {
+		if err := s.requirePlane(); err != nil {
+			return nil, err
+		}
+		return s.dragLayer(value)
+	})
 	s.registry.Status("core.layers", s.layersStatus)
 }

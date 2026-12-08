@@ -263,3 +263,103 @@ test("a hidden layer is not shown for the memory saver, and a shown layer is", {
   assert.equal(plane.hiddenLayer(ids.layered), true);
   assert.equal(plane.hiddenLayer(ids.other), false, "a tab of a card is no hidden layer");
 });
+
+test("core.layout.move takes the tab of a layer into a card as its last tab with the same tab record, and a repeat changes nothing", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  const record = plane.tabsOf(plane.currentGrid().card("main")).find((tab) => tab.id === ids.layered);
+  await run("core.layer.place", { tab: ids.layered });
+  const answer = await run("core.layout.move", { tab: ids.layered, card: "card-2" });
+  assert.deepEqual(answer, { card: "card-2", tab: ids.layered });
+  assert.deepEqual(await layers(), []);
+  assert.equal(seatOf(ids.layered), null);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side, ids.layered]);
+  assert.equal(plane.currentGrid().card("card-2").data.activeId, ids.layered);
+  assert.equal(plane.focused(), "card-2");
+  // The tab keeps its record, the record of its surface, so the surface and its view stay.
+  assert.equal(plane.tabsOf(plane.currentGrid().card("card-2")).find((tab) => tab.id === ids.layered), record);
+  assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "card-2" }), answer);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side, ids.layered]);
+});
+
+test("core.layout.move with a side splits the card into a new card that holds the tab of a layer", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  const answer = await run("core.layout.move", { tab: ids.layered, card: "card-2", side: "bottom" });
+  assert.equal(answer.tab, ids.layered);
+  assert.notEqual(answer.card, "card-2");
+  assert.deepEqual(tabsOfCard(answer.card), [ids.layered]);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side]);
+  assert.deepEqual(await layers(), []);
+  assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "card-2", side: "bottom" }), answer);
+});
+
+test("core.layout.move of the tab of a layer into its home returns it, and a refused move keeps the layer", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  await refuses(run("core.layout.move", { tab: ids.layered, card: "card-9" }), `card card-9 is not in the layout of window ${WINDOW}`);
+  await refuses(run("core.layout.move", { tab: ids.layered, card: "main", side: "middle" }), "invalid params for core.layout.move");
+  assert.equal((await layers()).length, 1);
+  assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "main" }), { card: "main", tab: ids.layered });
+  assert.deepEqual(tabsOfCard("main"), [ids.other, ids.layered]);
+  assert.deepEqual(await layers(), []);
+});
+
+test("core.layout.move with a side splits the empty card that a layer left, which stays empty, and a repeat changes nothing", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layout.move", { tab: ids.other, card: "card-2" });
+  await run("core.layer.place", { tab: ids.layered });
+  assert.deepEqual(tabsOfCard("main"), []);
+  const answer = await run("core.layout.move", { tab: ids.layered, card: "main", side: "right" });
+  assert.equal(answer.tab, ids.layered);
+  assert.notEqual(answer.card, "main");
+  assert.deepEqual(tabsOfCard(answer.card), [ids.layered]);
+  assert.deepEqual(tabsOfCard("main"), []);
+  assert.deepEqual(await layers(), []);
+  assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "main", side: "right" }), answer);
+  assert.deepEqual(tabsOfCard("main"), []);
+});
+
+const dragStatus = () => registry.handle({ id: null, method: "status.get", params: { name: "core.drag" } }).then((reply) => reply.result);
+
+test("core.layer.drag names the content card under the point as the drop target, and a drop over it moves the tab into it", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "start" }), { tab: ids.layered, card: "card-2" });
+  const started = await dragStatus();
+  assert.deepEqual({ ...started, preview: started.preview !== null },
+    { tab: ids.layered, card: "", moved: false, target: { card: "card-2", zone: "centre" }, preview: true, layer: true });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 400, y: 800, phase: "move" }), { tab: ids.layered, card: "main" });
+  const moved = await dragStatus();
+  assert.deepEqual({ moved: moved.moved, target: moved.target }, { moved: true, target: { card: "main", zone: "centre" } });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "drop" }), { tab: ids.layered, card: "card-2" });
+  assert.equal(await dragStatus(), null);
+  assert.deepEqual(await layers(), []);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side, ids.layered]);
+});
+
+test("core.layer.drag keeps the layer for a drop over no card and for a cancel, and a point over a shown layer names no card", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 300, y: 300, phase: "start" }), { tab: ids.layered, card: null });
+  const over = await dragStatus();
+  assert.deepEqual({ target: over.target, preview: over.preview }, { target: null, preview: null });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 300, y: 300, phase: "drop" }), { tab: ids.layered, card: null });
+  assert.equal((await layers()).length, 1);
+  await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "start" });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "cancel" }), { tab: ids.layered, card: null });
+  assert.equal(await dragStatus(), null);
+  assert.equal((await layers()).length, 1);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side]);
+});
+
+test("core.layer.drag refuses a tab that is no layer and a tab that is not dragged, and the end of the layer ends its drag", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await refuses(run("core.layer.drag", { tab: ids.other, x: 1200, y: 600, phase: "start" }), `tab ${ids.other} is no layer of window ${WINDOW}`);
+  await run("core.layer.place", { tab: ids.layered });
+  for (const phase of ["move", "drop", "cancel"]) {
+    await refuses(run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase }), `tab ${ids.layered} is not dragged`);
+  }
+  await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "start" });
+  await run("core.layer.off", { tab: ids.layered });
+  assert.equal(await dragStatus(), null);
+});

@@ -371,3 +371,212 @@ fn the_title_of_a_layer_is_the_title_that_its_view_reported(app: &mut TestAppCon
         "a title removed by null"
     );
 }
+
+#[gpui_kit::test]
+fn a_move_takes_the_tab_of_a_layer_into_a_card_and_a_repeat_changes_nothing(
+    app: &mut TestAppContext,
+) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    for _ in 0..2 {
+        assert_eq!(
+            answer(
+                &shell,
+                cx,
+                "core.layout.move",
+                json!({"tab": "a1", "card": "b"})
+            ),
+            Ok(json!({"card": "b", "tab": "a1"})),
+            "the move answers the card that holds the tab"
+        );
+    }
+    assert_eq!(layers(&shell, cx), json!([]), "the move ended the layer");
+    let (shown, stored) = card(&shell, cx, "b");
+    assert_eq!(
+        ids(&shown),
+        vec!["b1", "a1"],
+        "the tab joined b as its last tab"
+    );
+    assert_eq!(shown["activeId"], "a1", "the moved tab is selected");
+    assert_eq!(
+        ids(&stored),
+        vec!["b1", "a1"],
+        "the layout write holds it once"
+    );
+    let (home, _) = card(&shell, cx, "a");
+    assert_eq!(
+        ids(&home),
+        vec!["a2"],
+        "the home card does not take the tab back"
+    );
+}
+
+#[gpui_kit::test]
+fn a_move_with_a_side_splits_the_card_for_the_tab_of_a_layer(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    let params = json!({"tab": "a1", "card": "b", "side": "bottom"});
+    let moved = answer(&shell, cx, "core.layout.move", params.clone()).expect("the move");
+    assert_eq!(moved["tab"], "a1");
+    assert!(
+        moved["card"].is_string() && moved["card"] != "b",
+        "the tab is in a new card: {moved}"
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.layout.move", params),
+        Ok(moved),
+        "a repeat answers the same card"
+    );
+    assert_eq!(layers(&shell, cx), json!([]), "the move ended the layer");
+}
+
+#[gpui_kit::test]
+fn a_refused_move_keeps_the_layer(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.layout.move",
+            json!({"tab": "a1", "card": "c9"})
+        ),
+        Err("card c9 is not in the layout of window main".to_string())
+    );
+    assert_eq!(layers(&shell, cx).as_array().map(Vec::len), Some(1));
+}
+
+#[gpui_kit::test]
+fn a_move_with_a_side_splits_the_empty_home_of_a_layer(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layout.close", json!({"tab": "a2"})).expect("the close");
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    let params = json!({"tab": "a1", "card": "a", "side": "bottom"});
+    let moved = answer(&shell, cx, "core.layout.move", params.clone()).expect("the move");
+    assert_eq!(moved["tab"], "a1");
+    assert!(
+        moved["card"].is_string() && moved["card"] != "a",
+        "the tab is in a new card beside the empty home: {moved}"
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.layout.move", params),
+        Ok(moved),
+        "a repeat answers the same card"
+    );
+    assert_eq!(layers(&shell, cx), json!([]), "the move ended the layer");
+}
+
+/// drag_status reads the status `core.drag` of the window.
+fn drag_status(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": "core.drag"}), &changed)
+        })
+    })
+    .unwrap_or_else(|refusal| panic!("the status core.drag: {refusal:?}"))
+}
+
+/// drag runs `core.layer.drag` of the tab a1 at the window point x, y with phase.
+fn drag(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    x: f64,
+    y: f64,
+    phase: &str,
+) -> Result<Value, String> {
+    answer(
+        shell,
+        cx,
+        "core.layer.drag",
+        json!({"tab": "a1", "x": x, "y": y, "phase": phase}),
+    )
+}
+
+#[gpui_kit::test]
+fn a_drag_of_the_chip_of_a_layer_drops_the_tab_into_the_card_under_the_point(
+    app: &mut TestAppContext,
+) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    assert_eq!(
+        drag(&shell, cx, 1000., 600., "start"),
+        Ok(json!({"tab": "a1", "card": "b"}))
+    );
+    let started = drag_status(&shell, cx);
+    assert_eq!(
+        (
+            &started["tab"],
+            &started["card"],
+            &started["moved"],
+            &started["target"],
+            &started["layer"]
+        ),
+        (
+            &json!("a1"),
+            &json!(""),
+            &json!(false),
+            &json!({"card": "b", "zone": "centre"}),
+            &json!(true)
+        ),
+        "core.drag reports the drag of the layer: {started}"
+    );
+    assert!(started["preview"].is_object(), "the target has a preview");
+    assert_eq!(
+        drag(&shell, cx, 300., 300., "move"),
+        Ok(json!({"tab": "a1", "card": null})),
+        "a point over the shown layer names no card"
+    );
+    assert_eq!(drag_status(&shell, cx)["target"], Value::Null);
+    assert_eq!(
+        drag(&shell, cx, 1000., 600., "drop"),
+        Ok(json!({"tab": "a1", "card": "b"}))
+    );
+    assert_eq!(
+        drag_status(&shell, cx),
+        Value::Null,
+        "the drop ends the drag"
+    );
+    assert_eq!(layers(&shell, cx), json!([]), "the drop ended the layer");
+    let (shown, _) = card(&shell, cx, "b");
+    assert_eq!(ids(&shown), vec!["b1", "a1"]);
+}
+
+#[gpui_kit::test]
+fn a_drag_of_the_chip_of_a_layer_keeps_the_layer_and_refuses_a_tab_that_is_not_dragged(
+    app: &mut TestAppContext,
+) {
+    let (shell, cx) = open(app);
+    assert_eq!(
+        drag(&shell, cx, 1000., 600., "start"),
+        Err("tab a1 is no layer of window main".to_string())
+    );
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    for phase in ["move", "drop", "cancel"] {
+        assert_eq!(
+            drag(&shell, cx, 1000., 600., phase),
+            Err("tab a1 is not dragged".to_string()),
+            "a {phase} without a start"
+        );
+    }
+    drag(&shell, cx, 1000., 600., "start").expect("the start");
+    assert_eq!(
+        drag(&shell, cx, 300., 300., "drop"),
+        Ok(json!({"tab": "a1", "card": null})),
+        "a drop over the layer keeps it"
+    );
+    drag(&shell, cx, 1000., 600., "start").expect("the start");
+    assert_eq!(
+        drag(&shell, cx, 1000., 600., "cancel"),
+        Ok(json!({"tab": "a1", "card": null}))
+    );
+    assert_eq!(drag_status(&shell, cx), Value::Null);
+    assert_eq!(layers(&shell, cx).as_array().map(Vec::len), Some(1));
+    drag(&shell, cx, 1000., 600., "start").expect("the start");
+    answer(&shell, cx, "core.layer.off", json!({"tab": "a1"})).expect("the off");
+    assert_eq!(
+        drag_status(&shell, cx),
+        Value::Null,
+        "the end of the layer ends its drag"
+    );
+}

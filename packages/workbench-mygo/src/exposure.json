@@ -2093,7 +2093,7 @@
       },
       {
         "name": "core.drag",
-        "description": "The tab drag in progress: the dragged tab, its card, whether it moved, the drop target with the tab index of a tab strip, and the drop preview in plane coordinates; null without a drag.",
+        "description": "The tab drag in progress: the dragged tab, its card, whether it moved, the drop target with the tab index of a tab strip, and the drop preview in plane coordinates; layer is true for the drag of the chip of a layer; null without a drag.",
         "schema": {
           "type": [
             "object",
@@ -2153,6 +2153,9 @@
                   "type": "number"
                 }
               }
+            },
+            "layer": {
+              "type": "boolean"
             }
           }
         }
@@ -5801,6 +5804,52 @@
           "properties": {
             "closed": {
               "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.layer.drag",
+        "description": "Runs the drag of the chip of the head of the layer tab with phase start, move, drop or cancel and the point x, y in points of the content of the window: the content card under the point is the drop target, which core.drag reports with layer true; a drop over a card moves the tab into it as core.layout.move does, and a drop elsewhere and a cancel keep the layer. Answers the card of the drop target, the card that holds the tab after a drop, or null (docs/spec/plugins.md#layers).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "phase": {
+              "enum": [
+                "start",
+                "move",
+                "drop",
+                "cancel"
+              ]
+            }
+          },
+          "required": [
+            "tab",
+            "x",
+            "y",
+            "phase"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "card": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           }
         }

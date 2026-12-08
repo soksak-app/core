@@ -9,16 +9,17 @@ use serde_json::{Value, json};
 
 use crate::{
     card_commands::{card_data_of, card_node_mut},
-    layout::{card_data, state::read_state, tree::is_place},
+    layout::{card_data, state::read_state, tree::is_place, window_sidebars::SIDES},
     shell::{Model, Project},
 };
 
 /// LAYER_COMMANDS are the commands that [Model::layer_command] runs.
-pub const LAYER_COMMANDS: [&str; 4] = [
+pub const LAYER_COMMANDS: [&str; 5] = [
     "core.layer.place",
     "core.layer.show",
     "core.layer.hide",
     "core.layer.off",
+    "core.layer.drag",
 ];
 
 /// DEFAULT_FRAME is the frame of a layer that a place without `frame` makes.
@@ -32,6 +33,16 @@ pub const DEFAULT_FRAME: Frame = Frame {
 /// LEAST is the least width and height of the frame of a layer, the size down to which its head resizes it
 /// ([layer head](../../../docs/spec/plugins.md#layer-head)).
 pub const LEAST: (f64, f64) = (200., 120.);
+
+/// LayerDrag is the drag of the chip of the head of a layer: its tab, whether a move came after its start, and the card of its drop
+/// target with the rectangle of that card in plane points, or none.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayerDrag {
+    pub tab: String,
+    pub moved: bool,
+    pub card: Option<String>,
+    pub preview: Option<crate::layout::outline::Rect>,
+}
 
 /// Frame is the frame of a layer in points of the content of the window, from its top-left corner.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,6 +110,7 @@ impl Model {
         command: &str,
         params: &Value,
         plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
+        drawn: Option<gpui_kit::Bounds<gpui_kit::Pixels>>,
     ) -> Result<Value, String> {
         let tab = params["tab"]
             .as_str()
@@ -131,6 +143,7 @@ impl Model {
                 self.withdraw_tab_notices(tab);
                 Ok(json!({"closed": true}))
             }
+            "core.layer.drag" => self.drag_layer(tab, params, plane, drawn),
             _ => Err(format!("{command} is no layer command")),
         }
     }
@@ -176,13 +189,14 @@ impl Model {
             ));
         }
         let (project, space) = self
-            .shown_space_id()
+            .shown_project_and_space()
             .ok_or_else(|| "no project is shown".to_string())?;
         let layout = self.shown_layout_mut()?;
         let node = card_node_mut(&mut layout["state"]["root"], &card)
             .ok_or_else(|| format!("card {card} is not in the stored layout"))?;
         card_data::remove_tab(&mut node["data"], &tab);
         card_data::settle_active_tab(&mut node["data"]);
+        // default: a place without frame puts the layer at DEFAULT_FRAME ([layers](../../../docs/spec/plugins.md#layers)).
         let frame = frame.unwrap_or(DEFAULT_FRAME);
         self.layers.push(Layer {
             project,
@@ -196,8 +210,180 @@ impl Model {
         Ok(json!({"tab": tab, "frame": frame.value()}))
     }
 
-    /// shown_space_id returns the id of the shown project and of its active space, or None while the window shows no project.
-    pub(crate) fn shown_space_id(&self) -> Option<(String, String)> {
+    /// drag_layer runs `core.layer.drag {tab, x, y, phase}`: the drag of the chip of the layer tab follows the points of the window
+    /// that its view sends, the content card under the point is its drop target, a drop over a card moves the tab into it as
+    /// `core.layout.move` does, and a drop over no card or a cancel keeps the layer. drawn is the place of the plane in the window
+    /// that the last frame drew ([layers](../../../docs/spec/plugins.md#layers)).
+    fn drag_layer(
+        &mut self,
+        tab: &str,
+        params: &Value,
+        plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
+        drawn: Option<gpui_kit::Bounds<gpui_kit::Pixels>>,
+    ) -> Result<Value, String> {
+        self.shown_layer(tab)?;
+        let invalid = || "invalid params for core.layer.drag".to_string();
+        let phase = params["phase"].as_str().ok_or_else(invalid)?;
+        let dragged = self
+            .current_layer_drag()
+            .is_some_and(|drag| drag.tab == tab);
+        if phase != "start" && !dragged {
+            return Err(format!("tab {tab} is not dragged"));
+        }
+        let none = json!({"tab": tab, "card": null});
+        if phase == "cancel" {
+            self.layer_drag = None;
+            return Ok(none);
+        }
+        let (x, y) = (
+            params["x"].as_f64().ok_or_else(invalid)?,
+            params["y"].as_f64().ok_or_else(invalid)?,
+        );
+        let target = self.layer_drop_card(x, y, plane, drawn);
+        if phase == "drop" {
+            self.layer_drag = None;
+            let Some((card, _)) = target else {
+                return Ok(none);
+            };
+            let moved = self.move_layout_tab(tab, &json!({"tab": tab, "card": card}), plane)?;
+            return Ok(json!({"tab": tab, "card": moved["card"]}));
+        }
+        let card = target.as_ref().map(|(card, _)| card.clone());
+        self.layer_drag = Some(LayerDrag {
+            tab: tab.to_string(),
+            moved: phase == "move",
+            card: card.clone(),
+            preview: target.map(|(_, rect)| rect),
+        });
+        Ok(json!({"tab": tab, "card": card}))
+    }
+
+    /// current_layer_drag returns the drag of the chip of a layer while its layer is a layer of the shown space; the drag ends with
+    /// its layer and with a change of the shown space.
+    pub(crate) fn current_layer_drag(&mut self) -> Option<&LayerDrag> {
+        let ended = self
+            .layer_drag
+            .as_ref()
+            .is_some_and(|drag| self.shown_layer(&drag.tab).is_err());
+        if ended {
+            self.layer_drag = None;
+        }
+        self.layer_drag.as_ref()
+    }
+
+    /// layer_drag_status returns the value of `core.drag` for the drag of the chip of a layer, which has no card and drops on the
+    /// centre of a content card, or None without such a drag.
+    pub fn layer_drag_status(&self) -> Option<Value> {
+        let drag = self
+            .layer_drag
+            .as_ref()
+            .filter(|drag| self.shown_layer(&drag.tab).is_ok())?;
+        let target = drag
+            .card
+            .as_ref()
+            .map(|card| json!({"card": card, "zone": "centre"}));
+        let preview = drag
+            .preview
+            .map(|rect| json!({"x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h}));
+        Some(
+            json!({"tab": drag.tab, "card": "", "moved": drag.moved, "target": target,
+            "preview": preview, "layer": true}),
+        )
+    }
+
+    /// layer_drop_card returns the content card of the shown plane under the window point x, y with its rectangle in plane points,
+    /// or None: a point inside the frame of a shown layer is over that layer, and a window sidebar and a place are no drop target.
+    fn layer_drop_card(
+        &self,
+        x: f64,
+        y: f64,
+        plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
+        drawn: Option<gpui_kit::Bounds<gpui_kit::Pixels>>,
+    ) -> Option<(String, crate::layout::outline::Rect)> {
+        let within = |left: f64, top: f64, width: f64, height: f64| {
+            x >= left && x < left + width && y >= top && y < top + height
+        };
+        let shown = self.shown_project_and_space()?;
+        let over_layer = self.layers.iter().any(|layer| {
+            layer.shown
+                && layer.project == shown.0
+                && layer.space == shown.1
+                && within(
+                    layer.frame.x,
+                    layer.frame.y,
+                    layer.frame.width,
+                    layer.frame.height,
+                )
+        });
+        if over_layer {
+            return None;
+        }
+        let origin = drawn?.origin;
+        let (left, top) = (
+            f64::from(f32::from(origin.x)),
+            f64::from(f32::from(origin.y)),
+        );
+        let tree = self.plane_tree(plane).ok()?;
+        tree.cards()
+            .into_iter()
+            .filter(|card| {
+                !tree.is_group(card) && !is_place(card) && !SIDES.contains(&card.as_str())
+            })
+            .find_map(|card| {
+                let rect = tree.rect(&card)?;
+                within(left + rect.x, top + rect.y, rect.w, rect.h).then_some((card, rect))
+            })
+    }
+
+    /// is_shown_layer returns whether tab is the tab of a layer of the shown space.
+    pub(crate) fn is_shown_layer(&self, tab: &str) -> bool {
+        self.shown_layer(tab).is_ok()
+    }
+
+    /// move_layer_tab runs `core.layout.move {tab, card, side?}` on the tab of a layer of the shown space
+    /// ([layers](../../../docs/spec/plugins.md#layers)): the layer ends and its tab record joins card as its last tab, or a new card
+    /// of the group card, or with side a new card that a split of card toward side makes, as a drop of the tab does; an empty card
+    /// splits as every card does. The record keeps its surface id, so the view stays. A refusal keeps the layer, and a repeat finds
+    /// the tab in its target as a move of the tab of a card does.
+    pub(crate) fn move_layer_tab(
+        &mut self,
+        tab: &str,
+        card: &str,
+        params: &Value,
+        plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
+    ) -> Result<Value, String> {
+        let side = params.get("side").and_then(Value::as_str);
+        let mut tree = self.plane_tree(plane)?;
+        let card = self.layout_card(&tree, card)?;
+        self.changeable(&tree, &card)?;
+        let at = self.shown_layer(tab)?;
+        let record = self.layers[at].tab.clone();
+        let holder = if side.is_some() || tree.is_group(&card) {
+            let (born, zone) = match side {
+                Some(side) => (tree.split(&card, side), side),
+                // A move without a side puts the tab in the centre of the card.
+                None => (tree.add(&card), "centre"),
+            };
+            let born =
+                born.map_err(|_| format!("tab {tab} cannot move to the {zone} of {card}"))?;
+            self.store_layout(&tree, &[])?;
+            self.fill_card(&born, record)?;
+            born
+        } else {
+            let layout = self.shown_layout_mut()?;
+            let node = card_node_mut(&mut layout["state"]["root"], &card)
+                .ok_or_else(|| format!("card {card} is not in the stored layout"))?;
+            card_data::append_tab(&mut node["data"], record);
+            card
+        };
+        self.layers.remove(at);
+        let tree = self.plane_tree(plane)?;
+        self.show_layout_tab(&tree, &holder, tab)?;
+        Ok(json!({"card": holder, "tab": tab}))
+    }
+
+    /// shown_project_and_space returns the id of the shown project and of its active space, or None while the window shows no project.
+    pub(crate) fn shown_project_and_space(&self) -> Option<(String, String)> {
         let project = self.opened()?;
         let space = project.active_space()?["id"].as_str()?;
         Some((project.id.clone(), space.to_string()))
@@ -206,7 +392,7 @@ impl Model {
     /// shown_layer returns the position of the layer tab of the shown space among the layers of the window, or refuses a tab that is
     /// no layer of it.
     fn shown_layer(&self, tab: &str) -> Result<usize, String> {
-        let shown = self.shown_space_id();
+        let shown = self.shown_project_and_space();
         self.layers
             .iter()
             .position(|layer| {
@@ -221,7 +407,7 @@ impl Model {
     /// layers_status returns the value of `core.layers`: the layers of the shown space in the order of their places, each with the
     /// title of its tab, its home while that card is a content card of the space and else null, and the activity of its tab.
     pub fn layers_status(&self) -> Value {
-        let Some((project, space)) = self.shown_space_id() else {
+        let Some((project, space)) = self.shown_project_and_space() else {
             return json!([]);
         };
         let state = self

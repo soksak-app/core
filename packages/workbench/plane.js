@@ -681,11 +681,18 @@ let dropPreview = null;
  * The drag in progress, of a tab or of a group card by its header, whose tab is "": the dragged tab, the origin card, the drop position,
  * and the preview rectangle.
  */
-export const dragState = () => (tabDrag ? {
-  tab: tabDrag.tabId, card: tabDrag.cardId, moved: tabDrag.moved,
-  target: tabDrag.hit ? { ...tabDrag.hit } : null,
-  preview: dropPreview,
-} : null);
+export const dragState = () => {
+  // The drag of the chip of a layer has no card and drops on the centre of a content card (docs/spec/plugins.md#layers).
+  if (layerDrag) {
+    return { tab: layerDrag.tab, card: "", moved: layerDrag.moved,
+      target: layerDrag.card === null ? null : { card: layerDrag.card, zone: "centre" }, preview: dropPreview, layer: true };
+  }
+  return tabDrag ? {
+    tab: tabDrag.tabId, card: tabDrag.cardId, moved: tabDrag.moved,
+    target: tabDrag.hit ? { ...tabDrag.hit } : null,
+    preview: dropPreview,
+  } : null;
+};
 
 /* The thickness of the card border. The head is a row inside the border, and the target search measures with the rect of the card,
    which includes the border, so the border is added for the tab strip to end where the drawn head ends. At the seam the border is 0, so
@@ -3016,6 +3023,8 @@ export function openInLayout({ card: cardId, plugin: kind, params, path, side, n
  */
 export function moveInLayout({ tab: tabId, card: cardId, side }) {
   if (side !== undefined && !SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
+  const layer = layerOf(tabId);
+  if (layer !== null) return moveLayerInLayout(layer, cardId, side);
   const named = layoutTab(tabId);
   if (named === null) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
   const id = treeCard(cardId);
@@ -3684,6 +3693,103 @@ export function placeLayer({ tab: id, frame, shown }) {
   return { tab: id, frame: { ...placed.frame } };
 }
 
+/**
+ * core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): ends the layer and takes its tab record into card as its last tab,
+ * into a new card of the group card, or with side into a new card that a split of card toward side makes, as a drop of the tab does. The
+ * record keeps its surface id, so the view stays. A refusal keeps the layer; a repeat finds the tab in its target as a move of the tab of a
+ * card does. Returns {card, tab}.
+ */
+function moveLayerInLayout(layer, cardId, side) {
+  const id = treeCard(cardId);
+  if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
+  layoutChangeable(id);
+  const tabId = layer.tab.id;
+  const data = { tabs: [layer.tab], activeId: tabId };
+  // default: a move without a side puts the tab in the centre of the card (docs/spec/cli.md#acting-on-a-layout).
+  const zone = side === undefined ? "centre" : side;
+  const refused = () => new Error(`tab ${tabId} cannot move to the ${zone} of ${id}`);
+  // A probe and a refusal of the split change nothing, so the layer stays.
+  const fits = (change) => {
+    try {
+      tree.probe(change);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  let card = id;
+  if (side !== undefined) {
+    if (tree.isGroup(id) ? !fits(() => tree.split(id, side, undefined)) : tree.splitRefusal(id, side) !== null) throw refused();
+    restoreFullscreen();
+    card = tree.split(id, side, data);
+  } else if (tree.isGroup(id)) {
+    if (!fits(() => tree.addCard(id, undefined))) throw refused();
+    restoreFullscreen();
+    card = tree.addCard(id, data);
+  } else {
+    if (view.fullscreenCard !== id) restoreFullscreen();
+    appendTab(grid.card(id), layer.tab);
+  }
+  layersBySpace.set(heldSpace, spaceLayers().filter((entry) => entry !== layer));
+  focusOn(card);
+  settle();
+  return { card, tab: tabId };
+}
+
+/* The drag of the chip of the head of a layer, {tab, moved, card} with the card of its drop target or null, or null without one. */
+let layerDrag = null;
+
+/**
+ * The content card of the shown plane under the point x, y in points of the content of the window, or null: a point inside the frame of a
+ * shown layer is over that layer and names no card (docs/spec/plugins.md#layers).
+ */
+function layerDropCard(x, y) {
+  const within = (left, top, w, h) => x >= left && x < left + w && y >= top && y < top + h;
+  if (spaceLayers().some(({ shown, frame }) => shown && within(frame.x, frame.y, frame.width, frame.height))) return null;
+  const host = plane.getBoundingClientRect();
+  // A layer stands on the plane of its space, so the window that holds it has a grid.
+  const card = grid.cards.find((entry) => {
+    if (isPlace(entry.id) || !entry.data) return false;
+    const r = tree.rect(entry.id);
+    return r && within(host.left + r.x, host.top + r.y, r.w, r.h);
+  });
+  // default: a point over no content card names no card.
+  return card?.id ?? null;
+}
+
+/** Ends the drag of the chip of a layer and clears its drop target. */
+function endLayerDrag() {
+  if (!layerDrag) return;
+  layerDrag = null;
+  hideDrop();
+  dragChanged();
+}
+
+/**
+ * core.layer.drag: runs the drag of the chip of the layer tab from the points that its view sends; the card under the point is the drop
+ * target, a drop over it moves the tab into it as core.layout.move does, and a drop over no card or a cancel keeps the layer. Answers
+ * {tab, card}.
+ */
+export function dragLayer({ tab: id, x, y, phase }) {
+  namedLayer(id);
+  if (phase !== "start" && layerDrag?.tab !== id) throw new Error(`tab ${id} is not dragged`);
+  if (phase === "cancel") {
+    endLayerDrag();
+    return { tab: id, card: null };
+  }
+  const card = layerDropCard(x, y);
+  if (phase === "drop") {
+    endLayerDrag();
+    if (card === null) return { tab: id, card: null };
+    return { tab: id, card: moveInLayout({ tab: id, card }).card };
+  }
+  layerDrag = { tab: id, moved: phase === "move", card };
+  // The drop target is the whole card that the tab joins (component drop); F1982 draws it with its label over the surfaces.
+  drawDrop(card === null ? undefined : tree.rect(card));
+  dragChanged();
+  return { tab: id, card };
+}
+
 /** core.layer.show and core.layer.hide: shows or hides the layer tab. Answers {tab, shown}. */
 export function showLayer({ tab: id }, shown) {
   const layer = namedLayer(id);
@@ -3765,6 +3871,8 @@ function removeTabs(card, ids) {
  * so the placement keeps its view with a seat that is not visible. The seat of a layer that ended or of another space is removed.
  */
 function drawLayerSeats() {
+  // A drag of the chip of a layer ends with its layer and with a change of the shown space.
+  if (layerDrag && layerOf(layerDrag.tab) === null) endLayerDrag();
   const layers = spaceLayers().filter((layer) => hasPlugin(layer.tab.plugin));
   const wanted = new Set(layers.map((layer) => layer.tab.id));
   for (const seat of plane.querySelectorAll(":scope > .layer-seat")) {
@@ -3791,7 +3899,8 @@ function drawLayerSeats() {
     const { x, y, width, height } = layer.frame;
     Object.assign(seat.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
     // While the window hides its surfaces, a layer keeps a seat that is not visible, so the host keeps its view.
-    seat.hidden = !layer.shown || surfacesHidden;
+    const visible = layer.shown && !surfacesHidden;
+    seat.hidden = !visible;
     setSlotSurface(seat, surface);
     if (!created) continue;
     mountSurface(seat, surface, {

@@ -44,7 +44,8 @@ func (f *tabApp) layers() []map[string]any {
 	return list
 }
 
-// storedMain reads the data of the card main of the stored layout of the space spc-aaaaaa.
+// storedMain reads the data of the card main of the stored layout of the
+// space spc-aaaaaa, wherever the card sits in the tree.
 func (f *tabApp) storedMain() map[string]any {
 	f.t.Helper()
 	text, err := json.Marshal(f.stored.projects[0]["spaces"])
@@ -62,10 +63,27 @@ func (f *tabApp) storedMain() map[string]any {
 		f.t.Fatal(err)
 	}
 	root := spaces[0].Layout.State.Root
-	if root["card"] != "main" {
-		f.t.Fatalf("the stored root is no card main: %v", root)
+	main := storedCard(root, "main")
+	if main == nil {
+		f.t.Fatalf("the stored layout holds no card main: %v", root)
 	}
-	return root["data"].(map[string]any)
+	return main["data"].(map[string]any)
+}
+
+// storedCard finds the card of a name in a stored layout node, which is
+// a card or a cut whose kids hold nodes.
+func storedCard(node map[string]any, name string) map[string]any {
+	if node["card"] == name {
+		return node
+	}
+	kids, _ := node["kids"].([]any)
+	for _, kid := range kids {
+		inner, _ := kid.(map[string]any)["node"].(map[string]any)
+		if found := storedCard(inner, name); found != nil {
+			return found
+		}
+	}
+	return nil
 }
 
 // tabIDs are the ids of the tabs of stored card data.
@@ -224,5 +242,183 @@ func TestAPlaceRefusesAShownThatIsNoBooleanByItsDeclaredParams(t *testing.T) {
 	}
 	if len(f.layers()) != 0 {
 		t.Fatalf("a refused place made a layer: %v", f.layers())
+	}
+}
+
+func TestAMoveTakesTheTabOfALayerIntoACardWithItsSurface(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	for range 2 {
+		result, failure := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "main"})
+		if failure != "" || !sameJSON(t, mustJSON(t, result), `{"card":"main","tab":"tab-aaaaaa"}`) {
+			t.Fatalf("the move answered %v %q", result, failure)
+		}
+	}
+	if len(f.layers()) != 0 {
+		t.Fatalf("the layer stays after the move: %v", f.layers())
+	}
+	data := f.storedMain()
+	if ids := tabIDs(data); len(ids) != 2 || ids[0] != "tab-bbbbbb" || ids[1] != "tab-aaaaaa" || data["activeId"] != "tab-aaaaaa" {
+		t.Fatalf("the card main holds %v and selects %v, want the moved tab last and selected", ids, data["activeId"])
+	}
+	// The surface of the tab stays and is seated in the card again.
+	if seat := f.stored.lastSurfaces(t)["tab-aaaaaa"]; seat == nil || seat["visible"] != true {
+		t.Fatalf("the moved tab is seated at %v", seat)
+	}
+}
+
+func TestAMoveWithASideSplitsTheCardForTheTabOfALayer(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	result, failure := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "main", "side": "bottom"})
+	answer, _ := result.(map[string]any)
+	if failure != "" || answer["tab"] != "tab-aaaaaa" || answer["card"] == "main" || answer["card"] == nil {
+		t.Fatalf("the move with a side answered %v %q", result, failure)
+	}
+	if again, _ := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "main", "side": "bottom"}); !sameJSON(t, mustJSON(t, again), mustJSON(t, answer)) {
+		t.Fatalf("the second move answered %v, want %v", again, answer)
+	}
+	if len(f.layers()) != 0 {
+		t.Fatalf("the layer stays after the move: %v", f.layers())
+	}
+	if ids := tabIDs(f.storedMain()); len(ids) != 1 || ids[0] != "tab-bbbbbb" {
+		t.Fatalf("the card main holds %v, want tab-bbbbbb only", ids)
+	}
+}
+
+func TestARefusedMoveKeepsTheLayer(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	if _, failure := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "card-9"}); !strings.HasPrefix(failure, "card card-9 is not in the layout of window ") {
+		t.Fatalf("the move to an unknown card failed with %q", failure)
+	}
+	if len(f.layers()) != 1 {
+		t.Fatalf("a refused move ended the layer: %v", f.layers())
+	}
+}
+
+func TestAMoveWithASideSplitsTheEmptyHomeOfALayer(t *testing.T) {
+	f := layerApp(t)
+	if _, failure := f.run(outside, "core.layout.close", map[string]any{"tab": "tab-bbbbbb"}); failure != "" {
+		t.Fatalf("the close failed: %s", failure)
+	}
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	params := map[string]any{"tab": "tab-aaaaaa", "card": "main", "side": "bottom"}
+	result, failure := f.run(outside, "core.layout.move", params)
+	answer, _ := result.(map[string]any)
+	if failure != "" || answer["tab"] != "tab-aaaaaa" || answer["card"] == "main" || answer["card"] == nil {
+		t.Fatalf("the move toward a side of the empty home answered %v %q", result, failure)
+	}
+	if again, _ := f.run(outside, "core.layout.move", params); !sameJSON(t, mustJSON(t, again), mustJSON(t, answer)) {
+		t.Fatalf("the second move answered %v, want %v", again, answer)
+	}
+	if len(f.layers()) != 0 {
+		t.Fatalf("the layer stays after the move: %v", f.layers())
+	}
+	if tabs, _ := f.storedMain()["tabs"].([]any); len(tabs) != 0 {
+		t.Fatalf("the empty home holds %v, want no tab", tabs)
+	}
+}
+
+// dragOf reads core.drag.
+func (f *tabApp) dragOf() map[string]any {
+	f.t.Helper()
+	var drag map[string]any
+	if err := json.Unmarshal([]byte(f.statusOf("core.drag")), &drag); err != nil {
+		f.t.Fatal(err)
+	}
+	return drag
+}
+
+func TestADragOfTheChipOfALayerDropsTheTabIntoTheCardUnderThePoint(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	drag := func(x, y float64, phase string) (any, string) {
+		return f.run(outside, "core.layer.drag", map[string]any{"tab": "tab-aaaaaa", "x": x, "y": y, "phase": phase})
+	}
+	if result, failure := drag(900, 650, "start"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":"main"}`) {
+		t.Fatalf("the start over main answered %v %q", result, failure)
+	}
+	state := f.dragOf()
+	if state == nil || state["tab"] != "tab-aaaaaa" || state["card"] != "" || state["layer"] != true || state["moved"] != false ||
+		!sameJSON(t, mustJSON(t, state["target"]), `{"card":"main","zone":"centre"}`) || state["preview"] == nil {
+		t.Fatalf("core.drag is %v", state)
+	}
+	// A point over a window sidebar and a point over the shown layer name no card.
+	for _, point := range [][2]float64{{100, 650}, {300, 300}} {
+		if result, failure := drag(point[0], point[1], "move"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":null}`) {
+			t.Fatalf("the move to %v answered %v %q", point, result, failure)
+		}
+	}
+	if state := f.dragOf(); state["moved"] != true || state["target"] != nil || state["preview"] != nil {
+		t.Fatalf("core.drag over no card is %v", state)
+	}
+	if result, failure := drag(900, 650, "drop"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":"main"}`) {
+		t.Fatalf("the drop over main answered %v %q", result, failure)
+	}
+	if f.statusOf("core.drag") != "null" || len(f.layers()) != 0 {
+		t.Fatalf("after the drop core.drag is %s and the layers %v", f.statusOf("core.drag"), f.layers())
+	}
+	if ids := tabIDs(f.storedMain()); len(ids) != 2 || ids[1] != "tab-aaaaaa" {
+		t.Fatalf("the card main holds %v", ids)
+	}
+}
+
+func TestADragOfTheChipOfALayerKeepsTheLayerAndRefusesATabThatIsNotDragged(t *testing.T) {
+	f := layerApp(t)
+	drag := func(tab string, x, y float64, phase string) (any, string) {
+		return f.run(outside, "core.layer.drag", map[string]any{"tab": tab, "x": x, "y": y, "phase": phase})
+	}
+	if _, failure := drag("tab-bbbbbb", 900, 650, "start"); !strings.HasPrefix(failure, "tab tab-bbbbbb is no layer of window ") {
+		t.Fatalf("the start of a tab failed with %q", failure)
+	}
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	for _, phase := range []string{"move", "drop", "cancel"} {
+		if _, failure := drag("tab-aaaaaa", 900, 650, phase); failure != "tab tab-aaaaaa is not dragged" {
+			t.Fatalf("the %s without a start failed with %q", phase, failure)
+		}
+	}
+	drag("tab-aaaaaa", 900, 650, "start")
+	if result, failure := drag("tab-aaaaaa", 300, 300, "drop"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":null}`) {
+		t.Fatalf("the drop over the layer answered %v %q", result, failure)
+	}
+	drag("tab-aaaaaa", 900, 650, "start")
+	if result, failure := drag("tab-aaaaaa", 900, 650, "cancel"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":null}`) {
+		t.Fatalf("the cancel answered %v %q", result, failure)
+	}
+	if f.statusOf("core.drag") != "null" || len(f.layers()) != 1 {
+		t.Fatalf("after the cancel core.drag is %s and the layers %v", f.statusOf("core.drag"), f.layers())
+	}
+	drag("tab-aaaaaa", 900, 650, "start")
+	f.run(outside, "core.layer.off", map[string]any{"tab": "tab-aaaaaa"})
+	if f.statusOf("core.drag") != "null" {
+		t.Fatalf("the end of the layer left core.drag %s", f.statusOf("core.drag"))
+	}
+}
+
+// The placement gives each surface the layer of its seat: 20 for the surface of a layer and 10 for the surface of a card, also for a tab
+// that a move takes back into a card (docs/spec/native-surfaces.md#surface-host-container).
+func TestThePlacementGivesEachSurfaceTheLayerOfItsSeat(t *testing.T) {
+	f := layerApp(t)
+	layerOf := func(id string) any {
+		t.Helper()
+		seat := f.stored.lastSurfaces(t)[id]
+		if seat == nil {
+			t.Fatalf("the placement holds no surface %s", id)
+		}
+		return seat["layer"]
+	}
+	if layer := layerOf("tab-aaaaaa"); layer != 10.0 {
+		t.Fatalf("the surface of the card has the layer %v, want 10", layer)
+	}
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	if layer := layerOf("tab-aaaaaa"); layer != 20.0 {
+		t.Fatalf("the surface of the layer has the layer %v, want 20", layer)
+	}
+	if _, failure := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "main"}); failure != "" {
+		t.Fatalf("the move failed: %s", failure)
+	}
+	if layer := layerOf("tab-aaaaaa"); layer != 10.0 {
+		t.Fatalf("the surface of the moved tab has the layer %v, want 10", layer)
 	}
 }
