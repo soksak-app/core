@@ -17,7 +17,6 @@ import (
 	"slices"
 	"strconv"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
@@ -546,11 +545,11 @@ func lockedIndex(path string) (source, idx *os.File, err error) {
 		return nil, nil, err
 	}
 	for attempt := 0; attempt < 8; attempt++ {
-		source, err = os.Open(path)
+		source, err = system.OpenSharedFile(path)
 		if err != nil {
 			return nil, nil, fileError(path, err)
 		}
-		idx, err = os.OpenFile(path+".idx", os.O_RDWR|os.O_CREATE|syscall.O_CLOEXEC, 0o600)
+		idx, err = system.OpenIndexFile(path + ".idx")
 		if err != nil {
 			source.Close()
 			return nil, nil, fileError(path+".idx", err)

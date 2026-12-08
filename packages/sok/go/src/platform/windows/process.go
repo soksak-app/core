@@ -432,6 +432,12 @@ func (windows) OpenSharedFile(path string) (*os.File, error) {
 	return os.NewFile(uintptr(handle), path), nil
 }
 
+// OpenIndexFile opens or creates the index of an event file with private access; the open shares deletion, so the rotation of the
+// event file renames the index while it is open.
+func (windows) OpenIndexFile(path string) (*os.File, error) {
+	return openPrivate(path, sys.GENERIC_READ|sys.GENERIC_WRITE, sys.OPEN_ALWAYS, 0)
+}
+
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access.
 func (windows) OpenProcessLockFile(path string) (*os.File, error) {
 	return openPrivate(path, sys.GENERIC_READ|sys.GENERIC_WRITE, sys.OPEN_ALWAYS, 0)

@@ -309,6 +309,11 @@ func (linux) OpenSharedFile(path string) (*os.File, error) {
 	return os.Open(path)
 }
 
+// OpenIndexFile opens or creates the index of an event file with mode 0600; an open file does not keep it from being renamed.
+func (linux) OpenIndexFile(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+}
+
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600).
 func (linux) OpenProcessLockFile(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)

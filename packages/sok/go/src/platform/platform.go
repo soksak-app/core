@@ -106,6 +106,9 @@ type Platform interface {
 	// OpenSharedFile opens the file at path for reading and leaves it free to be replaced or removed while it is open, as a reader of a
 	// file that another process replaces needs (docs/spec/cli.md#operating-systems). A failure is an *os.PathError.
 	OpenSharedFile(path string) (*os.File, error)
+	// OpenIndexFile opens or creates the index of an event file for reading and writing with private access (mode 0600 on Unix), and
+	// leaves it free to be renamed while it is open, as the rotation of the event file moves it (docs/spec/logging.md#index).
+	OpenIndexFile(path string) (*os.File, error)
 	// OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600 on Unix).
 	OpenProcessLockFile(path string) (*os.File, error)
 	// OpenAgentSetupLockFile opens or creates the user setup lock with mode 0600 and refuses symbolic links.
