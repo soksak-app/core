@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-3-3-10: Windows 실행 부분을 닫았다: mygo application과 Go host Windows platform의 menu test가 Windows에서 통과한다. mygo workbench의 MenuTitle과 Go host의 `pageMenu`는 F1798-90-16과 함께 기다린다.
 - F1798-90-3-3-10: Windows에서 mygo 창은 fork tag `v0.7.4-244-g4abb83d-soksak.38`로 host에 menu를 `soksak.menu`로 주므로, 그곳에서 mygo application의 `host.menu`와 `host.menu.select`가 동작한다.
 - F1798-90-2-116: 완료: Windows에서 mygo application의 실행 test, bundle된 executable, test process 안의 host test가 Go `sok`의 endpoint 읽기 test와 함께 통과한다.
 - F1798-90-3-3-10: Go host는 Windows에서 창이 `soksak.menu`로 가진 menu에서 application menu를 읽고, item을 그 `WM_COMMAND`로 실행한다. Rust host와 같다.
