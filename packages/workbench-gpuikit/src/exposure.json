@@ -2877,7 +2877,7 @@
       },
       {
         "name": "core.accounts.add",
-        "description": "Creates the home of a new account of a plugin with the identifier id, appends the account {id, kind} to the plugin key accounts and answers {id}; it refuses a plugin without accounts, an identifier outside the form ^[a-z0-9_-]{1,40}$, an identifier that an account holds and an undeclared kind.",
+        "description": "Creates the home of a new account of a plugin with the identifier id in the shared root, or reuses a home there of the same kind, appends the account {id, kind} to the plugin key accounts and answers {id}; it refuses a plugin without accounts, an identifier outside the form ^[a-z0-9_-]{1,40}$, an identifier that an account holds, an undeclared kind and a home of another kind.",
         "params": {
           "type": "object",
           "properties": {
@@ -2905,7 +2905,7 @@
       },
       {
         "name": "core.accounts.remove",
-        "description": "Removes an account of a plugin from the plugin key accounts and removes its home; it refuses an undefined account and an account whose login runs.",
+        "description": "Removes an account of a plugin from the plugin key accounts after its logout program exits 0 and keeps its home, which other applications may use; it refuses an undefined account and an account whose login runs.",
         "params": {
           "type": "object",
           "properties": {
