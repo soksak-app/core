@@ -93,6 +93,14 @@ pub fn raise_termination() -> std::io::Result<()> {
     }
 }
 
+/// The number of the signal that the quit receives for raise_termination: SIGTERM.
+pub const TERMINATION_SIGNAL: i32 = libc::SIGTERM;
+
+/// The sender that the quit names for raise_termination in the process pid: the process itself, which the signal names.
+pub fn termination_sender(pid: u32) -> Option<u32> {
+    Some(pid)
+}
+
 /// Whether an ended process ended by SIGTERM.
 pub fn ended_by_termination(status: ExitStatus) -> bool {
     status.signal() == Some(libc::SIGTERM)

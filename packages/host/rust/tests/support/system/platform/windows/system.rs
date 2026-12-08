@@ -73,6 +73,14 @@ pub fn raise_termination() -> std::io::Result<()> {
         .map_err(std::io::Error::other)
 }
 
+/// The number of the signal that the quit receives for raise_termination: SIGINT, as the Go runtime delivers a Ctrl+Break event.
+pub const TERMINATION_SIGNAL: i32 = 2;
+
+/// The sender that the quit names for raise_termination: none, because a console control event does not name its sender.
+pub fn termination_sender(_pid: u32) -> Option<u32> {
+    None
+}
+
 /// Whether an ended process ended by the default handler of a console control event.
 pub fn ended_by_termination(status: ExitStatus) -> bool {
     status.code().map(|code| code as u32) == Some(STATUS_CONTROL_C_EXIT)

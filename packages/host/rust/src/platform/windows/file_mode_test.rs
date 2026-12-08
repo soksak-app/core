@@ -66,3 +66,19 @@ fn a_missing_file_has_no_mode() {
     assert!(file_mode(&missing).is_err());
     assert!(set_file_mode(&missing, 0o600).is_err());
 }
+
+// The names of the environment of Windows are not case sensitive, so PATH in any letter case names the PATH, as the logon
+// environment names it Path (docs/spec/sidecars.md#processes-of-a-surface).
+// contract: sidecars.environment.sok-folder-first-on-path
+#[test]
+fn the_path_variable_is_named_in_any_letter_case() {
+    for (name, want) in [
+        ("PATH", true),
+        ("Path", true),
+        ("path", true),
+        ("PATHEXT", false),
+        ("", false),
+    ] {
+        assert_eq!(path_variable(name), want, "path_variable({name:?})");
+    }
+}
