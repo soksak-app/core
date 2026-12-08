@@ -45,7 +45,7 @@ func newSidebars(t *testing.T, environment, installed string) *sidebarsFixture {
 	}
 	fixture := &sidebarsFixture{registry: workbench.NewRegistry(declared), notices: workbench.NewShownErrors(func(string) {})}
 	binder := workbench.NewBinder(fixture.registry, func(command string, err error) { t.Errorf("%s: %v", command, err) })
-	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, SectionCapText: func() float32 { return 10.5 }, OrderText: func() float32 { return 10 }, Palette: func() workbench.Palette { return workbench.Palette{} }, Declared: declared, Registry: fixture.registry, Binder: binder,
+	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, SectionCapText: func() float32 { return 10.5 }, OrderText: func() float32 { return 10 }, Palette: func() workbench.Palette { return workbench.Palette{} }, Declared: declared, Registry: fixture.registry, Binder: binder, Shell: sidebarShell(t),
 		Environment: []byte(environment), Installed: []byte(installed), Notices: fixture.notices, Changed: func() { fixture.changes++ },
 		Seat: func(_ *ui.Context, seat workbench.SidebarSeat) { fixture.seats = append(fixture.seats, seat) }})
 	if err != nil {

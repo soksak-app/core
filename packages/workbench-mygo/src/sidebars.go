@@ -62,6 +62,8 @@ type SidebarChoice struct {
 
 // SidebarsOptions is what the sidebars of a window need.
 type SidebarsOptions struct {
+	// Shell is the shell of the window, which draws each sidebar, so its parts read the steps of the scale of the shell.
+	Shell *Shell
 	// Look returns the width of a line and the size of a caption at the settings of the window.
 	Look func() (float32, float32)
 	// OrderText is the text size of the order badge of a head at the size setting.
@@ -685,7 +687,7 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
 			drawn.rect = set
 		}
 	}
-	s.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
+	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat == nil {
 			return
 		}

@@ -916,7 +916,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.registry.Status("core.toasts", func() any {
 		return ToastState{Toasts: s.errors.ToastStatuses(), ListOpen: s.errors.toastListOpen}
 	})
-	s.sidebars, err = NewSidebars(SidebarsOptions{Declared: options.Declared, Registry: s.registry, Binder: s.binder,
+	s.sidebars, err = NewSidebars(SidebarsOptions{Shell: s, Declared: options.Declared, Registry: s.registry, Binder: s.binder,
 		Look:           func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
 		OrderText:      s.textOrder,
 		HeadText:       func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
