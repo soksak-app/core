@@ -1,7 +1,7 @@
 //! The records of the native ring as bytes (docs/spec/logging.md#writers): the decoder of the host takes the records that the drain of
 //! the ring gives, refuses and counts the records it cannot decode, and the writer stores the decoded events in the layer `native`
 //! with the clocks that the library gave. The scheduling of the pull and the loss of a full ring run against the real ring in
-//! tests/event_native_test.rs.
+//! tests/platform/unix/event_native_test.rs.
 
 use std::time::Duration;
 
