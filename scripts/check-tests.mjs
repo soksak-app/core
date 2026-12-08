@@ -5180,7 +5180,7 @@ const FEATURE_LINKS = [
     id: "F1084",
     implementation: [
       { file: "packages/workbench-mygo/src/layout_apply.go", symbol: "func (s *Shell) checkPlannedSessions(node *planNode) error {" },
-      { file: "packages/workbench/plane.js", symbol: "export function applyInLayout(params, check = () => {}, opened = () => {}) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function applyInLayout(params, check = () => {}, opened = () => {}, caller = CORE_CALLER) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/layout_apply_sessions_test.go", id: "TestALayoutApplyTabThatNamesASessionShowsIt" },
@@ -7135,7 +7135,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/settings.js", symbol: "export const currentGroupLook = (level) =>" },
       { file: "packages/workbench/group-cards.js", symbol: "export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused, renaming, renameField })" },
       { file: "packages/workbench/plane.js", symbol: "export function drawnCardRects()" },
-      { file: "packages/workbench/card-tools.js", symbol: "export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGroupX, canGroupY, leads, leader, fullscreen })" },
+      { file: "packages/workbench/card-tools.js", symbol: "export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGroupX, canGroupY, leads, leader, fullscreen, owned = null })" },
       { file: "packages/workbench/stored-layout.js", symbol: "readGroupTree(kept, { gap: 0, minWidth: 0, minHeight: 0, head: 0 }, new Soksak());" },
       { file: "packages/workbench/plane.js", symbol: "tree = readGroupTree(kept, treeOptions(), grid);" },
       { file: "packages/workbench/plane.js", symbol: "const { leader, lastCard } = tree.stored();" },
@@ -21328,8 +21328,8 @@ const FEATURE_LINKS = [
   {
     id: "F936",
     implementation: [
-      { file: "packages/host/go/src/workspace.go", symbol: "projectsFormat = 4" },
-      { file: "packages/host/rust/src/workspace.rs", symbol: "pub(crate) const PROJECTS_FORMAT: u64 = 4;" },
+      { file: "packages/host/go/src/workspace.go", symbol: "projectsFormat = 5" },
+      { file: "packages/host/rust/src/workspace.rs", symbol: "pub(crate) const PROJECTS_FORMAT: u64 = 5;" },
     ],
     tests: [
       { file: "packages/host/go/tests/workspace_test.go", id: "TestEarlierStoredFormsAreReportedBySnapshotAndRefusedByWrites" },

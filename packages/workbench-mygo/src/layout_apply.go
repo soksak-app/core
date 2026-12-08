@@ -691,7 +691,9 @@ func (s *Shell) requestOwner(owner json.RawMessage, scope *planScope, caller jso
 		Kind    string `json:"kind"`
 		Surface string `json:"surface"`
 	}
-	_ = json.Unmarshal(caller, &from) // silent: a caller that does not decode names no surface and is refused below with its kind.
+	if err := json.Unmarshal(caller, &from); err != nil {
+		return "", fmt.Errorf("owner: the caller does not decode: %w", err)
+	}
 	tabs := s.layoutTabPlugins()
 	if _, held := tabs[from.Surface]; from.Kind != "surface" || !held {
 		name := from.Kind
@@ -733,8 +735,9 @@ func (s *Shell) GroupOwner(id string) string {
 		return ""
 	}
 	var owner string
-	if raw, held := s.planes.Owned()[id]["owner"]; held {
-		_ = json.Unmarshal(raw, &owner) // silent: the reader of the stored layout accepted only a text owner.
+	// The reader of the stored layout accepted only a text owner; an owner that does not decode is no owner.
+	if raw, held := s.planes.Owned()[id]["owner"]; held && json.Unmarshal(raw, &owner) != nil {
+		return ""
 	}
 	return owner
 }
@@ -753,8 +756,11 @@ func (s *Shell) releaseGroups() {
 		if !held {
 			continue
 		}
+		// The reader of the stored layout accepted only a text owner; an owner that does not decode holds no tab and is released.
 		var owner string
-		_ = json.Unmarshal(raw, &owner) // silent: the reader of the stored layout accepted only a text owner.
+		if json.Unmarshal(raw, &owner) != nil {
+			owner = ""
+		}
 		if plugin, ok := tabs[owner]; ok && s.loadedPlugin(plugin) != nil {
 			continue
 		}

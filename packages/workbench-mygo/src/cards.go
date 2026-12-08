@@ -827,7 +827,10 @@ func (s *Shell) ownedOfCard(id string) *OwnedTools {
 		out := &OwnedTools{}
 		if raw, held := members["tools"]; held {
 			out.Tools = []string{}
-			_ = json.Unmarshal(raw, &out.Tools) // silent: the reader of the stored layout accepted only a list of card tools.
+			// The reader of the stored layout accepted only a list of card tools; a list that does not decode declares no tool.
+			if json.Unmarshal(raw, &out.Tools) != nil {
+				out.Tools = []string{}
+			}
 		}
 		return out
 	}

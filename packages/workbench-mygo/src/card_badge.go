@@ -71,7 +71,9 @@ func (s *Shell) setCardBadge(value cardBadgeParam, caller json.RawMessage) error
 		Kind    string `json:"kind"`
 		Surface string `json:"surface"`
 	}
-	_ = json.Unmarshal(caller, &from) // silent: a caller that does not decode names no surface and is no owner.
+	if err := json.Unmarshal(caller, &from); err != nil {
+		return fmt.Errorf("core.card.badge: the caller does not decode: %w", err)
+	}
 	if from.Kind != "surface" || from.Surface != owner {
 		return fmt.Errorf("card %s belongs to the group %s of %s; only its owner changes it", value.Card, group, owner)
 	}
