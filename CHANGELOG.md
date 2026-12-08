@@ -7,6 +7,7 @@
 - F1798-90-10: On Windows the Rust `sok` starts the application `sok-<host>.exe` of the folder for `sok app update` and `sok app relaunch`, with the arguments in a new process group without a console, `NUL` as its standard input and output, only its standard streams inherited, and a first show without activation when the start does not activate; before, it answered `application bundles are not implemented on windows`.
 
 ## 2026-12-08
+- F1798-90-2-121: The Go `sok` check of a failed write of a file replacement makes the write fail through a registered platform that hands back the new file open for reading only, so it runs on every system, where it set a file size limit through `sh` and skipped Windows.
 - F1798-90-2-128: On Windows the Go host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux; before, no event recorded the hold on Windows.
 - F1798-90-2-128: On Windows a crash report path of the Go host that is a file is an error that names the path, as on macOS and Linux; before, Windows reported its listing as a missing folder and the lookup announced nothing.
 - F1798-90-2-128: The Windows debug build writes the file `version` with the core version of the checkout into each application folder and refuses to install a folder whose version file holds another form, so `sok` reads the version of a built Windows application; before, the folder held no `version` and was no application for `sok`.
