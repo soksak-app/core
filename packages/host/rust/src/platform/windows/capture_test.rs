@@ -5,7 +5,6 @@ use std::io::Cursor;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
-use std::time::Duration;
 
 use ::windows::Win32::Foundation::{COLORREF, POINT};
 use ::windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};

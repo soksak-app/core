@@ -243,7 +243,6 @@ fn captured_color(
     at: POINT,
 ) -> [u8; 3] {
     use super::super::capture::{WindowSource, frame_bounds};
-    use std::time::{Duration, Instant};
 
     let handle = window.0 as Handle;
     let mut source = WindowSource::open(device, handle).expect("the capture of the test window");
@@ -291,7 +290,7 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
         CreateWindowExW, ULW_ALPHA, UpdateLayeredWindow, WINDOW_EX_STYLE, WS_CHILD, WS_EX_LAYERED,
         WS_EX_NOREDIRECTIONBITMAP, WS_VISIBLE,
     };
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     use super::super::capture::CaptureDevice;
     use super::super::surface::tests::{near, run_messages_for};
