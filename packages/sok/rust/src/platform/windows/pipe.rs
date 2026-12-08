@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use windows::Win32::Foundation::{
     CloseHandle, DUPLICATE_SAME_ACCESS, DuplicateHandle, ERROR_BROKEN_PIPE, ERROR_IO_PENDING,
-    ERROR_NOT_FOUND, ERROR_OPERATION_ABORTED, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED,
+    ERROR_NO_DATA, ERROR_NOT_FOUND, ERROR_OPERATION_ABORTED, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED,
     ERROR_PIPE_NOT_CONNECTED, HANDLE, HLOCAL, INVALID_HANDLE_VALUE, LocalFree, WAIT_OBJECT_0,
     WIN32_ERROR,
 };
@@ -182,7 +182,8 @@ impl PipeListener {
     }
 
     /// Waits until a client opens instance or `stop` signals the stop. A client that opened the instance before the wait started
-    /// is connected at once (ERROR_PIPE_CONNECTED).
+    /// is connected at once (ERROR_PIPE_CONNECTED), also when it already closed its end (ERROR_NO_DATA): the reads of the
+    /// connection return what it wrote and then the end of the stream.
     fn connect(&self, instance: &OwnedHandle) -> Result<(), String> {
         let failed = |error: &dyn std::fmt::Display| format!("{}: {error}", self.name);
         let mut overlapped = OVERLAPPED {
@@ -192,7 +193,9 @@ impl PipeListener {
         // SAFETY: overlapped and its event live until the operation completes below.
         match unsafe { ConnectNamedPipe(raw(instance), Some(&mut overlapped)) } {
             Ok(()) => return Ok(()),
-            Err(error) if is(&error, ERROR_PIPE_CONNECTED) => return Ok(()),
+            Err(error) if is(&error, ERROR_PIPE_CONNECTED) || is(&error, ERROR_NO_DATA) => {
+                return Ok(());
+            }
             Err(error) if is(&error, ERROR_IO_PENDING) => {}
             Err(error) => return Err(failed(&error)),
         }
