@@ -1954,7 +1954,7 @@
       },
       {
         "name": "core.layers",
-        "description": "The layers of the shown space in the order of their places: tab is the tab identifier of the layer, title the title that its view reported or null, frame its frame in points of the content of the window, shown whether it is shown, home the content card that it left or null when that card is no card of the space, activity the activity of the tab or null (docs/spec/plugins.md#layers).",
+        "description": "The layers of the shown space in the order of their places: tab is the tab identifier of the layer, title the title that its view reported or null, frame its frame in points of the content of the window, shown whether it is shown, home the content card that it left or null when that card is no card of the space, activity the activity of the tab or null, note the note of the tab or null (docs/spec/plugins.md#layers).",
         "schema": {
           "type": "array",
           "items": {
@@ -2009,6 +2009,12 @@
                   "string",
                   "null"
                 ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -2018,7 +2024,8 @@
               "frame",
               "shown",
               "home",
-              "activity"
+              "activity",
+              "note"
             ]
           }
         }

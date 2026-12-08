@@ -301,7 +301,7 @@ core 0.0.77과 그 이전의 reader는 `"layer"`를 `<plugin>: surface.presentat
 - **끄기.** `core.layer.off {tab}`은 `core.tab.close`가 탭을 끝내듯 레이어와 그 탭을 끝내고 `{closed: true}`로 답한다. 저장하지 않은 변경이 있는 탭은 남고 `tab <tab> holds changes that are not saved`로 거부된다. 닫기의 질문은 카드에 서는데 레이어에는 카드가 없기 때문이다.
 - **거부.** `show`, `hide`, `off`의 `tab`이 보이는 space의 레이어가 아니면 `tab <tab> is no layer of window <name>`으로 거부된다.
 - **자리.** workbench는 보이는 레이어의 표면을 그 틀에 앉히고, 숨긴 레이어와 보이지 않는 space의 레이어의 표면은 보이지 않는 자리에 앉혀 host가 view를 지키게 한다. 페이지는 레이어의 자리에 layer 20을 주어 카드(10) 위와 dialog(30) 아래에 둔다. 표면 host의 순서는 F1982의 레이어 host를 따른다.
-- **Status.** `core.layers`는 보이는 space의 레이어를 놓은 순서로 나열한다: `[{tab, plugin, title, frame, shown, home, activity}]`. `title`은 view가 알린 제목 또는 `null`, `home`은 레이어가 떠난 카드가 space의 content card인 동안 그 카드이고 아니면 `null`, `activity`는 탭의 activity([activity](activity.ko.md)) 또는 `null`이다. 레이어가 없으면 `[]`이다.
+- **Status.** `core.layers`는 보이는 space의 레이어를 놓은 순서로 나열한다: `[{tab, plugin, title, frame, shown, home, activity, note}]`. `title`은 view가 알린 제목 또는 `null`, `home`은 레이어가 떠난 카드가 space의 content card인 동안 그 카드이고 아니면 `null`, `activity`는 탭의 activity([activity](activity.ko.md)) 또는 `null`, `note`는 탭의 note, 곧 plugin이 선언한 note status의 글 또는 `null`([activity](activity.ko.md))이다. 레이어가 없으면 `[]`이다.
 - **저장.** 저장된 layout은 레이어의 탭을 `home` 카드의, `home`이 space의 카드가 아니면 focus된 카드의 마지막 탭으로 둔다. 그 카드에 다른 탭이 없을 때만 선택된 탭이다. 그래서 layout의 형식은 바뀌지 않고, 레이어의 탭은 다시 시작한 뒤 탭으로 돌아온다. 다시 보이는 space는 그 레이어를 다시 카드에서 꺼낸다.
 
 이유. 표면은 평생 id를 지키고 view, session, origin이 그 id를 따르므로 레이어는 탭 기록과 표면 id를 지킨다. 저장된 layout은 레이어 저장(F1981)까지 그 탭을 카드에 두어 어떤 저장된 layout도 탭을 잃지 않는다.

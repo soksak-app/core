@@ -297,7 +297,7 @@ The [layers](plugins.md#layers) of a window have these entries in the main page,
 
 - Command `core.layer.place {tab, frame?, shown?}` turns the tab `tab` of a content card of the shown space into a layer at `frame`, or at `{x: 80, y: 80, width: 640, height: 420}`, shown, or closed with `shown` `false`, whose `home` is the card it left, and on a layer changes only its frame and `shown`; it answers `{tab, frame}`. A plugin without the presentation `layer` is refused with `plugin <plugin> does not declare the presentation layer`, and a frame below 200 by 120 or with a coordinate that is no finite number with `frame needs finite x and y and a size of at least 200 by 120`.
 - Commands `core.layer.show {tab}` and `core.layer.hide {tab}` show and hide the layer `tab` and answer `{tab, shown}`; `core.layer.off {tab}` ends the layer and its tab and answers `{closed: true}`, and refuses a tab with changes that are not saved with `tab <tab> holds changes that are not saved`. A `tab` that is no layer of the shown space is refused with `tab <tab> is no layer of window <name>`.
-- Status `core.layers`: `[{tab, plugin, title, frame, shown, home, activity}]`, the layers of the shown space in the order of their places, `[]` without one.
+- Status `core.layers`: `[{tab, plugin, title, frame, shown, home, activity, note}]`, the layers of the shown space in the order of their places, `[]` without one.
 
 ## Plugin processes
 
