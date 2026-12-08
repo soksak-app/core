@@ -365,10 +365,11 @@ test("the page factories of statusBar and statusSpacer draw the elements that th
 test("the mygo writer draws statusBar and statusSpacer with the builder chains of the hand-written components", () => {
   const { files } = componentOutputs(repositorySpec());
   const go = files["packages/workbench-mygo/src/components_bars.go"];
-  // The statements of the hand-written components of components_bars.go before F1990, with m := s.metrics written out.
+  // The statements of the hand-written components of components_bars.go before F1990, with m := s.metrics written out, and the bar,
+  // which is fixed, kept from shrinking as flex:0 0 auto keeps it on the page (F1987-4.7).
   const hand = {
     statusBar: `func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
-	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
+	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Shrink(0).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
 }`,
     statusSpacer: `func statusSpacer(c *ui.Context) {
 	ui.Row(c).Grow(1).Children(func() {})

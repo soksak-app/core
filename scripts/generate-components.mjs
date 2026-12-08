@@ -461,6 +461,8 @@ function goRow(component) {
   const bare = component.element === null;
   let chain = bare ? "ui.Row(c)" : `ui.Row(s.binder.Name(c, ${component.element}, ""))`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
+  // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
+  if (look.fixed === true) chain += ".Shrink(0)";
   if (look.padX !== undefined) chain += `.Padding(0, ${goLength(look.padX)}, 0, ${goLength(look.padX)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${goLength(look.gap)})`;
