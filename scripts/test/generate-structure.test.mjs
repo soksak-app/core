@@ -215,3 +215,35 @@ test("a side of the pad of a box that is no space step is outside the scale", ()
   assert.deepEqual(outsideScale([text({ fill: "bg4", pad: ["u-0", "notice-chip-pad"], radius: "r-0" })]),
     ["settings sampleText: the look pad notice-chip-pad"]);
 });
+
+// ---- the role of a heading and a paragraph -------------------------------------------------------------------------------------------
+
+// A text that heads a section has the role heading and its level, one to six; a text that is a paragraph has the role paragraph. The page
+// draws them as h<level> and p from the role, not from a tag; mygo records the heading with its level, gpuikit its role, and a paragraph
+// is a text in both.
+test("the role heading needs a level of one to six, a paragraph none, and neither takes a page tag or another part", () => {
+  const heading = read(text({ color: "muted" }, { role: "heading", level: 2 }));
+  assert.equal(heading.role, "heading");
+  assert.equal(heading.level, 2);
+  assert.equal(read(text({ color: "muted" }, { role: "paragraph" })).role, "paragraph");
+  refused(text({ color: "muted" }, { role: "heading" }), /a heading needs a level of one to six/);
+  refused(text({ color: "muted" }, { role: "heading", level: 7 }), /a heading needs a level of one to six/);
+  refused(text({ color: "muted" }, { role: "paragraph", level: 2 }), /a level needs the role heading/);
+  refused(text({ color: "muted" }, { role: "heading", level: 2, targets: { page: { class: "sample-text", tag: "div" } } }),
+    /has both the role heading and the page tag div/);
+  const group = row({});
+  group.role = "heading";
+  group.level = 2;
+  refused(group, /the role heading needs a text part/);
+});
+
+test("the writers draw a heading with its level and a paragraph as a text", () => {
+  const heading = text({ color: "muted" }, { role: "heading", level: 2 });
+  assert.match(page(heading), /doc\.createElement\("h2"\)/);
+  assert.match(go(heading), /\.TextColor\(s\.palette\.Muted\)\.Role\(ui\.RoleHeading\)\.Level\(2\)/);
+  assert.match(rust(heading), /\.role\("heading"\)/);
+  const paragraph = text({ color: "muted" }, { role: "paragraph" });
+  assert.match(page(paragraph), /doc\.createElement\("p"\)/);
+  assert.doesNotMatch(go(paragraph), /\.Role\(/);
+  assert.doesNotMatch(rust(paragraph), /\.role\(/);
+});
