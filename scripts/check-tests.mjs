@@ -642,6 +642,10 @@ const FEATURE_LINKS = [
     id: "F1987-6.7",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageTextFactory(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageDeclarations(component, look) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustLook(component, look, indent) {" },
     ],
     tests: [
       { file: "scripts/test/generate-text.test.mjs", id: "a text that elides its start shows the end of its text after an ellipsis in the three hosts" },
