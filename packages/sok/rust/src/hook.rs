@@ -628,7 +628,7 @@ fn run_role_identity(
     }
     let config_dir = crate::config_dir_of(values, options)?;
     let config_text = config_dir.display().to_string();
-    if config_text.contains(['"', '\'', '`', '\\']) || has_control_character(&config_text) {
+    if config_text.contains(['"', '\'', '`']) || has_control_character(&config_text) {
         return Err(Error::Failed(format!(
             "configuration directory {config_text} holds a quote or a control character"
         )));

@@ -428,7 +428,7 @@ func runRoleIdentity(stdout io.Writer, options Options, values map[string]string
 	if err != nil {
 		return err
 	}
-	if strings.ContainsAny(configDir, `"'`+"`"+`\`) || hasControlCharacter(configDir) {
+	if strings.ContainsAny(configDir, `"'`+"`") || hasControlCharacter(configDir) {
 		return fmt.Errorf("configuration directory %s holds a quote or a control character", configDir)
 	}
 	client, err := connectTo(values, options)
