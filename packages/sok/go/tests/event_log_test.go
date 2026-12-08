@@ -105,7 +105,9 @@ func (p *privateFilesRecorder) OpenProcessLockFile(path string) (*os.File, error
 	if p.openProcessLockFileError != nil {
 		return nil, p.openProcessLockFileError
 	}
-	return os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	// The open of the platform shares the deletion of the file, which the release of the ownership removes while the file is open;
+	// os.OpenFile does not share it on Windows.
+	return p.Platform.OpenProcessLockFile(path)
 }
 
 func (p *privateFilesRecorder) TryLockFile(*os.File) (bool, error) { return true, nil }

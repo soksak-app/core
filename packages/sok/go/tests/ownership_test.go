@@ -80,6 +80,11 @@ func TestAPluginCommandRefusesWhileAnotherProcessOwnsTheConfiguration(t *testing
 	}
 	// The host calls RunPluginAction inside its own ownership of the configuration directory, so that entry takes no
 	// lock: beside a live owner it still runs (docs/spec/installation.md).
+	// Windows removes no file that a process holds open without sharing its deletion, which os.Open does not share, so the owner
+	// closes its lock file first, as a host that ends.
+	if err := owner.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Remove(lock); err != nil {
 		t.Fatal(err)
 	}
