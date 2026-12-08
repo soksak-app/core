@@ -829,11 +829,12 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 		t.Fatal("no slider of the gap")
 	}
 	// The element is the track, and the ring goes around the thumb that stands out of it by reach above and below.
-	track, width := slider.Bounds, plainLength(t, "ring-w")
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The ring of the system is as wide as the ring of a focused Text, set-focus-ring.
+	track, width := slider.Bounds, float32(declared.ChromeNumber("set-focus-ring", "px"))
 	thumb, _ := declared.Metric("set-range-thumb")
 	trackH, _ := declared.Metric("set-range-h")
 	reach := float32(thumb-trackH) / 2
@@ -850,6 +851,40 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 	}
 	if got := f.pixelOf(box.X+box.W/4, box.Y+.5); got == want {
 		t.Fatalf("the ring goes inside the box %+v", box)
+	}
+}
+
+// The number box of a Slider is the Text of the settings (.set-num-box is a .set-input): with the focus it has the rail border and the
+// ring of acc-soft set-focus-ring wide around it, not the ring of the system (docs/spec/settings.md#controls).
+func TestAFocusedNumberBoxTakesTheRingOfTheSettings(t *testing.T) {
+	f := opened(t)
+	f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ui.Color{R: 200, G: 30, B: 90, A: 255}})
+	index := 0
+	for ; ; index++ {
+		node := positional(t, f.tester, "core.settings-tab.number-value", index)
+		if exposed, ok := node.Key.(workbench.Exposed); ok && exposed.Item == "gap" {
+			break
+		}
+	}
+	box := positional(t, f.tester, "core.settings-tab.number-value", index).Bounds
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	width := float32(declared.ChromeNumber("set-focus-ring", "px"))
+	x := box.X + box.W/2
+	f.tester.Key(0, ui.KeyTab)
+	f.settle()
+	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.number-value", "index": index})
+	f.settle()
+	box = positional(t, f.tester, "core.settings-tab.number-value", index).Bounds
+	palette := f.palette()
+	if got := f.pixelOf(x, box.Y+palette.BorderWidth/2); got != opaque(palette.Rail) {
+		t.Fatalf("the border of the focused number box is %v, not the rail %v", got, opaque(palette.Rail))
+	}
+	want := over(f.pixelOf(x, box.Y-width-.5), palette.AccSoft, float32(palette.AccSoft.A)/255)
+	if got := f.pixelOf(x, box.Y-width/2); !nearColor(got, want, 2) {
+		t.Fatalf("the ring of the focused number box is %v, not acc-soft %v", got, want)
 	}
 }
 
