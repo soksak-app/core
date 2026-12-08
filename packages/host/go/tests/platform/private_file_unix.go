@@ -5,6 +5,7 @@ package platform
 import (
 	"fmt"
 	"os"
+	"syscall"
 )
 
 // PrivateFile fails unless the file at path is private to the user of the process as the host creates its private files: mode
@@ -41,3 +42,7 @@ func AccessOf(path string) (string, error) {
 	}
 	return fmt.Sprintf("%o", info.Mode().Perm()), nil
 }
+
+// DirectoryOpenReason is the reason text of the system error of an open for writing of a directory, as the host names it when a
+// directory stands at the path of a private file: EISDIR, "is a directory".
+func DirectoryOpenReason() string { return syscall.EISDIR.Error() }
