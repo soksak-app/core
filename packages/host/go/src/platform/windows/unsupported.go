@@ -125,10 +125,6 @@ func (implementation) AddDocumentScript(unsafe.Pointer, string) error {
 	return unsupported("view channel")
 }
 
-func (implementation) SetDocumentEvent(unsafe.Pointer, func(string)) error {
-	return unsupported("document events")
-}
-
 func (implementation) SetDocumentStream(unsafe.Pointer, func(string)) error {
 	return unsupported("document streams")
 }

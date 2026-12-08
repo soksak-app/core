@@ -194,7 +194,8 @@ const (
 // regionScript is the script of a region in its isolated world of each frame document. In every frame it generates an identifier for
 // its frame document and reports the form flag: set at the first trusted input event on a form field or a contenteditable element,
 // and cleared at a form submit and at pagehide. The identifier comes from crypto.getRandomValues, because crypto.randomUUID exists only
-// in a secure context and a region loads http addresses too. In the main frame document of a plugin address it reports each message
+// in a secure context and a region loads http addresses too. In every frame it reports a trusted pointerdown of the primary button,
+// the press of the left button on the region. In the main frame document of a plugin address it reports each message
 // event of its window with the checks of the message script of the other systems: the JSON text of a value that is plain JSON, or the
 // reason that it is not. In the main frame it also reports the scroll position of the document at
 // each scroll event, which the document of a hidden region also receives, and the address of the link under the pointer at mouseover
@@ -217,6 +218,9 @@ const regionScript = `(() => {
   };
   addEventListener("submit", clear, true);
   addEventListener("pagehide", clear);
+  addEventListener("pointerdown", (event) => {
+    if (event.isTrusted && event.button === 0) report({ press: true });
+  }, true);
   if (window.top !== window) return;
   if (location.protocol === "http:" && /^soksak\.[^.]+\.localhost$/.test(location.hostname)) {
     const refusal = (value, ancestors) => {
@@ -327,6 +331,8 @@ type documentRegion struct {
 	// is the receiver of the messages of the plugin document, nil until the host sets it.
 	committedAddress string
 	message          func(string)
+	// event is the receiver of the events of the region, nil until the host sets it.
+	event func(string)
 	// boxReplies holds the reply of each box query that has not answered, by its number, which the close answers as closed.
 	boxReplies map[int]func(string)
 	boxCount   int
@@ -885,9 +891,16 @@ func (r *documentRegion) bindingCalled(args uintptr) {
 		} `json:"form"`
 		Message *string `json:"message"`
 		Refusal *string `json:"refusal"`
+		Press   bool    `json:"press"`
 	}
 	if err := json.Unmarshal([]byte(call.Payload), &report); err != nil {
 		reportRegion(fmt.Errorf("the report of the region script is not JSON: %w", err))
+		return
+	}
+	if report.Press {
+		if r.event != nil {
+			r.event(`{"type":"click"}`)
+		}
 		return
 	}
 	if report.Message != nil {
@@ -945,6 +958,17 @@ func (r *documentRegion) sendMessage(text string) {
 	if !r.closed && r.message != nil {
 		r.message(text)
 	}
+}
+
+// SetDocumentEvent receives the events of the region: {"type": "click"} at each press of the left button on it, which the script of
+// the region reports from a trusted pointerdown of the primary button in each frame document.
+func (implementation) SetDocumentEvent(document unsafe.Pointer, event func(value string)) error {
+	region := documentRegionOf(document)
+	if region == nil {
+		return errors.New("the event receiver names no document region")
+	}
+	region.event = event
+	return nil
 }
 
 // SetDocumentMessage receives the messages of plugin documents as {"message": value} or {"error": reason}.
