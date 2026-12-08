@@ -1753,7 +1753,7 @@ func (s *Shell) drawAccountList(c *ui.Context, row settingsRow, pane settingsPan
 	ui.Column(c).FillWidth().Gap(pane.rowGap).Children(func() {
 		if len(accounts) > 0 {
 			// The list takes no label: the label area of the row names it, and a second name would draw the head twice.
-			ui.Column(c.Key(accountListPart{"list"})).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule).Radius(pane.statusR).Clip().Role(ui.RoleList).Children(func() {
+			ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule).Radius(pane.statusR).Clip().Role(ui.RoleList).Children(func() {
 				for index, control := range accounts {
 					// Each account stands in a box keyed by its identifier, so the rows of the list, which share their element name, keep
 					// their own state.
@@ -1766,9 +1766,7 @@ func (s *Shell) drawAccountList(c *ui.Context, row settingsRow, pane settingsPan
 				}
 			})
 		}
-		// The line is keyed, as the list is: an element without a key is known by its place among its siblings, so the line would take the
-		// place, and the kept state, of the list when the last account is removed.
-		ui.Row(c.Key(accountListPart{"new"})).FillWidth().Gap(pane.accountAddGap).AlignItems(ui.Start).Children(func() {
+		ui.Row(c).FillWidth().Gap(pane.accountAddGap).AlignItems(ui.Start).Children(func() {
 			for _, control := range fresh {
 				s.drawControl(c, control, pane)
 			}
@@ -1784,9 +1782,6 @@ func (s *Shell) drawAccountList(c *ui.Context, row settingsRow, pane settingsPan
 
 // accountListItem keys the box of an account in the account list by the identifier of the account.
 type accountListItem struct{ id string }
-
-// accountListPart keys the list and the new-account line of an account list, so each keeps its own state whether the list draws or not.
-type accountListPart struct{ name string }
 
 // drawAccountRow draws an account as one line of the design's grid .acct-row on the background: the columns set-account-id-w,
 // set-account-cli-w, the rest and the end, set-slider-gap apart, in the padding set-account-pad-y, set-account-pad-end and
