@@ -119,24 +119,17 @@ func NoticeProgressLook(p Palette) (track, done ui.Color) {
 	return p.Bg4, p.Rail
 }
 
-// noticeProgressBar draws the track of the bar of a progress entry.
-func noticeProgressBar(c *ui.Context, s *Shell) ui.Element {
+// noticeProgressBar draws the bar of a progress entry with the done part fraction of 0 to 1: the track, and in it the done part and
+// the part that is not done.
+func noticeProgressBar(c *ui.Context, s *Shell, fraction float32) {
 	m := s.metrics
-	// silent: the track takes the first color; noticeProgressFill draws the done part in the second.
-	track, _ := NoticeProgressLook(s.palette)
-	return ui.Row(c).FillWidth().Height(m.noticeProgH).Background(track).Radius(m.noticeProgRadius)
-}
-
-// noticeProgressFill draws the done part of the bar of a progress entry.
-func noticeProgressFill(c *ui.Context, s *Shell, fraction float32) {
-	m := s.metrics
-	_, done := NoticeProgressLook(s.palette)
-	ui.Box(c).Grow(fraction).Height(m.noticeProgH).Background(done).Radius(m.noticeProgRadius)
-}
-
-// noticeProgressRest draws the part of the bar of a progress entry that is not done.
-func noticeProgressRest(c *ui.Context, fraction float32) {
-	ui.Box(c).Grow(1 - fraction)
+	track, done := NoticeProgressLook(s.palette)
+	ui.Row(c).FillWidth().Height(m.noticeProgH).Background(track).Radius(m.noticeProgRadius).Children(func() {
+		if fraction > 0 {
+			ui.Box(c).Grow(fraction).Height(m.noticeProgH).Background(done).Radius(m.noticeProgRadius)
+		}
+		ui.Box(c).Grow(1 - fraction)
+	})
 }
 
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
