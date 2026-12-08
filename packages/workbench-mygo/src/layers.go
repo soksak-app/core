@@ -55,6 +55,8 @@ type layerFrameParam struct {
 type layerPlaceParam struct {
 	Tab   string           `json:"tab"`
 	Frame *layerFrameParam `json:"frame"`
+	// Shown is false for a layer made closed; a place without it makes a shown layer and leaves a layer as it is.
+	Shown *bool `json:"shown"`
 }
 
 // layerStatusEntry is an entry of the status core.layers.
@@ -120,16 +122,23 @@ func (s *Shell) noLayer(tab string) error {
 // placeLayer serves core.layer.place: a tab of a content card of the shown space leaves its card for a shown layer at the frame, or at
 // the default frame, whose home is the card it left; on a layer it changes only the frame.
 func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
+	// The frame is checked first, as every workbench checks it.
+	frame := defaultLayerFrame
+	if value.Frame != nil {
+		checked, err := checkLayerFrame(value.Frame)
+		if err != nil {
+			return nil, err
+		}
+		frame = checked
+	}
 	if entry := s.layerOf(value.Tab); entry != nil {
-		if value.Frame != nil {
-			frame, err := checkLayerFrame(value.Frame)
-			if err != nil {
-				return nil, err
-			}
-			if frame != entry.frame {
-				entry.frame = frame
-				s.options.Invalidate()
-			}
+		if value.Frame != nil && frame != entry.frame {
+			entry.frame = frame
+			s.options.Invalidate()
+		}
+		if value.Shown != nil && *value.Shown != entry.shown {
+			entry.shown = *value.Shown
+			s.options.Invalidate()
 		}
 		return map[string]any{"tab": entry.tab.ID, "frame": entry.frame}, nil
 	}
@@ -149,12 +158,6 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 	if unit := s.units[tab.Plugin]; unit == nil || !unit.Layer || len(unit.Composition) == 0 {
 		return nil, fmt.Errorf("plugin %s does not declare the presentation layer", tab.Plugin)
 	}
-	frame := defaultLayerFrame
-	if value.Frame != nil {
-		if frame, err = checkLayerFrame(value.Frame); err != nil {
-			return nil, err
-		}
-	}
 	// The card selects the tab that a close selects, or becomes an empty card; the surface of the tab stays held.
 	data.RemoveTab(id)
 	data.SettleActiveTab()
@@ -165,7 +168,8 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 		s.layers = map[string][]*layerEntry{}
 	}
 	key := s.shownSpaceKey()
-	s.layers[key] = append(s.layers[key], &layerEntry{tab: tab, frame: frame, shown: true, home: card})
+	shown := value.Shown == nil || *value.Shown
+	s.layers[key] = append(s.layers[key], &layerEntry{tab: tab, frame: frame, shown: shown, home: card})
 	s.settle()
 	return map[string]any{"tab": id, "frame": frame}, nil
 }

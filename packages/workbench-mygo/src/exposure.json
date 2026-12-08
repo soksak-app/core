@@ -5653,7 +5653,7 @@
       },
       {
         "name": "core.layer.place",
-        "description": "Turns the tab tab of a content card of the shown space into a shown layer at frame, or at x 80, y 80, width 640 and height 420 without it, whose home is the card it left; the surface stays and nothing reloads. On a layer it changes only the frame. A plugin that does not declare the presentation layer and a frame below 200 by 120 are refused (docs/spec/plugins.md#layers).",
+        "description": "Turns the tab tab of a content card of the shown space into a layer at frame, or at x 80, y 80, width 640 and height 420 without it, whose home is the card it left, shown unless shown is false; the surface stays and nothing reloads. On a layer it changes only the frame and, when given, shown. A plugin that does not declare the presentation layer and a frame below 200 by 120 are refused (docs/spec/plugins.md#layers).",
         "params": {
           "type": "object",
           "properties": {
@@ -5682,6 +5682,9 @@
                 "width",
                 "height"
               ]
+            },
+            "shown": {
+              "type": "boolean"
             }
           },
           "required": [

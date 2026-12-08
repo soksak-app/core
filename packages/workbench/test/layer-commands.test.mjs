@@ -220,7 +220,8 @@ test("core.layer.place with shown false makes a layer that is closed, and refuse
   // On a layer, shown changes with the frame.
   await run("core.layer.place", { tab: ids.layered, shown: true });
   assert.equal((await layers())[0].shown, true);
-  await refuses(run("core.layer.place", { tab: ids.layered, shown: "yes" }), "shown must be a boolean");
+  // The registry refuses a shown that is no boolean by the declared params of the command.
+  await refuses(run("core.layer.place", { tab: ids.layered, shown: "yes" }), "invalid params for core.layer.place");
 });
 
 test("the activities read the tab of a layer in its home card, so core.layers reports its activity", { timeout: 5000 }, async () => {

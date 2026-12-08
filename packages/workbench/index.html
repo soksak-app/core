@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, hiddenLayer, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -345,7 +345,9 @@ function observeMemory(record, all) {
   // shown (docs/spec/plugins.md#sections).
   // A tab whose shown overlay holds its seat is shown, so the memory saver keeps it as the person sees its overlay
   // (docs/spec/plugins.md#tab-overlays).
-  memorySaver.observe(new Set(record.surfaces.filter((surface) => surfaceKindOf(surface.surface).kind === "tab" || surface.visible)
+  // A hidden layer is a hidden tab (docs/spec/plugins.md#layers).
+  memorySaver.observe(new Set(record.surfaces.filter((surface) => (surfaceKindOf(surface.surface).kind === "tab" && !hiddenLayer(surface.id))
+    || surface.visible)
     .map((surface) => surface.surface.overlay?.tab ?? surface.id)),
     all.map((surface) => ({ id: surface.id, plugin: surface.plugin, kind: surfaceKindOf(surface.surface).kind,
       unload: Boolean(surface.surface.unload) })));

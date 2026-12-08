@@ -104,7 +104,14 @@ impl Model {
             .as_str()
             .ok_or_else(|| format!("{command}: the parameter tab is no text"))?;
         match command {
-            "core.layer.place" => self.place_layer(tab, params.get("frame"), plane),
+            "core.layer.place" => {
+                let shown = match params.get("shown") {
+                    None => None,
+                    Some(Value::Bool(shown)) => Some(*shown),
+                    Some(_) => return Err("shown must be a boolean".to_string()),
+                };
+                self.place_layer(tab, params.get("frame"), shown, plane)
+            }
             "core.layer.show" | "core.layer.hide" => {
                 let at = self.shown_layer(tab)?;
                 self.layers[at].shown = command == "core.layer.show";
@@ -134,12 +141,16 @@ impl Model {
         &mut self,
         tab: &str,
         frame: Option<&Value>,
+        shown: Option<bool>,
         plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
     ) -> Result<Value, String> {
         let frame = frame.map(Frame::read).transpose()?;
         if let Ok(at) = self.shown_layer(tab) {
             if let Some(frame) = frame {
                 self.layers[at].frame = frame;
+            }
+            if let Some(shown) = shown {
+                self.layers[at].shown = shown;
             }
             return Ok(json!({"tab": tab, "frame": self.layers[at].frame.value()}));
         }
@@ -177,7 +188,8 @@ impl Model {
             space,
             tab: record,
             frame,
-            shown: true,
+            // default: a place without shown makes a shown layer.
+            shown: shown.unwrap_or(true),
             home: card,
         });
         Ok(json!({"tab": tab, "frame": frame.value()}))
@@ -226,8 +238,8 @@ impl Model {
                     json!({
                         "tab": layer.id(),
                         "plugin": layer.tab["plugin"],
-                        // default: a stored tab without a title reports null.
-                        "title": layer.tab.get("title").cloned().unwrap_or(Value::Null),
+                        // The gpuikit workbench serves no view call tab.title, so no view reported a title.
+                        "title": Value::Null,
                         "frame": layer.frame.value(),
                         "shown": layer.shown,
                         "home": home,
