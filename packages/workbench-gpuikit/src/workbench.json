@@ -920,7 +920,7 @@
     "weight": {"regular": 400, "strong": 600},
     "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5},
     "roleStep": 4,
-    "width": {},
+    "width": {"action": 56, "control": 264, "debug-card": 640, "launcher": 664, "project-column": 64},
     "breakpoint": {}
   },
   "chrome": {
