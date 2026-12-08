@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
@@ -491,7 +491,8 @@ test('every Go test function of the tests of the Go language host library and th
     const errors = [];
     for (const file of readdirSync(fileURLToPath(new URL(`../../${testRoot}/`, import.meta.url)), { recursive: true })) {
       if (!file.endsWith('_test.go')) continue;
-      const path = `${testRoot}/${file}`;
+      // readdirSync names the folders of a file with the separator of the system; a path of the declarations has /.
+      const path = `${testRoot}/${file.split(sep).join('/')}`;
       const parsed = parseDeclarations(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'), 'go', path);
       tests.push(...parsed.tests);
       errors.push(...parsed.errors);
@@ -525,7 +526,7 @@ test('every contract case of each host scope has a declaring test in the current
     .filter((file) => run.files === undefined || run.files.test(file))))].sort(), 'go');
   const rustSourcesOf = (roots) => declarationsOf(roots.flatMap((dir) => readdirSync(join(root, dir), { recursive: true })
     .filter((file) => file.endsWith('.rs'))
-    .map((file) => `${dir}/${file}`)), 'rust');
+    .map((file) => `${dir}/${file.split(sep).join('/')}`)), 'rust');
   const wails = goSourcesOf(GO_RUNS.wailsv3());
   const mygo = goSourcesOf(GO_RUNS.mygo());
   const tauri = rustSourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/tauriv2/tests', 'packages/host/tauriv2/src',
