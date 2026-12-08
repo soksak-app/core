@@ -28,6 +28,11 @@ export function temporaryFolderVariables(folder) {
   return { TMPDIR: `${folder}/` };
 }
 
+/** The native layer of the main-thread audit: the darwin layer, whose C code the macOS SDK compiles. */
+export function mainThreadLayer() {
+  return 'darwin';
+}
+
 /**
  * The JSON AST of clang for the Objective-C translation unit `file`, compiled as cgo compiles the darwin layer: with blocks, with the
  * modules of the Apple frameworks (`#import <Cocoa/Cocoa.h>`) and for the macOS minimum of the Makefile, without warnings. With

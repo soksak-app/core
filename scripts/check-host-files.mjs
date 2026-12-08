@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse as parseToml } from "smol-toml";
-import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
+import { currentSystem, mainThreadLayer, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
 import { HOST_API, hostApiFunctions } from "./host-api-declaration.mjs";
 import { readRust } from "./check-components.mjs";
 import { tableCells } from "./markdown-table.mjs";
@@ -887,6 +887,8 @@ function enclosing(entry) {
  * 4.1 (auditLinuxFolder). A platform without a compiler of its layer rejects with PlatformOperationNotImplemented.
  */
 export async function auditMainThreadCalls(sources, { platform = currentSystem(), indirectCalls = [] } = {}) {
+  const layer = await mainThreadLayer({ platform });
+  if (layer === null) return [];
   const folder = mkdtempSync(join(tmpdir(), "main-thread-audit-"));
   try {
     for (const [path, text] of Object.entries(sources)) {
@@ -894,7 +896,7 @@ export async function auditMainThreadCalls(sources, { platform = currentSystem()
       mkdirSync(dirname(join(folder, path)), { recursive: true });
       writeFileSync(join(folder, path), text);
     }
-    const audit = platform === "linux" ? auditLinuxFolder : auditFolder;
+    const audit = { darwin: auditFolder, linux: auditLinuxFolder }[layer];
     return await audit(folder, Object.keys(sources), platform, indirectCalls);
   } finally {
     rmSync(folder, { recursive: true, force: true });
