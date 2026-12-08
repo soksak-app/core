@@ -407,11 +407,15 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawAccountList(c *ui.Context, row settingsRow, pane settingsPane) {" },
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {" },
+      { file: "packages/workbench/settings-components.js", symbol: "export function accountsBlock({ rows, fresh, help }) {" },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: "pub fn account_new(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_account_grid_test.go", id: "TestTheAccountGroupDrawsTheDesignGridAcrossTheRow" },
+      { file: "packages/workbench/test/settings-account-grid-design.test.mjs", id: "an account row is one line of the grid .acct-row on the background under a rule line" },
+      { file: "packages/workbench-gpuikit/tests/components_settings_test.rs", id: "an_account_is_one_line_of_the_design_grid_and_the_new_account_line_is_one_row" },
     ],
-    expected: "The group 계정 of the mygo plugin page is one wide row: each account is one line of the design grid 110 / 70 / rest / end, and the new account field takes the width that the 110 px select and the button 추가 leave.",
+    expected: "The group 계정 of the plugin page of each workbench is one wide row: each account is one line of the design grid 110 / 70 / rest / end, and the new account field takes the width that the 110 px select and the button 추가 leave.",
     levels: ["unit"],
   },
   {

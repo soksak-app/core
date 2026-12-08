@@ -4,7 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
-- F2007: The mygo settings page draws the group `계정` as the design does: one wide row with the account list, each account one line of the grid of identifier, CLI, login state and buttons, and under it the new account line, whose field takes the width that the 110 px select and the button `추가` leave, so its placeholder is no longer cut.
+- F2007: The settings page of every workbench (web, mygo and gpuikit) draws the group `계정` as the design does: one wide row with the account list, each account one line of the grid of identifier, CLI, login state and buttons, and under it the new account line, whose field takes the width that the 110 px select and the button `추가` leave, so its placeholder is no longer cut.
 
 ## 2026-12-08
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.
