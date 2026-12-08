@@ -38,7 +38,7 @@ test("the bell shows the unread count in the accent, and in the error token whil
 
 // The count is the .tb-n of the design (docs/design/settings-projects-plugins.html line 90) in the tone of the spec: a pill of the
 // height bell-count-h at bell-count-offset over the corner of the bell, its text at bell-count-text and bell-count-weight with the
-// padding bell-count-pad, filled with the accent rail and its text acc-fg, or the error token no while an unread problem is shown.
+// padding bell-count-pad and the radius bell-count-r, filled with the accent rail and its text acc-fg, or the error token no while an unread problem is shown.
 test("the bell count is the design pill in rail, or in no while an unread problem is shown", async () => {
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
@@ -57,7 +57,7 @@ test("the bell count is the design pill in rail, or in no while an unread proble
   assert.equal(count.height, "var(--bell-count-h)");
   assert.equal(count["line-height"], "var(--bell-count-h)");
   assert.equal(count.padding, "0 var(--bell-count-pad)");
-  assert.equal(count["border-radius"], "calc(var(--bell-count-h) / 2)");
+  assert.equal(count["border-radius"], "var(--bell-count-r)");
   assert.equal(count["font-size"], "var(--bell-count-text)");
   assert.equal(count["font-weight"], "var(--bell-count-weight)");
   assert.equal(count.background, "var(--rail)");
@@ -65,7 +65,7 @@ test("the bell count is the design pill in rail, or in no while an unread proble
   assert.equal(declarations('.notice-bell[data-tone="problem"] .notice-bell__count').background, "var(--no)");
   const { chrome } = JSON.parse(await readFile(new URL("../workbench.json", import.meta.url), "utf8"));
   assert.deepEqual(
-    ["bell-count-h", "bell-count-offset", "bell-count-pad", "bell-count-text", "bell-count-weight"].map((name) => chrome[name]),
-    ["14px", "-3px", "3px", "9.5px", "600"],
+    ["bell-count-h", "bell-count-offset", "bell-count-pad", "bell-count-r", "bell-count-text", "bell-count-weight"].map((name) => chrome[name]),
+    ["14px", "-3px", "3px", "7px", "9.5px", "600"],
   );
 });
