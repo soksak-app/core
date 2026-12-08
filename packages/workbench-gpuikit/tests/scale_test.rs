@@ -48,6 +48,9 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("alpha-3", 0.7),
         ("weight-regular", 400.),
         ("weight-strong", 600.),
+        ("ratio-sidebar-edge", 0.3),
+        ("ratio-activity-icon", 1.2),
+        ("ratio-activity-gap", 0.5),
     ];
     assert_eq!(steps.len(), want.len(), "{steps:?}");
     for (name, value) in want {

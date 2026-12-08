@@ -17,6 +17,7 @@ test("the scale gives the steps of space, radius, text, line, mix and alpha at t
     "mix-1": 8, "mix-2": 15, "mix-3": 25, "mix-4": 40, "mix-5": 55,
     "alpha-1": 0.25, "alpha-2": 0.45, "alpha-3": 0.7,
     "weight-regular": 400, "weight-strong": 600,
+    "ratio-sidebar-edge": 0.3, "ratio-activity-icon": 1.2, "ratio-activity-gap": 0.5,
   });
 });
 
