@@ -89,6 +89,25 @@ test("every part of the inventory is written from the components spec in the thr
   assert.deepEqual(hand.map(({ name, family, hosts }) => `${family} ${name} ${hosts.page}/${hosts.mygo}/${hosts.gpuikit}/${hosts.plugin}`), []);
 });
 
+// A literal of a spec file is a number or a color written as a value: it names no token, so a change of a token leaves it as it is
+// (docs/spec/host-parity.md#values-are-tokens). The count of a grow is the form of a space, not a value of a token.
+test("a number or a color of a look is a literal value by its component, its place and its field", () => {
+  assert.equal(typeof coverageModule.literals, "function", "component-coverage.mjs has no check of the literal values");
+  const text = { name: "sampleText", family: "notice", parts: { kind: "text" }, states: [{ state: "hover", look: { weight: 600, color: "fg2" } }],
+    look: { size: "size-small", weight: 650, color: "#fff", fill: "bg4", underline: true } };
+  const row = { name: "sampleRow", family: "status", parts: { kind: "row" }, states: [],
+    look: { height: { text: "small", space: "u-2" }, background: { mix: "mix-1", of: "fg", with: "rgb(0, 0, 0)" }, text: { weight: 700, color: "black" } } };
+  const space = { name: "sampleSpace", family: "status", parts: { kind: "space" }, states: [], look: { grow: 1 } };
+  assert.deepEqual(coverageModule.literals([text, row, space]), [
+    "notice sampleText: the look weight 650",
+    "notice sampleText: the look color #fff",
+    "notice sampleText: the state hover weight 600",
+    "status sampleRow: the look background with rgb(0, 0, 0)",
+    "status sampleRow: the look text weight 700",
+    "status sampleRow: the look text color black",
+  ]);
+});
+
 // Every value of a look names a token, so a token that the person changes reaches every component of every target
 // (docs/spec/host-parity.md#values-are-tokens). A number or a color in a spec file is a literal (F1987).
 test("the spec files hold no literal value", async () => {
