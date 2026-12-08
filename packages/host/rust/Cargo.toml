@@ -106,25 +106,17 @@ harness = false
 name = "folder_identity_darwin"
 path = "tests/platform/darwin/system/folder_identity_test.rs"
 
-# A process group whose processes have all ended holds a zombie member only on macOS and Linux, so the test of its end has a
-# target of macOS and of Linux, which call its body in tests/support.
+# A process group whose processes have all ended holds a zombie member only on macOS and Linux, so the test of its end sits under
+# platform/unix.
 [[test]]
-name = "process_group_darwin"
-path = "tests/platform/darwin/process_group_test.rs"
-
-[[test]]
-name = "process_group_linux"
-path = "tests/platform/linux/process_group_test.rs"
+name = "process_group_unix"
+path = "tests/platform/unix/process_group_test.rs"
 
 # Windows has no socket folder of the endpoint, whose transport there is a named pipe (docs/spec/endpoint.md#transport), so the tests
-# of the socket folder have a target of macOS and of Linux, which call their bodies in tests/support.
+# of the socket folder sit under platform/unix.
 [[test]]
-name = "endpoint_socket_darwin"
-path = "tests/platform/darwin/endpoint_socket_test.rs"
-
-[[test]]
-name = "endpoint_socket_linux"
-path = "tests/platform/linux/endpoint_socket_test.rs"
+name = "endpoint_socket_unix"
+path = "tests/platform/unix/endpoint_socket_test.rs"
 
 # Only macOS writes the crash report of a real crash of a run, so the case of that report sits under platform/darwin.
 [[test]]

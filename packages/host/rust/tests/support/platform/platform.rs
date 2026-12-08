@@ -54,15 +54,6 @@ pub mod application;
 #[path = "windows/application.rs"]
 pub mod application;
 
-/// The checks of the socket folder of the endpoint and of the end of a process group whose processes have ended, which the
-/// targets of macOS and Linux call (tests/platform/<os>/endpoint_socket_test.rs and process_group_test.rs).
-#[cfg(unix)]
-#[path = "../endpoint_socket.rs"]
-pub mod endpoint_socket;
-#[cfg(unix)]
-#[path = "../process_group_end.rs"]
-pub mod process_group_end;
-
 /// The wait for the exit of a process that is not a child of the test.
 #[cfg(target_os = "macos")]
 #[path = "darwin/process_exit.rs"]
