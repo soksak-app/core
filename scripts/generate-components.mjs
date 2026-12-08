@@ -783,28 +783,31 @@ function rustTextComponent(component) {
   const colors = paramsOf(component, "color").map((param) => param.name);
   const look = lookOf(component, "gpuikit");
   const hover = component.states.find((state) => state.state === "hover");
-  const named = element.optional;
+  // A text of no element name keeps no binder and no name, and Bound records nothing of it.
+  const bare = element === undefined;
+  const named = element?.optional === true;
+  const binding = (items) => (bare ? [] : items);
   const fields = [
-    ...(named ? [`named: Option<(Rc<Binder>, SharedString)>`] : ["binder: Rc<Binder>", `${element.name}: SharedString`]),
+    ...(named ? [`named: Option<(Rc<Binder>, SharedString)>`] : binding(["binder: Rc<Binder>", `${element?.name}: SharedString`])),
     ...texts.map((name) => `${name}: SharedString`),
     ...colors.map((name) => `${name}: Rgba`),
     "look: FrameLook",
     ...(press ? ["press: Option<Press>"] : []),
   ];
   const args = [
-    ...(named ? [] : ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`]),
+    ...(named ? [] : binding(["binder: &Rc<Binder>", `${element?.name}: impl Into<SharedString>`])),
     ...texts.map((name) => `${name}: impl Into<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
     "look: FrameLook",
   ];
   const values = [
-    ...(named ? ["named: None"] : ["binder: binder.clone()", `${element.name}: ${element.name}.into()`]),
+    ...(named ? ["named: None"] : binding(["binder: binder.clone()", `${element?.name}: ${element?.name}.into()`])),
     ...texts.map((name) => `${name}: ${name}.into()`),
     ...colors,
     "look",
     ...(press ? ["press: None"] : []),
   ];
-  const exposed = named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`
+  const exposed = bare ? "It is no element." : named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`
     : `It is the element of its ${element.name}${component.role === null ? "" : ` with the role ${component.role}`}.`;
   const hoverWords = hover === undefined ? "" : `, which the hover draws ${hoverText(hover).replace("the label in the token ", "in ").replace(" underlines it", " underlines")}`;
   const lines = [
@@ -837,7 +840,8 @@ function rustTextComponent(component) {
     lines.push(isStep(look.pad) ? `        let [top, right, bottom, left] = [self.look.step(${JSON.stringify(look.pad)}); 4];`
       : `        let [top, right, bottom, left] = declarations().lengths(${JSON.stringify(look.pad)});`);
   }
-  lines.push(`        let ${local} = div()`);
+  // A text of no element name is its div, which the render returns as it is.
+  lines.push(bare ? "        div()" : `        let ${local} = div()`);
   if (press) lines.push("            .id(ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.${text.name}).into(),`, "            ))");
   lines.push(...rustLook(component, look, "            "));
   if (hover !== undefined) {
@@ -847,11 +851,11 @@ function rustTextComponent(component) {
   if (press) {
     lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
   }
-  lines.push(`            .child(self.${text.name}.clone());`);
+  lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
   if (named) {
     lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, `                .text(self.${text.name})`,
       "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
-  } else {
+  } else if (!bare) {
     lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
     if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
