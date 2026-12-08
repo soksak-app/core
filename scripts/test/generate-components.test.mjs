@@ -930,3 +930,14 @@ test("the gpuikit writer reads the chrome metrics of a row of the look frame fro
   assert.ok(rust.includes('.px(self.look.step("u-2"))'), rust);
   assert.ok(!rust.includes("let d = declarations();"), "a row of the frame reads no declared length");
 });
+
+/** A text of no element name, as the head of a menu: it shows its text and records no element. */
+const bareText = (look = { scale: "caption", color: "muted" }) => ({ ...noticeLike(look, { class: "sample-note" }), name: "sampleNote",
+  element: null, params: [{ name: "text", kind: "text" }] });
+
+test("a text may have no element name, and the page factory then creates the text without data-expose", async () => {
+  const [text] = readSpec({ components: [bareText()] }, DECLARATION);
+  const { sampleNoteElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(text))}`);
+  assert.equal(String(sampleNoteElement(fakeDocument(), "최근")), '<span class="sample-note">최근</span>');
+  assert.throws(() => readSpec({ components: [{ ...bareText(), role: "button" }] }, DECLARATION), /a text without an element has no role/);
+});
