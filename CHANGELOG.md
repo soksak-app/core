@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09
+- F1798-90-8-21: The Go host tests on Windows give a native test window its WebView2 main page, which the platform holds as the main web view of the window, and end the browser process of WebView2 and remove its user data folder after the tests; before, every test that needed a main page failed with `the native test interface creates no WebView2`.
+
 ## 2026-12-08
 - F1798-90-2-128: On Windows the Go host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux; before, no event recorded the hold on Windows.
 - F1798-90-2-128: On Windows a crash report path of the Go host that is a file is an error that names the path, as on macOS and Linux; before, Windows reported its listing as a missing folder and the lookup announced nothing.
