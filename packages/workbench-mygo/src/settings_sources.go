@@ -96,14 +96,14 @@ type sourceBadge struct {
 // badgeRow is the row of a Badge item: one badge of each {label, tone} of its source, and no badge while the source has no value.
 func (s *Shell) badgeRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
 	row := settingsRow{name: item.Label, description: item.Description}
-	const form = "[{label, tone}] with a tone of ok, warn, acc or neutral"
+	const form = "[{label, tone}] with a tone of ok, warn, err, acc or neutral"
 	entries, sent, ok, err := sourceValue[[]sourceBadge](s, b, plugin, item.Source, "Badge", form)
 	if err != nil || !ok {
 		return row, err
 	}
 	for _, entry := range entries {
-		// The source of a Badge item takes the tones of a Badge but err (docs/spec/settings.md#special-components).
-		if entry.Label == "" || !slices.Contains(badgeTones, entry.Tone) || entry.Tone == "err" {
+		// The source of a Badge item takes the tones of every Badge (docs/spec/settings.md#special-components).
+		if entry.Label == "" || !slices.Contains(badgeTones, entry.Tone) {
 			s.sourceRefused(plugin, item.Source, "Badge", form, sent)
 			return row, nil
 		}

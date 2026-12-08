@@ -84,11 +84,11 @@ const isList = (value, members, row) => Array.isArray(value) && value.every((ent
 
 /**
  * The value form of a plugin status for each data component (docs/spec/settings.md#controls), as the text of its form. The source of a
- * Badge takes the tones of a Badge but err (docs/spec/settings.md#special-components).
+ * Badge takes the tones of every Badge (docs/spec/settings.md#special-components).
  */
 const PLUGIN_FORMS = {
-  Badge: ["[{label, tone}] with a tone of ok, warn, acc or neutral",
-    (value) => isList(value, ["label", "tone"], (entry) => isText(entry.label) && TONES.includes(entry.tone) && entry.tone !== "err")],
+  Badge: ["[{label, tone}] with a tone of ok, warn, err, acc or neutral",
+    (value) => isList(value, ["label", "tone"], (entry) => isText(entry.label) && TONES.includes(entry.tone))],
   Chip: ["[{value, label}] with a text or number value and a text label",
     (value) => isList(value, ["value", "label"], (entry) => (isText(entry.value) || Number.isFinite(entry.value)) && isText(entry.label))],
   Status: ["[{id, label, path, state}] of texts with a state of ok, diff, missing or error",

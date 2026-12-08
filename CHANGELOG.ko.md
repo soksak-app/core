@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2027: 모든 Badge는 다섯 tone `ok`, `warn`, `err`, `acc`, `neutral`을 받는다. plugin-api와 sok는 `tone`이 `err`인 plugin 설정 페이지의 선언된 Badge item을 받고, page와 mygo는 `source`를 가진 Badge item의 status에서 `err` badge를 그린다. 다른 tone은 다섯 tone을 적은 문장으로 거절한다.
 - F2025: gpuikit workbench는 `core.layout.apply {group, tree}`의 group card를 page, mygo처럼 layout library 연산(`group`, `wrap`, `insert`, `withdraw`, `unwrap`)으로 만들어, 세 workbench가 `docs/spec/cases/group-apply.json`의 공유 case에서 같은 tree를 저장한다. apply는 그 연산으로 최소 크기를 판정하고, plan은 최소 크기 없는 사본에서 잰다.
 - F2020: 소유된 group card는 card 하나를 담는다. 요청 뒤에 group card가 소유되면 `core.layout.apply {group, tree}`는 card 하나의 `tree`를 받고(`owner: true`를 가진 새 group card `{name, card}`도 같으며, layout library의 새 `wrap`이 그 card를 감싼다), 사람의 group은 member 둘 이상을 유지하며, 소유된 group에 member 하나를 남기는 닫기는 group card를 유지하고, member 하나인 소유 group이 풀려나면 저장된 layout을 읽을 때도 그 member로 바뀐다.
 - F2013: `core.card.sidebar.show {card, side, shown}`은 card sidebar를 보일지 정한다. `true`는 그 변을 열고 `false`는 접으며 toggle처럼 저장하고, 요청된 상태가 이미 그렇다면 아무것도 바꾸지 않는다. page와 mygo가 실행하고, gpuikit은 아직 card sidebar를 그리지 않는다.

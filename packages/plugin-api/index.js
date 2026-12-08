@@ -683,9 +683,9 @@ function checkSettingItem(where, item, core, declared) {
     if (item.iconOnly !== undefined && typeof item.iconOnly !== "boolean") throw new Error(`${where}: iconOnly must be a boolean`);
     if (item.iconOnly === true && item.icon === undefined) throw new Error(`${where}: an icon-only button needs an icon`);
   }
-  // A declared Badge takes the tones of a Badge but err (docs/spec/settings.md#declarations).
-  if (item.component === "Badge" && item.tone !== undefined && (!TONES.includes(item.tone) || item.tone === "err")) {
-    throw new Error(`${where}: tone must be ok, warn, acc or neutral`);
+  // A declared Badge takes the tones of every Badge (docs/spec/settings.md#declarations).
+  if (item.component === "Badge" && item.tone !== undefined && !TONES.includes(item.tone)) {
+    throw new Error(`${where}: tone must be ok, warn, err, acc or neutral`);
   }
   if (item.component === "Chip") {
     if (item.values === undefined && item.source === undefined) throw new Error(`${where}: component Chip needs values or a source`);

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2027: Every Badge takes the five tones `ok`, `warn`, `err`, `acc` and `neutral`: a declared Badge item of a plugin settings page with `tone` `err` is accepted by plugin-api and sok, and the status of a Badge item with `source` draws an `err` badge in page and mygo; another tone is refused with the five tones in its text.
 - F2025: The gpuikit workbench builds the group card of `core.layout.apply {group, tree}` with the operations of the layout library (`group`, `wrap`, `insert`, `withdraw`, `unwrap`), as page and mygo do, so the three store the same tree for the shared cases of `docs/spec/cases/group-apply.json`; an apply judges the minimum through those operations, and a plan measures on a copy without the minimum.
 - F2020: An owned group card holds one card: `core.layout.apply {group, tree}` takes a `tree` of one card when the group card is owned after the request, a new group card `{name, card}` with `owner: true` among them, which the new `wrap` of the layout library puts around that card, a group of the person keeps two or more members, a close that leaves an owned group one member keeps the group card, and the release of an owned group of one member, also at the read of a stored layout, replaces it with its member.
 - F2013: `core.card.sidebar.show {card, side, shown}` sets whether a card sidebar is shown: `true` opens the side and `false` folds it, stored as the toggle stores it, and a side whose requested state already holds changes nothing. The page and mygo run it; gpuikit draws no card sidebar yet.
