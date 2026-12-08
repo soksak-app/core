@@ -428,6 +428,9 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestAListSectionWithoutCaptionHasNoCaptionRow" },
     ],
     expected: "A section of a list set draws its caption row only when its manifest declares caption true; without it the section has no caption row and no caption height.",
+    levels: ["unit"],
+  },
+  {
     id: "F2002-2",
     implementation: [
       { file: "packages/host/go/src/documents.go", symbol: "func PluginAccountsFolder(plugin string) (string, error) {" },
