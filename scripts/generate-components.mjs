@@ -156,6 +156,15 @@ export function readSpec(spec, declaration) {
     if (kind === "button" && component.role !== "button") refuse(name, "a button part needs the role button");
     if (kind === "row" && component.role !== "group") refuse(name, "a row needs the role group");
     const color = (where, value) => {
+      // A color of a mix step mixes two theme colors, and a color of an alpha step is a theme color at that opacity.
+      if (value !== null && typeof value === "object") {
+        const kind = value.mix !== undefined ? "mix" : value.alpha !== undefined ? "alpha" : null;
+        if (kind === null) refuse(name, `${where} color names no mix and no alpha`);
+        onlyKeys(name, `${where} color`, value, kind === "mix" ? ["mix", "of", "with"] : ["alpha", "of"]);
+        if (!(steps.has(value[kind]) && value[kind].startsWith(`${kind}-`))) refuse(name, `${where} color ${kind} ${value[kind]} is no step ${kind}- of the scale`);
+        for (const key of kind === "mix" ? ["of", "with"] : ["of"]) if (!tokens.has(value[key])) refuse(name, `${where} color ${key} ${value[key]} is no theme token`);
+        return;
+      }
       if (params.get(value)?.kind === "color") return;
       if (!tokens.has(value)) refuse(name, `${where} color ${value} is no color parameter and no theme token`);
     };
@@ -182,7 +191,8 @@ export function readSpec(spec, declaration) {
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
       const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
       if (boxKeys.length > 0 && boxKeys.length < BOX_KEYS.length) refuse(name, "a box needs fill, pad and radius");
-      if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
+      if (typeof value.fill === "object") color(`${where} fill`, value.fill);
+      else if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
       for (const key of ["pad", "radius"]) if (value[key] !== undefined) metric(name, key, value[key], where);
     };
     if (kind === "row") {
@@ -317,12 +327,29 @@ function pageDeclarations(component, look) {
 /** The CSS declarations of the box of a look on the page: its padding, its radius and its fill. */
 function pageBox(look) {
   if (look.fill === undefined) return [];
-  return [`padding:var(--${look.pad})`, `border-radius:var(--${look.radius})`, `background:var(--${look.fill})`];
+  return [`padding:var(--${look.pad})`, `border-radius:var(--${look.radius})`, `background:${cssColor(look.fill)}`];
+}
+
+/**
+ * The CSS color of a theme token, or of a color at a mix step or an alpha step: a color-mix of the theme colors that reads the step from
+ * the root, so a change of a token or of the scale gives the new color without a new rule.
+ */
+function cssColor(value) {
+  if (typeof value === "string") return `var(--${value})`;
+  if (value.mix !== undefined) return `color-mix(in srgb, var(--${value.of}) var(--${value.mix}), var(--${value.with}))`;
+  return `color-mix(in srgb, var(--${value.of}) calc(var(--${value.alpha}) * 100%), transparent)`;
+}
+
+/** The words of a color in a comment: its token, or the mix or the alpha step and its theme colors. */
+function colorWords(value) {
+  if (value === undefined || typeof value === "string") return `${value}`;
+  return value.mix !== undefined ? `${value.of} mixed with ${value.with} at ${value.mix}` : `${value.of} at ${value.alpha}`;
 }
 
 /** The CSS color of a look on the page, or null when the element takes the color of its bar. */
 function pageColor(component, value) {
   if (value === undefined) return null;
+  if (typeof value === "object") return cssColor(value);
   const param = component.params.find((item) => item.name === value && item.kind === "color");
   if (param === undefined) return `var(--${value})`;
   return param.default === undefined ? null : `var(--${param.default})`;
@@ -345,9 +372,9 @@ function pageRules(component) {
     if (look.padX !== undefined) out.push(`padding:0 var(--${look.padX})`);
     if (look.borderTop !== undefined) {
       const width = component.params.find((param) => param.name === look.borderTop.width);
-      out.push(`border-top:var(--${width.default}) solid var(--${look.borderTop.color})`);
+      out.push(`border-top:var(--${width.default}) solid ${cssColor(look.borderTop.color)}`);
     }
-    if (look.background !== undefined) out.push(`background:var(--${look.background})`);
+    if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -404,6 +431,10 @@ function commentLines(prefix, text) {
 
 /** The Go color of a look: a color parameter by its name, a theme token from the palette of the shell. */
 function goColor(component, value) {
+  if (typeof value === "object") {
+    return value.mix !== undefined ? `s.mix(${goColor(component, value.of)}, ${JSON.stringify(value.mix)}, ${goColor(component, value.with)})`
+      : `s.alpha(${goColor(component, value.of)}, ${JSON.stringify(value.alpha)})`;
+  }
   return component.params.some((param) => param.name === value && param.kind === "color") ? value : `s.palette.${goName(value, true)}`;
 }
 
@@ -493,7 +524,7 @@ function goTextMethod(component) {
   const exposed = element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
     : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
   const lines = [
-    ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${look.color}. ${exposed}`),
+    ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${colorWords(look.color)}. ${exposed}`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : [])].join(", ")}) {`,
   ];
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goText(component, look)}.TextColor(${goColor(component, look.color)})`;
@@ -546,7 +577,12 @@ const rustField = (name) => name.replace(/-/g, "_");
 const rustSnake = (name) => name.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}`);
 
 /** The Rust value of a color of a look: a color parameter by its field, a theme token from the palette of the frame look. */
-function rustColor(component, value) {
+function rustColor(component, value, palette = "self.look.palette") {
+  if (typeof value === "object") {
+    return value.mix !== undefined ? `self.look.mix(${rustColor(component, value.of, palette)}, ${JSON.stringify(value.mix)}, ${rustColor(component, value.with, palette)})`
+      : `self.look.alpha(${rustColor(component, value.of, palette)}, ${JSON.stringify(value.alpha)})`;
+  }
+  if (palette !== "self.look.palette") return `${palette}.${rustField(value)}`;
   return component.params.some((param) => param.name === value && param.kind === "color") ? `self.${value}` : `self.look.palette.${rustField(value)}`;
 }
 
@@ -609,11 +645,11 @@ function rustRow(component) {
   const rowLength = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : `d.length(${JSON.stringify(value)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
-  if (look.background !== undefined) calls.push(`.bg(p.${rustField(look.background)})`);
-  if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(p.${rustField(look.borderTop.color)})`);
+  if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
+  if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   calls.push(".children(self.children);");
   return [
-    ...rustDoc("", `${type} is ${component.summary}: a row of its size in ${look.background} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`),
+    ...rustDoc("", `${type} is ${component.summary}: a row of its size in ${colorWords(look.background)} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map((field) => `    ${field},`),
@@ -712,7 +748,7 @@ function rustTextComponent(component) {
     : `It is the element of its ${element.name}${component.role === null ? "" : ` with the role ${component.role}`}.`;
   const hoverWords = hover === undefined ? "" : `, which the hover draws ${hoverText(hover).replace("the label in the token ", "in ").replace(" underlines it", " underlines")}`;
   const lines = [
-    ...rustDoc("", `${type} is ${component.summary}, showing ${text.name} in the color ${look.color}${hoverWords}. ${exposed}`),
+    ...rustDoc("", `${type} is ${component.summary}, showing ${text.name} in the color ${colorWords(look.color)}${hoverWords}. ${exposed}`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map((field) => `    ${field},`),

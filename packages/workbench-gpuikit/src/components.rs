@@ -252,6 +252,25 @@ impl FrameLook {
         px(scale_step(self.size, f32::from(self.palette.r), name) * self.frame)
     }
 
+    /// mix returns `color-mix(in srgb, color, base)` at the percent of the mix step name of the scale, as the page draws a color of a mix
+    /// step.
+    pub fn mix(&self, color: Rgba, name: &str, base: Rgba) -> Rgba {
+        mix(
+            color,
+            scale_step(self.size, f32::from(self.palette.r), name) / 100.,
+            base,
+        )
+    }
+
+    /// alpha returns color at the opacity of the alpha step name of the scale, as the page draws a color of an alpha step.
+    pub fn alpha(&self, color: Rgba, name: &str) -> Rgba {
+        mix(
+            color,
+            scale_step(self.size, f32::from(self.palette.r), name),
+            transparent(),
+        )
+    }
+
     /// weight returns the weight name of the scale, such as `weight-strong`.
     pub fn weight(&self, name: &str) -> FontWeight {
         FontWeight(scale_step(self.size, f32::from(self.palette.r), name))
