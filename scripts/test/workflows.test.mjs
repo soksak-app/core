@@ -209,7 +209,7 @@ test('ci keeps language host checks independent and gates release on every requi
   const processIdentityTest = native.findIndex((step) => step.name === 'Native process identity package tests');
   assert.ok(nativeBuild >= 0 && nativeTest > nativeBuild && processIdentityTest > nativeBuild,
     'the native build and tests are not ordered');
-  assert.match(native[processIdentityTest].text, /pnpm -C core\/packages\/process-identity test/);
+  assert.match(native[processIdentityTest].text, /node core\/scripts\/node-tests\.mjs --only packages\/process-identity\//);
   const equivalence = steps(job('equivalence'));
   assert.ok(equivalence.some((step) => step.name === 'Structure checks'), 'equivalence has no structure checks');
   // A hosted runner serves one job, so its Rust builds use every processor; a one-job limit builds each crate on one processor.
@@ -260,12 +260,14 @@ test('every system owner under platform/darwin/system runs in a macOS job of CI 
   const { tests } = discoverNodeTests({ root: ROOT, packages, system: 'darwin' });
   const system = tests.filter(({ name }) => name.includes('/platform/darwin/system/')).map(({ name }) => name).sort();
   assert.ok(system.length > 0, 'no discovered test file is a system owner under platform/darwin/system');
-  // The scopes of the macOS jobs core-node and equivalence, and the selection of linux-node, as ci.yml and the Makefile state them.
+  // The scopes of the macOS jobs core-node, equivalence and build-native, and the selection of linux-node, as ci.yml and the Makefile
+  // state them.
   assert.match(ciJob('core-node'), /node core\/scripts\/node-tests\.mjs --exclude scripts\/ --exclude packages\/process-identity\//);
   assert.match(ciJob('equivalence'), /node core\/scripts\/node-tests\.mjs --only scripts\//);
+  assert.match(ciJob('build-native'), /node core\/scripts\/node-tests\.mjs --only packages\/process-identity\//);
   assert.match(ciJob('linux-node'), /make -C core test-headless-owners/);
-  const macos = [...selectNodeTests(tests, { exclude: ['scripts/', 'packages/process-identity/'] }), ...selectNodeTests(tests, { only: 'scripts/' })]
-    .map(({ name }) => name);
+  const macos = [...selectNodeTests(tests, { exclude: ['scripts/', 'packages/process-identity/'] }), ...selectNodeTests(tests, { only: 'scripts/' }),
+    ...selectNodeTests(tests, { only: 'packages/process-identity/' })].map(({ name }) => name);
   assert.deepEqual(system.filter((name) => !macos.includes(name)), [], 'a system owner runs in no macOS job');
   const linux = selectNodeTests(tests, { only: ['scripts/test/', 'e2e/test/', 'packages/window-check/test/'],
     excludeFolder: ['platform/darwin/system', 'platform/windows/system'] }).map(({ name }) => name);
@@ -340,11 +342,13 @@ test('CI JavaScript scopes cover every discovered test file exactly once', { tim
   const packages = listedPackages()
     .map((item) => relative(ROOT, item.path) || '.')
     .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
-  const { tests } = discoverNodeTests({ root: ROOT, packages });
+  // The three scopes are macOS jobs, so the inventory is the discovery of macOS on every system that runs the case.
+  const { tests } = discoverNodeTests({ root: ROOT, packages, system: 'darwin' });
   const core = selectNodeTests(tests, { exclude: ['scripts/', 'packages/process-identity/'] });
   const scripts = selectNodeTests(tests, { only: 'scripts/' });
   const native = selectNodeTests(tests, { only: 'packages/process-identity/' });
-  assert.deepEqual(native.map(({ name }) => name), ['packages/process-identity/tests/package.test.mjs']);
+  assert.deepEqual(native.map(({ name }) => name), ['packages/process-identity/tests/package.test.mjs',
+    'packages/process-identity/tests/platform/darwin/system/native-tests.test.mjs']);
   const assigned = [...core, ...scripts, ...native].map(({ name }) => name);
   assert.deepEqual([...assigned].sort(), tests.map(({ name }) => name).sort(), 'the three CI scopes do not cover the complete discovered inventory');
   assert.equal(new Set(assigned).size, tests.length, 'a Node test file is assigned to both CI scopes');
