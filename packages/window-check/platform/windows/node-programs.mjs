@@ -29,6 +29,11 @@ export function programCommand(file, args) {
   throw new Error(`${file}: Windows starts no program file whose first line is ${JSON.stringify(line)}`);
 }
 
+/** The file name of the executable program `name`: `<name>.exe`, the suffix of an executable of Windows, such as the cargo of rustup. */
+export function executableName(name) {
+  return `${name}.exe`;
+}
+
 // The package that holds each program that a command script of npm starts: npx comes with npm.
 const PACKAGES = new Map([["npm", "npm"], ["npx", "npm"], ["pnpm", "pnpm"]]);
 
