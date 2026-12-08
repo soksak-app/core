@@ -1,0 +1,120 @@
+// The plugin binding of the components spec (docs/spec/host-parity.md#targets-of-the-generator): the writer of the plugin target gives each
+// component of a family that a plugin draws (controls and room) a custom element sok-<name> in packages/plugin-api/ui-elements.js and its
+// TypeScript declarations in ui-elements.d.ts. The element draws its part with the page factory of the component, so the binding adds no
+// shape of its own; packages/plugin-api/test/ui-elements.test.mjs runs the elements in a document.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
+import { FAMILIES, readSpec } from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const plugin = (index) => generator.TARGETS.filter((entry) => entry.target === "plugin")[index];
+
+/** A button of the family controls that a plugin presses: its label, the element name that exposes it, and the press. */
+const button = {
+  name: "sampleButton",
+  family: "controls",
+  summary: "a sample button",
+  element: "name",
+  role: "button",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }],
+  parts: { kind: "button", text: "label" },
+  look: { size: "size-caption", wrap: "none", color: "fg3" },
+  states: [],
+  behaviors: ["press"],
+  targets: { page: { class: "sample-button" } },
+};
+
+/** A radio of the family room: a button whose checked state is its flag, and whose element name is optional. */
+const radio = {
+  ...button,
+  name: "sampleRadio",
+  family: "room",
+  role: "radio",
+  params: [{ name: "name", kind: "element", optional: true }, { name: "label", kind: "text" }, { name: "checked", kind: "flag" }],
+  states: [{ state: "checked", look: { color: "fg" } }],
+  targets: { page: { class: "sample-radio" } },
+};
+
+test("the plugin target writes the families that a plugin draws into ui-elements.js and ui-elements.d.ts", () => {
+  assert.equal(typeof plugin(0)?.write, "function", "the generator has no plugin target");
+  assert.equal(plugin(0).file("controls"), "packages/plugin-api/ui-elements.js");
+  assert.equal(plugin(1).file("room"), "packages/plugin-api/ui-elements.d.ts");
+  // A family that core draws has no element of the plugin binding.
+  for (const family of Object.keys(FAMILIES).filter((name) => !["controls", "room"].includes(name))) {
+    assert.equal(plugin(0).file(family), null, family);
+    assert.equal(plugin(1).file(family), null, family);
+  }
+});
+
+test("the element of a button draws the page factory of its family with its attributes and dispatches press", () => {
+  const [component] = readSpec({ components: [button] }, DECLARATION);
+  assert.equal(plugin(0).write(component), `/** <sok-sample-button>: a sample button. */
+ELEMENTS.set("sok-sample-button", (Base) => class extends Base {
+  static observedAttributes = ["name", "label"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    return this.pressOn(shapes.sampleButtonElement(doc, this.label, this.name));
+  }
+});`);
+});
+
+test("the element of a radio reads its flag as a boolean attribute and draws the factory of the room", () => {
+  const [component] = readSpec({ components: [radio] }, DECLARATION);
+  assert.equal(plugin(0).write(component), `/** <sok-sample-radio>: a sample button. */
+ELEMENTS.set("sok-sample-radio", (Base) => class extends Base {
+  static observedAttributes = ["name", "label", "checked"];
+  static required = [];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  get checked() { return this.hasAttribute("checked"); }
+  set checked(value) { this.toggleAttribute("checked", Boolean(value)); }
+  draw(doc) {
+    return this.pressOn(room.sampleRadioElement(doc, this.label, this.name, this.checked));
+  }
+});`);
+});
+
+test("the declarations of an element name its properties, its events and its tag", () => {
+  const [pressed, checked] = readSpec({ components: [button, radio] }, DECLARATION);
+  assert.equal(plugin(1).write(pressed), `/** <sok-sample-button>: a sample button. */
+export interface SokSampleButtonElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  addEventListener<K extends keyof SokSampleButtonEventMap>(type: K, listener: (this: SokSampleButtonElement, event: SokSampleButtonEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-sample-button>: press, when the person presses it. */
+export interface SokSampleButtonEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-sample-button": SokSampleButtonElement;
+  }
+}`);
+  const types = plugin(1).write(checked);
+  assert.ok(types.includes("  checked: boolean;\n"), types);
+  assert.ok(types.includes('    "sok-sample-radio": SokSampleRadioElement;\n'), types);
+});
+
+test("a text of no element name has an element with no press, and a color parameter is refused until the binding names its token", () => {
+  const note = { ...button, name: "sampleNote", element: null, role: null, params: [{ name: "text", kind: "text" }],
+    parts: { kind: "text", text: "text" }, behaviors: [], targets: { page: { class: "sample-note" } } };
+  const [text] = readSpec({ components: [note] }, DECLARATION);
+  const element = plugin(0).write(text);
+  assert.ok(element.includes("    return shapes.sampleNoteElement(doc, this.text);\n"), element);
+  assert.ok(!plugin(1).write(text).includes("EventMap"), "a text without a behavior declares no events");
+  const [tinted] = readSpec({ components: [{ ...note, params: [...note.params, { name: "tone", kind: "color", default: "fg" }], look: { ...note.look, color: "tone" } }] }, DECLARATION);
+  assert.throws(() => plugin(0).write(tinted), /sampleNote: the plugin binding takes no color parameter tone yet/);
+});

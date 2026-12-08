@@ -40,7 +40,7 @@ test("a symbol is found by the kind of its file", () => {
 });
 
 test("a part is from the spec only when every workbench draws it inside its generated block", () => {
-  const files = { "a.go": GO, "a.rs": RS, "a.css": CSS };
+  const files = { "a.go": GO, "a.rs": RS, "a.css": CSS, "packages/plugin-api/ui-elements.js": "" };
   const read = (path) => files[path];
   const states = coverage({
     parts: [
@@ -51,9 +51,9 @@ test("a part is from the spec only when every workbench draws it inside its gene
   }, read);
   assert.deepEqual(states, [
     { name: "chip", family: "controls", hosts: { page: "hand", mygo: "spec", gpuikit: "hand", plugin: "none" },
-      hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], fromSpec: false },
+      hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], binding: false, fromSpec: false },
     { name: "row", family: "settings", hosts: { page: "none", mygo: "hand", gpuikit: "none", plugin: "none" }, hand: [{ file: "a.go", symbol: "row", lines: 3 }],
-      fromSpec: false },
+      binding: null, fromSpec: false },
   ]);
   assert.deepEqual(families(states), [
     { family: "controls", parts: 1, hand: 1, lines: 4 },
@@ -63,6 +63,18 @@ test("a part is from the spec only when every workbench draws it inside its gene
   assert.deepEqual(families([...states, { ...states[1], name: "row2" }])[1], { family: "settings", parts: 2, hand: 2, lines: 3 });
   assert.throws(() => coverage({ parts: [{ name: "x", family: "f", spec: null, page: [], mygo: [{ file: "a.go", symbol: "gone" }], gpuikit: [] }] },
     read), /names gone in a\.go, which does not define it/);
+});
+
+// A part of a family that a plugin draws (controls, room) has its custom element when ui-elements.js holds the generated block of its
+// component (docs/spec/host-parity.md#targets-of-the-generator); a part of another family has no element of the binding (F1987).
+test("a part of a plugin family has its binding when ui-elements.js holds the block of its component", () => {
+  const block = (name) => [`// generated:begin ${name} by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block`,
+    `ELEMENTS.set("sok-${name}", (Base) => class extends Base {});`, `// generated:end ${name}`].join("\n");
+  const read = (path) => (path === "packages/plugin-api/ui-elements.js" ? block("chip") : undefined);
+  const part = (name, family, spec) => ({ name, family, spec, page: [], mygo: [], gpuikit: [] });
+  const states = coverage({ parts: [part("chip", "controls", "chip"), part("toggle", "controls", "toggle"), part("bubble", "room", null),
+    part("bar", "status", "bar")] }, read);
+  assert.deepEqual(states.map((state) => [state.name, state.binding]), [["chip", true], ["toggle", false], ["bubble", false], ["bar", null]]);
 });
 
 // The plugin kit is the fourth implementation: it copies the page file of the controls and the kit rules of settings.css, so a part that
