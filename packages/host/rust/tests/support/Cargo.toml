@@ -22,7 +22,7 @@ hex = "0.4"
 dunce = "1.0.5"
 # The program file of a sidecar fixture and the file: URL of a path, as the platform of sok names them (folder.rs), and on
 # Windows the named pipe of the local socket of the tests (system/platform/windows/local_socket.rs).
-soksak-sok = { path = "../../../../sok/rust" }
+soksak-sok = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
