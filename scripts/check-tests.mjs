@@ -69,7 +69,7 @@ const MATRIX = [
     "scripts/generate-components.mjs",
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -584,6 +584,23 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws statusText and statusButton with the builder chains of the hand-written components" },
     ],
     expected: "statusText and statusButton of the mygo workbench are generated blocks of components_bars.go with the builder chains of the hand-written components.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-31",
+    implementation: [
+      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMissingElement(doc, text, name = null) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowMissing(c *ui.Context, name, text string) {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeRowMissing {" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the note of a row whose folder or layout fails is the component homeRowMissing of the family home" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws homeRowMissing as a div of the class home-row__missing in the caption size and muted, which wraps" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo draws homeRowMissing in the caption size and muted, wrapping, where it drew set-text-xs on one line" },
+      { file: "scripts/test/components-home.test.mjs", id: "gpuikit draws HomeRowMissing in the caption size of the frame look and muted, and home_missing is gone" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page calls the generated homeRowMissingElement and keeps no hand-written homeRowMissing" },
+    ],
+    expected: "The note under the path of a project row whose folder or stored layout fails is homeRowMissing of docs/spec/components/home.json, written into the page, mygo and gpuikit: muted, in the caption size, wrapping.",
     levels: ["unit"],
   },
   {
