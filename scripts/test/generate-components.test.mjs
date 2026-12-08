@@ -1006,14 +1006,15 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
 
 // A paragraph of no element name: the page draws it as p from its role, and mygo and gpuikit draw the text of the paragraph, which
 // they record as no role whether it has a name or not, so a paragraph needs no name.
-test("a text of no element name may be a paragraph, which each writer draws as the paragraph it draws for a named text", async () => {
+test("a text of no element name may be a paragraph, which the page and mygo draw with the role paragraph", async () => {
   const [paragraph] = readSpec({ components: [{ ...bareText(), role: "paragraph" }] }, DECLARATION);
   assert.equal(paragraph.role, "paragraph");
   const { sampleNoteElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(paragraph))}`);
   assert.equal(String(sampleNoteElement(fakeDocument(), "설명")), '<p class="sample-note">설명</p>');
   assert.deepEqual(goStatements(writerOf("mygo")(paragraph)), goStatements(`func (s *Shell) sampleNote(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	ui.Text(c, text).FontSize(s.textCaption()).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }`));
+  // gpuikit records a role only through Bound, on the element of a name, so a paragraph of no element name keeps none there.
   const rust = writerOf("gpuikit")(paragraph);
   assert.ok(!rust.includes("Bound::new") && !rust.includes(".role("), rust);
 });
