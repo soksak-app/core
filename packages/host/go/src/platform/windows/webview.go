@@ -25,7 +25,9 @@ type nativeWebview struct {
 	controllerPointer unsafe.Pointer
 	main              bool
 	presses           pressState
-	queue             inputQueue
+	// pressView is the container of the native web view that received the open presses of the window, 0 for this web view.
+	pressView uintptr
+	queue     inputQueue
 	// marked is the marked text that the last step of input.text left in the page, empty without a composition.
 	marked string
 	// failed is the handler of ProcessFailed, and failedToken its subscription.
@@ -789,6 +791,10 @@ type addedWebview struct {
 	// The handlers of the events of the view and their subscriptions.
 	messages, loading, loaded, failed                     uintptr
 	messagesToken, loadingToken, loadedToken, failedToken int64
+	// queue sends the injected input of the view through its DevTools protocol, and marked is the marked text that the last step of
+	// input.text left in its page.
+	queue  inputQueue
+	marked string
 }
 
 // controllers counts the creations of the controllers of native web views that WebView2 has not answered and the controllers that
@@ -1037,6 +1043,7 @@ func (implementation) CreateWebview(window platform.Window, options platform.Web
 	view := &addedWebview{container: container, top: top, identifier: options.Identifier, name: options.Name, base: base,
 		script: options.Script, transparent: options.Transparent, hidden: options.Hidden, receive: options.Receive,
 		committed: options.Committed, terminated: options.Terminated}
+	view.queue = inputQueue{send: view.callDevTools, after: afterOnUIThread}
 	addedWebviews.Lock()
 	addedWebviews.of[container] = view
 	addedWebviews.Unlock()
@@ -1369,14 +1376,51 @@ func (v *addedWebview) release() {
 	}
 }
 
-// end forgets the view at the destruction of its container and releases its controller; a controller that comes later is closed.
+// end forgets the view at the destruction of its container and releases its controller; a controller that comes later is closed. The
+// open presses of its window in the view end, and the view leaves the virtual key window.
 func (v *addedWebview) end() {
 	addedWebviews.Lock()
 	delete(addedWebviews.of, v.container)
 	addedWebviews.Unlock()
 	v.closed = true
 	v.pending = nil
+	forgetVirtualKey(&v.queue)
+	if main, err := webviewOf(v.top); err == nil && main.presses.holder != "" && main.pressView == v.container {
+		logInfo("input inject", fmt.Sprintf("the close of the native web view %d ended the presses of pointer %s in it", v.identifier,
+			main.presses.holder))
+		main.presses.open, main.presses.holder, main.pressView = [2]bool{}, "", 0
+	}
 	v.release()
+}
+
+// callDevTools starts a call of the DevTools protocol of the view, which needs its controller.
+func (v *addedWebview) callDevTools(call devToolsCall, complete func(error)) error {
+	if v.core == 0 {
+		return fmt.Errorf("the native web view %d has no controller", v.identifier)
+	}
+	return callDevToolsOn(v.core, call, complete)
+}
+
+// focusedAddedWebview returns the open native web view of window other than the container except whose container holds the focus of
+// the thread, nil when the focus is in none.
+func focusedAddedWebview(window, except uintptr) *addedWebview {
+	// default: GetFocus answers 0 when the thread holds no focus and sets no error.
+	focus, _, _ := procGetFocus.Call()
+	if focus == 0 {
+		return nil
+	}
+	addedWebviews.Lock()
+	defer addedWebviews.Unlock()
+	for container, view := range addedWebviews.of {
+		if view.top != window || container == except || view.closed {
+			continue
+		}
+		// default: IsChild answers whether the focus window is inside the container and sets no error.
+		if inside, _, _ := procIsChild.Call(container, focus); focus == container || inside != 0 {
+			return view
+		}
+	}
+	return nil
 }
 
 // NavigateWebview opens address relative to the address of the main page at the creation of view. An address that does not resolve
@@ -1575,23 +1619,7 @@ func modalKeepsKeyboard(window, closing uintptr) bool {
 	if waiting {
 		return true
 	}
-	// default: GetFocus answers 0 when the thread holds no focus and sets no error.
-	focus, _, _ := procGetFocus.Call()
-	if focus == 0 {
-		return false
-	}
-	addedWebviews.Lock()
-	defer addedWebviews.Unlock()
-	for container, view := range addedWebviews.of {
-		if view.top != window || container == closing || view.closed {
-			continue
-		}
-		// default: IsChild answers whether the focus window is inside the container and sets no error.
-		if inside, _, _ := procIsChild.Call(container, focus); focus == container || inside != 0 {
-			return true
-		}
-	}
-	return false
+	return focusedAddedWebview(window, closing) != nil
 }
 
 // The fault point SOKSAK_FAULT_VIEW_PRESENTATION=hold of the presentation waits of the native web views, as on Linux
