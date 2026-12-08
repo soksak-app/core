@@ -4,6 +4,8 @@ package workbench_test
 
 import (
 	"encoding/json"
+	"math"
+	"os"
 	"reflect"
 	"testing"
 )
@@ -420,6 +422,100 @@ func TestOwnerTrueMakesANewGroupCardOfOneCardInThePlaceOfTheCard(t *testing.T) {
 	if _, err := f.applyAs("tab-aaaaaa", "core.layout.apply", `{"group":"`+room+`","tree":`+string(tree)+`,"owner":true}`); err != nil ||
 		!reflect.DeepEqual(f.storedLayout(), after) {
 		t.Fatalf("a repeat answered %v or changed the layout", err)
+	}
+}
+
+// appliedNode is the stored node n as docs/spec/cases/group-apply.json states it: each card and box by its id, each share rounded to
+// four decimals.
+func appliedNode(n any) any {
+	node, _ := n.(map[string]any)
+	if kids, ok := node["kids"].([]any); ok {
+		out := []any{}
+		for _, entry := range kids {
+			kid, _ := entry.(map[string]any)
+			share, _ := kid["share"].(float64)
+			out = append(out, map[string]any{"share": math.Round(share*1e4) / 1e4, "node": appliedNode(kid["node"])})
+		}
+		return map[string]any{"cut": node["cut"], "kids": out}
+	}
+	if id, ok := node["box"]; ok {
+		return map[string]any{"box": id, "inner": appliedNode(node["inner"])}
+	}
+	return node["card"]
+}
+
+// appliedEntry is the tree node n of a case of docs/spec/cases/group-apply.json with its tabs named for this fixture.
+func appliedEntry(n any) any {
+	node, _ := n.(map[string]any)
+	out := map[string]any{}
+	for key, value := range node {
+		out[key] = value
+	}
+	if children, ok := node["children"].([]any); ok {
+		mapped := []any{}
+		for _, child := range children {
+			mapped = append(mapped, appliedEntry(child))
+		}
+		out["children"] = mapped
+	}
+	if inner, ok := node["tree"]; ok {
+		out["tree"] = appliedEntry(inner)
+	}
+	if tabs, ok := node["tabs"].([]any); ok {
+		names := map[string]string{"t1": "tab-aaaaaa", "t2": "tab-bbbbbb", "t3": "tab-cccccc"}
+		mapped := []any{}
+		for _, entry := range tabs {
+			held, _ := entry.(map[string]any)
+			if held["new"] == true {
+				mapped = append(mapped, map[string]any{"plugin": "notes"})
+				continue
+			}
+			name, _ := held["tab"].(string)
+			mapped = append(mapped, map[string]any{"tab": names[name]})
+		}
+		out["tabs"] = mapped
+	}
+	return out
+}
+
+// contract: layout.apply.group-by-the-library
+func TestAnApplyWithGroupStoresTheTreeOfTheSharedCases(t *testing.T) {
+	text, err := os.ReadFile("../../../docs/spec/cases/group-apply.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Cases []struct {
+			Name  string `json:"name"`
+			Steps []struct {
+				Apply  map[string]any `json:"apply"`
+				Stored any            `json:"stored"`
+			} `json:"steps"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		t.Fatal(err)
+	}
+	for _, kase := range file.Cases {
+		f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
+			kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"), tab("tab-cccccc", "plain"))))))
+		var group any
+		for index, step := range kase.Steps {
+			request := map[string]any{"group": step.Apply["group"], "tree": appliedEntry(step.Apply["tree"])}
+			if request["group"] == "$group" {
+				request["group"] = group
+			}
+			encoded, err := json.Marshal(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			answer, _ := jsonOf(t, f.run(t, "core.layout.apply", string(encoded))).(map[string]any)
+			group = answer["group"]
+			state, _ := f.storedLayout()["state"].(map[string]any)
+			if got := appliedNode(state["root"]); !reflect.DeepEqual(got, jsonOf(t, step.Stored)) {
+				t.Fatalf("%s: step %d stored %v, want %v", kase.Name, index+1, got, step.Stored)
+			}
+		}
 	}
 }
 

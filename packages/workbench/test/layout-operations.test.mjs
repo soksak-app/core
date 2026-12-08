@@ -1228,6 +1228,37 @@ test("owner true makes a new group card of one card in the place of the card", {
   assert.deepEqual(plane.currentGrid().toJSON(), after, "a repeat changed the layout");
 });
 
+/** The stored node of the root of the grid as docs/spec/cases/group-apply.json states it: each card and box by its id, each share rounded. */
+const appliedNode = (node) => {
+  if (node.cut) return { cut: node.cut, kids: node.kids.map((kid) => ({ share: Math.round(kid.share * 1e4) / 1e4, node: appliedNode(kid.node) })) };
+  if (node.box) return { box: node.box, inner: appliedNode(node.inner) };
+  return node.card;
+};
+
+// contract: layout.apply.group-by-the-library
+test("an apply with group stores the tree of the shared cases, built with the operations of the layout library", { timeout: 10000 }, async () => {
+  const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/group-apply.json", import.meta.url), "utf8"));
+  const TABS = { t1: "tab-aaaaa1", t2: "tab-aaaaa2", t3: "tab-aaaaa3" };
+  const entry = (node) => {
+    if (node.direction) return { ...node, children: node.children.map(entry) };
+    if (node.group) return { ...node, tree: entry(node.tree) };
+    const { tabs, ...rest } = node;
+    return { ...rest, tabs: tabs.map((tab) => (tab.new ? { plugin: SESSION } : { tab: TABS[tab.tab] })) };
+  };
+  for (const kase of cases) {
+    arrange({ cut: "x", kids: [
+      { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+      { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN), view("tab-aaaaa3", PLAIN)] } },
+    ] }, "a");
+    let group;
+    for (const [index, step] of kase.steps.entries()) {
+      const request = { ...step.apply, group: step.apply.group === "$group" ? group : step.apply.group, tree: entry(step.apply.tree) };
+      ({ group } = await run("core.layout.apply", request));
+      assert.deepEqual(appliedNode(plane.currentGrid().toJSON().root), step.stored, `${kase.name}: step ${index + 1}`);
+    }
+  }
+});
+
 // contract: layout.group-owner.release-one-card
 test("a stored owned group of one card opens as its member when its owner is absent", { timeout: 5000 }, async () => {
   const stored = (owner) => {

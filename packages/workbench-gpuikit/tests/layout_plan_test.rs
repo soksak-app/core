@@ -1690,6 +1690,80 @@ fn owner_true_makes_a_new_group_card_of_one_card_in_the_place_of_the_card() {
     assert_eq!(layout(&shell, cx), after, "a repeat changed the layout");
 }
 
+/// applied_node returns the stored node as `docs/spec/cases/group-apply.json` states it: each card and box by its id, each share
+/// rounded to four decimals.
+fn applied_node(node: &Value) -> Value {
+    if let Some(kids) = node["kids"].as_array() {
+        let kids: Vec<Value> = kids
+            .iter()
+            .map(|kid| {
+                let share = kid["share"].as_f64().expect("a kid has a share");
+                json!({"share": (share * 1e4).round() / 1e4, "node": applied_node(&kid["node"])})
+            })
+            .collect();
+        return json!({"cut": node["cut"], "kids": kids});
+    }
+    if node.get("box").is_some() {
+        return json!({"box": node["box"], "inner": applied_node(&node["inner"])});
+    }
+    node["card"].clone()
+}
+
+/// applied_entry returns the tree node of a case of `docs/spec/cases/group-apply.json` with its tabs named for this fixture.
+fn applied_entry(node: &Value) -> Value {
+    let mut out = node.clone();
+    if let Some(children) = node["children"].as_array() {
+        out["children"] = children.iter().map(applied_entry).collect();
+    }
+    if node.get("tree").is_some() {
+        out["tree"] = applied_entry(&node["tree"]);
+    }
+    if let Some(tabs) = node["tabs"].as_array() {
+        out["tabs"] = tabs
+            .iter()
+            .map(|tab| match tab["tab"].as_str() {
+                Some(name) => json!({"tab": format!("tab-aaaaa{}", &name[1..])}),
+                None => json!({"plugin": TERM}),
+            })
+            .collect();
+    }
+    out
+}
+
+// contract: layout.apply.group-by-the-library
+#[test]
+fn an_apply_with_group_stores_the_tree_of_the_shared_cases() {
+    let cases: Value =
+        serde_json::from_str(include_str!("../../../docs/spec/cases/group-apply.json"))
+            .expect("the shared cases");
+    for case in cases["cases"].as_array().expect("the cases") {
+        let mut app = TestAppContext::single();
+        let (shell, cx) = open(&mut app, uneven());
+        let mut group = Value::Null;
+        for (index, step) in case["steps"]
+            .as_array()
+            .expect("the steps")
+            .iter()
+            .enumerate()
+        {
+            let mut request = json!({"group": step["apply"]["group"], "tree": applied_entry(&step["apply"]["tree"])});
+            if request["group"] == "$group" {
+                request["group"] = group.clone();
+            }
+            let answer = run(&shell, cx, "core.layout.apply", request)
+                .unwrap_or_else(|error| panic!("{}: step {}: {error}", case["name"], index + 1));
+            group = answer["group"].clone();
+            assert_eq!(
+                applied_node(&layout(&shell, cx)["state"]["root"]),
+                step["stored"],
+                "{}: step {}",
+                case["name"],
+                index + 1
+            );
+        }
+    }
+}
+
 /// owned_one returns the model whose space holds the card c beside the group grp-aaaaaa owned by owner around the one card d.
 fn owned_one(owner: &str) -> Model {
     model(
