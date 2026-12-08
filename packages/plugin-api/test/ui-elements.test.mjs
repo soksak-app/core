@@ -114,3 +114,13 @@ test("an element without its required element name draws nothing, and a second d
   new Function("ELEMENTS", "shapes", "room", writer("plugin")(readSpec({ components: [button] }, DECLARATION)[0]))(elements, shapes, {});
   assert.doesNotThrow(() => defineElements(window, elements));
 });
+
+// The generator refuses a parameter named as a member of the runtime, so a member that the runtime adds is one that the generator knows.
+test("the generator refuses a parameter named as each member of the base class of the elements", async () => {
+  const { window } = await fixture();
+  const base = Object.getPrototypeOf(window.customElements.get("sok-sample-button"));
+  for (const name of Object.getOwnPropertyNames(base.prototype).filter((member) => member !== "constructor")) {
+    const [component] = readSpec({ components: [{ ...button, params: [button.params[0], { name, kind: "text" }], parts: { kind: "button", text: name } }] }, DECLARATION);
+    assert.throws(() => writer("plugin")(component), new RegExp(`no parameter ${name}: every element has a member of that name`), name);
+  }
+});

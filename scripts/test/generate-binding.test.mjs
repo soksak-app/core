@@ -118,3 +118,41 @@ test("a text of no element name has an element with no press, and a color parame
   const [tinted] = readSpec({ components: [{ ...note, params: [...note.params, { name: "tone", kind: "color", default: "fg" }], look: { ...note.look, color: "tone" } }] }, DECLARATION);
   assert.throws(() => plugin(0).write(tinted), /sampleNote: the plugin binding takes no color parameter tone yet/);
 });
+
+// A parameter becomes a property of the element, so a name that every element already has (a property of HTMLElement and of the
+// elements above it, or a member of the runtime of ui-elements.js) would change how the element acts without a word. The names of the
+// HTML element are read from the HTMLElement of jsdom, not written by hand.
+test("the plugin binding refuses a parameter whose name every element already has", () => {
+  for (const name of ["title", "hidden", "id", "slot", "dir", "lang", "className", "draw", "render", "pressOn"]) {
+    const [component] = readSpec({ components: [{ ...button, params: [button.params[0], { name, kind: "text" }], parts: { kind: "button", text: name } }] }, DECLARATION);
+    assert.throws(() => plugin(0).write(component), new RegExp(`sampleButton: the plugin binding takes no parameter ${name}: every element has a member of that name`), name);
+    assert.throws(() => plugin(1).write(component), new RegExp(`no parameter ${name}:`), name);
+  }
+  const [component] = readSpec({ components: [radio] }, DECLARATION);
+  assert.doesNotThrow(() => plugin(0).write(component));
+});
+
+// The declarations type-check with the TypeScript of the repository (the tsc that builds packages/soksak), so a declaration that
+// TypeScript refuses, and a use of an element that its declarations refuse, are findings of make check-generated-copies.
+test("the declarations of the elements type-check with a use of their properties and events, and a wrong use is a finding", async () => {
+  const { declarationFindings } = await import("../check-generated-copies.mjs");
+  assert.equal(typeof declarationFindings, "function", "check-generated-copies.mjs has no type check of the declarations");
+  const header = readFileSync(join(REPOSITORY, "packages/plugin-api/ui-elements.d.ts"), "utf8");
+  assert.deepEqual(declarationFindings(REPOSITORY, { "ui-elements.d.ts": header }), []);
+  const declarations = `${header}${readSpec({ components: [button, radio] }, DECLARATION).map(plugin(1).write).join("\n")}\n`;
+  const use = (label) => [
+    'import { defineElements } from "./ui-elements.js";',
+    "defineElements(window);",
+    'const button = document.createElement("sok-sample-button");',
+    `button.label = ${label};`,
+    "const name: string | null = button.name;",
+    'button.addEventListener("press", (event) => { const detail: null = event.detail; void detail; });',
+    'const radio = document.createElement("sok-sample-radio");',
+    "radio.checked = !radio.checked;",
+    "void name;",
+  ].join("\n");
+  assert.deepEqual(declarationFindings(REPOSITORY, { "ui-elements.d.ts": declarations, "use.ts": use('"열기"') }), []);
+  const [finding, ...rest] = declarationFindings(REPOSITORY, { "ui-elements.d.ts": declarations, "use.ts": use("1") });
+  assert.match(finding, /use\.ts\(4,1\): error TS2322: Type 'number' is not assignable to type 'string'/);
+  assert.deepEqual(rest, []);
+});
