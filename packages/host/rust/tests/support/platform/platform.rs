@@ -9,7 +9,7 @@ mod implementation;
 mod implementation;
 
 #[cfg(windows)]
-#[path = "windows/unsupported.rs"]
+#[path = "windows/endpoint_client.rs"]
 mod implementation;
 
 pub use implementation::*;

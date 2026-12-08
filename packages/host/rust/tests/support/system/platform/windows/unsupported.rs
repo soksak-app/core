@@ -3,16 +3,6 @@
 
 use std::path::Path;
 
-/// The local socket listener of the tests, which no call produces on Windows.
-pub type Listener = std::net::TcpListener;
-
-/// Fails: the local socket listener is not implemented on Windows.
-pub fn bind_listener(_path: &Path) -> std::io::Result<Listener> {
-    Err(std::io::Error::other(
-        "local socket listener is not implemented on windows",
-    ))
-}
-
 /// Fails: a directory with a Unix mode is not implemented on Windows.
 pub fn create_dir_with_mode(_path: &Path, _mode: u32) -> std::io::Result<()> {
     Err(std::io::Error::other(

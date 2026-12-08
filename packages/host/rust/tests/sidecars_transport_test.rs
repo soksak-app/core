@@ -161,7 +161,7 @@ fn a_page_reload_sends_no_message_to_a_persistent_sidecar_of_the_surface() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "reload-token"
     });
     std::fs::write(
@@ -246,7 +246,7 @@ fn concurrent_hosts_share_an_authenticated_service_endpoint() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "test-token"
     });
     std::fs::write(
@@ -349,7 +349,7 @@ fn persistent_transport_reconnects_after_connection_loss_and_preserves_owner() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "reconnect-token"
     });
     std::fs::write(
@@ -503,7 +503,7 @@ fn persistent_transport_rejects_unsupported_hello_protocol_without_replacing_end
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "protocol-mismatch-token"
     });
     let endpoint_bytes = serde_json::to_vec(&endpoint).unwrap();
@@ -555,7 +555,7 @@ fn persistent_transport_rejects_a_failed_hello() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "auth-token"
     });
     std::fs::write(
@@ -604,7 +604,7 @@ fn persistent_transport_replaces_endpoint_left_by_a_dead_service() {
     let replacement_endpoint = serde_json::json!({
         "protocol": 1,
         "pid": 1,
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": token
     });
     let stale_child = Command::new("/usr/bin/true").spawn().unwrap();
@@ -615,7 +615,7 @@ fn persistent_transport_replaces_endpoint_left_by_a_dead_service() {
         serde_json::to_vec(&serde_json::json!({
             "protocol": 1,
             "pid": stale_pid,
-            "socket": socket_path,
+            "socket": test_system::endpoint_address(&socket_path),
             "token": "stale-token"
         }))
         .unwrap(),
@@ -683,7 +683,7 @@ fn replaces_the_endpoint_of_another_process(pid: u32, published: std::time::Syst
     let replacement_endpoint = serde_json::json!({
         "protocol": 1,
         "pid": 1,
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": token
     });
     let endpoint_path = service_directory.join("endpoint.json");
@@ -692,7 +692,7 @@ fn replaces_the_endpoint_of_another_process(pid: u32, published: std::time::Syst
         serde_json::to_vec(&serde_json::json!({
             "protocol": 1,
             "pid": pid,
-            "socket": service_directory.join("missing.sock"),
+            "socket": test_system::endpoint_address(&service_directory.join("missing.sock")),
             "token": "stale-token"
         }))
         .unwrap(),
@@ -813,7 +813,7 @@ fn persistent_transport_reports_live_but_unreachable_endpoint_without_replacemen
         serde_json::to_vec(&serde_json::json!({
             "protocol": 1,
             "pid": std::process::id(),
-            "socket": missing_socket,
+            "socket": test_system::endpoint_address(&missing_socket),
             "token": "live-token"
         }))
         .unwrap(),
@@ -868,7 +868,7 @@ fn persistent_stop_does_not_log_its_own_close_as_a_read_error() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "own-token"
     });
     std::fs::write(
@@ -985,7 +985,7 @@ fn persistent_retain_sends_only_layout_surfaces() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "retain-token"
     });
     std::fs::write(
@@ -1090,7 +1090,7 @@ fn persistent_retain_keeps_the_services_of_open_windows() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "retain-token"
     });
     std::fs::write(
@@ -1213,7 +1213,7 @@ fn an_unanswered_retain_ends_with_its_connection() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "retain-token"
     });
     std::fs::write(
@@ -1314,7 +1314,7 @@ fn persistent_retain_after_stop_sends_nothing() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "retain-token"
     });
     std::fs::write(
@@ -1370,7 +1370,7 @@ fn persistent_transport_revives_a_lost_connection_without_a_send() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "revive-token"
     });
     std::fs::write(
@@ -1469,7 +1469,7 @@ fn persistent_transport_reports_a_failed_revive_to_the_owner() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "failed-revive-token"
     });
     std::fs::write(
@@ -1538,7 +1538,7 @@ fn write_service_endpoint(service_directory: &Path, socket_path: &Path, token: &
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": token
     });
     std::fs::write(
@@ -1693,7 +1693,7 @@ fn expect_connection_failure(payload: Vec<u8>, reason: &str) {
     let socket_path = service_directory.join("bad-line.sock");
     let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
-        "protocol": 1, "pid": std::process::id(), "socket": socket_path, "token": "bad-line-token"
+        "protocol": 1, "pid": std::process::id(), "socket": test_system::endpoint_address(&socket_path), "token": "bad-line-token"
     });
     std::fs::write(
         service_directory.join("endpoint.json"),
@@ -1782,7 +1782,7 @@ fn persistent_start_does_not_delay_other_sidecars() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "start-token"
     });
     std::fs::write(
@@ -1895,7 +1895,7 @@ fn the_stop_does_not_wait_for_a_start() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "stop-token"
     });
     std::fs::write(
@@ -1999,7 +1999,7 @@ fn unanswered_hello_service(config_directory: &Path) -> UnansweredHello {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "hello-token"
     });
     std::fs::write(
@@ -2149,7 +2149,7 @@ fn a_message_of_a_persistent_service_reaches_its_owner_with_the_identifiers_of_i
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "cids-token"
     });
     std::fs::write(
@@ -2249,7 +2249,7 @@ fn persistent_service_starts_in_a_new_session() {
             "record-pid {}\nrecord-env SOKSAK_SIDECAR_DISPLAY_NAME {}\nendpoint {} session-token\nsleep 600\n",
             pid_path.display(),
             display_name_path.display(),
-            socket_path.display()
+            test_system::endpoint_address(&socket_path)
         ),
     );
     let fixture = files(
@@ -2401,7 +2401,7 @@ fn a_persistent_service_of_another_version_is_reported_outdated() {
         let endpoint = serde_json::json!({
             "protocol": 1,
             "pid": std::process::id(),
-            "socket": socket_path,
+            "socket": test_system::endpoint_address(&socket_path),
             "token": "version-token"
         });
         std::fs::write(
@@ -2573,13 +2573,13 @@ fn serve_replace_service(
         &format!(
             "record-pid {}\nendpoint {} replace-token\n{holder}\n",
             installed_pid_path.display(),
-            socket_path.display()
+            test_system::endpoint_address(&socket_path)
         ),
     );
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": process_id,
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "replace-token"
     });
     std::fs::write(
@@ -3059,7 +3059,7 @@ fn the_hello_carries_the_configuration_directory_as_client() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "client-token"
     });
     std::fs::write(
@@ -3125,7 +3125,7 @@ fn a_persistent_connection_has_no_deadline_after_its_hello() {
         serde_json::to_vec(&serde_json::json!({
             "protocol": 1,
             "pid": std::process::id(),
-            "socket": socket_path,
+            "socket": test_system::endpoint_address(&socket_path),
             "token": "silence-token"
         }))
         .unwrap(),
@@ -3192,7 +3192,7 @@ fn stop_does_not_close_the_owner_again_while_a_replacement_closes_it() {
         serde_json::to_vec(&serde_json::json!({
             "protocol": 1,
             "pid": std::process::id(),
-            "socket": socket_path,
+            "socket": test_system::endpoint_address(&socket_path),
             "token": "replacing-token"
         }))
         .unwrap(),
@@ -3360,7 +3360,7 @@ fn persistent_connections_are_recorded_as_events() {
         std::fs::write(
             service_directory.join("endpoint.json"),
             serde_json::to_vec(&serde_json::json!({
-                "protocol": 1, "pid": std::process::id(), "socket": socket_path, "token": "events-token"
+                "protocol": 1, "pid": std::process::id(), "socket": test_system::endpoint_address(&socket_path), "token": "events-token"
             }))
             .unwrap(),
         )
@@ -3504,7 +3504,7 @@ fn persistent_spawned_service_first_answer_after_spawn_is_recorded() {
             &format!(
                 "record-pid {}\nendpoint {} ready-token\nexit 0\n",
                 pid_path.display(),
-                socket_path.display()
+                test_system::endpoint_address(&socket_path)
             ),
         );
         let service = thread::spawn(move || {
@@ -3632,7 +3632,7 @@ fn write_restart_endpoint(service_directory: &Path, socket: &Path, pid: u32) {
     std::fs::write(
         service_directory.join("endpoint.json"),
         serde_json::to_vec(&serde_json::json!({
-            "protocol": 1, "pid": pid, "socket": socket, "token": "restart-token"
+            "protocol": 1, "pid": pid, "socket": test_system::endpoint_address(socket), "token": "restart-token"
         }))
         .unwrap(),
     )
@@ -3927,7 +3927,7 @@ fn a_page_reload_returns_before_the_image_detach_acknowledgement() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "detach-token"
     });
     std::fs::write(
@@ -4047,7 +4047,7 @@ fn a_persistent_line_is_decoded_once_before_its_dispatch() {
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket_path,
+        "socket": test_system::endpoint_address(&socket_path),
         "token": "decodes-token"
     });
     std::fs::write(
@@ -4296,7 +4296,7 @@ fn an_outdated_service_connection_records_its_event() {
         let endpoint = serde_json::json!({
             "protocol": 1,
             "pid": std::process::id(),
-            "socket": socket_path,
+            "socket": test_system::endpoint_address(&socket_path),
             "token": "version-token"
         });
         std::fs::write(

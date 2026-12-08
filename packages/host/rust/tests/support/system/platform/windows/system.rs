@@ -1,6 +1,6 @@
 //! The system calls of the integration tests on Windows. The termination of a child is a console control event of its process group,
-//! a FIFO is a named pipe, and the process of another user is the System process; each other call is not implemented and names its
-//! operation (unsupported.rs).
+//! a local socket and a FIFO are named pipes (local_socket.rs), and the process of another user is the System process; each other
+//! call is not implemented and names its operation (unsupported.rs).
 
 use std::fs::File;
 use std::os::windows::ffi::OsStrExt;
@@ -25,9 +25,12 @@ use windows::Win32::System::Pipes::{
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::core::PCWSTR;
 
+#[path = "local_socket.rs"]
+mod local_socket;
 #[path = "unsupported.rs"]
 mod unsupported;
 
+pub use local_socket::*;
 pub use unsupported::*;
 
 /// The flag of a process that leads a process group of its own (CREATE_NEW_PROCESS_GROUP).

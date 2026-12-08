@@ -35,8 +35,10 @@ tar = "0.4"
 flate2 = "1"
 
 # The Windows system calls of the tests (system/platform/windows/system.rs) send console control events, make the named pipe of
-# a FIFO and read the user of the token of the test.
+# a FIFO and read the user of the token of the test; the local socket of the tests is the named pipe of soksak-sok, the pipe of
+# the endpoint and the services (system/platform/windows/local_socket.rs).
 [target.'cfg(windows)'.dependencies]
+soksak-sok = { path = "../../../../sok/rust" }
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Security",

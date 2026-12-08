@@ -106,6 +106,12 @@ harness = false
 name = "folder_identity_darwin"
 path = "tests/platform/darwin/system/folder_identity_test.rs"
 
+# Windows has no socket folder of the endpoint, whose transport there is a named pipe (docs/spec/endpoint.md#transport), so the tests
+# of the socket folder sit under platform/unix.
+[[test]]
+name = "endpoint_socket_unix"
+path = "tests/platform/unix/endpoint_socket_test.rs"
+
 # Only macOS writes the crash report of a real crash of a run, so the case of that report sits under platform/darwin.
 [[test]]
 name = "crash_report_darwin"
