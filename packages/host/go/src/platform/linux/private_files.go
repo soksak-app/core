@@ -104,6 +104,9 @@ func (implementation) ExecutableFile(_ string, info os.FileInfo) (bool, error) {
 	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0, nil
 }
 
+// ProgramFileNames is the name alone: a program file of Unix has no extension of its kind.
+func (implementation) ProgramFileNames(name string) ([]string, error) { return []string{name}, nil }
+
 // LinkSok makes path, the sok of a configuration directory, a symbolic link to target, the sok of the application, replacing what path
 // held. The link is made as .<name>-<pid>.tmp in the folder of path and renamed over path, so a reader finds the earlier entry or the new
 // link and never no entry.

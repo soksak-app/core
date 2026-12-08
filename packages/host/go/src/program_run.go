@@ -113,12 +113,13 @@ func trimIncompleteTail(kept []byte) []byte {
 }
 
 // resolveProgram finds the program of a run as a terminal session finds its program (docs/spec/agent-roles.md#start-parameters):
-// a path with a separator resolves from the directory and an absolute path as it is, and a bare name resolves through the PATH of the
-// environment. os/exec finds a bare name through the PATH of the host process, which may differ from the environment of the run, and
-// passes over every error of a candidate, so this searches the PATH of the environment for a regular file with an execute bit and
-// follows execvp for the errors of a candidate (docs/spec/native-surfaces.md#program-runs): ENOENT and ENOTDIR pass to the next
-// candidate, EACCES and a candidate that is not a regular file with an execute bit pass and the first of them fails the lookup when
-// no candidate is a program, and every other error, an error of the platform included, fails the lookup at once. Whether a
+// a path with a separator, "/" or a separator of the system, resolves from the directory and an absolute path as it is, and a
+// bare name resolves through the PATH of the environment, under each file name of the program that the platform gives in a folder
+// (ProgramFileNames). os/exec finds a bare name through the PATH of the host process, which may differ from the environment of the
+// run, and passes over every error of a candidate, so this searches the PATH of the environment for a regular file with an execute
+// bit and follows execvp for the errors of a candidate (docs/spec/native-surfaces.md#program-runs): ENOENT and ENOTDIR pass to the
+// next candidate, EACCES and a candidate that is not a regular file with an execute bit pass and the first of them fails the lookup
+// when no candidate is a program, and every other error, an error of the platform included, fails the lookup at once. Whether a
 // candidate is a program is the answer of the platform (ExecutableFile), which on Windows also judges the program extensions.
 func resolveProgram(program, directory, pluginFolder string, environment []string) (string, error) {
 	system, err := platform.Current()
@@ -128,7 +129,7 @@ func resolveProgram(program, directory, pluginFolder string, environment []strin
 	if path, ok := strings.CutPrefix(program, sok.ProgramPluginPrefix); ok {
 		return resolvePluginProgram(system, program, path, pluginFolder)
 	}
-	if strings.ContainsRune(program, filepath.Separator) {
+	if strings.ContainsFunc(program, func(r rune) bool { return r < 0x80 && os.IsPathSeparator(uint8(r)) }) {
 		path := program
 		if !filepath.IsAbs(path) {
 			path = filepath.Join(directory, path)
@@ -147,31 +148,37 @@ func resolveProgram(program, directory, pluginFolder string, environment []strin
 			pathValue = value
 		}
 	}
+	names, err := system.ProgramFileNames(program)
+	if err != nil {
+		return "", fmt.Errorf("program %s: %w", program, err)
+	}
 	// The first candidate that execve would refuse with EACCES, which fails the lookup when no later candidate is a program.
 	denied := ""
 	for _, folder := range filepath.SplitList(pathValue) {
 		if folder == "" {
 			folder = "."
 		}
-		candidate := filepath.Join(folder, program)
-		info, err := os.Stat(candidate)
-		if err == nil {
-			executable, fileErr := system.ExecutableFile(candidate, info)
-			if fileErr != nil {
-				return "", fmt.Errorf("program %s: %s: %w", program, candidate, fileErr)
+		for _, name := range names {
+			candidate := filepath.Join(folder, name)
+			info, err := os.Stat(candidate)
+			if err == nil {
+				executable, fileErr := system.ExecutableFile(candidate, info)
+				if fileErr != nil {
+					return "", fmt.Errorf("program %s: %s: %w", program, candidate, fileErr)
+				}
+				if executable {
+					return candidate, nil
+				}
 			}
-			if executable {
-				return candidate, nil
+			switch {
+			case err != nil && missingFile(err):
+				continue
+			case err != nil && !errors.Is(err, fs.ErrPermission):
+				return "", fmt.Errorf("program %s: %s: %w", program, candidate, statCause(err))
 			}
-		}
-		switch {
-		case err != nil && missingFile(err):
-			continue
-		case err != nil && !errors.Is(err, fs.ErrPermission):
-			return "", fmt.Errorf("program %s: %s: %w", program, candidate, statCause(err))
-		}
-		if denied == "" {
-			denied = candidate
+			if denied == "" {
+				denied = candidate
+			}
 		}
 	}
 	if denied != "" {

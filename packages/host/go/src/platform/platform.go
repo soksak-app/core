@@ -1040,6 +1040,10 @@ type Platform interface {
 	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows. A PATHEXT that is no
 	// Unicode text is an error, because no list of extensions can be read from it.
 	ExecutableFile(path string, info os.FileInfo) (bool, error)
+	// ProgramFileNames are the file names under which a folder of PATH holds the program name, in the order of the search: the
+	// name on Unix; on Windows the name itself when it has a program extension of PATHEXT, and otherwise the name with each
+	// extension of PATHEXT in order, as the command processor searches. A PATHEXT that is no Unicode text is an error.
+	ProgramFileNames(name string) ([]string, error)
 
 	// DirectoryIdentity returns the string that identifies a directory.
 	DirectoryIdentity(path string, info os.FileInfo) (string, error)
