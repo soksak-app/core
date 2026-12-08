@@ -311,6 +311,7 @@ Tauri, gpuikit, Wails의 창에는 그런 framework 기능이 없으므로, 그 
 - 단추 창을 다른 모든 child 창 위에 둔다. surface host, image region, input reference와 layer가 child 창의 맨 위에 두는 모든 창은 단추 바로 아래에 가고, layer는 창이 child 창을 얻을 때, 예를 들어 framework가 process failure 뒤에 다시 만드는 WebView2의 창을 얻을 때 단추를 다시 올린다.
 - 각 크기 변경(최대화와 복원의 glyph도 바뀐다), 각 DPI 변경, 각 활성화 때 단추를 다시 두고 그리며, 전체 화면에서는 숨기고 그때 window controls는 비어 있다.
 - window controls에 page 좌표의 단추 자리로 답한다.
+- system의 caption 단추처럼 각 단추를 UI Automation의 button element로 만든다. 단추 창의 class `BUTTON` child 창이 단추 자리에 있고, 이름은 `Minimize`, `Maximize` 또는 `Restore`, `Close`이며, 창이 받지 않는 command에서는 꺼진다. `UpdateLayeredWindow`로 pixel을 받는 layered 창은 child 창을 보이지 않으므로 이 창들은 아무것도 그리지 않는다. 그 hit test는 `HTTRANSPARENT`로 답해 pointer가 단추 창에 닿고, UI Automation의 Invoke pattern이 보내는 click(`BM_CLICK`)은 `BUTTON`의 click이 가져가는 focus와 mouse capture 없이 창에 단추의 system command를 보낸다.
 
 GPUI가 DirectComposition을 위해 창을 만들 때와 Wails가 solid가 아닌 배경의 창을 만들 때처럼 redirection bitmap이 없는 창(`WS_EX_NOREDIRECTIONBITMAP`)도 같은 단추의 layered child 창을 받고, 두 layer는 그것을 같은 방식으로 그린다. Rust host의 test가 이를 측정한다: `UpdateLayeredWindow`가 불투명한 빨강 pixel을 준 layered child 창은 Windows 10에서 `WS_EX_NOREDIRECTIONBITMAP`인 top-level 창 위에서도 redirection bitmap이 있는 창 위에서처럼 그 빨강을 화면에 보인다. GPUI는 DirectComposition target을 `topmost` false로 만들어(`CreateTargetForHwnd`) 창의 visual을 child 창 아래에 두므로, 단추는 GPUI가 그린 것 위에 보인다. gpuikit application의 capture가 이를 확인한다.
 
