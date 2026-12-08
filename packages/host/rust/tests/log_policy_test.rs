@@ -7,8 +7,9 @@ use soksak_host_test_support::folder;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -317,6 +318,64 @@ fn the_policy_file_is_watched_and_every_change_is_applied_once() {
 
 // F1130 (docs/spec/logging.md#policy): a write in place is read whole or not at all; a load that overlaps the write is no
 // refused file, because the completion of the write gives the next notification.
+/// The stop of the watch returns after every load that a notification started, so no load applies a policy or calls `applied`
+/// after the stop (docs/spec/logging.md#policy). The second load blocks in `applied` until the stop has begun; a stop that does
+/// not wait returns while that load still runs.
+// contract: log.policy.file-is-watched
+#[test]
+fn the_stop_of_the_watch_returns_after_the_loads_that_it_started() {
+    let config = folder::Folder::new();
+    let policy_path = config.path().join("log-policy.json");
+    let log = Arc::new(
+        event_log::start(options(
+            &config.path().join("logs"),
+            Some(policy_path.clone()),
+        ))
+        .unwrap(),
+    );
+    let loads = Arc::new((AtomicUsize::new(0), AtomicUsize::new(0)));
+    let (entered_sender, entered) = channel::<()>();
+    let (release_sender, release) = channel::<()>();
+    let (entered_sender, release) = (Mutex::new(entered_sender), Mutex::new(release));
+    let counted = Arc::clone(&loads);
+    let watch = start_log_policy(
+        &log,
+        Some(Box::new(move |_source: &str, _detail: &str| {
+            // The first call is the load of the start, which runs before start_log_policy returns.
+            if counted.0.fetch_add(1, Ordering::SeqCst) == 1 {
+                entered_sender.lock().unwrap().send(()).unwrap();
+                release.lock().unwrap().recv().unwrap();
+            }
+            counted.1.fetch_add(1, Ordering::SeqCst);
+        })),
+    )
+    .unwrap();
+    let replacement = config.path().join("log-policy.json.new");
+    fs::write(&replacement, EVERYTHING).unwrap();
+    fs::rename(&replacement, &policy_path).unwrap();
+    entered.recv().unwrap();
+    let (stopping_sender, stopping) = channel::<()>();
+    let releaser = std::thread::spawn(move || {
+        stopping.recv().unwrap();
+        // The yields let a stop that does not wait return before the release; a stop that waits holds the release order.
+        for _ in 0..10000 {
+            std::thread::yield_now();
+        }
+        release_sender.send(()).unwrap();
+    });
+    stopping_sender.send(()).unwrap();
+    drop(watch);
+    let (started, finished) = (
+        loads.0.load(Ordering::SeqCst),
+        loads.1.load(Ordering::SeqCst),
+    );
+    releaser.join().unwrap();
+    assert_eq!(
+        started, finished,
+        "the stop of the watch returned while a load still ran"
+    );
+}
+
 // contract: log.policy.file-is-watched
 #[test]
 fn a_write_in_place_is_never_refused_as_a_partial_file() {

@@ -8,9 +8,11 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -200,6 +202,58 @@ func TestTheStartOfTheWorkbenchPassesAGateThatTurnsTheLifecycleOff(t *testing.T)
 	}
 	if !slices.Contains(names, "workbench.start") {
 		t.Fatalf("the writer stored %v although workbench.start passes every gate", names)
+	}
+}
+
+// The stop of the watch returns after every load that a notification started, so no load applies a policy or calls applied after
+// the stop (docs/spec/logging.md#policy). The second load blocks in applied until the stop has begun; a stop that does not wait
+// returns while that load still runs.
+// contract: log.policy.file-is-watched
+func TestTheStopOfTheWatchReturnsAfterTheLoadsThatItStarted(t *testing.T) {
+	config := t.TempDir()
+	options := support.EventLogOptions(filepath.Join(config, "logs"))
+	options.PolicyPath = filepath.Join(config, "log-policy.json")
+	log, err := host.StartEventLog(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var started, finished atomic.Int64
+	entered, release := make(chan struct{}), make(chan struct{})
+	stop, err := host.StartLogPolicy(log, func(source, detail string) {
+		// The first call is the load of the start, which runs before StartLogPolicy returns.
+		if started.Add(1) == 2 {
+			entered <- struct{}{}
+			<-release
+		}
+		finished.Add(1)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	replacement := options.PolicyPath + ".new"
+	if err := os.WriteFile(replacement, []byte(everything), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(replacement, options.PolicyPath); err != nil {
+		t.Fatal(err)
+	}
+	<-entered
+	stopping, released := make(chan struct{}), make(chan struct{})
+	go func() {
+		<-stopping
+		// The yields let a stop that does not wait return before the release; a stop that waits holds the release order.
+		for range 10000 {
+			runtime.Gosched()
+		}
+		close(release)
+		close(released)
+	}()
+	close(stopping)
+	stop()
+	got, want := finished.Load(), started.Load()
+	<-released
+	if got != want {
+		t.Fatalf("the stop of the watch returned while a load still ran: %d of %d loads finished", got, want)
 	}
 }
 
