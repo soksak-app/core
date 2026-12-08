@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { macosMinimum } from "../macos-minimum.mjs";
@@ -246,8 +246,10 @@ test("the process identity package compiles and declares the macOS minimum that 
 
 test("the native library passes its macOS minimum to the build of the process identity package", { timeout: 60000 }, () => {
   // `make -n` runs the recipe line of $(MAKE), so the expansion holds the commands of the package build. The sub-make receives
-  // SYSTEM=Darwin of the command line, so both Makefiles select their macOS build on every system that runs the check.
-  const library = join(root, "packages/process-identity/lib/libsoksak-process-identity.a");
+  // SYSTEM=Darwin of the command line, so both Makefiles select their macOS build on every system that runs the check. The rule
+  // names the library with $(abspath), whose separator is / on every system, the make of Windows included, so the goal is written
+  // with / as well.
+  const library = join(root, "packages/process-identity/lib/libsoksak-process-identity.a").replaceAll(sep, "/");
   const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", "SYSTEM=Darwin", `MACOS_MINIMUM=${PROBE}`, library], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
