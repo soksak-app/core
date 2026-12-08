@@ -184,7 +184,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("benchmark runner tests", "js-ts", ["scripts/benchmarks.mjs"], ["scripts/test/platform/darwin/system/benchmark-runner.test.mjs", "scripts/test/platform/darwin/system/benchmarks.test.mjs", "scripts/test/fixtures/benchmarks/**/*"], { testExtensions: new Set([".mjs", ".go", ".mod", ".c", ".h", ".rs", ".toml", ".lock"]) }),
   lane("Go repeat inputs", "js-ts", ["scripts/go-repeat-inputs.mjs"], ["scripts/test/go-repeat-inputs.test.mjs"], { sharedTests: true }),
   lane("Temporary folders of runs", "js-ts", ["scripts/temporary-folder.mjs"], ["scripts/test/temporary-folder.test.mjs", "scripts/test/platform/unix/temporary-folder.test.mjs"]),
-  lane("fixture registry", "js-ts", ["scripts/fixture-registry.mjs"], ["scripts/test/fixture-registry.test.mjs", "scripts/test/fixtures/fixture-registry/**/*"], { testExtensions: new Set([".mjs", ".json", "worker"]) }),
+  lane("fixture registry", "js-ts", ["scripts/fixture-registry.mjs"], ["scripts/test/fixture-registry.test.mjs", "scripts/test/platform/unix/fixture-registry.test.mjs", "scripts/test/fixtures/fixture-registry/**/*"], { testExtensions: new Set([".mjs", ".json", "worker"]) }),
   lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/check-platform-files.test.mjs"]),
   lane("unimplemented operation audit", "js-ts", ["scripts/check-unsupported-items.mjs"], ["scripts/test/check-unsupported-items.test.mjs"]),
   lane("file URL path", "js-ts", ["scripts/url-path.mjs"], ["scripts/test/url-path.test.mjs"]),
@@ -2766,7 +2766,7 @@ const FEATURE_LINKS = [
       { file: "e2e/fixtures/sidecars/grantprobe/package.json", symbol: "\"build\": \"GOWORK=off go build -o bin/sok-grantprobe .\"" },
     ],
     tests: [
-      { file: "scripts/test/fixture-registry.test.mjs", id: "the build script of each Go fixture sidecar outside go.work builds the executable that its sidecar.json declares" },
+      { file: "scripts/test/platform/unix/fixture-registry.test.mjs", id: "the build script of each Go fixture sidecar outside go.work builds the executable that its sidecar.json declares" },
     ],
     expected: "The build script of a Go fixture sidecar outside go.work builds its declared executable inside this repository.",
     levels: ["unit"],
