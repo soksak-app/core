@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117-4: The Rust host account run tests run the built sidecar fixture program, where they wrote `#!/bin/sh` programs that Windows does not start, and wait for the starts of the programs by their writes to a FIFO, where `a_repeated_account_run_cancel_ends_the_run_once` read a marker file in a loop without an end. The sidecar fixture program reads its control file beside its program file, because a program run starts it under its declared name.
 - F1798-90-2-117: The Rust host image envelope tests run on Windows with section tokens, as the Go tests do: the test support makes a section of the paging file of the size of the frame, names its handle in the token and gives this process as the supplier of the message, and the refused tokens are a handle that names no section and a section of one page.
 - F1798-90-2-117: The Rust host setup tests run the binary `workspace-sok` of soksak-host, which cargo builds from the main of soksak-sok before the tests, where the first test built the sok with cargo within the limit of the test runner.
 - F1798-90-2-117: The old service of the held update tests of the Go and Rust hosts is the built sidecar fixture program with an empty control, which reads its standard input until its end, where it was `cat`, which a plain Windows does not have.

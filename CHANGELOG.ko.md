@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117-4: Rust host account run test는 Windows가 시작하지 않는 `#!/bin/sh` program을 쓰는 대신 build된 sidecar fixture program을 실행하고, program의 시작을 FIFO에 대한 그 write로 기다린다. 전에는 `a_repeated_account_run_cancel_ends_the_run_once`가 끝없는 loop에서 marker file을 읽었다. program run이 선언된 이름으로 시작하므로 sidecar fixture program은 control file을 자기 program file 옆에서 읽는다.
 - F1798-90-2-117: Rust host image envelope test가 Go test처럼 Windows에서 section token으로 실행된다. test support는 frame 크기의 paging file section을 만들어 token에 그 handle을 정하고 이 process를 message의 supplier로 주며, 거부되는 token은 section을 가리키지 않는 handle과 한 page의 section이다.
 - F1798-90-2-117: Rust host setup test는 cargo가 test 전에 soksak-sok의 main으로 build하는 soksak-host의 binary `workspace-sok`을 실행한다. 이전에는 첫 test가 test runner의 limit 안에서 cargo로 sok을 build했다.
 - F1798-90-2-117: Go와 Rust host의 held update test의 이전 service는 빈 control을 가진 build한 sidecar fixture program이며, 이는 표준 입력을 끝까지 읽는다. 이전에는 plain Windows에 없는 `cat`이었다.
