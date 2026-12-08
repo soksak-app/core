@@ -18,6 +18,17 @@ type System interface {
 	// UserPath is the value of the user variable Path that IsolateUserEnvironment keeps for the test, which a new logon appends to
 	// the PATH of the system, or "" on a system that holds no such variable.
 	UserPath(t testing.TB) string
+	// MakeUnreadable makes the folder at path one that the user of the test process can neither read nor search, nor remove
+	// with what it holds: the mode 0 of a folder on macOS and Linux. A path in the folder then fails with access denied.
+	MakeUnreadable(path string) error
+	// MakeUnwritable makes the folder at path one in which the user of the test process can create no file or folder while it
+	// still reads and searches it: the mode 0500 of a folder on macOS and Linux.
+	MakeUnwritable(path string) error
+	// MakeAccessible gives the user of the test process full access to the folder at path and to what it holds again: the
+	// mode 0700 of a folder on macOS and Linux.
+	MakeAccessible(path string) error
+	// DeniedReason is the error of the system for an access that the permissions of a file refuse: EACCES on macOS and Linux.
+	DeniedReason() error
 }
 
 var current System

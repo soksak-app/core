@@ -3,6 +3,8 @@
 package linux
 
 import (
+	"os"
+	"syscall"
 	"testing"
 
 	"github.com/soksak-app/core/packages/host/go/tests/support/platform"
@@ -18,3 +20,15 @@ func (system) IsolateUserEnvironment(testing.TB) {}
 
 // UserPath is "": Linux holds no user variable Path apart from the login shell.
 func (system) UserPath(testing.TB) string { return "" }
+
+// MakeUnreadable gives the folder at path the mode 0.
+func (system) MakeUnreadable(path string) error { return os.Chmod(path, 0) }
+
+// MakeUnwritable gives the folder at path the mode 0500.
+func (system) MakeUnwritable(path string) error { return os.Chmod(path, 0o500) }
+
+// MakeAccessible gives the folder at path the mode 0700.
+func (system) MakeAccessible(path string) error { return os.Chmod(path, 0o700) }
+
+// DeniedReason is EACCES.
+func (system) DeniedReason() error { return syscall.EACCES }
