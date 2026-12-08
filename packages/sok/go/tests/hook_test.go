@@ -340,7 +340,7 @@ func TestSetupHookFilesMatchTheSharedCases(t *testing.T) {
 
 // contract: cli.setup.hook-command-names-no-sok
 func TestSetupInstallHookWritesTheSameCommandForEverySok(t *testing.T) {
-	for _, bundle := range []string{"Test.app", "A&<B> c.app"} {
+	for _, bundle := range []string{"Test.app", "A&'B c.app"} {
 		f := hookFixture(t)
 		mkdirs(t, filepath.Join(f.home, ".claude"))
 		sok := copyExecutable(t, builtSok(t), filepath.Join(t.TempDir(), bundle, "Contents", "MacOS", "sok"))
@@ -423,7 +423,8 @@ func TestSetupCheckReportsAHookEntryThatNamesASokAsDiffering(t *testing.T) {
 	f := hookFixture(t)
 	mkdirs(t, filepath.Join(f.home, ".claude"))
 	for _, sok := range []string{f.running, "/private/tmp/gone/soksak.app/Contents/MacOS/sok"} {
-		writeText(t, settingsFile(f), `{"hooks": {"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "[ -n \"$SOKSAK_CONFIG_DIR\" ] || exit 0; exec `+sok+` role identity --soksak-hook"}]}]}}`+"\n")
+		command := jsonText(t, `[ -n "$SOKSAK_CONFIG_DIR" ] || exit 0; exec `+sok+` role identity --soksak-hook`)
+		writeText(t, settingsFile(f), `{"hooks": {"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": `+command+`}]}]}}`+"\n")
 		if _, stdout, _ := f.run(t, "setup", "check"); hookState(t, stdout) != "hook missing differs" {
 			t.Fatalf("%s: check %s", sok, stdout)
 		}

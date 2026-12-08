@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	platform "github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 func currentPlatform(t *testing.T) platform.Platform {
@@ -20,13 +21,14 @@ func currentPlatform(t *testing.T) platform.Platform {
 	return current
 }
 
-func perm(t *testing.T, path string) os.FileMode {
+// accessOf is the access of the file at path as the system keeps it, so a test sees that an operation left it unchanged.
+func accessOf(t *testing.T, path string) string {
 	t.Helper()
-	info, err := os.Stat(path)
+	access, err := testplatform.AccessOf(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return info.Mode().Perm()
+	return access
 }
 
 // contract: platform.private.creates-owner-only-directories
@@ -41,16 +43,17 @@ func TestCreatePrivateDirectoriesMakesMissingDirectoriesOwnerOnly(t *testing.T) 
 		t.Fatalf("create private directories: %v", err)
 	}
 	for _, path := range []string{middle, leaf} {
-		if mode := perm(t, path); mode != 0o700 {
-			t.Fatalf("%s has mode %o, want 700", path, mode)
+		if err := testplatform.PrivateDirectory(path); err != nil {
+			t.Fatal(err)
 		}
 	}
 	// The permissions of a directory that already exists are not changed.
+	before := accessOf(t, root)
 	if err := currentPlatform(t).CreatePrivateDirectories(root); err != nil {
 		t.Fatalf("create an existing directory: %v", err)
 	}
-	if mode := perm(t, root); mode != 0o755 {
-		t.Fatalf("existing directory has mode %o, want 755", mode)
+	if after := accessOf(t, root); after != before {
+		t.Fatalf("existing directory has the access %s, want %s", after, before)
 	}
 }
 
@@ -74,14 +77,15 @@ func TestAppendPrivateFileCreatesAnOwnerOnlyFileAndAppends(t *testing.T) {
 	if string(data) != "first\nsecond\n" {
 		t.Fatalf("file holds %q", data)
 	}
-	if mode := perm(t, path); mode != 0o600 {
-		t.Fatalf("new file has mode %o, want 600", mode)
+	if err := testplatform.PrivateFile(path); err != nil {
+		t.Fatalf("new file: %v", err)
 	}
 	// The permissions of a file that already exists are not changed.
 	shared := filepath.Join(t.TempDir(), "shared.log")
 	if err := os.WriteFile(shared, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	before := accessOf(t, shared)
 	file, err := currentPlatform(t).AppendPrivateFile(shared)
 	if err != nil {
 		t.Fatalf("append an existing file: %v", err)
@@ -89,8 +93,8 @@ func TestAppendPrivateFileCreatesAnOwnerOnlyFileAndAppends(t *testing.T) {
 	if err := file.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if mode := perm(t, shared); mode != 0o644 {
-		t.Fatalf("existing file has mode %o, want 644", mode)
+	if after := accessOf(t, shared); after != before {
+		t.Fatalf("existing file has the access %s, want %s", after, before)
 	}
 }
 
@@ -104,8 +108,8 @@ func TestCreatePrivateFileCreatesANewOwnerOnlyFileOnly(t *testing.T) {
 	if err := file.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if mode := perm(t, path); mode != 0o600 {
-		t.Fatalf("new file has mode %o, want 600", mode)
+	if err := testplatform.PrivateFile(path); err != nil {
+		t.Fatalf("new file: %v", err)
 	}
 	if _, err := currentPlatform(t).CreatePrivateFile(path); !errors.Is(err, os.ErrExist) {
 		t.Fatalf("creating an existing file returned %v, want an existence error", err)
@@ -127,18 +131,19 @@ func TestWritePrivateFileCreatesAnOwnerOnlyFileAndReplacesItsContents(t *testing
 	if string(data) != "second\n" {
 		t.Fatalf("file holds %q", data)
 	}
-	if mode := perm(t, path); mode != 0o600 {
-		t.Fatalf("new file has mode %o, want 600", mode)
+	if err := testplatform.PrivateFile(path); err != nil {
+		t.Fatalf("new file: %v", err)
 	}
 	// The permissions of a file that already exists are not changed.
 	shared := filepath.Join(t.TempDir(), "shared.json")
 	if err := os.WriteFile(shared, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	before := accessOf(t, shared)
 	if err := currentPlatform(t).WritePrivateFile(shared, []byte("x")); err != nil {
 		t.Fatalf("write an existing file: %v", err)
 	}
-	if mode := perm(t, shared); mode != 0o644 {
-		t.Fatalf("existing file has mode %o, want 644", mode)
+	if after := accessOf(t, shared); after != before {
+		t.Fatalf("existing file has the access %s, want %s", after, before)
 	}
 }

@@ -32,3 +32,12 @@ func PrivateDirectory(path string) error {
 	}
 	return nil
 }
+
+// AccessOf is the access of the file at path as macOS and Linux keep it: its permission bits.
+func AccessOf(path string) (string, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%o", info.Mode().Perm()), nil
+}

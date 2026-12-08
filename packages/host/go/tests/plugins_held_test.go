@@ -101,8 +101,8 @@ func writeHeldRegistry(t *testing.T, dir, socket, pidPath string, versions ...st
 				"dependencies": {"` + heldWorker + `": "` + ranges[version] + `"}}`,
 			"ui/b.js": "b " + version,
 		})
-		entries = append(entries, fmt.Sprintf(`{"version": %q, "release": {"url": "file://%s", "sha256": %q}, "engines": {"soksak": "^%s"}, "sidecars": {%q: %q}}`,
-			version, path, sum, sok.CoreVersion, heldWorker, ranges[version]))
+		entries = append(entries, fmt.Sprintf(`{"version": %q, "release": {"url": %q, "sha256": %q}, "engines": {"soksak": "^%s"}, "sidecars": {%q: %q}}`,
+			version, soksupport.FileURL(path), sum, sok.CoreVersion, heldWorker, ranges[version]))
 	}
 	var sidecars []string
 	for _, version := range []string{"0.1.0", "0.2.0"} {
@@ -113,7 +113,7 @@ func writeHeldRegistry(t *testing.T, dir, socket, pidPath string, versions ...st
 			system.ProgramFile("build/worker") + "*": fixtureProgram(t),
 			"build/control":                          "record-pid " + pidPath + "\nendpoint " + testplatform.EndpointAddress(socket) + " harness-token\nsleep 20\n",
 		})
-		sidecars = append(sidecars, fmt.Sprintf(`{"version": %q, "protocol": 1, "releases": {%q: {"url": "file://%s", "sha256": %q}}}`, version, platform, path, sum))
+		sidecars = append(sidecars, fmt.Sprintf(`{"version": %q, "protocol": 1, "releases": {%q: {"url": %q, "sha256": %q}}}`, version, platform, soksupport.FileURL(path), sum))
 	}
 	support.WriteInstalled(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",

@@ -4,16 +4,21 @@ package host_test
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"unicode"
+	"unicode/utf8"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
@@ -41,8 +46,41 @@ func TestInstalledPluginsDocumentListsEnabledPluginsById(t *testing.T) {
 	}
 }
 
-// withConfig puts the configuration directory of the test for CONFIG, because folder is the absolute path of the installed folder.
-func withConfig(config, text string) string { return strings.ReplaceAll(text, "CONFIG", config) }
+// withConfig puts the path of the configuration directory of the test, as a JSON string holds it, for each CONFIG/<path>, because
+// folder is the absolute path of the installed folder.
+func withConfig(config, text string) string {
+	return configPath.ReplaceAllStringFunc(text, func(path string) string {
+		return jsonInner(filepath.Join(config, filepath.FromSlash(strings.TrimPrefix(path, "CONFIG/"))))
+	})
+}
+
+// configPath is a CONFIG/<path> in a JSON string.
+var configPath = regexp.MustCompile(`CONFIG/[^"]*`)
+
+// jsonInner is text as a JSON string holds it, without its quotes.
+func jsonInner(text string) string {
+	data, _ := json.Marshal(text)
+	return string(data[1 : len(data)-1])
+}
+
+// errorDocument is the document of a failure with text.
+func errorDocument(text string) string {
+	data, _ := json.Marshal(map[string]string{"error": text})
+	return string(data)
+}
+
+// missingReason is the reason of the system that a read of the missing file gives, as the error of a document states it.
+func missingReason(t *testing.T, file string) string {
+	t.Helper()
+	_, err := os.ReadFile(file)
+	var pathError *fs.PathError
+	if !errors.As(err, &pathError) {
+		t.Fatalf("the read of the missing file %s answered %v", file, err)
+	}
+	text := pathError.Err.Error()
+	first, size := utf8.DecodeRuneInString(text)
+	return string(unicode.ToLower(first)) + text[size:]
+}
 
 // contract: installed.document.sidecar-facts
 func TestInstalledPluginsDocumentDeclaresTheMessageFormOfEachSidecar(t *testing.T) {
@@ -67,7 +105,7 @@ func TestInstalledPluginsDocumentReadsTheNameFromThePackageJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := filepath.Join(config, "plugins/alpha/1.0.0/package.json")
-	if got := string(host.InstalledPluginsDocument(config, false)); got != `{"error":"`+file+`: no such file or directory"}` {
+	if got := string(host.InstalledPluginsDocument(config, false)); got != errorDocument(file+": "+missingReason(t, file)) {
 		t.Fatalf("missing package.json %s", got)
 	}
 }
@@ -77,7 +115,7 @@ func TestInstalledPluginsDocumentRefusesAPackageField(t *testing.T) {
 	config := installedFixture(t)
 	// A file of the current format that holds the removed member is refused (docs/spec/installation.md#stored-data-formats).
 	support.WriteInstalled(t, config, map[string]string{"plugins/installed.json": `{"format": 3, "plugins": {"alpha": {"package": "plugin-alpha", "version": "1.0.0", "path": "plugins/alpha/1.0.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}`})
-	want := `{"error":"` + filepath.Join(config, "plugins/installed.json") + `: plugins/installed.json alpha: unknown field package"}`
+	want := errorDocument(filepath.Join(config, "plugins/installed.json") + `: plugins/installed.json alpha: unknown field package`)
 	if got := string(host.InstalledPluginsDocument(config, false)); got != want {
 		t.Fatalf("package field %s", got)
 	}
@@ -89,7 +127,7 @@ func TestInstalledPluginJSONInvalidTextNamesOnlyTheFile(t *testing.T) {
 	manifest := filepath.Join(config, "plugins/alpha/1.0.0/plugin.json")
 	for _, content := range []string{"", "{"} {
 		support.WriteInstalled(t, config, map[string]string{"plugins/alpha/1.0.0/plugin.json": content})
-		if got, want := string(host.InstalledPluginsDocument(config, false)), `{"error":"`+manifest+` is not valid JSON"}`; got != want {
+		if got, want := string(host.InstalledPluginsDocument(config, false)), errorDocument(manifest+` is not valid JSON`); got != want {
 			t.Fatalf("invalid plugin.json %q: got %s, want %s", content, got, want)
 		}
 	}
@@ -100,7 +138,7 @@ func TestInstalledJSONInvalidTextNamesOnlyTheFile(t *testing.T) {
 	config := installedFixture(t)
 	file := filepath.Join(config, "plugins/installed.json")
 	support.WriteInstalled(t, config, map[string]string{"plugins/installed.json": "{"})
-	if got, want := string(host.InstalledPluginsDocument(config, false)), `{"error":"`+file+` is not valid JSON"}`; got != want {
+	if got, want := string(host.InstalledPluginsDocument(config, false)), errorDocument(file+` is not valid JSON`); got != want {
 		t.Fatalf("invalid installed.json: got %s, want %s", got, want)
 	}
 }
@@ -110,7 +148,7 @@ func TestInstalledPackageJSONInvalidTextNamesOnlyTheFile(t *testing.T) {
 	config := installedFixture(t)
 	file := filepath.Join(config, "plugins/alpha/1.0.0/package.json")
 	support.WriteInstalled(t, config, map[string]string{"plugins/alpha/1.0.0/package.json": "{"})
-	if got, want := string(host.InstalledPluginsDocument(config, false)), `{"error":"`+file+` is not valid JSON"}`; got != want {
+	if got, want := string(host.InstalledPluginsDocument(config, false)), errorDocument(file+` is not valid JSON`); got != want {
 		t.Fatalf("invalid package.json: got %s, want %s", got, want)
 	}
 }
@@ -119,21 +157,21 @@ func TestInstalledPackageJSONInvalidTextNamesOnlyTheFile(t *testing.T) {
 func TestInstalledPluginsDocumentReportsAnInvalidState(t *testing.T) {
 	config := installedFixture(t)
 	support.WriteInstalled(t, config, map[string]string{"plugins/tty/0.1.0/diagnostics.json": "{"})
-	if got := string(host.InstalledPluginsDocument(config, true)); got != `{"error":"`+filepath.Join(config, "plugins/tty/0.1.0/diagnostics.json")+` is not valid JSON"}` {
+	if got := string(host.InstalledPluginsDocument(config, true)); got != errorDocument(filepath.Join(config, "plugins/tty/0.1.0/diagnostics.json")+` is not valid JSON`) {
 		t.Fatalf("diagnostics error %s", got)
 	}
 	support.WriteInstalled(t, config, map[string]string{"plugins/tty/0.1.0/diagnostics.json": "{}", "plugins/alpha/1.0.0/plugin.json": "{"})
-	if got := string(host.InstalledPluginsDocument(config, false)); got != `{"error":"`+filepath.Join(config, "plugins/alpha/1.0.0/plugin.json")+` is not valid JSON"}` {
+	if got := string(host.InstalledPluginsDocument(config, false)); got != errorDocument(filepath.Join(config, "plugins/alpha/1.0.0/plugin.json")+` is not valid JSON`) {
 		t.Fatalf("manifest error %s", got)
 	}
 	if err := os.Remove(filepath.Join(config, "plugins/alpha/1.0.0/plugin.json")); err != nil {
 		t.Fatal(err)
 	}
-	if got := string(host.InstalledPluginsDocument(config, false)); got != `{"error":"`+filepath.Join(config, "plugins/alpha/1.0.0/plugin.json")+`: the plugin manifest is missing"}` {
+	if got := string(host.InstalledPluginsDocument(config, false)); got != errorDocument(filepath.Join(config, "plugins/alpha/1.0.0/plugin.json")+`: the plugin manifest is missing`) {
 		t.Fatalf("missing manifest %s", got)
 	}
 	support.WriteInstalled(t, config, map[string]string{"plugins/installed.json": `{"format": 9, "plugins": {}, "sidecars": {}}`})
-	if got := string(host.InstalledPluginsDocument(config, false)); got != `{"error":"`+filepath.Join(config, "plugins/installed.json")+`: plugins/installed.json: format must be 3"}` {
+	if got := string(host.InstalledPluginsDocument(config, false)); got != errorDocument(filepath.Join(config, "plugins/installed.json")+`: plugins/installed.json: format must be 3`) {
 		t.Fatalf("state error %s", got)
 	}
 }

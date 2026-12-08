@@ -46,3 +46,12 @@ func privateAccess(path, rights string) error {
 	}
 	return nil
 }
+
+// AccessOf is the access of the file at path as Windows keeps it: its access list.
+func AccessOf(path string) (string, error) {
+	descriptor, err := sys.GetNamedSecurityInfo(path, sys.SE_FILE_OBJECT, sys.DACL_SECURITY_INFORMATION)
+	if err != nil {
+		return "", fmt.Errorf("the access list of %s: %w", path, err)
+	}
+	return descriptor.String(), nil
+}

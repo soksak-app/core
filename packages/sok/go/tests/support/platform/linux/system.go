@@ -39,9 +39,6 @@ func (linux) SessionFolder(folder string) string { return folder }
 // FolderCaseForm is the pair of the case itself.
 func (linux) FolderCaseForm() string { return "" }
 
-// AgentFixtures is nil: the system starts the scripts of sh and registers the running sok of an application.
-func (linux) AgentFixtures() error { return nil }
-
 // HookShell is nil: the system runs /bin/sh.
 func (linux) HookShell() error { return nil }
 

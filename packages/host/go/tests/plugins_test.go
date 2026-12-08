@@ -14,6 +14,7 @@ import (
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	soksupport "github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 func stateText(t *testing.T, plugins *host.Plugins) string {
@@ -53,7 +54,7 @@ func TestPluginsStateReportsTheRegistryAndTheInstallation(t *testing.T) {
 	if err := json.Unmarshal([]byte(stateText(t, plugins)), &state); err != nil {
 		t.Fatal(err)
 	}
-	if state.Registry != "file://"+index || state.Index["plugins"].([]any)[0].(map[string]any)["id"] != "probe" {
+	if state.Registry != soksupport.FileURL(index) || state.Index["plugins"].([]any)[0].(map[string]any)["id"] != "probe" {
 		t.Fatalf("state with a registry %+v", state)
 	}
 	if plugin := state.Installed.Plugins["probe"]; plugin.Version != sok.CoreVersion || !plugin.Enabled {
@@ -62,7 +63,7 @@ func TestPluginsStateReportsTheRegistryAndTheInstallation(t *testing.T) {
 	if err := os.Remove(index); err != nil {
 		t.Fatal(err)
 	}
-	if text := stateText(t, plugins); !strings.Contains(text, `"index":{"error":"`) || !strings.Contains(text, index) || !strings.Contains(text, `"probe":{`) {
+	if text := stateText(t, plugins); !strings.Contains(text, `"index":{"error":"`) || !strings.Contains(text, jsonInner(index)) || !strings.Contains(text, `"probe":{`) {
 		t.Fatalf("state with a missing index %s", text)
 	}
 	if err := os.WriteFile(filepath.Join(config, "plugins/installed.json"), []byte("{"), 0o644); err != nil {
@@ -81,7 +82,7 @@ func TestPluginsStarterPersistsPendingAndCompletedJob(t *testing.T) {
 		t.Fatal(err)
 	}
 	plugins, _ := support.NewPlugins(t, config)
-	request := host.PluginsStarterRequest{State: "pending", Pack: "starter", Registry: "file://" + index, Plugins: []string{"probe"}}
+	request := host.PluginsStarterRequest{State: "pending", Pack: "starter", Registry: soksupport.FileURL(index), Plugins: []string{"probe"}}
 	job, err := plugins.SetStarter(request)
 	if err != nil || job.State != "pending" {
 		t.Fatalf("pending job = %#v, %v", job, err)
@@ -187,10 +188,10 @@ func TestPluginsUseRegistrySetsTheRegistryLikeTheCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if data, _ := json.Marshal(result); string(data) != `{"index":"file://`+index+`"}` {
+	if data, _ := json.Marshal(result); string(data) != `{"index":"`+soksupport.FileURL(index)+`"}` {
 		t.Fatalf("result %s", data)
 	}
-	if data, err := os.ReadFile(filepath.Join(config, "plugins/registry.json")); err != nil || string(data) != `{"format":1,"index":"file://`+index+`"}`+"\n" {
+	if data, err := os.ReadFile(filepath.Join(config, "plugins/registry.json")); err != nil || string(data) != `{"format":1,"index":"`+soksupport.FileURL(index)+`"}`+"\n" {
 		t.Fatalf("registry.json %q %v", data, err)
 	}
 	for _, value := range []any{nil, "", 3.0} {
@@ -209,7 +210,7 @@ func TestPluginsStarterPendingAndCompletedStatesSurviveManagerRecreation(t *test
 	}
 	plugins, _ := support.NewPlugins(t, config)
 	request := host.PluginsStarterRequest{
-		State: "pending", Pack: "starter", Registry: "file://" + index, Plugins: []string{"probe"},
+		State: "pending", Pack: "starter", Registry: soksupport.FileURL(index), Plugins: []string{"probe"},
 	}
 	if job, err := plugins.SetStarter(request); err != nil || job.State != "pending" {
 		t.Fatalf("save pending starter job = %#v, %v", job, err)

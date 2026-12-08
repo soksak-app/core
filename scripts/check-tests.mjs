@@ -153,16 +153,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/plugin-api/contract/sidecars/platform/windows/system.go",
   ], ["packages/host/go/tests/flush_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
-  lane("native setup fixture program", "go", ["docs/spec/cases/setup/fixture.go"], ["packages/host/go/tests/setup_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("native setup fixture program", "go", ["docs/spec/cases/setup/fixture.go"], ["packages/host/go/tests/setup_test.go", "packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/codex_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("setup fixture program", "shell", ["docs/spec/cases/setup/fixture.sh"], ["packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/platform/darwin/setup_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("build environment audit", "shell", ["scripts/check-tools.sh"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-tools.sh"], {
     testLanguage: "js-ts", testExtensions: new Set([".mjs", ".sh"]), sharedTests: true,
   }),
+  // .go: the owner of the ended copies of the sweep test (packages/soksak/test/fixtures/ended-owner) is a program that the test builds for its system.
   lane("break and mutation inventory", "js-ts", [
     "packages/soksak/scripts/check-breaks.mjs",
     "packages/soksak/scripts/mutate.mjs",
     "packages/soksak/scripts/workspace-copy.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs", "packages/soksak/test/workspace-copy-sweep.test.mjs", "packages/soksak/test/fixtures/ended-owner/*.go", "packages/soksak/test/fixtures/ended-owner/platform/**/*.go"], { sharedTests: true, testExtensions: new Set([".mjs", ".go"]) }),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
   lane("component check Go reader", "go", ["scripts/go-syntax.go"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),

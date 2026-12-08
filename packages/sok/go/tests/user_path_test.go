@@ -9,7 +9,7 @@ import (
 	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 )
 
-// contract: cli.setup.user-path-registration
+// contract: cli.setup.user-path-refuses-a-home-of-another-user
 func TestUserPathRegistrationRefusesAHomeOfAnotherUser(t *testing.T) {
 	parent := newAgentHome(t).home
 	executable := copyExecutable(t, repositoryFile(t, "docs/spec/cases/setup/fixture.sh"),

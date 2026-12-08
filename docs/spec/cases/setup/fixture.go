@@ -117,8 +117,8 @@ func codex(args []string) {
 		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 			fail(2, err.Error())
 		}
-		write(file, fmt.Sprintf(`{"name": "soksak", "enabled": true, "transport": {"type": "stdio", "command": "%s", "args": ["%s"]}}`+"\n",
-			args[4], args[5]))
+		write(file, fmt.Sprintf(`{"name": "soksak", "enabled": true, "transport": {"type": "stdio", "command": %s, "args": [%s]}}`+"\n",
+			quote(args[4]), quote(args[5])))
 		fmt.Println("Added global MCP server 'soksak'.")
 	default:
 		fail(2, "fixture: unknown arguments "+line)

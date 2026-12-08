@@ -14,6 +14,7 @@ import (
 
 // mygo draws the window buttons of its windows on Windows itself, so the Windows layer registers them, and the adapter gives the host
 // the title bar of its windows (docs/spec/hosts.md#window-buttons).
+// contract: mygo.framework.window-buttons-fill-the-title-bar
 func TestTheWindowsLayerRegistersTheWindowButtonsOfMygo(t *testing.T) {
 	if !adapterplatform.DrawsWindowButtons() {
 		t.Fatal("the Windows layer of the mygo framework adapter registered no window buttons of mygo")
