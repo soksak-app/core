@@ -558,6 +558,8 @@ func (record *projectRecord) take(members map[string]any) error {
 
 // Shell is the workbench of one window.
 type Shell struct {
+	// scaleSteps keeps the steps of the scale for the last text size and radius, which s.step reads (scale.go).
+	scaleSteps scaleSteps
 	// background holds the program states of the tabs that hold a background session (background_programs_shell.go).
 	background backgroundPrograms
 	// toastStackHovered states whether the pointer or the focus was on a toast of the last draw, which spreads the deck form.

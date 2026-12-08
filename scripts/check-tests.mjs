@@ -643,6 +643,8 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleProperties(scale = SCALE) {" },
       { file: "packages/workbench/chrome-metrics.js", symbol: "for (const [name, value] of Object.entries(scaleProperties())) root.style.setProperty(`--${name}`, value);" },
+      { file: "packages/workbench-mygo/src/scale.go", symbol: "func (r ScaleRules) Steps(size, radius float64) map[string]float64 {" },
+      { file: "packages/workbench-mygo/src/scale.go", symbol: "func (s *Shell) step(name string) float32 {" },
       { file: "scripts/generate-components.mjs", symbol: "const STEP_KINDS = Object.freeze({ size: \"size\", line: \"line\", weight: \"weight\", pad: \"u\", padX: \"u\", gap: \"u\", radius: \"r\" });" },
     ],
     tests: [
@@ -651,6 +653,8 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-components.test.mjs", id: "the spec reader takes a step only of the kind of its field and refuses a step that the scale does not have" },
       { file: "packages/workbench/test/scale.test.mjs", id: "the page sets each step of the scale on the root as a CSS value computed from the text size and the radius" },
       { file: "scripts/test/check-generated-copies.test.mjs", id: "the kit carries the steps of the scale that its rules read, as the values that the page root sets" },
+      { file: "packages/workbench-mygo/src/scale_test.go", id: "TestScaleStepsAreTheStepsOfThePage" },
+      { file: "packages/workbench-mygo/src/scale_test.go", id: "TestScaleStepsAreComputedOnceForATextSizeAndARadius" },
     ],
     expected: "A look names steps of the scale of their kind, the page reads them as custom properties that the root sets from the text size and the radius, and the mygo and gpuikit writers read them from the shell and the frame look.",
     levels: ["unit"],
