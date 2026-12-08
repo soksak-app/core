@@ -450,12 +450,33 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F2008-2",
+    id: "F2011-1",
     implementation: [
-      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_text_look(look: &Look, part: NoticeText) -> NoticeTextLook {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageBox(look) {" },
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "packages/workbench/components-notice.js", symbol: "export function noticeSourceElement(doc, text, name = null) {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) fontStack(id string) string {" },
+      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "impl RenderOnce for NoticeTime {" },
     ],
     tests: [
-      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_notice_texts_draw_the_look_of_the_page" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the spec reader takes weight, scale, wrap, mono, a box and the page tag, and refuses their wrong values" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the spec declares the nine text pieces of the notice center in the family notice" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the page factories of the notice pieces draw the tags of the hand-written factories with the class of each piece" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the page rules of the notice pieces draw the values of the .notice-center rules" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws the notice pieces with the builder chains of the hand-written helpers" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the gpuikit writer draws the notice pieces with the style chains of notice_text_look" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the notice pieces have no hand-written helper beside their generated blocks" },
+    ],
+    expected: "The nine text pieces of the notice center are written from docs/spec/components.json into the page, mygo and gpuikit with the values of the page, and the spec reader takes the text fields weight, scale, wrap, mono, a box and the page tag.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2008-2",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "impl RenderOnce for NoticeSource {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-components.test.mjs", id: "the gpuikit writer draws the notice pieces with the style chains of notice_text_look" },
     ],
     expected: "The nine text pieces of the gpuikit notice center draw the sizes, weights, colors, fonts and chip fill of the page rules.",
     levels: ["unit"],
@@ -463,8 +484,8 @@ const FEATURE_LINKS = [
   {
     id: "F2008-1",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeGroupText(c *ui.Context, s *Shell, text string) {" },
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeSourceChip(c *ui.Context, s *Shell, text string) {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) noticeGroupName(c *ui.Context, name, text string) {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) noticeSource(c *ui.Context, name, text string) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/notice_text_look_test.go", id: "TestTheNoticeCenterTextsDrawTheLookOfThePage" },

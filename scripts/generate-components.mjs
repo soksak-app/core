@@ -27,7 +27,14 @@ export const DECLARATION = "packages/workbench/workbench.json";
 
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children"]);
 const PART_KINDS = Object.freeze(["text", "button", "row", "space"]);
-const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline"]);
+const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono"]);
+// A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
+// shorthand) and its radius (a chrome metric), the three together.
+const BOX_KEYS = Object.freeze(["fill", "pad", "radius"]);
+// The text sizes of a step of the size setting: the custom property --text-<scale> of the page.
+const SCALES = Object.freeze(["caption", "small"]);
+// The tags of the page element of a text; a text without a tag is a span.
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 // The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
@@ -96,12 +103,25 @@ export function readSpec(spec, declaration) {
       if (params.get(value)?.kind === "color") return;
       if (!tokens.has(value)) refuse(name, `${where} color ${value} is no color parameter and no theme token`);
     };
-    const look = (where, value) => {
-      onlyKeys(name, where, value, LOOK_KEYS);
+    const look = (where, value, box = false) => {
+      onlyKeys(name, where, value, box ? [...LOOK_KEYS, ...BOX_KEYS] : LOOK_KEYS);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key]);
-      if (value.wrap !== undefined && value.wrap !== "none") refuse(name, `${where} wrap ${value.wrap} is not none`);
+      if (value.wrap !== undefined && !["none", "wrap"].includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not none or wrap`);
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
+      if (value.weight !== undefined && !(Number.isInteger(value.weight) && value.weight >= 1 && value.weight <= 1000)) {
+        refuse(name, `${where} weight ${value.weight} is no font weight`);
+      }
+      if (value.scale !== undefined && !SCALES.includes(value.scale)) refuse(name, `${where} scale ${value.scale} is not caption or small`);
+      if (value.scale !== undefined && value.size !== undefined) refuse(name, `${where} has both size and scale`);
+      // line multiplies size, so a look with a line names its size.
+      if (value.line !== undefined && value.size === undefined) refuse(name, `${where} line needs a size`);
+      if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
+      if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
+      const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
+      if (boxKeys.length > 0 && boxKeys.length < BOX_KEYS.length) refuse(name, "a box needs fill, pad and radius");
+      if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
+      for (const key of ["pad", "radius"]) if (value[key] !== undefined) metric(name, key, value[key]);
     };
     if (kind === "row") {
       const value = component.look;
@@ -119,7 +139,7 @@ export function readSpec(spec, declaration) {
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
-    } else look("the look", component.look);
+    } else look("the look", component.look, kind === "text");
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
@@ -129,7 +149,8 @@ export function readSpec(spec, declaration) {
     if (component.behaviors.includes("press") !== (component.role === "button")) refuse(name, "a press needs the role button and a button needs press");
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
-      onlyKeys(name, `the target ${target}`, value, ["class", "inherits", "reason"]);
+      onlyKeys(name, `the target ${target}`, value, target === "page" && kind === "text" ? ["class", "tag", "inherits", "reason"] : ["class", "inherits", "reason"]);
+      if (value.tag !== undefined && !PAGE_TAGS.includes(value.tag)) refuse(name, `the target ${target} has the tag ${value.tag}`);
       for (const key of value.inherits ?? []) if (!["font"].includes(key)) refuse(name, `the target ${target} inherits ${key}`);
       if (value.inherits !== undefined && typeof value.reason !== "string") refuse(name, `the target ${target} inherits without a reason`);
     }
@@ -192,7 +213,7 @@ function pageTextFactory(component) {
     if (param.optional) return `${param.name} = null`;
     return param.name;
   };
-  const tag = component.parts.kind === "button" ? "button" : "span";
+  const tag = component.parts.kind === "button" ? "button" : (component.targets.page.tag ?? "span");
   const exposed = element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`;
   const lines = [
     `/** Creates ${component.summary} in the document doc, showing ${text.name}, exposed ${exposed}. */`,
@@ -206,14 +227,26 @@ function pageTextFactory(component) {
   return lines.join("\n");
 }
 
-/** The CSS declarations of a look on the page. A color parameter draws its default token, or the color of the bar when it has none. */
+/**
+ * The CSS declarations of a look on the page. A color parameter draws its default token, or the color of the bar when it has none. The
+ * font mono is --font-mono, the stack of mono-system; a scale is the text size --text-<scale>; a text that wraps needs no declaration.
+ */
 function pageDeclarations(component, look) {
   const out = [];
   if (look.font !== undefined) out.push(`font-family:var(--${look.font})`);
+  if (look.mono === true) out.push("font-family:var(--font-mono)");
   if (look.size !== undefined) out.push(`font-size:var(--${look.size})`);
+  if (look.scale !== undefined) out.push(`font-size:var(--text-${look.scale})`);
+  if (look.weight !== undefined) out.push(`font-weight:${look.weight}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   return out;
+}
+
+/** The CSS declarations of the box of a look on the page: its padding, its radius and its fill. */
+function pageBox(look) {
+  if (look.fill === undefined) return [];
+  return [`padding:var(--${look.pad})`, `border-radius:var(--${look.radius})`, `background:var(--${look.fill})`];
 }
 
 /** The CSS color of a look on the page, or null when the element takes the color of its bar. */
@@ -255,7 +288,7 @@ function pageRules(component) {
 function pageTextRules(component) {
   const page = component.targets.page;
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
-  const declarations = pageDeclarations(component, lookOf(component, "page"));
+  const declarations = [...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component.look)];
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer.
   if (component.parts.kind === "button") declarations.push("border:0", "background:none", "padding:0");
   const color = pageColor(component, component.look.color);
@@ -304,9 +337,13 @@ function goColor(component, value) {
 function goText(component, look) {
   let chain = "";
   if (look.wrap === "none") chain += ".SingleLine()";
+  if (look.wrap === "wrap") chain += ".Wrap()";
   if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
+  if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   if (look.size !== undefined) chain += `.FontSize(s.metrics.${goName(look.size)})`;
+  if (look.scale !== undefined) chain += `.FontSize(s.text${goName(look.scale, true)}())`;
   if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(s.metrics.${goName(look.size)}, s.metrics.${goName(look.line)}))`;
+  if (look.weight !== undefined) chain += `.FontWeight(${look.weight})`;
   return chain;
 }
 
@@ -379,7 +416,7 @@ function goTextMethod(component) {
     : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${look.color}. ${exposed}`),
-    `func (s *Shell) ${component.name}(c *ui.Context, ${strings.join(", ")} string, ${colors.join(", ")} ui.Color) {`,
+    `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : [])].join(", ")}) {`,
   ];
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goText(component, look)}.TextColor(${goColor(component, look.color)})`;
   if (press) {
@@ -396,10 +433,20 @@ function goTextMethod(component) {
       else lines.push(`\t\t${textLine("c")}`);
       lines.push("\t})");
     }
-  } else if (element.optional) {
-    lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}", `\t${textLine("at")}`);
   } else {
-    lines.push(`\t${textLine(`s.binder.Name(c, ${element.name}, "")`)}`);
+    let at = `s.binder.Name(c, ${element.name}, "")`;
+    if (element.optional) {
+      lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
+      at = "at";
+    }
+    if (look.fill === undefined) lines.push(`\t${textLine(at)}`);
+    else {
+      // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text.
+      lines.push(`\tpad := s.metrics.${goName(look.pad)}`);
+      const shrink = look.wrap === "none" ? ".Shrink(0)" : "";
+      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.${goName(look.radius)}).Background(${goColor(component, look.fill)}).Children(func() {`,
+        `\t\t${textLine("c")}`, "\t})");
+    }
   }
   lines.push("}");
   return lines.join("\n");
@@ -432,12 +479,21 @@ function rustLook(component, look, indent) {
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   const size = `declarations().length(${JSON.stringify(look.size)})`;
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
+  if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
   if (look.line !== undefined) {
     if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
     calls.push(`.line_height(self.look.line(${size}))`);
   }
+  if (look.weight !== undefined) calls.push(`.font_weight(FontWeight(${look.weight}.))`);
+  // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
+  if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
-  return calls.map((call) => `${indent}${call}`);
+  // The box of the text: the padding of its four edges, the radius and the fill on the div of the text.
+  if (look.fill !== undefined) {
+    calls.push(".pt(top)", ".pr(right)", ".pb(bottom)", ".pl(left)", `.rounded(declarations().length(${JSON.stringify(look.radius)}))`,
+      `.bg(${rustColor(component, look.fill)})`);
+  }
+  return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
 }
 
 /** Lines of a Rust documentation comment of at most 140 columns at indent. */
@@ -598,6 +654,7 @@ function rustTextComponent(component) {
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
   const local = press ? "button" : "text";
+  if (look.fill !== undefined) lines.push(`        let [top, right, bottom, left] = declarations().lengths(${JSON.stringify(look.pad)});`);
   lines.push(`        let ${local} = div()`);
   if (press) lines.push("            .id(ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.${text.name}).into(),`, "            ))");
   lines.push(...rustLook(component, look, "            "));

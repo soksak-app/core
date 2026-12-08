@@ -7,9 +7,9 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, Axis, BoxShadow, Edges, ElementId, FontWeight,
-    InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, Transformation,
+    Animation, AnimationExt, AnyElement, App, Axis, BoxShadow, Edges, ElementId, FontWeight,
+    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Transformation, Window,
     base::{Button, Radio, RadioGroup},
     div, percentage, point,
     prelude::FluentBuilder,
@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, Icon, Look, StackFont, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Look, StackFont, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -167,123 +167,429 @@ pub fn notice_spacer() -> impl IntoElement {
     div().flex_1()
 }
 
-/// NoticeText is a text piece of the center, each with its own look ([notice center](../../../docs/spec/notifications.md#notice-center)).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum NoticeText {
-    /// The title of the head.
-    Heading,
-    /// The label of a group.
-    Group,
-    /// The title of an entry, which wraps.
-    Title,
-    /// The text of an entry, which wraps.
-    Body,
-    /// The time of an entry.
-    Time,
-    /// The text of the source chip of an entry.
-    Source,
-    /// The rule of the lifetime of the entries in the foot, which wraps.
-    Foot,
-    /// The text of the empty state.
-    Empty,
-    /// The label of the quiet switch.
-    Quiet,
+// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// NoticeHeading is the title of the head of the notice center in one line, showing text in the color fg. A named item is the element of
+/// its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeHeading {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
 }
 
-/// NoticeTextLook is the look of a text piece of the center: its size, or none for the size of the center around it, its weight, or
-/// none for the regular weight, its color, whether it draws in the mono font `mono-system` (`--font-mono` of the page), and the fill of
-/// the box around it, if it has one.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct NoticeTextLook {
-    pub size: Option<Pixels>,
-    pub weight: Option<f32>,
-    pub color: Rgba,
-    pub mono: bool,
-    pub fill: Option<Rgba>,
-}
+impl NoticeHeading {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
 
-/// notice_text_look returns the look of the text piece part of the center in look, the look of its `.notice-center` rule of the page
-/// (`packages/workbench/app.css`): the head title at `notice-title-size` and weight 650, a group label in fg3 at the caption size and
-/// weight 650, an entry title at the small size and weight 600, an entry text in fg2 at the small size, the time in the mono font in fg3
-/// at `notice-src-size`, the source chip in the mono font in fg2 at `notice-src-size` on bg4, the foot and the empty state muted at the
-/// caption size, and the quiet label in fg2 at the caption size.
-pub fn notice_text_look(look: &Look, part: NoticeText) -> NoticeTextLook {
-    let declared = declarations();
-    let p = &look.palette;
-    let caption = look.text("text-caption-at-base");
-    let small = look.text("text-small-at-base");
-    let src = declared.length("notice-src-size");
-    let sized = |size, color| NoticeTextLook {
-        size: Some(size),
-        weight: None,
-        color,
-        mono: false,
-        fill: None,
-    };
-    match part {
-        NoticeText::Heading => NoticeTextLook {
-            weight: Some(650.),
-            ..sized(declared.length("notice-title-size"), p.fg)
-        },
-        NoticeText::Group => NoticeTextLook {
-            weight: Some(650.),
-            ..sized(caption, p.fg3)
-        },
-        NoticeText::Title => NoticeTextLook {
-            weight: Some(600.),
-            ..sized(small, p.fg)
-        },
-        NoticeText::Body => sized(small, p.fg2),
-        NoticeText::Time => NoticeTextLook {
-            mono: true,
-            ..sized(src, p.fg3)
-        },
-        NoticeText::Source => NoticeTextLook {
-            mono: true,
-            fill: Some(p.bg4),
-            ..sized(src, p.fg2)
-        },
-        NoticeText::Foot | NoticeText::Empty => sized(caption, p.muted),
-        NoticeText::Quiet => sized(caption, p.fg2),
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
     }
 }
 
-/// notice_text draws the text piece part of the center in its look: the title, the text and the foot wrap, the other pieces stay on
-/// one line.
-pub fn notice_text(
-    look: &Look,
-    part: NoticeText,
-    text: impl Into<SharedString>,
-) -> impl IntoElement {
-    let drawn = notice_text_look(look, part);
-    let wraps = matches!(
-        part,
-        NoticeText::Title | NoticeText::Body | NoticeText::Foot
-    );
-    div()
-        .when(!wraps, |text| text.whitespace_nowrap())
-        .when_some(drawn.size, |text, size| text.text_size(size))
-        .when_some(drawn.weight, |text, weight| {
-            text.font_weight(FontWeight(weight))
-        })
-        .when(drawn.mono, |text| {
-            text.stack_font(&FontStack::declared(
+impl RenderOnce for NoticeHeading {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("notice-title-size"))
+            .font_weight(FontWeight(650.))
+            .text_color(self.look.palette.fg)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeHeading
+
+// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// NoticeGroupName is the name of a group of the notice center in one line, showing text in the color fg3. A named item is the element of
+/// its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeGroupName {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeGroupName {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeGroupName {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .font_weight(FontWeight(650.))
+            .text_color(self.look.palette.fg3)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeGroupName
+
+// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// NoticeEntryTitle is the title of an entry of the notice center, which wraps, showing text in the color fg. A named item is the element
+/// of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeEntryTitle {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeEntryTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeEntryTitle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(self.look.text("text-small-at-base"))
+            .font_weight(FontWeight(600.))
+            .text_color(self.look.palette.fg)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeEntryTitle
+
+// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// NoticeEntryText is the text of an entry of the notice center, which wraps, showing text in the color fg2. A named item is the element of
+/// its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeEntryText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeEntryText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeEntryText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeEntryText
+
+// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// NoticeTime is the time of an entry of the notice center in one line of the mono font, showing text in the color fg3. A named item is the
+/// element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeTime {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeTime {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeTime {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("notice-src-size"))
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
-        })
-        .text_color(drawn.color)
-        .child(text.into())
+            .text_color(self.look.palette.fg3)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
 }
 
-/// notice_heading draws the title of the center, the text piece Heading.
-pub fn notice_heading(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    notice_text(look, NoticeText::Heading, text)
+// generated:end noticeTime
+
+// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// NoticeSource is the source chip of an entry of the notice center: its text in one line of the mono font on its fill, showing text in the
+/// color fg2. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeSource {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
 }
 
-/// notice_title_text draws the title of an entry, the text piece Title.
-pub fn notice_title_text(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    notice_text(look, NoticeText::Title, text)
+impl NoticeSource {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
 }
+
+impl RenderOnce for NoticeSource {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let [top, right, bottom, left] = declarations().lengths("notice-chip-pad");
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("notice-src-size"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg2)
+            .pt(top)
+            .pr(right)
+            .pb(bottom)
+            .pl(left)
+            .rounded(declarations().length("notice-radius-xs"))
+            .bg(self.look.palette.bg4)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeSource
+
+// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// NoticeFootText is the rule of the lifetime of the entries in the foot of the notice center, which wraps, showing text in the color
+/// muted. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeFootText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeFootText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeFootText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeFootText
+
+// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// NoticeEmptyText is the text of the empty state of the notice center in one line, showing text in the color muted. A named item is the
+/// element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeEmptyText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeEmptyText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeEmptyText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeEmptyText
+
+// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+/// NoticeQuietLabel is the label of the quiet switch of the notice center in one line, showing text in the color fg2. A named item is the
+/// element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeQuietLabel {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeQuietLabel {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeQuietLabel {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeQuietLabel
 
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
 /// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
@@ -349,8 +655,12 @@ pub fn notice_head_button(
 }
 
 /// notice_empty draws the empty state of the list: the bell above the text of the filter in the muted color, centered with the
-/// padding `notice-empty-pad` and the gap `toast-gap`.
-pub fn notice_empty(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
+/// padding `notice-empty-pad` and the gap `toast-gap`; frame is the look of the text.
+pub fn notice_empty(
+    look: &Look,
+    frame: FrameLook,
+    text: impl Into<SharedString>,
+) -> impl IntoElement {
     let declared = declarations();
     padded(
         div()
@@ -366,7 +676,7 @@ pub fn notice_empty(look: &Look, text: impl Into<SharedString>) -> impl IntoElem
         declared.length("notice-glyph"),
         look.palette.muted,
     ))
-    .child(notice_text(look, NoticeText::Empty, text))
+    .child(NoticeEmptyText::new(text, frame))
 }
 
 /// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
@@ -632,17 +942,6 @@ pub fn notice_ring(binder: &Rc<Binder>, look: &Look, id: &str) -> impl IntoEleme
         div().flex_none().child(ring),
     )
     .role("img")
-}
-
-/// notice_chip draws the source chip of an entry: the text piece Source on its fill, with the padding `notice-chip-pad` and the radius
-/// `notice-radius-xs`.
-pub fn notice_chip(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    let drawn = notice_text_look(look, NoticeText::Source);
-    padded(div(), edges("notice-chip-pad"))
-        .flex_none()
-        .rounded(declarations().length("notice-radius-xs"))
-        .when_some(drawn.fill, |chip, fill| chip.bg(fill))
-        .child(notice_text(look, NoticeText::Source, text))
 }
 
 /// notice_meta_row draws a row of the parts of an entry under its text, its source chip and its actions, with the gap

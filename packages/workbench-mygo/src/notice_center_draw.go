@@ -80,7 +80,7 @@ func (s *Shell) noticeCenterStyle() string {
 func (s *Shell) drawNoticeHead(c *ui.Context) {
 	m := s.metrics
 	noticeBar(c, s, m.noticeHeadPad, func() {
-		noticeHeading(c, s, "알림")
+		s.noticeHeading(c, "", "알림")
 		noticeSpacer(c)
 		// The read-all control is an icon of the head, named by its label.
 		// read-all is disabled while no notice is unread, as the design states (disabled:!unread).
@@ -136,7 +136,7 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 	for _, group := range order {
 		noticeColumn(c, s, func() {
 			noticeBar(c, s, s.metrics.noticeGroupPad, func() {
-				noticeGroupText(c, s, groupLabel(group))
+				s.noticeGroupName(c, "", groupLabel(group))
 				noticeSpacer(c)
 				if group != "progress" {
 					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
@@ -187,15 +187,15 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 			// The room of the icon, which stands over the entry as its sibling (see the holder above).
 			noticeIconRoom(c, s)
 			noticeColumn(c, s, func() {
-				noticeTitleText(c, s, displayTitle(toast))
+				s.noticeEntryTitle(c, "", displayTitle(toast))
 				if toast.text != "" {
-					noticeBodyText(c, s, toast.text)
+					s.noticeEntryText(c, "", toast.text)
 				}
 				if toast.kind == "progress" {
 					s.drawNoticeProgress(c, toast)
 				}
 				noticeRow(c, s, func() {
-					noticeSourceChip(c, s, sourceChip(toast.source))
+					s.noticeSource(c, "", sourceChip(toast.source))
 				})
 				if len(toast.actions) > 0 {
 					noticeActionRow(c, s, func() {
@@ -210,7 +210,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 			})
 			// The side column holds the time and, except for a progress entry, the close control of the entry.
 			noticeSideColumn(c, s, func() {
-				noticeTime(c, s, toast.at.Local().Format("15:04"))
+				s.noticeTime(c, "", toast.at.Local().Format("15:04"))
 				if toast.kind != "progress" {
 					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
 					noticeRemove(c, s, remove, displayTitle(toast)+" 지우기")
@@ -265,7 +265,7 @@ func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
 	noticeBar(c, s, s.metrics.noticeFootPad, func() {
-		noticeFootLine(c, s, noticeFootText)
+		s.noticeFootText(c, "", noticeFootText)
 		s.uiButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", false)
 	})
 }

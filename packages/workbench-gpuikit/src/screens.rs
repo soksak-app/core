@@ -22,11 +22,11 @@ use crate::{
         toast_more, toast_popup, toast_stack, toast_text, toast_title,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeText, Section, notice_action, notice_bar, notice_chip,
-        notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
-        notice_head_button, notice_heading, notice_icon, notice_meta_row, notice_panel,
-        notice_progress, notice_ring, notice_scroll, notice_spacer, notice_text,
-        notice_text_button, notice_title_text,
+        FilterChoice, HeadButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
+        NoticeGroupName, NoticeHeading, NoticeQuietLabel, NoticeSource, NoticeTime, Section,
+        notice_action, notice_bar, notice_column, notice_empty, notice_entry, notice_entry_parts,
+        notice_filters, notice_head_button, notice_icon, notice_meta_row, notice_panel,
+        notice_progress, notice_ring, notice_scroll, notice_spacer, notice_text_button,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -182,7 +182,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
     let head = notice_bar(
         Section::Head,
         [
-            notice_heading(&draw.look, "알림").into_any_element(),
+            NoticeHeading::new("알림", draw.frame).into_any_element(),
             notice_spacer().into_any_element(),
             notice_head_button(
                 draw.binder,
@@ -255,7 +255,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             notice_filters(draw.binder, &draw.look, choices, center.filter.name())
                 .into_any_element(),
             notice_spacer().into_any_element(),
-            notice_text(&draw.look, NoticeText::Quiet, "조용히").into_any_element(),
+            NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
             Toggle::new(
                 draw.binder,
                 "core.notices.quiet",
@@ -288,8 +288,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 notice_bar(
                     Section::Group,
                     [
-                        notice_text(&draw.look, NoticeText::Group, label.to_string())
-                            .into_any_element(),
+                        NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
                         notice_spacer().into_any_element(),
                         notice_text_button(
                             draw.binder,
@@ -313,18 +312,14 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             Filter::All => "알림이 없다",
             _ => "해당하는 알림이 없다",
         };
-        parts.push(notice_empty(&draw.look, text).into_any_element());
+        parts.push(notice_empty(&draw.look, draw.frame, text).into_any_element());
     }
     parts.push(
         notice_bar(
             Section::Foot,
             [
-                notice_text(
-                    &draw.look,
-                    NoticeText::Foot,
-                    "오류는 지울 때까지, 나머지는 7일 동안 남는다",
-                )
-                .into_any_element(),
+                NoticeFootText::new("오류는 지울 때까지, 나머지는 7일 동안 남는다", draw.frame)
+                    .into_any_element(),
                 notice_spacer().into_any_element(),
                 notice_text_button(
                     draw.binder,
@@ -373,9 +368,9 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         1 => entry.title.clone(),
         count => format!("{} ×{count}", entry.title),
     };
-    let mut body = vec![notice_title_text(&draw.look, title).into_any_element()];
+    let mut body = vec![NoticeEntryTitle::new(title, draw.frame).into_any_element()];
     if !entry.text.is_empty() {
-        body.push(notice_text(&draw.look, NoticeText::Body, entry.text.clone()).into_any_element());
+        body.push(NoticeEntryText::new(entry.text.clone(), draw.frame).into_any_element());
     }
     if entry.kind == "progress"
         && let Some(progress) = entry.progress
@@ -383,7 +378,8 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         body.push(notice_progress(&draw.look, progress as f32).into_any_element());
     }
     let card = draw.model.notice_card(entry);
-    let mut meta = vec![notice_chip(&draw.look, draw.model.notice_chip(entry)).into_any_element()];
+    let mut meta =
+        vec![NoticeSource::new(draw.model.notice_chip(entry), draw.frame).into_any_element()];
     // An entry of a card that no longer exists has no action ([notice center](../../../docs/spec/notifications.md#notice-center)).
     let acting = entry.source["kind"] != "card" || card.is_some();
     for action in entry.actions.iter().filter(|_| acting) {
@@ -405,8 +401,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         );
     }
     body.push(notice_meta_row(meta).into_any_element());
-    let mut side =
-        vec![notice_text(&draw.look, NoticeText::Time, entry.time(now)).into_any_element()];
+    let mut side = vec![NoticeTime::new(entry.time(now), draw.frame).into_any_element()];
     // core.notices.close closes a shown notice only, so the close control shows while the window shows the notice.
     if entry.kind != "progress" && draw.model.notice_shown(&entry.id) {
         side.push(

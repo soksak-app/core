@@ -55,59 +55,143 @@ func noticeIconRoom(c *ui.Context, s *Shell) {
 	ui.Box(c).Size(s.metrics.noticeGlyph, 0).Shrink(0)
 }
 
-// noticeHeading draws the title of the center in fg at notice-title-size and weight 650, as the page draws .notice-center__head strong.
-func noticeHeading(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(650).TextColor(s.palette.Fg)
+// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// noticeHeading draws the title of the head of the notice center in one line, showing text in the color fg. A nonempty name exposes the
+// item as the element of that name, whose text the commands read.
+func (s *Shell) noticeHeading(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(650).TextColor(s.palette.Fg)
 }
 
-// noticeMutedLine draws one line of muted text at the caption size of the center (.notice-center), the text of the empty state.
-func noticeMutedLine(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+// generated:end noticeHeading
+
+// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// noticeGroupName draws the name of a group of the notice center in one line, showing text in the color fg3. A nonempty name exposes the
+// item as the element of that name, whose text the commands read.
+func (s *Shell) noticeGroupName(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(650).TextColor(s.palette.Fg3)
 }
 
-// noticeGroupText draws the label of a group in fg3 at the caption size and weight 650 (.notice-center__label).
-func noticeGroupText(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(650).TextColor(s.palette.Fg3)
+// generated:end noticeGroupName
+
+// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// noticeEntryTitle draws the title of an entry of the notice center, which wraps, showing text in the color fg. A nonempty name exposes the
+// item as the element of that name, whose text the commands read.
+func (s *Shell) noticeEntryTitle(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg)
 }
 
-// noticeBodyText draws the text of an entry, wrapped, in fg2 at the small size (.notice-center__text).
-func noticeBodyText(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)
+// generated:end noticeEntryTitle
+
+// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// noticeEntryText draws the text of an entry of the notice center, which wraps, showing text in the color fg2. A nonempty name exposes the
+// item as the element of that name, whose text the commands read.
+func (s *Shell) noticeEntryText(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)
 }
 
-// noticeFootLine draws the rule of the lifetime of the entries in the foot, wrapped, muted at the caption size (.notice-center__foot).
-func noticeFootLine(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+// generated:end noticeEntryText
+
+// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// noticeTime draws the time of an entry of the notice center in one line of the mono font, showing text in the color fg3. A nonempty name
+// exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeTime(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)
 }
 
-// noticeTime draws the time of an entry in the mono font, in fg3 at notice-src-size on one line (.notice-center__side time).
-func noticeTime(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().Font(s.noticeMono()).FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)
-}
+// generated:end noticeTime
 
-// noticeSourceChip draws the source chip of an entry: its text in the mono font, in fg2 at notice-src-size, on the bg4 fill with the
-// padding notice-chip-pad and the radius notice-radius-xs (.notice-center__source).
-func noticeSourceChip(c *ui.Context, s *Shell, text string) {
-	m := s.metrics
-	pad := m.noticeChipPad
-	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(m.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
-		ui.Text(c, text).SingleLine().Font(s.noticeMono()).FontSize(m.noticeSrcSize).TextColor(s.palette.Fg2)
+// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// noticeSource draws the source chip of an entry of the notice center: its text in one line of the mono font on its fill, showing text in
+// the color fg2. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeSource(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	pad := s.metrics.noticeChipPad
+	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
+		ui.Text(c, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg2)
 	})
 }
 
-// noticeMono is the font of the time and the source chip of an entry: the page draws them in --font-mono, the stack of mono-system
-// whatever font the settings choose, which the font catalog of the build holds.
-func (s *Shell) noticeMono() string {
-	stack, ok := s.settings.Catalog.FontStack("mono-system")
-	if !ok {
-		panic("the notice font mono-system has no stack in the catalog")
+// generated:end noticeSource
+
+// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// noticeFootText draws the rule of the lifetime of the entries in the foot of the notice center, which wraps, showing text in the color
+// muted. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeFootText(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
 	}
-	return stack
+	ui.Text(at, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 }
 
-// noticeTitleText draws the title of an entry, wrapped, in fg at the small size and weight 600 (.notice-center__title), with its label.
-func noticeTitleText(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg).Label(text)
+// generated:end noticeFootText
+
+// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// noticeEmptyText draws the text of the empty state of the notice center in one line, showing text in the color muted. A nonempty name
+// exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeEmptyText(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}
+
+// generated:end noticeEmptyText
+
+// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block
+
+// noticeQuietLabel draws the label of the quiet switch of the notice center in one line, showing text in the color fg2. A nonempty name
+// exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeQuietLabel(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Fg2)
+}
+
+// generated:end noticeQuietLabel
+
+// fontStack is the stack of the font id of the font catalog, which the build holds: the font mono-system of a spec look is the
+// --font-mono of the page, whatever font the settings choose.
+func (s *Shell) fontStack(id string) string {
+	stack, ok := s.settings.Catalog.FontStack(id)
+	if !ok {
+		panic("the font " + id + " has no stack in the catalog")
+	}
+	return stack
 }
 
 // noticeReadIcon draws the read-all icon of the head: the declared notice-read icon on the 24 viewBox.
@@ -122,7 +206,7 @@ func noticeEmpty(c *ui.Context, s *Shell, text string) {
 	ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(pad[0], pad[1], pad[2], pad[3]).Gap(s.metrics.toastGap).TextColor(s.palette.Muted).Children(func() {
 		ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["bell"])).
 			Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
-		noticeMutedLine(c, s, text)
+		s.noticeEmptyText(c, "", text)
 	})
 }
 

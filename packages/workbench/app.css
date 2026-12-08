@@ -713,7 +713,10 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
   background: var(--card); color: var(--fg); border: var(--bw) solid var(--line2); border-radius: var(--notice-radius); box-shadow: 0 var(--notice-shadow-y) var(--notice-shadow-blur) rgb(0 0 0 / var(--notice-shadow-alpha)); font-size: var(--text-caption); }
 .notice-center[data-style="drawer"] { top: var(--chrome-row); right: 0; bottom: 0; max-height: none; border-radius: 0; box-shadow: var(--notice-drawer-shadow-x) var(--notice-drawer-shadow-y) var(--notice-drawer-shadow-blur) rgb(0 0 0 / var(--notice-drawer-shadow-alpha)); }
 .notice-center__head { display: flex; align-items: center; gap: var(--toast-gap); padding: var(--notice-head-pad); }
-.notice-center__head strong { flex: 1; font-size: var(--notice-title-size); font-weight: 650; }
+.notice-center__head strong { flex: 1; }
+/* generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.notice-center__heading{font-size:var(--notice-title-size);font-weight:650;flex:none;white-space:nowrap;color:var(--fg)}
+/* generated:end noticeHeading */
 .notice-center__head button, .notice-center__read, .notice-center__settings, .notice-center__close { display: inline-flex; align-items: center; justify-content: center; width: var(--notice-icon-box); height: var(--notice-icon-box); border: 0; border-radius: var(--notice-radius-sm); background: none; color: var(--fg2); cursor: pointer; padding: 0; }
 .notice-center__read svg, .notice-center__close svg { width: var(--notice-glyph); height: var(--notice-glyph); }
 /* The gear of the notice center is the settings icon of the title bar gear, at its size and stroke (docs/spec/notifications.md#notice-center). */
@@ -724,7 +727,13 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
 .notice-center__filters button[aria-checked="true"] { color: var(--fg); font-weight: 600; }
 .notice-center__spacer { flex: 1; }
 .notice-center__quiet { display: inline-flex; align-items: center; gap: var(--toast-gap); border: 0; background: none; color: var(--fg2); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0; }
+/* generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.notice-center__quiet-label{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--fg2)}
+/* generated:end noticeQuietLabel */
 .notice-center__label { display: flex; align-items: center; justify-content: space-between; color: var(--fg3); font-size: var(--text-caption); font-weight: 650; padding: var(--notice-group-pad); }
+/* generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.notice-center__group-name{font-size:var(--text-caption);font-weight:650;flex:none;white-space:nowrap;color:var(--fg3)}
+/* generated:end noticeGroupName */
 .notice-center__label button { border: 0; background: none; color: var(--fg3); font: inherit; cursor: pointer; padding: 0; }
 .notice-center__entry { position: relative; display: grid; grid-template-columns: var(--notice-item-grid) minmax(0, 1fr) auto; gap: var(--toast-gap); padding: var(--notice-item-pad); border-top: var(--bw) solid var(--rule); }
 /* The entry that core.notices.show marked as the shown entry (docs/spec/notifications.md#commands-and-statuses). */
@@ -735,19 +744,34 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
 .notice-center__entry[data-kind="warning"] .notice-center__mark { color: var(--warn); }
 .notice-center__entry[data-kind="success"] .notice-center__mark { color: var(--ok); }
 .notice-center__mark { width: var(--notice-glyph); height: var(--notice-glyph); color: var(--rail); }
-.notice-center__title { font-weight: 600; font-size: var(--text-small); }
-.notice-center__text { color: var(--fg2); font-size: var(--text-small); margin-top: var(--notice-meta-top); }
+/* generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.notice-center__title{font-size:var(--text-small);font-weight:600;color:var(--fg)}
+/* generated:end noticeEntryTitle */
+/* generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.notice-center__text{font-size:var(--text-small);color:var(--fg2)}
+/* generated:end noticeEntryText */
+.notice-center__text { margin-top: var(--notice-meta-top); }
 .notice-center__meta { display: flex; align-items: center; gap: var(--notice-meta-gap); margin-top: var(--notice-meta-top); color: var(--fg3); font-size: var(--text-caption); }
-.notice-center__source { font-family: var(--font-mono); font-size: var(--notice-src-size); padding: var(--notice-chip-pad); border-radius: var(--notice-radius-xs); background: var(--bg4); color: var(--fg2); }
+/* generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.notice-center__source{font-family:var(--font-mono);font-size:var(--notice-src-size);flex:none;white-space:nowrap;padding:var(--notice-chip-pad);border-radius:var(--notice-radius-xs);background:var(--bg4);color:var(--fg2)}
+/* generated:end noticeSource */
 .notice-center__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--toast-gap); }
-.notice-center__side time { font-family: var(--font-mono); font-size: var(--notice-src-size); color: var(--fg3); white-space: nowrap; }
+/* generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.notice-center__time{font-family:var(--font-mono);font-size:var(--notice-src-size);flex:none;white-space:nowrap;color:var(--fg3)}
+/* generated:end noticeTime */
 .notice-center__remove { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; opacity: 0; }
 .notice-center__entry:hover .notice-center__remove, .notice-center__remove:focus-visible { opacity: var(--notice-remove-shown-opacity); }
 .notice-center__remove svg { width: var(--notice-glyph); height: var(--notice-glyph); }
 .notice-center__actions { display: flex; gap: var(--notice-act-gap); margin-top: var(--notice-act-top); }
 .notice-center__progress { display: block; width: var(--notice-prog-width); height: var(--notice-prog-h); border-radius: var(--notice-prog-radius); margin-top: var(--notice-act-top); accent-color: var(--rail); }
 .notice-center__empty { display: flex; flex-direction: column; align-items: center; gap: var(--toast-gap); padding: var(--notice-empty-pad); color: var(--muted); text-align: center; }
+/* generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.notice-center__empty-text{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end noticeEmptyText */
 .notice-center__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--toast-gap); padding: var(--notice-foot-pad); border-top: var(--bw) solid var(--rule); color: var(--muted); font-size: var(--text-caption); }
+/* generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block */
+.notice-center__foot-text{font-size:var(--text-caption);color:var(--muted)}
+/* generated:end noticeFootText */
 .notice-center__foot button { border: 0; background: none; color: var(--rail); font: inherit; white-space: nowrap; cursor: pointer; padding: 0; }
 /* The status line of a card notice in the content foot (docs/spec/notifications.md#card-status-line). */
 .notice-line { display: flex; align-items: center; gap: var(--notice-line-gap); height: var(--notice-line-h); min-width: 0; padding: 0 var(--notice-line-gap);

@@ -31,7 +31,8 @@ test("the notice panel draws its secondary text with the design tokens fg2 and f
   assert.match(rule(".notice-center__head button, .notice-center__read, .notice-center__settings, .notice-center__close"), /color: var\(--fg2\)/);
   assert.match(rule(".notice-center__label"), /color: var\(--fg3\)/);
   assert.match(rule(".notice-center__meta"), /color: var\(--fg3\)/);
-  assert.match(rule(".notice-center__side time"), /color: var\(--fg3\)/);
-  assert.match(rule(".notice-center__text"), /color: var\(--fg2\)/);
-  assert.match(rule(".notice-center__source"), /color: var\(--fg2\)/);
+  // The time, the entry text and the source chip are generated rules of the components spec (F2011), written without spaces.
+  assert.match(css, /\.notice-center__time\{[^}]*color:var\(--fg3\)/);
+  assert.match(css, /\.notice-center__text\{[^}]*color:var\(--fg2\)/);
+  assert.match(css, /\.notice-center__source\{[^}]*color:var\(--fg2\)/);
 });

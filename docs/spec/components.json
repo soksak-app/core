@@ -179,6 +179,324 @@
           "class": "statusbar__spacer"
         }
       }
+    },
+    {
+      "name": "noticeHeading",
+      "family": "notice",
+      "summary": "the title of the head of the notice center in one line",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "notice-title-size",
+        "weight": 650,
+        "wrap": "none",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__heading",
+          "tag": "strong"
+        }
+      }
+    },
+    {
+      "name": "noticeGroupName",
+      "family": "notice",
+      "summary": "the name of a group of the notice center in one line",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "caption",
+        "weight": 650,
+        "wrap": "none",
+        "color": "fg3"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__group-name"
+        }
+      }
+    },
+    {
+      "name": "noticeEntryTitle",
+      "family": "notice",
+      "summary": "the title of an entry of the notice center, which wraps",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "small",
+        "weight": 600,
+        "wrap": "wrap",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__title",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "noticeEntryText",
+      "family": "notice",
+      "summary": "the text of an entry of the notice center, which wraps",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "small",
+        "wrap": "wrap",
+        "color": "fg2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__text",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "noticeTime",
+      "family": "notice",
+      "summary": "the time of an entry of the notice center in one line of the mono font",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "mono": true,
+        "size": "notice-src-size",
+        "wrap": "none",
+        "color": "fg3"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__time",
+          "tag": "time"
+        }
+      }
+    },
+    {
+      "name": "noticeSource",
+      "family": "notice",
+      "summary": "the source chip of an entry of the notice center: its text in one line of the mono font on its fill",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "mono": true,
+        "size": "notice-src-size",
+        "wrap": "none",
+        "color": "fg2",
+        "fill": "bg4",
+        "pad": "notice-chip-pad",
+        "radius": "notice-radius-xs"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__source"
+        }
+      }
+    },
+    {
+      "name": "noticeFootText",
+      "family": "notice",
+      "summary": "the rule of the lifetime of the entries in the foot of the notice center, which wraps",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "caption",
+        "wrap": "wrap",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__foot-text"
+        }
+      }
+    },
+    {
+      "name": "noticeEmptyText",
+      "family": "notice",
+      "summary": "the text of the empty state of the notice center in one line",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "caption",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__empty-text"
+        }
+      }
+    },
+    {
+      "name": "noticeQuietLabel",
+      "family": "notice",
+      "summary": "the label of the quiet switch of the notice center in one line",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "caption",
+        "wrap": "none",
+        "color": "fg2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__quiet-label"
+        }
+      }
     }
   ]
 }

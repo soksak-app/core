@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2011-1: The nine text pieces of the notice center of the page, mygo and gpuikit workbenches are written from the component spec `docs/spec/components.json`, whose text look gains weight, scale, wrap, mono, a box and the page tag.
 - F2009-5: The chosen segment of a Segmented of the mygo and gpuikit workbenches fills with acc-soft, as the page.
 - F2009-1: The chip of a section whose plugin is not loaded in the mygo settings tab stands at the miss opacity with its rule edge dashed and its name struck through, as the page.
 - F2009-2: A segment of a Segmented of the gpuikit workbench that is not chosen draws its label in fg2, as the page.

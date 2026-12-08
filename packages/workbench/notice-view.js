@@ -2,7 +2,7 @@
 // or the drawer form, and the bell. The store (notices.js) decides what shows; this module only draws the state it reports and turns each press
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterEntryText, noticeCenterEntryTitle, noticeCenterFilters, noticeCenterFoot, noticeCenterFootText, noticeCenterGroup, noticeCenterGroupName, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterProgress, noticeCenterSide, noticeCenterSource, noticeCenterSpacer, noticeCenterTime, noticeCenterTitle, noticeDot, noticeLine, noticeSeparator, noticeTab, noticeText, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, runToastBar, setIcon } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterProgress, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, runToastBar, setIcon } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -197,7 +197,7 @@ export function mountNoticeView(document, store) {
     center.dataset.expose = "core.notices.panel";
     center.setAttribute("aria-label", "알림");
     const head = noticeCenterHead(document);
-    head.append(noticeCenterTitle(document, "알림"));
+    head.append(noticeHeadingElement(document, "알림"));
     // The read-all control is an icon button of the head, named by its label.
     const readAll = noticeButton(document, "notice-center__read act", "", "core.notices.read-all", "core.notices.read-all", {});
     readAll.title = "모두 읽음으로";
@@ -230,7 +230,8 @@ export function mountNoticeView(document, store) {
     filters.append(noticeCenterSpacer(document));
     const quiet = settingValue("quietToasts") === true;
     // The switch Quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
-    const quietButton = noticeButton(document, "notice-center__quiet", "조용히", "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
+    const quietButton = noticeButton(document, "notice-center__quiet", undefined, "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
+    quietButton.append(noticeQuietLabelElement(document, "조용히"));
     quietButton.setAttribute("role", "switch");
     quietButton.setAttribute("aria-checked", String(quiet));
     filters.append(quietButton);
@@ -243,21 +244,21 @@ export function mountNoticeView(document, store) {
       const section = noticeCenterGroup(document);
       const label = noticeCenterLabel(document);
       // default: an earlier day has no label, so its group id, the day, is its label.
-      label.append(noticeCenterGroupName(document, GROUP_LABEL[group] ?? group));
+      label.append(noticeGroupNameElement(document, GROUP_LABEL[group] ?? group));
       if (group !== "progress") label.append(noticeButton(document, "notice-center__clear", "지우기", "core.notices.clear", "core.notices.clear", { group }));
       section.append(label);
       for (const entry of entries) section.append(entryNode(entry));
       groups.append(section);
     }
     const foot = noticeCenterFoot(document);
-    foot.append(noticeCenterFootText(document, "오류는 지울 때까지, 나머지는 7일 동안 남는다"));
+    foot.append(noticeFootTextElement(document, "오류는 지울 때까지, 나머지는 7일 동안 남는다"));
     foot.append(noticeButton(document, "notice-center__clear-all", "모두 지우기", "core.notices.clear-all", "core.notices.clear-all", {}));
     if (groups.childElementCount === 0) {
       // The empty state of the list: the bell and the text of the filter.
       const empty = noticeCenterEmpty(document);
       const mark = noticeCenterEmptyMark(document);
       setIcon(mark, "bell");
-      empty.append(mark, status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다");
+      empty.append(mark, noticeEmptyTextElement(document, status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다"));
       groups.append(empty);
     }
     center.replaceChildren(head, filters, groups, foot);
@@ -274,8 +275,8 @@ export function mountNoticeView(document, store) {
     // The ring of a progress entry is the element that the check of the turning ring samples (docs/spec/notifications.md#notice-center).
     if (entry.kind === "progress") mark.dataset.expose = "core.notices.ring";
     const body = noticeCenterBody(document);
-    body.append(noticeCenterEntryTitle(document, entry.title));
-    if (entry.text) body.append(noticeCenterEntryText(document, entry.text));
+    body.append(noticeEntryTitleElement(document, entry.title));
+    if (entry.text) body.append(noticeEntryTextElement(document, entry.text));
     if (entry.kind === "progress") {
       const bar = noticeCenterProgress(document);
       bar.max = 1;
@@ -283,7 +284,7 @@ export function mountNoticeView(document, store) {
       body.append(bar);
     }
     const meta = noticeCenterMeta(document);
-    meta.append(noticeCenterSource(document, sourceChip(entry.source)));
+    meta.append(noticeSourceElement(document, sourceChip(entry.source)));
     body.append(meta);
     const actions = noticeCenterActions(document);
     // default: an action without parameters runs its command with none.
@@ -291,7 +292,7 @@ export function mountNoticeView(document, store) {
     body.append(actions);
     // The side column holds the time and, except for a progress entry, the close control of the entry.
     const side = noticeCenterSide(document);
-    side.append(noticeCenterTime(document, new Date(entry.at).toTimeString().slice(0, 5)));
+    side.append(noticeTimeElement(document, new Date(entry.at).toTimeString().slice(0, 5)));
     if (entry.kind !== "progress") {
       const remove = noticeButton(document, "notice-center__remove", "", "core.notices.close", "core.notices.close", { id: entry.id });
       remove.setAttribute("aria-label", `${entry.title} 지우기`);
