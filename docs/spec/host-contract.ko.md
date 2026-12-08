@@ -2267,7 +2267,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `conversation.refuses-an-unreadable-file-with-its-reason` | 읽을 수 없는 후보 또는 선택된 파일은 경로와 소문자 운영체제 사유와 함께 거부한다. | all |
 | `conversation.refuses-when-no-file-matches` | 작업 디렉터리와 일치하는 후보가 없으면 `no <agent> session file has the working directory <cwd>`로 거부한다. | all |
 | `conversation.selects-the-most-recently-modified-file` | 둘 이상의 후보가 일치하면 가장 최근에 수정된 파일을 고른다. | all |
-| `sidecars.environment.sok-folder-first-on-path` | sidecar 프로세스는 sok 애플리케이션의 folder를 PATH의 첫 항목으로 시작하며, 그 folder는 다른 PATH 항목에 나타나지 않는다. | all |
+| `sidecars.environment.sok-folder-first-on-path` | sidecar 프로세스는 sok 애플리케이션의 folder를 PATH의 첫 항목으로 시작하며, 그 folder는 다른 PATH 항목에 나타나지 않는다. 환경은 login 환경의 PATH 이름으로 PATH 항목을 하나만 가지며, 그 이름은 Windows에서 대소문자와 관계없이 맞춘다(`Path`). | all |
 | `program.run.exit-reply` | 표준 출력에 `ok`, 표준 오류에 `warn`을 쓰고 상태 3으로 끝나는 선언한 프로그램은 `{code: 3, stdout: "ok\n", stderr: "warn\n", truncated: {stdout: false, stderr: false}}`로 답하고, 결과 `exited`의 `host.program.start`와 `host.program.end`를 기록한다. | all |
 | `program.run.argument-vector-without-shell` | `$HOME`, `;`, 공백이 든 인자는 바뀌지 않고 인자 하나씩 프로그램에 도달하며, 셸이 그것을 펼치지 않는다. | all |
 | `program.run.working-directory-is-project` | 실행의 작업 디렉터리는 그 surface의 프로젝트 폴더다. | all |

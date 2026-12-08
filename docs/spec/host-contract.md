@@ -2267,7 +2267,7 @@ Items:
 | `conversation.refuses-an-unreadable-file-with-its-reason` | A candidate or chosen file that cannot be read is refused with its path and the operating system reason in lower case. | all |
 | `conversation.refuses-when-no-file-matches` | When no candidate matches the working directory, the read is refused with `no <agent> session file has the working directory <cwd>`. | all |
 | `conversation.selects-the-most-recently-modified-file` | When two or more candidates match, the most recently modified file is chosen. | all |
-| `sidecars.environment.sok-folder-first-on-path` | A sidecar process starts with the folder of the sok application first on PATH, and that folder appears in no other PATH entry. | all |
+| `sidecars.environment.sok-folder-first-on-path` | A sidecar process starts with the folder of the sok application first on PATH, and that folder appears in no other PATH entry. The environment holds one PATH entry under the name of the PATH of the login environment, which on Windows matches without regard to letter case (`Path`). | all |
 | `program.run.exit-reply` | A declared program that exits with status 3 after writing `ok` to standard output and `warn` to standard error replies `{code: 3, stdout: "ok\n", stderr: "warn\n", truncated: {stdout: false, stderr: false}}`, and writes `host.program.start` and `host.program.end` with result `exited`. | all |
 | `program.run.argument-vector-without-shell` | Arguments that hold `$HOME`, `;` and a space are passed to the program unchanged, one argument each, and no shell expands them. | all |
 | `program.run.working-directory-is-project` | The working directory of a run is the project folder of its surface. | all |
