@@ -1,0 +1,12 @@
+{
+  "description": "The one focus of a field of the settings (docs/spec/settings.md#controls): a focused Text, Search or number box, an open Select, a focused stepper and a focused Slider have the edge in the theme token edge and the ring in the theme token ring, the chrome length width wide outside the edge. The page declares it in settings.css, FieldFocus of packages/workbench-mygo and field_focus of packages/workbench-gpuikit give it, and each runs this file.",
+  "edge": "rail",
+  "ring": "acc-soft",
+  "width": "set-focus-ring",
+  "parts": [
+    {"name": "Text, Search and the number box", "page": ".set-input:focus", "form": "border"},
+    {"name": "an open Select", "page": ".set-select[aria-expanded=\"true\"]", "form": "border"},
+    {"name": "a stepper", "page": ".set-stepper:focus-within", "form": "border"},
+    {"name": "a Slider", "page": ".set-range:focus-visible", "form": "outline"}
+  ]
+}
