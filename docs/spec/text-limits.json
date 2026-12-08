@@ -1,0 +1,5 @@
+{
+  "description": "The text limits of the specification (docs/spec/text-limits.md): each sentence of docs/spec/*.md that states a number of characters, Unicode scalar values, UTF-16 code units or code points, with its file, a text of its line that names the place of the limit (where), its number and its class. The class observed is a fact or an example, ascii a form of ASCII characters, platform a limit that a platform counts in its own unit (unit), and text a limit or a cut of text that a person reads, counted in Unicode scalar values, with the shared case of docs/spec/cases/text-limits.json that checks it (case) and the hosts that replay it (hosts). replays names the test file of each host that replays the cases. scripts/check-text-limits.mjs checks the list.",
+  "replays": {},
+  "limits": []
+}

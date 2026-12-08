@@ -1,0 +1,95 @@
+// Checks the text limits of the specification (docs/spec/text-limits.md). The inventory check finds each sentence of docs/spec/*.md that
+// states a number of characters, Unicode scalar values, UTF-16 code units or code points, and requires an entry of
+// docs/spec/text-limits.json for it: the file, a text of the line that names the place of the limit, and the number. An entry whose
+// text or number the specification no longer holds fails too, so the list and the specification change together. An entry of the
+// class platform names the unit of its platform, which its line states. The coverage check (--coverage) requires for each entry of the
+// class text a case of docs/spec/cases/text-limits.json, and a replay of that case in each host that the entry names: the test file of
+// the host in `replays` holds the target of the case as a quoted text.
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// A number followed by a unit of text length.
+const LIMIT = /(\d[\d,]*) (characters|Unicode scalar values|UTF-16 code units|code points)\b/g;
+const CLASSES = new Set(["observed", "ascii", "platform", "text"]);
+
+/** limitsOf returns each limit sentence of the English specification files of root: {spec, line, number, text}. */
+export function limitsOf(root) {
+  const directory = join(root, "docs/spec");
+  const found = [];
+  for (const spec of readdirSync(directory).filter((name) => name.endsWith(".md") && !name.endsWith(".ko.md")).sort()) {
+    readFileSync(join(directory, spec), "utf8").split("\n").forEach((text, index) => {
+      for (const match of text.matchAll(LIMIT)) found.push({ spec, line: index + 1, number: Number(match[1].replaceAll(",", "")), text });
+    });
+  }
+  return found;
+}
+
+/** inventoryProblems returns the problems of the list of root against its specification. */
+export function inventoryProblems(root) {
+  const list = JSON.parse(readFileSync(join(root, "docs/spec/text-limits.json"), "utf8"));
+  const problems = [];
+  const entries = list.limits ?? [];
+  entries.forEach((entry, index) => {
+    if (!CLASSES.has(entry.class)) problems.push(`entry ${index} (${entry.spec}: ${entry.where}) has the class ${entry.class}, not one of ${[...CLASSES].join(", ")}`);
+    if (entry.class === "platform" && typeof entry.unit !== "string") problems.push(`entry ${index} (${entry.spec}: ${entry.where}) of the class platform names no unit`);
+  });
+  const used = new Set();
+  for (const limit of limitsOf(root)) {
+    const at = entries.findIndex((entry, index) => !used.has(index) && entry.spec === limit.spec && entry.number === limit.number && limit.text.includes(entry.where));
+    if (at < 0) {
+      problems.push(`${limit.spec}:${limit.line} states ${limit.number} without an entry of docs/spec/text-limits.json`);
+      continue;
+    }
+    used.add(at);
+    const entry = entries[at];
+    if (entry.class === "platform" && !limit.text.includes(entry.unit)) problems.push(`${limit.spec}:${limit.line} states the platform limit ${limit.number} without its unit ${entry.unit}`);
+    if (entry.class === "text" && /\b(code points|UTF-16 code units)\b/.test(limit.text)) problems.push(`${limit.spec}:${limit.line} counts the text limit ${limit.number} in another unit than Unicode scalar values`);
+  }
+  entries.forEach((entry, index) => {
+    if (!used.has(index)) problems.push(`entry ${index} (${entry.spec}: ${entry.where}, ${entry.number}) names no limit of the specification`);
+  });
+  return problems;
+}
+
+/** coverageProblems returns the entries of the class text of root without a case or without the replay of a host that they name. */
+export function coverageProblems(root) {
+  const list = JSON.parse(readFileSync(join(root, "docs/spec/text-limits.json"), "utf8"));
+  const casesPath = join(root, "docs/spec/cases/text-limits.json");
+  // default: a repository without the case file has no case.
+  const cases = existsSync(casesPath) ? JSON.parse(readFileSync(casesPath, "utf8")).cases ?? [] : [];
+  const replays = list.replays ?? {};
+  const problems = [];
+  for (const entry of (list.limits ?? []).filter((item) => item.class === "text")) {
+    const name = `${entry.spec}: ${entry.where}, ${entry.number}`;
+    const found = cases.find((item) => item.name === entry.case);
+    if (found === undefined) {
+      problems.push(`${name} has no case of docs/spec/cases/text-limits.json`);
+      continue;
+    }
+    for (const host of entry.hosts ?? []) {
+      const file = replays[host];
+      if (file === undefined) {
+        problems.push(`${name} names the host ${host}, which has no replay in docs/spec/text-limits.json`);
+        continue;
+      }
+      const path = join(root, file);
+      if (!existsSync(path) || !readFileSync(path, "utf8").includes(`"${found.target}"`)) problems.push(`${name}: the replay of ${host} (${file}) does not run the target ${found.target}`);
+    }
+  }
+  return problems;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const coverage = args.includes("--coverage");
+  // The argument that is no option names the repository to check; the default is this repository.
+  const root = args.find((arg) => arg !== "--coverage") ?? fileURLToPath(new URL("..", import.meta.url));
+  const problems = coverage ? coverageProblems(root) : inventoryProblems(root);
+  const what = coverage ? "Text limit coverage" : "Text limit inventory";
+  if (problems.length > 0) {
+    console.error(`${what} checks failed: ${problems.length} problems:\n${problems.map((problem) => `  ${problem}`).join("\n")}`);
+    process.exit(1);
+  }
+  console.log(`${what} checks passed.`);
+}
