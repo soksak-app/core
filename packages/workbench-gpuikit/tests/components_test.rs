@@ -21,6 +21,7 @@ use soksak_workbench_gpuikit::{
         accent_foreground, head_icon_svg, hex, icon_on_box, icon_svg, logo_shape, logo_svg, mix,
         transparent,
     },
+    components_controls::field_focus,
     declarations::declarations,
 };
 
@@ -534,5 +535,29 @@ fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppCon
         sizes,
         [px(frame + 2. * line)],
         "the tooltip holds two lines of text inside its padding and border"
+    );
+}
+
+/// The one focus of a field of the settings is the shared case (`docs/spec/cases/settings-focus.json`,
+/// [controls](../../../docs/spec/settings.md#controls)): the page and the mygo workbench run the same file, so the three hosts read
+/// one edge, one ring and one width.
+#[test]
+fn the_focus_of_a_settings_field_is_the_shared_case() {
+    let focus = case_file("settings-focus.json");
+    let root = workbench();
+    let theme = &root["themes"][0];
+    let palette = Palette::declared(theme["name"].as_str().unwrap(), "dark").unwrap();
+    let look = Look { palette, size: 13. };
+    let token = |key: &str| {
+        let name = focus[key].as_str().unwrap();
+        hex(theme["dark"][name].as_str().unwrap()).unwrap_or_else(|error| panic!("{name}: {error}"))
+    };
+    let got = field_focus(&look);
+    assert_eq!(got.edge, token("edge"), "the edge");
+    assert_eq!(got.ring, token("ring"), "the ring");
+    assert_eq!(
+        got.width,
+        declarations().length(focus["width"].as_str().unwrap()),
+        "the width"
     );
 }
