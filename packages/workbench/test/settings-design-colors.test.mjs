@@ -190,6 +190,7 @@ const RULES = [
   { css: ".set-opt__hint", design: ".c-opt-hint" },
   { css: ".set-range", design: ".c-range" },
   { css: ".set-range::-webkit-slider-thumb", design: ".c-range::-webkit-slider-thumb" },
+  { css: ".set-range:focus-visible", why: "the design draws no focus of a slider; it takes the focus of .c-input:focus, the rail line and the acc-soft ring, so the hosts draw one ring" },
   { css: ".set-unit", design: ".c-unit" },
   { css: ".set-stepper", design: ".c-stepper" },
   { css: ".set-step", design: ".c-step" },

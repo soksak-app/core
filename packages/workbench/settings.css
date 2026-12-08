@@ -1501,6 +1501,13 @@
   -webkit-appearance: none;
 }
 
+/* A focused slider takes the focus of the settings, the rail line around its track and the acc-soft ring outside it, not the ring of
+   the browser, so the three hosts draw one ring. */
+.set-range:focus-visible {
+  outline: var(--bw) solid var(--rail);
+  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);
+}
+
 .set-range:disabled {
   opacity: var(--set-disabled-opacity);
   cursor: not-allowed;
