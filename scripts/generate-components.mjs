@@ -114,6 +114,13 @@ export function readSpec(spec, declaration) {
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
   // not have, is refused.
   const metric = (name, key, value, where = "the look") => {
+    // A named ratio of a step: a declared ratio of the scale times a step or a metric of the kind of the field.
+    if (value !== null && typeof value === "object") {
+      onlyKeys(name, `${where} ${key}`, value, ["ratio", "of"]);
+      if (!(steps.has(value.ratio) && value.ratio.startsWith("ratio-"))) refuse(name, `${where} ${key} ratio ${value.ratio} is no ratio of the scale`);
+      metric(name, key, value.of, where);
+      return;
+    }
     const kind = STEP_KINDS[key];
     if (kind !== undefined && (steps.has(value) || value.startsWith(`${kind}-`)) && !Object.hasOwn(chrome, value)) {
       if (!steps.has(value) || !value.startsWith(`${kind}-`)) refuse(name, `${where} ${key} ${value} is no step ${kind}- of the scale`);
@@ -316,12 +323,17 @@ function pageDeclarations(component, look) {
   const out = [];
   if (look.font !== undefined) out.push(`font-family:var(--${look.font})`);
   if (look.mono === true) out.push("font-family:var(--font-mono)");
-  if (look.size !== undefined) out.push(`font-size:var(--${look.size})`);
+  if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
   if (look.scale !== undefined) out.push(`font-size:var(--text-${look.scale})`);
   if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   return out;
+}
+
+/** The CSS value of a length of a look: a step or a metric of the root, or a named ratio of one as their product. */
+function pageLength(value) {
+  return typeof value === "object" ? `calc(${pageLength(value.of)} * var(--${value.ratio}))` : `var(--${value})`;
 }
 
 /** The CSS declarations of the box of a look on the page: its padding, its radius and its fill. */
@@ -363,7 +375,7 @@ function pageRules(component) {
     const look = component.look;
     const out = ["display:flex"];
     if (look.align === "center") out.push("align-items:center");
-    if (look.gap !== undefined) out.push(`gap:var(--${look.gap})`);
+    if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
     else if (look.height !== undefined) {
@@ -440,7 +452,10 @@ function goColor(component, value) {
 
 /** The builder chain of a text of a look in mygo, after ui.Text. */
 /** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric. */
-const goLength = (value) => (isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`);
+const goLength = (value) => {
+  if (typeof value === "object") return `${goLength(value.of)} * s.step(${JSON.stringify(value.ratio)})`;
+  return isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`;
+};
 
 function goText(component, look) {
   let chain = "";
@@ -586,12 +601,21 @@ function rustColor(component, value, palette = "self.look.palette") {
   return component.params.some((param) => param.name === value && param.kind === "color") ? `self.${value}` : `self.look.palette.${rustField(value)}`;
 }
 
+/**
+ * The Rust value of a length of a look: a step of the frame look, a chrome metric by metricOf, or a named ratio of one, which the frame
+ * look reads without the frame factor because the length has it already.
+ */
+function rustLength(value, metricOf) {
+  if (value !== null && typeof value === "object") return `${rustLength(value.of, metricOf)} * self.look.ratio(${JSON.stringify(value.ratio)})`;
+  return isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metricOf(value);
+}
+
 /** The style chain of a look in gpuikit, one call per line at indent. */
 function rustLook(component, look, indent) {
   if (look.font !== undefined) throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws no font yet`);
   const calls = [];
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
-  const size = isStep(look.size) ? `self.look.step(${JSON.stringify(look.size)})` : `declarations().length(${JSON.stringify(look.size)})`;
+  const size = rustLength(look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
@@ -642,7 +666,7 @@ function rustRow(component) {
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
-  const rowLength = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : `d.length(${JSON.stringify(value)})`);
+  const rowLength = (value) => rustLength(value, (name) => `d.length(${JSON.stringify(name)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);

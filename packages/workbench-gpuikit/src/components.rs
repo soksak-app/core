@@ -271,6 +271,12 @@ impl FrameLook {
         )
     }
 
+    /// ratio returns the named ratio name of the scale, such as `ratio-activity-icon`, without the frame factor: the length that it
+    /// scales has the factor already.
+    pub fn ratio(&self, name: &str) -> f32 {
+        scale_step(self.size, f32::from(self.palette.r), name)
+    }
+
     /// weight returns the weight name of the scale, such as `weight-strong`.
     pub fn weight(&self, name: &str) -> FontWeight {
         FontWeight(scale_step(self.size, f32::from(self.palette.r), name))

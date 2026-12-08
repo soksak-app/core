@@ -131,10 +131,14 @@ const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight"
  */
 export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ size: 13, radius: 10 })))) {
   const findings = [];
-  const onScale = (field, value) => typeof value === "string" && steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`);
+  // A named ratio of a step is on the scale when the scale declares the ratio and the step is of the kind of the field.
+  const onScale = (field, value) => (value !== null && typeof value === "object"
+    ? steps.has(value.ratio) && value.ratio.startsWith("ratio-") && onScale(field, value.of)
+    : typeof value === "string" && steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`));
+  const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of}` : value);
   const check = (component, place, look) => {
     for (const field of Object.keys(STEP_FIELDS)) {
-      if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
+      if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(look[field])}`);
     }
     if (typeof look.height === "string") findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
     // scale names the text size of a caption or a small text by a chrome ratio; size-caption and size-small replace it.
