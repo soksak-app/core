@@ -689,6 +689,9 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
         ))),
         "zoneAt" => grid.zone_at(line_of(&arg(0)), line_of(&arg(1)), &arg(2)),
         "even" => grid.even().map(|_| None),
+        "weigh" => grid
+            .weigh(arg(0).as_object().unwrap_or(&Map::new()))
+            .map(|_| None),
         "arrange" => grid.arrange(&arg(0), &arg(1)).map(|done| Some(json!(done))),
         "setHeads" => grid
             .set_heads(arg(0).as_object().unwrap_or(&Map::new()))

@@ -1025,3 +1025,127 @@ fn an_apply_with_a_new_group_makes_a_group_card_in_the_place_of_the_card_and_kee
     );
     assert_eq!(shares(&after), outside);
 }
+
+/// widths returns the width of the frame of each card of an answer.
+fn widths(answer: &Value) -> Vec<f64> {
+    answer["cards"]
+        .as_array()
+        .expect("the cards")
+        .iter()
+        .map(|card| number(&card["frame"], "width"))
+        .collect()
+}
+
+/// near asserts that actual is expected within a millionth of a point.
+fn near(actual: f64, expected: f64, what: &str) {
+    assert!(
+        (actual - expected).abs() < 1e-6,
+        "{what}: {actual}, not {expected}"
+    );
+}
+
+// contract: layout.apply.weights
+#[test]
+fn a_weight_of_a_child_of_a_split_gives_it_that_share_and_a_balance_makes_the_split_even_again() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, single());
+    cx.simulate_resize(size(px(1800.), px(1000.)));
+    redraw(cx);
+    let room = |weights: [Value; 2]| {
+        let mut children = vec![
+            json!({"tabs": [{"tab": "tab-aaaaa1"}]}),
+            json!({"tabs": [{"plugin": TERM}]}),
+        ];
+        for (child, weight) in children.iter_mut().zip(weights) {
+            if !weight.is_null() {
+                child["weight"] = weight;
+            }
+        }
+        json!({"group": {"name": "Room", "card": "main"}, "tree": {"direction": "row", "children": children}})
+    };
+    let even = plan(&shell, cx, room([Value::Null, Value::Null]));
+    let even = widths(&even);
+    near(even[0], even[1], "the even row");
+    // The room card of the clubhouse is 660 points wide in its group card: the weights 660 and the rest of the row give it 660
+    // points.
+    let shared = even[0] + even[1];
+    let request = room([json!(660.), json!(shared - 660.)]);
+    let planned = plan(&shell, cx, request.clone());
+    assert_eq!(
+        [&planned["feasible"], &planned["reason"]],
+        [&json!(true), &Value::Null]
+    );
+    near(widths(&planned)[0], 660., "the planned room card");
+    near(widths(&planned)[1], shared - 660., "the planned work card");
+    // The tree of the plan keeps the weights, so the apply of that tree builds the same row.
+    assert_eq!(
+        planned["tree"]["children"][0]["weight"].as_f64(),
+        Some(660.)
+    );
+    assert_eq!(
+        planned["tree"]["children"][1]["weight"].as_f64(),
+        Some(shared - 660.)
+    );
+    let applied = twice(&shell, cx, request);
+    assert_eq!(widths(&applied), widths(&planned));
+    let shares = |layout: &Value| -> Vec<f64> {
+        layout["state"]["root"]["inner"]["kids"]
+            .as_array()
+            .expect("the members of the group card")
+            .iter()
+            .map(|kid| number(kid, "share"))
+            .collect()
+    };
+    let weighed = shares(&layout(&shell, cx));
+    near(
+        weighed[0] / weighed[1],
+        660. / (shared - 660.),
+        "the stored shares",
+    );
+    // core.layout.balance gives every child of every cut an equal share, so it resets the weights.
+    run(&shell, cx, "core.layout.balance", json!({})).expect("the balance");
+    let balanced = shares(&layout(&shell, cx));
+    near(balanced[0], balanced[1], "the balanced shares");
+    // Without group, the weights divide a split of the plane in the same way.
+    let row = twice(
+        &shell,
+        cx,
+        json!({"tree": {"direction": "row", "children": [
+            {"tabs": [{"tab": "tab-aaaaa1"}], "weight": 2},
+            {"tabs": [{"plugin": TERM}], "weight": 1},
+        ]}}),
+    );
+    let row = widths(&row);
+    near(row[0], 2. * row[1], "a row of the weights 2 and 1");
+    // A card below the minimum states the plane that its weights need: a card of the weight w of the weights W is drawn at w / W
+    // of what the row shares, so the plane at which it meets the minimum is the plane less W / w times what it lacks.
+    let narrow_shell = shell;
+    let narrow = plan(&narrow_shell, cx, room([json!(1), json!(1000)]));
+    assert_eq!(narrow["feasible"], false);
+    assert!(
+        narrow["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.starts_with("card 1 of the tree would be ")),
+        "{narrow}"
+    );
+    let lacking = widths(&narrow)[0] - number(&narrow["minimum"], "width");
+    let want = ((number(&narrow["plane"], "width") - 1001. * lacking) * 1e6).round() / 1e6;
+    assert_eq!(number(&narrow["needed"], "width"), want.ceil());
+    // A weight that is no number above 0 is a reason of the plan, and the apply fails with it and changes nothing.
+    let before = layout(&narrow_shell, cx);
+    let reason = "tree.children[0].weight must be a finite number above 0";
+    for weight in [json!(0), json!(-1), json!("2"), Value::Null] {
+        let mut asked = room([json!(1), json!(1)]);
+        asked["tree"]["children"][0]["weight"] = weight;
+        let refused = plan(&narrow_shell, cx, asked.clone());
+        assert_eq!(
+            [&refused["feasible"], &refused["reason"]],
+            [&json!(false), &json!(reason)]
+        );
+        assert_eq!(
+            run(&narrow_shell, cx, "core.layout.apply", asked),
+            Err(reason.to_string())
+        );
+    }
+    assert_eq!(layout(&narrow_shell, cx), before);
+}

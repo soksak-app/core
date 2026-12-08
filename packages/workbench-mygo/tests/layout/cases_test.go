@@ -332,6 +332,10 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		return g.CenterBoundary(axis, line), true, nil
 	case "even":
 		return nil, false, g.Even()
+	case "weigh":
+		var weights map[string]any
+		arg(t, s, 0, &weights)
+		return nil, false, g.Weigh(weights)
 	case "setHeads":
 		var heads map[string]float64
 		arg(t, s, 0, &heads)

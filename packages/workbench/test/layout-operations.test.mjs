@@ -1005,6 +1005,58 @@ test("core.layout.apply with a new group {name, card} makes a group card in the 
   assert.deepEqual(frameOf(groups[0].card), bothB);
 });
 
+// contract: layout.apply.weights
+test("a weight of a child of a split gives it that share of the split, and core.layout.balance makes the split even again", { timeout: 5000 }, async () => {
+  const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) < 1e-6, `${what}: ${actual}, not ${expected}`);
+  const weighed = (node, weight) => (weight === undefined ? node : { ...node, weight });
+  const room = (weights = []) => ({ group: { name: "Room", card: "main" }, tree: { direction: "row", children: [
+    weighed({ tabs: [{ tab: "tab-aaaaa1" }] }, weights[0]), weighed({ tabs: [{ plugin: SESSION }] }, weights[1]),
+  ] } });
+  single([view("tab-aaaaa1", PLAIN)]);
+  const even = await run("core.layout.plan", room());
+  const [roomWidth, workWidth] = even.cards.map(({ frame }) => frame.width);
+  near(roomWidth, workWidth, "the even row");
+  // The room card of the clubhouse is 660 points wide in its group card: the weights 660 and the rest of the row give it 660 points.
+  const shared = roomWidth + workWidth;
+  const request = room([660, shared - 660]);
+  const plan = await run("core.layout.plan", request);
+  assert.deepEqual([plan.feasible, plan.reason], [true, null]);
+  near(plan.cards[0].frame.width, 660, "the planned room card");
+  near(plan.cards[1].frame.width, shared - 660, "the planned work card");
+  // The tree of the plan keeps the weights, so the apply of that tree builds the same row.
+  assert.deepEqual(plan.tree.children.map(({ weight }) => weight), [660, shared - 660]);
+  const applied = await twice("core.layout.apply", request);
+  assert.deepEqual(applied.cards.map(({ frame }) => frame), plan.cards.map(({ frame }) => frame));
+  near(frameOf(applied.cards[0].card).width, 660, "the drawn room card");
+  // core.layout.balance gives every child of every cut an equal share, so it resets the weights.
+  await run("core.layout.balance", {});
+  near(frameOf(applied.cards[0].card).width, roomWidth, "the balanced room card");
+  near(frameOf(applied.cards[1].card).width, workWidth, "the balanced work card");
+  // Without group, the weights divide a split of the plane in the same way.
+  single([view("tab-aaaaa1", PLAIN)]);
+  const whole = await twice("core.layout.apply", { tree: { direction: "row", children: [
+    { tabs: [{ tab: "tab-aaaaa1" }], weight: 2 }, { tabs: [{ plugin: SESSION }], weight: 1 },
+  ] } });
+  const [two, one] = whole.cards.map(({ frame }) => frame.width);
+  near(two, 2 * one, "a row of the weights 2 and 1");
+  // A card below the minimum states the plane that its weights need: a card of the weight w of the weights W is drawn at w / W of
+  // what the row shares, so the plane at which it meets the minimum is the plane less W / w times what it lacks.
+  single([view("tab-aaaaa1", PLAIN)]);
+  const narrow = await run("core.layout.plan", room([1, 1000]));
+  assert.equal(narrow.feasible, false);
+  assert.match(narrow.reason, /^card 1 of the tree would be \d+ × \d+ points, below the minimum/);
+  const lacking = narrow.cards[0].frame.width - narrow.minimum.width;
+  assert.equal(narrow.needed.width, Math.ceil(Math.round((narrow.plane.width - 1001 * lacking) * 1e6) / 1e6));
+  // A weight that is no number above 0 is a reason of the plan, and the apply fails with it and changes nothing.
+  const before = layout();
+  for (const weight of [0, -1, "2", null]) {
+    const refused = await run("core.layout.plan", room([weight, 1]));
+    assert.deepEqual([refused.feasible, refused.reason], [false, "tree.children[0].weight must be a finite number above 0"]);
+    await refuses(run("core.layout.apply", room([weight, 1])), "tree.children[0].weight must be a finite number above 0");
+  }
+  assert.deepEqual(layout(), before);
+});
+
 // contract: exposure.keyboard.closing-the-focused-card-clears-the-ring
 test("closing the focused card clears the ring, and closing another card or tab keeps it", { timeout: 5000 }, async () => {
   const three = () => arrange({ cut: "x", kids: [

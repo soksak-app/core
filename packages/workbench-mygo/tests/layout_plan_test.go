@@ -947,3 +947,97 @@ func TestALayoutApplyWithANewGroupMakesAGroupCardInThePlaceOfTheCard(t *testing.
 		t.Fatalf("the group cards are drawn at %v and %v, want %v and %v", left.Frame, f.groupWithMember("b").Frame, both[0].Frame, both[1].Frame)
 	}
 }
+
+// contract: layout.apply.weights
+func TestAWeightOfAChildOfASplitGivesItThatShareAndABalanceMakesTheSplitEvenAgain(t *testing.T) {
+	near := func(what string, got, want float64) {
+		t.Helper()
+		if math.Abs(got-want) > 1e-6 {
+			t.Fatalf("%s is %v, want %v", what, got, want)
+		}
+	}
+	room := func(first, second string) string {
+		return `{"group":{"name":"Room","card":"main"},"tree":{"direction":"row","children":[{"tabs":[{"tab":"tab-aaaaaa"}]` + first +
+			`},{"tabs":[{"plugin":"notes"}]` + second + `}]}}`
+	}
+	weight := func(value string) string { return `,"weight":` + value }
+	f := layoutShellOfWidth(t, windowOfPlane(t, 1600), oneCard(tab("tab-aaaaaa", "plain")))
+	even := f.mustPlan(room("", ""))
+	roomWidth, workWidth := even.Cards[0].Frame.Width, even.Cards[1].Frame.Width
+	near("the room card of the even row", roomWidth, workWidth)
+	// The room card of the clubhouse is 660 points wide in its group card: the weights 660 and the rest of the row give it 660 points.
+	rest := strconv.FormatFloat(roomWidth+workWidth-660, 'g', -1, 64)
+	request := room(weight("660"), weight(rest))
+	plan := f.mustPlan(request)
+	if !plan.Feasible || plan.Reason != nil {
+		t.Fatalf("the plan of the weights is %+v", plan)
+	}
+	near("the planned room card", plan.Cards[0].Frame.Width, 660)
+	near("the planned work card", plan.Cards[1].Frame.Width, roomWidth+workWidth-660)
+	// The tree of the plan keeps the weights, so the apply of that tree builds the same row.
+	var tree struct {
+		Children []struct {
+			Weight float64 `json:"weight"`
+		} `json:"children"`
+	}
+	if err := json.Unmarshal(plan.Tree, &tree); err != nil {
+		t.Fatal(err)
+	}
+	if len(tree.Children) != 2 || tree.Children[0].Weight != 660 || strconv.FormatFloat(tree.Children[1].Weight, 'g', -1, 64) != rest {
+		t.Fatalf("the tree of the plan is %s", plan.Tree)
+	}
+	f.twice("core.layout.apply", request)
+	applied, err := f.plan("core.layout.apply", request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, card := range applied.Cards {
+		if card.Frame != plan.Cards[k].Frame {
+			t.Fatalf("card %d of the apply is drawn at %+v, want the plan %+v", k+1, card.Frame, plan.Cards[k].Frame)
+		}
+	}
+	// core.layout.balance gives every child of every cut an equal share, so it resets the weights.
+	if _, err := f.apply("core.layout.balance", `{}`); err != nil {
+		t.Fatal(err)
+	}
+	for k, want := range []float64{roomWidth, workWidth} {
+		node, ok := f.layout().card(*applied.Cards[k].Card)
+		if !ok || node.Frame == nil {
+			t.Fatalf("the layout has no card %d of the apply", k+1)
+		}
+		near(fmt.Sprintf("the balanced card %d", k+1), node.Frame.Width, want)
+	}
+	// Without group, the weights divide a split of the plane in the same way.
+	whole := layoutShellOfWidth(t, windowOfPlane(t, 1600), oneCard(tab("tab-aaaaaa", "plain")))
+	row, _ := whole.twice("core.layout.apply", `{"tree":{"direction":"row","children":[{"tabs":[{"tab":"tab-aaaaaa"}],"weight":2},`+
+		`{"tabs":[{"plugin":"notes"}],"weight":1}]}}`)
+	cards := row["cards"].([]any)
+	width := func(k int) float64 { return cards[k].(map[string]any)["frame"].(map[string]any)["width"].(float64) }
+	near("the card of the weight 2", width(0), 2*width(1))
+	// A card below the minimum states the plane that its weights need: a card of the weight w of the weights W is drawn at w / W of what
+	// the row shares, so the plane at which it meets the minimum is the plane less W / w times what it lacks.
+	narrowShell := layoutShellOfWidth(t, windowOfPlane(t, 1600), oneCard(tab("tab-aaaaaa", "plain")))
+	narrow := narrowShell.mustPlan(room(weight("1"), weight("1000")))
+	if narrow.Feasible || narrow.Reason == nil || !strings.HasPrefix(*narrow.Reason, "card 1 of the tree would be ") || narrow.Needed == nil {
+		t.Fatalf("the plan of the weights 1 and 1000 is %+v", narrow)
+	}
+	lacking := narrow.Cards[0].Frame.Width - narrow.Minimum.Width
+	if want := math.Ceil(math.Round((narrow.Plane.Width-1001*lacking)*1e6) / 1e6); narrow.Needed.Width != want {
+		t.Fatalf("the plan needs a plane %v wide, want %v", narrow.Needed.Width, want)
+	}
+	// A weight that is no number above 0 is a reason of the plan, and the apply fails with it and changes nothing.
+	described := narrowShell.described()
+	const reason = "tree.children[0].weight must be a finite number above 0"
+	for _, value := range []string{"0", "-1", `"2"`, "null"} {
+		refused := narrowShell.mustPlan(room(weight(value), weight("1")))
+		if refused.Feasible || refused.Reason == nil || *refused.Reason != reason {
+			t.Fatalf("the plan of the weight %s answered %v", value, refused.Reason)
+		}
+		if _, err := narrowShell.apply("core.layout.apply", room(weight(value), weight("1"))); err == nil || err.Error() != reason {
+			t.Fatalf("the apply of the weight %s answered %v", value, err)
+		}
+	}
+	if narrowShell.described() != described {
+		t.Fatal("a refused weight changed the layout")
+	}
+}
