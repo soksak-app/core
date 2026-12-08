@@ -115,7 +115,7 @@ fn account_identifier(text: &str) -> bool {
 }
 
 /// The folder of the homes of plugin in the shared root, which this does not create.
-fn homes_of(root: &Path, plugin: &str) -> Result<PathBuf, String> {
+pub(crate) fn homes_of(root: &Path, plugin: &str) -> Result<PathBuf, String> {
     if !identifier(plugin) {
         return Err(format!(
             "account home: plugin {plugin} is not a plugin identifier"

@@ -1946,6 +1946,8 @@ fn attach_view(
             platform.add_document_script(document, &theme_script(&theme))?;
             let config = crate::config_directory(window.app_handle()).map_err(|e| e.to_string())?;
             let data_folder = plugin_data_folder(&config, plugin)?;
+            let accounts_folder =
+                plugin_accounts_folder(&crate::account_run::root_of(window.app_handle())?, plugin)?;
             platform.add_document_script(
                 document,
                 &surface_start_script(
@@ -1953,6 +1955,7 @@ fn attach_view(
                     &start,
                     &crate::log_policy::stored_levels(),
                     &data_folder,
+                    &accounts_folder,
                 )?,
             )?;
             record_view_process_request(surface, plugin);
@@ -3994,16 +3997,26 @@ pub fn plugin_data_folder(
     Ok(folder)
 }
 
+/// The folder of the account homes of `plugin` in the shared root `root`, `<shared root>/<plugin>`, which this does not create: an
+/// add creates it (docs/spec/plugins.md#account-homes).
+pub fn plugin_accounts_folder(
+    root: &std::path::Path,
+    plugin: &str,
+) -> Result<std::path::PathBuf, String> {
+    crate::account_run::homes_of(root, plugin)
+}
+
 /// The document-start script that sets window.sokSurface to the frozen start values of the view of surface, which the first page
 /// script of the view reads (docs/spec/native-surfaces.md#view-surfaces). A value that the surface has none of is carried as JSON
 /// null, except the origin, which must be present and of its form; a missing or malformed origin is refused. `levels` is the stored
-/// level of each class of the host writer, and `data_folder` is the data folder of the plugin of the view, which the host adds to the
-/// values that the page sent.
+/// level of each class of the host writer, `data_folder` is the data folder of the plugin of the view and `accounts_folder` the
+/// folder of its account homes, which the host adds to the values that the page sent.
 pub fn surface_start_script(
     surface: &str,
     start: &ViewStart,
     levels: &serde_json::Map<String, Value>,
     data_folder: &std::path::Path,
+    accounts_folder: &std::path::Path,
 ) -> Result<String, String> {
     let params = start
         .params
@@ -4052,9 +4065,20 @@ pub fn surface_start_script(
             })?
             .to_string(),
     );
+    let accounts_folder = Value::String(
+        accounts_folder
+            .to_str()
+            .ok_or_else(|| {
+                format!(
+                    "view start accounts folder {} is not UTF-8",
+                    accounts_folder.display()
+                )
+            })?
+            .to_string(),
+    );
     let id = Value::String(surface.to_string());
     Ok(format!(
-        "window.sokSurface = Object.freeze({{\"surface\":{id},\"params\":{params},\"origin\":Object.freeze({{\"directory\":{directory}}}),\"project\":{project},\"declarations\":Object.freeze({declarations}),\"diagnostics\":{diagnostics},\"section\":{section},\"dialog\":{dialog},\"levels\":Object.freeze({levels}),\"dataFolder\":{data_folder}}});"
+        "window.sokSurface = Object.freeze({{\"surface\":{id},\"params\":{params},\"origin\":Object.freeze({{\"directory\":{directory}}}),\"project\":{project},\"declarations\":Object.freeze({declarations}),\"diagnostics\":{diagnostics},\"section\":{section},\"dialog\":{dialog},\"levels\":Object.freeze({levels}),\"dataFolder\":{data_folder},\"accountsFolder\":{accounts_folder}}});"
     ))
 }
 

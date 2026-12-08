@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F2002-2: view의 시작 값이 자기 plugin의 계정 home folder `<shared root>/<plugin>`인 `accountsFolder`를 담으므로, plugin은 host와 같은 경로로 계정의 home을 부른다.
 - F2002: plugin 계정의 home은 모든 soksak 애플리케이션과 test instance가 쓰는 folder 하나 `<shared root>/<plugin>/<id>`이므로, 한 애플리케이션에서 한 login이 다른 애플리케이션에서도 유효하다. shared root는 시스템 user data folder의 `soksak/accounts` 또는 `SOKSAK_ACCOUNTS_DIR`이다. 추가는 같은 종류의 home을 다시 쓰고 다른 종류의 home은 그 종류와 함께 거부하며, 삭제는 home을 남기고, 창에서 plugin의 home을 처음 읽을 때 기록이 가리키는 data folder의 home을 shared root로 옮긴다.
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.
 - F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.

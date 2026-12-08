@@ -615,7 +615,11 @@ func (s *Surfaces) addStartScript(document unsafe.Pointer, surfaceID, plugin str
 	if err != nil {
 		return err
 	}
-	script, err := surfaceStartScript(surfaceID, start, StoredLevels(), folder)
+	accounts, err := PluginAccountsFolder(plugin)
+	if err != nil {
+		return err
+	}
+	script, err := surfaceStartScript(surfaceID, start, StoredLevels(), folder, accounts)
 	if err != nil {
 		return err
 	}
@@ -635,11 +639,21 @@ func PluginDataFolder(configDir, plugin string) (string, error) {
 	return folder, nil
 }
 
+// PluginAccountsFolder returns the folder of the account homes of plugin in the shared root, <shared root>/<plugin>, which it does
+// not create: an add creates it (docs/spec/plugins.md#account-homes).
+func PluginAccountsFolder(plugin string) (string, error) {
+	root, err := AccountsRoot()
+	if err != nil {
+		return "", err
+	}
+	return accountHomesOf(root, plugin)
+}
+
 // surfaceStartScript returns the document-start script that sets window.sokSurface to the frozen start values of the view of
 // surface, which the first page script of the view reads (docs/spec/native-surfaces.md#view-surfaces). A value that the surface
-// has none of is carried as JSON null. levels is the stored level of each class of the host writer, and dataFolder is the data folder
-// of the plugin of the view, which the host adds to the values that the page sent.
-func surfaceStartScript(surface string, start ViewStart, levels map[string]string, dataFolder string) (string, error) {
+// has none of is carried as JSON null. levels is the stored level of each class of the host writer, dataFolder is the data folder
+// of the plugin of the view and accountsFolder the folder of its account homes, which the host adds to the values that the page sent.
+func surfaceStartScript(surface string, start ViewStart, levels map[string]string, dataFolder, accountsFolder string) (string, error) {
 	id, err := json.Marshal(surface)
 	if err != nil {
 		return "", fmt.Errorf("view start surface cannot be serialized: %w", err)
@@ -705,6 +719,10 @@ func surfaceStartScript(surface string, start ViewStart, levels map[string]strin
 	if err != nil {
 		return "", fmt.Errorf("view start data folder cannot be serialized: %w", err)
 	}
+	accounts, err := json.Marshal(accountsFolder)
+	if err != nil {
+		return "", fmt.Errorf("view start accounts folder cannot be serialized: %w", err)
+	}
 	return "window.sokSurface = Object.freeze({\"surface\":" + string(id) +
 		",\"params\":" + params +
 		",\"origin\":Object.freeze({\"directory\":" + directory + "})" +
@@ -714,7 +732,8 @@ func surfaceStartScript(surface string, start ViewStart, levels map[string]strin
 		",\"section\":" + section +
 		",\"dialog\":" + dialog +
 		",\"levels\":Object.freeze(" + string(stored) + ")" +
-		",\"dataFolder\":" + string(folder) + "});", nil
+		",\"dataFolder\":" + string(folder) +
+		",\"accountsFolder\":" + string(accounts) + "});", nil
 }
 
 // viewResponsiveness relays a responsiveness notice of the view of surface: it writes the trace event of the notice and sends the

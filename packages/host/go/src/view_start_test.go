@@ -22,8 +22,10 @@ func nullOriginStart() ViewStart {
 
 // contract: view.start-values.first-script
 // A view that the host creates receives, before its page loads, the document-start script that sets window.sokSurface to the
-// frozen start values {surface, params, origin, project, declarations, diagnostics, section, dialog, levels, dataFolder} of its surface, so the first page script reads them.
+// frozen start values {surface, params, origin, project, declarations, diagnostics, section, dialog, levels, dataFolder, accountsFolder} of its surface, so the first page script reads them.
 func TestViewCreationAddsTheStartValuesScriptBeforeTheLoad(t *testing.T) {
+	accounts := t.TempDir()
+	t.Setenv(AccountsRootVariable, accounts)
 	var start ViewStart
 	if err := json.Unmarshal([]byte(`{"params":{"path":"a.md"},"origin":{"directory":"/work/one"},"project":{"id":"prj-one","root":"/work/one"},"declarations":{"commands":[]},"diagnostics":{"module":"ui/probe-diagnostics.js","exposes":{}},"section":null,"dialog":null}`), &start); err != nil {
 		t.Fatalf("start values: %v", err)
@@ -41,6 +43,7 @@ func TestViewCreationAddsTheStartValuesScriptBeforeTheLoad(t *testing.T) {
 		t.Fatalf("the first script of the page read the data folder %v, want <configuration directory>/plugin-data/probe", read["dataFolder"])
 	}
 	want["dataFolder"] = folder
+	want["accountsFolder"] = filepath.Join(accounts, "probe")
 	if !reflect.DeepEqual(opened["surface"], want) {
 		t.Fatalf("the first script of the page read the start values %v, want %v", opened["surface"], want)
 	}
@@ -49,8 +52,8 @@ func TestViewCreationAddsTheStartValuesScriptBeforeTheLoad(t *testing.T) {
 // The start values script carries the start values that the surface has none of as JSON null.
 // contract: view.start-values.first-script
 func TestSurfaceStartScriptCarriesAbsentValuesAsNull(t *testing.T) {
-	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
-	got, err := surfaceStartScript("probe-surface", nullOriginStart(), defaultLevels(), "/data")
+	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data","accountsFolder":"/accounts/probe"});`
+	got, err := surfaceStartScript("probe-surface", nullOriginStart(), defaultLevels(), "/data", "/accounts/probe")
 	if err != nil {
 		t.Fatalf("start values script: %v", err)
 	}
@@ -117,7 +120,7 @@ func TestSyncRequestRequiresAndResolvesItsDeclarationTable(t *testing.T) {
 		string(start.Declarations) != `{"commands":[{"name":"probe.command","params":{"path":"/work/one"}}]}` {
 		t.Fatalf("resolved start values %+v", start)
 	}
-	script, err := surfaceStartScript("probe", *start, defaultLevels(), "/data")
+	script, err := surfaceStartScript("probe", *start, defaultLevels(), "/data", "/accounts/probe")
 	if err != nil || !strings.Contains(script, `"declarations":Object.freeze({"commands":[{"name":"probe.command","params":{"path":"/work/one"}}]})`) {
 		t.Fatalf("resolved declarations were not retained for injection: %q, error %v", script, err)
 	}
@@ -231,7 +234,7 @@ func TestSyncRequestRefusesAViewWithoutAnOriginDirectory(t *testing.T) {
 			t.Fatalf("%s: %v, want %q", tc.name, err, tc.want)
 		}
 	}
-	if _, err := surfaceStartScript("probe", ViewStart{}, defaultLevels(), "/data"); err == nil {
+	if _, err := surfaceStartScript("probe", ViewStart{}, defaultLevels(), "/data", "/accounts/probe"); err == nil {
 		t.Fatalf("start values script without an origin: no error, want a refusal")
 	}
 }
@@ -317,8 +320,8 @@ func TestSurfaceStartScriptInjectsTheSection(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"origin":{"directory":null},"diagnostics":null,"section":{"card":"c3","id":"probe.tree","sidebar":"c3:right"},"dialog":null}`), &start); err != nil {
 		t.Fatalf("start values: %v", err)
 	}
-	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":Object.freeze({"card":"c3","id":"probe.tree","sidebar":"c3:right"}),"dialog":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
-	got, err := surfaceStartScript("probe-surface", start, defaultLevels(), "/data")
+	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":Object.freeze({"card":"c3","id":"probe.tree","sidebar":"c3:right"}),"dialog":null,"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data","accountsFolder":"/accounts/probe"});`
+	got, err := surfaceStartScript("probe-surface", start, defaultLevels(), "/data", "/accounts/probe")
 	if err != nil {
 		t.Fatalf("start values script: %v", err)
 	}
@@ -379,8 +382,8 @@ func TestSurfaceStartScriptInjectsTheDialog(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"origin":{"directory":null},"diagnostics":null,"section":null,"dialog":{"name":"edit","opener":"tab-a"}}`), &start); err != nil {
 		t.Fatalf("start values: %v", err)
 	}
-	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":Object.freeze({"name":"edit","opener":"tab-a"}),"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
-	got, err := surfaceStartScript("probe-surface", start, defaultLevels(), "/data")
+	want := `window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":Object.freeze({"name":"edit","opener":"tab-a"}),"levels":Object.freeze({"call":"error","frame":"error","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data","accountsFolder":"/accounts/probe"});`
+	got, err := surfaceStartScript("probe-surface", start, defaultLevels(), "/data", "/accounts/probe")
 	if err != nil {
 		t.Fatalf("start values script: %v", err)
 	}
@@ -425,11 +428,11 @@ func defaultLevels() map[string]string { return DefaultLogPolicy().Classes() }
 func TestSurfaceStartScriptCarriesTheStoredLevelOfEachClass(t *testing.T) {
 	levels := defaultLevels()
 	levels["frame"] = "debug"
-	got, err := surfaceStartScript("probe-surface", nullOriginStart(), levels, "/data")
+	got, err := surfaceStartScript("probe-surface", nullOriginStart(), levels, "/data", "/accounts/probe")
 	if err != nil {
 		t.Fatalf("start values script: %v", err)
 	}
-	want := `,"levels":Object.freeze({"call":"error","frame":"debug","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});`
+	want := `,"levels":Object.freeze({"call":"error","frame":"debug","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data","accountsFolder":"/accounts/probe"});`
 	if !strings.HasSuffix(got, want) {
 		t.Fatalf("start values script %q, want the suffix %q", got, want)
 	}
@@ -500,16 +503,47 @@ func TestSurfaceStartScriptCarriesTheDataFolderOfThePlugin(t *testing.T) {
 	if !info.IsDir() || info.Mode().Perm() != 0o700 {
 		t.Fatalf("plugin data folder mode %v, want a folder with mode 0700", info.Mode())
 	}
-	got, err := surfaceStartScript("probe-surface", nullOriginStart(), defaultLevels(), folder)
+	got, err := surfaceStartScript("probe-surface", nullOriginStart(), defaultLevels(), folder, "/accounts/probe")
 	if err != nil {
 		t.Fatalf("start values script: %v", err)
 	}
-	want := `,"dataFolder":"` + folder + `"});`
+	want := `,"dataFolder":"` + folder + `","accountsFolder":"/accounts/probe"});`
 	if !strings.HasSuffix(got, want) {
 		t.Fatalf("start values script %q, want the suffix %q", got, want)
 	}
 	if _, err := PluginDataFolder("relative", "probe"); err == nil {
 		t.Fatalf("a relative configuration directory gave a data folder")
+	}
+}
+
+// The start value accountsFolder is the folder of the account homes of the plugin of the view in the shared root, which the host
+// names and does not create, so a page names the home of an account as the host commands of the homes do
+// (docs/spec/plugins.md#account-homes).
+// contract: view.start-values.accounts-folder
+func TestSurfaceStartScriptCarriesTheAccountsFolderOfThePlugin(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv(AccountsRootVariable, root)
+	folder, err := PluginAccountsFolder("probe")
+	if err != nil || folder != filepath.Join(root, "probe") {
+		t.Fatalf("the accounts folder is %q, %v, want %q", folder, err, filepath.Join(root, "probe"))
+	}
+	if _, err := os.Stat(folder); !os.IsNotExist(err) {
+		t.Fatalf("the accounts folder was created: %v", err)
+	}
+	homes, err := AccountHomes(root, t.TempDir(), "probe", nil)
+	if err != nil || homes.Folder != folder {
+		t.Fatalf("accountHomes answered %q, %v, which is not the start value %q", homes.Folder, err, folder)
+	}
+	got, err := surfaceStartScript("probe-surface", nullOriginStart(), defaultLevels(), "/data", folder)
+	if err != nil {
+		t.Fatalf("start values script: %v", err)
+	}
+	if want := `,"dataFolder":"/data","accountsFolder":"` + folder + `"});`; !strings.HasSuffix(got, want) {
+		t.Fatalf("start values script %q, want the suffix %q", got, want)
+	}
+	t.Setenv(AccountsRootVariable, "relative")
+	if _, err := PluginAccountsFolder("probe"); err == nil || err.Error() != "SOKSAK_ACCOUNTS_DIR relative is not an absolute path" {
+		t.Fatalf("a relative shared root answered %v", err)
 	}
 }
 

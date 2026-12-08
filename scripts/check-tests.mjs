@@ -403,6 +403,20 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2002-2",
+    implementation: [
+      { file: "packages/host/go/src/documents.go", symbol: "func PluginAccountsFolder(plugin string) (string, error) {" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "pub fn plugin_accounts_folder(" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_start_test.go", id: "TestSurfaceStartScriptCarriesTheAccountsFolderOfThePlugin" },
+      { file: "packages/host/go/src/view_start_test.go", id: "TestViewCreationAddsTheStartValuesScriptBeforeTheLoad" },
+      { file: "packages/host/rust/src/view_start_test.rs", id: "the_start_values_script_carries_the_accounts_folder_of_the_plugin" },
+    ],
+    expected: "The start values of every view carry accountsFolder, the folder <shared root>/<plugin> of the account homes of its plugin that accountHomes answers, which the host names without creating it.",
+    levels: ["unit"],
+  },
+  {
     id: "F2002",
     implementation: [
       { file: "packages/host/go/src/account_run.go", symbol: "func AccountsRoot() (string, error) {" },

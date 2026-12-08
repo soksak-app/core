@@ -30,8 +30,8 @@ fn the_start_values_script_freezes_the_start_values_for_the_first_page_script() 
     }))
     .expect("the start values have their form");
     assert_eq!(
-        surface_start_script("probe-surface", &start, &default_levels(), Path::new("/data")).expect("the origin has its form"),
-        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":{"path":"a.md"},"origin":Object.freeze({"directory":"/work/one"}),"project":Object.freeze({"id":"prj-one","root":"/work/one"}),"declarations":Object.freeze({"commands":[]}),"diagnostics":Object.freeze({"exposes":{},"module":"ui/probe-diagnostics.js"}),"section":Object.freeze({"card":"c3","id":"probe.tree","sidebar":"c3:right"}),"dialog":null,"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
+        surface_start_script("probe-surface", &start, &default_levels(), Path::new("/data"), Path::new("/accounts/probe")).expect("the origin has its form"),
+        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":{"path":"a.md"},"origin":Object.freeze({"directory":"/work/one"}),"project":Object.freeze({"id":"prj-one","root":"/work/one"}),"declarations":Object.freeze({"commands":[]}),"diagnostics":Object.freeze({"exposes":{},"module":"ui/probe-diagnostics.js"}),"section":Object.freeze({"card":"c3","id":"probe.tree","sidebar":"c3:right"}),"dialog":null,"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data","accountsFolder":"/accounts/probe"});"##,
         "the script sets the frozen start values"
     );
 }
@@ -47,8 +47,8 @@ fn the_start_values_script_carries_absent_values_as_null() {
     }))
     .expect("the start values have their form");
     assert_eq!(
-        surface_start_script("probe-surface", &start, &default_levels(), Path::new("/data")).expect("the origin has its form"),
-        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":null,"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
+        surface_start_script("probe-surface", &start, &default_levels(), Path::new("/data"), Path::new("/accounts/probe")).expect("the origin has its form"),
+        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":null,"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data","accountsFolder":"/accounts/probe"});"##,
         "the script carries the absent values as null"
     );
 }
@@ -67,7 +67,8 @@ fn the_start_values_script_refuses_a_missing_section() {
             "probe-surface",
             &start,
             &default_levels(),
-            Path::new("/data")
+            Path::new("/data"),
+            Path::new("/accounts/probe")
         ),
         Err(r#"surface "probe-surface": view start section is missing"#.to_string()),
         "the script names the missing section"
@@ -99,7 +100,8 @@ fn the_start_values_script_refuses_a_section_of_another_form() {
                 "probe-surface",
                 &start,
                 &default_levels(),
-                Path::new("/data")
+                Path::new("/data"),
+                Path::new("/accounts/probe")
             ),
             Err(text.to_string()),
             "the section {section} is refused"
@@ -119,8 +121,8 @@ fn the_start_values_script_injects_the_dialog() {
     }))
     .expect("the start values have their form");
     assert_eq!(
-        surface_start_script("probe-surface", &start, &default_levels(), Path::new("/data")).expect("the start values have their form"),
-        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":Object.freeze({"name":"edit","opener":"tab-a"}),"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
+        surface_start_script("probe-surface", &start, &default_levels(), Path::new("/data"), Path::new("/accounts/probe")).expect("the start values have their form"),
+        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":Object.freeze({"name":"edit","opener":"tab-a"}),"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data","accountsFolder":"/accounts/probe"});"##,
         "the script sets the frozen dialog"
     );
 }
@@ -134,7 +136,8 @@ fn the_start_values_script_refuses_a_missing_origin() {
             "probe-surface",
             &ViewStart::default(),
             &default_levels(),
-            Path::new("/data")
+            Path::new("/data"),
+            Path::new("/accounts/probe")
         ),
         Err(r#"surface "probe-surface": view start origin is missing"#.to_string()),
         "the script names the missing origin"
@@ -183,10 +186,16 @@ fn the_start_values_script_carries_the_stored_level_of_each_class() {
     .expect("the start values have their form");
     let mut levels = default_levels();
     levels.insert("frame".to_string(), json!("debug"));
-    let script = surface_start_script("probe-surface", &start, &levels, Path::new("/data"))
-        .expect("the origin has its form");
+    let script = surface_start_script(
+        "probe-surface",
+        &start,
+        &levels,
+        Path::new("/data"),
+        Path::new("/accounts/probe"),
+    )
+    .expect("the origin has its form");
     assert!(
-        script.ends_with(r##","levels":Object.freeze({"call":"error","frame":"debug","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data"});"##),
+        script.ends_with(r##","levels":Object.freeze({"call":"error","frame":"debug","input":"error","io":"error","lifecycle":"error"}),"dataFolder":"/data","accountsFolder":"/accounts/probe"});"##),
         "{script}"
     );
 }
@@ -211,12 +220,69 @@ fn the_start_values_script_carries_the_data_folder_of_the_plugin() {
         json!({"origin": {"directory": null}, "diagnostics": null, "section": null, "dialog": null}),
     )
     .expect("the start values have their form");
-    let script = surface_start_script("probe-surface", &start, &default_levels(), &folder)
-        .expect("the origin has its form");
+    let script = surface_start_script(
+        "probe-surface",
+        &start,
+        &default_levels(),
+        &folder,
+        Path::new("/accounts/probe"),
+    )
+    .expect("the origin has its form");
     let want = format!(
-        ",\"dataFolder\":{}}});",
+        ",\"dataFolder\":{},\"accountsFolder\":\"/accounts/probe\"}});",
         serde_json::Value::String(folder.to_str().unwrap().to_string())
     );
     assert!(script.ends_with(&want), "{script}");
     assert!(crate::documents::plugin_data_folder(Path::new("relative"), "probe").is_err());
+}
+
+/// The start value accountsFolder is the folder of the account homes of the plugin of the view in the shared root, which the host
+/// names and does not create, so a page names the home of an account as the host commands of the homes do
+/// (docs/spec/plugins.md#account-homes).
+// contract: view.start-values.accounts-folder
+#[test]
+fn the_start_values_script_carries_the_accounts_folder_of_the_plugin() {
+    let root = tempfile::tempdir().expect("a temporary shared root");
+    let shared =
+        crate::account_run::accounts_root(Some(root.path().as_os_str().to_owned()), || {
+            Err("the variable names the shared root".to_string())
+        })
+        .expect("the variable names the shared root");
+    let folder = crate::documents::plugin_accounts_folder(&shared, "probe")
+        .expect("the accounts folder is named");
+    assert_eq!(folder, root.path().join("probe"));
+    assert!(!folder.exists(), "the accounts folder was created");
+    let config = tempfile::tempdir().expect("a temporary configuration directory");
+    let homes = crate::account_run::homes(root.path(), config.path(), "probe", &[])
+        .expect("accountHomes answers");
+    assert_eq!(
+        homes,
+        serde_json::json!({"folder": folder.to_str().unwrap()}),
+        "accountHomes names the start value"
+    );
+    let start: ViewStart = serde_json::from_value(
+        json!({"origin": {"directory": null}, "diagnostics": null, "section": null, "dialog": null}),
+    )
+    .expect("the start values have their form");
+    let script = surface_start_script(
+        "probe-surface",
+        &start,
+        &default_levels(),
+        Path::new("/data"),
+        &folder,
+    )
+    .expect("the origin has its form");
+    let want = format!(
+        ",\"dataFolder\":\"/data\",\"accountsFolder\":{}}});",
+        serde_json::Value::String(folder.to_str().unwrap().to_string())
+    );
+    assert!(script.ends_with(&want), "{script}");
+    assert_eq!(
+        crate::account_run::accounts_root(Some("relative".into()), || Err("unused".to_string())),
+        Err("SOKSAK_ACCOUNTS_DIR relative is not an absolute path".to_string())
+    );
+    assert_eq!(
+        crate::documents::plugin_accounts_folder(Path::new("relative"), "probe"),
+        Err("SOKSAK_ACCOUNTS_DIR relative is not an absolute path".to_string())
+    );
 }
