@@ -153,9 +153,9 @@ export async function processServices(pid, { platform = process.platform } = {})
 }
 
 /**
- * The flock(2) wait of the live process `pid` whose thread stacks are in `file` (processStacks): null when no thread waits in flock,
- * else `{file}` with the holder of its lock as `{holder: {pid, command}}` or `{holderError}`, or `{fileError}` when the file is not
- * found; a failed reading rejects with the reason.
+ * The file lock wait of the live process `pid` whose thread stacks are in `file` (processStacks): null when no thread waits for a
+ * lock of a file, else `{file}` with the holder of its lock as `{holder: {pid, command}}` or `{holderError}`, or `{fileError}` when the
+ * file is not found; a failed reading rejects with the reason.
  */
 export async function processLockWait(pid, file, { platform = process.platform } = {}) {
   return (await implementation('processLockWait', platform))(pid, file);
