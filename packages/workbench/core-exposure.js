@@ -31,7 +31,7 @@ import {
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
   openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
-  cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession, cardBadge, setCardBadge,
+  cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession, cardBadge, setCardBadge, showSidebar,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -1035,6 +1035,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.card.focus", ({ card }) => { trace("action", { kind: "card.focus", card }); focusCard(card); });
   registry.command("core.card.sidebar.set", ({ card, side, set }) => { assignSidebar(card, side, set); });
   registry.command("core.card.sidebar.toggle", ({ card, side }) => { foldSidebar(card, side); });
+  registry.command("core.card.sidebar.show", ({ card, side, shown }) => { showSidebar(card, side, shown); });
   registry.command("core.card.sidebar.size", ({ card, side, size }) => { resizeSidebar(card, side, size); });
   // A section choice hides a section and gives its room to the others, so the plane is laid out again and the compositor publishes the
   // new seats of the section surfaces (docs/spec/plugins.md#sections).

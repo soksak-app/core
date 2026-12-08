@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2013: `core.card.sidebar.show {card, side, shown}`은 card sidebar를 보일지 정한다. `true`는 그 변을 열고 `false`는 접으며 toggle처럼 저장하고, 요청된 상태가 이미 그렇다면 아무것도 바꾸지 않는다. page와 mygo가 실행하고, gpuikit은 아직 card sidebar를 그리지 않는다.
 - F2012: `core.card.badge {card, text, tone?}`로 소유된 group의 소유자 tab이 member card 머리줄 끝, tab 다음과 도구 앞에 badge(ok, warn, err, acc, neutral, 기본 acc, 1~12자)를 둔다. `null`은 badge를 지우고, `core.grid`는 각 content card에 `badge`로 알리며, window는 card가 group을 떠나거나 group이 풀리거나 소유자가 바뀔 때까지 badge를 들고 있다.
 - F1977: card의 도구 줄은 hold에 대한 표 하나를 따른다. 전체 화면 layout은 layout 도구를 이유와 함께 비활성으로 두고, plugin이 소유한 group의 card는 그 group이 `tools`에 선언한 도구만, `tools`가 없으면 전체 화면만 보이며, tab 닫기 button은 `closable` tab에서만 보인다.
 - F1973: `core.layout.apply`와 `core.layout.plan`은 `group`과 함께 `owner: true`를 받고, apply는 부른 tab을 group card의 box에 `owner`로 기록한다. 소유자 tab이 닫히거나, 그 plugin이 load되지 않았거나, 저장된 layout에 없으면 group은 풀려나 `name`과 `leader`를 유지하고 `owner`, `tools`, `choices`, `choice`를 잃으며, 소유된 group의 닫기 menu는 소유자 tab을 닫는 그룹 닫기만 둔다.

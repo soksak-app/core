@@ -131,6 +131,7 @@
     "core.card.empty-add",
     "core.card.sidebar.set",
     "core.card.sidebar.toggle",
+    "core.card.sidebar.show",
     "core.card.sidebar.size",
     "core.sidebar.section.select",
     "core.card.tab-list",

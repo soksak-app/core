@@ -1348,6 +1348,21 @@ export function foldSidebar(id, side) {
   toggleSidebar(card, side, sidebarDefaults(), linkedCardSet(card, side), shown.collapsed, sidebarSets());
   settle();
 }
+/**
+ * core.card.sidebar.show: sets the requested fold of the side to the state that shown names and stores it as the toggle does; a side
+ * whose requested state already holds changes nothing (docs/spec/example-model.md#example-model).
+ */
+export function showSidebar(id, side, shown) {
+  const card = sidebarCard(id);
+  const present = cardSidebars(card, presentedCardRect(card.id))[side];
+  if (!present) throw new Error(`card ${String(card.id)} has no ${String(side)} sidebar`);
+  if (typeof shown !== "boolean") throw new Error("shown must be true or false");
+  if (present.requestedCollapsed === !shown) return;
+  operateSidebar(card, side);
+  // The toggle stores the fold opposite to the state it is given, so the state given is the fold that shown leaves.
+  toggleSidebar(card, side, sidebarDefaults(), linkedCardSet(card, side), shown, sidebarSets());
+  settle();
+}
 export function resizeSidebar(id, side, size) {
   const card = sidebarCard(id);
   operateSidebar(card, side);

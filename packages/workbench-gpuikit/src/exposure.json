@@ -4179,6 +4179,32 @@
         }
       },
       {
+        "name": "core.card.sidebar.show",
+        "description": "Sets whether one card sidebar is shown: true opens it and false folds it; a side already in that state changes nothing.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "card": {
+              "type": "string"
+            },
+            "side": {
+              "type": "string",
+              "enum": [
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "shown": {}
+          },
+          "required": ["card", "side", "shown"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.card.sidebar.size",
         "description": "Sets one card sidebar width or height within the configured bounds.",
         "params": {
