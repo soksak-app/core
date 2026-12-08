@@ -664,6 +664,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-1-6",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "export function iconBoxOf(steps, text, space) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "an icon box is the size of its text step and twice a space step, not a line" },
+    ],
+    expected: "iconBoxOf gives the box of an icon as the size of its text step and twice a space step, or the icon alone for u-0.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1",
     implementation: [
       { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },

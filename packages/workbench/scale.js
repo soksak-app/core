@@ -61,6 +61,18 @@ export function heightOf(steps, text, space) {
   return line + 2 * steps[space];
 }
 
+/**
+ * The box of an icon: the size of its text step, the icon size, and the space step around it, where u-0 is no space. An icon box takes
+ * no line, because an icon has none. An unknown step is refused by name.
+ */
+export function iconBoxOf(steps, text, space) {
+  const icon = steps[`size-${text}`];
+  if (icon === undefined) throw new Error(`the scale has no text step ${text}`);
+  if (space === "u-0") return icon;
+  if (!/^u-\d+$/.test(space) || steps[space] === undefined) throw new Error(`the scale has no space step ${space}`);
+  return icon + 2 * steps[space];
+}
+
 /** The kinds of steps whose values nearestStep compares: space, radius, text, line, mix, alpha and weight. */
 const KINDS = new Set(["u", "r", "size", "line", "mix", "alpha", "weight"]);
 
