@@ -228,8 +228,9 @@ Objections and answers:
   stored; the lines are computed from it on every change, as the rectangles are
   computed from the lines, so no reader holds two forms.
 - *A later split in another row that snaps to a line no longer joins the rows.*
-  A split still lands on a line that stands within its snap distance, and the
-  two rows draw one line; the rows stay two cuts, so a later operation of one
+  A split still lands on a line that stands within its snap distance of the
+  middle of the card, and the two rows draw one line; a line further off leaves
+  the cut at the middle, because a split divides a card in two halves; the rows stay two cuts, so a later operation of one
   row does not move the other. A boundary drag of that line moves both, because
   the person drags the line that is drawn.
 - *A close can no longer give the space of a card to neighbours that line up
@@ -810,7 +811,7 @@ as JSON. An option that is absent, `undefined` or `null` takes its default.
 | --- | --- |
 | `cards`, `card(id)`, `rect(id)`, `rects()`, `rectOf(card)` | read the arrangement; `rect(id)` of a box is the rectangle around its frame |
 | `resize(w, h)`, `width`, `height` | plane size |
-| `canSplit(id, axis)`, `split(id, axis, {id?, data?, newLine?})` | cut one card in two; `newLine` cuts at a new line at the centre even where a line that the card spans across lies inside it |
+| `canSplit(id, axis)`, `split(id, axis, {id?, data?, newLine?})` | cut one card in two; `newLine` cuts at a new line at the centre even where a line that the card spans across lies within the snap distance of the centre |
 | `splitToward(id, side, {id?, data?, newLine?})` | cut it and put the new one on a named side |
 | `canClose(id)`, `close(id)` | remove a card, or a box with every card inside it; the other kids of its cut take its share by one factor and a fixed card keeps its drawn size (R7); false when the card is fixed or the last card, when the box holds every card that is not fixed, or when every other kid of the cut is a fixed card |
 | `canMove(id, targetId, side)`, `move(id, targetId, side)` | take a card to another card's side: a close and an insert |

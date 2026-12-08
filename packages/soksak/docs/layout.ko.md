@@ -198,7 +198,8 @@ line이 둘 이상의 tree로 읽히는 layout에서였으며 다른 layout에�
   저장되는 기술은 tree뿐이다. line은 사각형이 line에서 계산되듯 변경마다 tree에서
   계산되므로, 어떤 reader도 두 형태를 갖지 않는다.
 - *다른 row에서 line에 붙는 이후의 split이 더 이상 row를 잇지 않는다.* split은 여전히
-  snap 거리 안의 line에 놓이고 두 row는 한 line을 그린다. row는 두 cut으로 남으므로
+  카드 가운데에서 snap 거리 안의 line에 놓이고 두 row는 한 line을 그린다. split은 카드를
+  두 반쪽으로 나누므로 더 먼 line은 cut을 가운데에 둔다. row는 두 cut으로 남으므로
   한 row의 이후 operation은 다른 row를 옮기지 않는다. 그 line의 경계 drag는 사람이
   그려진 line을 끌므로 둘 다 옮긴다.
 - *close가 더 이상 카드의 자리를 우연히 줄이 맞는 이웃에게 줄 수 없다.* 그런 이웃은
@@ -714,7 +715,7 @@ or "none"`, R5). `resize(w, h)` 는 너비나 높이를 옵션 `width` 나 `heig
 | `cards`, `card(id)`, `rect(id)`, `rects()`, `rectOf(card)` | 배치를 읽는다. box의 `rect(id)`는 그 frame을 두르는 사각형이다 |
 | `resize(w, h)`, `width`, `height` | 판의 크기 |
 | `canSplit(id, axis)`, `split(id, axis, {id?, data?, newLine?})` | 카드 하나를 둘로 자른다 |
-| `splitToward(id, side, {id?, data?, newLine?})` | 자르고 새 카드를 지정한 쪽에 놓는다. `newLine` 은 카드가 가로지르는 line이 안에 있어도 가운데의 새 line에서 자른다 |
+| `splitToward(id, side, {id?, data?, newLine?})` | 자르고 새 카드를 지정한 쪽에 놓는다. `newLine` 은 카드가 가로지르는 line이 가운데에서 snap 거리 안에 있어도 가운데의 새 line에서 자른다 |
 | `canClose(id)`, `close(id)` | 카드를, 또는 그 안의 모든 카드와 함께 box를 제거한다. 그 cut의 다른 kid가 한 인수로 그 share를 가지고 `fixed` 카드는 그려진 크기를 유지한다(R7). 카드가 `fixed`이거나 마지막 카드일 때, box가 `fixed`가 아닌 모든 카드를 담을 때, 또는 cut의 다른 모든 kid가 `fixed` 카드일 때 false다 |
 | `canMove(id, targetId, side)`, `move(id, targetId, side)` | 카드를 다른 카드의 옆으로 옮긴다. close와 insert다 |
 | `setFixed(id, on)`, `setSize(id, axis, px)`, `setData(id, data)` | 카드를 변경하고, `setData`는 box의 페이로드도 바꾼다. 반환된 사본은 동결되어 있다 |

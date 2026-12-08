@@ -482,9 +482,9 @@
   {"call":"split","args":["a","x",{"id":"n","newLine":true}],"returns":"n"},
   {"call":"toJSON","returns":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"n","fixed":false}}]}},{"share":0.5,"node":{"cut":"x","kids":[{"share":0.4,"node":{"card":"b","fixed":false}},{"share":0.6,"node":{"card":"c","fixed":false}}]}}]}}}
  ]},
- {"name":"without newLine a split takes the line inside the card","options":{"width":1000,"height":600,"gap":10,"minWidth":40,"minHeight":40},"state":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"cut":"x","kids":[{"share":0.4,"node":{"card":"b"}},{"share":0.6,"node":{"card":"c"}}]}}]}},"steps":[
+ {"name":"without newLine a split lands on a line within its snap distance of the middle and cuts at the middle beside a line further off","options":{"width":1000,"height":600,"gap":10,"minWidth":40,"minHeight":40},"state":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"cut":"x","kids":[{"share":0.4,"node":{"card":"b"}},{"share":0.6,"node":{"card":"c"}}]}}]}},"steps":[
   {"call":"split","args":["a","x",{"id":"n"}],"returns":"n"},
-  {"call":"lines","args":["x"],"returns":[0,0.401,1]}
+  {"call":"lines","args":["x"],"returns":[0,0.401,0.5,1]}
  ]},
  {"name":"even gives every child of every cut an equal share","options":{"width":1240,"height":600,"gap":24,"minWidth":96,"minHeight":96},"state":{"root":{"cut":"y","kids":[{"share":0.4,"node":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.25,"node":{"card":"b"}},{"share":0.125,"node":{"card":"c"}},{"share":0.0625,"node":{"card":"d"}},{"share":0.0625,"node":{"card":"e"}}]}},{"share":0.6,"node":{"cut":"x","kids":[{"share":0.3,"node":{"card":"f"}},{"share":0.7,"node":{"card":"g"}}]}}]}},"steps":[
   {"call":"even","args":[]},
