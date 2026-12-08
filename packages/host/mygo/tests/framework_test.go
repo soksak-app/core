@@ -265,8 +265,10 @@ func TestDialogsAttachToTheWindow(t *testing.T) {
 	if folder.Parent != window.Window() || folder.Title != "프로젝트 폴더 선택" || !folder.Directory || folder.Multiple || !folder.CreateDirectories {
 		t.Fatalf("folder panel %+v", folder)
 	}
-	save := adapter.SaveDialog(window.Window(), "name.txt", "/folder")
-	if save.Parent != window.Window() || save.DefaultPath != "/folder/name.txt" || !save.CreateDirectories {
+	// The folder is a path of this system, and the panel starts at the file in it with the separator of the system.
+	directory := t.TempDir()
+	save := adapter.SaveDialog(window.Window(), "name.txt", directory)
+	if save.Parent != window.Window() || save.DefaultPath != filepath.Join(directory, "name.txt") || !save.CreateDirectories {
 		t.Fatalf("save panel %+v", save)
 	}
 	if path := adapter.SaveDialog(window.Window(), "name.txt", "").DefaultPath; path != "name.txt" {
