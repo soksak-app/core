@@ -42,12 +42,6 @@ func (implementation) AnswerDialog(_ uint64, _ []string, _ bool, answered func(s
 	answered(unsupported("dialog answer").Error())
 }
 
-func (implementation) WindowRefreshRate(platform.Window) (*int, error) {
-	return nil, unsupported("window refresh rate")
-}
-func (implementation) WindowColorSpace(platform.Window) (string, error) {
-	return "", unsupported("window color space")
-}
 func (implementation) ProcessorTime() (time.Duration, error) {
 	return 0, unsupported("processor time")
 }
@@ -76,10 +70,6 @@ func (implementation) RaiseWindow(platform.Window) error {
 
 func (implementation) LowerWindow(platform.Window) error {
 	return fmt.Errorf("host.window.lower is not implemented on windows")
-}
-
-func (implementation) Screens() (string, error) {
-	return "", unsupported("display list")
 }
 
 // SelectDisplayBackend selects nothing: Windows has one window system, so there is no display backend to select.
@@ -187,10 +177,6 @@ func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
 
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
-}
-
-func (implementation) AfterRefresh(platform.Window, func(float64, error)) error {
-	return unsupported("display refresh wait")
 }
 
 func (implementation) CreateShape(platform.Window, float64, float64, float64, float64) (unsafe.Pointer, error) {

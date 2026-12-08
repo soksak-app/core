@@ -3,11 +3,17 @@
 package windows
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -27,6 +33,8 @@ var (
 	procOpenInputDesktop      = user32.NewProc("OpenInputDesktop")
 	procCloseDesktop          = user32.NewProc("CloseDesktop")
 	procGetUserObjectInfoW    = user32.NewProc("GetUserObjectInformationW")
+	procCreateDCW             = gdi32.NewProc("CreateDCW")
+	procGetICMProfileW        = gdi32.NewProc("GetICMProfileW")
 )
 
 // The index UOI_NAME of GetUserObjectInformationW and the access DESKTOP_READOBJECTS of OpenInputDesktop (winuser.h).
@@ -372,6 +380,12 @@ func refreshRate(window uintptr) (*int, error) {
 	if monitor == 0 {
 		return nil, nil
 	}
+	return monitorRefreshRate(monitor)
+}
+
+// monitorRefreshRate is the refresh rate (Hz) of the current mode of monitor, or nil when the mode names the default rate of the
+// hardware, which the values 0 and 1 mean.
+func monitorRefreshRate(monitor uintptr) (*int, error) {
 	info := monitorInfoEx{monitorInfo: monitorInfo{size: uint32(unsafe.Sizeof(monitorInfoEx{}))}}
 	if read, _, err := procGetMonitorInfoExW.Call(monitor, uintptr(unsafe.Pointer(&info))); read == 0 {
 		return nil, fmt.Errorf("monitor %#x: %w", monitor, err)
@@ -387,6 +401,47 @@ func refreshRate(window uintptr) (*int, error) {
 		return nil, nil
 	}
 	return &rate, nil
+}
+
+// Screens returns the monitors in the order of EnumDisplayMonitors, the order of the display index of the facts of a window, each as
+// {x, y, width, height, scale, visible}: its rectangle and its work area in the physical pixels of the virtual screen, the coordinates
+// of the frame of a window, and its effective DPI over 96 (docs/spec/hosts.md#windows-state). Call it on the UI thread.
+func (implementation) Screens() (string, error) {
+	displayMonitors.Lock()
+	displayMonitors.found = nil
+	listed, _, err := procEnumDisplayMonitors.Call(0, 0, addDisplayMonitor, 0)
+	monitors := displayMonitors.found
+	displayMonitors.Unlock()
+	if listed == 0 {
+		return "", fmt.Errorf("monitor enumeration: %w", err)
+	}
+	screens := make([]map[string]any, 0, len(monitors))
+	for _, monitor := range monitors {
+		info := monitorInfo{size: uint32(unsafe.Sizeof(monitorInfo{}))}
+		if read, _, err := procGetMonitorInfoW.Call(monitor, uintptr(unsafe.Pointer(&info))); read == 0 {
+			return "", fmt.Errorf("monitor %#x: %w", monitor, err)
+		}
+		var dpiX, dpiY uint32
+		// default: GetDpiForMonitor reports its failure in the HRESULT that it returns, not through GetLastError.
+		if result, _, _ := procGetDpiForMonitor.Call(monitor, mdtEffectiveDPI, uintptr(unsafe.Pointer(&dpiX)), uintptr(unsafe.Pointer(&dpiY))); failedResult(result) {
+			return "", resultError("the DPI of the monitor", result)
+		}
+		area := func(r rect) map[string]any {
+			return map[string]any{"x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top}
+		}
+		screen := area(info.monitor)
+		screen["scale"], screen["visible"] = float64(dpiX)/96, area(info.work)
+		screens = append(screens, screen)
+	}
+	// silent: a list of maps of plain values always encodes.
+	text, _ := json.Marshal(screens)
+	return string(text), nil
+}
+
+// WindowRefreshRate returns the refresh rate of the facts of window: the rate of the current mode of the monitor that holds the most of
+// it, or nil on no monitor (refreshRate). Call it on the UI thread.
+func (implementation) WindowRefreshRate(window platform.Window) (*int, error) {
+	return refreshRate(uintptr(window))
 }
 
 // guiThreadInfo is a GUITHREADINFO of the system.
@@ -905,4 +960,142 @@ func occlusionChanged(event, window uintptr) {
 	}
 	observed.onScreen = shown
 	observed.changed(shown)
+}
+
+// displayProfile is the ICC profile of the monitor that holds the most of window, which names the colour space of the pixels that the
+// desktop window manager sends to it: GetICMProfileW of a device context of that monitor names the file of the profile.
+func displayProfile(window uintptr) ([]byte, error) {
+	// default: MonitorFromWindow with MONITOR_DEFAULTTONEAREST always answers a monitor and sets no error.
+	monitor, _, _ := procMonitorFromWindow.Call(window, monitorDefaultToNearest)
+	info := monitorInfoEx{monitorInfo: monitorInfo{size: uint32(unsafe.Sizeof(monitorInfoEx{}))}}
+	if got, _, err := procGetMonitorInfoExW.Call(monitor, uintptr(unsafe.Pointer(&info))); got == 0 {
+		return nil, fmt.Errorf("the colour profile of the display of window %d: GetMonitorInfoW: %w", window, err)
+	}
+	device := syscall.UTF16ToString(info.device[:])
+	// silent: the constant text holds no NUL, so the conversion has no error.
+	driver, _ := sys.UTF16PtrFromString("DISPLAY")
+	context, _, err := procCreateDCW.Call(uintptr(unsafe.Pointer(driver)), uintptr(unsafe.Pointer(&info.device[0])), 0, 0)
+	if context == 0 {
+		return nil, fmt.Errorf("the colour profile of the display %s: CreateDCW: %w", device, err)
+	}
+	profile, err := profileOf(context, device)
+	if deleted, _, deleteErr := procDeleteDC.Call(context); deleted == 0 {
+		err = errors.Join(err, fmt.Errorf("the device context of the display %s was not deleted: %w", device, deleteErr))
+	}
+	if err != nil {
+		return nil, err
+	}
+	return profile, nil
+}
+
+// profileOf is the ICC profile that GetICMProfileW names for the device context of the display device.
+func profileOf(context uintptr, device string) ([]byte, error) {
+	size := uint32(syscall.MAX_PATH)
+	for {
+		name := make([]uint16, size)
+		got, _, err := procGetICMProfileW.Call(context, uintptr(unsafe.Pointer(&size)), uintptr(unsafe.Pointer(&name[0])))
+		if got == 0 && size > uint32(len(name)) {
+			continue
+		}
+		if got == 0 {
+			return nil, fmt.Errorf("the colour profile of the display %s: GetICMProfileW: %w", device, err)
+		}
+		path := syscall.UTF16ToString(name)
+		profile, err := os.ReadFile(path)
+		if err != nil {
+			return nil, fmt.Errorf("the colour profile of the display %s: %w", device, err)
+		}
+		return profile, nil
+	}
+}
+
+// WindowColorSpace returns {name, iccSHA256} of the ICC profile of the monitor that holds the most of window, or the monitor nearest to
+// it (displayProfile): the description of the profile and the lowercase SHA-256 of its bytes (docs/spec/hosts.md#windows-state). A
+// destroyed window is an error. Call it on the UI thread.
+func (implementation) WindowColorSpace(window platform.Window) (string, error) {
+	if !isWindow(uintptr(window)) {
+		return "", fmt.Errorf("window color space: the window %#x is gone", uintptr(window))
+	}
+	profile, err := displayProfile(uintptr(window))
+	if err != nil {
+		return "", fmt.Errorf("window color space: %w", err)
+	}
+	name, err := profileDescription(profile)
+	if err != nil {
+		return "", fmt.Errorf("window color space: %w", err)
+	}
+	digest := sha256.Sum256(profile)
+	// silent: a map of two strings always encodes.
+	text, _ := json.Marshal(map[string]string{"name": name, "iccSHA256": hex.EncodeToString(digest[:])})
+	return string(text), nil
+}
+
+// profileDescription is the description of an ICC profile: the text of its desc tag, of the type desc of ICC version 2, or of the
+// English record, or else the first record, of the type mluc of ICC version 4.
+func profileDescription(profile []byte) (string, error) {
+	big := binary.BigEndian
+	if len(profile) < 132 {
+		return "", errors.New("the ICC profile has no tag table")
+	}
+	count := int(big.Uint32(profile[128:]))
+	for index := 0; index < count; index++ {
+		entry := 132 + 12*index
+		if entry+12 > len(profile) {
+			return "", errors.New("the tag table of the ICC profile ends before its last tag")
+		}
+		if string(profile[entry:entry+4]) != "desc" {
+			continue
+		}
+		start, size := int(big.Uint32(profile[entry+4:])), int(big.Uint32(profile[entry+8:]))
+		if size < 12 || start+size > len(profile) {
+			return "", errors.New("the desc tag of the ICC profile lies outside the profile")
+		}
+		return tagText(profile[start : start+size])
+	}
+	return "", errors.New("the ICC profile has no desc tag")
+}
+
+// tagText is the text of the desc tag tag of an ICC profile, of the type desc or mluc.
+func tagText(tag []byte) (string, error) {
+	big := binary.BigEndian
+	var text string
+	switch kind := string(tag[:4]); kind {
+	case "desc":
+		length := int(big.Uint32(tag[8:]))
+		if 12+length > len(tag) {
+			return "", errors.New("the text of the desc tag of the ICC profile lies outside the tag")
+		}
+		text = string(tag[12 : 12+length])
+	case "mluc":
+		if len(tag) < 16 {
+			return "", errors.New("the mluc tag of the ICC profile has no records")
+		}
+		records, recordSize := int(big.Uint32(tag[8:])), int(big.Uint32(tag[12:]))
+		if records == 0 || recordSize < 12 || 16+records*recordSize > len(tag) {
+			return "", errors.New("the records of the mluc tag of the ICC profile lie outside the tag")
+		}
+		chosen := 0
+		for index := 0; index < records; index++ {
+			if string(tag[16+index*recordSize:][:2]) == "en" {
+				chosen = index
+				break
+			}
+		}
+		record := tag[16+chosen*recordSize:]
+		length, offset := int(big.Uint32(record[4:])), int(big.Uint32(record[8:]))
+		if length%2 != 0 || offset+length > len(tag) {
+			return "", errors.New("the text of the mluc tag of the ICC profile lies outside the tag")
+		}
+		units := make([]uint16, length/2)
+		for index := range units {
+			units[index] = big.Uint16(tag[offset+2*index:])
+		}
+		text = string(utf16.Decode(units))
+	default:
+		return "", fmt.Errorf("the desc tag of the ICC profile has the type %q, not desc or mluc", kind)
+	}
+	if text = strings.TrimRight(text, "\x00"); text == "" {
+		return "", errors.New("the desc tag of the ICC profile has no text")
+	}
+	return text, nil
 }

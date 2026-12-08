@@ -37,7 +37,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use serde_json::json;
 
-use super::capture::{CaptureDevice, WindowSource, display_profile, still_windows, take_layers};
+use super::capture::{CaptureDevice, WindowSource, still_windows, take_layers};
 use super::capture_frame::{
     Outcome, STAGE_WRITE_COMPLETE, STAGE_WRITE_START, STAGE_WRITER_COMPLETE, STAGE_WRITER_ENQUEUED,
     STAGE_WRITER_START, StillImage, StillRow, compose_still, display_link_json, encode_frame,
@@ -46,6 +46,7 @@ use super::capture_frame::{
 use super::events::monotonic_ns;
 use super::show_windows::{hold_next_show, release_held_show, show_now};
 use super::ui_thread::{on_ui_thread, post};
+use super::window::display_profile;
 use super::window::{exists, on_screen, scale};
 use crate::event_log::Level;
 use crate::event_record::emit_native;

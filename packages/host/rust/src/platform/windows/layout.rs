@@ -9,19 +9,27 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use ::windows::Win32::Graphics::Dxgi::{
+    CreateDXGIFactory1, DXGI_ERROR_NOT_FOUND, IDXGIFactory1, IDXGIOutput,
+};
+use ::windows::Win32::Graphics::Gdi::{HMONITOR, MONITOR_DEFAULTTONULL, MonitorFromWindow};
 use ::windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    IsWindow, PostMessageW, RegisterWindowMessageW, WM_DESTROY,
+    IsWindow, IsWindowVisible, PostMessageW, RegisterWindowMessageW, WM_DESTROY,
 };
 use ::windows::core::{HSTRING, PCWSTR, w};
 use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
 
-use super::ui_thread::error;
+use super::events::monotonic_ns;
+use super::ui_thread::{error, post};
 use super::webview::{View, main_view};
+use super::window::monitor_refresh_rate;
 use crate::framework::PlatformWebview;
 use crate::platform::Handle;
 
@@ -785,6 +793,102 @@ fn settle_window(window: Handle) {
     });
     for wait in resumed {
         settle(&wait);
+    }
+}
+
+/// The answer of a refresh wait of a window that is not shown or on no monitor.
+const NO_SCREEN: &str = "the window is on no screen";
+
+/// The answer function of a refresh wait.
+type RefreshAnswer = Box<dyn Fn(Result<f64, String>)>;
+
+thread_local! {
+    /// The answer of each refresh wait that has not answered, by its number, because its thread answers on the UI thread.
+    static REFRESH_WAITS: RefCell<HashMap<u64, RefreshAnswer>> = RefCell::default();
+}
+
+/// The number of the last refresh wait.
+static REFRESH_NUMBERS: AtomicU64 = AtomicU64::new(0);
+
+/// Calls done once on the UI thread after the next vertical blank of the output that shows window, with the target time of the
+/// refresh after it (ms, the clock of the capture): the time of the blank plus the refresh period of the rate of the monitor, which it
+/// reads at the blank (docs/spec/native-surfaces.md#windows). The wait runs on a thread of its own, because WaitForVBlank holds its
+/// thread until the blank. A window that is not shown, a destroyed one among them, or that is on no monitor answers that it is on no
+/// screen at once. Call it on the UI thread.
+pub fn after_refresh(window: Handle, done: RefreshAnswer) -> Result<(), String> {
+    let shown = HWND(window as *mut c_void);
+    let visible = unsafe { IsWindowVisible(shown) }.as_bool();
+    let monitor = unsafe { MonitorFromWindow(shown, MONITOR_DEFAULTTONULL) };
+    if !visible || monitor.is_invalid() {
+        done(Err(NO_SCREEN.to_string()));
+        return Ok(());
+    }
+    let number = REFRESH_NUMBERS.fetch_add(1, Ordering::Relaxed) + 1;
+    REFRESH_WAITS.with(|waits| waits.borrow_mut().insert(number, done));
+    let monitor = monitor.0 as isize;
+    crate::routine::spawn_named("display-refresh-wait", move || {
+        let refreshed = wait_for_refresh(HMONITOR(monitor as *mut c_void));
+        let answer = post(Box::new(move || {
+            let done = REFRESH_WAITS.with(|waits| waits.borrow_mut().remove(&number));
+            if let Some(done) = done {
+                done(refreshed);
+            }
+        }));
+        if let Err(failure) = answer {
+            super::application_log::log_error(
+                "display refresh wait",
+                format!("window {window:#x}: {failure}"),
+            );
+        }
+    });
+    Ok(())
+}
+
+/// Waits for the next vertical blank of the DXGI output of monitor and returns the target time of the refresh after it on the clock
+/// of the capture (ms).
+fn wait_for_refresh(monitor: HMONITOR) -> Result<f64, String> {
+    let output = monitor_output(monitor)?;
+    unsafe { output.WaitForVBlank() }.map_err(|e| error("IDXGIOutput.WaitForVBlank", e))?;
+    let blank = monotonic_ns()?;
+    let rate = monitor_refresh_rate(monitor)?.ok_or_else(|| {
+        format!(
+            "the monitor {:#x} reports no refresh rate",
+            monitor.0 as Handle
+        )
+    })?;
+    Ok(blank as f64 / 1e6 + 1000.0 / f64::from(rate))
+}
+
+/// The DXGI output of monitor among the outputs of every adapter.
+fn monitor_output(monitor: HMONITOR) -> Result<IDXGIOutput, String> {
+    let factory: IDXGIFactory1 =
+        unsafe { CreateDXGIFactory1() }.map_err(|e| error("CreateDXGIFactory1", e))?;
+    let mut adapters = 0;
+    loop {
+        let adapter = match unsafe { factory.EnumAdapters(adapters) } {
+            Ok(adapter) => adapter,
+            Err(failure) if failure.code() == DXGI_ERROR_NOT_FOUND => {
+                return Err(format!(
+                    "the monitor {:#x} has no DXGI output",
+                    monitor.0 as Handle
+                ));
+            }
+            Err(failure) => return Err(error("IDXGIFactory.EnumAdapters", failure)),
+        };
+        adapters += 1;
+        let mut outputs = 0;
+        loop {
+            let output = match unsafe { adapter.EnumOutputs(outputs) } {
+                Ok(output) => output,
+                Err(failure) if failure.code() == DXGI_ERROR_NOT_FOUND => break,
+                Err(failure) => return Err(error("IDXGIAdapter.EnumOutputs", failure)),
+            };
+            outputs += 1;
+            let desc = unsafe { output.GetDesc() }.map_err(|e| error("IDXGIOutput.GetDesc", e))?;
+            if desc.Monitor == monitor {
+                return Ok(output);
+            }
+        }
     }
 }
 
