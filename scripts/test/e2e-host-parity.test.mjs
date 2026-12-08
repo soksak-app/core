@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { auditE2EHostParity } from "../check-e2e-host-parity.mjs";
 
 test("every application E2E suite runs the same scenario through both adapters", () => {
   const result = auditE2EHostParity();
   assert.deepEqual(result.errors, []);
   assert.ok(result.shared.length >= 14, `expected the current shared suite inventory, got ${result.shared.length}`);
+});
+
+// The command runs the audit and reports it on every system; a command that compares its own URL with a path of another form runs
+// nothing and exits with 0.
+test("the command reports the audit of the application suites", { timeout: 30000 }, () => {
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("../check-e2e-host-parity.mjs", import.meta.url))], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^E2E host parity audit passed: \d+ shared app suites$/m);
 });
 
 // The unit tests of the window-check helpers are in e2e/test/ (docs/operations/examples.md#test-kinds), so every test file of

@@ -83,7 +83,7 @@ func TestTheMemoryPressureReportsEachChangeWithTheNextSeq(t *testing.T) {
 // contract: platform.windows.memory-pressure.reports-changes-with-seq
 func TestASecondMemoryPressureSourceIsRefused(t *testing.T) {
 	source := memoryPressureSource{level: "normal", report: func(string, uint64) {}}
-	if err := source.start(func(string, uint64) {}); err == nil || err.Error() != "the memory pressure source is already started" {
+	if err := source.start(func(string, uint64) {}); err == nil || err.Error() != "failed to start the memory pressure source" {
 		t.Fatalf("second start: %v", err)
 	}
 }
