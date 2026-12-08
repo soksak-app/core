@@ -128,7 +128,7 @@ const NO_SYSTEM_SIDECAR = systemSidecars().length === 0 && `no fixture sidecar o
 
 // A fixture sidecar that is a Go module outside go.work is built by its own build script, which make build-fixture-registry runs in the
 // folder of the sidecar; inside this repository the go command then reads go.work and refuses a module that the workspace does not list.
-test("the build script of each Go fixture sidecar of this system outside go.work builds the executable that its sidecar.json declares", { timeout: 300000, skip: NO_SYSTEM_SIDECAR }, () => {
+test("the build script of each Go fixture sidecar outside go.work builds the executable that its sidecar.json declares", { timeout: 300000, skip: NO_SYSTEM_SIDECAR }, () => {
   const goWork = readFileSync(join(FIXTURES, "..", "..", "go.work"), "utf8");
   const goSidecars = systemSidecars().filter((dir) => existsSync(join(dir, "go.mod")) && !goWork.includes(`./${relative(join(FIXTURES, "..", ".."), dir)}`));
   assert.ok(goSidecars.length > 0, "e2e/fixtures/sidecars holds no Go module");
