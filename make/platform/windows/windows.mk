@@ -23,6 +23,8 @@ NATIVE_MYGO_PREREQUISITES =
 build-native-mygo-recipe =
 NATIVE_TESTS_PREREQUISITES =
 build-native-tests-recipe =
+# The link flags of a cgo-free Go program that links no library of packages/native, such as the certificate program of the checks.
+GO_PROGRAM_LINK =
 
 # Windows runs each debug application from its application folder <folder>/<host>/soksak (docs/spec/installation.md#application-forms),
 # which holds sok-<host>.exe, sok.exe, the pages of gpuikit and the file version.

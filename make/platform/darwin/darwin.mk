@@ -20,6 +20,8 @@ GO_ENV       = $(call go-env,-DSOKSAK_DARWIN_LIBRARY=$$(shasum -a 256 packages/n
 GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)
 # The cgo-free Go linker does not read MACOSX_DEPLOYMENT_TARGET.
 GO_INTERNAL_LINK = -macos=$(MACOS_MINIMUM)
+# The link flags of a cgo-free Go program that links no library of packages/native, such as the certificate program of the checks.
+GO_PROGRAM_LINK = -macos=$(MACOS_MINIMUM)
 # The Wails application and the sok command line of its bundle build with cgo and the debug tags alone (build-wailsv3-recipe below).
 WAILS_GO_ENV = $(GO_ENV)
 WAILS_DEBUG_APP_TAGS = $(WAILS_DEBUG_TAGS)

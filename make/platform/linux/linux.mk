@@ -30,6 +30,8 @@ go-env       = CGO_CFLAGS="$(GO_CFLAGS)$(if $(1), $(1))"
 GO_ENV       = $(call go-env)
 GO_LINK      = $(addprefix -r ,$(patsubst %/,%,$(dir $(shell PKG_CONFIG_PATH='$(PKG_CONFIG_PATH)' pkg-config --variable=shared_library soksak-linux))))
 GO_INTERNAL_LINK = $(GO_LINK)
+# The link flags of a cgo-free Go program that links no library of packages/native, such as the certificate program of the checks.
+GO_PROGRAM_LINK =
 # The Wails application and the sok command line of its folder build without cgo, and the Wails application with the build tags
 # purego and gtk3 of the purego GTK 3 backend of the Wails fork (build-wailsv3-recipe below); check-host-debug compiles the Go
 # modules of both in the same configuration.
