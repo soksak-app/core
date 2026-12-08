@@ -704,9 +704,9 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
    accent rail, or in the error color while an unread problem is shown (docs/spec/notifications.md#bell). */
 .notice-bell { position: relative; }
 .notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
-.notice-bell__count { position: absolute; top: var(--bell-count-offset); right: var(--bell-count-offset); min-width: var(--bell-count-h); height: var(--bell-count-h);
-  padding: 0 var(--bell-count-pad); box-sizing: border-box; border-radius: var(--bell-count-r); background: var(--rail); color: var(--acc-fg);
-  font-size: var(--bell-count-text); font-weight: var(--bell-count-weight); line-height: var(--bell-count-h); text-align: center; }
+.notice-bell__count { position: absolute; top: calc(0px - var(--u-2)); right: calc(0px - var(--u-2)); min-width: var(--u-8); height: var(--u-8);
+  padding: 0 var(--u-2); box-sizing: border-box; border-radius: var(--r-1); background: var(--rail); color: var(--acc-fg);
+  font-size: var(--size-caption); font-weight: var(--weight-strong); line-height: var(--u-8); text-align: center; }
 .notice-bell[data-tone="problem"] .notice-bell__count { background: var(--no); }
 .notice-bell__count[hidden] { display: none; }
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
