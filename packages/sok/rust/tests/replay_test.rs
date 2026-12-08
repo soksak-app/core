@@ -19,6 +19,17 @@ const REPLAY_FIXTURE: &str = include_str!(concat!(
     "/../../../docs/spec/cases/log-contract/replay/engine.sh"
 ));
 
+/// Whether the system runs REPLAY_FIXTURE, a script of sh; where it does not, the test that runs it ends with the reason.
+fn replay_fixture_runs() -> bool {
+    match system::script_fixtures() {
+        Ok(()) => true,
+        Err(reason) => {
+            eprintln!("skipped: {reason}");
+            false
+        }
+    }
+}
+
 fn log_open(ts: i64, layer: &str, role: &str) -> String {
     format!(
         r#"{{"ts_us":{ts},"mono_ns":{ts},"seq":1,"level":"info","layer":"{layer}","event":"log.open","fields":{{"schema":3,"pid":1,"role":"{role}","boot":"b1"}}}}"#
@@ -172,6 +183,9 @@ fn run_replay_with(entrance: Entrance, config: &Path, args: &[&str]) -> (String,
 // contract: cli.debug.replay-equal
 #[test]
 fn replay_reports_equal_when_every_stored_hash_is_the_replayed_one() {
+    if !replay_fixture_runs() {
+        return;
+    }
     let config = replay_config("replay-equal", &standard_events(), REPLAY_FIXTURE, "probe");
     let (stdout, stderr, code) = run_replay(&config, &["s1"]);
     assert!(
@@ -186,6 +200,9 @@ fn replay_reports_equal_when_every_stored_hash_is_the_replayed_one() {
 // contract: cli.debug.reports-a-rejected-file
 #[test]
 fn replay_reports_a_rejected_file() {
+    if !replay_fixture_runs() {
+        return;
+    }
     let old = "{\"ts_us\":1,\"mono_ns\":1,\"seq\":1,\"level\":\"info\",\"layer\":\"sidecar\",\"event\":\"log.open\",\"fields\":{\"schema\":2}}\n";
     let config = replay_config(
         "replay-rejected",
@@ -227,6 +244,9 @@ fn replay_reports_a_rejected_file() {
 // contract: cli.debug.replay-until
 #[test]
 fn replay_stops_at_the_sequence_of_until() {
+    if !replay_fixture_runs() {
+        return;
+    }
     let mut events = standard_events();
     events.sidecar[3] = input(1030, 4, 3, "s1", "0d0a0a");
     let config = replay_config("replay-until", &events, REPLAY_FIXTURE, "probe");
@@ -282,6 +302,9 @@ fn divergence(config: &Path) -> String {
 // contract: cli.debug.replay-divergence
 #[test]
 fn replay_reports_the_first_divergence_with_its_layer() {
+    if !replay_fixture_runs() {
+        return;
+    }
     type Change = fn(&mut Events);
     let cases: Vec<(&str, Change, &str, i64, String, String)> = vec![
         (
@@ -447,7 +470,19 @@ fn replay_refuses_what_it_cannot_compare() {
             "sok: replay session s1: the replay executable reported no hash for the frame record at sequence 2\n",
         ),
     ];
+    // The other cases are refused before the executable starts.
+    let runs_the_executable = [
+        "the executable fails",
+        "the executable prints a line that is not a hash",
+        "the executable prints no hash for a frame record",
+    ];
     for (index, case) in cases.into_iter().enumerate() {
+        if runs_the_executable.contains(&case.name) {
+            if let Err(reason) = system::script_fixtures() {
+                eprintln!("{}: not run: {reason}", case.name);
+                continue;
+            }
+        }
         let config = replay_config(
             &format!("replay-errors-{index}"),
             &case.events,
@@ -541,6 +576,9 @@ fn segmented_config(name: &str, change: impl Fn(&mut Events, &mut Events)) -> Fo
 // contract: cli.debug.replay-segments
 #[test]
 fn replay_compares_each_segment_of_a_session_whose_sequence_restarts() {
+    if !replay_fixture_runs() {
+        return;
+    }
     let config = segmented_config("replay-segments", |_, _| {});
     let (stdout, stderr, code) = run_replay(&config, &["s1"]);
     assert!(
@@ -585,6 +623,9 @@ fn replay_compares_each_segment_of_a_session_whose_sequence_restarts() {
 // contract: cli.debug.replay-holds-one-segment
 #[test]
 fn replay_holds_the_event_lines_of_one_segment_at_a_time() {
+    if !replay_fixture_runs() {
+        return;
+    }
     let config = segmented_config("replay-holds", |_, _| {});
     let result = soksak_sok::replay::replay_logs(&config, "s1", None).expect("the replay");
     // The segments hold 5 and 7 event lines; the session holds 12.
@@ -670,7 +711,17 @@ fn replay_refuses_a_segment_whose_inputs_break_the_rules_of_a_session() {
         REPLAY_FIXTURE,
         "probe",
     );
-    let file = config.join("sidecars/probe-worker/1.0.0/darwin-arm64/sidecar.json");
+    let file = config.join(
+        [
+            "sidecars",
+            "probe-worker",
+            "1.0.0",
+            "darwin-arm64",
+            "sidecar.json",
+        ]
+        .iter()
+        .collect::<PathBuf>(),
+    );
     write_file(
         &file,
         r#"{"executable":"worker","displayName":"soksak://sidecar/probe","protocol":1,"replay":{"role":"probe","executable":"replay.sh"}}"#,

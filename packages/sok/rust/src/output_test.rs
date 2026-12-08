@@ -58,6 +58,10 @@ fn a_replacement_in_a_missing_folder_is_refused() {
 // contract: cli.output.replacement-write-failure-names-the-file
 #[test]
 fn a_failed_write_of_a_replacement_names_the_file() {
+    if let Err(reason) = crate::test_system::file_size_limit() {
+        eprintln!("skipped: {reason}");
+        return;
+    }
     if let Some(path) = std::env::var_os("SOK_LIMITED_REPLACEMENT") {
         let path = Path::new(&path);
         let error = replace_file(path, b"{}").expect_err("the size limit stops the write");

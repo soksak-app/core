@@ -20,6 +20,18 @@ use serde_json::Value;
 use agents::{Machine, path_of};
 use soksak_sok::setup::{Environment, State, configure_user_path, user_path_state};
 
+/// Whether the platform registers the user PATH; where it does not, the test ends with its reason.
+fn user_path_runs() -> bool {
+    let platform = soksak_sok::platform::current().expect("current platform");
+    match platform.user_path() {
+        Ok(()) => true,
+        Err(reason) => {
+            eprintln!("skipped: {reason}");
+            false
+        }
+    }
+}
+
 /// The setup record of the user PATH registration in the user configuration folder that the platform gives for the environment.
 fn record(machine: &Machine, environment: &Environment) -> PathBuf {
     soksak_sok::platform::current()
@@ -32,6 +44,9 @@ fn record(machine: &Machine, environment: &Environment) -> PathBuf {
 // contract: cli.setup.user-path-registration
 #[test]
 fn user_path_is_installed_once_and_stays_disabled_after_removal() {
+    if !user_path_runs() {
+        return;
+    }
     let machine = Machine::new("user-path");
     let sok = machine.sok_in(&machine.home.join("Applications/Test.app/Contents/MacOS"));
     let profile = machine.home.join(".zshrc");
@@ -101,6 +116,9 @@ fn user_path_is_installed_once_and_stays_disabled_after_removal() {
 // contract: cli.setup.user-path-registration
 #[test]
 fn existing_links_are_kept_when_user_path_registration_is_disabled() {
+    if !user_path_runs() {
+        return;
+    }
     let machine = Machine::new("existing-user-path");
     let existing = machine.sok_in(
         &machine
@@ -146,6 +164,9 @@ struct ShellCase {
 // contract: cli.setup.user-path-registration
 #[test]
 fn user_path_edits_the_startup_files_of_the_login_shell() {
+    if !user_path_runs() {
+        return;
+    }
     let cases = [
         ShellCase {
             shell: "/bin/bash",
@@ -268,6 +289,9 @@ fn user_path_edits_the_startup_files_of_the_login_shell() {
 // contract: cli.setup.user-path-registration
 #[test]
 fn user_path_registration_refuses_a_home_of_another_user() {
+    if !user_path_runs() {
+        return;
+    }
     let machine = Machine::new("user-path-foreign-home");
     let sok = machine.sok_in(&machine.home.join("Applications/Test.app/Contents/MacOS"));
     let home = foreign_owner::foreign_owner_directory(&machine.home);

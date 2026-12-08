@@ -454,7 +454,7 @@ fn the_default_configuration_directory_is_the_applications() {
         stderr,
         format!(
             "sok: {} does not exist; the application is not running\n",
-            base.join("com.soksak.test/endpoint.json").display()
+            base.join("com.soksak.test").join("endpoint.json").display()
         )
     );
 }
@@ -803,6 +803,10 @@ impl Drop for Watching {
 // contract: cli.status.signal-ends-a-watch-that-waits-in-a-write
 #[test]
 fn an_interrupt_ends_a_watch_that_waits_in_a_write() {
+    if let Err(reason) = system::signals() {
+        eprintln!("skipped: {reason}");
+        return;
+    }
     // The value is larger than any pipe buffer, so its write waits for a reader that never reads it all.
     let big = "x".repeat(4 << 20);
     let player = play_case_with_text("sok-interrupt-watch-change", "value", &big);
