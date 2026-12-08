@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"reflect"
 	"testing"
-	"time"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -143,13 +142,8 @@ func TestAPersonsInputEndsTheSyntheticGesture(t *testing.T) {
 				protocol.completes[completed](nil)
 			}
 		})
-		select {
-		case got := <-answers:
-			return got
-		case <-time.After(recordWaitTime):
-			t.Fatalf("the input of phase %d was not answered", phase)
-			return answer{}
-		}
+		// Each input answers in the task that injected it or in the completion of its call, which the task ran.
+		return <-answers
 	}
 	if got := inject(phasePress, 10, 20); got.result != platform.PointerDelivered {
 		t.Fatalf("the press answered %+v, want delivered", got)
