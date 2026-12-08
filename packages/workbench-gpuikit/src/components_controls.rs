@@ -519,6 +519,11 @@ pub fn segment_ink(look: &Look, on: bool) -> Rgba {
     }
 }
 
+/// segment_fill returns the fill of the chosen segment of a Segmented in look: rail at chip-on-mix.
+pub fn segment_fill(look: &Look) -> Rgba {
+    look.palette.chip_on()
+}
+
 /// Choice is one choice of a Segmented: its value, its text and an optional declared icon before the text.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
@@ -656,7 +661,7 @@ impl RenderOnce for Segmented {
                 })
                 .when(on, |segment| {
                     segment
-                        .bg(self.look.palette.chip_on())
+                        .bg(segment_fill(&self.look))
                         .font_weight(FontWeight::SEMIBOLD)
                         .shadow(vec![BoxShadow {
                             color: mix(p.rail, d.share("set-seg-on-mix"), transparent()).into(),
