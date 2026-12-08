@@ -121,13 +121,19 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
     let bell = named(&binder, "core.chrome.notices")[0].bounds.unwrap();
     assert_eq!(
         bar.right() - bell.right(),
-        declarations().length("title-bar-pad-r"),
+        declarations().length("u-4"),
         "the bell is the last element of the bar"
     );
     let chip = named(&binder, "core.settings-tab.chip")[0].bounds.unwrap();
-    assert_eq!(chip.size.height, look.length("title-bar-chip-h"));
+    assert_eq!(
+        chip.size.height,
+        look.step("line-base") + look.step("u-1") * 2.
+    );
     let closing = named(&binder, "core.settings-tab.close")[0].bounds.unwrap();
-    assert_eq!(closing.size.width, look.length("title-bar-chip-x"));
+    assert_eq!(
+        closing.size.width,
+        look.step("size-control") + look.step("u-2") * 2.
+    );
     assert!(
         named(&binder, "core.chrome.settings")[0].press.is_none(),
         "an act without a press takes none"
