@@ -24,15 +24,6 @@ const (
 	wsExTransparent = 0x00000020
 	// layerSeat is the layer of a layer seat, whose host draws the frame of a layer.
 	layerSeat = 20
-	// The radius of the corners of the host of a layer, and the reach of its shadow around the host, in device-independent pixels: the
-	// blur of 40 moved down by the offset of 14.
-	layerCorner   = 10.0
-	shadowSide    = 40.0
-	shadowTop     = 26.0
-	shadowBottom  = 54.0
-	shadowOffset  = 14.0
-	shadowBlur    = 40.0
-	shadowOpacity = 0.28
 )
 
 var procCreateRoundRectRgn = gdi32.NewProc("CreateRoundRectRgn")
@@ -175,31 +166,6 @@ func (h *surfaceHost) carryShadow() error {
 	h.shadowSize = [2]int32{width, height}
 	surfaceHosts.Unlock()
 	return nil
-}
-
-// shadowPixels returns the premultiplied B, G, R, A pixels of a shadow of width × height pixels at scale: the shadow of the rounded
-// rectangle that lies inside it at the reach of the shadow, moved down by the offset, blurred as CSS blurs a shadow, by a Gaussian of
-// half the blur as its deviation.
-func shadowPixels(width, height int32, scale float64) []uint32 {
-	pixels := make([]uint32, int(width)*int(height))
-	left, top := shadowSide*scale, (shadowTop+shadowOffset)*scale
-	right, bottom := float64(width)-shadowSide*scale, float64(height)-(shadowBottom-shadowOffset)*scale
-	radius, deviation := layerCorner*scale, shadowBlur/2*scale
-	for y := range height {
-		for x := range width {
-			// The signed distance of the centre of the pixel to the rounded rectangle, negative inside it.
-			px, py := float64(x)+0.5, float64(y)+0.5
-			dx := math.Max(math.Max(left+radius-px, px-(right-radius)), 0)
-			dy := math.Max(math.Max(top+radius-py, py-(bottom-radius)), 0)
-			inner := math.Min(math.Max(math.Max(left+radius-px, px-(right-radius)), math.Max(top+radius-py, py-(bottom-radius))), 0)
-			distance := math.Hypot(dx, dy) + inner - radius
-			coverage := 0.5 * math.Erfc(distance/(deviation*math.Sqrt2))
-			alpha := uint32(math.Round(shadowOpacity * coverage * 255))
-			channel := func(value uint32) uint32 { return (value*alpha + 127) / 255 }
-			pixels[int(y)*int(width)+int(x)] = alpha<<24 | channel(20)<<16 | channel(24)<<8 | channel(40)
-		}
-	}
-	return pixels
 }
 
 // paintShadow gives the shadow host its pixels through UpdateLayeredWindow.

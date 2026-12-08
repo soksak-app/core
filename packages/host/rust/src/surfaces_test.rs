@@ -59,8 +59,8 @@ use super::{
     create_in_open_window, create_registered_surface, end_page_layout, end_run, mark_first_commit,
     prepare_surface_visibility, pressed_surface, removed_surfaces, set_run,
     surface_dispatch_clock_from, surface_dispatch_context_with, surface_dispatch_fields,
-    surface_dispatch_result_with, surface_raster_wait_with, take_layer, take_seat,
-    uncommitted_presentation, when_settled, with_registered_surface,
+    surface_dispatch_result_with, surface_raster_wait_with, take_seat, uncommitted_presentation,
+    when_settled, with_registered_surface,
 };
 
 // contract: view.start-values.omitted-keeps-held
@@ -1607,23 +1607,45 @@ fn the_end_of_the_page_process_cancels_the_layout_of_its_window() {
 fn a_surface_host_takes_the_layer_of_its_surface_at_each_change() {
     let mut taken = HashMap::new();
     let mut given = Vec::new();
+    let unraised = || -> Result<(), String> { panic!("a surface without a raise was raised") };
     for layer in [10, 10, 30, 30, 20] {
-        take_layer(&mut taken, "tab-1", layer, |layer| {
-            given.push(layer);
-            Ok(())
-        })
+        take_seat(
+            &mut taken,
+            "tab-1",
+            layer,
+            0,
+            |layer| {
+                given.push(layer);
+                Ok(())
+            },
+            unraised,
+        )
         .expect("the layer was refused");
     }
     assert_eq!(given, [10, 30, 20]);
     given.clear();
     assert_eq!(
-        take_layer(&mut taken, "tab-1", 30, |_| Err("refused".to_string())),
+        take_seat(
+            &mut taken,
+            "tab-1",
+            30,
+            0,
+            |_| Err("refused".to_string()),
+            unraised
+        ),
         Err("refused".to_string())
     );
-    take_layer(&mut taken, "tab-1", 30, |layer| {
-        given.push(layer);
-        Ok(())
-    })
+    take_seat(
+        &mut taken,
+        "tab-1",
+        30,
+        0,
+        |layer| {
+            given.push(layer);
+            Ok(())
+        },
+        unraised,
+    )
     .expect("the layer was refused");
     assert_eq!(
         given,

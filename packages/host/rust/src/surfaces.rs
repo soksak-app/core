@@ -104,25 +104,6 @@ impl Surface {
     }
 }
 
-/// Gives the surface host of the surface `id` its `layer` through `set` when `taken` holds another layer or none for it, and keeps the
-/// layer only when `set` succeeds, so a refused layer is given again by the next request
-/// (docs/spec/native-surfaces.md#surface-host-container). The sync gives the layer with the raise through take_seat, so only the test
-/// of the layer alone calls it.
-#[cfg(test)]
-pub(crate) fn take_layer(
-    taken: &mut HashMap<String, u8>,
-    id: &str,
-    layer: u8,
-    set: impl FnOnce(u8) -> Result<(), String>,
-) -> Result<(), String> {
-    if taken.get(id) == Some(&layer) {
-        return Ok(());
-    }
-    set(layer)?;
-    taken.insert(id.to_string(), layer);
-    Ok(())
-}
-
 /// Gives the surface host of the surface `id` its `layer` and its `raise`: a new layer puts the host at the top of that layer through
 /// `set` and takes the raise with it, and a raise that changed in the same layer puts the host there through `lift`. `taken` keeps only
 /// what the platform took, so a refused layer or raise is given again by the next request

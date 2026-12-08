@@ -196,6 +196,10 @@ mod devtools_input;
 mod foreground_wait;
 
 #[cfg(any(windows, test))]
+#[path = "windows/layer_shadow.rs"]
+mod layer_shadow;
+
+#[cfg(any(windows, test))]
 #[path = "windows/mouse_watch.rs"]
 mod mouse_watch;
 
