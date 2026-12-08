@@ -425,6 +425,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1998",
+    implementation: [
+      { file: "scripts/test-hosts.mjs", symbol: "const PLATFORM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['windows'], unix: ['darwin', 'linux'] };" },
+      { file: "scripts/test-hosts.mjs", symbol: "export function platformFolderErrors(files) {" },
+      { file: "scripts/check-platform-files.mjs", symbol: "unix: /\\bunix\\b/," },
+    ],
+    tests: [
+      { file: "scripts/test/test-hosts.test.mjs", id: "a test of a folder platform/unix/ or of a Go build constraint unix runs on darwin and linux, and never on windows" },
+      { file: "scripts/test/test-hosts.test.mjs", id: "the static check counts a Rust test of platform/unix/ on darwin and linux, and fails a path that platform/unix/ and platform/darwin/ both hold" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform selection holds an OS condition only on the mod and use items of platform.rs" },
+    ],
+    expected: "A test of platform/unix/ or of the Go build constraint unix counts on darwin and linux and never on Windows, a path that platform/unix/ and platform/darwin/ or platform/linux/ both hold fails, and a mod unix carries #[cfg(unix)].",
+    levels: ["unit"],
+  },
+  {
     id: "F1972",
     implementation: [
       { file: "packages/workbench/owned-sessions.js", symbol: "export const sendNowOwnedSession = (params, surface) => pasteAndType(\"core.session.sendnow\", \"sendNow\", params, surface);" },

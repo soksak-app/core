@@ -139,7 +139,7 @@ fn the_repetitions_of_the_role_handshake_change_nothing() {
         &store,
         json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),
     );
-    let before = soksak_host_test_support::test_system::file_inode(&path.metadata().unwrap());
+    let before = soksak_host_test_support::test_system::file_inode(&path);
     // A repeated assignment of the same role and definition writes no file: the inode stays the same.
     assert_eq!(
         ask(
@@ -149,7 +149,7 @@ fn the_repetitions_of_the_role_handshake_change_nothing() {
         json!({"role": "a", "generation": 1, "state": "pending", "seq": 1, "fingerprint": fingerprint_a, "path": path.display().to_string()})
     );
     assert_eq!(
-        soksak_host_test_support::test_system::file_inode(&path.metadata().unwrap()),
+        soksak_host_test_support::test_system::file_inode(&path),
         before,
         "a repeated assignment wrote the role file again"
     );

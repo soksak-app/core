@@ -263,10 +263,14 @@ pub fn read_plugins_state(config_dir: &Path, core: &str) -> Result<PluginsState,
     let installed = read_installed(config_dir)?;
     let folders = plugin_folders(config_dir)?;
     let starter = read_starter_job(config_dir)?;
-    let first_run = !config_dir
-        .join(INSTALLED)
+    let first_run = !crate::install::join_stored_path(config_dir, INSTALLED)
         .try_exists()
-        .map_err(|error| crate::files::file_error(config_dir.join(INSTALLED).display(), &error))?;
+        .map_err(|error| {
+            crate::files::file_error(
+                crate::install::join_stored_path(config_dir, INSTALLED).display(),
+                &error,
+            )
+        })?;
     let (registry, index) = match read_registry_url(config_dir) {
         Err(error) => (None, IndexState::Failed { error }),
         Ok(None) => (None, IndexState::Missing),
@@ -392,7 +396,7 @@ pub fn write_starter_job(
             if requested.state != "pending" {
                 return Err("starter job can only start as pending".to_string());
             }
-            match config_dir.join(INSTALLED).try_exists() {
+            match crate::install::join_stored_path(config_dir, INSTALLED).try_exists() {
                 Ok(false) => {}
                 Ok(true) => {
                     return Err(
@@ -401,7 +405,7 @@ pub fn write_starter_job(
                 }
                 Err(error) => {
                     return Err(crate::files::file_error(
-                        config_dir.join(INSTALLED).display(),
+                        crate::install::join_stored_path(config_dir, INSTALLED).display(),
                         &error,
                     ));
                 }
@@ -494,7 +498,7 @@ pub fn read_installed(config_dir: &Path) -> Result<InstalledState, String> {
 
 /// Reads and checks plugins/installed.json alone. A missing file is the empty state.
 pub fn read_installed_record(config_dir: &Path) -> Result<InstalledState, String> {
-    let path = config_dir.join(INSTALLED);
+    let path = crate::install::join_stored_path(config_dir, INSTALLED);
     let text = match crate::platform::read_shared_file(&path).and_then(|bytes| {
         String::from_utf8(bytes)
             .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
@@ -697,7 +701,7 @@ fn after_plugin_file_read(file: &Path) {
 pub(crate) fn write_installed(config_dir: &Path, state: &InstalledState) -> Result<(), String> {
     let mut out = vec![];
     print_json(&mut out, state)?;
-    let path = config_dir.join(INSTALLED);
+    let path = crate::install::join_stored_path(config_dir, INSTALLED);
     create_parent(&path)?;
     replace_file(&path, &out)
 }

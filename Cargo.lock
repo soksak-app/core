@@ -8470,7 +8470,6 @@ name = "soksak-host-tauriv2"
 version = "0.0.77"
 dependencies = [
  "gtk",
- "libc",
  "pkg-config",
  "serde",
  "serde_json",
@@ -8498,6 +8497,7 @@ dependencies = [
  "libc",
  "serde_json",
  "soksak-host",
+ "soksak-sok",
  "tar",
  "url",
  "windows 0.62.2",

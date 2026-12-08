@@ -189,7 +189,30 @@ fn terminating_a_group_that_cannot_be_asked_ends_it() {
         ends_within(leader.id(), Duration::from_secs(10)),
         "the leader runs"
     );
-    assert_eq!(leader.wait().unwrap().code(), Some(1));
+    let status = leader.wait().unwrap();
+    assert_eq!(
+        status.code().map(|code| code as u32),
+        Some(STATUS_CONTROL_C_EXIT),
+        "the exit of the end of the termination"
+    );
+    assert!(
+        exited_by_termination(status),
+        "the exit of the end of the termination is not the exit by the termination"
+    );
+}
+
+// An exit with another code than STATUS_CONTROL_C_EXIT, such as the code 1 of a force-kill, is no exit by the termination.
+// contract: platform.windows.process-group.termination-ends-the-group
+#[test]
+fn an_exit_with_another_code_is_no_exit_by_the_termination() {
+    let status = Command::new("cmd.exe")
+        .args(["/c", "exit 1"])
+        .status()
+        .unwrap();
+    assert!(
+        !exited_by_termination(status),
+        "the exit code 1 is the exit by the termination"
+    );
 }
 
 // contract: platform.windows.process-group.end-ends-every-process
@@ -213,6 +236,18 @@ fn a_group_without_a_running_process_has_ended() {
     terminate_process_group(pid).unwrap();
     end_process_group(pid).unwrap();
     assert!(leader.wait().unwrap().success());
+}
+
+// A group of Windows is a job object, whose processes leave no zombie: the end and the termination of a group whose processes
+// have all ended, also after its leader was reaped, are no error.
+// contract: sidecars.end.a-group-of-ended-processes-has-ended
+#[test]
+fn the_end_of_a_group_whose_leader_was_reaped_is_no_error() {
+    let mut leader = start_in_group(&cmd(), &["/c", "exit 0"], &[]).process;
+    let pid = leader.id();
+    assert!(leader.wait().unwrap().success());
+    assert_eq!(end_process_group(pid), Ok(()), "end");
+    assert_eq!(terminate_process_group(pid), Ok(()), "terminate");
 }
 
 // contract: platform.windows.process-group.wait-leaves-the-exit-to-its-owner

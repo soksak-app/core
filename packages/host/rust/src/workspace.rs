@@ -450,12 +450,27 @@ fn read_projects_document(path: &Path) -> Result<Option<Map<String, Value>>, Str
 pub(crate) fn write(path: &Path, value: &impl serde::Serialize) -> Result<(), String> {
     let dir = path.parent().ok_or("settings file has no parent")?;
     crate::platform::current()?.create_private_directories(dir)?;
-    let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut file, value).map_err(|e| e.to_string())?;
-    file.write_all(b"\n").map_err(|e| e.to_string())?;
-    file.as_file().sync_all().map_err(|e| e.to_string())?;
-    soksak_sok::platform::persist_file(file, path).map_err(|e| e.to_string())?;
-    Ok(())
+    // The new file has the private access of a replacement on every system (docs/spec/cli.md#operating-systems).
+    let replacements = soksak_sok::platform::current()?;
+    let (mut file, temporary) = replacements.create_replacement_file(path)?;
+    let written = (|| -> Result<(), String> {
+        serde_json::to_writer_pretty(&mut file, value).map_err(|e| e.to_string())?;
+        file.write_all(b"\n").map_err(|e| e.to_string())?;
+        file.sync_all().map_err(|e| e.to_string())
+    })();
+    drop(file);
+    written
+        .and_then(|()| {
+            replacements
+                .replace_file(&temporary, path)
+                .map_err(|e| format!("{}: {e}", path.display()))
+        })
+        .map_err(|error| match std::fs::remove_file(&temporary) {
+            Err(removed) if removed.kind() != std::io::ErrorKind::NotFound => {
+                format!("{error}; cleanup {}: {removed}", temporary.display())
+            }
+            _ => error,
+        })
 }
 
 /// The format of tab-state.json, the tab state store of the memory saver (docs/spec/projects.md#persistence).

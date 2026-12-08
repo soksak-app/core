@@ -66,7 +66,7 @@ fn with_endpoint<T>(config: &Path, body: impl FnOnce(&mut Connection) -> T) -> T
     let endpoint = Endpoint::start(
         &config.join("sockets"),
         config,
-        "test-log-query",
+        &soksak_host_test_support::endpoint_case::test_application("test-log-query"),
         Arc::new(TierService::new(&[("main", "Main")])),
     )
     .unwrap();

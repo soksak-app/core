@@ -615,7 +615,7 @@ fn the_sampler_attributes_the_kinds_of_service_messages() {
         std::fs::create_dir_all(&service_directory).unwrap();
         let socket_path = service_directory.join("kinds.sock");
         let listener = soksak_host_test_support::test_system::bind_listener(&socket_path).unwrap();
-        let endpoint = json!({"protocol": 1, "pid": std::process::id(), "socket": socket_path, "token": "kinds-token"});
+        let endpoint = json!({"protocol": 1, "pid": std::process::id(), "socket": soksak_host_test_support::test_system::endpoint_address(&socket_path), "token": "kinds-token"});
         std::fs::write(
             service_directory.join("endpoint.json"),
             serde_json::to_vec(&endpoint).unwrap(),

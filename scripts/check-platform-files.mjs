@@ -6,7 +6,6 @@
 // preprocessor condition on the operating system are such code: Objective-C in this repository runs on the Apple runtime
 // with Foundation, so it compiles for macOS only. The following are not checked.
 //
-//   scripts/check-tools.sh the build tool checks the running host
 //   Cargo.toml                        the target-specific dependency tables are declarations
 //   platform/platform.{go,js}         implementation selection files
 //   scripts/check-platform-files.mjs  this check itself
@@ -39,7 +38,6 @@ const C_OS_INCLUDE = /^\s*#\s*(include|import)\s*<([A-Z]\w*\/|objc\/|mach\/|mach
 // A preprocessor condition that names the operating system, or the Objective-C language.
 const C_OS_CONDITION = /^\s*#\s*(if|ifdef|ifndef|elif)\b.*\b(__APPLE__|__MACH__|__linux__|_WIN32|_WIN64|TARGET_OS_\w+|__OBJC__)\b/;
 const SKIPPED = [
-  /^scripts\/check-tools\.sh$/,
   // This file checks whether the command supervisor supports the current host.
   // That is an execution environment contract, not an OS implementation.
   /^scripts\/test-command\.mjs$/,
@@ -69,6 +67,8 @@ const MODULE_CONDITIONS = {
   darwin: /target_os = "macos"/,
   windows: /\bwindows\b/,
   linux: /target_os = "linux"/,
+  // platform/unix/ holds the code of darwin and linux (F1998).
+  unix: /\bunix\b/,
 };
 const RULES = [
   { what: "Go runtime.GOOS", pattern: /\bruntime\.GOOS\b/ },
@@ -319,7 +319,7 @@ export function auditPlatformSelection(path, source) {
         errors.push(`${path}:${index + 1}: Rust OS cfg on an item other than mod or use: ${target.trim()}`);
       }
     }
-    const module = line.match(/^\s*(pub(\([^)]*\))?\s+)?mod (darwin|windows|linux)\b/);
+    const module = line.match(/^\s*(pub(\([^)]*\))?\s+)?mod (darwin|windows|linux|unix)\b/);
     if (!module) return;
     let first = index;
     while (first > 0 && attribute(lines[first - 1])) first -= 1;
