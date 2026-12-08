@@ -24,6 +24,10 @@ const NO_PKG_CONFIG = currentSystem() === "win32" && "the pkg-config files of ma
 // command of macOS that make prints on Windows names no program; the checks of those commands run on macOS and Linux.
 const NO_MACOS_CARGO = currentSystem() === "win32" && "the make file of macOS finds cargo with command -v of sh, which the make of Windows does not run";
 
+// The make file of Windows refuses the release targets, because the specification states no subsystem, manifest, icon or signature of
+// a Windows release executable (make/platform/windows/windows.mk); the checks of the release commands run on macOS and Linux.
+const NO_WINDOWS_RELEASE = currentSystem() === "win32" && "the make file of Windows refuses the release builds: no Windows release executable is specified";
+
 function pkgconfigFixture(t) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "soksak-pkgconfig-")));
   t.after(() => rmSync(dir, { recursive: true }));
@@ -64,32 +68,35 @@ test("generated pkg-config file follows a relocated workspace", { timeout: 10000
   assert.equal(statSync(pc).mtimeMs, written, "an unchanged pkg-config file was rewritten");
 });
 
-test("gpuikit app and bundled CLI Cargo commands pass each feature list whole", { timeout: 10000 }, () => {
-  const builds = [
-    ["build-gpuikit", [], "gpuikit,diagnostics,dev"],
-    ["build-gpuikit-release", ["DIAGNOSTIC_RELEASE=0.0.1"], "gpuikit,diagnostics"],
-    ["build-gpuikit-release", ["DIAGNOSTIC_RELEASE="], "gpuikit"],
-  ];
-  for (const [target, variables, features] of builds) {
-    const output = execFileSync("make", ["-n", "-o", "check-cargo", "-o", "build-native", "-o", "build", "-o", "copy-frontend-gpuikit", ...variables, target], {
-      cwd: workspace, encoding: "utf8",
-    });
-    const cargo = output.split(/\r?\n/).filter((line) => new RegExp(`${CARGO_BUILD}.*-p (?:sok-gpuikit|soksak-sok)(?:\\s|$)`).test(line));
-    assert.equal(cargo.length, 2, `${target} ${variables.join(" ")} must expand to one app build and one bundled CLI build:\n${output}`);
-    for (const command of cargo) {
-      // The arguments of cargo build up to the copy of the bundled CLI: the feature lists, and every other argument that is not
-      // --locked, --release or the package.
-      const words = command.replace(new RegExp(`^.*?${CARGO_BUILD}`), "").replace(/&&.*$/, "").trim().split(/\s+/);
-      const lists = [];
-      const others = [];
-      for (let index = 0; index < words.length; index += 1) {
-        if (words[index] === "--features") lists.push(words[++index]);
-        else if (words[index] === "-p") index += 1;
-        else if (!["--locked", "--release"].includes(words[index])) others.push(words[index]);
-      }
-      assert.deepEqual({ lists, others }, { lists: [features], others: [] }, `${target} ${variables.join(" ")}: ${command}`);
+/** Checks that `make -n target` with variables expands to one app build and one bundled CLI build, each with the feature list whole. */
+function assertGpuikitFeatures(target, variables, features) {
+  const output = execFileSync("make", ["-n", "-o", "check-cargo", "-o", "build-native", "-o", "build", "-o", "copy-frontend-gpuikit", ...variables, target], {
+    cwd: workspace, encoding: "utf8",
+  });
+  const cargo = output.split(/\r?\n/).filter((line) => new RegExp(`${CARGO_BUILD}.*-p (?:sok-gpuikit|soksak-sok)(?:\\s|$)`).test(line));
+  assert.equal(cargo.length, 2, `${target} ${variables.join(" ")} must expand to one app build and one bundled CLI build:\n${output}`);
+  for (const command of cargo) {
+    // The arguments of cargo build up to the copy of the bundled CLI: the feature lists, and every other argument that is not
+    // --locked, --release or the package.
+    const words = command.replace(new RegExp(`^.*?${CARGO_BUILD}`), "").replace(/&&.*$/, "").trim().split(/\s+/);
+    const lists = [];
+    const others = [];
+    for (let index = 0; index < words.length; index += 1) {
+      if (words[index] === "--features") lists.push(words[++index]);
+      else if (words[index] === "-p") index += 1;
+      else if (!["--locked", "--release"].includes(words[index])) others.push(words[index]);
     }
+    assert.deepEqual({ lists, others }, { lists: [features], others: [] }, `${target} ${variables.join(" ")}: ${command}`);
   }
+}
+
+test("gpuikit app and bundled CLI Cargo commands pass each feature list whole", { timeout: 10000 }, () => {
+  assertGpuikitFeatures("build-gpuikit", [], "gpuikit,diagnostics,dev");
+});
+
+test("gpuikit release app and bundled CLI Cargo commands pass each feature list whole", { timeout: 10000, skip: NO_WINDOWS_RELEASE }, () => {
+  assertGpuikitFeatures("build-gpuikit-release", ["DIAGNOSTIC_RELEASE=0.0.1"], "gpuikit,diagnostics");
+  assertGpuikitFeatures("build-gpuikit-release", ["DIAGNOSTIC_RELEASE="], "gpuikit");
 });
 
 test("Tauri app and bundled CLI Cargo commands use the declared deployment target", { timeout: 10000, skip: NO_MACOS_CARGO }, () => {
