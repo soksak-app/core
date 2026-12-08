@@ -513,30 +513,44 @@ test("a test file that does not exit after its tests ended fails at the exit lim
 
 test("a test with samplesAtLimit leaves the stacks of its processes and of their services at its limit", { timeout: 60000 }, async (t) => {
   // The test process writes a line and then waits. The service of the platform (scripts/platform/platform.js) is replaced by a process
-  // of this check outside the group of the test, as the system starts a web content process outside it.
+  // of this check outside the group of the test, as the system starts a web content process outside it. The reading of a flock(2) wait
+  // is replaced too: the test process waits in flock for a file whose lock another process of this check holds, outside the group.
   const folder = mkdtempSync(join(tmpdir(), "runner-samples-"));
   const runFolder = join(folder, "run");
   const service = spawn("/bin/sleep", ["60"], { stdio: "ignore" });
+  const holder = spawn("/bin/sleep", ["60"], { stdio: "ignore" });
   const sampled = [];
+  const read = [];
   const stacks = async (pid, path) => { sampled.push(pid); writeFileSync(path, `Call graph:\n    stacks of process ${pid}\n`); return path; };
-  const services = async (pid) => [{ pid: service.pid, label: `service.of.${pid}` }];
+  const services = async (pid) => pid === service.pid || pid === holder.pid ? [] : [{ pid: service.pid, label: `service.of.${pid}` }];
+  const locks = async (pid, path) => {
+    read.push([pid, path]);
+    return pid === service.pid || pid === holder.pid ? null : { file: "/locked/file", holder: { pid: holder.pid, command: "sleep" } };
+  };
   try {
     // The limit of 2 s is the real timeout of the test; the test waits on the result, which the limit ends with its samples.
     const outcome = run([node("waits", `console.log("waiting"); ${sleeping(60000)}`, { timeoutMs: 2000, samplesAtLimit: true })],
-      { concurrency: 1, run: { id: "samples", folder: runFolder }, stacks, services });
+      { concurrency: 1, run: { id: "samples", folder: runFolder }, stacks, services, locks });
     const result = (await outcome).results.get("waits");
     assert.equal(result.status, "timeout", `${result.status}: ${result.detail}`);
-    const match = /^exceeded 2\.000s and was killed; samples: ([^;]+); services: pid (\d+) service\.of\.(\d+) state (\S+)$/.exec(result.detail);
+    const match = /^exceeded 2\.000s and was killed; samples: ([^;]+); services: pid (\d+) service\.of\.(\d+) state (\S+); locks: pid (\d+) waits in flock for \/locked\/file held by pid (\d+) sleep state (\S+)$/.exec(result.detail);
     assert.ok(match, result.detail);
     assert.equal(Number(match[2]), service.pid, result.detail);
     assert.equal(match[4], "running", result.detail);
-    for (const path of match[1].split(", ")) {
+    assert.equal(match[5], match[3], "the test process waits in flock");
+    assert.equal(Number(match[6]), holder.pid, "the holder of the lock is named");
+    assert.equal(match[7], "running", result.detail);
+    const paths = match[1].split(", ");
+    for (const path of paths) {
       assert.ok(path.startsWith(`${runFolder}/`), `${path} is not in the folder of the run`);
       assert.match(readFileSync(path, "utf8"), /Call graph:/, `${path} holds no thread stacks`);
     }
-    assert.deepEqual(sampled, [Number(match[3]), service.pid], "the test process and its service are sampled");
+    assert.deepEqual(sampled, [Number(match[3]), holder.pid, service.pid], "the test process, the holder of its lock and its service are sampled");
+    assert.deepEqual(read, sampled.map((pid, index) => [pid, paths[index]]), "the flock wait of each process is read from its own sample");
+    assert.match(paths[1], new RegExp(`\\.limit-${match[3]}-holder-${holder.pid}\\.sample\\.txt$`), "the sample of the holder names it");
   } finally {
     service.kill("SIGKILL");
+    holder.kill("SIGKILL");
     rmSync(folder, { recursive: true, force: true });
   }
 });

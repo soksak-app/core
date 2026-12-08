@@ -15,7 +15,7 @@ import { hasEnded, killGroup, processTable, runningMembers, stopGroup } from '@s
 import { EVENT_PREFIX } from './test-event-reporter.mjs';
 import { createNodeTestEvidence } from './node-test-evidence.mjs';
 import { linkerWarnings } from './macos-minimum.mjs';
-import { processFolderRoot, processServices, processStacks } from './platform/platform.js';
+import { processFolderRoot, processLockWait, processServices, processStacks } from './platform/platform.js';
 import { processWarnings } from './node-warnings.mjs';
 import { SIGNAL_LOG_VARIABLE, signalEnds, signalRecorder } from './signal-observation.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
@@ -249,7 +249,7 @@ export function eventWatchdog({ armedAt, lastEvent, limitMs, at }) {
   return { passed: true, reason: `no test event for ${limitMs} ms, the largest limit of a test; last event: ${lastEvent}` };
 }
 
-function runOne(item, limitMs, env, outputPath, { stacks, services, processTable: readTable, signals, usage: usages }, temporary) {
+function runOne(item, limitMs, env, outputPath, { stacks, services, locks, processTable: readTable, signals, usage: usages }, temporary) {
   return new Promise((resolve) => {
     const started = performance.now();
     const startedMs = Date.now();
@@ -311,9 +311,24 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
       const samples = [];
       const found = [];
       const errors = [];
+      const held = [];
+      const kept = new Set();
+      // A process whose sample shows a thread in flock(2) names the file it waits for and the process that holds its lock, and the
+      // holder is sampled too, also when it is outside the group, so the failure names who keeps the lock and where it stands.
       const keep = async (pid, name) => {
+        if (kept.has(pid)) return;
+        kept.add(pid);
         const file = join(dirname(outputPath), `${basename(outputPath, '.log')}.limit-${name}.sample.txt`);
-        try { samples.push(await stacks(pid, file)); } catch (error) { errors.push(error.message); }
+        let sample;
+        try { sample = await stacks(pid, file); samples.push(sample); } catch (error) { errors.push(error.message); return; }
+        let wait;
+        try { wait = await locks(pid, sample); } catch (error) { errors.push(`the lock wait of process ${pid} could not be read: ${error.message}`); return; }
+        if (wait === null) return;
+        if (wait.fileError !== undefined) { held.push(`pid ${pid} waits in flock: ${wait.fileError}`); return; }
+        if (wait.holder === undefined) { held.push(`pid ${pid} waits in flock for ${wait.file}: ${wait.holderError}`); return; }
+        const state = new Map(readTable().map((row) => [row.pid, row.state])).get(wait.holder.pid) ?? 'absent';
+        held.push(`pid ${pid} waits in flock for ${wait.file} held by pid ${wait.holder.pid} ${wait.holder.command} state ${state}`);
+        await keep(wait.holder.pid, `${name}-holder-${wait.holder.pid}`);
       };
       try {
         stopGroup(child.pid);
@@ -329,7 +344,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
         }
       } catch (error) { errors.push(`the process group ${child.pid} could not be read: ${error.message}`); }
       const failed = errors.length > 0 ? `; sample errors: ${errors.join('; ')}` : '';
-      limit.reason = `${limit.reason}; samples: ${samples.length > 0 ? samples.join(', ') : 'none'}; services: ${found.length > 0 ? found.join(', ') : 'none'}${failed}`;
+      limit.reason = `${limit.reason}; samples: ${samples.length > 0 ? samples.join(', ') : 'none'}; services: ${found.length > 0 ? found.join(', ') : 'none'}; locks: ${held.length > 0 ? held.join(', ') : 'none'}${failed}`;
       try { limit.leftovers = endGroup(child.pid, child.pid, readTable, announce(limit.reason, limit.deadlineMs)); } catch (error) { groupError = error; }
     };
     // The instant that the watchdog was last armed at: the arm at the start of the process, or the event that re-armed it. A timer that
@@ -626,8 +641,9 @@ export function usageSampler({ sample, intervalMs }) {
  * also when the process failed or was killed; a process that passed and left an entry there fails with `left in its temporary folder:`
  * and the names of the entries.
  * `stacks(pid, file)`, when given, records the thread stacks of a process that did not exit at its exit limit or that reached its
- * limit with `samplesAtLimit`, and `services(pid)`, when given, lists the running services of a process as `{pid, label}`; the
- * defaults are the operations of the platform (scripts/platform/platform.js).
+ * limit with `samplesAtLimit`, `services(pid)`, when given, lists the running services of a process as `{pid, label}`, and
+ * `locks(pid, sample)`, when given, reads the flock(2) wait of a sampled process from its sample as null, `{fileError}`, or `{file}` with
+ * `{holder: {pid, command}}` or `{holderError}`; the defaults are the operations of the platform (scripts/platform/platform.js).
  * Each kill of a process group by the runner is announced before it is sent with a line `KILL <name> group <pgid> with SIGKILL:` that
  * names the reason, the limit and the elapsed time, and each process that a signal ended, the test process or a program that the test
  * names with a `SOKSAK-SIGNAL-END` line, is recorded with `SIGNAL <name>:` and its detail (scripts/signal-observation.mjs,
@@ -643,6 +659,7 @@ export async function runTests(options) {
   const slowCount = options.slowCount ?? 10;
   const usage = usageSampler({ sample: options.sample ?? sampleProcesses, intervalMs: options.sampleMs ?? SAMPLE_MS });
   const recorders = { stacks: options.stacks ?? processStacks, services: options.services ?? processServices,
+    locks: options.locks ?? processLockWait,
     processTable: options.processTable ?? processTable, usage,
     signals: signalRecorder({ write, probes: options.signalProbes, file: signalLogFile(options) }) };
   const begun = performance.now();
