@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-119: `test/cargo.test.mjs` of `@soksak/window-check` takes the name of cargo from the platform layer and builds its cargo tree on every system.
 - F1798-90-2-63: The fixture sok of the B3 run tests is a Go program that the test builds for its system, so the quit step of a run starts it on Windows, where the tests pass 36 of 36.
 - F1972: `core.session.open` takes the input `{steer, sendNow?}` that each agent CLI declares, `core.session.submit` is renamed `core.session.send`, which types the steer input after the paste, and the new `core.session.sendnow` types the sendNow input, so a program takes a line at once with its own key.
 - F1970: A layout command refuses a second tab for a session that another tab shows before the layout changes, so no tab stays without its terminal.

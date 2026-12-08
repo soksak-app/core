@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-119: `@soksak/window-check`의 `test/cargo.test.mjs`는 cargo의 이름을 platform layer에서 얻고 모든 system에서 cargo tree를 build한다.
 - F1798-90-2-63: B3 run test의 fixture sok는 test가 그 system용으로 build하는 Go program이어서 run의 quit 단계가 Windows에서도 그것을 시작하며, Windows에서 test는 36개 중 36개 통과한다.
 - F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.
 - F1970: layout command가 다른 탭이 보이는 세션의 두 번째 탭을 layout이 바뀌기 전에 거절하므로, terminal 없는 탭이 남지 않는다.
