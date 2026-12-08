@@ -5,6 +5,7 @@ package host_test
 // and compares the result or the error text with the case; each write case writes its roles through the request rolesPut.
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -37,6 +38,8 @@ func loadRolesCases(t *testing.T) rolesCases {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// <root> stands for an absolute folder of the system, which the cases write as a JSON string holds it.
+	data = bytes.ReplaceAll(data, []byte("<root>"), []byte(jsonInner(t.TempDir())))
 	var cases rolesCases
 	if err := json.Unmarshal(data, &cases); err != nil {
 		t.Fatal(err)
@@ -156,6 +159,8 @@ func TestRolesRefuseFormatTwoInTheReaderAndInAnAssignment(t *testing.T) {
 
 // contract: roles.files-reader-refusals
 func TestRolesReaderRefusesDefinitionFilesThatAreAbsentRelativeOrHoldControlCharacters(t *testing.T) {
+	// An absolute path of the system with a tab in its last name.
+	controlled := filepath.Join(t.TempDir(), "a\tb")
 	cases := []struct {
 		definition map[string]any
 		reason     string
@@ -164,7 +169,7 @@ func TestRolesReaderRefusesDefinitionFilesThatAreAbsentRelativeOrHoldControlChar
 		{map[string]any{"text": "x", "ko": "x", "files": "/a"}, "files must be an array of strings"},
 		{map[string]any{"text": "x", "ko": "x", "files": []any{1}}, "files must be an array of strings"},
 		{map[string]any{"text": "x", "ko": "x", "files": []any{"checklist.md"}}, "file checklist.md is not absolute"},
-		{map[string]any{"text": "x", "ko": "x", "files": []any{"/a\tb"}}, "file /a\tb holds a control character"},
+		{map[string]any{"text": "x", "ko": "x", "files": []any{controlled}}, "file " + controlled + " holds a control character"},
 	}
 	for _, c := range cases {
 		config := t.TempDir()
@@ -177,8 +182,9 @@ func TestRolesReaderRefusesDefinitionFilesThatAreAbsentRelativeOrHoldControlChar
 	}
 	// The reader does not check that an absolute path exists.
 	config := t.TempDir()
+	missing := filepath.Join(config, "soksak-no-such-file", "checklist.md")
 	writeRoleFixtureFile(t, config, "roles.json", map[string]any{"format": 3, "roles": map[string]any{"reviewer": map[string]any{
-		"text": "x", "ko": "x", "files": []any{"/soksak-no-such-file/checklist.md"},
+		"text": "x", "ko": "x", "files": []any{missing},
 	}}})
 	if _, err := host.NewWorkspace(config).Apply(host.WorkspaceRequest{Kind: "roles"}); err != nil {
 		t.Fatalf("roles refused an absolute path that does not exist: %v", err)

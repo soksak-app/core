@@ -96,9 +96,11 @@ func TestRoleDefineRefusesPathsAndWritesNothing(t *testing.T) {
 	config, w, _ := roleFixture(t)
 	before := readFileOrFatal(t, filepath.Join(config, "roles.json"))
 	missing := filepath.Join(config, "missing.md")
+	// An absolute path of the system with a tab in its last name.
+	controlled := filepath.Join(config, "x\ty")
 	cases := map[string]string{
 		"checklist.md": "role c: file checklist.md is not absolute",
-		"/x\ty":        "role c: file /x\ty holds a control character",
+		controlled:     "role c: file " + controlled + " holds a control character",
 		missing:        "role c: file " + missing + " does not exist",
 	}
 	for file, want := range cases {
