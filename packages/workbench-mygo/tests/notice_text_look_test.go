@@ -9,57 +9,42 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-// panelText returns the node of the open notice center that shows text.
-func panelText(t *testing.T, f *tabShell, text string) ui.ElementNode {
-	t.Helper()
-	panel, ok := exposedNode(f.tester.ElementTree(), "core.notices.panel", "")
-	if !ok {
-		t.Fatal("the notice center is not open")
-	}
-	node, ok := nodeWithTextAt(panel.Children, text)
-	if !ok {
-		t.Fatalf("the notice center shows no text %q; the texts are %q", text, f.tester.Texts())
-	}
-	return node
-}
-
-// panelTextMatching returns the node of the open notice center whose text matches pattern.
-func panelTextMatching(t *testing.T, f *tabShell, pattern *regexp.Regexp) ui.ElementNode {
-	t.Helper()
-	panel, ok := exposedNode(f.tester.ElementTree(), "core.notices.panel", "")
-	if !ok {
-		t.Fatal("the notice center is not open")
-	}
-	var found func([]ui.ElementNode) (ui.ElementNode, bool)
-	found = func(nodes []ui.ElementNode) (ui.ElementNode, bool) {
-		for _, node := range nodes {
-			if pattern.MatchString(node.Text) {
-				return node, true
-			}
-			if got, ok := found(node.Children); ok {
-				return got, true
-			}
+// deepestText returns the deepest node under nodes whose text is text: a row holds the texts of its children, so the row of the head is
+// "알림" too, and only the text element itself carries the size and the weight of the text.
+func deepestText(nodes []ui.ElementNode, text string) (ui.ElementNode, bool) {
+	for _, node := range nodes {
+		if found, ok := deepestText(node.Children, text); ok {
+			return found, true
 		}
-		return ui.ElementNode{}, false
+		if node.Text == text {
+			return node, true
+		}
 	}
-	node, ok := found(panel.Children)
-	if !ok {
-		t.Fatalf("the notice center shows no text matching %s; the texts are %q", pattern, f.tester.Texts())
-	}
-	return node
+	return ui.ElementNode{}, false
 }
 
-// The texts of the open notice center draw the sizes, weights and colors of the page (packages/workbench/app.css): the title of the
-// head at notice-title-size and weight 650 (.notice-center__head strong), a group label in fg3 at the caption size and weight 650
-// (.notice-center__label), the title of an entry at the small size and weight 600 (.notice-center__title), its text in fg2 at the small
-// size (.notice-center__text), its time in fg3 at notice-src-size (.notice-center__side time) and the rule of the foot at the caption
-// size (.notice-center__foot); the center itself sets the caption size (.notice-center).
+// inside reports whether the box r lies inside the box of the node.
+func inside(r ui.Rect, node ui.ElementNode) bool {
+	b := node.Bounds
+	return r.X >= b.X && r.Y >= b.Y && r.X+r.W <= b.X+b.W && r.Y+r.H <= b.Y+b.H
+}
+
+// The texts of the open notice center draw the look of the page (packages/workbench/app.css). The element tree holds the texts outside
+// an entry, so the title of the head (.notice-center__head strong: notice-title-size, weight 650), the label of a group
+// (.notice-center__label: the caption size, weight 650, fg3) and the rule of the foot (.notice-center__foot: the caption size) are read
+// from their nodes. An entry is one press target, whose texts the element tree folds into its own text, so its texts are read from the
+// boxes that the frame shows them in: the time (.notice-center__side time) is one line in the mono font at notice-src-size, as wide as
+// the page measures it, in fg3; the source chip (.notice-center__source) is its text in the mono font at notice-src-size in fg2, on the
+// bg4 fill of its padding; and the text of the entry (.notice-center__text) draws in fg2. The size and the weight of the title of an
+// entry and the size of its text wrap in the width of the entry, so their boxes do not tell them, and the capture checks them.
 func TestTheNoticeCenterTextsDrawTheLookOfThePage(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
+	// The center is open before the notice is added, so no toast shows the texts of the notice (docs/spec/notifications.md#toasts).
+	f.click("core.chrome.notices", "")
+	f.settle()
 	if err := f.finish("core.notices.add", map[string]any{"card": f.tabbedCards()[0], "kind": "info", "title": "Shown", "text": "Body of the notice"}); err != nil {
 		t.Fatal(err)
 	}
-	f.click("core.chrome.notices", "")
 	f.settle()
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -72,32 +57,95 @@ func TestTheNoticeCenterTextsDrawTheLookOfThePage(t *testing.T) {
 		}
 		return float32(value)
 	}
+	catalog, err := workbench.ReadSettingsCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mono, ok := catalog.FontStack("mono-system")
+	if !ok {
+		t.Fatal("the font catalog has no mono-system")
+	}
 	size := float32(status[map[string]any](t, f.shellFixture, "core.settings")["values"].(map[string]any)["size"].(float64))
 	atSize := func(name string) float32 { return size * metric(name) / metric("text-base") }
 	palette := f.palette()
-	cases := []struct {
-		what   string
-		node   ui.ElementNode
-		size   float32
-		weight int
-		color  *ui.Color
-	}{
-		{"the title of the head", panelText(t, f, "알림"), metric("notice-title-size"), 650, nil},
-		{"the group label", panelText(t, f, "오늘"), atSize("text-caption-at-base"), 650, &palette.Fg3},
-		{"the title of the entry", panelText(t, f, "Shown"), atSize("text-small-at-base"), 600, nil},
-		{"the text of the entry", panelText(t, f, "Body of the notice"), atSize("text-small-at-base"), 0, &palette.Fg2},
-		{"the time of the entry", panelTextMatching(t, f, regexp.MustCompile(`^\d\d:\d\d$`)), metric("notice-src-size"), 0, &palette.Fg3},
-		{"the rule of the foot", panelText(t, f, "오류는 지울 때까지, 나머지는 7일 동안 남는다"), atSize("text-caption-at-base"), 0, nil},
+	panel, ok := exposedNode(f.tester.ElementTree(), "core.notices.panel", "")
+	if !ok {
+		t.Fatal("the notice center is not open")
 	}
-	for _, c := range cases {
-		if c.node.FontSize != c.size {
-			t.Errorf("%s is %v points, the page draws %v", c.what, c.node.FontSize, c.size)
+
+	// The texts outside an entry, read from their nodes.
+	for _, c := range []struct {
+		what, text string
+		size       float32
+		weight     int
+		color      *ui.Color
+	}{
+		{"the title of the head", "알림", metric("notice-title-size"), 650, nil},
+		{"the label of the group", "오늘", atSize("text-caption-at-base"), 650, &palette.Fg3},
+		{"the rule of the foot", "오류는 지울 때까지, 나머지는 7일 동안 남는다", atSize("text-caption-at-base"), 0, nil},
+	} {
+		node, ok := deepestText(panel.Children, c.text)
+		if !ok {
+			t.Fatalf("the notice center has no element of the text %q", c.text)
 		}
-		if c.weight != 0 && c.node.FontWeight != c.weight {
-			t.Errorf("%s has weight %d, the page draws %d", c.what, c.node.FontWeight, c.weight)
+		if node.FontSize < c.size-0.01 || node.FontSize > c.size+0.01 {
+			t.Errorf("%s is %v points, the page draws %v", c.what, node.FontSize, c.size)
 		}
-		if c.color != nil && countNear(f.shellFixture, c.node, *c.color) == 0 {
+		if c.weight != 0 && node.FontWeight != c.weight {
+			t.Errorf("%s has weight %d, the page draws %d", c.what, node.FontWeight, c.weight)
+		}
+		if c.color != nil && countNear(f.shellFixture, node, *c.color) == 0 {
 			t.Errorf("%s draws no pixel of %v", c.what, *c.color)
 		}
+	}
+
+	// The texts of the entry, read from the boxes of the frame inside the center.
+	box := func(text string) ui.ElementNode {
+		t.Helper()
+		r, ok := f.tester.Find(text)
+		if !ok || !inside(r, panel) {
+			t.Fatalf("the notice center shows no box of the text %q (found %v at %v)", text, ok, r)
+		}
+		return ui.ElementNode{Bounds: r}
+	}
+	width := func(text, font string, size float32) float32 {
+		var w float32
+		ui.NewTester(func(c *ui.Context) {
+			w, _ = c.MeasureText(0, ui.Span{Text: text, Font: font, Size: size, Weight: 400})
+		}, 400, 300).Frame()
+		return w
+	}
+	var at string
+	for _, text := range f.tester.Texts() {
+		if regexp.MustCompile(`^\d\d:\d\d$`).MatchString(text) {
+			at = text
+		}
+	}
+	if at == "" {
+		t.Fatalf("the notice center shows no time; the texts are %q", f.tester.Texts())
+	}
+	srcSize := metric("notice-src-size")
+	for _, c := range []struct {
+		what, text string
+		color      ui.Color
+	}{
+		{"the time of the entry", at, palette.Fg3},
+		{"the source chip of the entry", "tab-aaaaaa", palette.Fg2},
+	} {
+		node := box(c.text)
+		if want := width(c.text, mono, srcSize); node.Bounds.W < want-0.5 || node.Bounds.W > want+0.5 {
+			t.Errorf("%s is %v points wide, the page draws it %v wide in the mono font at %v points", c.what, node.Bounds.W, want, srcSize)
+		}
+		if countNear(f.shellFixture, node, c.color) == 0 {
+			t.Errorf("%s draws no pixel of %v", c.what, c.color)
+		}
+	}
+	chip := box("tab-aaaaaa").Bounds
+	// The chip pads its text with notice-chip-pad (0 5px), so a point just before the text lies on its fill.
+	if fill := f.pixelOf(chip.X-1.5, chip.Y+chip.H/2); !sameAs(fill, palette.Bg4) {
+		t.Errorf("the padding of the source chip draws %v, the page fills it with bg4 %v", fill, palette.Bg4)
+	}
+	if body := box("Body of the notice"); countNear(f.shellFixture, body, palette.Fg2) == 0 {
+		t.Errorf("the text of the entry draws no pixel of fg2 %v", palette.Fg2)
 	}
 }
