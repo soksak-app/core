@@ -5,10 +5,10 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ElementId, FocusHandle, FontWeight, InteractiveElement, IntoElement,
-    KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba,
-    SharedString, StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea,
-    base::Button, div, prelude::FluentBuilder, px,
+    AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
+    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea, base::Button, div,
+    prelude::FluentBuilder, px,
 };
 
 use crate::{
@@ -302,10 +302,10 @@ impl RenderOnce for Bell {
         if self.unread == 0 {
             return act;
         }
-        // The count is the .tb-n pill of the design (docs/design/settings-projects-plugins.html line 90): bell-count-h high,
-        // bell-count-offset over the top right corner of the bell.
-        let high = look.length("bell-count-h");
-        let at = look.length("bell-count-offset");
+        // The count is the .tb-n pill of the design (docs/design/settings-projects-plugins.html line 90) in steps of the scale
+        // (docs/spec/host-parity.md#the-scale): u-8 high, less u-2 over the top right corner of the bell.
+        let high = look.step("u-8");
+        let at = px(0.) - look.step("u-2");
         let (fill, ink) = bell_count_colors(&look, self.problems);
         let count = SharedString::from(self.unread.to_string());
         act.badge(
@@ -318,12 +318,12 @@ impl RenderOnce for Bell {
                 .justify_center()
                 .min_w(high)
                 .h(high)
-                .px(look.length("bell-count-pad"))
-                .rounded(look.length("bell-count-r"))
+                .px(look.step("u-2"))
+                .rounded(look.step("r-1"))
                 .bg(fill)
                 .text_color(ink)
-                .text_size(look.length("bell-count-text"))
-                .font_weight(FontWeight(declarations().number("bell-count-weight")))
+                .text_size(look.step("size-caption"))
+                .font_weight(look.weight("weight-strong"))
                 .line_height(high)
                 .child(count.clone()),
             count,
