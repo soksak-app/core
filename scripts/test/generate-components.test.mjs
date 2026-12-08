@@ -192,7 +192,8 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
   const mono = 's.options.Declared.ChromeValue("ui-mono-font")';
   const line = "lineBox(s.metrics.statusbarText, s.metrics.lineHeight)";
   // The statements of the hand-written components of components_bars.go before F1988, with settingsMono() and statusLine() written
-  // out as the two helpers returned them.
+  // out as the two helpers returned them; the button states the size of its label on the element that it presses, which the element
+  // tree reads (F1987-6.4).
   const hand = {
     statusText: `func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
 	at := c
@@ -202,7 +203,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
 }`,
     statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
-	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label)
+	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label).FontSize(s.metrics.statusbarText)
 	hovered := button.Hovered()
 	if hovered {
 		color = s.palette.Fg
