@@ -380,6 +380,12 @@ fn refresh_rate(window: HWND) -> Result<Option<u32>, String> {
     if monitor.is_invalid() {
         return Ok(None);
     }
+    monitor_refresh_rate(monitor)
+}
+
+/// The refresh rate (Hz) of the current mode of monitor, or None when the mode names the default rate of the hardware, which the
+/// values 0 and 1 mean.
+pub(super) fn monitor_refresh_rate(monitor: HMONITOR) -> Result<Option<u32>, String> {
     let mut info = MONITORINFOEXW::default();
     info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
     if !unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) }.as_bool() {

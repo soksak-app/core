@@ -372,6 +372,12 @@ func refreshRate(window uintptr) (*int, error) {
 	if monitor == 0 {
 		return nil, nil
 	}
+	return monitorRefreshRate(monitor)
+}
+
+// monitorRefreshRate is the refresh rate (Hz) of the current mode of monitor, or nil when the mode names the default rate of the
+// hardware, which the values 0 and 1 mean.
+func monitorRefreshRate(monitor uintptr) (*int, error) {
 	info := monitorInfoEx{monitorInfo: monitorInfo{size: uint32(unsafe.Sizeof(monitorInfoEx{}))}}
 	if read, _, err := procGetMonitorInfoExW.Call(monitor, uintptr(unsafe.Pointer(&info))); read == 0 {
 		return nil, fmt.Errorf("monitor %#x: %w", monitor, err)
@@ -408,6 +414,7 @@ func (implementation) Screens() (string, error) {
 			return "", fmt.Errorf("monitor %#x: %w", monitor, err)
 		}
 		var dpiX, dpiY uint32
+		// default: GetDpiForMonitor reports its failure in the HRESULT that it returns, not through GetLastError.
 		if result, _, _ := procGetDpiForMonitor.Call(monitor, mdtEffectiveDPI, uintptr(unsafe.Pointer(&dpiX)), uintptr(unsafe.Pointer(&dpiY))); failedResult(result) {
 			return "", resultError("the DPI of the monitor", result)
 		}

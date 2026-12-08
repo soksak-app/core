@@ -182,10 +182,6 @@ func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }
 
-func (implementation) AfterRefresh(platform.Window, func(float64, error)) error {
-	return unsupported("display refresh wait")
-}
-
 func (implementation) CreateShape(platform.Window, float64, float64, float64, float64) (unsafe.Pointer, error) {
 	return nil, unsupported("native shapes")
 }
