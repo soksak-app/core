@@ -405,14 +405,7 @@ func TestPersistentTransportReplacesEndpointLeftByDeadService(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer listener.Close()
-	stale := exec.Command("/usr/bin/true")
-	if err := stale.Start(); err != nil {
-		t.Fatal(err)
-	}
-	stalePID := stale.Process.Pid
-	if err := stale.Wait(); err != nil {
-		t.Fatal(err)
-	}
+	stalePID := endedProcess(t)
 	writeHarnessEndpoint(t, configDir, socket)
 	staleEndpoint := map[string]any{
 		"protocol": 1, "pid": stalePID, "socket": testplatform.EndpointAddress(socket), "token": "stale-token",

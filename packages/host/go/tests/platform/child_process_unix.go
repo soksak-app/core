@@ -42,3 +42,9 @@ func StartEnded(executable string, args, env []string) (pid int, release func() 
 	}
 	return process.Pid, func() error { return nil }, nil
 }
+
+// EndedByKill answers whether the ended process of state ended by SIGKILL, the end that os.Process.Kill sends.
+func EndedByKill(state *os.ProcessState) bool {
+	status, ok := state.Sys().(syscall.WaitStatus)
+	return ok && status.Signaled() && status.Signal() == syscall.SIGKILL
+}

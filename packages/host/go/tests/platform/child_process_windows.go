@@ -2,6 +2,7 @@ package platform
 
 import (
 	"errors"
+	"os"
 	"syscall"
 )
 
@@ -27,4 +28,10 @@ func StartEnded(executable string, args, env []string) (pid int, release func() 
 		return 0, nil, errors.Join(err, release())
 	}
 	return pid, release, nil
+}
+
+// EndedByKill answers whether the ended process of state ended with the exit code 1, the code with which os.Process.Kill ends a
+// process through TerminateProcess.
+func EndedByKill(state *os.ProcessState) bool {
+	return state.ExitCode() == 1
 }

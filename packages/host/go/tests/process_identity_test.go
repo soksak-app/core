@@ -56,6 +56,10 @@ func runProcessChild(role string) int {
 	case "ended":
 		// The process of endedProcess (endpoint_test.go) ends at once.
 		return 0
+	case "stderr-line":
+		// The child of the standard error check (application_log_test.go) writes one line to its standard error.
+		fmt.Fprintln(os.Stderr, "child line")
+		return 0
 	}
 	fmt.Fprintf(os.Stderr, "unknown process child role %s\n", role)
 	return 2
