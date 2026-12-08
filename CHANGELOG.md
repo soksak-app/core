@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-125: The step tests of the mygo framework adapter are in the folders of the systems that hold their contract: the recording, naming and drag cases on macOS, where mygo records the steps of its main thread, and a case on Linux and Windows that requires no recording; none of them skips.
 - F1798-90-2-119: The discovery of Node tests runs a file under `platform/<os>/` at any depth only on that system, and a file under `platform/unix/` on macOS and Linux, where it selected only the system owners by system.
 - F1798-90-2-124: The sweep test of the ended workspace copies takes as owner a process ID that the fixture program `ended-owner` keeps from new processes, so a new process that Windows gives the ID of the ended owner no longer keeps copies during the test.
 - F1798-90-2-40: The Go host setup checks run on Windows: the read of the environment starts the sok with a logon block of a disposable home whose user variables stay in a key of the test, and the claude, codex and sudo fixture is the native program `docs/spec/cases/setup/fixture.go`; before, every check ran `/bin/zsh` and the sh fixture.
