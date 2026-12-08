@@ -7,6 +7,8 @@
 - F1798-90-2-117: Windows에서 Rust host는 macOS와 Linux에서처럼, 그리고 Go host처럼 endpoint의 connection activity를 잡고 놓을 때 `held`를 가진 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-121: process wait와 status watch를 끝내는 interrupt의 Go `sok` check는 명세가 이제 Windows에 대해 적는 대로 `sok`의 process group에 console의 Ctrl+Break event를 보내며 Windows에서 돈다. 전에는 Windows를 건너뛰었다.
 - F1798-90-2-121: umask 077에서 plugin install mode를 보는 Go와 Rust `sok` check는 contract 행이 이제 적는 대로 `tests/platform/unix/`에서 macOS와 Linux에서만 돈다. 전에는 Windows를 건너뛰었다.
+- F1798-90-2-122: CI workflow test는 job이 cargo를 시작하는 Node test를 고를 때에만 그 job의 Node test 앞에 Rust를 요구하므로, `build-native`의 process identity test는 Rust 없이 실행된다.
+- F1798-90-2-122: Operations examples의 Windows build 문단은 Makefile의 build target을 이름해, 이름한 target의 test가 통과한다.
 - F1798-90-2-122: Boundary audit은 `docs/`나 `package.json`이 `files`로 publish하는 folder의 manifest를 core package로 만들지 않아, Go fixture program의 contract case를 읽는 test가 다시 통과한다. Host test support는 workspace dependencies로 `soksak-sok`을 이름한다. Window-source audit은 `scripts/check-timers.mjs`가 읽는 대로 `timer bound <event>: <reason>`로 한도를 밝힌 sleep을 받아들인다. `make create-published-cases`는 `scripts/create-published-cases.mjs`를 실행하고, published case test는 folder를 재귀적으로 비교한다.
 - F1798-90-2-122: Sidecar fixture program은 control line의 첫 단어를 읽을 때 `strings.Cut`의 rest와 found 결과를 무시하는 이유를 적어, published copy의 fallback check가 통과한다.
 - F1798-90-2-122: Diagnostics의 failure table은 Windows에서 Rust host의 record `error host the end of the installation of the activity observers`와 버려진 설치 task의 startup failure를 적는다. `make check-docs`가 모든 system에서 이것을 요구했다.
