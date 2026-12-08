@@ -272,7 +272,7 @@ test("a retained dormant view is validated with the host superset and projected 
   const { placeCompositorRecord } = compositor;
   const retainedLifecycle = { mountedSurface: () => ({ surfaceId: "tab-c2zkow", disposed: false }) };
   const dormant = {
-    id: "tab-c2zkow", plugin: "placement-superset-probe", layer: 0, declared: { x: 0, y: 0, w: 0, h: 0 },
+    id: "tab-c2zkow", plugin: "placement-superset-probe", layer: 10, declared: { x: 0, y: 0, w: 0, h: 0 },
     applied: { x: 0, y: 0, w: 0, h: 0 }, visible: false, dim: false,
     surface: { composition: { kind: "view", page: "ui/page.html" } },
   };

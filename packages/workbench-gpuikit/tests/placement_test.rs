@@ -116,7 +116,7 @@ fn the_first_placement_declares_the_compositions_and_sends_the_start_values() {
             "settled": true,
             "overlays": [],
             "surfaces": [{
-                "id": "a1", "x": 0., "y": 40.5, "w": 100., "h": 50., "visible": true, "dim": false,
+                "id": "a1", "layer": 10, "x": 0., "y": 40.5, "w": 100., "h": 50., "visible": true, "dim": false,
                 "plugin": "notes", "composition": composition, "programs": {},
                 "start": {
                     "params": null,
@@ -317,7 +317,7 @@ fn a_window_places_one_service_of_each_plugin_with_service_in_a_seat_that_is_nev
     assert_eq!(
         service_entries(&placed),
         [json!({
-            "id": "service/main/relay", "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "id": "service/main/relay", "layer": 10, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
             "plugin": "relay", "composition": {"kind": "view", "page": "service.html"}, "programs": {},
             "start": {
                 "params": null, "origin": {"directory": null}, "project": {"id": "p", "root": "/projects/p"},
@@ -618,6 +618,16 @@ fn a_shown_layer_stands_at_its_frame_and_a_hidden_one_keeps_its_view_invisibly()
             json!(true)
         ),
         "a shown layer stands at its frame"
+    );
+    // The host orders the surface hosts by the layer of their seats
+    // (docs/spec/native-surfaces.md#surface-host-container).
+    assert_eq!(
+        (
+            entry(&first, "a1")["layer"].clone(),
+            entry(&first, "a2")["layer"].clone()
+        ),
+        (json!(20), json!(10)),
+        "the surface of a layer has the layer 20 and the surface of a card 10"
     );
     assert_eq!(
         entry(&first, "a1")["start"]["origin"],

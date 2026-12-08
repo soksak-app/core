@@ -258,28 +258,48 @@ static void checkWorkbenchHit(void) {
     [window release];
 }
 
-// contract: surface-host.dialog-host-stays-on-top
-// The dialog host stays above every other surface host of its container: a surface host created while it is in the container is
-// inserted below it, and the hosts created before it stay below it (docs/spec/native-surfaces.md#surface-host-container).
-static void checkDialogHostOrder(void) {
+// contract: surface-host.hosts-stand-in-the-order-of-their-layers
+// The surface hosts of a container stand in the order of their layers, and the hosts of one layer in the order in which they took it:
+// a host created while a host of a higher layer exists stands below it, a change of layer puts a host at the top of its new layer, the
+// same layer again moves nothing, and the reorder keeps the keyboard in the web view of a host
+// (docs/spec/native-surfaces.md#surface-host-container).
+static void checkLayerOrder(void) {
     SPScaledWindow *window = makeWindow(NSMakeRect(0, 0, 400, 300), 2);
     NSView *holder = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
     [window.contentView addSubview:holder];
-    NSView *before = (NSView *)sp_surface_create(holder);
+    NSView *card = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(card, 10);
     NSView *dialog = (NSView *)sp_surface_create(holder);
-    sp_surface_mark_dialog(dialog);
-    NSView *after = (NSView *)sp_surface_create(holder);
-    NSView *later = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(dialog, 30);
+    NSView *sidebar = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(sidebar, 10);
+    NSView *layer = (NSView *)sp_surface_create(holder);
+    sp_surface_set_layer(layer, 20);
     NSArray<NSView *> *order = dialog.superview.subviews;
-    check([order isEqualToArray:@[before, after, later, dialog]],
-        [NSString stringWithFormat:@"the surface hosts created after the dialog host stand below it (order %@)", order]);
+    check([order isEqualToArray:@[card, sidebar, layer, dialog]],
+        [NSString stringWithFormat:@"the hosts stand by their layers and a host made after the dialog host stands below it (order %@)", order]);
+    WKWebView *web = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)] autorelease];
+    check(sp_surface_place_view(card, web), @"the layer check places a web view in the card host");
+    [window makeFirstResponder:web];
+    sp_surface_set_layer(card, 20);
+    order = dialog.superview.subviews;
+    check([order isEqualToArray:@[sidebar, layer, card, dialog]],
+        [NSString stringWithFormat:@"a host that takes a higher layer stands at the top of that layer (order %@)", order]);
+    check(card.superview == dialog.superview && [(NSView *)window.firstResponder isDescendantOf:web],
+        [NSString stringWithFormat:@"the reorder keeps the host in its container and the keyboard in its web view (%@)", window.firstResponder]);
+    sp_surface_set_layer(layer, 20);
+    order = dialog.superview.subviews;
+    check([order isEqualToArray:@[sidebar, layer, card, dialog]],
+        [NSString stringWithFormat:@"the layer that a host holds moves it nowhere (order %@)", order]);
+    sp_surface_set_layer(dialog, 10);
+    order = card.superview.subviews;
+    check([order isEqualToArray:@[sidebar, dialog, layer, card]],
+        [NSString stringWithFormat:@"a host that takes a lower layer stands at the top of that layer (order %@)", order]);
+    sp_surface_unplace_view(web);
+    sp_surface_close(card);
     sp_surface_close(dialog);
-    NSView *free = (NSView *)sp_surface_create(holder);
-    check(free.superview.subviews.lastObject == free, @"without a dialog host a new surface host stands above the others");
-    sp_surface_close(before);
-    sp_surface_close(after);
-    sp_surface_close(later);
-    sp_surface_close(free);
+    sp_surface_close(sidebar);
+    sp_surface_close(layer);
     [window close];
     [window release];
 }
@@ -294,6 +314,6 @@ int main(void) { @autoreleasepool {
     checkCursorUpdate();
     checkNativeView();
     checkWorkbenchHit();
-    checkDialogHostOrder();
+    checkLayerOrder();
     return failures == 0 ? 0 : 1;
 } }

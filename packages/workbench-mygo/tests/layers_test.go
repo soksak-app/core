@@ -395,3 +395,30 @@ func TestADragOfTheChipOfALayerKeepsTheLayerAndRefusesATabThatIsNotDragged(t *te
 		t.Fatalf("the end of the layer left core.drag %s", f.statusOf("core.drag"))
 	}
 }
+
+// The placement gives each surface the layer of its seat: 20 for the surface of a layer and 10 for the surface of a card, also for a tab
+// that a move takes back into a card (docs/spec/native-surfaces.md#surface-host-container).
+func TestThePlacementGivesEachSurfaceTheLayerOfItsSeat(t *testing.T) {
+	f := layerApp(t)
+	layerOf := func(id string) any {
+		t.Helper()
+		seat := f.stored.lastSurfaces(t)[id]
+		if seat == nil {
+			t.Fatalf("the placement holds no surface %s", id)
+		}
+		return seat["layer"]
+	}
+	if layer := layerOf("tab-aaaaaa"); layer != 10.0 {
+		t.Fatalf("the surface of the card has the layer %v, want 10", layer)
+	}
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	if layer := layerOf("tab-aaaaaa"); layer != 20.0 {
+		t.Fatalf("the surface of the layer has the layer %v, want 20", layer)
+	}
+	if _, failure := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "main"}); failure != "" {
+		t.Fatalf("the move failed: %s", failure)
+	}
+	if layer := layerOf("tab-aaaaaa"); layer != 10.0 {
+		t.Fatalf("the surface of the moved tab has the layer %v, want 10", layer)
+	}
+}

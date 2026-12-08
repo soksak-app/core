@@ -29,7 +29,7 @@ fn sync_request_resolves_request_local_view_declaration_indices() {
     let view = |id: &str, index: serde_json::Value| {
         serde_json::json!({
             "id": id, "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0,
-            "visible": true, "dim": false, "plugin": "page",
+            "visible": true, "dim": false, "plugin": "page", "layer": 10,
             "composition": {"kind": "view", "page": "ui/page.html"},
             "start": {
                 "params": {"path": id},
@@ -79,7 +79,7 @@ fn sync_request_resolves_request_local_view_declaration_indices() {
     );
 
     let negative_zero: Result<SyncRequest, _> = serde_json::from_str(
-        r#"{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[{"commands":[]}],"surfaces":[{"id":"tab-zero","x":0,"y":0,"w":10,"h":10,"visible":true,"dim":false,"plugin":"page","composition":{"kind":"view","page":"ui/page.html"},"start":{"origin":{"directory":null},"declarations":-0,"diagnostics":null,"section":null,"dialog":null,"process":"plugin"}}]}"#,
+        r#"{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[{"commands":[]}],"surfaces":[{"id":"tab-zero","x":0,"y":0,"w":10,"h":10,"visible":true,"dim":false,"plugin":"page","layer":10,"composition":{"kind":"view","page":"ui/page.html"},"start":{"origin":{"directory":null},"declarations":-0,"diagnostics":null,"section":null,"dialog":null,"process":"plugin"}}]}"#,
     );
     assert!(
         negative_zero.is_err(),
@@ -147,7 +147,7 @@ fn sync_request_resolves_request_local_view_declaration_indices() {
 
 fn surface(id: &str, w: f64) -> serde_json::Value {
     serde_json::json!({
-        "id": id, "module": "surface.js", "x": 0.0, "y": 0.0, "w": w, "h": 10.0,
+        "id": id, "module": "surface.js", "layer": 10, "x": 0.0, "y": 0.0, "w": w, "h": 10.0,
         "visible": true, "dim": false, "plugin": "page", "composition": {"kind": "view", "page": "ui/page.html", "regions": [{"name": "page", "kind": "document", "input": "native"}], "overlays": []},
         "start": {"origin": {"directory": null}, "declarations": 0, "diagnostics": null, "section": null, "dialog": null, "process": "plugin"},
     })
@@ -174,6 +174,47 @@ fn sync_request_check_rejects_an_invalid_surface_rectangle() {
         check_sync_request(&negative, &held, &plugins).unwrap_err(),
         r#"surface "tab-2" geometry must not have a negative size"#
     );
+}
+
+// contract: surface-host.a-surface-without-a-layer-is-refused
+#[test]
+fn a_surface_without_a_layer_of_its_seat_is_refused() {
+    let composition = serde_json::from_value(surface("tab-1", 10.0)["composition"].clone())
+        .expect("the composition fixture is valid");
+    let held = HashMap::from([("tab-1".to_string(), composition)]);
+    let plugins = HashMap::from([("tab-1".to_string(), "page".to_string())]);
+    let request = |layer: Option<serde_json::Value>| {
+        let mut value = surface("tab-1", 10.0);
+        let object = value
+            .as_object_mut()
+            .expect("the surface fixture is an object");
+        match layer {
+            Some(layer) => object.insert("layer".to_string(), layer),
+            None => object.remove("layer"),
+        };
+        sync_request(serde_json::json!({
+            "settled": true, "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0},
+            "declarations": [{"commands": []}], "surfaces": [value],
+        }))
+    };
+    for layer in [10, 20, 30] {
+        assert!(
+            check_sync_request(&request(Some(serde_json::json!(layer))), &held, &plugins).is_ok(),
+            "the surface with the layer {layer} was refused"
+        );
+    }
+    for layer in [None, Some(0), Some(15), Some(40)] {
+        assert_eq!(
+            check_sync_request(
+                &request(layer.map(|layer| serde_json::json!(layer))),
+                &held,
+                &plugins
+            )
+            .unwrap_err(),
+            "surface tab-1 needs the layer 10, 20 or 30",
+            "the surface with the layer {layer:?}"
+        );
+    }
 }
 
 // contract: view.placement.requires-current-page-declaration
@@ -281,7 +322,7 @@ fn sync_request_check_validates_the_start_values_of_a_view() {
     let view = |start: serde_json::Value| {
         serde_json::json!({
             "id": "tab-1", "module": null, "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0,
-            "visible": true, "dim": false, "plugin": "page",
+            "visible": true, "dim": false, "plugin": "page", "layer": 10,
             "composition": {"kind": "view", "page": "ui/page.html"}, "start": start,
         })
     };
@@ -342,7 +383,7 @@ fn sync_request_check_validates_the_start_values_of_a_view() {
     // The removed hybrid composition is refused with the plugin and the field, whatever its start values.
     let hybrid = serde_json::json!({
         "id": "tab-1", "module": "surface.js", "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0,
-        "visible": true, "dim": false, "plugin": "page",
+        "visible": true, "dim": false, "plugin": "page", "layer": 10,
         "composition": {"kind": "hybrid", "regions": [{"name": "page", "kind": "document", "input": "native"}], "overlays": []},
         "start": {"project": {"id": "prj-one", "root": "/work/one"}, "declarations": 0},
     });
@@ -369,7 +410,7 @@ fn sync_request_check_refuses_a_view_origin_without_a_directory_form() {
     let view = |start: Option<serde_json::Value>| {
         let mut surface = serde_json::json!({
             "id": "tab-1", "module": null, "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0,
-            "visible": true, "dim": false, "plugin": "page",
+            "visible": true, "dim": false, "plugin": "page", "layer": 10,
             "composition": {"kind": "view", "page": "ui/page.html"},
         });
         if let Some(start) = start {
@@ -446,7 +487,7 @@ fn sync_request_check_refuses_a_view_section_of_another_form() {
             "settled": true, "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0}, "declarations": [{"commands": []}],
             "surfaces": [{
                 "id": "tab-1", "module": null, "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0,
-                "visible": true, "dim": false, "plugin": "page",
+                "visible": true, "dim": false, "plugin": "page", "layer": 10,
                 "composition": {"kind": "view", "page": "ui/page.html"}, "start": start,
             }],
         }));
@@ -504,7 +545,7 @@ fn sync_request_check_refuses_a_view_dialog_of_another_form() {
             "settled": true, "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0}, "declarations": [{"commands": []}],
             "surfaces": [{
                 "id": "tab-1", "module": null, "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0,
-                "visible": true, "dim": false, "plugin": "page",
+                "visible": true, "dim": false, "plugin": "page", "layer": 10,
                 "composition": {"kind": "view", "page": "ui/page.html"}, "start": start,
             }],
         }));
@@ -568,7 +609,7 @@ fn sync_request_check_refuses_a_process_of_another_form() {
             "settled": true, "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0}, "declarations": [{"commands": []}],
             "surfaces": [{
                 "id": "tab-1", "module": null, "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0,
-                "visible": true, "dim": false, "plugin": "page",
+                "visible": true, "dim": false, "plugin": "page", "layer": 10,
                 "composition": {"kind": "view", "page": "ui/page.html"}, "start": start,
             }],
         }));
@@ -607,7 +648,7 @@ fn sync_request_check_refuses_an_icon_of_another_form() {
             "settled": true, "titlebar": 40.0, "viewport": {"width": 800.0, "height": 600.0}, "declarations": [{"commands": []}],
             "surfaces": [{
                 "id": "tab-1", "module": null, "x": 0.0, "y": 0.0, "w": 10.0, "h": 10.0,
-                "visible": true, "dim": false, "plugin": "page",
+                "visible": true, "dim": false, "plugin": "page", "layer": 10,
                 "composition": {"kind": "view", "page": "ui/page.html"}, "start": start,
             }],
         }));

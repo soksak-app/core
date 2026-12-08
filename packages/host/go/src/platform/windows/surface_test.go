@@ -5,6 +5,7 @@ package windows
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"unsafe"
@@ -142,8 +143,8 @@ func TestAWindowWithoutAMainWebViewOrANativeViewHasNoSurfaceHost(t *testing.T) {
 	}
 }
 
-// contract: surface-host.dialog-host-stays-on-top
-func TestASurfaceHostLiesAboveTheOtherChildWindowsAndBelowTheDialogHost(t *testing.T) {
+// contract: surface-host.hosts-stand-in-the-order-of-their-layers
+func TestTheSurfaceHostsStandInTheOrderOfTheirLayers(t *testing.T) {
 	holdDesktop(t)
 	window := topLevelWindow(t)
 	view := handleOf(implementation{}.NativeView(window))
@@ -153,15 +154,35 @@ func TestASurfaceHostLiesAboveTheOtherChildWindowsAndBelowTheDialogHost(t *testi
 	if order := childrenFromTop(view); len(order) != 2 || order[0] != first || order[1] != content {
 		t.Fatalf("the order from the top is %#x, want the host %#x above the content %#x", order, first, content)
 	}
-	if err := (implementation{}).MarkDialogSurface(windowPointer(first)); err != nil {
-		t.Fatalf("the dialog mark failed: %v", err)
+	take := func(host uintptr, layer int) {
+		t.Helper()
+		if err := (implementation{}).SetSurfaceLayer(windowPointer(host), layer); err != nil {
+			t.Fatalf("the layer %d of the host %#x failed: %v", layer, host, err)
+		}
 	}
-	second := testSurface(t, window)
-	third := testSurface(t, window)
-	if order := childrenFromTop(view); len(order) != 4 || order[0] != first || order[1] != third || order[2] != second || order[3] != content {
-		t.Fatalf("the order from the top is %#x, want the dialog host %#x, the hosts %#x and %#x below it, and the content %#x", order,
-			first, third, second, content)
+	layered := func(layer int) uintptr {
+		t.Helper()
+		host := testSurface(t, window)
+		take(host, layer)
+		return host
 	}
+	expect := func(what string, want ...uintptr) {
+		t.Helper()
+		if order := childrenFromTop(view); !slices.Equal(order, want) {
+			t.Fatalf("%s: the order from the top is %#x, want %#x", what, order, want)
+		}
+	}
+	take(first, 10)
+	dialog := layered(30)
+	sidebar := layered(10)
+	layer := layered(20)
+	expect("the hosts stand by their layers", dialog, layer, sidebar, first, content)
+	take(first, 20)
+	expect("a host that takes a higher layer stands at the top of that layer", dialog, first, layer, sidebar, content)
+	take(layer, 20)
+	expect("the layer that a host holds moves it nowhere", dialog, first, layer, sidebar, content)
+	take(dialog, 10)
+	expect("a host that takes a lower layer stands at the top of that layer", first, layer, dialog, sidebar, content)
 }
 
 // contract: platform.windows.surface-host.frame-in-pixels-of-the-window
@@ -265,8 +286,8 @@ func TestAClosedSurfaceHostIsRefused(t *testing.T) {
 	if exists, _, _ := procIsWindow.Call(host); exists != 0 {
 		t.Fatal("the closed host is a window")
 	}
-	if err := (implementation{}).MarkDialogSurface(windowPointer(host)); err == nil || !strings.Contains(err.Error(), "is no surface host") {
-		t.Fatalf("the dialog mark of a closed host answered %v, want its refusal", err)
+	if err := (implementation{}).SetSurfaceLayer(windowPointer(host), 30); err == nil || !strings.Contains(err.Error(), "is no surface host") {
+		t.Fatalf("the layer of a closed host answered %v, want its refusal", err)
 	}
 	other := testSurface(t, window)
 	procDestroyWindow.Call(uintptr(window))

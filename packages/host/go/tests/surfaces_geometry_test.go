@@ -50,6 +50,35 @@ func TestSyncRequestCheckRejectsAnInvalidSurfaceRectangle(t *testing.T) {
 	}
 }
 
+// contract: surface-host.a-surface-without-a-layer-is-refused
+func TestASurfaceWithoutALayerOfItsSeatIsRefused(t *testing.T) {
+	dom := host.SurfaceComposition{Kind: "view", Page: "ui/page.html", Regions: []host.SurfaceRegion{{Name: "page", Kind: "document", Input: "native"}}, Overlays: []string{}}
+	held := map[string]host.SurfaceComposition{"tab-1": dom}
+	plugins := map[string]string{"tab-1": "page"}
+	// The surface is read from the request as the host reads it, so a surface without the member has none.
+	surfaceOf := func(layer string) host.Surface {
+		var surface host.Surface
+		if err := json.Unmarshal([]byte(`{"id":"tab-1","visible":true,"plugin":"page","w":10,"h":10`+layer+`}`), &surface); err != nil {
+			t.Fatal(err)
+		}
+		surface.Composition, surface.Start = dom, viewStart()
+		return surface
+	}
+	for _, layer := range []string{`,"layer":10`, `,"layer":20`, `,"layer":30`} {
+		request := host.SyncRequest{Settled: true, Titlebar: 40, Surfaces: []host.Surface{surfaceOf(layer)}}
+		if _, err := host.CheckSyncRequest(request, held, plugins); err != nil {
+			t.Fatalf("the surface with %s was refused: %v", layer, err)
+		}
+	}
+	for _, layer := range []string{``, `,"layer":0`, `,"layer":15`, `,"layer":40`} {
+		request := host.SyncRequest{Settled: true, Titlebar: 40, Surfaces: []host.Surface{surfaceOf(layer)}}
+		_, err := host.CheckSyncRequest(request, held, plugins)
+		if want := "surface tab-1 needs the layer 10, 20 or 30"; err == nil || err.Error() != want {
+			t.Fatalf("the sync check of the surface with %q returned %v, want %q", layer, err, want)
+		}
+	}
+}
+
 // contract: surfaces-geometry.sync.rejects-overlay-rect-before-layout
 func TestSyncRequestCheckRejectsAnInvalidWindowOverlayRectangle(t *testing.T) {
 	hidden, cut, whole := false, true, false
