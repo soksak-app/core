@@ -152,7 +152,7 @@ Core version과 플랫폼에 맞춰 plugin을 설치하면, `engines.soksak`이 
 
 ## 저장 데이터 형식
 
-계약의 저장 파일은 각자 표가 이름하는 member에 자기 형식을 싣는다. Reader는 자기 파일의 현재 번호만 받는다. Member가 다른 번호를 담고 있거나 member가 없는 파일은 `<file>: <name>: format must be <n>`으로 실패한다. 여기서 `<file>`은 파일의 경로, `<name>`은 표의 이름, `<n>`은 현재 번호다. 이때 파일은 바뀌지 않는다. 거부된 파일은 애플리케이션의 시작을 막지 않는다. 시작은 그 파일을 빼고 오류를 보인다. 예를 들어 거부된 `plugins/installed.json`은 plugin을 설치하지 않으며, 거부된 `projects.json`이나 `settings.json`은 workspace snapshot에서 보고된다([projects](projects.ko.md#설정)). 거부된 파일에 쓰는 모든 동작은 그 오류로 실패한다. 파싱되지 않는 파일은 그 파일을 밝히는 오류로 실패한다. 저장 파일의 형태를 바꾸는 release는 그 파일의 형식 번호를 올리고, 변경을 changelog에 기록한다. 0.0.x release version인 동안 그런 release는 마이그레이션을 싣지 않는다. 정의를 데이터로도 코드로도 싣지 않으며, 어떤 reader도 이전 형태를 변환하지 않는다. 폴더를 옮기거나 파일을 넘나드는 변경은 replacement change다. 그 release가 문서화하며, 재설치가 수행한다.
+계약의 저장 파일은 각자 표가 이름하는 member에 자기 형식을 싣는다. Reader는 자기 파일의 현재 번호만 받는다. Member가 다른 번호를 담고 있거나 member가 없는 파일은 `<file>: <name>: format must be <n>`으로 실패한다. 여기서 `<file>`은 파일의 경로, `<name>`은 표의 이름, `<n>`은 현재 번호다. 이때 파일은 바뀌지 않는다. 거부된 파일은 애플리케이션의 시작을 막지 않는다. 시작은 그 파일을 빼고 오류를 보인다. 예를 들어 거부된 `plugins/installed.json`은 plugin을 설치하지 않으며, 거부된 `projects.json`이나 `settings.json`은 workspace snapshot에서 보고된다([projects](projects.ko.md#설정)). 거부된 파일에 쓰는 모든 동작은 그 오류로 실패한다. 파싱되지 않는 파일은 그 파일을 밝히는 오류로 실패한다. 저장 파일의 형태를 바꾸는 release는 그 파일의 형식 번호를 올리고, 변경을 changelog에 기록한다. 0.0.x release version인 동안 그런 release는 마이그레이션을 싣지 않는다. 정의를 데이터로도 코드로도 싣지 않으며, 어떤 reader도 이전 형태를 변환하지 않는다. 유일한 예외는 `projects.json`의 형식 4다. 형식 5는 선택 member만 더하므로, reader는 형식 4 파일을 같은 member를 가진 형식 5로 읽고, 그 파일의 다음 쓰기가 형식 5를 저장한다. 읽기만으로는 파일이 바뀌지 않으며, `projects.json`의 다른 이전 형태는 위와 같이 거부된다. 폴더를 옮기거나 파일을 넘나드는 변경은 replacement change다. 그 release가 문서화하며, 재설치가 수행한다.
 
 계약의 저장 파일과 그 소유자, 형식 번호를 싣는 member, 파일 class는 다음과 같다.
 

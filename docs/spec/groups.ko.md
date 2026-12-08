@@ -244,7 +244,7 @@ focus ring은 어느 level의 content card 하나 위에 있고, keyboard는 [ke
 
 ## 저장
 
-`projects.json`의 space layout([persistence](projects.ko.md#저장))은 group card를 box로 가진 grid의 tree를 `state`로, space가 낸 가장 큰 card 번호를 `lastCard`로, root level의 leader를 `leader`로 저장한다. `lastCard`는 tree의 모든 card 식별자의 번호 이상인 양의 정수다. `leader`는 root level의 member의 식별자이거나, root level이 window sidebar만 가지는 동안 `null`이다. box의 `data`는 정확히 `{name, leader}`다. `name`은 group의 이름이고 `leader`는 그 member 하나의 식별자다. level은 box의 깊이가 주므로 저장되지 않는다. 이 member 곁에 space layout은 `focusedId`, `named`, `sidebars`, `windowSidebars`를 가지며([persistence](projects.ko.md#저장)), 다른 member는 가지지 않는다.
+`projects.json`의 space layout([persistence](projects.ko.md#저장))은 group card를 box로 가진 grid의 tree를 `state`로, space가 낸 가장 큰 card 번호를 `lastCard`로, root level의 leader를 `leader`로 저장한다. `lastCard`는 tree의 모든 card 식별자의 번호 이상인 양의 정수다. `leader`는 root level의 member의 식별자이거나, root level이 window sidebar만 가지는 동안 `null`이다. box의 `data`는 `{name, leader, owner?, tools?, choices?, choice?}`이며 다른 member는 가지지 않는다. `name`은 group의 이름이고 `leader`는 그 member 하나의 식별자다. 선택 member는 plugin이 소유한 group의 member다(`projects.json` 형식 5, [저장 데이터 형식](installation.ko.md#저장-데이터-형식)). `owner`는 소유자 tab의 식별자로 한 글자 이상의 텍스트다. `tools`는 소유자가 group의 card에 보이는 card 도구로, tool row의 action인 `add`, `x`, `y`, `gx`, `gy`, `leader`, `fullscreen`, `close` 중 서로 다른 이름의 목록이며 비어 있을 수 있다. `choices`는 소유자가 group header에 내놓는 배치 값으로, group 이름을 읽는 것처럼 양 끝에 공백이 없는 1~40자의 서로 다른 이름 두 개 이상의 목록이다. `choice`는 현재 값으로 `choices` 중 하나다. `tools`, `choices`, `choice`는 `owner`가 있을 때만, `choice`는 `choices`가 있을 때만 가진다. `owner`가 없는 box는 사람의 group이다. workbench는 이 member를 그대로 저장하고, 이름 바꾸기, leader 바꾸기와 group의 다른 모든 변경에서 유지한다. 소유자, 도구, 선택지가 group에서 무엇을 바꾸는지는 그것을 쓰는 항목이 적는다. level은 box의 깊이가 주므로 저장되지 않는다. 이 member 곁에 space layout은 `focusedId`, `named`, `sidebars`, `windowSidebars`를 가지며([persistence](projects.ko.md#저장)), 다른 member는 가지지 않는다.
 
 저장된 layout은 이 형태로만 읽힌다. 각 거부는 [persistence](projects.ko.md#저장)가 저장된 layout에 대해 말하듯 space의 거부다. 그 space를 여는 것은 실패하고 프로젝트 홈 미리보기가 오류를 보이며, registry와 다른 space는 계속 읽힌다. 각 거부의 앞머리는 `projects.json: project <root> space <space>: `이며, `<level>`은 `root` 또는 `group <id>`다.
 
@@ -254,8 +254,13 @@ focus ring은 어느 level의 content card 하나 위에 있고, keyboard는 [ke
 | 이전 형태의 group 목록인 `groups`를 저장한 layout | `layout stores groups, the group list of the earlier form; the group cards are boxes of state` |
 | 이전 형태의 창 사이드바 너비인 `railWidth`나 `edgeWidth`를 저장한 layout | `obsolete window sidebar state` |
 | `state`, `leader`, `lastCard`, `focusedId`, `named`, `sidebars`, `windowSidebars` 밖의 member를 저장한 layout. 단 `groups`, `railWidth`, `edgeWidth`는 위의 문구를 가진다 | `layout stores <members>, which a space layout does not hold`. member는 이름 순서로 `, `로 나뉜다 |
-| `data`가 다른 형태인 box | `layout stores the group <id> with the data <value>, which is not {name, leader}` |
+| `data`가 다른 형태이거나 `name`, `leader`, `owner`, `tools`, `choices`, `choice` 밖의 member를 가진 box | `layout stores the group <id> with the data <value>, which is not {name, leader, owner?, tools?, choices?, choice?}` |
 | 다른 형태의 이름 | `group <id> stores the name <value>, which is not 1 to 40 characters` |
+| 한 글자 이상의 텍스트가 아닌 `owner` | `group <id> stores the owner <value>, which is not a tab identifier` |
+| `owner` 없는 `tools`, `choices`, `choice`, 이 순서로 처음 것 | `group <id> stores <member> without an owner` |
+| 서로 다른 card 도구의 목록이 아닌 `tools` | `group <id> stores the tools <value>, which is not a list of different card tools` |
+| 다른 형태의 `choices` | `group <id> stores the choices <value>, which is not a list of two or more different names of 1 to 40 characters` |
+| `choices` 없는 `choice`, 또는 그 중 하나가 아닌 `choice` | `group <id> stores the choice <value>, which is not one of its choices` |
 | window sidebar를 담은 box | `group <id> holds the window sidebar <side>` |
 | `inner`가 cut이 아닌 box | `group <id> holds fewer than two cards` |
 | `leader`가 없는 layout, 또는 content card나 group card를 담는 level의 `null` `leader` | `level <level> has no leader` |

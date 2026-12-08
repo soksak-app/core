@@ -1670,7 +1670,8 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `roles.remove-refusals` | `core.role.remove`는 `roles.json`에 없는 식별자를 `role <id> is not defined`로 거부하고, tab이 쓰는 role을 `role <id> is used by tab <tab>`로 거부한다. 이 문장은 layout 순서의 첫 tab을 밝힌다. 각 거부는 file을 쓰지 않는다. | all |
 | `roles.remove-unused-publishes-roles` | `core.role.remove`로 쓰는 tab이 없는 role을 지우면 그 role을 뺀 `roles.json`을 쓰고 `core.roles`를 게시한다. | all |
 | `roles.roles-status` | 상태 `core.roles`는 `{seq, roles}`를 답하며, 정의는 식별자 순서로 `{id, text, ko, files}`로 나열되고, tab을 적지 않으며, 게시된 변경마다 `seq`가 오르고, 새 session에서 0에서 시작한다. | all |
-| `workspace.projects.writes-format-4` | `add`는 format member 4인 `projects.json`을 쓰고, format 3 file은 전체가 `<path>: projects.json: format must be 4`로 거부된다. | all |
+| `workspace.projects.writes-format-5` | `add`는 format member 5인 `projects.json`을 쓰고, format 3 file은 전체가 `<path>: projects: format must be 5, found 3`으로 거부된다. | all |
+| `workspace.projects.reads-format-4-as-5` | format 4인 `projects.json`은 담은 모든 project와 member를 가진 format 5로 읽힌다. snapshot은 format만 5인 같은 file의 snapshot과 같고, 읽기는 file을 바꾸지 않으며, 다음 쓰기는 file이 담았던 모든 project와 함께 format 5를 저장한다([저장 데이터 형식](installation.ko.md#저장-데이터-형식)). | all |
 | `roles.fingerprint-shared-cases` | `docs/spec/cases/agent-roles/fingerprint.json`의 각 case의 fingerprint은 식별자, line feed 하나, 텍스트, line feed 하나, 목록 순서대로 쓴 `files` 경로의 compact JSON 배열을 이어 붙인 UTF-8 바이트의 SHA-256 digest에서 앞 16자리 소문자 16진수이며, 이스케이프는 `algorithm`이 정한 대로다. | all |
 | `roles.role-file-layout` | role 파일은 첫 줄, 끝에 line feed 하나를 붙인 정의, 파일 목록이 비어 있지 않으면 제목 `Files this role reads:`와 파일마다 한 줄 `- <path>`, 마지막 줄의 fingerprint을 담으며 각 줄은 line feed 하나로 끝난다. 5,000자 정의는 통째로 쓴다. | all |
 | `roles.role-file-phrases` | identity, 변경 message, 재읽기 요청, 첫 message 접미사는 `<role file>`을 채운 `fingerprint.json`의 문구와 같고, 파일 목록 제목은 그 문구와 같고, 첫 줄은 그 문구와 같다. | all |
