@@ -136,7 +136,7 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 	for _, group := range order {
 		noticeColumn(c, s, func() {
 			noticeBar(c, s, s.metrics.noticeGroupPad, func() {
-				noticeMutedLine(c, s, groupLabel(group))
+				noticeGroupLabel(c, s, groupLabel(group))
 				noticeSpacer(c)
 				if group != "progress" {
 					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
@@ -195,7 +195,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 					s.drawNoticeProgress(c, toast)
 				}
 				noticeRow(c, s, func() {
-					noticeMutedLine(c, s, sourceChip(toast.source))
+					noticeSourceChip(c, s, sourceChip(toast.source))
 				})
 				if len(toast.actions) > 0 {
 					noticeActionRow(c, s, func() {
@@ -210,7 +210,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 			})
 			// The side column holds the time and, except for a progress entry, the close control of the entry.
 			noticeSideColumn(c, s, func() {
-				noticeMutedLine(c, s, toast.at.Local().Format("15:04"))
+				noticeTime(c, s, toast.at.Local().Format("15:04"))
 				if toast.kind != "progress" {
 					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
 					noticeRemove(c, s, remove, displayTitle(toast)+" 지우기")
@@ -265,7 +265,7 @@ func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
 	noticeBar(c, s, s.metrics.noticeFootPad, func() {
-		noticeBodyText(c, s, noticeFootText)
+		noticeFootLine(c, s, noticeFootText)
 		s.uiButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", false)
 	})
 }

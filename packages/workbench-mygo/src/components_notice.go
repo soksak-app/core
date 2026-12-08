@@ -55,24 +55,52 @@ func noticeIconRoom(c *ui.Context, s *Shell) {
 	ui.Box(c).Size(s.metrics.noticeGlyph, 0).Shrink(0)
 }
 
-// noticeHeading draws the title of the center.
+// noticeHeading draws the title of the center in fg at notice-title-size and weight 650, as the page draws .notice-center__head strong.
 func noticeHeading(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().TextColor(s.palette.Fg)
+	ui.Text(c, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(650).TextColor(s.palette.Fg)
 }
 
-// noticeMutedLine draws one line of muted text, such as a group label, a source or a time.
+// noticeMutedLine draws one line of muted text at the caption size of the center (.notice-center), the text of the empty state.
 func noticeMutedLine(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().TextColor(s.palette.Muted)
+	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 }
 
-// noticeBodyText draws a wrapped muted text, the body of an entry or the rule of the lifetime of the entries.
+// noticeGroupLabel draws the label of a group in fg3 at the caption size and weight 650 (.notice-center__label).
+func noticeGroupLabel(c *ui.Context, s *Shell, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(650).TextColor(s.palette.Fg3)
+}
+
+// noticeBodyText draws the text of an entry, wrapped, in fg2 at the small size (.notice-center__text).
 func noticeBodyText(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).Wrap().TextColor(s.palette.Muted)
+	ui.Text(c, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)
 }
 
-// noticeTitleText draws the title of an entry, with its label.
+// noticeFootLine draws the rule of the lifetime of the entries in the foot, wrapped, muted at the caption size (.notice-center__foot).
+func noticeFootLine(c *ui.Context, s *Shell, text string) {
+	ui.Text(c, text).Wrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}
+
+// noticeTime draws the time of an entry in the mono font, in fg3 at notice-src-size on one line (.notice-center__side time).
+func noticeTime(c *ui.Context, s *Shell, text string) {
+	ui.Text(c, text).SingleLine().Font(s.noticeMono()).FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)
+}
+
+// noticeSourceChip draws the source chip of an entry: its text in the mono font, in fg2 at notice-src-size, on the bg4 fill with the
+// padding notice-chip-pad and the radius notice-radius-xs (.notice-center__source).
+func noticeSourceChip(c *ui.Context, s *Shell, text string) {
+	m := s.metrics
+	pad := m.noticeChipPad
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(m.noticeRadiusXs).Background(s.palette.Bg4).Children(func() {
+		ui.Text(c, text).SingleLine().Font(s.noticeMono()).FontSize(m.noticeSrcSize).TextColor(s.palette.Fg2)
+	})
+}
+
+// noticeMono is the font of the time and the source chip of an entry, the declared ui-mono-font that the page draws as --font-mono.
+func (s *Shell) noticeMono() string { return s.options.Declared.ChromeValue("ui-mono-font") }
+
+// noticeTitleText draws the title of an entry, wrapped, in fg at the small size and weight 600 (.notice-center__title), with its label.
 func noticeTitleText(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).Wrap().TextColor(s.palette.Fg).Label(text)
+	ui.Text(c, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg).Label(text)
 }
 
 // noticeReadIcon draws the read-all icon of the head: the declared notice-read icon on the 24 viewBox.

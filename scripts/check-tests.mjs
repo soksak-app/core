@@ -404,6 +404,18 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2008-1",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeGroupLabel(c *ui.Context, s *Shell, text string) {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeSourceChip(c *ui.Context, s *Shell, text string) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/notice_text_look_test.go", id: "TestTheNoticeCenterTextsDrawTheLookOfThePage" },
+    ],
+    expected: "The head title, group label, entry title and text, time and foot of the mygo notice center draw the sizes, weights and colors of the page rules.",
+    levels: ["unit"],
+  },
+  {
     id: "F1990",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" },

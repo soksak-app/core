@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2008-1: The notice center of the mygo workbench draws its titles, labels, entry texts, times, source chips and foot with the sizes, weights, colors and fonts of the page.
 - F1990: The status bar row `statusBar` and its flexible space `statusSpacer` of the page, mygo and gpuikit workbenches are written from the component spec `docs/spec/components.json`.
 
 ## 2026-12-08
