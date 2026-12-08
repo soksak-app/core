@@ -42,6 +42,29 @@ func TestAnInjectionReturnsBeforeTheDeliveryOfTheInjectionBeforeIt(t *testing.T)
 	}
 }
 
+// On Windows an injected press goes at once to the input queue of the web view under its point, and its release to the web view of
+// the press, so the web view that a delivered press or release reached is the web view whose queue delivered it; an input that was
+// not delivered and an input other than a press or a release answer no web view.
+// contract: input.pointer.attributes-the-press-to-the-view-it-reached
+func TestADeliveredPressAnswersTheViewThatItReached(t *testing.T) {
+	for _, c := range []struct {
+		phase int
+		err   error
+		want  uintptr
+	}{
+		{phasePress, nil, 0x77},
+		{phaseRelease, nil, 0x77},
+		{phasePress, errInputTimedOut, 0},
+		{phaseRelease, fmt.Errorf("Input.dispatchMouseEvent: refused"), 0},
+		{phaseMove, nil, 0},
+		{phaseScroll, nil, 0},
+	} {
+		if got := reachedView(c.phase, c.err, 0x77); got != c.want {
+			t.Errorf("the phase %d with the delivery %v answered the web view %#x, want %#x", c.phase, c.err, got, c.want)
+		}
+	}
+}
+
 // Activation asks the system for the foreground, which the system refuses a process that is not in front; the refusal is recorded,
 // and a foreground that the system gave is not.
 // contract: platform.windows.input.refused-foreground-is-recorded

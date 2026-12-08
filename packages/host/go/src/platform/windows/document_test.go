@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"unsafe"
@@ -485,7 +486,7 @@ func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
 	if err := json.Unmarshal([]byte(reported.Title), &view); err != nil || len(view) != 3 {
 		t.Fatalf("the view page reported %q: %v", reported.Title, err)
 	}
-	if held := string(view[0]); held != strconvQuote(importMap) {
+	if held := string(view[0]); held != jsonString(importMap) {
 		t.Errorf("the view page holds the import map %s, want %s", held, importMap)
 	}
 	var module, refused requestAnswer
@@ -508,9 +509,1005 @@ func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
 	}
 }
 
-// strconvQuote is the JSON text of a string.
-func strconvQuote(text string) string {
-	// silent: a string always has a JSON text, so Marshal returns no error for it.
-	quoted, _ := json.Marshal(text)
-	return string(quoted)
+// regionReport is the query reply of a region.
+type regionReport struct {
+	Media   bool    `json:"media"`
+	Capture bool    `json:"capture"`
+	Form    bool    `json:"form"`
+	Error   *string `json:"error"`
+}
+
+// queryRegion asks the region of document for its report and runs the messages of the thread until it answers.
+func queryRegion(t *testing.T, document unsafe.Pointer) (regionReport, string) {
+	t.Helper()
+	var reply *string
+	implementation{}.QueryDocument(document, func(value string) { reply = &value })
+	runRegionMessages(func() bool { return reply != nil })
+	var report regionReport
+	if err := json.Unmarshal([]byte(*reply), &report); err != nil {
+		t.Fatalf("the query reply %q is not JSON: %v", *reply, err)
+	}
+	return report, *reply
+}
+
+// boxRegion measures the elements of the region of document that match selector and runs the messages of the thread until it answers.
+func boxRegion(t *testing.T, document unsafe.Pointer, selector, properties string) string {
+	t.Helper()
+	var reply *string
+	implementation{}.BoxDocument(document, selector, properties, func(value string) { reply = &value })
+	t.Logf("waiting for the boxes of %q", selector)
+	runRegionMessages(func() bool { return reply != nil })
+	return *reply
+}
+
+// callRegion calls method of the DevTools Protocol of region and runs the messages of the thread until it answers.
+func callRegion(t *testing.T, region *documentRegion, method, params string) string {
+	t.Helper()
+	var answer *string
+	if err := region.devTools(method, params, func(text string) { answer = &text }); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("waiting for the answer of %s", method)
+	runRegionMessages(func() bool { return answer != nil })
+	return *answer
+}
+
+// typeInRegion presses the left button at x and y of the region in CSS pixels, which focuses the field there, and types a letter
+// into it, so the field receives a trusted input event.
+func typeInRegion(t *testing.T, region *documentRegion, x, y float64) {
+	t.Helper()
+	for _, kind := range []string{"mousePressed", "mouseReleased"} {
+		callRegion(t, region, "Input.dispatchMouseEvent",
+			fmt.Sprintf(`{"type":%q,"x":%v,"y":%v,"button":"left","buttons":1,"clickCount":1}`, kind, x, y))
+	}
+	callRegion(t, region, "Input.insertText", `{"text":"a"}`)
+}
+
+// contract: platform.windows.document-region.answers-its-query-and-boxes
+func TestARegionAnswersItsQueryItsBoxesAndItsInteractionState(t *testing.T) {
+	folder, err := filepath.Abs(filepath.Join("testdata", "plugin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	states := &regionStates{}
+	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Folder: folder,
+		Plugin: "probe", Label: "probe"}, func(text string) {
+		var state regionState
+		if err := json.Unmarshal([]byte(text), &state); err != nil {
+			panic(fmt.Sprintf("the state of the region is not JSON: %v: %s", err, text))
+		}
+		states.last = state
+		states.all = append(states.all, state)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	region := documentRegionOf(document)
+	implementation{}.PlaceDocument(document, 0, 0, 0, 0, true)
+	if reply := boxRegion(t, document, "#field", "[]"); reply != `{"error":"the document region shows no page"}` {
+		t.Errorf("the boxes of a region that shows no page are %s", reply)
+	}
+	if report, reply := queryRegion(t, document); report.Error != nil || report.Media || report.Capture || report.Form {
+		t.Errorf("the query of a region that shows no page is %s", reply)
+	}
+	if state, ok := (implementation{}).DocumentInteractionState(document); state != "" || !ok {
+		t.Errorf("the interaction state of a region that shows no page is %q, %v, want empty", state, ok)
+	}
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-form.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the form page and its frame", func(s regionState) bool { return s.Title == "form ready" && !s.Loading })
+	browser.hold(t, region)
+	callRegion(t, region, "Emulation.setFocusEmulationEnabled", `{"enabled":true}`)
+
+	var boxes struct {
+		Total     int  `json:"total"`
+		Truncated bool `json:"truncated"`
+		Boxes     []struct {
+			X, Y, Width, Height float64
+			Style               map[string]string
+		} `json:"boxes"`
+	}
+	reply := boxRegion(t, document, "#field", `["width","display"]`)
+	if err := json.Unmarshal([]byte(reply), &boxes); err != nil || boxes.Total != 1 || boxes.Truncated || len(boxes.Boxes) != 1 {
+		t.Fatalf("the boxes of #field are %s", reply)
+	}
+	if box := boxes.Boxes[0]; box.X != 10 || box.Y != 20 || box.Width != 100 || box.Height != 30 ||
+		box.Style["width"] != "100px" || box.Style["display"] != "block" || len(box.Style) != 2 {
+		t.Errorf("the box of #field is %+v", box)
+	}
+	reply = boxRegion(t, document, ".item", "[]")
+	if err := json.Unmarshal([]byte(reply), &boxes); err != nil || boxes.Total != 501 || !boxes.Truncated || len(boxes.Boxes) != 500 {
+		t.Errorf("the boxes of .item hold %d of %d, truncated %v: %v", len(boxes.Boxes), boxes.Total, boxes.Truncated, err)
+	}
+	for _, refused := range []struct{ selector, properties, error string }{
+		{"", "[]", "selector must not be empty"},
+		{"#field", `["no-such-property"]`, "unknown style property no-such-property"},
+		{"#field", `[1]`, "property must be a string"},
+	} {
+		if reply := boxRegion(t, document, refused.selector, refused.properties); reply != `{"error":`+jsonString(refused.error)+`}` {
+			t.Errorf("the boxes of %q with %s are %s, want the refusal %q", refused.selector, refused.properties, reply, refused.error)
+		}
+	}
+	var refusal struct{ Error string }
+	if reply := boxRegion(t, document, "[", "[]"); json.Unmarshal([]byte(reply), &refusal) != nil ||
+		!strings.HasPrefix(refusal.Error, "invalid selector [: ") {
+		t.Errorf("the boxes of an invalid selector are %s", reply)
+	}
+
+	if report, reply := queryRegion(t, document); report.Error != nil || report.Media || report.Capture || report.Form {
+		t.Errorf("the query of the loaded form page is %s", reply)
+	}
+	// The field of the frame of another site, which Chromium runs in a process of its own.
+	typeInRegion(t, region, 60, 115)
+	t.Log("waiting for the form flag of the frame of another site")
+	runRegionMessages(func() bool { report, _ := queryRegion(t, document); return report.Form })
+	navigations := states.last.Navigations
+	if !(implementation{}).GoDocument(document, goReload, 0) {
+		t.Fatal("the region did not reload")
+	}
+	states.wait(t, "the reloaded form page", func(s regionState) bool {
+		return s.Navigations > navigations && s.Title == "form ready" && !s.Loading
+	})
+	if report, reply := queryRegion(t, document); report.Form {
+		t.Errorf("the reload kept the form flag: %s", reply)
+	}
+	typeInRegion(t, region, 60, 35)
+	t.Log("waiting for the form flag of the main frame")
+	runRegionMessages(func() bool { report, _ := queryRegion(t, document); return report.Form })
+
+	// An oscillator that a user gesture starts plays audible audio until its context closes.
+	callRegion(t, region, "Runtime.evaluate", `{"expression":"window.tone = new AudioContext(); const o = tone.createOscillator(); `+
+		`o.connect(tone.destination); o.start(); tone.resume()","userGesture":true,"awaitPromise":true}`)
+	t.Log("waiting for the audible audio of the page")
+	runRegionMessages(func() bool { report, _ := queryRegion(t, document); return report.Media })
+	callRegion(t, region, "Runtime.evaluate", `{"expression":"tone.close()","awaitPromise":true}`)
+	t.Log("waiting for the end of the audio of the page")
+	runRegionMessages(func() bool { report, _ := queryRegion(t, document); return !report.Media })
+	if report, reply := queryRegion(t, document); report.Capture || report.Error != nil {
+		t.Errorf("the query of the page is %s", reply)
+	}
+	if state, ok := (implementation{}).DocumentInteractionState(document); state != "" || !ok {
+		t.Errorf("the interaction state of the loaded region is %q, %v, want empty", state, ok)
+	}
+
+	implementation{}.CloseDocument(document)
+	if _, reply := queryRegion(t, document); reply != `{"error":"the document region is closed"}` {
+		t.Errorf("the query of a closed region is %s", reply)
+	}
+	if reply := boxRegion(t, document, "#field", "[]"); reply != `{"error":"the document region is closed"}` {
+		t.Errorf("the boxes of a closed region are %s", reply)
+	}
+	if _, ok := (implementation{}).DocumentInteractionState(document); ok {
+		t.Error("a closed region answered an interaction state")
+	}
+}
+
+// procPrintRegionWindow is PrintWindow, through which a region test reads the pixels of its window as the system composes them.
+var procPrintRegionWindow = user32.NewProc("PrintWindow")
+
+// printWindowFullContent is PW_RENDERFULLCONTENT, which prints the windows of the process that the desktop window manager composes,
+// the layered child windows included. On Windows 10 the drawing of a WebView2, which its browser process composes, printed as the
+// white of its window, so a print reads the windows of the region and not its page.
+const printWindowFullContent = 2
+
+// showRegionHost shows the test window of the surface host of surface and the host, so the regions of the host draw.
+func showRegionHost(t *testing.T, surface unsafe.Pointer) {
+	t.Helper()
+	root, _, _ := procGetAncestor.Call(pointerWindow(surface), gaRoot)
+	// silent: ShowWindow answers whether the window was visible before, which the test does not judge.
+	procShowWindow.Call(root, swShowNoActivate)
+	implementation{}.SetSurfaceHiddenHandle(surface, false)
+}
+
+// printedRow returns the red, green and blue of each pixel of the row y of the client area of host from x 0 to width, as the
+// system composes the window of the host.
+func printedRow(t *testing.T, host uintptr, y, width int32) [][3]uint8 {
+	t.Helper()
+	root, _, _ := procGetAncestor.Call(host, gaRoot)
+	frame, err := windowRect(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	section, err := newDIBSection(frame.right-frame.left, frame.bottom-frame.top)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer section.free()
+	if printed, _, err := procPrintRegionWindow.Call(root, section.context, printWindowFullContent); printed == 0 {
+		t.Fatalf("PrintWindow %#x: %v", root, err)
+	}
+	pixels := section.pixels()
+	origin := [2]int32{}
+	if done, _, err := procClientToScreen.Call(host, uintptr(unsafe.Pointer(&origin))); done == 0 {
+		t.Fatalf("ClientToScreen %#x: %v", host, err)
+	}
+	row := make([][3]uint8, width)
+	for x := range width {
+		pixel := pixels[(origin[1]-frame.top+y)*section.width+origin[0]-frame.left+x]
+		row[x] = [3]uint8{uint8(pixel >> 16), uint8(pixel >> 8), uint8(pixel)}
+	}
+	return row
+}
+
+// layeredWindowsOf returns the child windows of host with the style WS_EX_LAYERED.
+func layeredWindowsOf(host uintptr) []uintptr {
+	var layered []uintptr
+	for _, child := range childrenFromTop(host) {
+		if style, _, _ := procGetWindowLongPtrW.Call(child, gwlExStyle); style&wsExLayered != 0 {
+			layered = append(layered, child)
+		}
+	}
+	return layered
+}
+
+// regionScreenBounds returns the bounds of the controller of region in the coordinates of the screen.
+func regionScreenBounds(t *testing.T, region *documentRegion) rect {
+	t.Helper()
+	var bounds rect
+	if result := comCall(region.controller, controllerGetBounds, uintptr(unsafe.Pointer(&bounds))); failedResult(result) {
+		t.Fatal(resultError("get_Bounds", result))
+	}
+	origin := [2]int32{}
+	if done, _, err := procClientToScreen.Call(region.host, uintptr(unsafe.Pointer(&origin))); done == 0 {
+		t.Fatalf("ClientToScreen %#x: %v", region.host, err)
+	}
+	return rect{left: bounds.left + origin[0], top: bounds.top + origin[1], right: bounds.right + origin[0], bottom: bounds.bottom + origin[1]}
+}
+
+// gray tells whether each channel of pixel lies between from and to.
+func gray(pixel [3]uint8, from, to uint8) bool {
+	for _, channel := range pixel {
+		if channel < from || channel > to {
+			return false
+		}
+	}
+	return true
+}
+
+// contract: platform.windows.document-region.blurred-still-while-a-dialog-is-open
+func TestARegionShowsABlurredStillOfItselfWhileADialogIsOpen(t *testing.T) {
+	holdDesktop(t)
+	surface := testRegionHost(t)
+	host := pointerWindow(surface)
+	showRegionHost(t, surface)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	states := &regionStates{}
+	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Plugin: "probe", Label: "probe"},
+		func(text string) {
+			var state regionState
+			if err := json.Unmarshal([]byte(text), &state); err != nil {
+				panic(fmt.Sprintf("the state of the region is not JSON: %v: %s", err, text))
+			}
+			states.last = state
+			states.all = append(states.all, state)
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	region := documentRegionOf(document)
+	// The dialog is open before the region has a controller, so the region captures itself at the end of its first load.
+	implementation{}.SetDocumentBackground(document, true)
+	implementation{}.PlaceDocument(document, 0, 0, 0, 0, true)
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-edge.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the load of the edge page", func(s regionState) bool { return s.Title == "edge" && !s.Loading })
+	browser.hold(t, region)
+	waitForBlur := func(step string) uintptr {
+		t.Helper()
+		t.Logf("waiting for the blurred still %s", step)
+		runRegionMessages(func() bool { layered := layeredWindowsOf(host); return len(layered) == 1 && isShown(layered[0]) })
+		blur := layeredWindowsOf(host)[0]
+		if top := childrenFromTop(host)[0]; top != blur {
+			t.Errorf("%s: the top child window of the host is %#x, not the blurred still %#x", step, top, blur)
+		}
+		if frame, err := windowRect(blur); err != nil || frame != regionScreenBounds(t, region) {
+			t.Errorf("%s: the blurred still lies at %+v (%v), want the bounds of the region %+v", step, frame, err, regionScreenBounds(t, region))
+		}
+		return blur
+	}
+	dpi, _, _ := procGetDpiForWindow.Call(host)
+	scale := float64(dpi) / 96
+	edge := int32(math.Round(200 * scale))
+	reach := int32(math.Ceil(5 * 3 * scale))
+	middle := int32(math.Round(150 * scale))
+	requireBlurred := func(step string) {
+		t.Helper()
+		row := printedRow(t, host, middle, int32(math.Round(400*scale)))
+		if !gray(row[edge-1], 32, 223) || !gray(row[edge], 32, 223) {
+			t.Errorf("%s: the edge of the page shows %v and %v, want the gray of a blur", step, row[edge-1], row[edge])
+		}
+		if !gray(row[edge-reach], 0, 15) || !gray(row[edge+reach], 240, 255) {
+			t.Errorf("%s: the page shows %v and %v away from the edge, want black and white", step, row[edge-reach], row[edge+reach])
+		}
+	}
+	first := waitForBlur("of the first load")
+	requireBlurred("the first load")
+
+	implementation{}.SetDocumentBackground(document, false)
+	if exists, _, _ := procIsWindow.Call(first); exists != 0 || len(layeredWindowsOf(host)) != 0 {
+		t.Fatalf("the clear of the background left the blurred still %#x", first)
+	}
+
+	// A loaded region captures itself at the set of the background.
+	implementation{}.SetDocumentBackground(document, true)
+	second := waitForBlur("of the loaded region")
+	requireBlurred("the loaded region")
+	implementation{}.PlaceDocument(document, 0, 0, 100, 0, true)
+	if frame, err := windowRect(second); err != nil || frame != regionScreenBounds(t, region) {
+		t.Errorf("the placed blurred still lies at %+v (%v), want the bounds of the region %+v", frame, err, regionScreenBounds(t, region))
+	}
+	implementation{}.PlaceDocument(document, 0, 0, 100, 0, false)
+	if isShown(second) {
+		t.Error("the blurred still of a hidden region shows")
+	}
+	implementation{}.CloseDocument(document)
+	if exists, _, _ := procIsWindow.Call(second); exists != 0 {
+		t.Errorf("the close of the region left the blurred still %#x", second)
+	}
+}
+
+// openPluginRegion creates a region of the plugin fixture in surface with the data store directory, and returns it with the states
+// that it sends.
+func openPluginRegion(t *testing.T, surface unsafe.Pointer, directory, channel string) (unsafe.Pointer, *regionStates) {
+	t.Helper()
+	folder, err := filepath.Abs(filepath.Join("testdata", "plugin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	states := &regionStates{}
+	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Folder: folder,
+		Plugin: "probe", Label: "probe", Channel: channel}, func(text string) {
+		var state regionState
+		if err := json.Unmarshal([]byte(text), &state); err != nil {
+			panic(fmt.Sprintf("the state of the region is not JSON: %v: %s", err, text))
+		}
+		states.last = state
+		states.all = append(states.all, state)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return document, states
+}
+
+// regionTexts receives the texts that a receiver of a region gets, in order.
+type regionTexts struct{ all []string }
+
+// receive keeps a text.
+func (r *regionTexts) receive(text string) { r.all = append(r.all, text) }
+
+// holding returns the number of texts that hold fragment.
+func (r *regionTexts) holding(fragment string) int {
+	found := 0
+	for _, text := range r.all {
+		if strings.Contains(text, fragment) {
+			found++
+		}
+	}
+	return found
+}
+
+// wait runs the messages of the thread until a text holds fragment.
+func (r *regionTexts) wait(t *testing.T, fragment string) {
+	t.Helper()
+	t.Logf("waiting for a text that holds %s", fragment)
+	runRegionMessages(func() bool { return r.holding(fragment) > 0 })
+}
+
+// infoRecords returns the texts of the info records of where since the record from.
+func infoRecords(from int, where string) []string {
+	nativeRecords.Lock()
+	defer nativeRecords.Unlock()
+	var texts []string
+	for _, record := range nativeRecords.all[from:] {
+		if record.event == "native.record.info" && record.fields["where"] == where {
+			texts = append(texts, fmt.Sprint(record.fields["text"]))
+		}
+	}
+	return texts
+}
+
+// contract: platform.windows.document-region.messages-and-posts
+func TestARegionDeliversTheMessagesOfItsPluginDocumentAndItsPosts(t *testing.T) {
+	captureNativeRecords()
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	messages := &regionTexts{}
+	if err := (implementation{}).SetDocumentMessage(document, messages.receive); err != nil {
+		t.Fatal(err)
+	}
+	if (implementation{}).PostDocument(document, `{"echo":"early"}`) {
+		t.Error("a post before the first commit ran")
+	}
+	nativeRecords.Lock()
+	from := len(nativeRecords.all)
+	nativeRecords.Unlock()
+	if !(implementation{}).LoadDocument(document, "soksak://probe/messages.html") {
+		t.Fatal("the region refused soksak://probe/messages.html")
+	}
+	states.wait(t, "the load of the page of messages", func(s regionState) bool { return s.Title == "messages" && !s.Loading })
+	browser.hold(t, region)
+	messages.wait(t, "ArrayBuffer")
+	if want := `{"error":"the message holds an ArrayBuffer, which is not JSON"}`; messages.all[0] != want {
+		t.Errorf("the message that is not plain JSON arrived as %s, want %s", messages.all[0], want)
+	}
+	want := "message without data: the message holds an ArrayBuffer, which is not JSON (http://soksak.probe.localhost/messages.html)"
+	if got := infoRecords(from, "document view"); len(got) != 1 || got[0] != want {
+		t.Errorf("the region recorded %q, want %q", got, want)
+	}
+
+	// The host posts JSON text, which the page receives as a value and answers.
+	if !(implementation{}).PostDocument(document, `{"echo":"x"}`) {
+		t.Fatal("a post to the plugin document did not run")
+	}
+	messages.wait(t, "echoed")
+	if messages.holding(`{"message":{"echo":"x"}}`) != 1 || messages.holding(`{"message":{"echoed":"x"}}`) != 1 {
+		t.Errorf("the page sent %q, want the posted message and its answer once each", messages.all)
+	}
+	if !(implementation{}).PostDocument(document, "{") {
+		t.Fatal("a post of text that is not JSON did not run")
+	}
+	messages.wait(t, `{"error":"post failed: SyntaxError: `)
+	if (implementation{}).PostDocument(document, "\xff\xfe") {
+		t.Error("a post of text that is not UTF-8 ran")
+	}
+
+	// The host posts to no document of an address that is not at the local host of the plugin of the region.
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-second.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the load of a file page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+	if (implementation{}).PostDocument(document, `{"echo":"x"}`) {
+		t.Error("a post to a document of a file address ran")
+	}
+	implementation{}.CloseDocument(document)
+	if (implementation{}).PostDocument(document, `{"echo":"x"}`) {
+		t.Error("a post to a closed region ran")
+	}
+}
+
+// pressInRegion presses and releases button at x and y of the region in CSS pixels.
+func pressInRegion(t *testing.T, region *documentRegion, button string, x, y float64) {
+	t.Helper()
+	buttons := map[string]int{"left": 1, "right": 2}[button]
+	for _, kind := range []string{"mousePressed", "mouseReleased"} {
+		callRegion(t, region, "Input.dispatchMouseEvent",
+			fmt.Sprintf(`{"type":%q,"x":%v,"y":%v,"button":%q,"buttons":%d,"clickCount":1}`, kind, x, y, button, buttons))
+	}
+}
+
+// contract: platform.windows.document-region.press-is-a-click-event
+func TestAPressOfTheLeftButtonOnARegionIsAClickEvent(t *testing.T) {
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	events := &regionTexts{}
+	if err := (implementation{}).SetDocumentEvent(document, events.receive); err != nil {
+		t.Fatal(err)
+	}
+	implementation{}.PlaceDocument(document, 0, 0, 0, 0, true)
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-form.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the form page and its frame", func(s regionState) bool { return s.Title == "form ready" && !s.Loading })
+	browser.hold(t, region)
+	// A press of the right button is no event. The binding of the main frame reports a press before the DevTools Protocol answers its
+	// dispatch, so the events of the presses in the main frame come in their order.
+	pressInRegion(t, region, "right", 60, 35)
+	pressInRegion(t, region, "left", 60, 35)
+	events.wait(t, `"click"`)
+	if len(events.all) != 1 {
+		t.Errorf("the presses of the right and the left button sent the events %q, want one click", events.all)
+	}
+	// The field of the frame of another site, which Chromium runs in a process of its own and reports through its own session.
+	pressInRegion(t, region, "left", 60, 115)
+	t.Log("waiting for the event of the press in the frame of another site")
+	runRegionMessages(func() bool { return len(events.all) >= 2 })
+	if want := []string{`{"type":"click"}`, `{"type":"click"}`}; strings.Join(events.all, ",") != strings.Join(want, ",") {
+		t.Errorf("the region sent the events %q, want %q", events.all, want)
+	}
+	implementation{}.CloseDocument(document)
+	if err := (implementation{}).SetDocumentEvent(document, events.receive); err == nil {
+		t.Error("a closed region took an event receiver")
+	}
+}
+
+// contract: platform.windows.document-region.streams
+func TestARegionSendsItsElementAndRequestStreams(t *testing.T) {
+	captureNativeRecords()
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	streams := &regionTexts{}
+	if err := (implementation{}).SetDocumentStream(document, streams.receive); err != nil {
+		t.Fatal(err)
+	}
+	if !(implementation{}).LoadDocument(document, "soksak://probe/streams.html") {
+		t.Fatal("the region refused soksak://probe/streams.html")
+	}
+	states.wait(t, "the load of the page of streams", func(s regionState) bool { return s.Title == "streams" && !s.Loading })
+	browser.hold(t, region)
+
+	// The element stream sends a snapshot and no further one until the host acknowledges it.
+	if (implementation{}).SetDocumentStreamOn(document, "bogus", true) {
+		t.Error("an unknown stream turned on")
+	}
+	if !(implementation{}).SetDocumentStreamOn(document, "elements", true) {
+		t.Fatal("the element stream did not turn on")
+	}
+	streams.wait(t, `"seq":1`)
+	snapshot := streams.all[0]
+	for _, fragment := range []string{`"stream":"elements"`, `"type":"snapshot"`, `{"node":1,"depth":0,"tag":"html","id":"","class":""}`,
+		`"tag":"div","id":"box","class":"a b"`, `"truncated":false`} {
+		if !strings.Contains(snapshot, fragment) {
+			t.Errorf("the snapshot %s does not hold %s", snapshot, fragment)
+		}
+	}
+	callRegion(t, region, "Runtime.evaluate", `{"expression":"document.body.appendChild(document.createElement('section')); `+
+		`document.body.appendChild(document.createElement('aside'))"}`)
+	callRegion(t, region, "Runtime.evaluate", `{"expression":"document.body.appendChild(document.createElement('footer'))"}`)
+	if streams.holding(`"type":"snapshot"`) != 1 {
+		t.Errorf("a snapshot came before the acknowledgement: %q", streams.all)
+	}
+	nativeRecords.Lock()
+	from := len(nativeRecords.all)
+	nativeRecords.Unlock()
+	if (implementation{}).AckDocumentStream(document, 9) {
+		t.Error("an acknowledgement of a snapshot that was not sent was taken")
+	}
+	want := "the elements snapshot 9 of http://soksak.probe.localhost/streams.html is not sent"
+	if got := streamRecords(from); len(got) != 1 || got[0] != want {
+		t.Errorf("the region recorded %q, want %q", got, want)
+	}
+	if !(implementation{}).AckDocumentStream(document, 1) {
+		t.Fatal("the acknowledgement of the snapshot was not taken")
+	}
+	streams.wait(t, `"seq":2`)
+	if last := streams.all[len(streams.all)-1]; !strings.Contains(last, `"tag":"footer"`) || !strings.Contains(last, `"tag":"section"`) {
+		t.Errorf("the next snapshot %s does not hold every change made meanwhile", last)
+	}
+	if streams.holding(`"type":"snapshot"`) != 2 {
+		t.Errorf("the changes made meanwhile made more than one snapshot: %q", streams.all)
+	}
+
+	// The request stream sends the navigation entry first and then the resources of the document.
+	if !(implementation{}).SetDocumentStreamOn(document, "requests", true) {
+		t.Fatal("the request stream did not turn on")
+	}
+	streams.wait(t, `"type":"entries"`)
+	for _, text := range streams.all {
+		if strings.Contains(text, `"type":"entries"`) {
+			if !strings.Contains(text, `{"url":"http://soksak.probe.localhost/streams.html","type":"navigation"`) {
+				t.Errorf("the first entries %s do not begin with the navigation", text)
+			}
+			break
+		}
+	}
+	streams.wait(t, "pixel.png")
+
+	// A new document resets both streams.
+	streams.all = nil
+	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
+		t.Fatal("the region refused soksak://probe/second.html")
+	}
+	states.wait(t, "the load of the second page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+	streams.wait(t, `"seq":3`)
+	if streams.holding(`{"stream":"elements","message":{"type":"reset"}}`) != 1 ||
+		streams.holding(`{"stream":"requests","message":{"type":"reset"}}`) != 1 {
+		t.Errorf("the new document did not reset both streams once: %q", streams.all)
+	}
+	if !(implementation{}).AckDocumentStream(document, 2) {
+		t.Error("an acknowledgement of a snapshot from before the reset was refused")
+	}
+	if !(implementation{}).SetDocumentStreamOn(document, "elements", false) || !(implementation{}).SetDocumentStreamOn(document, "requests", false) {
+		t.Error("the streams did not turn off")
+	}
+	implementation{}.CloseDocument(document)
+	if (implementation{}).SetDocumentStreamOn(document, "elements", true) || (implementation{}).AckDocumentStream(document, 3) {
+		t.Error("a closed region took a stream switch or an acknowledgement")
+	}
+}
+
+// streamRecords returns the texts of the error records of the document streams since the record from.
+func streamRecords(from int) []string {
+	nativeRecords.Lock()
+	defer nativeRecords.Unlock()
+	var texts []string
+	for _, record := range nativeRecords.all[from:] {
+		if record.event == "native.record.error" && record.fields["where"] == "document stream" {
+			texts = append(texts, fmt.Sprint(record.fields["text"]))
+		}
+	}
+	return texts
+}
+
+// runInPage runs the body of an async function in the page of region and returns the text that it returns.
+func runInPage(t *testing.T, region *documentRegion, body string) string {
+	t.Helper()
+	params, err := json.Marshal(map[string]any{"expression": "(async () => { " + body + " })()", "awaitPromise": true, "returnByValue": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var evaluated struct {
+		Result struct {
+			Value string `json:"value"`
+		} `json:"result"`
+		ExceptionDetails any `json:"exceptionDetails"`
+	}
+	answer := callRegion(t, region, "Runtime.evaluate", string(params))
+	if err := json.Unmarshal([]byte(answer), &evaluated); err != nil || evaluated.ExceptionDetails != nil {
+		t.Fatalf("the page answered %s: %v", answer, err)
+	}
+	return evaluated.Result.Value
+}
+
+// binaryAnswer is the answer of a request of the binary path that a page reports.
+type binaryAnswer struct {
+	Status int     `json:"status"`
+	Type   *string `json:"type"`
+	Length *string `json:"length"`
+	Body   string  `json:"body"`
+}
+
+// requestBinary requests address with the fetch options of the page of region and returns the answer.
+func requestBinary(t *testing.T, region *documentRegion, address, options string) binaryAnswer {
+	t.Helper()
+	text := runInPage(t, region, "const response = await fetch("+jsonString(address)+", "+options+"); return JSON.stringify({ status: response.status, "+
+		"type: response.headers.get('content-type'), length: response.headers.get('content-length'), body: await response.text() });")
+	var answer binaryAnswer
+	if err := json.Unmarshal([]byte(text), &answer); err != nil {
+		t.Fatalf("the page reported %s: %v", text, err)
+	}
+	return answer
+}
+
+// errorRecorded tells whether an error record of the document view holds text since the record from.
+func errorRecorded(from int, text string) bool {
+	for _, recorded := range notFoundRecords(from) {
+		if recorded == text {
+			return true
+		}
+	}
+	return false
+}
+
+// contract: platform.windows.document-region.binary-store
+func TestARegionKeepsTheBinaryStoreOfItsPlugin(t *testing.T) {
+	captureNativeRecords()
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
+		t.Fatal("the region refused soksak://probe/second.html")
+	}
+	states.wait(t, "the load of the plugin page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+	browser.hold(t, region)
+	identifier := regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+	// A put mints an id, and a take returns its bytes and releases it.
+	id, err := implementation{}.PutDocumentBinary(document, []byte{1, 2, 3}, "application/octet-stream")
+	if err != nil || !identifier.MatchString(id) {
+		t.Fatalf("the put minted %q: %v", id, err)
+	}
+	if bytes, err := (implementation{}).TakeDocumentBinary(document, id); err != nil || string(bytes) != "\x01\x02\x03" {
+		t.Errorf("the take returned %v: %v", bytes, err)
+	}
+	if _, err := (implementation{}).TakeDocumentBinary(document, id); err == nil || err.Error() != "the binary id is not stored" {
+		t.Errorf("a second take of the id failed with %v", err)
+	}
+
+	// The page downloads the bytes of a put once, with their content type and length.
+	nativeRecords.Lock()
+	from := len(nativeRecords.all)
+	nativeRecords.Unlock()
+	id, err = implementation{}.PutDocumentBinary(document, []byte("abc"), "text/plain")
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := "http://soksak.probe.localhost"
+	if answer := requestBinary(t, region, "/.binary/"+id, "{}"); answer.Status != 200 || answer.Body != "abc" || answer.Type == nil ||
+		*answer.Type != "text/plain" || answer.Length == nil || *answer.Length != "3" {
+		t.Errorf("the download of a put answered %+v", answer)
+	}
+	refused := func(answer binaryAnswer, status int, reason string) {
+		t.Helper()
+		var body struct{ Error string }
+		if answer.Status != status || answer.Type == nil || *answer.Type != "application/json" ||
+			json.Unmarshal([]byte(answer.Body), &body) != nil || body.Error != reason {
+			t.Errorf("the request answered %+v, want %d with the error %q", answer, status, reason)
+		}
+		if !errorRecorded(from, reason) {
+			t.Errorf("the region did not record %q", reason)
+		}
+	}
+	refused(requestBinary(t, region, "/.binary/"+id, "{}"), 404, "binary id "+id+" is not stored")
+	refused(requestBinary(t, region, "/.binary/"+id, "{ method: 'POST', body: new Uint8Array([1]) }"), 405,
+		local+"/.binary/"+id+" does not take POST")
+	refused(requestBinary(t, region, "/.binary", "{}"), 405, local+"/.binary does not take GET")
+
+	// The page uploads bytes, receives their id and length, and downloads the same bytes once with the content type of the upload.
+	for _, upload := range []struct {
+		length   int
+		headers  string
+		download string
+	}{{16777216, "headers: { 'Content-Type': 'image/png' }, ", "image/png"}, {3, "", "application/octet-stream"}} {
+		text := runInPage(t, region, fmt.Sprintf("const bytes = new Uint8Array(%d); for (let index = 0; index < bytes.length; index++) "+
+			"bytes[index] = (index * 7) %% 251; const upload = await fetch('/.binary', { method: 'POST', %sbody: bytes }); "+
+			"const answer = await upload.json(); const download = await fetch('/.binary/' + answer.id); "+
+			"const back = new Uint8Array(await download.arrayBuffer()); "+
+			"const same = back.length === bytes.length && back.every((value, index) => value === bytes[index]); "+
+			"return JSON.stringify({ status: upload.status, id: answer.id ?? '', length: answer.length ?? -1, download: download.status, "+
+			"type: download.headers.get('content-type'), same });", upload.length, upload.headers))
+		var answer struct {
+			Status, Length, Download int
+			ID                       string
+			Type                     string
+			Same                     bool
+		}
+		if err := json.Unmarshal([]byte(text), &answer); err != nil || answer.Status != 200 || !identifier.MatchString(answer.ID) ||
+			answer.Length != upload.length || answer.Download != 200 || answer.Type != upload.download || !answer.Same {
+			t.Errorf("the upload of %d bytes answered %s (%v)", upload.length, text, err)
+		}
+	}
+	refused(requestBinary(t, region, "/.binary", "{ method: 'POST', body: new Uint8Array(0) }"), 400, "the upload holds no bytes")
+	refused(requestBinary(t, region, "/.binary", "{ method: 'POST', body: new Uint8Array(16777217) }"), 413,
+		"the upload is over the limit of 16777216 bytes")
+
+	// The store holds 64 MiB: four puts of 16 MiB fill it, and a further byte is refused.
+	large := make([]byte, 16777217)
+	var ids []string
+	for range 4 {
+		id, err := implementation{}.PutDocumentBinary(document, large[:16777216], "application/octet-stream")
+		if err != nil {
+			t.Fatalf("a put of 16 MiB was refused: %v", err)
+		}
+		ids = append(ids, id)
+	}
+	full := "the binary store of the page would hold 67108865 bytes, over the limit of 67108864 bytes"
+	if _, err := (implementation{}).PutDocumentBinary(document, []byte{1}, "application/octet-stream"); err == nil || err.Error() != full {
+		t.Errorf("a put into the full store was refused with %v, want %q", err, full)
+	}
+	for _, id := range ids {
+		if _, err := (implementation{}).TakeDocumentBinary(document, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, put := range []struct {
+		bytes   []byte
+		kind    string
+		refusal string
+	}{
+		{nil, "application/octet-stream", "the put holds no bytes"},
+		{large, "application/octet-stream", "the put is over the limit of 16777216 bytes"},
+		{[]byte{1}, "text/plain\r\nX-Other: 1", "the content type of the put is not a header value"},
+	} {
+		if _, err := (implementation{}).PutDocumentBinary(document, put.bytes, put.kind); err == nil || err.Error() != put.refusal {
+			t.Errorf("the put was refused with %v, want %q", err, put.refusal)
+		}
+	}
+
+	// A request of the binary path of another plugin is refused.
+	foreign := "http://soksak.other.localhost/.binary/00000000000000000000000000000000"
+	runInPage(t, region, "new Image().src = "+jsonString(foreign)+"; return '';")
+	t.Log("waiting for the refusal of the binary path of another plugin")
+	runRegionMessages(func() bool { return errorRecorded(from, foreign+" is not a binary path of plugin probe") })
+
+	// The binary path refuses each request of a page of another origin, and a load of the main document at the path, and keeps the id.
+	if !(implementation{}).LoadDocument(document, fixtureAddress(t, "region-second.html")) {
+		t.Fatal("the region refused a file address")
+	}
+	states.wait(t, "the load of a file page", func(s regionState) bool { return strings.HasPrefix(s.URL, "file:") && !s.Loading })
+	id, err = implementation{}.PutDocumentBinary(document, []byte("web"), "text/plain")
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := local + "/.binary/" + id
+	if answer := runInPage(t, region, "try { await fetch("+jsonString(address)+"); return 'answered'; } catch (error) { return 'network error'; }"); answer != "network error" {
+		t.Errorf("the page of another origin read the download: %s", answer)
+	}
+	if reason := address + " is sent by null, not by a document of plugin probe"; !errorRecorded(from, reason) {
+		t.Errorf("the region did not record %q", reason)
+	}
+	if !(implementation{}).LoadDocument(document, "soksak://probe/.binary/"+id) {
+		t.Fatal("the region refused the binary path as an address")
+	}
+	reason := address + " is a load of the main document, not a request of a document of plugin probe"
+	t.Log("waiting for the refusal of the load of the main document at the binary path")
+	runRegionMessages(func() bool { return errorRecorded(from, reason) })
+	if bytes, err := (implementation{}).TakeDocumentBinary(document, id); err != nil || string(bytes) != "web" {
+		t.Errorf("the refused requests did not keep the id: %q, %v", bytes, err)
+	}
+
+	implementation{}.CloseDocument(document)
+	if _, err := (implementation{}).TakeDocumentBinary(document, id); err == nil || err.Error() != "the document region is closed" {
+		t.Errorf("a take of a closed region failed with %v", err)
+	}
+	if _, err := (implementation{}).PutDocumentBinary(document, []byte{1}, "text/plain"); err == nil || err.Error() != "the document region is closed" {
+		t.Errorf("a put of a closed region failed with %v", err)
+	}
+}
+
+// contract: platform.windows.document-region.restores-only-an-empty-state
+func TestARegionRestoresOnlyAnEmptyInteractionState(t *testing.T) {
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, _ := openPluginRegion(t, surface, directory, "")
+	if err := (implementation{}).RestoreDocument(document, ""); err != nil {
+		t.Errorf("the restore of the empty interaction state failed with %v", err)
+	}
+	refusal := "a document region on Windows restores no interactionState, because WebView2 restores no session history"
+	if err := (implementation{}).RestoreDocument(document, "AAAA"); err == nil || err.Error() != refusal {
+		t.Errorf("the restore of a stored interaction state failed with %v, want %q", err, refusal)
+	}
+	implementation{}.CloseDocument(document)
+	if err := (implementation{}).RestoreDocument(document, ""); err == nil || err.Error() != "the document region is closed" {
+		t.Errorf("the restore of a closed region failed with %v", err)
+	}
+}
+
+// contract: platform.windows.document-region.view-channel
+func TestAViewSendsItsMessagesItsResponsivenessAndItsEnd(t *testing.T) {
+	captureNativeRecords()
+	// A view page holds the view import map, which the host sets before it opens a view.
+	coreRoot.Lock()
+	saved := coreRoot.importMap
+	coreRoot.Unlock()
+	t.Cleanup(func() {
+		coreRoot.Lock()
+		coreRoot.importMap = saved
+		coreRoot.Unlock()
+	})
+	if err := (implementation{}).SetViewImportMap(`{"imports":{}}`); err != nil {
+		t.Fatal(err)
+	}
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	channel := `window.webkit.messageHandlers["sok-view"].postMessage({ event: "view.ready", top: window.top === window });`
+	document, states := openPluginRegion(t, surface, directory, channel)
+	region := documentRegionOf(document)
+	messages, notices := &regionTexts{}, &regionTexts{}
+	ended := 0
+	if err := (implementation{}).SetViewMessage(document, messages.receive); err != nil {
+		t.Fatal(err)
+	}
+	if err := (implementation{}).SetViewEnded(document, func() { ended++ }); err != nil {
+		t.Fatal(err)
+	}
+	if err := (implementation{}).SetViewResponsiveness(document, func(responsive bool) { notices.receive(fmt.Sprint(responsive)) }); err != nil {
+		t.Fatal(err)
+	}
+	// Chromium checks the responsiveness of a page that shows.
+	implementation{}.PlaceDocument(document, 0, 0, 0, 0, true)
+	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
+		t.Fatal("the region refused soksak://probe/second.html")
+	}
+	states.wait(t, "the load of the view page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+	browser.hold(t, region)
+
+	// The channel script posts through sok-view in the page world of the main frame, and so does the page.
+	messages.wait(t, `{"message":{"event":"view.ready","top":true}}`)
+	runInPage(t, region, `window.webkit.messageHandlers["sok-view"].postMessage([1, "two", null]); return "";`)
+	messages.wait(t, `{"message":[1,"two",null]}`)
+	if count := messages.holding("view.ready"); count != 1 {
+		t.Errorf("the view received %d ready messages, want the one of the main frame: %q", count, messages.all)
+	}
+
+	// A page that runs without a pause past the hang check of WebView2 while a press waits is unresponsive, and responsive again
+	// when it handles its work.
+	runInPage(t, region, `setTimeout(() => { const end = Date.now() + 45000; while (Date.now() < end) {} }, 0); return "";`)
+	for _, kind := range []string{"mousePressed", "mouseReleased"} {
+		params := fmt.Sprintf(`{"type":%q,"x":20,"y":20,"button":"left","buttons":1,"clickCount":1}`, kind)
+		if err := region.devTools("Input.dispatchMouseEvent", params, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	notices.wait(t, "false")
+	notices.wait(t, "true")
+	if len(notices.all) != 2 {
+		t.Errorf("the view received the responsiveness notices %q, want false and then true", notices.all)
+	}
+
+	// The end of the process of the page ends the page and calls the end receiver once.
+	from := len(nativeRecords.all)
+	address := states.last.URL
+	if err := region.devTools("Page.crash", "{}", nil); err != nil {
+		t.Fatal(err)
+	}
+	t.Log("waiting for the end of the view")
+	runRegionMessages(func() bool { return ended > 0 })
+	if !errorRecorded(from, "web content process terminated: "+address) {
+		t.Errorf("the end of the process of %s was not recorded", address)
+	}
+	if states.last.Error == nil || *states.last.Error != "the web content process ended" {
+		t.Errorf("the state after the end holds the error %v", states.last.Error)
+	}
+	implementation{}.CloseDocument(document)
+	for name, set := range map[string]func() error{
+		"the view message receiver":        func() error { return (implementation{}).SetViewMessage(document, messages.receive) },
+		"the view end receiver":            func() error { return (implementation{}).SetViewEnded(document, func() {}) },
+		"the view responsiveness receiver": func() error { return (implementation{}).SetViewResponsiveness(document, func(bool) {}) },
+	} {
+		if err := set(); err == nil || err.Error() != name+" names no document region" {
+			t.Errorf("%s of a closed region was set with %v", name, err)
+		}
+	}
+	if ended != 1 {
+		t.Errorf("the end receiver was called %d times, want once", ended)
+	}
+}
+
+// contract: platform.windows.document-region.document-scripts
+func TestADocumentScriptRunsAtTheStartOfEachMainFrameDocument(t *testing.T) {
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	// A script that the host adds before the controller comes runs in the first document.
+	if err := (implementation{}).AddDocumentScript(document, `(window.sokProbe ??= []).push("first");`); err != nil {
+		t.Fatal(err)
+	}
+	loaded := func(address, what string) string {
+		t.Helper()
+		if !(implementation{}).LoadDocument(document, address) {
+			t.Fatalf("the region refused %s", address)
+		}
+		return states.wait(t, what, func(s regionState) bool {
+			return s.URL == webAddress(address) && strings.HasPrefix(s.Title, "{") && !s.Loading
+		}).Title
+	}
+	if got, want := loaded("soksak://probe/scripts.html", "the first load of the page of scripts"), `{"page":["first"],"frame":null}`; got != want {
+		t.Errorf("the first document reported %s, want %s", got, want)
+	}
+	browser.hold(t, region)
+
+	// A script added after a load runs from the next document, after the script added before it.
+	if err := (implementation{}).AddDocumentScript(document, `(window.sokProbe ??= []).push("second");`); err != nil {
+		t.Fatal(err)
+	}
+	if got := runInPage(t, region, `return JSON.stringify(window.sokProbe);`); got != `["first"]` {
+		t.Errorf("the loaded document holds %s after the second script was added, want [\"first\"]", got)
+	}
+	if got, want := loaded("soksak://probe/scripts.html?again", "the second load of the page of scripts"), `{"page":["first","second"],"frame":null}`; got != want {
+		t.Errorf("the second document reported %s, want %s", got, want)
+	}
+
+	for source, refusal := range map[string]string{
+		"window.a = 1;\x00":  "the document script holds a NUL character",
+		"window.a = '\xff';": "the document script is not UTF-8",
+	} {
+		if err := (implementation{}).AddDocumentScript(document, source); err == nil || err.Error() != refusal {
+			t.Errorf("the document script %q was added with %v, want %q", source, err, refusal)
+		}
+	}
+	implementation{}.CloseDocument(document)
+	if err := (implementation{}).AddDocumentScript(document, "window.a = 1;"); err == nil || err.Error() != "the document script names no document region" {
+		t.Errorf("the document script of a closed region was added with %v", err)
+	}
 }
