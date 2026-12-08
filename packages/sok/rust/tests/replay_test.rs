@@ -477,11 +477,11 @@ fn replay_refuses_what_it_cannot_compare() {
         "the executable prints no hash for a frame record",
     ];
     for (index, case) in cases.into_iter().enumerate() {
-        if runs_the_executable.contains(&case.name) {
-            if let Err(reason) = system::script_fixtures() {
-                eprintln!("{}: not run: {reason}", case.name);
-                continue;
-            }
+        if runs_the_executable.contains(&case.name)
+            && let Err(reason) = system::script_fixtures()
+        {
+            eprintln!("{}: not run: {reason}", case.name);
+            continue;
         }
         let config = replay_config(
             &format!("replay-errors-{index}"),
