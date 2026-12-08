@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117-7: Rust host는 Windows에서 창이 가라앉고 presentation이 그것을 보일 때까지 기다리며, wait의 단계는 settle state에, 검사의 주입한 실패도 Go host처럼 가진다.
 - F1798-90-2-117-7: Rust host는 device pixel 하나보다 좁은 surface를 device pixel 하나가 아니라 크기 없음으로 맞추므로, Go host처럼 각 변이 안쪽으로만 움직인다.
 - F1798-90-2-117-7: Rust host의 stall watch 시험이 Windows에서 돈다. 잡힌 main thread는 priority, stack, 끝과 함께 기록되고, 쉬는 message loop는 stall을 기록하지 않는다.
 - F1798-90-2-117-7: main run loop가 기다리는 동안 감시 thread가 heartbeat를 보내지 않는 케이스는 macOS와 Linux에서 성립한다. Windows에서는 감시 thread가 message loop의 대기 중에도 박자를 보내고, 그 dispatch가 박자에 바로 답한다.

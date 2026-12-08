@@ -736,13 +736,8 @@ impl Platform for Windows {
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         layout::main_presentation(view)
     }
-    /// Each window of a Windows host holds a main web view, whose presentation main_presentation makes, so no framework draws a
-    /// window without one.
-    fn function_presentation(&self, _present: crate::platform::Present) -> Result<Handle, String> {
-        Err(
-            "a window of a Windows host holds a main web view, so it has no function presentation"
-                .into(),
-        )
+    fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
+        layout::function_presentation(present)
     }
     fn after_settled(
         &self,
@@ -760,7 +755,8 @@ impl Platform for Windows {
         unsupported::after_refresh(window, done)
     }
     fn inject_settled_failure(&self) -> Result<(), String> {
-        unsupported::inject_settled_failure()
+        layout::inject_settled_failure();
+        Ok(())
     }
     fn after_presentation(
         &self,

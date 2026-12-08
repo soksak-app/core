@@ -235,10 +235,6 @@ pub fn after_refresh(
     missing("display refresh wait")
 }
 
-pub fn inject_settled_failure() -> Result<(), String> {
-    missing("native presentation")
-}
-
 pub fn create_shape(_window: Handle, _frame: Frame) -> Result<Handle, String> {
     missing("native shapes")
 }

@@ -89,6 +89,7 @@ pub(in crate::platform) fn register_with_queue(
         presses: RefCell::default(),
         loaded: Cell::default(),
         reveal_pending: Cell::default(),
+        reveal_waits: RefCell::default(),
         notices: Default::default(),
         marked: RefCell::default(),
         page_process: Cell::default(),

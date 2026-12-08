@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117-7: The Rust host waits on Windows until a window settled and its presentation showed it, with the stages of the wait in the settle state and the injected failure of the checks, as the Go host does.
 - F1798-90-2-117-7: The Rust host fits a surface narrower than one device pixel to no size instead of one device pixel, so each edge moves only inward, as the Go host fits it.
 - F1798-90-2-117-7: The stall watch test of the Rust host runs on Windows: a held main thread is recorded with its priority, its stacks and its end, and an idle message loop records no stall.
 - F1798-90-2-117-7: The case that the watch sends no heartbeat while the main run loop waits holds on macOS and Linux; on Windows the watch beats also through a wait of the message loop, whose dispatch answers the beat at once.
