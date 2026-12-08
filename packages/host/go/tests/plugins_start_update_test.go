@@ -86,8 +86,8 @@ func writeStartRegistry(t *testing.T, dir string, releases ...startRelease) stri
 	for _, release := range releases {
 		path := filepath.Join(dir, "releases", "plugin-probe-"+release.version+".tgz")
 		sum := packStartRelease(t, path, release)
-		versions = append(versions, fmt.Sprintf(`{"version": %q, "release": {"url": "file://%s", "sha256": %q}, "engines": {"soksak": %q}, "sidecars": {}}`,
-			release.version, path, sum, release.engines))
+		versions = append(versions, fmt.Sprintf(`{"version": %q, "release": {"url": %q, "sha256": %q}, "engines": {"soksak": %q}, "sidecars": {}}`,
+			release.version, soksupport.FileURL(path), sum, release.engines))
 	}
 	support.WriteInstalled(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "plugin-probe", "name": "Probe", "description": "검사용 plugin.",
