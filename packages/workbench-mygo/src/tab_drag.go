@@ -79,12 +79,17 @@ type dragStatus struct {
 	Moved   bool         `json:"moved"`
 	Target  *dragTarget  `json:"target"`
 	Preview *layout.Rect `json:"preview"`
+	// Layer is true for the drag of the chip of a layer, and absent for the drag of a tab or of a group card.
+	Layer bool `json:"layer,omitempty"`
 }
 
 // registerTabDrag adds the command and the status of the drag.
 func (s *Shell) registerTabDrag() {
 	s.tabBoxes = map[string]ui.Rect{}
 	s.registry.Status("core.drag", func() any {
+		if layer := s.currentLayerDrag(); layer != nil {
+			return layer.status()
+		}
 		drag := s.dragging
 		if drag == nil {
 			return nil
@@ -451,10 +456,15 @@ func (s *Shell) dropOnCentre(from string, source *layout.CardData, moving layout
 
 // drawDropPreview draws where the drop lands, over the cards of the stage.
 func (s *Shell) drawDropPreview(c *ui.Context, inset float32) {
-	if s.dragging == nil || s.dragging.preview == nil {
+	var rect *layout.Rect
+	if layer := s.currentLayerDrag(); layer != nil {
+		rect = layer.preview
+	} else if s.dragging != nil {
+		rect = s.dragging.preview
+	}
+	if rect == nil {
 		return
 	}
-	rect := s.dragging.preview
 	// .drop: at the seam the preview has the shape of the seam, no radius and a border of the border width (the seam rules of
 	// packages/workbench/app.css).
 	border := s.metrics.dropBorder

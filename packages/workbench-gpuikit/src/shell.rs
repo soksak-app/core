@@ -451,6 +451,8 @@ pub struct Model {
     /// dragging is the drag of a group header in progress, or None
     /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
     pub dragging: Option<crate::plane_drag::GroupDragging>,
+    /// layer_drag is the drag of the chip of the head of a layer, or None ([layers](../../../docs/spec/plugins.md#layers)).
+    pub layer_drag: Option<crate::layers::LayerDrag>,
     /// diagnostics is what the window told the host of the diagnostic settings
     /// ([logging policy](../../../docs/spec/logging.md#policy)).
     pub diagnostics: crate::diagnostics::Diagnostics,
@@ -640,6 +642,7 @@ impl Model {
             layers: Vec::new(),
             renaming: None,
             dragging: None,
+            layer_drag: None,
             diagnostics: crate::diagnostics::Diagnostics::default(),
             window_sidebars: crate::window_sidebars::WindowSidebars::default(),
             toast_list: false,
@@ -6406,7 +6409,14 @@ impl Shell {
                     .plan_command(command, params, cards::drawn_plane(&self.binder))
             }
             Checked::Modal => self.model.modal_command(command, params, self.plane),
-            Checked::Layer => self.model.layer_command(command, params, self.plane),
+            // The drag of the chip of a layer names the card under a point of the window, so it reads the place of the plane that the
+            // last frame drew.
+            Checked::Layer => self.model.layer_command(
+                command,
+                params,
+                self.plane,
+                cards::drawn_plane(&self.binder),
+            ),
             Checked::Rename => self.model.rename_command(command, params, self.plane),
             Checked::AccountField => self.model.account_field(command, params),
             Checked::Notice => self
@@ -7404,7 +7414,11 @@ fn read_status(
         "core.layers" => Some(Ok(model.layers_status())),
         "core.modal" => Some(Ok(model.modal_status())),
         "core.rename" => Some(Ok(model.rename_status())),
-        "core.drag" => Some(Ok(model.drag_status())),
+        // The drag of the chip of a layer and the drag of a group header are two kinds of one status.
+        "core.drag" => Some(Ok(match model.layer_drag_status() {
+            Some(layer) => layer,
+            None => model.drag_status(),
+        })),
         // default: the state of the last drop is null before the first drop.
         "core.drop" => Some(Ok(model.last_drop.clone().unwrap_or(Value::Null))),
         "core.app" => Some(Ok(model.app.status())),

@@ -1,9 +1,10 @@
 // The head of a layer (docs/spec/plugins.md#layer-head). A layer presents the tab surface itself in a floating frame, so the page of the
 // plugin draws no frame of its own: @soksak/plugin-api draws the head in the document of the view, on every host, while core.layers lists
 // the surface of the view, and removes it when the layer becomes a tab again, in the same document. The head holds the tab chip (grip,
-// the icon of the plugin and the title), the badge of the declared activity, the move area, 카드로 돌려놓기 when the layer has a home
-// card, 닫기 and 끄기; eight edges resize the layer. Each control runs its core command with the tab of the layer and is an element of the
-// window. The module imports only modules of this package, so the core root serves it to a view.
+// the icon of the plugin and the title), the badge of the declared activity, the move area, the button that returns the layer to its
+// home card when it has one, the button that hides the layer and the button that ends it; eight edges resize the layer. Each control
+// runs its core command with the tab of the layer and is an element of the window. The module imports only modules of this package, so
+// the core root serves it to a view.
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
 
@@ -309,13 +310,14 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
       shown.badge = badgeOf;
       badge.replaceChildren(...(badgeOf === null ? [] : [ui.Badge(badgeOf)]));
     }
-    const card = entry.home === null ? null : cards.find((item) => item.id === entry.home) ?? null;
-    // default: a home card that core.grid does not list yet is named by its id.
-    const homeKey = entry.home === null ? null : `${entry.home}\n${card === null ? entry.home : cardText(card)}`;
+    const card = entry.home === null ? undefined : cards.find((item) => item.id === entry.home);
+    // default: a home card that core.grid does not list yet, because the two statuses change apart, is named by its id.
+    const homeName = card === undefined ? entry.home : cardText(card);
+    const homeKey = entry.home === null ? null : `${entry.home}\n${homeName}`;
     if (shown.home !== homeKey) {
       shown.home = homeKey;
       home.replaceChildren(...(entry.home === null ? [] : [ui.Button({ label: "카드로 돌려놓기", variant: "ghost", size: "sm",
-        title: card === null ? entry.home : cardText(card), command: "core.layout.move", params: { tab, card: entry.home },
+        title: homeName, command: "core.layout.move", params: { tab, card: entry.home },
         expose: "core.layer.home" })]));
     }
   };
