@@ -486,8 +486,9 @@ func TestAnApplyWithGroupStoresTheTreeOfTheSharedCases(t *testing.T) {
 	}
 	var file struct {
 		Cases []struct {
-			Name  string `json:"name"`
-			Steps []struct {
+			Name           string   `json:"name"`
+			WindowSidebars []string `json:"windowSidebars"`
+			Steps          []struct {
 				Apply  map[string]any `json:"apply"`
 				Stored any            `json:"stored"`
 			} `json:"steps"`
@@ -497,9 +498,19 @@ func TestAnApplyWithGroupStoresTheTreeOfTheSharedCases(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, kase := range file.Cases {
-		// The cases start from the card a beside the card b and store no window sidebar, so the window shows none.
-		f := noSidebarShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
-			kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"), tab("tab-cccccc", "plain"))))))
+		// A case without windowSidebars shows no window sidebar; the environment of layoutShell shows the left and the right one,
+		// as a person who turned them on.
+		space := treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
+			kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"), tab("tab-cccccc", "plain")))))
+		var f *tabShell
+		switch {
+		case len(kase.WindowSidebars) == 0:
+			f = noSidebarShell(t, space)
+		case reflect.DeepEqual(kase.WindowSidebars, []string{"left", "right"}):
+			f = layoutShell(t, space)
+		default:
+			t.Fatalf("%s: the fixture shows no window sidebars %v", kase.Name, kase.WindowSidebars)
+		}
 		var group any
 		for index, step := range kase.Steps {
 			request := map[string]any{"group": step.Apply["group"], "tree": appliedEntry(step.Apply["tree"])}

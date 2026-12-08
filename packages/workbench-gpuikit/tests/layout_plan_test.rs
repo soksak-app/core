@@ -1737,8 +1737,30 @@ fn an_apply_with_group_stores_the_tree_of_the_shared_cases() {
         serde_json::from_str(include_str!("../../../docs/spec/cases/group-apply.json"))
             .expect("the shared cases");
     for case in cases["cases"].as_array().expect("the cases") {
+        // A case with windowSidebars shows the window sidebars of those sides with a set, as a person who turned them on.
+        let mut model = uneven();
+        let sides: Vec<&str> = case["windowSidebars"]
+            .as_array()
+            .map(|sides| sides.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        if !sides.is_empty() {
+            model.common.insert(
+                "sets".into(),
+                json!([{"id": "s1", "title": "Files", "sections": [], "layout": "tabs"}]),
+            );
+            let links: Vec<Value> = sides
+                .iter()
+                .map(|side| json!({"place": side, "plugin": null, "set": "s1"}))
+                .collect();
+            model.common.insert("links".into(), Value::from(links));
+            for side in ["left", "right"] {
+                model
+                    .common
+                    .insert(side.into(), json!(sides.contains(&side)));
+            }
+        }
         let mut app = TestAppContext::single();
-        let (shell, cx) = open(&mut app, uneven());
+        let (shell, cx) = open(&mut app, model);
         let mut group = Value::Null;
         for (index, step) in case["steps"]
             .as_array()

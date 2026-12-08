@@ -1245,7 +1245,12 @@ test("an apply with group stores the tree of the shared cases, built with the op
     const { tabs, ...rest } = node;
     return { ...rest, tabs: tabs.map((tab) => (tab.new ? { plugin: SESSION } : { tab: TABS[tab.tab] })) };
   };
+  const settings = await import("../settings.js");
   for (const kase of cases) {
+    // A case with windowSidebars shows the window sidebars of those sides with the set of the fixture, as a person who turned them on.
+    const sides = kase.windowSidebars ?? [];
+    settings.beginSettings({ common: sides.length === 0 ? {} : { left: sides.includes("left"), right: sides.includes("right"),
+      links: sides.map((place) => ({ place, plugin: null, set: SIDEBAR_SET })) }, projects: [] }, null);
     arrange({ cut: "x", kids: [
       { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
       { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN), view("tab-aaaaa3", PLAIN)] } },
@@ -1257,6 +1262,8 @@ test("an apply with group stores the tree of the shared cases, built with the op
       assert.deepEqual(appliedNode(plane.currentGrid().toJSON().root), step.stored, `${kase.name}: step ${index + 1}`);
     }
   }
+  // The later tests show no window sidebar.
+  settings.beginSettings({ common: {}, projects: [] }, null);
 });
 
 // contract: layout.group-owner.release-one-card

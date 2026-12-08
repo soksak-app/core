@@ -1,5 +1,5 @@
 {
- "description": "The stored tree of core.layout.apply with group, which builds its group card with the operations of the layout library (packages/soksak/docs/layout.md#add-and-remove), so page, mygo and gpuikit store one tree. Each case starts from the space of the cut x of the card a, share 0.3, with the tab t1, and the card b, share 0.7, with the tabs t2 and t3, and runs its applies from the core caller. A runner maps t1, t2 and t3 to the tabs of its fixture and an entry {\"new\": true} to a new tab of a plugin of its fixture; \"$group\" is the group card that the previous apply answered. \"stored\" is the root of the stored layout after the apply with each card and box by its id only and each share rounded to four decimals.",
+ "description": "The stored tree of core.layout.apply with group, which builds its group card with the operations of the layout library (packages/soksak/docs/layout.md#add-and-remove), so page, mygo and gpuikit store one tree. Each case starts from the space of the cut x of the card a, share 0.3, with the tab t1, and the card b, share 0.7, with the tabs t2 and t3, and runs its applies from the core caller. A case with \"windowSidebars\" starts with the window sidebars of those sides shown, each a fixed card of the root that the window places at the end of its side (docs/spec/groups.md, the grid of a space), as a person who turned them on; every other case shows none. A runner maps t1, t2 and t3 to the tabs of its fixture and an entry {\"new\": true} to a new tab of a plugin of its fixture; \"$group\" is the group card that the previous apply answered. \"stored\" is the root of the stored layout after the apply with each card and box by its id only and each share rounded to four decimals.",
  "cases": [
   {
    "name": "a new group card of three cards holds them in thirds, and the new cards take their ids before the group card",
@@ -518,6 +518,10 @@
      }
     }
    ]
-  }
+  },
+  {"name":"a new group card of three cards beside the shown window sidebars holds them in thirds, and the window sidebars stay at the ends of the root","windowSidebars":["left","right"],"steps":[
+   {"apply":{"group":{"name":"R","card":"b"},"tree":{"direction":"row","children":[{"tabs":[{"tab":"t2"}]},{"tabs":[{"new":true}]},{"tabs":[{"new":true}]}]}},
+    "stored":{"cut":"x","kids":[{"share":0.2,"node":"left"},{"share":0.18,"node":"a"},{"share":0.42,"node":{"box":"card-4","inner":{"cut":"x","kids":[{"share":0.3333,"node":"b"},{"share":0.3333,"node":"card-2"},{"share":0.3333,"node":"card-3"}]}}},{"share":0.2,"node":"right"}]}}
+  ]}
  ]
 }
