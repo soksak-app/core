@@ -444,11 +444,28 @@ impl Write for LocalStream {
     }
 }
 
-/// The reason that the tests do not run the command of the hook: it is a command of sh (docs/spec/cases/setup/hook-files.json),
-/// and a plain Windows has no /bin/sh.
-pub fn hook_shell() -> Result<(), String> {
-    Err(
-        "the command of the hook is a command of sh, and a plain windows has no /bin/sh"
-            .to_string(),
-    )
+/// The member of docs/spec/cases/setup/hook-files.json and of each of its cases that holds the hook entries and the install bytes of
+/// Windows.
+pub fn hook_case_form() -> Option<&'static str> {
+    Some("windows")
+}
+
+/// The process of the shell that the hook entry names (docs/spec/agent-roles.md#session-restart-hook): powershell.exe with -Command
+/// for the shell powershell, as Claude Code runs it, and cmd.exe /C with the line of commandWindows in quotes, as Codex runs it.
+pub fn hook_command(entry: &serde_json::Value) -> Result<std::process::Command, String> {
+    use std::os::windows::process::CommandExt;
+    if entry["shell"] == "powershell" {
+        let command = entry["command"]
+            .as_str()
+            .ok_or_else(|| format!("the hook entry {entry} has no command"))?;
+        let mut process = std::process::Command::new("powershell.exe");
+        process.args(["-NoProfile", "-NonInteractive", "-Command", command]);
+        return Ok(process);
+    }
+    if let Some(line) = entry["commandWindows"].as_str() {
+        let mut process = std::process::Command::new("cmd.exe");
+        process.raw_arg(format!("/C \"{line}\""));
+        return Ok(process);
+    }
+    Err(format!("the hook entry {entry} names no shell of windows"))
 }

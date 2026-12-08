@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	sys "golang.org/x/sys/windows"
 
@@ -64,10 +66,21 @@ func (windows) SessionFolder(folder string) string { return "C-" + folder }
 // FolderCaseForm is the member windows, the pair of the same path on the volume C:.
 func (windows) FolderCaseForm() string { return "windows" }
 
-// HookShell is the reason that the tests do not run the command of the hook: it is a command of sh, and a plain Windows has no
-// /bin/sh.
-func (windows) HookShell() error {
-	return errors.New("the command of the hook is a command of sh, and a plain windows has no /bin/sh")
+// HookCaseForm is the member windows, which holds the entries of Claude Code and Codex on Windows and their install bytes.
+func (windows) HookCaseForm() string { return "windows" }
+
+// HookCommand is the process of the shell that the entry names: powershell.exe with -Command for the shell powershell, as Claude
+// Code runs it, and cmd.exe /C with the line of commandWindows in quotes, as Codex runs it.
+func (windows) HookCommand(entry map[string]string) (*exec.Cmd, error) {
+	if entry["shell"] == "powershell" {
+		return exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", entry["command"]), nil
+	}
+	if line := entry["commandWindows"]; line != "" {
+		command := exec.Command("cmd.exe")
+		command.SysProcAttr = &syscall.SysProcAttr{CmdLine: `cmd.exe /C "` + line + `"`}
+		return command, nil
+	}
+	return nil, fmt.Errorf("the hook entry %v names no shell of windows", entry)
 }
 
 // ExecutablePath is path with .exe, the file that the hosts and the sok start for a path that names a program without it.

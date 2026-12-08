@@ -28,8 +28,8 @@ fn settings_file(machine: &Machine) -> std::path::PathBuf {
     machine.home.join(".claude").join("settings.json")
 }
 
-/// The commands of the hook entries of the file that carry the mark of soksak, per event.
-fn soksak_commands(file: &Path) -> Vec<(String, String)> {
+/// The hook entries of the file that carry the mark of soksak, with their event.
+fn soksak_entries(file: &Path) -> Vec<(String, Value)> {
     let document: Value =
         serde_json::from_slice(&std::fs::read(file).expect("hook file")).expect("json");
     let mut found = Vec::new();
@@ -44,7 +44,7 @@ fn soksak_commands(file: &Path) -> Vec<(String, String)> {
                 {
                     let command = hook.get("command").and_then(Value::as_str).unwrap_or("");
                     if command.ends_with(HOOK_MARK) {
-                        found.push((event.clone(), command.to_string()));
+                        found.push((event.clone(), hook.clone()));
                     }
                 }
             }
@@ -105,10 +105,9 @@ fn hook_install_keeps_the_persons_hooks_and_drops_stale_entries() {
     assert_eq!((run.code, run.stderr.as_str()), (0, ""), "{}", run.stdout);
     let after = std::fs::read(settings_file(&machine)).expect("settings");
     assert_eq!(person_values(&original), person_values(&after));
-    let marked = soksak_commands(&settings_file(&machine));
     assert_eq!(
-        marked,
-        vec![("SessionStart".to_string(), shared_hook_command())]
+        soksak_entries(&settings_file(&machine)),
+        vec![("SessionStart".to_string(), shared_hook_entry("claude"))]
     );
 }
 
@@ -167,40 +166,73 @@ fn hook_remove_restores_the_canonical_file() {
     );
 }
 
+/// Installs the hook into the Claude Code and the Codex folder of a new machine, checks that each file holds the one shared entry of
+/// its agent on this system, and returns the entries with their agent.
+fn installed_hook_entries(label: &str) -> Vec<(&'static str, Value)> {
+    let machine = Machine::new(label);
+    let sok = machine.bundle_sok("Test.app");
+    std::fs::create_dir_all(machine.home.join(".claude")).expect("claude folder");
+    std::fs::create_dir_all(machine.home.join(".codex")).expect("codex folder");
+    let home = machine.home_text();
+    let run = run_sok(
+        &sok,
+        &["setup", "install", "hook"],
+        &[("HOME", home.as_str())],
+    );
+    assert_eq!((run.code, run.stderr.as_str()), (0, ""), "{}", run.stdout);
+    let files = [
+        ("claude", settings_file(&machine)),
+        ("codex", machine.home.join(".codex").join("hooks.json")),
+    ];
+    files
+        .into_iter()
+        .map(|(agent, file)| {
+            let entry = shared_hook_entry(agent);
+            assert_eq!(
+                soksak_entries(&file),
+                vec![("SessionStart".to_string(), entry.clone())],
+                "{}",
+                file.display()
+            );
+            (agent, entry)
+        })
+        .collect()
+}
+
+/// Runs the hook entry as its agent runs it on this system, with the environment of a sok in a new home, PATH and the variables,
+/// and returns its status, standard output and standard error.
+fn run_hook_entry(
+    entry: &Value,
+    path: &Path,
+    variables: &[(&str, &Path)],
+) -> (bool, String, String) {
+    let home = folder::Folder::new("hook-home");
+    let mut command = system::hook_command(entry).expect("hook command");
+    command
+        .env_clear()
+        .envs(system::sok_environment(home.path()))
+        .env("PATH", path)
+        .envs(variables.iter().copied());
+    let output = command.output().expect("hook command");
+    (
+        output.status.success(),
+        String::from_utf8_lossy(&output.stdout).into_owned(),
+        String::from_utf8_lossy(&output.stderr).into_owned(),
+    )
+}
+
 // contract: cli.role.identity-outside-a-tab-prints-nothing
 #[test]
 fn hook_command_outside_a_tab_exits_zero_without_sok() {
-    if !agents::hook_shell_runs() {
-        return;
+    for (agent, entry) in installed_hook_entries("hook-guard") {
+        // sok is not on PATH and no tab environment exists: the guard exits 0 before sok runs.
+        let empty = folder::Folder::new("hook-path");
+        assert_eq!(
+            run_hook_entry(&entry, empty.path(), &[]),
+            (true, String::new(), String::new()),
+            "{agent}"
+        );
     }
-    let machine = Machine::new("hook-guard");
-    let sok = machine.bundle_sok("Test.app");
-    std::fs::create_dir_all(machine.home.join(".claude")).expect("claude folder");
-    let variables = [
-        ("HOME", machine.home_text()),
-        ("PATH", "/usr/bin:/bin".to_string()),
-    ];
-    let variables: Vec<(&str, &str)> = variables.iter().map(|(n, v)| (*n, v.as_str())).collect();
-    assert_eq!(
-        run_sok(&sok, &["setup", "install", "hook"], &variables).code,
-        0
-    );
-    let commands = soksak_commands(&settings_file(&machine));
-    assert_eq!(commands.len(), 1, "{commands:?}");
-    // sok is not on PATH and no tab environment exists: the guard exits 0 before sok runs.
-    let output = std::process::Command::new("/bin/sh")
-        .arg("-c")
-        .arg(&commands[0].1)
-        .env_clear()
-        .env("HOME", machine.home_text())
-        .env("PATH", "/usr/bin:/bin")
-        .output()
-        .expect("hook command");
-    assert!(output.status.success(), "{:?}", output.status);
-    assert!(
-        output.stdout.is_empty() && output.stderr.is_empty(),
-        "{output:?}"
-    );
 }
 
 // contract: cli.role.identity-prints-the-identity-of-the-tab
@@ -348,11 +380,37 @@ fn shared_hook_cases() -> (String, Vec<SharedCase>) {
         .map(|case| SharedCase {
             name: case["name"].as_str().expect("name").to_string(),
             input: case["input"].as_str().expect("input").to_string(),
-            install: case["install"].as_str().expect("install").to_string(),
+            install: match system::hook_case_form() {
+                None => case["install"].as_str(),
+                Some(form) => case[form]["install"].as_str(),
+            }
+            .expect("install")
+            .to_string(),
             remove: case["remove"].as_str().expect("remove").to_string(),
         })
         .collect();
     (command, cases)
+}
+
+/// The hook entry that the install writes for the agent, claude or codex, on this system: the entry of the command of the shared
+/// cases, or the entry of the agent in the member of system::hook_case_form.
+fn shared_hook_entry(agent: &str) -> Value {
+    let Some(form) = system::hook_case_form() else {
+        return json!({"type": "command", "command": shared_hook_command()});
+    };
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../docs/spec/cases/setup/hook-files.json");
+    let document: Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("hook-files.json"))
+            .expect("json");
+    let entry = document[form][agent].clone();
+    assert!(
+        entry["command"]
+            .as_str()
+            .is_some_and(|command| command.ends_with(HOOK_MARK)),
+        "the member {form} of the shared hook cases has no entry of {agent}: {document}"
+    );
+    entry
 }
 
 // contract: cli.setup.hook-files-match-the-shared-cases
@@ -434,75 +492,47 @@ fn hook_install_writes_the_same_command_for_every_sok() {
             "{bundle}: the hook file names the sok that installed it:\n{data}"
         );
         assert_eq!(
-            soksak_commands(&settings_file(&machine)),
-            vec![("SessionStart".to_string(), shared_hook_command())],
+            soksak_entries(&settings_file(&machine)),
+            vec![("SessionStart".to_string(), shared_hook_entry("claude"))],
             "{bundle}"
         );
     }
 }
 
-/// Writes an executable at path that prints its name and its arguments, standing in for the sok that the hook runs.
-fn recording_sok(path: &Path, name: &str) {
-    std::fs::create_dir_all(path.parent().expect("folder")).expect("folder");
-    std::fs::write(path, format!("#!/bin/sh\necho {name} \"$@\"\n")).expect("sok");
-    agents::set_mode(path, 0o755);
-}
-
-/// Runs the command of the hook through /bin/sh with the variables, and returns its status, standard output and standard error.
-fn run_hook_command(variables: &[(&str, String)]) -> (bool, String, String) {
-    let output = std::process::Command::new("/bin/sh")
-        .arg("-c")
-        .arg(shared_hook_command())
-        .env_clear()
-        .envs(
-            variables
-                .iter()
-                .map(|(name, value)| (*name, value.as_str())),
-        )
-        .output()
-        .expect("hook command");
-    (
-        output.status.success(),
-        String::from_utf8_lossy(&output.stdout).into_owned(),
-        String::from_utf8_lossy(&output.stderr).into_owned(),
-    )
-}
-
-// contract: cli.role.hook-runs-the-sok-of-the-configuration-directory
+// contract: cli.role.hook-runs-the-sok-of-path
 #[test]
-fn hook_command_runs_the_sok_of_the_configuration_directory() {
-    if !agents::hook_shell_runs() {
-        return;
+fn hook_command_runs_the_sok_of_path() {
+    for (agent, entry) in installed_hook_entries("hook-path-sok") {
+        // A configuration directory without a sok: the sok of PATH runs, here the fixture program, which records its arguments.
+        let root = folder::Folder::new("hook-path-sok");
+        let config = root.path().join("Application Support").join("app");
+        std::fs::create_dir_all(&config).expect("config");
+        let on_path = root.path().join("bin");
+        std::fs::create_dir_all(&on_path).expect("bin");
+        std::fs::copy(
+            agents::fixture_program(),
+            on_path.join(system::executable_path("sok")),
+        )
+        .expect("sok");
+        let log = root.path().join("commands.log");
+        assert_eq!(
+            run_hook_entry(
+                &entry,
+                &on_path,
+                &[
+                    ("SOKSAK_CONFIG_DIR", config.as_path()),
+                    ("SETUP_FIXTURE_LOG", log.as_path())
+                ]
+            ),
+            (true, String::new(), String::new()),
+            "{agent}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&log).expect("log"),
+            "sok role identity --soksak-hook\n",
+            "{agent}"
+        );
     }
-    let machine = Machine::new("hook-config-sok");
-    let config = machine.home.join("Application Support").join("app");
-    let on_path = machine.home.join("bin");
-    recording_sok(&on_path.join("sok"), "path");
-    std::fs::create_dir_all(&config).expect("config");
-    let variables = [
-        ("HOME", machine.home_text()),
-        ("PATH", format!("{}:/usr/bin:/bin", on_path.display())),
-        ("SOKSAK_CONFIG_DIR", config.display().to_string()),
-    ];
-    // A host that links no sok: the sok of PATH runs.
-    assert_eq!(
-        run_hook_command(&variables),
-        (
-            true,
-            "path role identity --soksak-hook\n".to_string(),
-            String::new()
-        )
-    );
-    // The sok of the configuration directory runs, and not the sok of PATH.
-    recording_sok(&config.join("sok"), "config");
-    assert_eq!(
-        run_hook_command(&variables),
-        (
-            true,
-            "config role identity --soksak-hook\n".to_string(),
-            String::new()
-        )
-    );
 }
 
 // contract: cli.setup.hook-check-reports-an-entry-with-a-path-as-differing
@@ -553,8 +583,8 @@ fn setup_check_reports_a_hook_entry_that_names_a_sok_as_differing() {
             install.stdout
         );
         assert_eq!(
-            soksak_commands(&settings_file(&machine)),
-            vec![("SessionStart".to_string(), shared_hook_command())],
+            soksak_entries(&settings_file(&machine)),
+            vec![("SessionStart".to_string(), shared_hook_entry("claude"))],
             "{named}"
         );
         let check = run_sok(&sok, &["setup", "check"], &variables);

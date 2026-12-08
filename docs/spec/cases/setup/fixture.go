@@ -25,7 +25,8 @@
 //	codex mcp get soksak --json                     prints the file, or exits with status 1 and "No MCP server named
 //	                                                'soksak' found." on standard error when the file does not exist
 //
-// As `sudo` it only records its arguments and exits with 0.
+// As `sudo` it only records its arguments and exits with 0. As `sok`, the sok that a hook entry runs
+// (docs/spec/agent-roles.md#session-restart-hook), it does the same.
 package main
 
 import (
@@ -54,7 +55,7 @@ func main() {
 		}
 	}
 	switch name {
-	case "sudo":
+	case "sudo", "sok":
 		os.Exit(0)
 	case "codex":
 		codex(args)

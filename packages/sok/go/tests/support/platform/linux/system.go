@@ -5,6 +5,7 @@ package linux
 import (
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"syscall"
 
@@ -39,8 +40,13 @@ func (linux) SessionFolder(folder string) string { return folder }
 // FolderCaseForm is the pair of the case itself.
 func (linux) FolderCaseForm() string { return "" }
 
-// HookShell is nil: the system runs /bin/sh.
-func (linux) HookShell() error { return nil }
+// HookCaseForm is the file itself, whose command and install bytes are those of macOS and Linux.
+func (linux) HookCaseForm() string { return "" }
+
+// HookCommand is /bin/sh -c with the command of the entry, as Claude Code and Codex run a hook on this system.
+func (linux) HookCommand(entry map[string]string) (*exec.Cmd, error) {
+	return exec.Command("/bin/sh", "-c", entry["command"]), nil
+}
 
 // ExecutablePath is path itself.
 func (linux) ExecutablePath(path string) string { return path }

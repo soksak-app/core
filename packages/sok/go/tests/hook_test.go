@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -75,6 +74,34 @@ func soksakCommands(t *testing.T, file string) map[string][]string {
 	return marked
 }
 
+// soksakEntries returns the members of each entry of the file that carries the mark of soksak, per event.
+func soksakEntries(t *testing.T, file string) map[string][]map[string]string {
+	t.Helper()
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Hooks map[string][]struct {
+			Hooks []map[string]string `json:"hooks"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal(data, &document); err != nil {
+		t.Fatalf("%s: %v", file, err)
+	}
+	marked := map[string][]map[string]string{}
+	for event, groups := range document.Hooks {
+		for _, group := range groups {
+			for _, hook := range group.Hooks {
+				if strings.HasSuffix(hook["command"], hookMark) {
+					marked[event] = append(marked[event], hook)
+				}
+			}
+		}
+	}
+	return marked
+}
+
 // personHooks is the settings file that a person wrote: a model, a Stop hook, a PreToolUse hook with a matcher, and an old soksak
 // entry under the Stop event that a stale install left behind.
 const personHooks = `{
@@ -134,8 +161,8 @@ func TestSetupInstallHookKeepsThePersonsHooksAndDropsStaleEntries(t *testing.T) 
 	if len(marked) != 1 || len(marked["SessionStart"]) != 1 || strings.Contains(string(after), "/old/sok") {
 		t.Fatalf("soksak entries %v after install:\n%s", marked, after)
 	}
-	if want := sharedHookCommand(t); marked["SessionStart"][0] != want {
-		t.Fatalf("command %q, want %q", marked["SessionStart"][0], want)
+	if want := sharedHookEntry(t, "claude"); !reflect.DeepEqual(soksakEntries(t, settingsFile(f))["SessionStart"], []map[string]string{want}) {
+		t.Fatalf("entries %v, want %v", soksakEntries(t, settingsFile(f)), want)
 	}
 }
 
@@ -185,30 +212,53 @@ func TestSetupRemoveHookRemovesOnlySoksakEntries(t *testing.T) {
 	}
 }
 
-// contract: cli.role.identity-outside-a-tab-prints-nothing
-func TestHookCommandOutsideATabExitsZeroWithoutSok(t *testing.T) {
-	if reason := support.HookShell(); reason != nil {
-		t.Skip(reason)
-	}
+// installedHookEntries installs the hook into the Claude Code and the Codex folder of a new fixture home, checks that each file holds
+// the one shared entry of its agent on this system, and returns the entries by agent.
+func installedHookEntries(t *testing.T) map[string]map[string]string {
+	t.Helper()
 	f := hookFixture(t)
-	mkdirs(t, filepath.Join(f.home, ".claude"))
+	mkdirs(t, filepath.Join(f.home, ".claude"), filepath.Join(f.home, ".codex"))
 	if code, stdout, stderr := f.run(t, "setup", "install", "hook"); code != 0 {
 		t.Fatalf("install: code %d stdout %s stderr %q", code, stdout, stderr)
 	}
-	commands := soksakCommands(t, settingsFile(f))["SessionStart"]
-	if len(commands) != 1 {
-		t.Fatalf("soksak SessionStart entries %v", commands)
+	files := map[string]string{"claude": settingsFile(f), "codex": filepath.Join(f.home, ".codex", "hooks.json")}
+	entries := map[string]map[string]string{}
+	for agent, file := range files {
+		got, want := soksakEntries(t, file), sharedHookEntry(t, agent)
+		if len(got) != 1 || !reflect.DeepEqual(got["SessionStart"], []map[string]string{want}) {
+			t.Fatalf("%s: soksak entries %v, want %v", file, got, want)
+		}
+		entries[agent] = want
 	}
-	// sok is not on PATH and no tab environment exists: the guard exits 0 before it runs sok.
-	cmd := exec.Command("/bin/sh", "-c", commands[0])
-	cmd.Env = []string{"HOME=" + f.home, "PATH=/usr/bin:/bin"}
+	return entries
+}
+
+// runHookEntry runs the hook entry as its agent runs it on this system, with the environment of a sok in a new home, PATH and the
+// variables, and returns its output.
+func runHookEntry(t *testing.T, entry map[string]string, path string, variables ...string) (string, string, error) {
+	t.Helper()
+	cmd, err := support.HookCommand(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env, err := support.SokEnvironment(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.Env = append(append(env, "PATH="+path), variables...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
-		t.Fatalf("hook command failed: %v stderr %q", err, stderr.String())
-	}
-	if stdout.Len() != 0 || stderr.Len() != 0 {
-		t.Fatalf("hook command printed stdout %q stderr %q", stdout.String(), stderr.String())
+	err = cmd.Run()
+	return stdout.String(), stderr.String(), err
+}
+
+// contract: cli.role.identity-outside-a-tab-prints-nothing
+func TestHookCommandOutsideATabExitsZeroWithoutSok(t *testing.T) {
+	for agent, entry := range installedHookEntries(t) {
+		// sok is not on PATH and no tab environment exists: the guard exits 0 before it runs sok.
+		if stdout, stderr, err := runHookEntry(t, entry, t.TempDir()); err != nil || stdout != "" || stderr != "" {
+			t.Fatalf("%s: err %v stdout %q stderr %q", agent, err, stdout, stderr)
+		}
 	}
 }
 
@@ -273,34 +323,76 @@ func sharedHookCommand(t *testing.T) string {
 	return command
 }
 
-// sharedHookCases reads the command and the cases that the Go and Rust tests both run (docs/spec/cases/setup/hook-files.json).
-func sharedHookCases(t *testing.T) (command string, cases []struct {
-	Name, Input, Install, Remove string
-}) {
+// sharedHookFile reads the members of docs/spec/cases/setup/hook-files.json, which the Go and Rust tests both run.
+func sharedHookFile(t *testing.T) map[string]json.RawMessage {
 	t.Helper()
 	data, err := os.ReadFile(repositoryFile(t, "docs/spec/cases/setup/hook-files.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var doc struct {
-		Command string `json:"command"`
-		Cases   []struct {
-			Name    string `json:"name"`
-			Input   string `json:"input"`
-			Install string `json:"install"`
-			Remove  string `json:"remove"`
-		} `json:"cases"`
-	}
+	var doc map[string]json.RawMessage
 	if err := json.Unmarshal(data, &doc); err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range doc.Cases {
-		cases = append(cases, struct{ Name, Input, Install, Remove string }{c.Name, c.Input, c.Install, c.Remove})
+	return doc
+}
+
+// sharedHookEntry is the hook entry that the install writes for the agent, claude or codex, on this system: the entry of the
+// command of the shared cases, or the entry of the agent in the member of support.HookCaseForm.
+func sharedHookEntry(t *testing.T, agent string) map[string]string {
+	t.Helper()
+	form := support.HookCaseForm()
+	if form == "" {
+		return map[string]string{"type": "command", "command": sharedHookCommand(t)}
 	}
-	if doc.Command == "" || !strings.HasSuffix(doc.Command, hookMark) {
-		t.Fatalf("the shared cases have no hook command: %q", doc.Command)
+	var entries map[string]map[string]string
+	if err := json.Unmarshal(sharedHookFile(t)[form], &entries); err != nil {
+		t.Fatalf("the member %s of the shared hook cases: %v", form, err)
 	}
-	return doc.Command, cases
+	entry := entries[agent]
+	if !strings.HasSuffix(entry["command"], hookMark) {
+		t.Fatalf("the member %s of the shared hook cases has no entry of %s: %v", form, agent, entries)
+	}
+	return entry
+}
+
+// sharedHookCases reads the command and the cases that the Go and Rust tests both run (docs/spec/cases/setup/hook-files.json), each
+// case with the install bytes of this system.
+func sharedHookCases(t *testing.T) (command string, cases []struct {
+	Name, Input, Install, Remove string
+}) {
+	t.Helper()
+	doc := sharedHookFile(t)
+	var raw []map[string]json.RawMessage
+	if err := json.Unmarshal(doc["command"], &command); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(doc["cases"], &raw); err != nil {
+		t.Fatal(err)
+	}
+	form := support.HookCaseForm()
+	for _, members := range raw {
+		var c struct{ Name, Input, Install, Remove string }
+		for key, field := range map[string]*string{"name": &c.Name, "input": &c.Input, "install": &c.Install, "remove": &c.Remove} {
+			if err := json.Unmarshal(members[key], field); err != nil {
+				t.Fatalf("the member %s of a shared hook case: %v", key, err)
+			}
+		}
+		if form != "" {
+			var forms struct {
+				Install string `json:"install"`
+			}
+			if err := json.Unmarshal(members[form], &forms); err != nil || forms.Install == "" {
+				t.Fatalf("%s: no install bytes in the member %s: %v", c.Name, form, err)
+			}
+			c.Install = forms.Install
+		}
+		cases = append(cases, c)
+	}
+	if command == "" || !strings.HasSuffix(command, hookMark) {
+		t.Fatalf("the shared cases have no hook command: %q", command)
+	}
+	return command, cases
 }
 
 // contract: cli.setup.hook-files-match-the-shared-cases
@@ -359,50 +451,27 @@ func TestSetupInstallHookWritesTheSameCommandForEverySok(t *testing.T) {
 		if strings.Contains(string(data), filepath.Dir(sok)) {
 			t.Fatalf("%s: the hook file names the sok that installed it:\n%s", bundle, data)
 		}
-		if got, want := soksakCommands(t, settingsFile(f))["SessionStart"], sharedHookCommand(t); len(got) != 1 || got[0] != want {
-			t.Fatalf("%s: commands %q, want %q", bundle, got, want)
+		if got, want := soksakEntries(t, settingsFile(f)), sharedHookEntry(t, "claude"); len(got) != 1 || !reflect.DeepEqual(got["SessionStart"], []map[string]string{want}) {
+			t.Fatalf("%s: entries %v, want %v", bundle, got, want)
 		}
 	}
 }
 
-// recordingSok writes an executable at path that prints its name and its arguments, standing in for the sok that the hook runs.
-func recordingSok(t *testing.T, path, name string) {
-	t.Helper()
-	mkdirs(t, filepath.Dir(path))
-	if err := os.WriteFile(path, []byte("#!/bin/sh\necho "+name+" \"$@\"\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// runHookCommand runs the command of the hook through /bin/sh with the environment env and returns its output.
-func runHookCommand(t *testing.T, env []string) (string, string, error) {
-	t.Helper()
-	cmd := exec.Command("/bin/sh", "-c", sharedHookCommand(t))
-	cmd.Env = env
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
-	return stdout.String(), stderr.String(), err
-}
-
-// contract: cli.role.hook-runs-the-sok-of-the-configuration-directory
-func TestHookCommandRunsTheSokOfTheConfigurationDirectory(t *testing.T) {
-	if reason := support.HookShell(); reason != nil {
-		t.Skip(reason)
-	}
-	config := filepath.Join(t.TempDir(), "Application Support", "app")
-	onPath := filepath.Join(t.TempDir(), "bin")
-	recordingSok(t, filepath.Join(onPath, "sok"), "path")
-	env := []string{"HOME=" + t.TempDir(), "PATH=" + onPath + ":/usr/bin:/bin", configDirVariable + "=" + config}
-	// A host that links no sok: the sok of PATH runs.
-	mkdirs(t, config)
-	if stdout, stderr, err := runHookCommand(t, env); err != nil || stdout != "path role identity --soksak-hook\n" || stderr != "" {
-		t.Fatalf("without the link: err %v stdout %q stderr %q", err, stdout, stderr)
-	}
-	// The sok of the configuration directory runs, and not the sok of PATH.
-	recordingSok(t, filepath.Join(config, "sok"), "config")
-	if stdout, stderr, err := runHookCommand(t, env); err != nil || stdout != "config role identity --soksak-hook\n" || stderr != "" {
-		t.Fatalf("with the link: err %v stdout %q stderr %q", err, stdout, stderr)
+// contract: cli.role.hook-runs-the-sok-of-path
+func TestHookCommandRunsTheSokOfPATH(t *testing.T) {
+	for agent, entry := range installedHookEntries(t) {
+		// A configuration directory without a sok: the sok of PATH runs, here the fixture program, which records its arguments.
+		config := filepath.Join(t.TempDir(), "Application Support", "app")
+		mkdirs(t, config)
+		onPath := setupFixture(t, filepath.Base(support.ExecutablePath("sok")))
+		log := filepath.Join(t.TempDir(), "commands.log")
+		stdout, stderr, err := runHookEntry(t, entry, onPath, configDirVariable+"="+config, "SETUP_FIXTURE_LOG="+log)
+		if err != nil || stdout != "" || stderr != "" {
+			t.Fatalf("%s: err %v stdout %q stderr %q", agent, err, stdout, stderr)
+		}
+		if ran, err := os.ReadFile(log); err != nil || string(ran) != "sok role identity --soksak-hook\n" {
+			t.Fatalf("%s: the sok of PATH ran %q (%v)", agent, ran, err)
+		}
 	}
 }
 
@@ -431,8 +500,8 @@ func TestSetupCheckReportsAHookEntryThatNamesASokAsDiffering(t *testing.T) {
 		if code, stdout, stderr := f.run(t, "setup", "install", "hook"); code != 0 {
 			t.Fatalf("%s: install code %d stdout %s stderr %q", sok, code, stdout, stderr)
 		}
-		if got := soksakCommands(t, settingsFile(f))["SessionStart"]; len(got) != 1 || got[0] != sharedHookCommand(t) {
-			t.Fatalf("%s: commands after the install %q", sok, got)
+		if got, want := soksakEntries(t, settingsFile(f)), sharedHookEntry(t, "claude"); len(got) != 1 || !reflect.DeepEqual(got["SessionStart"], []map[string]string{want}) {
+			t.Fatalf("%s: entries after the install %v, want %v", sok, got, want)
 		}
 		if _, stdout, _ := f.run(t, "setup", "check"); hookState(t, stdout) != "hook ok" {
 			t.Fatalf("%s: check after the install %s", sok, stdout)
