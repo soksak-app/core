@@ -1381,6 +1381,11 @@
   font-size: var(--set-text-sm);
 }
 
+/* The placeholder of a mono field is a hint and no code, so it takes the UI font at the size of the field (docs/spec/settings.md#controls). */
+.set-input--mono::placeholder {
+  font-family: var(--ui-font);
+}
+
 /* A Text of several lines: the rows of the field, which wrap their content and grow downward by the handle. The field is at least as high
    as its content (fitLines of components-form.js), so it never scrolls: a field that scrolls draws a second resize handle in the corner
    of its scroll bar. */
