@@ -662,21 +662,22 @@ func TestTheDebugViewIsDrawnAsThePage(t *testing.T) {
 	}
 }
 
-// A filter of the timeline is an input of the page without a look of its own: the control background of its color scheme.
-func TestAFilterOfTheTimelineHasTheBackgroundOfThePage(t *testing.T) {
+// A filter of the timeline is the Text of the settings (docs/spec/settings.md#controls): it stands on the background of the theme.
+func TestAFilterOfTheTimelineHasTheBackgroundOfTheTheme(t *testing.T) {
 	f, _ := timelineShell(t, logPage("null", 2, 1))
 	node, ok := exposedNode(f.tester.ElementTree(), "core.debug.timeline.class", "")
 	if !ok {
 		t.Fatalf("no filter in %q", f.tester.Texts())
 	}
-	want := controlBackground(t)
+	want := opaque(f.palette().Bg)
 	if got := f.pixelOf(node.Bounds.X+node.Bounds.W-6, node.Bounds.Y+node.Bounds.H/2); got != want {
 		t.Fatalf("the filter has the background %v, not %v", got, want)
 	}
 }
 
-// The browser rings a focused input and select of the timeline outside their box, in the focus color of the system.
-func TestAFocusedFilterOfTheTimelineTakesTheRingOfTheSystem(t *testing.T) {
+// A focused Text and Select of the timeline take the ring of the settings outside their box: set-focus-ring wide in acc-soft, as the
+// box-shadow of .set-input:focus, and not the ring of the system.
+func TestAFocusedFilterOfTheTimelineTakesTheRingOfTheSettings(t *testing.T) {
 	for _, name := range []string{"core.debug.timeline.class", "core.debug.timeline.level"} {
 		t.Run(name, func(t *testing.T) {
 			f, _ := timelineShell(t, logPage("null", 2, 1))
@@ -684,17 +685,22 @@ func TestAFocusedFilterOfTheTimelineTakesTheRingOfTheSystem(t *testing.T) {
 			if !ok {
 				t.Fatalf("no filter in %q", f.tester.Texts())
 			}
-			width := plainLength(t, "ring-w")
+			declared, err := workbench.Declared()
+			if err != nil {
+				t.Fatal(err)
+			}
+			width := float32(declared.ChromeNumber("set-focus-ring", "px"))
 			x, y := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y
 			around := f.pixelOf(x, y-width-.5)
-			ring := ui.Color{R: 200, G: 30, B: 90, A: 255}
-			f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
+			soft := f.palette().AccSoft
+			f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ui.Color{R: 200, G: 30, B: 90, A: 255}})
 			f.tester.Key(0, ui.KeyTab)
 			f.settle()
 			f.run("core.focus.set", map[string]any{"name": name, "index": 0})
 			f.settle()
-			if got, want := f.pixelOf(x, y-width/2), (color.RGBA{ring.R, ring.G, ring.B, 255}); got != want {
-				t.Fatalf("the ring is %v, not %v", got, want)
+			want := over(f.pixelOf(x, y-width-.5), soft, float32(soft.A)/255)
+			if got := f.pixelOf(x, y-width/2); !nearColor(got, want, 2) {
+				t.Fatalf("the ring is %v, not acc-soft over the card %v", got, want)
 			}
 			if got := f.pixelOf(x, y-width-.5); got != around {
 				t.Fatalf("outside the ring lies %v, not %v", got, around)
@@ -703,8 +709,14 @@ func TestAFocusedFilterOfTheTimelineTakesTheRingOfTheSystem(t *testing.T) {
 	}
 }
 
-// The filters of the timeline flow as those of the page (.dbg-card__filters): an input starts as wide as twenty figures and grows
-// into what its line leaves, and a select is as wide as its longest option.
+// nearColor reports whether a and b differ by at most d in each channel, the rounding of a blend.
+func nearColor(a, b color.RGBA, d int) bool {
+	near := func(x, y uint8) bool { return int(x)-int(y) <= d && int(y)-int(x) <= d }
+	return near(a.R, b.R) && near(a.G, b.G) && near(a.B, b.B) && a.A == b.A
+}
+
+// The filters of the timeline flow as those of the page (.dbg-card__filters): a Text starts dbg-filter-w wide, twenty figures, and
+// grows into what its line leaves, and a Select is as wide as its longest option.
 func TestTheFiltersOfTheTimelineFlowAsOnThePage(t *testing.T) {
 	f, _ := timelineShell(t, logPage("null", 2, 1))
 	bounds := func(name string) ui.Rect {
