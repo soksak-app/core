@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-121: The Go `sok` replay tests run the replay fixture program `engine.go`, a program of every system, in place of the sh script `engine.sh`, so they run on Windows; the specification states that a replay executable `replay` is the file `replay.exe` on Windows.
 - F1798-90-2-121: The Go `sok` check of a failed write of a file replacement makes the write fail through a registered platform that hands back the new file open for reading only, so it runs on every system, where it set a file size limit through `sh` and skipped Windows.
 - F1798-90-2-128: On Windows the Go host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux; before, no event recorded the hold on Windows.
 - F1798-90-2-128: On Windows a crash report path of the Go host that is a file is an error that names the path, as on macOS and Linux; before, Windows reported its listing as a missing folder and the lookup announced nothing.

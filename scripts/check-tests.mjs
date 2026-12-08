@@ -154,7 +154,8 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/plugin-api/contract/sidecars/platform/windows/doc.go",
     "packages/plugin-api/contract/sidecars/platform/windows/system.go",
   ], ["packages/host/go/tests/flush_test.go"], { testLanguage: "go", sharedTests: true }),
-  lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/rust/tests/replay_test.rs"], { testLanguage: "rust", sharedTests: true }),
+  lane("native replay fixture program", "go", ["docs/spec/cases/log-contract/replay/engine.go"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("native setup fixture program", "go", ["docs/spec/cases/setup/fixture.go"], ["packages/host/go/tests/setup_test.go", "packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/codex_test.go", "packages/sok/rust/tests/setup_test.rs", "packages/sok/rust/tests/codex_test.rs", "packages/sok/rust/tests/hook_test.rs", "packages/sok/rust/tests/skill_test.rs", "packages/sok/rust/tests/user_path_test.rs"], { testLanguage: "go", testExtensions: new Set([".go", ".rs"]), sharedTests: true }),
   lane("setup fixture program", "shell", ["docs/spec/cases/setup/fixture.sh"], ["packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/platform/darwin/setup_test.go"], { testLanguage: "go", sharedTests: true }),
   // The shell program of the shell language cases of macOS and Linux (scripts/language-test-cases.json).
