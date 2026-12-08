@@ -108,23 +108,24 @@ func (s *Shell) drawBarAdd(c *ui.Context, button ui.Element, project bool) {
 func (s *Shell) chromeTextAct(c *ui.Context, name, command, title string) {
 	m := s.metrics
 	button := s.binder.Press(c, name, command, "", nil)
-	button.Height(s.frameLength(m.actH)).Shrink(0).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.radiusSmall()).Label(title)
+	button.Height(s.frameLength(m.actH)).Shrink(0).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.frameLength(m.setR)).Label(title)
 	color := s.actColor(false, button.Hovered())
 	if button.Hovered() {
-		button.Background(faded(s.palette.Fg, m.insetMix))
+		button.Background(s.actFill(true))
 	}
 	button.Children(func() {
 		ui.Text(c, title).SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(color)
 	})
 }
 
-// drawAct draws an icon switch, the .act of packages/workbench/app.css, with its lengths at scale.
+// drawAct draws an icon switch, the .act of packages/workbench/app.css, with its lengths at scale: act-w by act-h with the radius
+// set-r, in actColor on actFill.
 func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on bool, scale float32, badges ...func()) {
 	m := s.metrics
-	button.Size(scale*m.actW, scale*m.actH).Shrink(0).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title)
+	button.Size(scale*m.actW, scale*m.actH).Shrink(0).Center().Radius(scale * m.setR).Label(title).Tooltip(title)
 	color := s.actColor(on, button.Hovered())
 	if button.Hovered() {
-		button.Background(faded(s.palette.Fg, m.insetMix))
+		button.Background(s.actFill(true))
 	}
 	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, m.actStroke)
 	button.Children(func() {
@@ -233,14 +234,21 @@ func (s *Shell) settingsChipColor(front bool) ui.Color {
 	return s.palette.Fg2
 }
 
-// actColor is the colour of the icon or text of a switch of the title bar: fg2 at rest, and fg when hovered. The on state does not
-// change the colour: in the design cascade .c-btn.ghost (docs/design/settings-projects-plugins.html line 180) comes after .tb-tg[aria-pressed=true]
-// (line 87) with the same specificity, so the pressed switch keeps fg2, and only the hover rule (line 181) draws fg.
+// actColor is the colour of the icon or text of a switch of the title bar: fg3 at rest, and fg when on or hovered, the intent of the
+// design .tb-tg (docs/design/settings-projects-plugins.html line 87), so a person sees which switch is on.
 func (s *Shell) actColor(on, hovered bool) ui.Color {
-	if hovered {
+	if on || hovered {
 		return s.palette.Fg
 	}
-	return s.palette.Fg2
+	return s.palette.Fg3
+}
+
+// actFill is the fill of a switch of the title bar: bg4 while hovered (.c-btn.ghost:hover, line 181), else none.
+func (s *Shell) actFill(hovered bool) ui.Color {
+	if hovered {
+		return s.palette.Bg4
+	}
+	return ui.Color{}
 }
 
 // settingsChipFont is the font of the settings chip label: the mono face of the design (.tchip font), which the caller passes as the declared

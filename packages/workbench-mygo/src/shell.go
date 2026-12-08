@@ -145,7 +145,7 @@ type metrics struct {
 	markFg    string
 	setTextSm float32
 
-	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
+	headH, footH, spaceTabH, actW, actH, setR, buttonSmH, actIcon, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The title bar keys of the design (title-bar-* of workbench.json): the settings chip, the tools and the separator, and the right padding.
 	titleChipH, titleChipPad, titleChipGap, titleGap, titleToolsGap, titleSepH, titleSepMx, titlePadR float32
 	// The close control of the settings chip (.tchip-x): its side, its space before the end of the group, its radius and its icon size.
@@ -354,6 +354,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	readEm("activity-gap-em", &m.activityGapEm)
 	read("activity-stroke", &m.activityStroke)
 	read("act-h", &m.actH)
+	read("set-r", &m.setR)
 	read("button-sm-h", &m.buttonSmH)
 	read("act-icon", &m.actIcon)
 	read("title-bar-chip-h", &m.titleChipH)
