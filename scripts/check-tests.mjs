@@ -403,6 +403,27 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1983-2",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "if (entry.activity !== undefined && entry.note !== undefined) throw new Error(`${at}: a status is an activity or a note, not both`);" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "return fmt.Errorf(\"%s: a status is an activity or a note, not both\", at)" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "\"{at_entry}: a status is an activity or a note, not both\"" },
+      { file: "packages/workbench/activity.js", symbol: "export function tabNote(plugin, tab, statuses) {" },
+      { file: "packages/workbench-mygo/src/activity.go", symbol: "func TabNote(plugin, tab string, statuses []ActivityStatus) (string, error) {" },
+      { file: "packages/workbench-gpuikit/src/activity.rs", symbol: "pub fn tab_note(" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+      { file: "packages/workbench/test/tab-notes.test.mjs", id: "note of a tab: ${kase.name}" },
+      { file: "packages/workbench-mygo/tests/tab_notes_test.go", id: "TestTheNoteOfATabMeetsTheSharedCases" },
+      { file: "packages/workbench-gpuikit/tests/tab_notes_cases_test.rs", id: "let path = \"tab-notes.json\";" },
+    ],
+    expected: "The three readers accept a status with note true and refuse a note that is not true and a note beside an activity; the page, mygo and gpuikit workbenches give the note of every case of docs/spec/cases/tab-notes.json.",
+    levels: ["unit"],
+  },
+  {
     id: "F1983-3",
     implementation: [
       { file: "packages/workbench/status-layers.js", symbol: "export function layerIcons({ layers, measure, gap, width }) {" },

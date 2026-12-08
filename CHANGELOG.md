@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1983-2: A status entry declares the note of a tab with `note: true`, and the three workbenches give the note from one model.
 - F1983-3: The layer icons of the status bar have one model in the three workbenches, checked by shared cases.
 - F1983-1: The activity `attention` is named `확인 필요` in the three workbenches.
 - F2010-1: The bar of a save of the logs folder on the page is the Progress of the form components.

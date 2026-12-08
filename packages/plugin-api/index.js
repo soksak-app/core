@@ -2110,7 +2110,7 @@ function parameterRefusal(name, schema, params) {
  * Validates one `exposes` declaration. Throws when the format is wrong and returns the received value otherwise.
  *
  *     owner   first part of the name: core, host or a plugin id
- *   status  {name, description, schema, summary?, activity?}
+ *   status  {name, description, schema, summary?, activity?, note?}
  *     commands {name, description, params, result}. params is a schema of type object. A command has no time limit: its
  *                     reply or the end of its peer ends it, so a declaration with timeout is refused.
  *   element {name, description, many?}
@@ -2139,7 +2139,7 @@ export function validateExposes(owner, exposes) {
       // A command ends by its reply or by the end of its peer (docs/spec/exposure.md, command timeout), so the former member is
       // refused by its own name.
       if (key === "commands" && Object.hasOwn(entry, "timeout")) throw new Error(`${at}: timeout is not a member of a command declaration`);
-      only(at, entry, ["name", "description", ...fields[key], ...(key === "element" ? ["many"] : []), ...(key === "status" ? ["summary", "activity"] : [])]);
+      only(at, entry, ["name", "description", ...fields[key], ...(key === "element" ? ["many"] : []), ...(key === "status" ? ["summary", "activity", "note"] : [])]);
       if (!isText(entry.description)) throw new Error(`${at}: description is required`);
       for (const field of fields[key]) {
         if (entry[field] === undefined) throw new Error(`${at}: ${field} is required`);
@@ -2151,6 +2151,9 @@ export function validateExposes(owner, exposes) {
       if (entry.summary !== undefined && typeof entry.summary !== "boolean") throw new Error(`${at}: summary must be a boolean`);
       // A status with activity true reports the activity of its surface as its value (docs/spec/activity.md#declaration).
       if (entry.activity !== undefined && entry.activity !== true) throw new Error(`${at}: activity must be true`);
+      // A status with note true reports the note of its surface as its value (docs/spec/activity.md#note).
+      if (entry.note !== undefined && entry.note !== true) throw new Error(`${at}: note must be true`);
+      if (entry.activity !== undefined && entry.note !== undefined) throw new Error(`${at}: a status is an activity or a note, not both`);
     }
   }
   return exposes;

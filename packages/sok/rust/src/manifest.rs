@@ -641,7 +641,7 @@ fn check_exposes(owner: &str, exposes: &Value) -> Result<(), String> {
                 allowed.push("many");
             }
             if kind == "status" {
-                allowed.extend_from_slice(&["summary", "activity"]);
+                allowed.extend_from_slice(&["summary", "activity", "note"]);
             }
             only(&at_entry, entry, &allowed)?;
             if !is_text(entry.get("description")) {
@@ -676,6 +676,19 @@ fn check_exposes(owner: &str, exposes: &Value) -> Result<(), String> {
                 .is_some_and(|raw| raw != &Value::Bool(true))
             {
                 return Err(format!("{at_entry}: activity must be true"));
+            }
+            // A status with note true reports the note of its surface as its value
+            // (docs/spec/activity.md#note).
+            if entry
+                .get("note")
+                .is_some_and(|raw| raw != &Value::Bool(true))
+            {
+                return Err(format!("{at_entry}: note must be true"));
+            }
+            if entry.contains_key("activity") && entry.contains_key("note") {
+                return Err(format!(
+                    "{at_entry}: a status is an activity or a note, not both"
+                ));
             }
         }
     }

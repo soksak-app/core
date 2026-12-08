@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1983-2: status 항목은 `note: true`로 tab의 note를 선언하고, 세 workbench는 하나의 model로 note를 준다.
 - F1983-3: 상태줄 레이어 아이콘은 세 workbench에서 공유 case로 확인하는 하나의 model을 가진다.
 - F1983-1: activity `attention`의 이름은 세 workbench에서 `확인 필요`다.
 - F2010-1: page의 로그 폴더 저장 막대는 form component의 Progress다.
