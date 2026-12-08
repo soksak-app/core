@@ -201,6 +201,7 @@
     "docs/spec/cases/accent-foreground.json",
     "docs/spec/cases/component-sheet/plugin.json",
     "docs/spec/cases/activity.json",
+    "docs/spec/cases/status-layers.json",
     "docs/spec/cases/settings-plugin-values.json",
     "docs/spec/cases/settings-sidebars.json",
     "docs/spec/cases/session-program.json",
