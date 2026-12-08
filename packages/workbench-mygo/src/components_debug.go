@@ -153,7 +153,7 @@ func drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
 func drawDebugCompare(c *ui.Context, binder *Binder, st DebugStyle, with *string, files []string) {
 	ui.Box(c).AlignSelf(ui.Start).Margin(0, 0, st.Space3, 0).Role(ui.RoleGroup).Label("비교할 상태 파일").Children(func() {
 		run := binder.Control(c, "core.debug.state.with", "core.debug.state.compare", "")
-		if st.Plain.drawSelect(c, binder, "core.debug.state.with", "비교할 상태 파일", with, append([]string{debugWithout}, files...)) {
+		if st.Form.Select(c, binder, "core.debug.state.with", "비교할 상태 파일", with, append([]string{debugWithout}, files...)) {
 			chosen := *with
 			if chosen == debugWithout {
 				chosen = ""
@@ -206,17 +206,17 @@ func drawDebugFilterRow(c *ui.Context, st DebugStyle, children func()) {
 	ui.Row(c).FillWidth().Gap(st.Space2).Wrap().Margin(0, 0, st.Space3, 0).Children(children)
 }
 
-// drawDebugFilterSelect draws a select of a filter member of the timeline.
+// drawDebugFilterSelect draws the Select of the settings for a filter member of the timeline (docs/spec/settings.md#controls).
 func drawDebugFilterSelect(c *ui.Context, binder *Binder, st DebugStyle, member, name, label, value string, options []string) {
 	ui.Box(c).Role(ui.RoleGroup).Label(label).Children(func() {
 		run := binder.Control(c, "core.debug.timeline."+name, "core.debug.timeline.filter", "")
-		if st.Plain.drawSelect(c, binder, "core.debug.timeline."+name, label, &value, options) {
+		if st.Form.Select(c, binder, "core.debug.timeline."+name, label, &value, options) {
 			run(map[string]any{member: value})
 		}
 	})
 }
 
-// drawDebugFilterField draws a text field of a filter member. It runs the filter when the field submits or loses the focus, as
+// drawDebugFilterField draws the Text of the settings for a filter member. It runs the filter when the field submits or loses the focus, as
 // the change of an input does, so a query does not run for each key.
 func drawDebugFilterField(c *ui.Context, binder *Binder, st DebugStyle, timeline DebugTimeline, member, name, label, value string) {
 	text, drafted := timeline.Drafts[member]
@@ -224,7 +224,7 @@ func drawDebugFilterField(c *ui.Context, binder *Binder, st DebugStyle, timeline
 		text = value
 	}
 	run := binder.Control(c, "core.debug.timeline."+name, "core.debug.timeline.filter", "")
-	field := st.Plain.field(c, binder.Bound(ui.TextInputBase(c, &text), "core.debug.timeline."+name)).Placeholder(label).Label(label).Grow(1)
+	field := st.Form.Field(binder.Bound(ui.TextInputBase(c, &text), "core.debug.timeline."+name)).Placeholder(label).Label(label).Grow(1).MinWidth(0)
 	if field.Changed() {
 		timeline.Drafts[member] = text
 		drafted = true
@@ -251,6 +251,6 @@ type DebugStyle struct {
 	RowGap, RowH, ActW, BarGap, CaptionGap                       float32
 	ActionsGap, ActionsMargin, FieldPadY, Space1, Space2, Space3 float32
 	LineHeight, TextControl, TextSmall                           float32
-	Plain                                                        PlainControls
+	Form                                                         FormControls
 	Close                                                        func(c *ui.Context, button ui.Element, title string)
 }
