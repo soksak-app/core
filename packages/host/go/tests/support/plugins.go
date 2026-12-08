@@ -97,7 +97,7 @@ func PluginRegistry(t *testing.T) (index, release string) {
 	WriteInstalled(t, registry, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/fixture/probe", "versions": [{"version": "` + version + `",
-			"release": {"url": "file://` + release + `", "sha256": "` + sum + `"},
+			"release": {"url": "` + soksupport.FileURL(release) + `", "sha256": "` + sum + `"},
 			"engines": {"soksak": ">=0.0.1 <1.0.0"}, "sidecars": {}}]}`,
 		"revoked.json": `{"plugins": [], "sidecars": []}`,
 	})

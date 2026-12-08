@@ -35,9 +35,6 @@ type System interface {
 	// FolderCaseForm is the member of a folder-name case that holds the pair of this system, or "" for the pair of the case itself
 	// (docs/spec/cases/conversation-folder-names.json).
 	FolderCaseForm() string
-	// AgentFixtures is nil where the tests of the agent setup run, and otherwise the reason that they do not: they start the fixture
-	// agents of docs/spec/cases/setup/fixture.sh, scripts of sh, and register the running sok of an application.
-	AgentFixtures() error
 	// HookShell is nil where the tests run the command of the hook, a command of sh (docs/spec/cases/setup/hook-files.json), through
 	// /bin/sh, and otherwise the reason that they do not.
 	HookShell() error
