@@ -22,7 +22,7 @@ use crate::{
         toast_more, toast_popup, toast_stack, toast_text, toast_title,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
+        FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
         NoticeGroupName, NoticeHeading, NoticeQuietLabel, NoticeSource, NoticeTime, Section,
         notice_action, notice_bar, notice_column, notice_empty, notice_entry, notice_entry_parts,
         notice_filters, notice_head_button, notice_icon, notice_meta_row, notice_panel,
@@ -180,6 +180,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             tool: tool.then(|| draw.frame.length("act-icon")),
         };
     let head = notice_bar(
+        &draw.look,
         Section::Head,
         [
             NoticeHeading::new("알림", draw.frame).into_any_element(),
@@ -250,6 +251,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         json!({"patch": {"quietToasts": !quiet}}),
     );
     let bar = notice_bar(
+        &draw.look,
         Section::Bar,
         [
             notice_filters(draw.binder, &draw.look, choices, center.filter.name())
@@ -286,6 +288,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             };
             parts.push(
                 notice_bar(
+                    &draw.look,
                     Section::Group,
                     [
                         NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
@@ -293,6 +296,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                         notice_text_button(
                             draw.binder,
                             &draw.look,
+                            NoticeButton::Clear,
                             "core.notices.clear",
                             json!({"group": named}),
                             "지우기",
@@ -316,6 +320,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
     }
     parts.push(
         notice_bar(
+            &draw.look,
             Section::Foot,
             [
                 NoticeFootText::new("오류는 지울 때까지, 나머지는 7일 동안 남는다", draw.frame)
@@ -324,6 +329,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 notice_text_button(
                     draw.binder,
                     &draw.look,
+                    NoticeButton::ClearAll,
                     "core.notices.clear-all",
                     json!({}),
                     "모두 지우기",

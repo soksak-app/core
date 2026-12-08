@@ -11,10 +11,10 @@ use soksak_workbench_gpuikit::{
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, NoticeEntryTitle, NoticeFilterLook, NoticeHeading, NoticeSource,
-        Section, notice_bar, notice_card_line, notice_column, notice_entry, notice_filter_look,
-        notice_filters, notice_head_button, notice_icon, notice_meta_row, notice_panel,
-        notice_ring, notice_scroll, notice_text_button,
+        FilterChoice, HeadButton, NoticeButton, NoticeEntryTitle, NoticeFilterLook, NoticeHeading,
+        NoticeSource, Section, notice_bar, notice_card_line, notice_column, notice_entry,
+        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_meta_row,
+        notice_panel, notice_ring, notice_scroll, notice_text_button,
     },
     declarations::declarations,
 };
@@ -67,6 +67,7 @@ impl Render for Notices {
                 px(600.),
                 notice_scroll([div()
                     .child(notice_bar(
+                        &look,
                         Section::Head,
                         [div()
                             .child(NoticeHeading::new("Notices", frame(&look)))
@@ -197,6 +198,7 @@ impl Render for Bar {
             .child(notice_text_button(
                 binder,
                 &look,
+                NoticeButton::Clear,
                 "core.notices.clear",
                 json!({"group": "today"}),
                 "Clear",

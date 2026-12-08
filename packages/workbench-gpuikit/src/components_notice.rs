@@ -81,6 +81,9 @@ pub fn notice_panel(
         .overflow_hidden()
         .bg(look.palette.card)
         .rounded(declared.length("notice-radius"))
+        .when_some(notice_line(look, NoticeLine::Panel), |panel, line| {
+            panel.border(look.palette.bw).border_color(line)
+        })
         .map(|panel| {
             if drawer {
                 panel.h(body).shadow(shadow("notice-drawer-shadow", true))
@@ -102,6 +105,62 @@ pub fn notice_panel(
             }
         })
         .child(Bound::new(binder.clone(), "core.notices.panel", panel).role("group"))
+}
+
+/// NoticeLine is a line of the center: the border of its panel, or the line under the filter row, above an entry or above the foot.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NoticeLine {
+    Panel,
+    Filters,
+    Entry,
+    Foot,
+}
+
+/// notice_line returns the color of the line of the border width that the center draws at line in look, or none where it draws none:
+/// the center draws no line.
+pub fn notice_line(look: &Look, line: NoticeLine) -> Option<Rgba> {
+    let _ = (look, line);
+    None
+}
+
+/// NoticeButton is a text button of the center: the clear button of a group, the clear-all button of the foot or the action of an
+/// entry.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NoticeButton {
+    Clear,
+    ClearAll,
+    Action,
+}
+
+/// NoticeButtonLook is the look of a text button of the center: the size of its label, its weight or none for the regular weight, its
+/// color, and its color while the pointer is over it, if it changes.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct NoticeButtonLook {
+    pub size: Pixels,
+    pub weight: Option<f32>,
+    pub color: Rgba,
+    pub hover: Option<Rgba>,
+}
+
+/// notice_button_look returns the look of the text button button of the center in look: the clear buttons in muted at the caption
+/// size, fg while the pointer is over them, and an action in rail at the caption size.
+pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook {
+    let p = &look.palette;
+    let caption = look.text("text-caption-at-base");
+    match button {
+        NoticeButton::Clear | NoticeButton::ClearAll => NoticeButtonLook {
+            size: caption,
+            weight: None,
+            color: p.muted,
+            hover: Some(p.fg),
+        },
+        NoticeButton::Action => NoticeButtonLook {
+            size: caption,
+            weight: None,
+            color: p.rail,
+            hover: None,
+        },
+    }
 }
 
 /// notice_scroll draws the scroll area of the center, which holds its parts: its head, filters, groups and foot.
@@ -128,9 +187,10 @@ pub enum Section {
     Foot,
 }
 
-/// notice_bar draws a row of the items of a section of the center with the padding of that section and the gap `toast-gap`, its
-/// items centered on the cross axis.
+/// notice_bar draws a row of the items of a section of the center in look with the padding of that section and the gap `toast-gap`,
+/// its items centered on the cross axis, and the line of the filter row under it or of the foot above it.
 pub fn notice_bar(
+    look: &Look,
     section: Section,
     items: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
@@ -149,6 +209,17 @@ pub fn notice_bar(
             .gap(declarations().length("toast-gap")),
         pad,
     )
+    .map(|bar| match section {
+        Section::Bar => match notice_line(look, NoticeLine::Filters) {
+            Some(line) => bar.border_b(look.palette.bw).border_color(line),
+            None => bar,
+        },
+        Section::Foot => match notice_line(look, NoticeLine::Foot) {
+            Some(line) => bar.border_t(look.palette.bw).border_color(line),
+            None => bar,
+        },
+        Section::Head | Section::Group => bar,
+    })
     .children(items)
 }
 
@@ -707,6 +778,9 @@ pub fn notice_entry(
         edges("notice-item-pad"),
     )
     .when(shown, |entry| entry.bg(look.palette.bg))
+    .when_some(notice_line(look, NoticeLine::Entry), |entry, line| {
+        entry.border_t(look.palette.bw).border_color(line)
+    })
     .on_click(move |_, window, cx| click(window, cx))
     .when_some(dot, |entry, color| {
         entry.child(
@@ -761,6 +835,7 @@ pub fn notice_action(
     press: Press,
 ) -> impl IntoElement {
     let (id, label): (SharedString, SharedString) = (id.into(), label.into());
+    let drawn = notice_button_look(look, NoticeButton::Action);
     let click = press.clone();
     let button = Button::new(SharedString::from(format!(
         "core.notices.action:{id}:{label}"
@@ -768,8 +843,11 @@ pub fn notice_action(
     .flex_none()
     .whitespace_nowrap()
     .cursor_pointer()
-    .text_size(look.text("text-caption-at-base"))
-    .text_color(look.palette.rail)
+    .text_size(drawn.size)
+    .when_some(drawn.weight, |button, weight| {
+        button.font_weight(FontWeight(weight))
+    })
+    .text_color(drawn.color)
     .on_click(move |_, window, cx| click(window, cx))
     .child(label);
     Bound::new(binder.clone(), "core.notices.action", button)
@@ -918,6 +996,7 @@ pub fn notice_filters(
 pub fn notice_text_button(
     binder: &Rc<Binder>,
     look: &Look,
+    kind: NoticeButton,
     name: &str,
     params: serde_json::Value,
     label: impl Into<SharedString>,
@@ -925,14 +1004,19 @@ pub fn notice_text_button(
 ) -> impl IntoElement {
     let label: SharedString = label.into();
     let click = press.clone();
-    let fg = look.palette.fg;
+    let drawn = notice_button_look(look, kind);
     let button = Button::new(SharedString::from(format!("{name}:{params}")))
         .flex_none()
         .whitespace_nowrap()
         .cursor_pointer()
-        .text_size(look.text("text-caption-at-base"))
-        .text_color(look.palette.muted)
-        .hover(move |button| button.text_color(fg))
+        .text_size(drawn.size)
+        .when_some(drawn.weight, |button, weight| {
+            button.font_weight(FontWeight(weight))
+        })
+        .text_color(drawn.color)
+        .when_some(drawn.hover, |button, hover| {
+            button.hover(move |button| button.text_color(hover))
+        })
         .on_click(move |_, window, cx| click(window, cx))
         .child(label.clone());
     Bound::new(binder.clone(), SharedString::from(name.to_string()), button)
