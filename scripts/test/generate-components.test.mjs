@@ -781,3 +781,11 @@ impl RenderOnce for SampleTools {
     }
 }`));
 });
+
+// A fixed row neither grows nor shrinks: flex:0 0 auto on the page, and in mygo, whose rows shrink by 1 when nothing sets it, Shrink(0).
+test("the mygo writer keeps a fixed row from shrinking, as flex:0 0 auto keeps it on the page", () => {
+  const [row] = readSpec({ components: [bareRow()] }, DECLARATION);
+  assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
+}`));
+});
