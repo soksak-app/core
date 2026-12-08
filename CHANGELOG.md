@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-8-8-1: On Windows the Go host adds its native web views to a window: a WebView2 in a child window above the surface hosts, created in the environment of the main web view, placed in the pixels of the window, navigated against the main page, with the script of the host, the string messages of the origin of the main page, the commits and the end of its page, and a close also before WebView2 gave its controller; the document of the view calls the host through the web message of WebView2. Before, `CreateWebview` answered `native webview is not implemented on windows`.
 - F1798-90-2-117: On Windows the Rust host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux and as the Go host does; before, no event recorded the hold on Windows.
 - F1798-90-2-121: The Go `sok` checks of an interrupt that ends the process wait and the status watch run on Windows, where they send the Ctrl+Break event of the console to the process group of `sok`, as the specification now states for Windows; before, they skipped Windows.
 - F1798-90-2-121: The Go and the Rust `sok` checks of the plugin install modes under the umask 077 run only on macOS and Linux from `tests/platform/unix/`, as its contract row now states, where they skipped Windows.

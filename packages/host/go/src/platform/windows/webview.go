@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
+	"runtime"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -729,4 +731,694 @@ func (implementation) AlignRect(window platform.Window, at platform.Rect) (platf
 	left, top := math.Ceil(at.X*scale)/scale, math.Ceil(at.Y*scale)/scale
 	right, bottom := math.Floor((at.X+at.W)*scale)/scale, math.Floor((at.Y+at.H)*scale)/scale
 	return platform.Rect{X: left, Y: top, W: math.Max(right-left, 0), H: math.Max(bottom-top, 0)}, scale, nil
+}
+
+// The native web views that the host adds to a window (docs/spec/native-surfaces.md#native-web-views-on-windows). A native web view is a
+// WebView2 with windowed hosting in a container child window of the class addedWebviewClass in the top-level window of its window,
+// created in the environment of the main web view of that window. WebView2 gives the controller in a later turn of the message loop, so
+// the view keeps the operations that come before it and applies them in their order when it comes. Call every function on the UI
+// thread, which owns the windows and the WebView2.
+
+// addedWebviewClass is the class of the container windows of the native web views.
+const addedWebviewClass = "soksak-native-webview"
+
+// The vtable slots that the native web views call (WebView2.h).
+const (
+	webviewGetSource                     = 4
+	webviewNavigate                      = 5
+	webviewAddContentLoading             = 9
+	webviewRemoveContentLoading          = 10
+	webviewAddScriptOnDocumentCreated    = 27
+	webviewExecuteScript                 = 29
+	webview2AddDOMContentLoaded          = 64
+	webview2RemoveDOMContentLoaded       = 65
+	environmentCreateController          = 3
+	controllerPutIsVisible               = 4
+	controllerPutBounds                  = 6
+	controllerClose                      = 24
+	controllerGetCoreWebView2            = 25
+	webMessageArgsGetSource              = 3
+	webMessageArgsTryGetWebMessageAsText = 5
+	backgroundOnScript                   = "window.__soksakBackground = true"
+	backgroundOffScript                  = "window.__soksakBackground = false"
+	addedWebviewLog                      = "native webview"
+)
+
+// addedWebview is one native web view that the host added.
+type addedWebview struct {
+	// container is the child window that holds the controller, and top the top-level window of its window.
+	container, top uintptr
+	identifier     uint64
+	// name is the identifier of the native view that the hit test of the window answers.
+	name string
+	// base is the address of the main page at the creation, against which a navigation resolves and whose origin a message needs.
+	base                            *url.URL
+	script                          string
+	transparent, hidden, background bool
+	receive, committed              func(uint64, string)
+	terminated                      func(uint64)
+	// controller and core are the WebView2 of the view, and core2 its ICoreWebView2_2, 0 until WebView2 gave the controller. refused
+	// tells that WebView2 refused it, so the view stays empty.
+	controller, core, core2 uintptr
+	refused                 bool
+	// pending holds the operations that came before the controller, in their order.
+	pending []func()
+	// closed tells that the view was closed, also before its controller came.
+	closed bool
+	// The handlers of the events of the view and their subscriptions.
+	messages, loading, loaded, failed                     uintptr
+	messagesToken, loadingToken, loadedToken, failedToken int64
+}
+
+// addedWebviews holds each native web view that exists, by its container window.
+var addedWebviews = struct {
+	sync.Mutex
+	of map[uintptr]*addedWebview
+}{of: map[uintptr]*addedWebview{}}
+
+// registerAddedWebviewClass registers the class of the containers once.
+var registerAddedWebviewClass = sync.OnceValue(func() error {
+	name, err := sys.UTF16PtrFromString(addedWebviewClass)
+	if err != nil {
+		return err
+	}
+	instance, _, err := procGetModuleHandleW.Call(0)
+	if instance == 0 {
+		return fmt.Errorf("module: %w", err)
+	}
+	class := windowClass{instance: instance, proc: syscall.NewCallback(addedWebviewProc), className: name}
+	class.size = uint32(unsafe.Sizeof(class))
+	if atom, _, err := procRegisterClassExW.Call(uintptr(unsafe.Pointer(&class))); atom == 0 {
+		return fmt.Errorf("class %s: %w", addedWebviewClass, err)
+	}
+	return nil
+})
+
+// addedWebviewProc is the window procedure of a container: the controller fills the container after each change of its size, and the
+// destruction of the container ends its view, also when its window is destroyed.
+func addedWebviewProc(window, message, wParam, lParam uintptr) uintptr {
+	switch message {
+	case wmSize:
+		if view := addedWebviewAt(window); view != nil {
+			view.fill()
+		}
+	case wmDestroy:
+		if view := addedWebviewAt(window); view != nil {
+			view.end()
+		}
+	}
+	// default: DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer.
+	result, _, _ := procDefWindowProcW.Call(window, message, wParam, lParam)
+	return result
+}
+
+// addedWebviewAt returns the native web view of the container window, nil for another window.
+func addedWebviewAt(window uintptr) *addedWebview {
+	addedWebviews.Lock()
+	defer addedWebviews.Unlock()
+	return addedWebviews.of[window]
+}
+
+// addedWebviewOf returns the open native web view of the handle, or an error that names what for a handle that names none.
+func addedWebviewOf(view unsafe.Pointer, what string) (*addedWebview, error) {
+	if found := addedWebviewAt(pointerWindow(view)); found != nil && !found.closed {
+		return found, nil
+	}
+	return nil, fmt.Errorf("%s names no native web view: %#x", what, pointerWindow(view))
+}
+
+// lowestAddedWebview returns the lowest container of a native web view among the child windows of parent, 0 when it has none.
+func lowestAddedWebview(parent uintptr) uintptr {
+	addedWebviews.Lock()
+	defer addedWebviews.Unlock()
+	lowest := uintptr(0)
+	for child := relatedWindow(parent, gwChild); child != 0; child = relatedWindow(child, gwHwndNext) {
+		if addedWebviews.of[child] != nil {
+			lowest = child
+		}
+	}
+	return lowest
+}
+
+// deliveries runs the callbacks of the host for the native web views outside the UI thread, one after another in their order, because
+// a callback may wait for a step of the UI thread.
+var deliveries struct {
+	sync.Mutex
+	tasks   []func()
+	running bool
+}
+
+// deliver runs task after the tasks that were given before it, on a goroutine that runs while tasks wait.
+func deliver(task func()) {
+	deliveries.Lock()
+	deliveries.tasks = append(deliveries.tasks, task)
+	if deliveries.running {
+		deliveries.Unlock()
+		return
+	}
+	deliveries.running = true
+	deliveries.Unlock()
+	go func() {
+		for {
+			deliveries.Lock()
+			if len(deliveries.tasks) == 0 {
+				deliveries.running = false
+				deliveries.Unlock()
+				return
+			}
+			next := deliveries.tasks[0]
+			deliveries.tasks = deliveries.tasks[1:]
+			deliveries.Unlock()
+			next()
+		}
+	}()
+}
+
+// webviewSource returns the address of the document of a WebView2, empty for a document without one.
+func webviewSource(core uintptr) (string, error) {
+	var text uintptr
+	if result := comCall(core, webviewGetSource, uintptr(unsafe.Pointer(&text))); failedResult(result) {
+		return "", resultError("get_Source", result)
+	}
+	source := sys.UTF16ToString(wideAt(text))
+	// default: CoTaskMemFree returns nothing and sets no error.
+	procCoTaskMemFree.Call(text)
+	return source, nil
+}
+
+// webviewEnvironment returns the ICoreWebView2Environment of a WebView2 with one reference, which the caller releases.
+func webviewEnvironment(core uintptr) (uintptr, error) {
+	core2, err := queryInterface(core, &iidWebview2, "ICoreWebView2_2")
+	if err != nil {
+		return 0, err
+	}
+	defer comCall(core2, slotRelease)
+	var environment uintptr
+	if result := comCall(core2, webview2GetEnvironment, uintptr(unsafe.Pointer(&environment))); failedResult(result) {
+		return 0, resultError("get_Environment", result)
+	}
+	return environment, nil
+}
+
+// putBounds sets the bounds of a controller in the pixels of its parent window. A RECT goes by value as the calling convention of the
+// architecture passes it: by the address of a copy on amd64, and in two registers on arm64, whose composites of at most 16 bytes go in
+// registers.
+func putBounds(controller uintptr, bounds rect) error {
+	var result uintptr
+	switch runtime.GOARCH {
+	case "amd64":
+		copied := bounds
+		result = comCall(controller, controllerPutBounds, uintptr(unsafe.Pointer(&copied)))
+	case "arm64":
+		words := (*[2]uintptr)(unsafe.Pointer(&bounds))
+		result = comCall(controller, controllerPutBounds, words[0], words[1])
+	default:
+		return fmt.Errorf("a RECT by value is not known on %s", runtime.GOARCH)
+	}
+	if failedResult(result) {
+		return resultError("put_Bounds", result)
+	}
+	return nil
+}
+
+// CreateWebview adds a native web view to window: a container child window above the surface hosts of the window and below its window
+// buttons, at the frame of the options and shown unless they hide it, in which WebView2 creates the controller in a later turn. A window
+// without a registered main web view has none.
+func (implementation) CreateWebview(window platform.Window, options platform.WebviewOptions) (unsafe.Pointer, error) {
+	main, err := mainWebviewOf(window)
+	if err != nil {
+		return nil, fmt.Errorf("native webview: %w", err)
+	}
+	if !isRectangle(options.X, options.Y, options.Width, options.Height) {
+		return nil, errors.New("native webview: the frame is no rectangle")
+	}
+	if _, err := sys.UTF16PtrFromString(options.Script); err != nil {
+		return nil, fmt.Errorf("native webview: the script: %w", err)
+	}
+	source, err := webviewSource(main.core)
+	if err != nil {
+		return nil, fmt.Errorf("native webview: the address of the main page: %w", err)
+	}
+	base, err := url.Parse(source)
+	if err != nil || base.Scheme == "" {
+		return nil, fmt.Errorf("native webview: the address of the main page is no URL: %q", source)
+	}
+	if err := registerAddedWebviewClass(); err != nil {
+		return nil, fmt.Errorf("native webview: %w", err)
+	}
+	environment, err := webviewEnvironment(main.core)
+	if err != nil {
+		return nil, fmt.Errorf("native webview: %w", err)
+	}
+	defer comCall(environment, slotRelease)
+	class, err := sys.UTF16PtrFromString(addedWebviewClass)
+	if err != nil {
+		return nil, err
+	}
+	instance, _, err := procGetModuleHandleW.Call(0)
+	if instance == 0 {
+		return nil, fmt.Errorf("native webview module: %w", err)
+	}
+	top := uintptr(window)
+	container, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(class)), 0, wsChild|wsClipChildren|wsClipSiblings, 0, 0, 0, 0,
+		top, 0, instance, 0)
+	if container == 0 {
+		return nil, fmt.Errorf("native webview creation: %w", err)
+	}
+	view := &addedWebview{container: container, top: top, identifier: options.Identifier, name: options.Name, base: base,
+		script: options.Script, transparent: options.Transparent, hidden: options.Hidden, receive: options.Receive,
+		committed: options.Committed, terminated: options.Terminated}
+	addedWebviews.Lock()
+	addedWebviews.of[container] = view
+	addedWebviews.Unlock()
+	fail := func(err error) (unsafe.Pointer, error) {
+		view.closed = true
+		// default: the container that this function created is destroyed, and its window procedure forgets the view.
+		procDestroyWindow.Call(container)
+		return nil, fmt.Errorf("native webview: %w", err)
+	}
+	if placed, _, err := procSetWindowPos.Call(container, topPlace(top), 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate); placed == 0 {
+		return fail(fmt.Errorf("the order: %w", err))
+	}
+	if err := view.place(options.X, options.Y, options.Width, options.Height); err != nil {
+		return fail(err)
+	}
+	if !options.Hidden {
+		// default: ShowWindow answers the earlier visibility, which is no failure.
+		procShowWindow.Call(container, swShowNA)
+	}
+	handler := newHandler(handlerVtables().valued, view.controllerCame)
+	result := comCall(environment, environmentCreateController, container, handler)
+	comCall(handler, slotRelease)
+	if failedResult(result) {
+		return fail(resultError("CreateCoreWebView2Controller", result))
+	}
+	return windowPointer(container), nil
+}
+
+// place places the container at the frame x, y, width, height in device-independent pixels of the page of the main web view, with each
+// edge rounded to the nearest pixel, as a surface host is placed.
+func (v *addedWebview) place(x, y, width, height float64) error {
+	if !isRectangle(x, y, width, height) {
+		return errors.New("the frame of a native web view is no rectangle")
+	}
+	// default: GetDpiForWindow answers 0 for a handle that names no window and sets no error that GetLastError reads.
+	dpi, _, _ := procGetDpiForWindow.Call(v.top)
+	if dpi == 0 {
+		return fmt.Errorf("the window %#x has no DPI", v.top)
+	}
+	origin, err := mainPageOrigin(v.top, v.top)
+	if err != nil {
+		return err
+	}
+	edges := pixelEdges(x, y, width, height, float64(dpi)/96)
+	if placed, _, err := procSetWindowPos.Call(v.container, 0, uintptr(edges.left+origin[0]), uintptr(edges.top+origin[1]),
+		uintptr(edges.right-edges.left), uintptr(edges.bottom-edges.top), swpNoZOrder|swpNoActivate); placed == 0 {
+		return fmt.Errorf("the frame of %#x: %w", v.container, err)
+	}
+	return nil
+}
+
+// fill makes the controller fill the client area of the container.
+func (v *addedWebview) fill() {
+	if v.controller == 0 {
+		return
+	}
+	var client rect
+	if got, _, err := procGetClientRect.Call(v.container, uintptr(unsafe.Pointer(&client))); got == 0 {
+		logError(addedWebviewLog, fmt.Sprintf("the client area of %#x: %v", v.container, err))
+		return
+	}
+	if err := putBounds(v.controller, client); err != nil {
+		logError(addedWebviewLog, fmt.Sprintf("the bounds of the native web view %d: %v", v.identifier, err))
+	}
+}
+
+// whenReady runs op at once when the controller exists, and keeps it until the controller comes otherwise. A view whose controller
+// WebView2 refused runs nothing, and the refusal names the operation.
+func (v *addedWebview) whenReady(what string, op func()) {
+	switch {
+	case v.controller != 0:
+		op()
+	case v.refused:
+		logError(addedWebviewLog, fmt.Sprintf("%s: the native web view %d has no controller", what, v.identifier))
+	default:
+		v.pending = append(v.pending, op)
+	}
+}
+
+// controllerCame receives the controller of the view from WebView2 on the UI thread: a view that closed meanwhile closes it, and an open
+// view starts it and applies the operations that waited.
+func (v *addedWebview) controllerCame(result, controller uintptr) {
+	// silent: WebView2 aborts the creation in a container that the close destroyed, and a closed view takes no controller.
+	if v.closed && (failedResult(result) || controller == 0) {
+		return
+	}
+	if failedResult(result) || controller == 0 {
+		v.refused = true
+		v.pending = nil
+		logError(addedWebviewLog, fmt.Sprintf("the native web view %d: %v", v.identifier, resultError("CreateCoreWebView2Controller", result)))
+		return
+	}
+	// The view holds the controller until its end.
+	comCall(controller, slotAddRef)
+	if v.closed {
+		comCall(controller, controllerClose)
+		comCall(controller, slotRelease)
+		return
+	}
+	v.controller = controller
+	if err := v.start(); err != nil {
+		logError(addedWebviewLog, fmt.Sprintf("the native web view %d: %v", v.identifier, err))
+		v.release()
+		v.refused = true
+		v.pending = nil
+		return
+	}
+	pending := v.pending
+	v.pending = nil
+	for _, op := range pending {
+		op()
+	}
+}
+
+// start fills the container with the controller, sets its visibility and its background, subscribes to the events of the view and adds
+// the script of the host, before any navigation of the view.
+func (v *addedWebview) start() error {
+	if result := comCall(v.controller, controllerGetCoreWebView2, uintptr(unsafe.Pointer(&v.core))); failedResult(result) || v.core == 0 {
+		return resultError("get_CoreWebView2", result)
+	}
+	core2, err := queryInterface(v.core, &iidWebview2, "ICoreWebView2_2")
+	if err != nil {
+		return err
+	}
+	v.core2 = core2
+	v.fill()
+	if err := v.setVisible(); err != nil {
+		return err
+	}
+	if v.transparent {
+		controller, err := queryInterface(v.controller, &iidController2, "ICoreWebView2Controller2")
+		if err != nil {
+			return err
+		}
+		// COREWEBVIEW2_COLOR is four bytes A, R, G and B passed by value; all zero is transparent.
+		result := comCall(controller, controller2PutDefaultBackgroundColor, 0)
+		comCall(controller, slotRelease)
+		if failedResult(result) {
+			return resultError("put_DefaultBackgroundColor", result)
+		}
+	}
+	if err := v.subscribe(); err != nil {
+		return err
+	}
+	// silent: an empty script of the host runs nothing, and WebView2 refuses to add it.
+	if v.script == "" {
+		return nil
+	}
+	script, err := sys.UTF16PtrFromString(v.script)
+	if err != nil {
+		return err
+	}
+	identifier := v.identifier
+	added := newHandler(handlerVtables().valued, func(result, _ uintptr) {
+		if failedResult(result) {
+			logError(addedWebviewLog, fmt.Sprintf("the script of the host in the native web view %d: %v", identifier,
+				resultError("AddScriptToExecuteOnDocumentCreated", result)))
+		}
+	})
+	defer comCall(added, slotRelease)
+	if result := comCall(v.core, webviewAddScriptOnDocumentCreated, uintptr(unsafe.Pointer(script)), added); failedResult(result) {
+		return resultError("AddScriptToExecuteOnDocumentCreated", result)
+	}
+	return nil
+}
+
+// setVisible makes the controller visible while the view is shown, so a hidden view runs no animation frame.
+func (v *addedWebview) setVisible() error {
+	visible := uintptr(1)
+	if v.hidden {
+		visible = 0
+	}
+	if result := comCall(v.controller, controllerPutIsVisible, visible); failedResult(result) {
+		return resultError("put_IsVisible", result)
+	}
+	return nil
+}
+
+// subscribe subscribes to the messages, the commits, the loads and the process failures of the view, which WebView2 raises on the UI
+// thread.
+func (v *addedWebview) subscribe() error {
+	v.messages = newHandler(handlerVtables().valued, func(_, args uintptr) { v.messaged(args) })
+	if result := comCall(v.core, webviewAddWebMessageReceived, v.messages, uintptr(unsafe.Pointer(&v.messagesToken))); failedResult(result) {
+		return resultError("add_WebMessageReceived", result)
+	}
+	v.loading = newHandler(handlerVtables().valued, func(_, _ uintptr) { v.contentLoading() })
+	if result := comCall(v.core, webviewAddContentLoading, v.loading, uintptr(unsafe.Pointer(&v.loadingToken))); failedResult(result) {
+		return resultError("add_ContentLoading", result)
+	}
+	v.loaded = newHandler(handlerVtables().valued, func(_, _ uintptr) { v.applyBackground() })
+	if result := comCall(v.core2, webview2AddDOMContentLoaded, v.loaded, uintptr(unsafe.Pointer(&v.loadedToken))); failedResult(result) {
+		return resultError("add_DOMContentLoaded", result)
+	}
+	v.failed = newHandler(handlerVtables().valued, func(_, args uintptr) { v.processFailed(args) })
+	if result := comCall(v.core, webviewAddProcessFailed, v.failed, uintptr(unsafe.Pointer(&v.failedToken))); failedResult(result) {
+		return resultError("add_ProcessFailed", result)
+	}
+	return nil
+}
+
+// messaged delivers a string message of a document of the origin of the main page to the host, and records the refusal of any other.
+func (v *addedWebview) messaged(args uintptr) {
+	var text uintptr
+	if result := comCall(args, webMessageArgsGetSource, uintptr(unsafe.Pointer(&text))); failedResult(result) {
+		logError(addedWebviewLog, fmt.Sprintf("the source of a message of the native web view %d: %v", v.identifier, resultError("get_Source", result)))
+		return
+	}
+	source := sys.UTF16ToString(wideAt(text))
+	// default: CoTaskMemFree returns nothing and sets no error.
+	procCoTaskMemFree.Call(text)
+	if from, err := url.Parse(source); err != nil || from.Scheme != v.base.Scheme || from.Host != v.base.Host {
+		logError(addedWebviewLog, "a message of a document outside the origin of the main page is refused")
+		return
+	}
+	if result := comCall(args, webMessageArgsTryGetWebMessageAsText, uintptr(unsafe.Pointer(&text))); failedResult(result) {
+		logError(addedWebviewLog, "a message that is not a string is refused")
+		return
+	}
+	body := sys.UTF16ToString(wideAt(text))
+	// default: CoTaskMemFree returns nothing and sets no error.
+	procCoTaskMemFree.Call(text)
+	// silent: a view without a receiver belongs to a caller that takes no message.
+	if receive := v.receive; receive != nil {
+		identifier := v.identifier
+		deliver(func() { receive(identifier, body) })
+	}
+}
+
+// contentLoading gives the host the address of the document that the view started to show.
+func (v *addedWebview) contentLoading() {
+	address, err := webviewSource(v.core)
+	if err != nil {
+		logError(addedWebviewLog, fmt.Sprintf("the commit of the native web view %d: %v", v.identifier, err))
+		return
+	}
+	// silent: a view without a receiver of its commits belongs to a caller that takes none.
+	if committed := v.committed; committed != nil {
+		identifier := v.identifier
+		deliver(func() { committed(identifier, address) })
+	}
+}
+
+// applyBackground gives the background flag of the view to its document.
+func (v *addedWebview) applyBackground() {
+	script := backgroundOffScript
+	if v.background {
+		script = backgroundOnScript
+	}
+	v.execute(script, "the background flag")
+}
+
+// processFailed records a process failure of the view whose kind ends its page and gives the host the end of the view.
+func (v *addedWebview) processFailed(args uintptr) {
+	var kind int32
+	if result := comCall(args, processFailedArgsGetKind, uintptr(unsafe.Pointer(&kind))); failedResult(result) {
+		logError(addedWebviewLog, fmt.Sprintf("the native web view %d: %v", v.identifier, resultError("ProcessFailedKind", result)))
+		return
+	}
+	if processFailureOf(kind) != pageEnded {
+		logInfo(addedWebviewLog, fmt.Sprintf("the native web view %d: process failure %d", v.identifier, kind))
+		return
+	}
+	logError(addedWebviewLog, fmt.Sprintf("the page process of the native web view %d ended: process failure %d", v.identifier, kind))
+	// silent: a view without a receiver of its end belongs to a caller that takes none.
+	if terminated := v.terminated; terminated != nil {
+		identifier := v.identifier
+		deliver(func() { terminated(identifier) })
+	}
+}
+
+// execute runs script in the document of the view and records its failure with its role.
+func (v *addedWebview) execute(script, role string) {
+	text, err := sys.UTF16PtrFromString(script)
+	if err != nil {
+		logError(addedWebviewLog, fmt.Sprintf("%s: %v", role, err))
+		return
+	}
+	identifier := v.identifier
+	done := newHandler(handlerVtables().valued, func(result, _ uintptr) {
+		if failedResult(result) {
+			logError(addedWebviewLog, fmt.Sprintf("%s in the native web view %d failed: %v", role, identifier, resultError("ExecuteScript", result)))
+		}
+	})
+	defer comCall(done, slotRelease)
+	if result := comCall(v.core, webviewExecuteScript, uintptr(unsafe.Pointer(text)), done); failedResult(result) {
+		logError(addedWebviewLog, fmt.Sprintf("%s in the native web view %d failed: %v", role, identifier, resultError("ExecuteScript", result)))
+	}
+}
+
+// release ends the subscriptions of the view and closes and releases its controller.
+func (v *addedWebview) release() {
+	if v.core != 0 {
+		for _, subscription := range []struct {
+			on      uintptr
+			slot    int
+			handler uintptr
+			token   int64
+		}{
+			{v.core, webviewRemoveWebMessageReceived, v.messages, v.messagesToken},
+			{v.core, webviewRemoveContentLoading, v.loading, v.loadingToken},
+			{v.core2, webview2RemoveDOMContentLoaded, v.loaded, v.loadedToken},
+			{v.core, webviewRemoveProcessFailed, v.failed, v.failedToken},
+		} {
+			if subscription.handler == 0 || subscription.on == 0 {
+				continue
+			}
+			comCall(subscription.on, subscription.slot, uintptr(subscription.token))
+			comCall(subscription.handler, slotRelease)
+		}
+		v.messages, v.loading, v.loaded, v.failed = 0, 0, 0, 0
+	}
+	if v.core2 != 0 {
+		comCall(v.core2, slotRelease)
+		v.core2 = 0
+	}
+	if v.core != 0 {
+		comCall(v.core, slotRelease)
+		v.core = 0
+	}
+	if v.controller != 0 {
+		if result := comCall(v.controller, controllerClose); failedResult(result) {
+			logError(addedWebviewLog, fmt.Sprintf("the native web view %d: %v", v.identifier, resultError("Close", result)))
+		}
+		comCall(v.controller, slotRelease)
+		v.controller = 0
+	}
+}
+
+// end forgets the view at the destruction of its container and releases its controller; a controller that comes later is closed.
+func (v *addedWebview) end() {
+	addedWebviews.Lock()
+	delete(addedWebviews.of, v.container)
+	addedWebviews.Unlock()
+	v.closed = true
+	v.pending = nil
+	v.release()
+}
+
+// NavigateWebview opens address relative to the address of the main page at the creation of view. An address that does not resolve
+// starts no load and answers false, and so does a navigation that WebView2 refuses.
+func (implementation) NavigateWebview(view unsafe.Pointer, address string) bool {
+	added, err := addedWebviewOf(view, "the navigation")
+	if err != nil {
+		logError(addedWebviewLog, err.Error())
+		return false
+	}
+	target, err := added.base.Parse(address)
+	if err != nil {
+		return false
+	}
+	text, err := sys.UTF16PtrFromString(target.String())
+	if err != nil {
+		return false
+	}
+	navigate := func() uintptr { return comCall(added.core, webviewNavigate, uintptr(unsafe.Pointer(text))) }
+	if added.controller != 0 {
+		if result := navigate(); failedResult(result) {
+			logError(addedWebviewLog, fmt.Sprintf("the navigation of the native web view %d to %s: %v", added.identifier, target, resultError("Navigate", result)))
+			return false
+		}
+		return true
+	}
+	added.whenReady("the navigation", func() {
+		if result := navigate(); failedResult(result) {
+			logError(addedWebviewLog, fmt.Sprintf("the navigation of the native web view %d to %s: %v", added.identifier, target, resultError("Navigate", result)))
+		}
+	})
+	return !added.refused
+}
+
+// SetWebviewBounds places view at the frame in device-independent pixels of the page of the main web view.
+func (implementation) SetWebviewBounds(view unsafe.Pointer, x, y, width, height float64) {
+	added, err := addedWebviewOf(view, "the frame")
+	if err == nil {
+		err = added.place(x, y, width, height)
+	}
+	if err != nil {
+		logError(addedWebviewLog, err.Error())
+	}
+}
+
+// SetWebviewHidden hides or shows view: its container and the visibility of its controller.
+func (implementation) SetWebviewHidden(view unsafe.Pointer, hidden bool) {
+	added, err := addedWebviewOf(view, "the visibility")
+	if err != nil {
+		logError(addedWebviewLog, err.Error())
+		return
+	}
+	added.hidden = hidden
+	command := uintptr(swShowNA)
+	if hidden {
+		command = swHide
+	}
+	// default: ShowWindow answers the earlier visibility, which is no failure.
+	procShowWindow.Call(added.container, command)
+	if added.controller != 0 {
+		if err := added.setVisible(); err != nil {
+			logError(addedWebviewLog, fmt.Sprintf("the native web view %d: %v", added.identifier, err))
+		}
+	}
+}
+
+// SetWebviewBackground sets window.__soksakBackground of the document of view, and of each later document at its DOMContentLoaded.
+func (implementation) SetWebviewBackground(view unsafe.Pointer, enabled bool) {
+	added, err := addedWebviewOf(view, "the background")
+	if err != nil {
+		logError(addedWebviewLog, err.Error())
+		return
+	}
+	added.background = enabled
+	added.whenReady("the background", added.applyBackground)
+}
+
+// EvaluateScript runs script in the document of view, after the scripts that came before it.
+func (implementation) EvaluateScript(view unsafe.Pointer, script string) {
+	added, err := addedWebviewOf(view, "the script")
+	if err != nil {
+		logError(addedWebviewLog, err.Error())
+		return
+	}
+	added.whenReady("a script of the host", func() { added.execute(script, "a script of the host") })
+}
+
+// CloseWebview destroys the container of view, whose destruction ends the view and its controller.
+func (implementation) CloseWebview(view unsafe.Pointer) {
+	added, err := addedWebviewOf(view, "the close")
+	if err != nil {
+		logError(addedWebviewLog, err.Error())
+		return
+	}
+	added.closed = true
+	// default: the destruction of an existing container does not fail, and its window procedure ends the view.
+	procDestroyWindow.Call(added.container)
 }

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-8-1: Windows에서 Go host는 창에 native web view를 더한다: surface host 위의 child window 안의 WebView2로, main web view의 environment에서 만들어지고, 창의 pixel에 배치되며, main page에 대해 navigate하고, host의 script, main page origin의 string message, commit, page의 끝을 가지며, WebView2가 controller를 주기 전에도 닫힌다. view의 document는 WebView2의 web message로 host를 부른다. 전에는 `CreateWebview`가 `native webview is not implemented on windows`로 답했다.
 - F1798-90-2-117: Windows에서 Rust host는 macOS와 Linux에서처럼, 그리고 Go host처럼 endpoint의 connection activity를 잡고 놓을 때 `held`를 가진 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-121: process wait와 status watch를 끝내는 interrupt의 Go `sok` check는 명세가 이제 Windows에 대해 적는 대로 `sok`의 process group에 console의 Ctrl+Break event를 보내며 Windows에서 돈다. 전에는 Windows를 건너뛰었다.
 - F1798-90-2-121: umask 077에서 plugin install mode를 보는 Go와 Rust `sok` check는 contract 행이 이제 적는 대로 `tests/platform/unix/`에서 macOS와 Linux에서만 돈다. 전에는 Windows를 건너뛰었다.

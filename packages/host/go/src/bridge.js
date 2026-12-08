@@ -4,13 +4,17 @@
   const pending = new Map();
   const listeners = new Map();
   let serial = 0;
+  // The channel of the engine in force: the script message handler soksak of WebKit on macOS and Linux, or the web message of WebView2
+  // on Windows, which has no script message handler (docs/spec/native-surfaces.md#native-web-views-on-windows).
+  const handler = window.webkit?.messageHandlers?.soksak;
+  const post = handler ? (text) => handler.postMessage(text) : (text) => window.chrome.webview.postMessage(text);
   window.__soksakNative = {
     call(method, args) {
       return new Promise((resolve, reject) => {
         const id = ++serial;
         pending.set(id, { resolve, reject });
         try {
-          window.webkit.messageHandlers.soksak.postMessage(JSON.stringify({ epoch, id, method, args }));
+          post(JSON.stringify({ epoch, id, method, args }));
         } catch (error) {
           pending.delete(id);
           reject(error);
