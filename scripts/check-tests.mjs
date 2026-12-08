@@ -14743,7 +14743,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/panic_hook_test.rs", id: "the_panic_hook_does_not_wait_for_the_writer_and_the_record_is_stored_before_the_process_ends" },
       { file: "packages/host/go/tests/routine/routine_test.go", id: "TestAPanicOfAGoroutineIsRecordedAsAnEventBeforeTheProcessEnds" },
       { file: "packages/host/rust/tests/routine/routine_test.rs", id: "a_panic_of_a_thread_is_recorded_as_an_event_before_the_process_ends" },
-      { file: "packages/host/rust/tests/fatal_signal_test.rs", id: "a_fatal_signal_writes_an_error_line_to_the_standard_error_file" },
+      { file: "packages/host/rust/tests/platform/unix/fatal_signal_test.rs", id: "a_fatal_signal_writes_an_error_line_to_the_standard_error_file" },
       { file: "packages/native/tests/platform/linux/application_log_fatal_test.c", id: "a segmentation fault writes one fatal line and ends by the signal without a core file" },
     ],
     expected: "The end of a page process, a lost connection to a persistent service, a fatal signal each write one error line to the application log, and a panic of a goroutine or a thread is the event `host.panic`.",

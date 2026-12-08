@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117: Rust host test는 Go test처럼 Windows에서 child의 crash에 그 debugger로 응답하고, 그곳에서 unwind할 수 없는 panic의 abort를 확인한다. fatal signal check는 row가 이제 말하듯 macOS와 Linux에서만 실행된다.
 - F1798-90-2-117: watch를 끝내는 interrupt의 Rust `sok` check는 Windows에서 실행된다. Go check처럼 `sok`를 새 process group에서 시작하고 그 group에 Ctrl+Break를 보낸다.
 - F1798-90-2-117: Windows에서 Rust host는 macOS와 Linux에서처럼, 그리고 Go host처럼 endpoint의 connection activity를 잡고 놓을 때 `held`를 가진 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-121: process wait와 status watch를 끝내는 interrupt의 Go `sok` check는 명세가 이제 Windows에 대해 적는 대로 `sok`의 process group에 console의 Ctrl+Break event를 보내며 Windows에서 돈다. 전에는 Windows를 건너뛰었다.

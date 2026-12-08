@@ -37,7 +37,8 @@ caps = "0.5"
 tar = "0.4"
 flate2 = "1"
 
-# The Windows system calls of the tests (system/platform/windows/system.rs) send console control events, make the named pipe of
+# The Windows system calls of the tests (system/platform/windows/system.rs) send console control events, debug a crash child
+# (platform/windows/crash_child.rs), make the named pipe of
 # a FIFO and read the user of the token of the test, and the close test of a window (platform/windows/window_close_layout.rs)
 # creates its window and runs the messages of its thread; the local socket of the tests is the named pipe of soksak-sok, the pipe of
 # the endpoint and the services (system/platform/windows/local_socket.rs).
@@ -47,6 +48,7 @@ windows = { version = "0.62", features = [
   "Win32_Security",
   "Win32_Storage_FileSystem",
   "Win32_System_Console",
+  "Win32_System_Diagnostics_Debug",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_IO",
   "Win32_System_Pipes",

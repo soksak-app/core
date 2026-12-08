@@ -109,14 +109,18 @@ pub mod window_close_layout;
 pub mod window_close_layout;
 
 /// The child whose crash the test handles, so the system records no crash of it (tests/fatal_exception_test.rs,
-/// tests/fatal_signal_test.rs): on macOS the host test library services its crash exception port, and on Linux it starts with no
-/// core dump. Windows takes it from its unsupported module.
+/// tests/platform/unix/fatal_signal_test.rs, tests/platform/windows/abort_test.rs): on macOS the host test library services its crash
+/// exception port, on Linux it starts with no core dump, and on Windows the test is its debugger.
 #[cfg(target_os = "macos")]
 #[path = "darwin/crash_child.rs"]
 pub mod crash_child;
 
 #[cfg(target_os = "linux")]
 #[path = "linux/crash_child.rs"]
+pub mod crash_child;
+
+#[cfg(windows)]
+#[path = "windows/crash_child.rs"]
 pub mod crash_child;
 
 /// The same main-thread targets on Windows, which hold no test.
@@ -129,4 +133,3 @@ pub use main_thread_targets as stall_watch;
 
 #[cfg(windows)]
 pub use main_thread_targets as view_binary;
-

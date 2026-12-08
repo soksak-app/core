@@ -1,4 +1,8 @@
-//! A fatal signal of the host after its standard error file is open writes an error line (docs/spec/diagnostics.md).
+//! A fatal signal of the host after its standard error file is open writes an error line (docs/spec/diagnostics.md). The test judges
+//! the end of the child by its wait status, SIGABRT, which only macOS and Linux have: on Windows an abort is a fail-fast exception
+//! that no filter of the process receives, and the fatal record of Windows is the line of an unhandled exception, which the Windows
+//! module of the platform checks (src/platform/windows/standard_error_test.rs).
+#![cfg(unix)]
 
 use soksak_host_test_support::folder;
 

@@ -26,8 +26,18 @@ name = "fatal_exception_test"
 path = "tests/platform/darwin/fatal_exception_test.rs"
 required-features = ["host-test"]
 
+# On Windows a panic that cannot unwind aborts the process by a fail-fast exception, which the test answers as the debugger of its
+# child, so the test of that system crash sits under platform/windows.
+[[test]]
+name = "abort_windows"
+path = "tests/platform/windows/abort_test.rs"
+required-features = ["host-test"]
+
+# The end of a child by a fatal signal is a wait status of macOS and Linux, so the test of the error line of a fatal signal sits
+# under platform/unix.
 [[test]]
 name = "fatal_signal_test"
+path = "tests/platform/unix/fatal_signal_test.rs"
 required-features = ["host-test"]
 
 # The page start calls the native layout, which runs only on the main thread, and the test harness runs each test on a
