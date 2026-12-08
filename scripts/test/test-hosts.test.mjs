@@ -436,6 +436,22 @@ test('Rust declarations follow compiler-listed tests and reject ambiguous crate 
   assert.deepEqual(exact.errors, []);
   assert.deepEqual(exact.tests.map(({ file }) => file), [otherFile]);
 
+  // A leaf that a file of another system declares too is the declaration of the file that the build of this system compiles.
+  const darwinFile = `${owner}/src/platform/darwin/input_test.rs`;
+  const linuxFile = `${owner}/src/platform/linux/input_test.rs`;
+  const systems = [
+    { file: darwinFile, owner, source: '// contract: area.shared\n#[test]\nfn refusal() {}\n' },
+    { file: linuxFile, owner, source: '// contract: area.shared\n#[test]\nfn refusal() {}\n' },
+  ];
+  const lib = `${owner}/src/host.rs`;
+  for (const [platform, file] of [['darwin', darwinFile], ['linux', linuxFile]]) {
+    const compiled = selectRustDeclarations([
+      { run: 'host', target: 'lib', testName: `platform::${platform}::input_test::refusal`, owner, sourcePath: join(root, lib) },
+    ], systems, platform);
+    assert.deepEqual(compiled.errors, []);
+    assert.deepEqual(compiled.tests.map((item) => item.file), [file]);
+  }
+
   const missing = selectRustDeclarations([
     { run: 'host', target: 'active', testName: 'not_declared', owner, sourcePath: join(root, activeFile) },
   ], files);

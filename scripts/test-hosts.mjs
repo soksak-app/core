@@ -662,10 +662,11 @@ function rustSourceFiles(root) {
 
 /**
  * Matches only tests listed by the compiler-selected executables to their source declarations. The test leaf must have one
- * declaration in its crate; a target source file disambiguates an integration-test leaf when possible. Ambiguous leaves
- * fail explicitly instead of assigning an annotation by directory or platform name.
+ * declaration in its crate among the files that the build of `platform` compiles: a file in a folder `platform/<os>/` of another
+ * system is not compiled there, so its declarations are no candidates. A target source file disambiguates an integration-test
+ * leaf when possible. Leaves that stay ambiguous fail explicitly instead of assigning an annotation by directory name.
  */
-export function selectRustDeclarations(items, sourceFiles) {
+export function selectRustDeclarations(items, sourceFiles, platform = CURRENT_PLATFORM) {
   const parsedFiles = sourceFiles.map(({ file, owner, source, harnessLess = false }) => ({ file, parsed: contractTestsOf(file, parseDeclarations(source, 'rust', file, owner, { harnessLess })) }));
   const parsed = parsedFiles.flatMap(({ parsed: source }) => source.tests);
   const byOwnerAndName = new Map();
@@ -678,7 +679,10 @@ export function selectRustDeclarations(items, sourceFiles) {
   const errors = [];
   for (const item of items) {
     const leaf = item.testName.split('::').pop();
-    const candidates = byOwnerAndName.get(`${item.owner}\n${leaf}`) ?? [];
+    const candidates = (byOwnerAndName.get(`${item.owner}\n${leaf}`) ?? []).filter((candidate) => {
+      const system = platformOfFile(candidate.file);
+      return system === null || system === platform;
+    });
     if (typeof item.sourcePath !== 'string' || !isAbsolute(item.sourcePath)) {
       errors.push(`${item.run} ${item.target}::${item.testName} has no absolute Cargo target source path`);
       continue;
