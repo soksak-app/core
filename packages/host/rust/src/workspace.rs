@@ -474,10 +474,12 @@ fn whole_numbers(value: Value) -> Value {
 }
 
 /// stored_text returns the text of a stored file that holds value, without the line end that [write] adds: two spaces of indent,
-/// and each whole number without a fraction part, as JSON.stringify writes it
+/// each whole number without a fraction part, as JSON.stringify writes it, and the members of every object in the order of their
+/// names, which the host sorts itself, because serde_json keeps the order of arrival in a build that enables `preserve_order`
 /// ([stored data formats](../../../../docs/spec/installation.md#stored-data-formats)).
 pub fn stored_text(value: &impl serde::Serialize) -> Result<String, String> {
-    let value = whole_numbers(serde_json::to_value(value).map_err(|e| e.to_string())?);
+    let mut value = whole_numbers(serde_json::to_value(value).map_err(|e| e.to_string())?);
+    value.sort_all_objects();
     serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
 }
 
