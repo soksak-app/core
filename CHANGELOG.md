@@ -5,6 +5,8 @@
 
 ## 2026-12-09
 - F1798-90-2-117: On Windows the Rust host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux and as the Go host does; before, no event recorded the hold on Windows.
+- F1798-90-2-121: The Go `sok` checks of an interrupt that ends the process wait and the status watch run on Windows, where they send the Ctrl+Break event of the console to the process group of `sok`, as the specification now states for Windows; before, they skipped Windows.
+- F1798-90-2-121: The Go and the Rust `sok` checks of the plugin install modes under the umask 077 run only on macOS and Linux from `tests/platform/unix/`, as its contract row now states, where they skipped Windows.
 - F1798-90-2-117: On Windows the event writer of the Rust host waits for the wake of the native ring on one auto-reset event object of the process, without a timer, as the Go host does; before, each wake was a new event of its own that nothing set.
 - F1798-90-2-117: On Windows the Rust host keeps a secret setting as a generic credential of the current user with the target name `<service>/<account>`, as the Go host does, and refuses a value longer than 2560 bytes; before, the secret store answered `secret store is not implemented on windows`.
 - F1798-90-2-117: On Windows the Rust input reference refuses a NUL in its action or its document with "input reference action and document cannot contain NUL", as on macOS and Linux; before, it refused the action with the list of actions and took a document with a NUL into a wait that never ended.
@@ -20,6 +22,7 @@
 - F1798-90-10: On Windows the Rust `sok` starts the application `sok-<host>.exe` of the folder for `sok app update` and `sok app relaunch`, with the arguments in a new process group without a console, `NUL` as its standard input and output, only its standard streams inherited, and a first show without activation when the start does not activate; before, it answered `application bundles are not implemented on windows`.
 
 ## 2026-12-08
+- F1798-90-2-121: The Go `sok` replay tests run the replay fixture program `engine.go`, a program of every system, in place of the sh script `engine.sh`, so they run on Windows; the specification states that a replay executable `replay` is the file `replay.exe` on Windows.
 - F1798-90-2-121: The Go `sok` check of a failed write of a file replacement makes the write fail through a registered platform that hands back the new file open for reading only, so it runs on every system, where it set a file size limit through `sh` and skipped Windows.
 - F1798-90-2-128: On Windows the Go host records `native.connection.activity` with `held` when it takes and releases the connection activity of its endpoint, as on macOS and Linux; before, no event recorded the hold on Windows.
 - F1798-90-2-128: On Windows a crash report path of the Go host that is a file is an error that names the path, as on macOS and Linux; before, Windows reported its listing as a missing folder and the lookup announced nothing.

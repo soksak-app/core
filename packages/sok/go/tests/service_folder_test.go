@@ -27,7 +27,7 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 	for _, id := range []string{"one", "two"} {
 		sidecar := "@scope/sidecar-" + id
 		dir := t.TempDir()
-		writeTree(t, dir, map[string]string{
+		support.WriteTree(t, dir, map[string]string{
 			"package.json": `{"name": "@scope/plugin-` + id + `", "version": "1.0.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
 			"plugin.json": `{"id": "` + id + `", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]},
 				"dependencies": {"` + sidecar + `": "^0.1.0"}}`,
@@ -42,7 +42,7 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 			transport = `, "transport": "` + transports[id] + `"`
 		}
 		dir = t.TempDir()
-		writeTree(t, dir, map[string]string{
+		support.WriteTree(t, dir, map[string]string{
 			"package.json": `{"name": "` + sidecar + `", "version": "0.1.0", "files": ["sidecar.json", "` + support.ExecutablePath("build/worker") + `"]}`,
 			"sidecar.json": `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/` + id + `"` + transport + `}`,
 			support.ExecutablePath("build/worker") + "*": "binary " + id,
@@ -51,8 +51,8 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 		files["sidecars/scope-sidecar-"+id+".json"] = `{"name": "` + sidecar + `", "repository": "https://github.com/soksak-app/` + id + `", "versions": [{"version": "0.1.0",
 			"protocol": 1, "releases": {"` + platform + `": {"url": "` + support.FileURL(release["release"]) + `", "sha256": "` + release["sha256"] + `"}}}]}`
 	}
-	writeTree(t, registry, files)
-	runJSON(t, "registry", "build", registry)
+	support.WriteTree(t, registry, files)
+	support.RunJSON(t, "registry", "build", registry)
 	return registry
 }
 
@@ -72,7 +72,7 @@ func TestAnInstallationRefusesASecondPersistentSidecarWithTheExecutableBaseNameO
 	}
 	// An installed sidecar.json whose executable has no base name names no service folder, and the installation refuses it.
 	file := filepath.Join(config, "sidecars/scope-sidecar-one/0.1.0/"+mustPlatform(t)+"/sidecar.json")
-	writeTree(t, filepath.Dir(file), map[string]string{"sidecar.json": `{"executable": "", "protocol": 1, "displayName": "soksak://sidecar/one", "transport": "persistent"}`})
+	support.WriteTree(t, filepath.Dir(file), map[string]string{"sidecar.json": `{"executable": "", "protocol": 1, "displayName": "soksak://sidecar/one", "transport": "persistent"}`})
 	code, _, stderr = run("plugin", "install", "two", "--config-dir", config)
 	if want := "sok: " + file + ": executable \"\" has no base name\n"; code != 1 || stderr != want {
 		t.Fatalf("the install beside a sidecar without a base name: code %d stderr %q, want %q", code, stderr, want)
