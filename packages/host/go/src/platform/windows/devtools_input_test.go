@@ -83,15 +83,15 @@ func TestAPointerThatBreaksThePressRulesIsNotSent(t *testing.T) {
 // contract: platform.windows.input.only-delivered-pointer-changes-press
 func TestOnlyADeliveredPointerChangesThePress(t *testing.T) {
 	var state pressState
-	state.delivered("main", phasePress, 1)
+	state.delivered("main", phasePress, 1, 0, 0)
 	if state.open != [2]bool{false, true} || state.holder != "main" {
 		t.Fatalf("after a press %v of %q", state.open, state.holder)
 	}
-	state.delivered("main", phaseDrag, 1)
+	state.delivered("main", phaseDrag, 1, 0, 0)
 	if state.open != [2]bool{false, true} {
 		t.Fatalf("after a drag %v", state.open)
 	}
-	state.delivered("main", phaseRelease, 1)
+	state.delivered("main", phaseRelease, 1, 0, 0)
 	if state.open != [2]bool{} || state.holder != "" {
 		t.Fatalf("after a release %v of %q", state.open, state.holder)
 	}
@@ -102,7 +102,7 @@ func TestOnlyADeliveredPointerChangesThePress(t *testing.T) {
 // contract: platform.windows.input.pointer-held-by-another-pointer
 func TestAnotherPointerWaitsForTheReleaseOfAPage(t *testing.T) {
 	var state pressState
-	state.delivered("a", phasePress, 0)
+	state.delivered("a", phasePress, 0, 0, 0)
 	for _, phase := range []int{phaseMove, phasePress, phaseDrag, phaseRelease} {
 		if _, result := state.call("b", 1, 1, phase, 1, 0, 0, 1); result != platform.PointerHeld {
 			t.Fatalf("phase %d of another pointer: result %v, want PointerHeld", phase, result)
@@ -114,7 +114,7 @@ func TestAnotherPointerWaitsForTheReleaseOfAPage(t *testing.T) {
 	if _, result := state.call("a", 1, 1, phaseDrag, 0, 0, 0, 1); result != platform.PointerDelivered {
 		t.Fatalf("drag of the holder: result %v", result)
 	}
-	state.delivered("a", phaseRelease, 0)
+	state.delivered("a", phaseRelease, 0, 0, 0)
 	if _, result := state.call("b", 1, 1, phasePress, 0, 0, 0, 1); result != platform.PointerDelivered {
 		t.Fatalf("press of another pointer after the release: result %v", result)
 	}
