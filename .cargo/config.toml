@@ -1,0 +1,6 @@
+# The linker of the Windows MSVC target is rust-lld, the lld-link of the declared Rust toolchain, with the libraries of MSVC and
+# the Windows SDK that rustc finds as it does for link.exe. link.exe of MSVC starts VCTIP.EXE, a telemetry server that outlives
+# the build, when the Visual Studio setting of the machine allows it, and nothing in the build can turn it off
+# (docs/spec/verification.md#ci-and-release-ownership).
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld"
