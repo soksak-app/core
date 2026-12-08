@@ -79,7 +79,7 @@ lane("test discovery", "js-ts", ["scripts/test-discovery.mjs"], ["scripts/test/t
 lane("node tests", "js-ts", ["scripts/node-tests.mjs"], ["scripts/test/node-tests.test.mjs"]),
 lane("Node execution evidence", "js-ts", ["scripts/node-test-evidence.mjs"], ["scripts/test/node-test-evidence.test.mjs"]),
 lane("test runs", "js-ts", ["scripts/test-runs.mjs"], ["scripts/test/test-runs.test.mjs"]),
-lane("native tests", "js-ts", ["scripts/native-tests.mjs"], ["scripts/test/native-tests.test.mjs", "scripts/test/native-repeat.test.mjs", "scripts/test/fixtures/native-repeat/**/*", "scripts/test/fixtures/native-tests/**/*"], { testExtensions: new Set([".mjs", ".c", ".snapshot", ".sh", "empty"]) }),
+lane("native tests", "js-ts", ["scripts/native-tests.mjs"], ["scripts/test/native-tests.test.mjs", "scripts/test/native-repeat.test.mjs", "scripts/test/fixtures/native-repeat/**/*", "scripts/test/fixtures/native-tests/**/*"], { testExtensions: new Set([".mjs", ".c", ".snapshot", ".go", ".mod", "empty"]) }),
 lane("event log audit", "js-ts", ["scripts/check-events.mjs"], ["scripts/test/check-events.test.mjs"]),
 lane("event class tables", "js-ts", ["scripts/generate-event-classes.mjs"], ["scripts/test/event-classes.test.mjs"]),
 lane("run log audit", "js-ts", ["scripts/audit-run.mjs"], ["scripts/test/audit-run.test.mjs"]),
