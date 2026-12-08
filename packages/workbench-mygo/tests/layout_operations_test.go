@@ -35,8 +35,8 @@ const layoutPlugins = `{"plugins": [
 
 // fieldprobeEntry is the installed entry of the plugin that holds the sections of the left window sidebar of the test environment.
 const fieldprobeEntry = `{"id": "fieldprobe", "package": "f", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "fieldprobe", "name": "파일", "description": "fieldprobe", "sections": [
-		{"id": "fieldprobe.tree", "name": "파일 트리", "composition": {"kind": "view", "page": "ui/tree.html"}, "height": "fill"},
-		{"id": "fieldprobe.bookmarks", "name": "북마크", "composition": {"kind": "view", "page": "ui/bookmarks.html"}, "height": 160}]}}`
+		{"id": "fieldprobe.tree", "name": "파일 트리", "composition": {"kind": "view", "page": "ui/tree.html"}, "height": "fill", "caption": true},
+		{"id": "fieldprobe.bookmarks", "name": "북마크", "composition": {"kind": "view", "page": "ui/bookmarks.html"}, "height": 160, "caption": true}]}}`
 
 // paramTab is a stored tab of plugin with the stored params, which are absent for nil.
 func paramTab(id, plugin string, params map[string]any) map[string]any {

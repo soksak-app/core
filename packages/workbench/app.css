@@ -813,8 +813,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    that no overflow clips (docs/spec/plugins.md#sections). */
 .set__section:not([data-height=fill]):not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
 .set__section:not([data-height=fill]) > .set__body{flex:0 1 var(--section-height);height:var(--section-height)}
-/* Fill sections share the height that the other sections leave, and keep their head and the minimum section height. When collapsed, only the head remains. */
-.set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h));display:flex;flex-direction:column}
+/* Fill sections share the height that the other sections leave, and keep their caption, when they declare one, and the minimum section height. */
+.set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}
+.set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))}
 .set__section[data-height=fill] > .set__body{flex:1 1 auto}
 /* A horizontal list divides the section width within the same height and scrolls each body. */
 .set[data-orientation=horizontal][data-layout=list]{flex-direction:row;min-width:0}
