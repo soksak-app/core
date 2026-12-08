@@ -260,8 +260,12 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
                 }
             }
         }
-        let answer =
+        let mut answer =
             answered.map_err(|refusal| format!("{command} {params} was refused: {refusal}"))?;
+        // The member tab of an answer names its tab by its letter, as the steps do.
+        if let Some(tab) = answer.get("tab").cloned() {
+            answer["tab"] = letter(file, &tab);
+        }
         if let Some(expected) = step.get("answer")
             && &answer != expected
         {

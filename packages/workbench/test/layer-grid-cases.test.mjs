@@ -136,7 +136,9 @@ for (const kase of CASES.cases) {
         continue;
       }
       const answer = await run(step.command, params);
-      if (step.answer !== undefined) assert.deepEqual(answer, step.answer, `the answer of ${step.command}`);
+      // The member tab of an answer names its tab by its letter, as the steps do.
+      const read = typeof answer?.tab === "string" ? { ...answer, tab: letter[answer.tab] ?? answer.tab } : answer;
+      if (step.answer !== undefined) assert.deepEqual(read, step.answer, `the answer of ${step.command}`);
     }
     const grid = Object.fromEntries((await status("core.grid")).cards
       .filter((card) => !["left", "right", "top", "bottom"].includes(card.id))

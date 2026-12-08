@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"reflect"
 	"slices"
@@ -171,6 +172,14 @@ func TestLayerGridCases(t *testing.T) {
 				}
 				if failure != "" {
 					t.Fatalf("%s %v was refused: %s", step.Command, params, failure)
+				}
+				// The member tab of an answer names its tab by its letter, as the steps do.
+				if held, ok := answer.(map[string]any); ok {
+					if tab, ok := held["tab"].(string); ok {
+						named := maps.Clone(held)
+						named["tab"] = letterOf(tab)
+						answer = named
+					}
 				}
 				if step.Answer != nil && !reflect.DeepEqual(answer, step.Answer) {
 					t.Fatalf("%s %v answered %v, want %v", step.Command, params, answer, step.Answer)
