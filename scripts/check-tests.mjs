@@ -15008,8 +15008,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/platform/linux/events.rs", symbol: "pub fn pull" },
     ],
     tests: [
-      { file: "packages/host/go/tests/platform/darwin/system/event_native_test.go", id: "TestTheLossOfAFullRingIsCountedAsDroppedByChannel" },
-      { file: "packages/host/go/tests/platform/linux/system/event_native_test.go", id: "TestTheLossOfAFullRingIsCountedAsDroppedByChannel" },
+      { file: "packages/host/go/tests/platform/unix/system/event_native_test.go", id: "TestTheLossOfAFullRingIsCountedAsDroppedByChannel" },
       { file: "packages/host/go/src/event_native_test.go", id: "TestTheRefusedRecordsOfABufferAreCountedInTheChannelOtherAndTheGoodRecordIsStored" },
       { file: "packages/host/go/tests/event_native_platform_test.go", id: "TestThePlatformPullsAnEmptyNativeRingAsZeroBytesAndNoLoss" },
       { file: "packages/host/rust/tests/event_native_test.rs", id: "the_loss_of_a_full_ring_is_counted_as_dropped_by_channel" },
