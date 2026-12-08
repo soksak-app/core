@@ -1,0 +1,46 @@
+// The lengths of the menu chrome are steps of the one scale, not chrome metrics of their own (docs/spec/host-parity.md#the-scale): a
+// host reads the step, and workbench.json declares no metric for the length. The table of each metric and its step is
+// the F1987-4.7 row of docs/features.md.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import test from "node:test";
+
+const root = new URL("../../", import.meta.url);
+
+// The title bar lengths: the gaps and the right padding of the bar, the separator of the tools and the settings chip.
+const TITLE_BAR = ["title-bar-gap", "title-bar-pad-r", "title-bar-tools-gap", "title-bar-sep-h", "title-bar-sep-mx", "title-bar-chip-gap",
+  "title-bar-chip-pad", "title-bar-chip-h", "title-bar-chip-x", "title-bar-chip-x-end"];
+
+/** The text of the source files of dir under the root whose name ends with suffix, without the test files. */
+function sources(dir, suffix) {
+  return readdirSync(new URL(dir, root))
+    .filter((name) => name.endsWith(suffix) && !name.endsWith(`_test${suffix}`))
+    .map((name) => [`${dir}${name}`, readFileSync(new URL(`${dir}${name}`, root), "utf8")]);
+}
+
+/** The metrics of names that the files name, each with the file, as `file: metric`. */
+function named(files, names) {
+  const out = [];
+  for (const [file, text] of files) {
+    for (const name of names) if (new RegExp(`${name}(?![\\w-])`).test(text)) out.push(`${file}: ${name}`);
+  }
+  return out;
+}
+
+test("the page reads the title bar lengths as steps of the scale", () => {
+  const page = [...sources("packages/workbench/", ".css"), ["docs/spec/components/menu.json", readFileSync(new URL("docs/spec/components/menu.json", root), "utf8")]];
+  assert.deepEqual(named(page, TITLE_BAR), []);
+});
+
+test("mygo reads the title bar lengths as steps of the scale", () => {
+  assert.deepEqual(named(sources("packages/workbench-mygo/src/", ".go"), TITLE_BAR), []);
+});
+
+test("gpuikit reads the title bar lengths as steps of the scale", () => {
+  assert.deepEqual(named(sources("packages/workbench-gpuikit/src/", ".rs"), TITLE_BAR), []);
+});
+
+test("workbench.json declares no title bar length of its own", () => {
+  const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
+  assert.deepEqual(TITLE_BAR.filter((name) => name in declared.chrome), []);
+});
