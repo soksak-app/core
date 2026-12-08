@@ -176,6 +176,63 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 	return map[string]any{"tab": id, "frame": frame}, nil
 }
 
+// moveLayerTab serves core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): the layer ends and its tab joins card as
+// its last tab, or moves on from there as a drop of the tab on the centre of a group card or on the side of card does. The tab keeps
+// its record and its surface id, so the view stays. A refusal puts the card and the layer back; a repeat finds the tab in its target
+// as a move of the tab of a card does.
+func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[string]string, error) {
+	card, err := s.layoutCard(value.Card)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.layoutChangeable(card); err != nil {
+		return nil, err
+	}
+	// The tab stands first in card, or in the first content card inside the group card.
+	host := card
+	if s.isGroup(card) {
+		inside := s.planes.ContentInside(card)
+		if len(inside) == 0 {
+			return nil, fmt.Errorf("tab %s cannot move to the centre of %s", entry.tab.ID, card)
+		}
+		host = inside[0]
+	}
+	held, ok := s.findCard(host)
+	if !ok {
+		return nil, fmt.Errorf("no card %s", host)
+	}
+	before := slices.Clone(held.Data)
+	data, err := s.cardData(host)
+	if err != nil {
+		return nil, err
+	}
+	key := s.shownSpaceKey()
+	layers := s.layers[key]
+	data.AppendTab(entry.tab)
+	if err := s.storeCard(host, data); err != nil {
+		return nil, err
+	}
+	s.layers[key] = slices.DeleteFunc(slices.Clone(layers), func(item *layerEntry) bool { return item == entry })
+	if value.Side != nil || host != card {
+		zone := "centre"
+		if value.Side != nil {
+			zone = *value.Side
+		}
+		if err := s.moveTab(entry.tab.ID, layout.Target{card}, zone, nil); err != nil {
+			s.planes.SetData(host, before)
+			s.layers[key] = layers
+			s.settle()
+			return nil, err
+		}
+	}
+	at := s.cardOfTab(entry.tab.ID)
+	// The select focuses the card and settles the plane, which seats the surface in the card.
+	if err := s.selectTab(entry.tab.ID); err != nil {
+		return nil, err
+	}
+	return map[string]string{"card": at, "tab": entry.tab.ID}, nil
+}
+
 // showLayer serves core.layer.show and core.layer.hide: the layer is shown or hidden and keeps its view and its frame.
 func (s *Shell) showLayer(value tabParam, shown bool) (any, error) {
 	entry := s.layerOf(value.Tab)

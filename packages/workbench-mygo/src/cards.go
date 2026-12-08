@@ -1161,6 +1161,9 @@ func (s *Shell) moveLayoutTab(value layoutMoveParam) (map[string]string, error) 
 	if value.Side != nil && !splitSide(*value.Side) {
 		return nil, fmt.Errorf("unknown side %s; use left, right, top or bottom", *value.Side)
 	}
+	if entry := s.layerOf(value.Tab); entry != nil {
+		return s.moveLayerTab(entry, value)
+	}
 	from, tab, err := s.layoutTab(value.Tab)
 	if err != nil {
 		return nil, err

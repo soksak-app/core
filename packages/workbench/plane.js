@@ -3015,6 +3015,8 @@ export function openInLayout({ card: cardId, plugin: kind, params, path, side, n
  */
 export function moveInLayout({ tab: tabId, card: cardId, side }) {
   if (side !== undefined && !SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
+  const layer = layerOf(tabId);
+  if (layer !== null) return moveLayerInLayout(layer, cardId, side);
   const named = layoutTab(tabId);
   if (named === null) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
   const id = treeCard(cardId);
@@ -3681,6 +3683,47 @@ export function placeLayer({ tab: id, frame, shown }) {
   layersBySpace.set(heldSpace, [...spaceLayers(), placed]);
   settle();
   return { tab: id, frame: { ...placed.frame } };
+}
+
+/**
+ * core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): ends the layer and takes its tab record into card as its last tab,
+ * into a new card of the group card, or with side into a new card that a split of card toward side makes, as a drop of the tab does. The
+ * record keeps its surface id, so the view stays. A refusal keeps the layer; a repeat finds the tab in its target as a move of the tab of a
+ * card does. Returns {card, tab}.
+ */
+function moveLayerInLayout(layer, cardId, side) {
+  const id = treeCard(cardId);
+  if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
+  layoutChangeable(id);
+  const tabId = layer.tab.id;
+  const data = { tabs: [layer.tab], activeId: tabId };
+  const refused = () => new Error(`tab ${tabId} cannot move to the ${side ?? "centre"} of ${id}`);
+  // A probe and a refusal of the split change nothing, so the layer stays.
+  const fits = (change) => {
+    try {
+      tree.probe(change);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  let card = id;
+  if (side !== undefined) {
+    if (tree.isGroup(id) ? !fits(() => tree.split(id, side, undefined)) : tree.splitRefusal(id, side) !== null) throw refused();
+    restoreFullscreen();
+    card = tree.split(id, side, data);
+  } else if (tree.isGroup(id)) {
+    if (!fits(() => tree.addCard(id, undefined))) throw refused();
+    restoreFullscreen();
+    card = tree.addCard(id, data);
+  } else {
+    if (view.fullscreenCard !== id) restoreFullscreen();
+    appendTab(grid.card(id), layer.tab);
+  }
+  layersBySpace.set(heldSpace, spaceLayers().filter((entry) => entry !== layer));
+  focusOn(card);
+  settle();
+  return { card, tab: tabId };
 }
 
 /** core.layer.show and core.layer.hide: shows or hides the layer tab. Answers {tab, shown}. */

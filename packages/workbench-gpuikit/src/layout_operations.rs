@@ -255,7 +255,7 @@ impl Model {
     /// or the card splits toward side into a new card that holds the tab, as a drop on that edge does; the only tab of a card moves its
     /// card, whose id stays, and a card that the tab leaves without tabs closes. The answer names the card that holds the tab, which is
     /// focused. A move that the layout refuses fails with `tab <id> cannot move to the <side> of <card>`.
-    fn move_layout_tab(
+    pub(crate) fn move_layout_tab(
         &mut self,
         tab: &str,
         params: &Value,
@@ -268,6 +268,9 @@ impl Model {
         let card = params["card"]
             .as_str()
             .ok_or_else(|| "core.layout.move: the parameter card is no text".to_string())?;
+        if self.is_shown_layer(tab) {
+            return self.move_layer_tab(tab, card, params, plane);
+        }
         let mut tree = self.plane_tree(plane)?;
         let (from, tab) = self.layout_tab(&tree, tab)?;
         let card = self.layout_card(&tree, card)?;

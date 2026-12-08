@@ -196,6 +196,52 @@ impl Model {
         Ok(json!({"tab": tab, "frame": frame.value()}))
     }
 
+    /// is_shown_layer returns whether tab is the tab of a layer of the shown space.
+    pub(crate) fn is_shown_layer(&self, tab: &str) -> bool {
+        self.shown_layer(tab).is_ok()
+    }
+
+    /// move_layer_tab runs `core.layout.move {tab, card, side?}` on the tab of a layer of the shown space
+    /// ([layers](../../../docs/spec/plugins.md#layers)): the layer ends and its tab record joins card, or the first content card
+    /// inside the group card, as its last tab, and the move then runs on it as on the tab of a card, so the tab moves on toward side
+    /// as a drop of it does. The record keeps its surface id, so the view stays. A refusal puts the layout and the layer back.
+    fn move_layer_tab(
+        &mut self,
+        tab: &str,
+        card: &str,
+        params: &Value,
+        plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
+    ) -> Result<Value, String> {
+        let tree = self.plane_tree(plane)?;
+        let card = self.layout_card(&tree, card)?;
+        self.changeable(&tree, &card)?;
+        let host = if tree.is_group(&card) {
+            tree.content_inside(&card)
+                .into_iter()
+                .next()
+                .ok_or_else(|| format!("tab {tab} cannot move to the centre of {card}"))?
+        } else {
+            card.clone()
+        };
+        let at = self.shown_layer(tab)?;
+        let before = self.shown_layout_mut()?.clone();
+        let layer = self.layers.remove(at);
+        let placed = self.shown_layout_mut().and_then(|layout| {
+            let node = card_node_mut(&mut layout["state"]["root"], &host)
+                .ok_or_else(|| format!("card {host} is not in the stored layout"))?;
+            card_data::append_tab(&mut node["data"], layer.tab.clone());
+            Ok(())
+        });
+        let moved = placed.and_then(|()| self.move_layout_tab(tab, params, plane));
+        if moved.is_err() {
+            if let Ok(layout) = self.shown_layout_mut() {
+                *layout = before;
+            }
+            self.layers.insert(at, layer);
+        }
+        moved
+    }
+
     /// shown_project_and_space returns the id of the shown project and of its active space, or None while the window shows no project.
     pub(crate) fn shown_project_and_space(&self) -> Option<(String, String)> {
         let project = self.opened()?;
