@@ -2022,16 +2022,28 @@ on any drop
 // contract: sidecars.close.process-end-clears-closing
 #[test]
 fn ended_sidecar_leaves_no_closing_surface() {
-    // It answers the first request, and when it receives closed it ends without answering.
-    let (sidecars, snapshots, _directory) = closing_sidecars("on 1 echo\non 2 exit 0\n");
+    // It writes its process id, answers the first request, and when it receives closed it ends without answering.
+    let fifos = folder::Folder::new();
+    let started = child_fifo(fifos.path(), "started");
+    let (sidecars, snapshots, _directory) = closing_sidecars(&fifo_control(
+        "record-pid DIR/started\non 1 echo\non 2 exit 0\n",
+        &[("started", &started)],
+    ));
+    // The read waits for the write of the sidecar from before its start, so a writer that closes at once loses no text.
+    let reading = std::thread::spawn(move || child_pid(&started));
     let (window, _events) = owner("a", "/projects/closing");
     sidecars
         .send_as(&window, ECHO, "s1", &raw(r#"{"data":1}"#))
         .unwrap();
+    let pid = reading.join().unwrap();
     sidecars.retain(&window, &|_| false).unwrap();
     assert_eq!(snapshots.recv().unwrap(), closing_of("s1"));
     assert_eq!(snapshots.recv().unwrap(), vec![]);
     sidecars.stop();
+    // The host clears the closing surfaces at the end of the output of the sidecar, which can come before the exit of its
+    // process, and the stop waits for no process that ended by itself. Windows refuses the removal of the program file of a
+    // process that has not exited, so the check waits for that exit before its folder is removed.
+    wait_exited(pid);
 }
 
 const DROPPED_LOG_CHILD: &str = "SOKSAK_DROPPED_LOG_CHILD";

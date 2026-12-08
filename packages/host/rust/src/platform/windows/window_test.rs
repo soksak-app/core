@@ -26,6 +26,22 @@ pub(in crate::platform) use soksak_host_test_support::platform::desktop::{
     DesktopHold, hold_desktop,
 };
 
+/// Takes the desktop lock for a test of the input of the system or of the screen and requires that the desktop of the test thread is
+/// the input desktop. A screen saver, the lock screen and a secure desktop take the input on desktops of their own; while they do,
+/// Windows refuses the pointer position to the threads of the test, gives the input of the system to that desktop and shows that
+/// desktop on the screen, so the test fails at once with the input desktop that it found, before any call that such a desktop refuses.
+pub(in crate::platform) fn hold_input_desktop() -> DesktopHold {
+    let hold = hold_desktop();
+    let own = thread_desktop(unsafe { GetCurrentThreadId() });
+    match other_input_desktop(&own, &input_desktop()) {
+        Ok(None) => hold,
+        Ok(Some(other)) => panic!(
+            "the windows of the test take the input of the system and show on the screen only while their desktop is the input desktop, and {other}: unlock the session and end its screen saver"
+        ),
+        Err(failure) => panic!("the input desktop of the test: {failure}"),
+    }
+}
+
 /// A hidden top-level window that a test creates on its thread and that ends with the test.
 pub(in crate::platform) struct TestWindow(pub(in crate::platform) HWND);
 

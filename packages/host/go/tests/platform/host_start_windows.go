@@ -1,11 +1,5 @@
 package platform
 
-import (
-	"fmt"
-
-	sys "golang.org/x/sys/windows"
-)
-
 // ActivitySources are the sources of the activity observers that the platform code of Windows registers at the start of a host
 // (packages/host/go/src/platform/windows/activity_observers.go): the foreground window, the minimize of the windows of the process,
 // the screen and the input source.
@@ -22,16 +16,13 @@ var hostStart struct {
 	tasks chan func()
 }
 
-// RunHostStart initializes COM on the main thread in a single-threaded apartment, as the framework does on its UI thread before
-// the start of a host, and runs run on a goroutine of its own and the message loop of the main thread until run returned, as the
+// RunHostStart runs run on a goroutine of its own and the message loop of the main thread until run returned, as the
 // framework adapter runs the message loop of its UI thread after the start of a host. The platform code of Windows queues the work of its UI
 // thread to the message window that InstallMainThread created on the main thread, so a start that no message loop serves waits
 // without an end. It answers the code of run.
 func RunHostStart(run func() int) (int, error) {
-	// The TSF observer of the input source creates a COM object on the UI thread, which needs the apartment of the framework.
-	if err := sys.CoInitializeEx(0, sys.COINIT_APARTMENTTHREADED); err != nil {
-		return 0, fmt.Errorf("COM on the main thread: %w", err)
-	}
+	// The main thread enters no COM apartment: a framework can start the host before it enters the apartment of its UI thread,
+	// so the platform code enters it where it needs it (docs/spec/logging.md#entrances).
 	hostStart.tasks = make(chan func(), 1)
 	loop, err := StartMainLoop(func() {
 		select {

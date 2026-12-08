@@ -15,7 +15,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASO
 use crate::framework::PlatformWebview;
 use crate::platform::windows::webview::tests::TestWebview;
 use crate::platform::windows::webview::{set_main, set_main_appearance};
-use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop, hold_input_desktop};
 
 /// A shown test window with a registered main web view at the bounds left, top, right, bottom of the window.
 pub(super) fn main_window(bounds: RECT) -> (TestWindow, TestWebview) {
@@ -731,7 +731,8 @@ fn a_document_web_view_in_a_layered_surface_host_follows_its_opacity() {
         GWL_EXSTYLE, GetWindowLongPtrW, LWA_ALPHA, SetLayeredWindowAttributes, SetWindowLongPtrW,
         WS_EX_LAYERED,
     };
-    let _desktop = hold_desktop();
+    // The test reads the colors of the screen.
+    let _desktop = hold_input_desktop();
     let (window, main) = main_window(whole());
     let mut origin = POINT::default();
     assert!(
@@ -802,7 +803,8 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
     };
     const WIDTH: i32 = 200;
     const HEIGHT: i32 = 150;
-    let _desktop = hold_desktop();
+    // The test reads the colors of the screen.
+    let _desktop = hold_input_desktop();
     let (window, main) = main_window(whole());
     let mut origin = POINT::default();
     assert!(

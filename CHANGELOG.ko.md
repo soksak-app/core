@@ -4,6 +4,13 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-134-10-5: 시스템 입력을 보내거나 화면을 읽는 Rust Windows test는 `hold_input_desktop`으로 desktop lock을 쥐고 찾은 input desktop으로 먼저 실패한다. 이전에는 activity test가 cursor 위치에서 0x80070005로 실패했다.
+- F1798-90-2-134-10-4: `host-test`의 Rust host clippy 실행은 test support의 Windows surface drawing을 가진 merge된 stack에서 Windows의 `surfaces_sync_close_test`를 build한다.
+- F1798-90-2-134-10-6: Windows에서 Go와 Rust host는 input source observer가 TSF thread manager를 만들기 전에 UI thread의 COM apartment에 들어가므로, framework가 그 apartment 전에 시작한 host도 observer를 등록한다. 이전에는 start가 0x800401F0의 `native.observe.failed`를 저장했다.
+- F1798-90-2-134-10-3: Rust host의 standard error test와 agent variable test는 `/bin/sh`와 `/usr/bin/printenv` 대신 child role의 test binary를 시작하고, Windows test support는 main thread의 message loop로 host를 시작하므로, 이 test들과 activity observer start test가 Windows에서 실행된다.
+- F1798-90-2-134-10-2: closing sidecar와 persistent service endpoint replacement의 Rust host test는 폴더를 지우기 전에 fixture process의 exit를 기다린다. Windows는 process가 실행 중일 때 그 삭제를 거부했다.
+- F1798-90-2-134-10-1: Rust host의 foreign process test는 Windows에 없는 `/bin/sleep`과 `/usr/bin/true`를 시작하는 대신, sidecar fixture program을 foreign process로 시작하고 test support의 끝난 process를 쓴다.
+- F1798-90-2-117-6: Rust host의 foreign process test는 모든 system에서 system의 local time을 jiff에서 가져오므로, 더 이상 Windows에서 test support의 local time에서 실패하지 않는다. 그 local time은 제거되었다.
 - F1798-90-2-117-5: endpoint의 connection activity에 대한 Rust host test가 platform code로 hold를 기록하는 Windows에서 통과한다. logging specification은 그 writer를 명시한다.
 - F1798-90-2-117-5: Go host의 window reload test는 plain Windows에 없는 `/bin/sleep` 대신 program child role sleeper의 test binary로 run을 잡는다.
 - F1798-90-2-117-4: Rust host process identity test의 process sidecar는 Windows가 시작하지 않는 test binary, `/bin/sh`, `/bin/sleep`을 실행하던 `#!/bin/sh` script 대신 cargo가 test 전에 host-test로 build하는 soksak-host의 binary `process-sidecar`다. test는 folder를 제거하기 전에 자기가 일으킨 process를 끝내고 기다린다.

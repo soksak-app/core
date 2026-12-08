@@ -14,7 +14,7 @@ use crate::platform::devtools_input::tests::{Mock, queue};
 use crate::platform::devtools_input::{PHASE_DRAG, PHASE_RELEASE};
 use crate::platform::windows::activity_observers::tests::{raise, send_person, window_center};
 use crate::platform::windows::webview::tests::{TestWebview, register_with_queue};
-use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+use crate::platform::windows::window::tests::{TestWindow, hold_input_desktop};
 use soksak_host_test_support::platform::messages::run_messages_until;
 
 // Activation asks the system for the foreground, which the system refuses a process that is not in front; the refusal is recorded,
@@ -48,10 +48,7 @@ impl Drop for CursorBack {
 // contract: endpoint.input.interruption
 #[test]
 fn a_persons_input_ends_the_synthetic_gesture() {
-    let _desktop = hold_desktop();
-    if let Some(failure) = soksak_host_test_support::platform::desktop::input_desktop_failure() {
-        panic!("{failure}");
-    }
+    let _desktop = hold_input_desktop();
     // The test thread is the UI thread: it owns the web view of the window, and the hook of a person posts its tasks to it.
     super::super::ui_thread::start_task_window().expect("the task window of the test thread");
     assert!(

@@ -2,6 +2,7 @@
 
 use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
+use soksak_host_test_support::platform::process_exit::wait_exited;
 use soksak_host_test_support::test_system;
 
 use std::path::Path;
@@ -621,7 +622,7 @@ fn persistent_transport_replaces_endpoint_left_by_a_dead_service() {
     )
     .unwrap();
 
-    executable_directory.fixture("echo", &format!("write {}\nexit 0\n", replacement_endpoint));
+    let replacement = ReplacementService::install(&executable_directory, &replacement_endpoint);
     let fixture = files(
         r#"{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"transport":"persistent"}"#,
     );
@@ -666,6 +667,7 @@ fn persistent_transport_replaces_endpoint_left_by_a_dead_service() {
     );
     sidecars.stop();
     service.join().unwrap();
+    replacement.end();
 }
 
 /// Writes an endpoint whose modification time is `published` and whose pid is `pid`, a live process that is not the
@@ -704,7 +706,7 @@ fn replaces_the_endpoint_of_another_process(pid: u32, published: std::time::Syst
         .set_modified(published)
         .unwrap();
 
-    executable_directory.fixture("echo", &format!("write {}\nexit 0\n", replacement_endpoint));
+    let replacement = ReplacementService::install(&executable_directory, &replacement_endpoint);
     let fixture = files(
         r#"{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"transport":"persistent"}"#,
     );
@@ -749,6 +751,7 @@ fn replaces_the_endpoint_of_another_process(pid: u32, published: std::time::Syst
     );
     sidecars.stop();
     service.join().unwrap();
+    replacement.end();
 }
 
 // An endpoint whose pid names a live process that started after the endpoint was published is stale, as the endpoint of
@@ -1967,6 +1970,48 @@ fn send_open(sidecars: &Sidecars<SidecarRecorder>, window: &SidecarRecorder) -> 
 
 /// Makes the FIFO name of the check in folder and holds a writer of it until the FIFO ends. A fixture process that reads it ends
 /// at the end of the check, also when the check fails, because the end of the FIFO ends its reads.
+/// The service that the creation path of a replacement starts: the sidecar fixture writes the endpoint of the service of the
+/// check, then its process id, and reads the hold until the check ends it. A persistent service outlives the stop and writes to
+/// its log file in the configuration folder, which Windows does not remove while a process holds it, so the check ends the
+/// service and waits for its exit before its folders are removed.
+struct ReplacementService {
+    /// The read of the process id, which waits for the write of the service from before its start, so a writer that closes at
+    /// once loses no text.
+    started: thread::JoinHandle<String>,
+    hold: test_system::Fifo,
+}
+
+impl ReplacementService {
+    /// Installs the fixture as the program echo of folder with the endpoint that it writes.
+    fn install(folder: &folder::Folder, endpoint: &serde_json::Value) -> Self {
+        let started = test_system::fifo(folder.path(), "started")
+            .unwrap_or_else(|error| panic!("make the FIFO started: {error}"));
+        let hold = hold_pipe(folder.path(), "hold");
+        folder.fixture(
+            "echo",
+            &format!(
+                "write {endpoint}\nrecord-pid {}\nhold {}\n",
+                started.path().display(),
+                hold.path().display()
+            ),
+        );
+        let started =
+            thread::spawn(move || String::from_utf8(started.read_all().unwrap()).unwrap());
+        ReplacementService { started, hold }
+    }
+
+    /// Reads the process id of the service, which runs until the hold ends, ends the hold and waits for the exit of the service.
+    fn end(self) {
+        let text = self.started.join().unwrap();
+        let pid: i32 = text
+            .trim()
+            .parse()
+            .unwrap_or_else(|error| panic!("the service wrote {text:?} as a process id: {error}"));
+        drop(self.hold);
+        wait_exited(pid);
+    }
+}
+
 fn hold_pipe(folder: &Path, name: &str) -> test_system::Fifo {
     let mut fifo = test_system::fifo(folder, name)
         .unwrap_or_else(|error| panic!("make the FIFO {name}: {error}"));

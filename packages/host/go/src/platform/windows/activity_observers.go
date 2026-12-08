@@ -301,6 +301,13 @@ var profileSinkVtable = [4]uintptr{
 // each change of the keyboard layout or of the input method of the thread.
 func observeInputSource() {
 	const source, kind = "activity.input_source", "tsf_sink"
+	// The thread manager is an object of the single-threaded apartment of the UI thread, which the start can reach before the
+	// framework entered it; a thread in that apartment answers S_FALSE, which CoInitializeEx of x/sys returns as the error 1. The UI
+	// thread stays in the apartment for the life of the process, so no CoUninitialize follows (docs/spec/logging.md#entrances).
+	if err := sys.CoInitializeEx(0, sys.COINIT_APARTMENTTHREADED); err != nil && err != syscall.Errno(sys.S_FALSE) {
+		recordObserveFailure(source, kind, fmt.Errorf("the COM apartment of the UI thread: %w", err))
+		return
+	}
 	var manager uintptr
 	// silent: CoCreateInstance reports its failure in the HRESULT that it returns, which is checked, and not through GetLastError.
 	result, _, _ := procCoCreateInstance.Call(uintptr(unsafe.Pointer(&clsidThreadManager)), 0, classContextInProcess,

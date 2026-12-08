@@ -23,7 +23,7 @@ use ::windows::core::{BOOL, PCWSTR};
 use serde_json::Value;
 
 use crate::event_record::buffered_events;
-use crate::platform::windows::window::tests::{DesktopHold, hold_desktop};
+use crate::platform::windows::window::tests::{DesktopHold, hold_desktop, hold_input_desktop};
 
 /// The tests of the activity share the foreground and the UI thread of the process, so they run one at a time, under the desktop
 /// lock that every test of the desktop holds.
@@ -299,7 +299,8 @@ fn every_observer_of_the_activity_records_its_registration() {
 // contract: platform.windows.activity.foreground-records-the-application-and-its-windows
 #[test]
 fn the_foreground_records_the_application_and_its_windows() {
-    let _serial = serial();
+    // The window takes the foreground by a press through the input of the system.
+    let _serial = hold_input_desktop();
     observe_on_test_thread();
     let (first, second, shell) = on_ui(|| {
         (
@@ -476,7 +477,8 @@ fn the_screen_window_receives_the_broadcasts_and_is_listed_nowhere() {
 // contract: platform.windows.activity.keyboard-layout-change-is-recorded
 #[test]
 fn the_change_of_the_keyboard_layout_is_recorded() {
-    let _serial = serial();
+    // The window takes the foreground by a press through the input of the system.
+    let _serial = hold_input_desktop();
     observe_on_test_thread();
     // TSF reports the profiles of a thread whose window has the focus.
     let window = on_ui(test_window);

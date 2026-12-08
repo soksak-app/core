@@ -54,15 +54,25 @@ func TestTheActivityObserversRegisterUnderThePolicyOfTheHostStart(t *testing.T) 
 		t.Fatal(err)
 	}
 	registered := map[string]bool{}
+	var failed []any
 	for _, event := range readEventLog(t, log.Path()) {
 		if event["event"] == "native.observe.registered" {
 			source, _ := event["fields"].(map[string]any)["source"].(string)
 			registered[source] = true
 		}
+		if event["event"] == "native.observe.failed" {
+			failed = append(failed, event["fields"])
+		}
 	}
 	for _, source := range testplatform.ActivitySources {
 		if !registered[source] {
-			t.Errorf("the log holds no native.observe.registered of %s under a policy that stores it; registered %v", source, registered)
+			t.Errorf("the log holds no native.observe.registered of %s under a policy that stores it; registered %v; failed %v", source,
+				registered, failed)
 		}
+	}
+	// A registration that the system refused stores native.observe.failed, so a start that the log shows without one installed
+	// every observer.
+	if len(failed) > 0 {
+		t.Errorf("the start stored native.observe.failed: %v", failed)
 	}
 }

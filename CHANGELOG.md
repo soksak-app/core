@@ -4,6 +4,13 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-134-10-5: The Rust Windows tests that send the input of the system or read the screen hold the desktop lock through `hold_input_desktop` and fail first with the input desktop that they found, where the activity tests failed at the cursor position with 0x80070005.
+- F1798-90-2-134-10-4: The clippy run of the Rust host with `host-test` builds `surfaces_sync_close_test` on Windows on the merged stack, which holds the Windows surface drawing of the test support.
+- F1798-90-2-134-10-6: On Windows the Go and Rust hosts enter the COM apartment of the UI thread before the input source observer creates the TSF thread manager, so a host whose framework starts it before that apartment registers the observer, where the start stored `native.observe.failed` with 0x800401F0.
+- F1798-90-2-134-10-3: The Rust host standard error and agent variable tests start the test binary in a child role, where they started `/bin/sh` and `/usr/bin/printenv`, and the Windows test support starts a host with the message loop of the main thread, so these tests and the activity observer start test run on Windows.
+- F1798-90-2-134-10-2: The Rust host tests of a closing sidecar and of the replacement of a persistent service endpoint wait for the exit of the fixture process before they remove their folders, which Windows refused while the process ran.
+- F1798-90-2-134-10-1: The Rust host foreign process test starts the sidecar fixture program as the foreign process and takes the ended process of the test support, where it started `/bin/sleep` and `/usr/bin/true`, which Windows does not have.
+- F1798-90-2-117-6: The Rust host foreign process test takes the local time of the system from jiff on every system, so it no longer fails on Windows at the local time of the test support, which is removed.
 - F1798-90-2-117-5: The Rust host test of the connection activity of the endpoint passes on Windows, which records the hold through its platform code; the logging specification names that writer.
 - F1798-90-2-117-5: The Go host test of the window reload holds its runs with the test binary in the program child role sleeper, where it ran `/bin/sleep`, which a plain Windows does not have.
 - F1798-90-2-117-4: The process sidecar of the Rust host process identity tests is the binary `process-sidecar` of soksak-host, which cargo builds under host-test before the tests, where it was a `#!/bin/sh` script that ran the test binary, `/bin/sh` and `/bin/sleep`, which Windows does not start; the tests end and wait for the processes that they caused before their folder is removed.
