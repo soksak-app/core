@@ -838,7 +838,144 @@ pub fn tool_states(tree: &GroupTree, id: &str, fullscreen: Option<&str>) -> Vec<
         close.title = d.card_tool("close-refused").to_string();
     }
     tools.push(changes(close, closes));
+    // The row follows the table of card_tool_row over the holds of the card: owned-held hides the tools that the nearest owned group
+    // does not declare ([card tools](../../../docs/spec/example-model.md#card-tools)).
+    let row = card_tool_row(&CardToolState {
+        fullscreen: held,
+        owned: tree.owned_tools(id),
+        can: CardToolCan {
+            close: closes,
+            x: succeeds(&|tree| tree.split(id, "right").is_ok()),
+            y: succeeds(&|tree| tree.split(id, "bottom").is_ok()),
+            gx: succeeds(&|tree| tree.create(id, "right").is_ok()),
+            gy: succeeds(&|tree| tree.create(id, "bottom").is_ok()),
+        },
+        leads: leads >= 2,
+        leader: false,
+    });
     tools
+        .into_iter()
+        .filter_map(|mut tool| {
+            let shown = row.iter().find(|shown| shown.key == tool.key)?;
+            // The fullscreen toggle keeps its state: it restores the arrangement only on the fullscreen card itself.
+            if tool.key != "fullscreen" {
+                tool.enabled = shown.enabled;
+                tool.title = shown.title.clone();
+            }
+            Some(tool)
+        })
+        .collect()
+}
+
+/// CardToolState is the holds of a card that its tool row follows (`docs/spec/cases/card-tools.json`): fullscreen, layout-held; owned,
+/// None for a card of the person or `Some(tools)` of the nearest owned group, `None` tools when it stores none, owned-held; can,
+/// whether each close, split and group split would succeed; leads, whether the level of the card holds two or more members; and
+/// leader, whether the card leads it, which presses the leader tool and does not change the row.
+pub struct CardToolState {
+    pub fullscreen: bool,
+    pub owned: Option<Option<Vec<String>>>,
+    pub can: CardToolCan,
+    pub leads: bool,
+    pub leader: bool,
+}
+
+/// CardToolCan tells whether the close, the splits and the group splits of a card would succeed.
+pub struct CardToolCan {
+    pub close: bool,
+    pub x: bool,
+    pub y: bool,
+    pub gx: bool,
+    pub gy: bool,
+}
+
+/// ShownTool is a shown tool of the row: its key, whether it is enabled and its tooltip.
+pub struct ShownTool {
+    pub key: &'static str,
+    pub enabled: bool,
+    pub title: String,
+}
+
+/// CARD_TOOL_TABLE is the tool table of the card head in the order of the row: the key of each tool, its name in `cardTools` and
+/// whether it changes the layout, which layout-held disables ([card tools](../../../docs/spec/example-model.md#card-tools)).
+const CARD_TOOL_TABLE: [(&str, &str, bool); 8] = [
+    ("add", "add", true),
+    ("x", "split-x", true),
+    ("y", "split-y", true),
+    ("gx", "group-x", true),
+    ("gy", "group-y", true),
+    ("leader", "leader", true),
+    ("fullscreen", "fullscreen", false),
+    ("close", "close", true),
+];
+
+/// card_tool_row returns the tool row of a card over its holds: each shown tool in the order of the row with whether it is enabled
+/// and its tooltip, as `cardToolRow` of `packages/workbench/card-tools.js` does. An owned group that stores no tools shows the
+/// fullscreen tool alone, because the owner arranges its group.
+pub fn card_tool_row(state: &CardToolState) -> Vec<ShownTool> {
+    let d = declarations();
+    let declared = state
+        .owned
+        .as_ref()
+        .map(|tools| {
+            tools
+                .clone()
+                // default: an owned group that stores no tools shows the fullscreen tool alone.
+                .unwrap_or_else(|| vec!["fullscreen".to_string()])
+        });
+    let can = |key: &str| match key {
+        "close" => state.can.close,
+        "x" => state.can.x,
+        "y" => state.can.y,
+        "gx" => state.can.gx,
+        "gy" => state.can.gy,
+        _ => true,
+    };
+    CARD_TOOL_TABLE
+        .iter()
+        .filter(|(key, ..)| *key != "leader" || state.leads)
+        .filter(|(key, ..)| {
+            declared
+                .as_ref()
+                .is_none_or(|tools| tools.iter().any(|tool| tool.as_str() == *key))
+        })
+        .map(|&(key, name, layout)| {
+            let (enabled, title) = if state.fullscreen && layout {
+                (false, d.card_tool("layout-held"))
+            } else if key == "fullscreen" && state.fullscreen {
+                (true, d.card_tool("restore"))
+            } else if key == "close" && !can(key) {
+                (false, d.card_tool("close-refused"))
+            } else {
+                (can(key), d.card_tool(name))
+            };
+            ShownTool {
+                key,
+                enabled,
+                title: title.to_string(),
+            }
+        })
+        .collect()
+}
+
+/// tab_close_shown tells whether a tab shows its close button: every tab of a card of the person, and only a closable tab of a card
+/// of an owned group ([card tools](../../../docs/spec/example-model.md#card-tools)).
+pub fn tab_close_shown(owned: bool, closable: bool) -> bool {
+    !owned || closable
+}
+
+/// in_owned_group tells whether the card id of the stored tree node stands inside a group that a plugin owns, at any depth, where
+/// owned tells whether a box above node is owned; None when node does not hold the card.
+fn in_owned_group(node: &Value, id: &str, owned: bool) -> Option<bool> {
+    if node["card"] == id {
+        return Some(owned);
+    }
+    if let Some(inner) = node.get("inner") {
+        return in_owned_group(inner, id, owned || node["data"].get("owner").is_some());
+    }
+    node["kids"]
+        .as_array()?
+        .iter()
+        .find_map(|kid| in_owned_group(&kid["node"], id, owned))
 }
 
 /// fullscreen_tool returns the fullscreen toggle tool, pressed with the title and the icon of the restore while whole is true. The
@@ -1142,14 +1279,24 @@ fn card(
         // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
         // activity.
         .unwrap_or_default();
+    // owned-held: a tab of a card of an owned group shows its close button only when it is closable
+    // ([card tools](../../../docs/spec/example-model.md#card-tools)).
+    let owned = draw
+        .model
+        .opened()
+        .and_then(Project::active_space)
+        .and_then(|space| in_owned_group(&space["layout"]["state"]["root"], id, false))
+        // default: a card that the stored tree does not hold is a card of the person.
+        .unwrap_or(false);
     let tabs = card_data::tabs_of(data).into_iter().map(|tab| {
         // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
         let key = tab["id"].as_str().unwrap_or_default().to_string();
+        let closes = tab_close_shown(owned, tab["closable"] == true);
         let activity = activities
             .get(&key)
             .and_then(Value::as_str)
             .map(str::to_string);
-        CardTab::new(
+        let chip = CardTab::new(
             draw.binder,
             key.clone(),
             card_data::tab_name(&tab, None, draw.model.modified.contains(&key)),
@@ -1158,8 +1305,11 @@ fn card(
         .on(key == active_id)
         .focused(focused == Some(id))
         .activity(activity)
-        .on_press(draw.press("core.tab.select", json!({"tab": key})))
-        .on_close(draw.press("core.tab.close", json!({"tab": key})))
+        .on_press(draw.press("core.tab.select", json!({"tab": key})));
+        match closes {
+            true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),
+            false => chip,
+        }
     });
     // The head draws the toggles of the overlays of the shown tab of a loaded plugin
     // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).

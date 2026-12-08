@@ -17,7 +17,7 @@ import { sectionSurfaceShown } from "./section-surfaces.js";
 import { clearSet, drawSet, restoreSidebarChoices, setSidebarsHidden, sidebarChoices } from "./sidebar-sections.js";
 import { bindSidebarGrip } from "./sidebar-grip.js";
 import { targetCardInsets } from "./card-insets.js";
-import { CARD_TOOL_MENUS, createCardTools, emptyCardBody, updateCardTools } from "./card-tools.js";
+import { CARD_TOOL_MENUS, createCardTools, emptyCardBody, tabCloseShown, updateCardTools } from "./card-tools.js";
 import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resolveSidebarSet, setSidebar, sideName, sizeSidebar, spaceFoldText, toggleSidebar } from "./card-sidebars.js";
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
@@ -404,9 +404,16 @@ function updateCard(el, card, rect) {
       strip.appendChild(b);
     }
   }
+  // owned-held: the nearest owned group of the card states its tools, and a tab of it shows its close button only when it is closable
+  // (docs/spec/example-model.md#card-tools).
+  const owned = ownedOfCard(card.id);
   for (const b of strip.querySelectorAll(".tab")) {
     b.dataset.active = String(b.dataset.tabId === card.data.activeId);
     b.dataset.tabState = tabButtonData({ id: b.dataset.tabId }).tabState;
+    const close = b.querySelector(".tab__x");
+    const stored = tabs.find((t) => t.id === b.dataset.tabId);
+    const hidden = !tabCloseShown({ owned: owned !== null, closable: stored?.closable === true });
+    if (close && close.hidden !== hidden) close.hidden = hidden;
   }
 
   if (!acts) {
@@ -427,6 +434,7 @@ function updateCard(el, card, rect) {
     leads: tree.leadCount(tree.parentOf(card.id)) >= 2,
     leader: tree.leaderOf(tree.parentOf(card.id)) === card.id,
     fullscreen: el.dataset.fullscreen === "true",
+    owned,
   });
   drawSideToggles(acts, el, card.id);
   if (!chrome.querySelector(":scope > .chrome__overlays")) acts.before(parts.chromeOverlays());
@@ -3462,6 +3470,20 @@ function requestOwner(owner, group, scope, caller) {
 /** The identifiers of the tabs of the content cards of the shown space. */
 function layoutTabIds() {
   return new Set(contentCards().flatMap((card) => tabsOf(card).map((t) => t.id)));
+}
+
+/**
+ * The owned members {tools?} of the nearest group of the card id that a plugin owns, or null for a card of the person
+ * (docs/spec/example-model.md#card-tools).
+ */
+function ownedOfCard(id) {
+  const root = grid.toJSON().root;
+  for (const node of tree.path(id).reverse()) {
+    const data = boxDataIn(root, node.card);
+    if (data?.owner === undefined) continue;
+    return data.tools === undefined ? {} : { tools: data.tools };
+  }
+  return null;
 }
 
 /** The owner tab of the group card id, as the data of its box records it, or null for a group of the person (docs/spec/groups.md#owned-groups). */

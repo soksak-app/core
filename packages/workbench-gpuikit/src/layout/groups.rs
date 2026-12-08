@@ -216,7 +216,10 @@ fn check_owned(id: &str, fields: &serde_json::Map<String, Value>) -> Result<(), 
         }
         Some(_) => {}
         None => {
-            if let Some(member) = OWNED_MEMBERS[1..].iter().find(|key| fields.contains_key(**key)) {
+            if let Some(member) = OWNED_MEMBERS[1..]
+                .iter()
+                .find(|key| fields.contains_key(**key))
+            {
                 return Err(format!("group {id} stores {member} without an owner"));
             }
         }
@@ -240,7 +243,9 @@ fn check_owned(id: &str, fields: &serde_json::Map<String, Value>) -> Result<(), 
         },
     };
     if let Some(choice) = fields.get("choice")
-        && !choice.as_str().is_some_and(|choice| choices.contains(&choice))
+        && !choice
+            .as_str()
+            .is_some_and(|choice| choices.contains(&choice))
     {
         return Err(format!(
             "group {id} stores the choice {choice}, which is not one of its choices"
@@ -422,6 +427,30 @@ impl GroupTree {
         Some(path.iter().map(|node| node_id(node).to_string()).collect())
     }
 
+    /// The owned members that the cards of the nearest group of the card `id` that a plugin owns read: `Some(tools)`, the tools that
+    /// its owner shows or `None` when it stores none, or `None` for a card of the person
+    /// ([card tools](../../../../docs/spec/example-model.md#card-tools)).
+    pub fn owned_tools(&self, id: &str) -> Option<Option<Vec<String>>> {
+        let root = self.root();
+        self.groups(id)?.iter().rev().find_map(|group| {
+            let Some(Node::Box {
+                data: Some(Value::Object(data)),
+                ..
+            }) = box_in(&root, group)
+            else {
+                return None;
+            };
+            data.contains_key("owner").then(|| {
+                data.get("tools").and_then(Value::as_array).map(|tools| {
+                    tools
+                        .iter()
+                        .filter_map(|tool| tool.as_str().map(str::to_string))
+                        .collect()
+                })
+            })
+        })
+    }
+
     /// The group card that holds the card `id`, or `None` for a member of the root level or an id that is no card.
     pub fn parent(&self, id: &str) -> Option<String> {
         self.groups(id).and_then(|mut path| path.pop())
@@ -489,8 +518,13 @@ impl GroupTree {
     fn kept_data(&self, key: &str, name: &str, leader: &str) -> Value {
         let mut data = box_data(name, leader);
         let root = self.root();
-        if let (Some(Node::Box { data: Some(Value::Object(held)), .. }), Value::Object(fields)) =
-            (box_in(&root, key), &mut data)
+        if let (
+            Some(Node::Box {
+                data: Some(Value::Object(held)),
+                ..
+            }),
+            Value::Object(fields),
+        ) = (box_in(&root, key), &mut data)
         {
             for (member, value) in held {
                 if OWNED_MEMBERS.contains(&member.as_str()) {
