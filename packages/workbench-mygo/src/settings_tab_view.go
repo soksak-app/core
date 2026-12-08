@@ -1454,6 +1454,15 @@ func (s *Shell) applySettings() error {
 		return fmt.Errorf("settings: problemToastDismissSeconds is %s, not a number", text)
 	}
 	s.errors.ConfigureToastDeadline(auto, int64(seconds)*1000)
+	quiet, ok := s.settings.Value("quietToasts").(bool)
+	if !ok {
+		text, err := jsonText(s.settings.Value("quietToasts"))
+		if err != nil {
+			return fmt.Errorf("settings: quietToasts: %w", err)
+		}
+		return fmt.Errorf("settings: quietToasts is %s, not a switch", text)
+	}
+	s.errors.ConfigureQuietToasts(quiet)
 	s.syncPluginChoices()
 	s.syncMissingPlugins()
 	return nil

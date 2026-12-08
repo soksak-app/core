@@ -4,6 +4,8 @@
 //! other entries newest first, and the center keeps its entries in `notices.json` of the application configuration directory through
 //! the host call `workspace` ([notice center](../../../docs/spec/notifications.md#notice-center)).
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use jiff::{SignedDuration, Timestamp, ZonedDateTime, civil::Date};
 use serde_json::{Map, Value, json};
 
@@ -344,7 +346,8 @@ pub struct CardNotice {
 
 /// Notices is the notice center of a window: whether it is open, its filter, the entries in the order of their arrival, the id of
 /// the shown entry, the card notices that the status lines show in the order of their arrival, the notices of no card that show as
-/// toasts in the order of their arrival, the state of its file and whether a change waits for its write.
+/// toasts in the order of their arrival, the start of the timer of each shown toast, the shown notices that show no toast, the state
+/// of its file and whether a change waits for its write.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notices {
     pub open: bool,
@@ -353,6 +356,12 @@ pub struct Notices {
     pub shown: Option<String>,
     pub lines: Vec<Line>,
     pub apps: Vec<AppToast>,
+    /// toast_started holds the time in milliseconds since the epoch at which the timer of the toast of each shown notice started
+    /// ([places](../../../docs/spec/notifications.md#places)).
+    pub toast_started: BTreeMap<String, i64>,
+    /// untoasted holds the shown notices that show no toast, because their timer ended or because they appeared where no toast
+    /// appears, such as while the center was open; their status line, if any, stays.
+    pub untoasted: BTreeSet<String>,
     pub store: Store,
     pub unwritten: bool,
     /// prefix starts the id of each notice of the window, a random id drawn when the window starts, so a notice of this window takes
@@ -371,6 +380,8 @@ impl Notices {
             shown: None,
             lines: Vec::new(),
             apps: Vec::new(),
+            toast_started: BTreeMap::new(),
+            untoasted: BTreeSet::new(),
             store: Store::Unread,
             unwritten: false,
             prefix,
@@ -694,6 +705,7 @@ impl Model {
         self.failures
             .iter()
             .map(|failure| failure.notice.clone())
+            .filter(|id| !self.notices.untoasted.contains(id))
             .chain(self.notices.lines.iter().map(|line| line.id.clone()))
             .chain(self.notices.apps.iter().map(|toast| toast.id.clone()))
             .collect()
@@ -804,10 +816,12 @@ impl Model {
                 check_group(group).map_err(invalid)?;
                 let now = self.now();
                 self.notices.remove(|entry| entry.group(&now) == group);
+                self.forget_toast_timers();
                 Ok(Value::Null)
             }
             "core.notices.clear-all" => {
                 self.notices.remove(|_| true);
+                self.forget_toast_timers();
                 Ok(Value::Null)
             }
             "core.notices.show" => {
@@ -946,13 +960,13 @@ impl Model {
         let id = self.notices.occur(notice, &shown);
         // A notice of the plugin shows as a toast, the newest, unless the center is open or the setting Quiet keeps every notice but an
         // error from the toasts ([toasts](../../../docs/spec/notifications.md#toasts)).
-        let quiet = self.applied("quietToasts").0.as_bool() == Some(true);
         self.notices.apps.retain(|toast| toast.id != id);
-        if !self.notices.open && !(quiet && kind != "error") {
+        if self.wants_toast(&kind, None) {
             self.notices.apps.push(AppToast {
                 id: id.clone(),
                 after: self.next_failure,
             });
+            self.start_toast(&id);
         }
         if let Some(entry) = self.notices.entry(&id).cloned() {
             self.record_occurrence(&format!("plugin {plugin}"), &entry);
@@ -1029,7 +1043,14 @@ impl Model {
                 after,
             },
         };
+        let new = !shown.contains(&id);
         self.notices.lines.push(line);
+        // A new showing takes the toast that its place gives; a shown notice keeps its toast, or the lack of one, and its toast
+        // starts its time again ([toasts](../../../docs/spec/notifications.md#toasts)).
+        if new && !self.wants_toast(&notice.kind, Some(&notice.card)) {
+            self.notices.untoasted.insert(id.clone());
+        }
+        self.start_toast(&id);
         if let Some(entry) = self.notices.entry(&id).cloned() {
             self.record_occurrence(&format!("card {}", notice.card), &entry);
         }
@@ -1046,6 +1067,7 @@ impl Model {
             return false;
         }
         self.notices.mark_read(|entry| entry.id == id);
+        self.forget_toast_timers();
         true
     }
 
@@ -1083,6 +1105,7 @@ impl Model {
         {
             return Err(format!("notice {id} is not shown"));
         }
+        self.forget_toast_timers();
         Ok(())
     }
 
@@ -1100,7 +1123,9 @@ impl Model {
     /// notice_shown returns whether the window shows the notice id as a toast or on the status line of a card, which
     /// `core.notices.close` closes.
     pub fn notice_shown(&self, id: &str) -> bool {
-        self.failures.iter().any(|failure| failure.notice == id)
+        self.failures
+            .iter()
+            .any(|failure| failure.notice == id && !self.notices.untoasted.contains(id))
             || self.notices.lines.iter().any(|line| line.id == id)
             || self.notices.apps.iter().any(|toast| toast.id == id)
     }

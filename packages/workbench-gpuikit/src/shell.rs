@@ -14,6 +14,7 @@ use std::{
         Arc, Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
+    time::Duration,
 };
 
 use gpui_kit::{
@@ -1631,6 +1632,13 @@ impl Model {
     pub(crate) fn show_failure(&mut self, place: &str, text: String) {
         self.next_failure += 1;
         let notice = self.note_error(&text);
+        // An error that shows again keeps its toast, or the lack of one; a new showing takes a toast unless the center is open
+        // ([toasts](../../../docs/spec/notifications.md#toasts)).
+        let new = !self.failures.iter().any(|failure| failure.notice == notice);
+        if new && !self.wants_toast("error", None) {
+            self.notices.untoasted.insert(notice.clone());
+        }
+        self.start_toast(&notice);
         self.failures.push(Failure {
             id: self.next_failure,
             place: place.to_string(),
@@ -1660,6 +1668,7 @@ impl Model {
             .collect();
         self.notices
             .mark_read(|entry| withdrawn.contains(&entry.id));
+        self.forget_toast_timers();
     }
 
     /// run runs the command command of the model with its parameters params and returns its answer, null for a command whose result
@@ -2230,6 +2239,9 @@ pub struct Shell {
     /// tab_state_delay holds the delay before the next write of the tab state store while a changed entry waits for it
     /// ([store_tab_states](Shell::store_tab_states)).
     tab_state_delay: Option<Task<()>>,
+    /// toast_timer holds the time in milliseconds since the epoch at which the first running toast closes, with the timer that
+    /// closes it ([time_toasts](Shell::time_toasts)).
+    toast_timer: Option<(i64, Task<()>)>,
     /// logins holds the task of each running login of an account by its run, which runs beside the ordered calls until its program
     /// exits or a cancel ends it.
     logins: HashMap<u64, Task<()>>,
@@ -2338,6 +2350,7 @@ impl Shell {
             calls,
             orders: HashMap::new(),
             tab_state_delay: None,
+            toast_timer: None,
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
             statuses: Statuses::default(),
@@ -3268,6 +3281,7 @@ impl Shell {
             self.send_view_reply(&call, &answer, cx);
         }
         self.store_tab_states(cx);
+        self.time_toasts(cx);
         self.send_recovery(cx);
         for (project, plugin, key) in std::mem::take(&mut self.model.data_stored) {
             self.send_data_event(&project, &plugin, &key, cx);
@@ -4381,6 +4395,34 @@ impl Shell {
                 // default: an update fails only for a shell that ended, whose window closed before the delay ended.
                 .unwrap_or_default();
         }));
+    }
+
+    /// time_toasts runs a timer to the time at which the first toast whose timer runs closes, and then closes the toasts whose time
+    /// passed and draws the window again, which runs the timer of the next toast; a timer to the same time keeps running. The wait
+    /// is a timer, because the passing of time has no event source ([places](../../../docs/spec/notifications.md#places)).
+    fn time_toasts(&mut self, cx: &mut Context<Self>) {
+        let Some(remaining) = self.model.next_toast_end() else {
+            self.toast_timer = None;
+            return;
+        };
+        let end = self.model.now().timestamp().as_millisecond() + remaining;
+        if self.toast_timer.as_ref().is_some_and(|(at, _)| *at == end) {
+            return;
+        }
+        let task = cx.spawn(async move |shell, cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(remaining.unsigned_abs()))
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.toast_timer = None;
+                    shell.model.expire_toasts();
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the toast closed.
+                .unwrap_or_default();
+        });
+        self.toast_timer = Some((end, task));
     }
 
     /// flush_tab_states writes each entry of the tab state store that changed at once, in the order of the writes of the store,
