@@ -49,9 +49,10 @@ func TestTheAccountGroupDrawsTheDesignGridAcrossTheRow(t *testing.T) {
 	}
 	id, cli := text("work"), text("claude")
 
-	// The wide row: the list and the new-account line start and end at the same x, across the row.
-	if !nearLength(field.X, row.X) || !nearLength(add.X+add.W, row.X+row.W) {
-		t.Errorf("the account row spans %v..%v and the new-account line %v..%v, want the same span", row.X, row.X+row.W, field.X, add.X+add.W)
+	// The wide row: the list and the new-account line span the same width across the row; the account row stands inside the 1-point
+	// border of the list (.acct-list).
+	if !nearLength(row.X, field.X+1) || !nearLength(row.X+row.W, add.X+add.W-1) {
+		t.Errorf("the account row spans %v..%v and the new-account line %v..%v, want the row inside the border of the same span", row.X, row.X+row.W, field.X, add.X+add.W)
 	}
 	if row.W < 600 {
 		t.Errorf("the account row is %v wide, want the width of the wide row", row.W)

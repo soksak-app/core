@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-09
+- F2007: mygo 설정 페이지가 `계정` 그룹을 디자인대로 그린다. 계정 목록은 넓은 행 하나이고, 각 계정은 식별자, CLI, 로그인 상태, 버튼의 격자 한 줄이며, 그 아래 새 계정 줄의 입력란은 110 px 선택 상자와 `추가` 버튼이 남긴 폭을 차지하므로 placeholder가 더는 잘리지 않는다.
+
 ## 2026-12-08
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.
 - F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.

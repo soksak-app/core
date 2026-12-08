@@ -403,6 +403,18 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2007",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawAccountList(c *ui.Context, row settingsRow, pane settingsPane) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_account_grid_test.go", id: "TestTheAccountGroupDrawsTheDesignGridAcrossTheRow" },
+    ],
+    expected: "The group 계정 of the mygo plugin page is one wide row: each account is one line of the design grid 110 / 70 / rest / end, and the new account field takes the width that the 110 px select and the button 추가 leave.",
+    levels: ["unit"],
+  },
+  {
     id: "F2006",
     implementation: [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func (m SidebarMetrics) captionH(section SidebarSection) float32 {" },

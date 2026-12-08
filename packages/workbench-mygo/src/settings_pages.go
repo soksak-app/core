@@ -159,14 +159,13 @@ func (s *Shell) buildAgents(b *settingsBuilder) error {
 	return s.declaredPage(b, page, "")
 }
 
-// accountListRows returns the rows of the AccountList component of the agents page: for each loaded plugin that declares accounts, a row
-// with its name and the account rows of the plugin (docs/spec/settings.md#agents).
+// accountListRows returns the rows of the AccountList component of the agents page: for each loaded plugin that declares accounts, the
+// wide row of its account list, labelled with its name (docs/spec/settings.md#agents).
 func (s *Shell) accountListRows(b *settingsBuilder) []settingsRow {
 	var rows []settingsRow
 	for _, id := range s.declaringPlugins() {
 		plugin := s.loadedPlugin(id)
-		rows = append(rows, settingsRow{name: plugin.Name})
-		rows = append(rows, s.accountRows(b, plugin, s.units[id].Accounts)...)
+		rows = append(rows, s.accountList(b, plugin, s.units[id].Accounts, plugin.Name))
 	}
 	return rows
 }
