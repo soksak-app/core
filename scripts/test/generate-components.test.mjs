@@ -837,7 +837,7 @@ test("every gpuikit component that the writer writes is in the form of rustfmt, 
 });
 
 /** A row of no element name and no role, as the tools group of the title bar: its look is the center, the gap and no growth. */
-function bareRow(look = { align: "center", gap: "title-bar-tools-gap", fixed: true }) {
+function bareRow(look = { align: "center", gap: "tabs-gap", fixed: true }) {
   return { name: "sampleTools", family: "menu", summary: "a sample group of tools", element: null, role: null,
     params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" }, look, states: [], behaviors: [],
     targets: { page: { class: "sample-tools" } } };
@@ -846,21 +846,21 @@ function bareRow(look = { align: "center", gap: "title-bar-tools-gap", fixed: tr
 test("a row may have no element name and then has no role, and a row of an element name is a group", () => {
   const [row] = readSpec({ components: [bareRow()] }, DECLARATION);
   assert.equal(row.element, null);
-  assert.equal(writerOf("page", 1)(row), ".sample-tools{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}");
+  assert.equal(writerOf("page", 1)(row), ".sample-tools{display:flex;align-items:center;gap:var(--tabs-gap);flex:0 0 auto}");
   assert.throws(() => readSpec({ components: [{ ...bareRow(), role: "group" }] }, DECLARATION), /a row without an element has no role/);
   const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
   assert.throws(() => readSpec({ components: [{ ...bar, role: null }] }, DECLARATION), /a row of an element needs the role group/);
 });
 
 test("the mygo writer draws a row of no element name as a ui.Row of the context, with no role and no label", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap" })] }, DECLARATION);
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
-	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
+	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.tabsGap).Children(children)
 }`));
 });
 
 test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap" })] }, DECLARATION);
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
 pub struct SampleTools {
     look: FrameLook,
@@ -893,7 +893,7 @@ impl RenderOnce for SampleTools {
         div()
             .flex()
             .items_center()
-            .gap(d.length("title-bar-tools-gap"))
+            .gap(d.length("tabs-gap"))
             .children(self.children)
     }
 }`));
@@ -903,31 +903,31 @@ impl RenderOnce for SampleTools {
 test("the mygo writer keeps a fixed row from shrinking, as flex:0 0 auto keeps it on the page", () => {
   const [row] = readSpec({ components: [bareRow()] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.metrics.tabsGap).Children(children)
 }`));
 });
 
 // A row of the title bar follows the frame text factor (docs/spec/text-size.md): the page zooms it by --frame-text while the root
 // has data-frame-text, and mygo and gpuikit read its lengths at the frame factor.
 test("a row of the look frame zooms by the frame text factor on the page", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", fixed: true, frame: true })] }, DECLARATION);
-  assert.equal(writerOf("page", 1)(row), [".sample-tools{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}",
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap", fixed: true, frame: true })] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(row), [".sample-tools{display:flex;align-items:center;gap:var(--tabs-gap);flex:0 0 auto}",
     ":root[data-frame-text] .sample-tools{zoom:var(--frame-text)}"].join("\n"));
-  assert.throws(() => readSpec({ components: [bareRow({ gap: "title-bar-tools-gap", frame: false })] }, DECLARATION), /the look frame is not true/);
+  assert.throws(() => readSpec({ components: [bareRow({ gap: "tabs-gap", frame: false })] }, DECLARATION), /the look frame is not true/);
 });
 
 test("the mygo writer reads the lengths of a row of the look frame at the frame factor", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).Padding(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
+	ui.Row(c).Shrink(0).Padding(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(children)
 }`));
 });
 
 test("the gpuikit writer reads the chrome metrics of a row of the look frame from the frame look", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
   const rust = writerOf("gpuikit")(row);
   // The frame look gives a chrome metric and a step of the scale at its frame factor.
-  assert.ok(rust.includes('.gap(self.look.length("title-bar-tools-gap"))'), rust);
+  assert.ok(rust.includes('.gap(self.look.length("tabs-gap"))'), rust);
   assert.ok(rust.includes('.px(self.look.step("u-2"))'), rust);
   assert.ok(!rust.includes("let d = declarations();"), "a row of the frame reads no declared length");
 });
