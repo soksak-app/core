@@ -29,11 +29,10 @@ pub const REGISTRY_FILE: &str = "plugins/registry.json";
 pub const STARTER_JOB_FILE: &str = "plugins/starter.json";
 pub const STARTER_JOB_FORMAT: u64 = 1;
 
-/// An absolute `file:` URL. Path characters that have a meaning in a URL, and spaces, are written as %XX.
+/// The absolute `file:` URL of a path, whose path the platform gives (docs/spec/installation.md#file-urls). Path characters that
+/// have a meaning in a URL, and spaces, are written as %XX.
 fn file_url(path: &Path) -> Result<String, String> {
-    let text = path
-        .to_str()
-        .ok_or_else(|| format!("{} is not a UTF-8 path", path.display()))?;
+    let text = platform::current()?.url_path(path)?;
     let mut out = String::from("file://");
     for byte in text.bytes() {
         if byte == b'%' || byte == b'?' || byte == b'#' || byte <= b' ' || byte >= 0x7f {
@@ -48,7 +47,7 @@ fn file_url(path: &Path) -> Result<String, String> {
 /// Reads and checks a registry index given as a path, a `file:` URL or an `https:` URL. A path becomes its absolute `file:` URL. The returned
 /// address is the URL of the index that was read.
 pub fn read_index_at(location: &str, fetcher: &Fetcher) -> Result<(Index, String), String> {
-    let url = if location.contains(':') {
+    let url = if crate::fetch::is_url(location) {
         location.to_string()
     } else {
         let path = std::path::absolute(location).map_err(|error| format!("{location}: {error}"))?;

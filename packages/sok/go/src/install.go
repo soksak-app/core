@@ -17,6 +17,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
+
 	semver "github.com/Masterminds/semver/v3"
 )
 
@@ -323,8 +325,22 @@ func checkDependencyRanges(where string, value any) error {
 	return nil
 }
 
-// FilePath is the local path of an absolute `file:` URL. %XX is read as that byte.
+// FilePath is the local path of an absolute `file:` URL: the path of the URL, with %XX read as that byte, that the platform maps to
+// the path of a file (docs/spec/installation.md#file-urls).
 func FilePath(url string) (string, error) {
+	urlPath, err := fileURLPath(url)
+	if err != nil {
+		return "", err
+	}
+	system, err := platform.Current()
+	if err != nil {
+		return "", err
+	}
+	return system.LocalPath(urlPath)
+}
+
+// fileURLPath is the path of an absolute `file:` URL with %XX read as that byte, which every system takes alike.
+func fileURLPath(url string) (string, error) {
 	rest, ok := strings.CutPrefix(url, "file://")
 	if !ok || !strings.HasPrefix(rest, "/") {
 		return "", fmt.Errorf("url must be an absolute file: URL")

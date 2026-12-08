@@ -52,6 +52,18 @@ impl Platform for Linux {
         declared.to_path_buf()
     }
 
+    /// The path itself: a `file:` URL of a unix system writes the path of the file (docs/spec/installation.md#file-urls).
+    fn url_path(&self, path: &std::path::Path) -> Result<String, String> {
+        path.to_str()
+            .map(str::to_string)
+            .ok_or_else(|| format!("{} is not a UTF-8 path", path.display()))
+    }
+
+    /// The path of the URL itself: a `file:` URL of a unix system writes the path of the file.
+    fn local_path(&self, url_path: &str) -> Result<String, String> {
+        Ok(url_path.to_string())
+    }
+
     /// The name alone: a program file of Unix has no extension of its kind.
     fn program_file_names(&self, name: &str) -> Result<Vec<String>, String> {
         Ok(vec![name.to_string()])

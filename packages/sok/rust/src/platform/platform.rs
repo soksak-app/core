@@ -47,6 +47,13 @@ pub trait Platform {
     /// the path with `.exe` appended on Windows (docs/spec/sidecars.md#executable-file). The hosts start a sidecar and
     /// `sok debug replay` starts a replay executable through it.
     fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf;
+    /// The path of the `file:` URL of the absolute path, before its escapes: the path itself on macOS and Linux, and on Windows `/`
+    /// and the path on a drive letter with `/` for each separator, as RFC 8089 writes it (docs/spec/installation.md#file-urls). A
+    /// path that is no UTF-8 text is an error, and on Windows a path that is not on a drive letter.
+    fn url_path(&self, path: &std::path::Path) -> Result<String, String>;
+    /// The path of the file that the path of a `file:` URL names, with its escapes read: the inverse of `url_path`. On Windows a
+    /// URL path that does not begin with `/`, a drive letter, `:` and `/` is an error.
+    fn local_path(&self, url_path: &str) -> Result<String, String>;
     /// The name of the program file at path: its file name, on Windows without a program extension of PATHEXT, so sok.exe is
     /// named sok there; None for a path without a file name of UTF-8. A PATHEXT that is no Unicode text is an error.
     fn program_name(&self, path: &std::path::Path) -> Result<Option<String>, String>;

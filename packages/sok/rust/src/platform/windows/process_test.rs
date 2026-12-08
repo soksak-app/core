@@ -115,7 +115,7 @@ fn the_file_url_of_windows_names_a_path_on_a_drive_letter() {
             "{url_path}"
         );
     }
-    for path in [r"\\server\share\a", r"\\?\C:\a","C:a", r"a\b"] {
+    for path in [r"\\server\share\a", r"\\?\C:\a", "C:a", r"a\b"] {
         assert_eq!(
             system.url_path(Path::new(path)),
             Err(format!(

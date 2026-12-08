@@ -55,6 +55,13 @@ type Platform interface {
 	// Linux, and the path with ".exe" appended on Windows (docs/spec/sidecars.md#executable-file). The hosts start a sidecar and
 	// sok debug replay starts a replay executable through it.
 	ProgramFile(declared string) string
+	// URLPath is the path of the file: URL of the absolute path, before its escapes: the path itself on macOS and Linux, and on
+	// Windows "/" and the path on a drive letter with "/" for each separator, as RFC 8089 writes it
+	// (docs/spec/installation.md#file-urls). On Windows a path that is not on a drive letter is an error.
+	URLPath(path string) (string, error)
+	// LocalPath is the path of the file that the path of a file: URL names, with its escapes read: the inverse of URLPath. On
+	// Windows a URL path that does not begin with "/", a drive letter, ":" and "/" is an error.
+	LocalPath(urlPath string) (string, error)
 	// ProgramName is the name of the program file at path: its base name, on Windows without a program extension of PATHEXT, so
 	// sok.exe is named sok there.
 	// A PATHEXT that is no Unicode text is an error.

@@ -564,6 +564,12 @@ impl Platform for WaitedPlatform {
     fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf {
         self.system.program_file(declared)
     }
+    fn url_path(&self, path: &std::path::Path) -> Result<String, String> {
+        self.system.url_path(path)
+    }
+    fn local_path(&self, url_path: &str) -> Result<String, String> {
+        self.system.local_path(url_path)
+    }
     fn program_name(&self, path: &std::path::Path) -> Result<Option<String>, String> {
         self.system.program_name(path)
     }

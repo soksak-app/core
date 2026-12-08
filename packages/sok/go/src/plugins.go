@@ -49,31 +49,41 @@ func configDirOf(values map[string]string, options Options) (string, error) {
 	return filepath.Join(base, options.Identifier), nil
 }
 
-// fileURL is the `file:` URL of an absolute path. Path characters that have a meaning in a URL, and spaces, are written
-// as %XX.
-func fileURL(path string) string {
+// fileURL is the `file:` URL of an absolute path, whose path the platform gives (docs/spec/installation.md#file-urls). Path
+// characters that have a meaning in a URL, and spaces, are written as %XX.
+func fileURL(path string) (string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return "", err
+	}
+	urlPath, err := system.URLPath(path)
+	if err != nil {
+		return "", err
+	}
 	var out strings.Builder
 	out.WriteString("file://")
-	for _, b := range []byte(path) {
+	for _, b := range []byte(urlPath) {
 		if b == '%' || b == '?' || b == '#' || b <= ' ' || b >= 0x7f {
 			fmt.Fprintf(&out, "%%%02X", b)
 		} else {
 			out.WriteByte(b)
 		}
 	}
-	return out.String()
+	return out.String(), nil
 }
 
 // ReadIndexAt reads and checks the registry index at a path, a `file:` URL or an `https:` URL. A path becomes its
 // absolute `file:` URL. The returned address is the URL of the index that was read.
 func ReadIndexAt(location string, fetcher Fetcher) (*Index, string, error) {
 	url := location
-	if !strings.Contains(location, ":") {
+	if !IsURL(location) {
 		path, err := filepath.Abs(location)
 		if err != nil {
 			return nil, "", err
 		}
-		url = fileURL(path)
+		if url, err = fileURL(path); err != nil {
+			return nil, "", err
+		}
 	}
 	data, err := fetcher.ReadIndex(url)
 	if err != nil {

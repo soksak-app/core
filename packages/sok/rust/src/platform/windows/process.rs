@@ -387,6 +387,31 @@ impl Platform for Windows {
 
     /// The name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of PATHEXT in its
     /// order, which the command processor tries in each folder of PATH.
+    /// `/` and the path on a drive letter with `/` for each separator, as RFC 8089 writes a file of Windows: C:\a b names `/C:/a b`
+    /// (docs/spec/installation.md#file-urls). A path of a share and an extended path, which begin with two separators, have no
+    /// `file:` URL.
+    fn url_path(&self, path: &std::path::Path) -> Result<String, String> {
+        let text = path
+            .to_str()
+            .ok_or_else(|| format!("{} is not a UTF-8 path", path.display()))?;
+        if !drive_path(text) {
+            return Err(format!(
+                "{text}: a file: URL names only a path on a drive letter"
+            ));
+        }
+        Ok(format!("/{}", text.replace('\\', "/")))
+    }
+
+    /// The path on a drive letter that the URL path names, with \ for each `/`: `/C:/a b` names C:\a b.
+    fn local_path(&self, url_path: &str) -> Result<String, String> {
+        match url_path.strip_prefix('/') {
+            Some(rest) if drive_path(rest) && rest.as_bytes()[2] == b'/' => {
+                Ok(rest.replace('/', "\\"))
+            }
+            _ => Err("url names no path on a drive letter".to_string()),
+        }
+    }
+
     fn program_file_names(&self, name: &str) -> Result<Vec<String>, String> {
         let extensions = program_extensions()?;
         if program_extension(Path::new(name), extensions.as_deref()) {
@@ -869,6 +894,11 @@ impl Platform for Windows {
     fn exec(&self, program: &Path, arguments: &[String]) -> String {
         unsupported::exec(program, arguments)
     }
+}
+
+/// Whether path begins with a drive letter, `:` and a separator.
+fn drive_path(path: &str) -> bool {
+    matches!(path.as_bytes(), [letter, b':', b'\\' | b'/', ..] if letter.is_ascii_alphabetic())
 }
 
 /// Whether the extension of path is one of extensions, a PATHEXT list, or of the default list `.COM;.EXE;.BAT;.CMD`, without

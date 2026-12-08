@@ -49,7 +49,25 @@ type errRedirect struct{ text string }
 
 func (e errRedirect) Error() string { return e.text }
 
-// CheckLocation checks that the location is an https: URL or an absolute file: URL.
+// IsURL reports whether the location begins with a scheme of at least two characters and ":"; a location of one letter and ":"
+// is a path on a drive letter of Windows (docs/spec/installation.md#file-urls).
+func IsURL(location string) bool {
+	scheme, _, found := strings.Cut(location, ":")
+	if !found || len(scheme) < 2 {
+		return false
+	}
+	for i := 0; i < len(scheme); i++ {
+		c := scheme[i]
+		letter := (c|0x20) >= 'a' && (c|0x20) <= 'z'
+		if !letter && (i == 0 || !(c >= '0' && c <= '9' || c == '+' || c == '-' || c == '.')) {
+			return false
+		}
+	}
+	return true
+}
+
+// CheckLocation checks that the location is an https: URL or an absolute file: URL. It takes every absolute file: URL on every
+// system; a read maps its path to a file through the platform.
 func CheckLocation(location string) error {
 	if strings.HasPrefix(location, "https:") {
 		parsed, err := url.Parse(location)
@@ -59,7 +77,7 @@ func CheckLocation(location string) error {
 		return nil
 	}
 	if strings.HasPrefix(location, "file:") {
-		if _, err := FilePath(location); err != nil {
+		if _, err := fileURLPath(location); err != nil {
 			return fmt.Errorf("%s: %w", location, err)
 		}
 		return nil

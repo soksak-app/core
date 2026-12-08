@@ -373,6 +373,12 @@ func (linux) ProgramName(path string) (string, error) {
 // (docs/spec/sidecars.md#executable-file).
 func (linux) ProgramFile(declared string) string { return declared }
 
+// URLPath is the path itself: a file: URL of a unix system writes the path of the file (docs/spec/installation.md#file-urls).
+func (linux) URLPath(path string) (string, error) { return path, nil }
+
+// LocalPath is the path of the URL itself: a file: URL of a unix system writes the path of the file.
+func (linux) LocalPath(urlPath string) (string, error) { return urlPath, nil }
+
 // ProgramFileNames is the name alone: a program file of Unix has no extension of its kind.
 func (linux) ProgramFileNames(name string) ([]string, error) {
 	return []string{name}, nil

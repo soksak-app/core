@@ -563,6 +563,34 @@ func (windows) ProgramName(path string) (string, error) {
 // that name through cmd.exe, while the standard library of Rust tries only ".exe" (docs/spec/sidecars.md#executable-file).
 func (windows) ProgramFile(declared string) string { return declared + ".exe" }
 
+// drivePath reports whether path begins with a drive letter, ":" and a separator.
+func drivePath(path string) bool {
+	if len(path) < 3 || path[1] != ':' || (path[2] != '\\' && path[2] != '/') {
+		return false
+	}
+	letter := path[0] | 0x20
+	return letter >= 'a' && letter <= 'z'
+}
+
+// URLPath is "/" and the path on a drive letter with "/" for each separator, as RFC 8089 writes a file of Windows: C:\a b names
+// /C:/a b (docs/spec/installation.md#file-urls). A path of a share and an extended path, which begin with two separators, have no
+// file: URL.
+func (windows) URLPath(path string) (string, error) {
+	if !drivePath(path) {
+		return "", fmt.Errorf("%s: a file: URL names only a path on a drive letter", path)
+	}
+	return "/" + strings.ReplaceAll(path, "\\", "/"), nil
+}
+
+// LocalPath is the path on a drive letter that the URL path names, with "\" for each "/": /C:/a b names C:\a b.
+func (windows) LocalPath(urlPath string) (string, error) {
+	rest, ok := strings.CutPrefix(urlPath, "/")
+	if !ok || !drivePath(rest) || rest[2] != '/' {
+		return "", fmt.Errorf("url names no path on a drive letter")
+	}
+	return strings.ReplaceAll(rest, "/", "\\"), nil
+}
+
 // ProgramFileNames is the name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of
 // PATHEXT in its order, which the command processor tries in each folder of PATH.
 func (windows) ProgramFileNames(name string) ([]string, error) {
