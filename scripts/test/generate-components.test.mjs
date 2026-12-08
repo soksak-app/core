@@ -734,3 +734,10 @@ test("a row may have no element name and then has no role, and a row of an eleme
   const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
   assert.throws(() => readSpec({ components: [{ ...bar, role: null }] }, DECLARATION), /a row of an element needs the role group/);
 });
+
+test("the mygo writer draws a row of no element name as a ui.Row of the context, with no role and no label", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap" })] }, DECLARATION);
+  assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
+}`));
+});
