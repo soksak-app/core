@@ -237,15 +237,19 @@ test("the role heading needs a level of one to six, a paragraph none, and neithe
   refused(group, /the role heading needs a text part/);
 });
 
-test("the writers draw a heading with its level and a paragraph as a text", () => {
+test("the writers draw a heading with its level and a paragraph with its role", () => {
   const heading = text({ color: "muted" }, { role: "heading", level: 2 });
   assert.match(page(heading), /doc\.createElement\("h2"\)/);
   assert.match(go(heading), /\.TextColor\(s\.palette\.Muted\)\.Role\(ui\.RoleHeading\)\.Level\(2\)/);
   assert.match(rust(heading), /\.role\("heading"\)\s*\.level\(2\)/);
   const paragraph = text({ color: "muted" }, { role: "paragraph" });
   assert.match(page(paragraph), /doc\.createElement\("p"\)/);
-  assert.doesNotMatch(go(paragraph), /\.Role\(/);
-  assert.doesNotMatch(rust(paragraph), /\.role\(/);
+  assert.match(go(paragraph), /\.TextColor\(s\.palette\.Muted\)\.Role\(ui\.RoleParagraph\)/);
+  assert.match(rust(paragraph), /\.role\("paragraph"\)/);
+  // A paragraph whose element name the caller always gives records the role as one that names it when it is given.
+  const named = text({ color: "muted" }, { role: "paragraph", params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }] });
+  assert.match(go(named), /\.Role\(ui\.RoleParagraph\)/);
+  assert.match(rust(named), /\.role\("paragraph"\)/);
 });
 
 // ---- the states of a flag ------------------------------------------------------------------------------------------------------------

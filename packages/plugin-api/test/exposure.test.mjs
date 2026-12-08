@@ -797,7 +797,7 @@ test("the snapshot carries the level, the checked state and the expanded state o
     const declared = declarationMap({ element: [{ name: "probe.state", description: "States.", many: true }] });
     const { window } = new JSDOM("<div></div>");
     const doc = window.document;
-    const el = doc.createElement(element.role === "heading" ? `h${element.level}` : "button");
+    const el = doc.createElement(element.role === "heading" ? `h${element.level}` : element.role === "paragraph" ? "p" : "button");
     if (element.role === "radio") el.setAttribute("role", "radio");
     if (element.checked !== undefined) el.setAttribute("aria-checked", String(element.checked));
     if (element.expanded !== undefined) el.setAttribute("aria-expanded", String(element.expanded));

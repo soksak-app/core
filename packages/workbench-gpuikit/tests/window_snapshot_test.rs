@@ -114,6 +114,7 @@ fn an_item_carries_the_states_of_its_element_by_the_shared_cases() {
         let role = match element["role"].as_str().unwrap() {
             "heading" => "heading",
             "radio" => "radio",
+            "paragraph" => "paragraph",
             _ => "button",
         };
         let binder = Binder::default();
@@ -145,6 +146,7 @@ fn an_item_carries_the_states_of_its_element_by_the_shared_cases() {
                     .map(|value| (key.to_string(), value.clone()))
             })
             .collect();
+        assert_eq!(items[0]["role"], element["role"], "{name}");
         assert_eq!(Value::Object(states), case["item"], "{name}");
     }
 }

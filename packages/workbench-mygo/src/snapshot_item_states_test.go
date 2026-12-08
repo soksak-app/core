@@ -38,7 +38,7 @@ func TestASnapshotItemCarriesTheStatesOfItsElementByTheSharedCases(t *testing.T)
 		t.Fatal(err)
 	}
 	registry := NewRegistry(declared)
-	roles := map[string]ui.Role{"heading": ui.RoleHeading, "radio": ui.RoleRadio, "button": ui.RoleButton}
+	roles := map[string]ui.Role{"heading": ui.RoleHeading, "radio": ui.RoleRadio, "button": ui.RoleButton, "paragraph": ui.RoleParagraph}
 	for _, c := range file.Cases {
 		node := ui.ElementNode{Role: roles[c.Element.Role], Text: c.Name, Bounds: ui.Rect{X: 1, Y: 2, W: 30, H: 10},
 			Level: c.Element.Level, Checked: c.Element.Checked, Expanded: c.Element.Expanded}

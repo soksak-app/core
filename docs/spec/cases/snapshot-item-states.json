@@ -1,11 +1,12 @@
 {
-"description":"The states of an element that an item of a window snapshot carries (docs/spec/exposure.md#window-snapshot): level, the rank of a heading, checked, whether a radio is checked, and expanded, whether a button that opens a list holds it open. element is the element that the case draws: its role and the states that its component states. item is the states that its item carries; an item leaves out each state that its element does not state. The page reads them from the tag h1 to h6, aria-checked and aria-expanded, mygo from its element tree and gpuikit from the facts of its binder element.",
+"description":"The states of an element that an item of a window snapshot carries (docs/spec/exposure.md#window-snapshot): the role of each element, a paragraph among them, level, the rank of a heading, checked, whether a radio is checked, and expanded, whether a button that opens a list holds it open. element is the element that the case draws: its role and the states that its component states. item is the states that its item carries; an item leaves out each state that its element does not state. The page reads them from the tag p, the tag h1 to h6, aria-checked and aria-expanded, mygo from its element tree and gpuikit from the facts of its binder element.",
 "cases":[
 {"name":"a heading of the level 2","element":{"role":"heading","level":2},"item":{"level":2}},
 {"name":"a checked radio","element":{"role":"radio","checked":true},"item":{"checked":true}},
 {"name":"a radio that is not checked","element":{"role":"radio","checked":false},"item":{"checked":false}},
 {"name":"a button that holds its list open","element":{"role":"button","expanded":true},"item":{"expanded":true}},
 {"name":"a button that holds its list closed","element":{"role":"button","expanded":false},"item":{"expanded":false}},
-{"name":"a button that states none","element":{"role":"button"},"item":{}}
+{"name":"a button that states none","element":{"role":"button"},"item":{}},
+{"name":"a paragraph","element":{"role":"paragraph"},"item":{}}
 ]
 }
