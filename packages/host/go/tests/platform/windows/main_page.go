@@ -94,6 +94,8 @@ type mainPageView struct {
 	navigationToken  int64
 	// loaded receives the end of the first navigation or the failure of the creation, once.
 	loaded chan error
+	// browser is the browser process that runs the page, 0 before its controller came.
+	browser uint32
 	// given tells that the platform holds the web view (SetWebview), and closed that the test ended the page before its controller came.
 	given, closed bool
 }
@@ -273,12 +275,11 @@ func (v *mainPageView) start() error {
 		return resultError("get_CoreWebView2", result)
 	}
 	v.core = core
+	if result := comCall(core, webviewGetBrowserProcessID, uintptr(unsafe.Pointer(&v.browser))); failed(result) {
+		return resultError("get_BrowserProcessId", result)
+	}
 	if webview2.browser == 0 {
-		var browser uint32
-		if result := comCall(core, webviewGetBrowserProcessID, uintptr(unsafe.Pointer(&browser))); failed(result) {
-			return resultError("get_BrowserProcessId", result)
-		}
-		webview2.browser = browser
+		webview2.browser = v.browser
 	}
 	if err := v.fill(); err != nil {
 		return err
