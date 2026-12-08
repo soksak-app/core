@@ -1,11 +1,12 @@
 //! Checks the plugin operations in the application (docs/spec/installation.md#plugin-operations-in-the-application).
 
+use soksak_host_test_support::file_url::file_url;
 use soksak_host_test_support::folder;
 use soksak_sok::release_server;
 
-use std::io::Write;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 
 use serde_json::{Value, json};
 use soksak_host::plugins::{Changed, Plugins, RegistryRequest, RunRequest, StarterRequest};
@@ -41,7 +42,6 @@ fn write_tree(dir: &Path, files: &[(&str, &str)]) {
 /// deleted when the value is dropped.
 struct Registry {
     index: String,
-    release: String,
     _dirs: Vec<folder::Folder>,
 }
 
@@ -85,7 +85,7 @@ fn plugin_registry() -> Registry {
     let entry = json!({
         "id": "probe", "package": "plugin-probe", "name": "Probe", "description": "검사용 plugin.",
         "license": "MIT", "repository": format!("https://github.com/{owner}/probe"),
-        "versions": [{"version": soksak_sok::version::CORE_VERSION, "release": {"url": format!("file://{release}"), "sha256": sum},
+        "versions": [{"version": soksak_sok::version::CORE_VERSION, "release": {"url": file_url(&release), "sha256": sum},
             "engines": {"soksak": ">=0.0.1 <1.0.0"}, "sidecars": {}}],
     });
     write_tree(
@@ -103,7 +103,6 @@ fn plugin_registry() -> Registry {
             .to_str()
             .unwrap()
             .to_string(),
-        release,
         _dirs: vec![releases, registry],
     }
 }
@@ -154,7 +153,7 @@ fn plugins_state_reports_the_registry_and_the_installation() {
     .unwrap();
     plugins.run(request("install", json!("probe"))).unwrap();
     let state: Value = serde_json::from_str(&state_text(&plugins)).unwrap();
-    assert_eq!(state["registry"], format!("file://{}", registry.index));
+    assert_eq!(state["registry"], file_url(&registry.index));
     assert_eq!(state["index"]["plugins"][0]["id"], "probe");
     assert_eq!(
         state["installed"]["plugins"]["probe"]["version"],
@@ -192,7 +191,7 @@ fn plugins_starter_persists_pending_and_completed_job() {
     let starter_request = |state: &str| StarterRequest {
         state: state.to_string(),
         pack: "starter".to_string(),
-        registry: format!("file://{}", registry.index),
+        registry: file_url(&registry.index),
         plugins: vec!["probe".to_string()],
     };
     assert_eq!(
@@ -316,7 +315,32 @@ fn plugins_run_rejects_invalid_and_concurrent_operations() {
         &soksak_sok::fetch::Fetcher::default(),
     )
     .unwrap();
-    let (plugins, seen) = new_plugins(config.path());
+    // The apply step of an operation waits for applied once the test holds it, so the first install is running while the test
+    // sends the second.
+    let (applying, apply_began) = mpsc::channel::<()>();
+    let (applied, apply_ends) = mpsc::channel::<()>();
+    let held = Arc::new(AtomicBool::new(false));
+    let holding = held.clone();
+    let apply_ends = Mutex::new(apply_ends);
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = seen.clone();
+    let plugins = Plugins::new(
+        config.path().to_path_buf(),
+        Box::new(|| None),
+        Box::new(move || {
+            if holding.load(Ordering::SeqCst) {
+                applying.send(()).map_err(|error| error.to_string())?;
+                apply_ends
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .recv()
+                    .map_err(|error| error.to_string())?;
+            }
+            Ok(())
+        }),
+        Box::new(move |change| sink.lock().unwrap().push(change)),
+    )
+    .expect("plugins");
     for (action, plugin, want) in [
         (
             "rename",
@@ -333,32 +357,22 @@ fn plugins_run_rejects_invalid_and_concurrent_operations() {
             .expect("rejected");
         assert_eq!(error, want);
     }
-    // If the release is replaced with a FIFO, the installation stops while it reads that FIFO. The installation is
-    // running at the moment the FIFO is opened for writing.
-    let data = std::fs::read(&registry.release).unwrap();
-    std::fs::remove_file(&registry.release).unwrap();
-    soksak_host_test_support::test_system::make_fifo(
-        std::path::Path::new(&registry.release),
-        0o644,
-    )
-    .unwrap_or_else(|error| panic!("mkfifo: {error}"));
+    held.store(true, Ordering::SeqCst);
     let plugins = Arc::new(plugins);
     let first = {
         let plugins = plugins.clone();
         std::thread::spawn(move || plugins.run(request("install", json!("probe"))).map(|_| ()))
     };
-    let mut writer = std::fs::OpenOptions::new()
-        .write(true)
-        .open(&registry.release)
-        .unwrap();
+    apply_began
+        .recv()
+        .expect("the first install applies its change");
     let error = plugins
         .run(request("install", json!("probe")))
         .err()
         .expect("concurrent install is rejected");
     assert_eq!(error, "another plugin operation is running");
     assert!(seen.lock().unwrap().is_empty());
-    writer.write_all(&data).unwrap();
-    drop(writer);
+    applied.send(()).unwrap();
     first.join().unwrap().expect("first install");
     assert_eq!(
         *seen.lock().unwrap(),
@@ -380,13 +394,13 @@ fn plugins_use_registry_sets_the_registry_like_the_command() {
             index: json!(registry.index),
         })
         .unwrap();
-    assert_eq!(
-        result,
-        json!({"index": format!("file://{}", registry.index)})
-    );
+    assert_eq!(result, json!({"index": file_url(&registry.index)}));
     assert_eq!(
         std::fs::read_to_string(config.path().join("plugins/registry.json")).unwrap(),
-        format!("{{\"format\":1,\"index\":\"file://{}\"}}\n", registry.index)
+        format!(
+            "{{\"format\":1,\"index\":\"{}\"}}\n",
+            file_url(&registry.index)
+        )
     );
     for value in [Value::Null, json!(""), json!(3)] {
         assert_eq!(

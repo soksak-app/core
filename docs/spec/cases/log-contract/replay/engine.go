@@ -1,5 +1,5 @@
 // Command engine is the replay executable of the probe sidecar (docs/spec/replay.md#replay-executable) for the tests of the two
-// command line tools, a program of every system that does what engine.sh does.
+// command line tools, a program of every system.
 //
 // It reads the sidecar events that the tool writes to its standard input. It counts the bytes of the output inputs it reads and
 // prints, for each frame record, the count as the hash of that record: 64 decimal digits. The bytes of an input direct it, as the
@@ -9,7 +9,7 @@
 //	0bee  it prints the line "nope", which is not a hash line.
 //	0ba0  it prints no hash for this and every later frame record.
 //
-// It reads each line as text, as engine.sh does, so it judges the lines that the tool writes and not their JSON form.
+// It reads each line as text, so it judges the lines that the tool writes and not their JSON form.
 package main
 
 import (

@@ -86,11 +86,11 @@ pub fn bundle_version(bundle: &Path) -> Result<String, String> {
 pub fn extract_bundle(release: &Path, folder: &Path) -> Result<(), String> {
     let file = std::fs::File::open(release)
         .map_err(|error| crate::files::file_error(release.display(), &error))?;
-    let mut archive = zip::ZipArchive::new(std::io::BufReader::new(file))
+    let mut entries = zip::ZipArchive::new(std::io::BufReader::new(file))
         .map_err(|error| format!("{}: {error}", release.display()))?;
-    for index in 0..archive.len() {
+    for index in 0..entries.len() {
         let name = {
-            let entry = archive
+            let entry = entries
                 .by_index_data(index)
                 .map_err(|error| format!("{}: {error}", release.display()))?;
             let name = String::from_utf8_lossy(entry.name_raw()).into_owned();
@@ -104,7 +104,7 @@ pub fn extract_bundle(release: &Path, folder: &Path) -> Result<(), String> {
         };
         let relative = name.trim_end_matches('/');
         let path = folder.join(relative.replace('/', "\\"));
-        let mut entry = archive
+        let mut entry = entries
             .by_index(index)
             .map_err(|error| format!("release entry {name}: {error}"))?;
         if name.ends_with('/') || entry.is_dir() {
