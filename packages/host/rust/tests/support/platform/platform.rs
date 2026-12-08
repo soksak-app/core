@@ -58,6 +58,17 @@ pub mod application;
 #[path = "windows/application.rs"]
 pub mod application;
 
+/// The user variables and the folder access of the setup tests (tests/setup_test.rs).
+#[cfg(target_os = "macos")]
+#[path = "darwin/system.rs"]
+pub mod system;
+#[cfg(target_os = "linux")]
+#[path = "linux/system.rs"]
+pub mod system;
+#[cfg(windows)]
+#[path = "windows/system.rs"]
+pub mod system;
+
 /// The wait for the exit of a process that is not a child of the test.
 #[cfg(target_os = "macos")]
 #[path = "darwin/process_exit.rs"]
@@ -88,6 +99,10 @@ pub mod stall_watch;
 
 #[cfg(target_os = "linux")]
 #[path = "linux/stall_watch.rs"]
+pub mod stall_watch;
+
+#[cfg(windows)]
+#[path = "windows/stall_watch.rs"]
 pub mod stall_watch;
 
 /// The tests of the binary store of a view (tests/view_binary_test.rs).
@@ -127,13 +142,10 @@ pub mod crash_child;
 #[path = "windows/crash_child.rs"]
 pub mod crash_child;
 
-/// The same main-thread targets on Windows, which hold no test.
+/// The main-thread target of the binary store of a view on Windows, which holds no test.
 #[cfg(windows)]
 #[path = "windows/main_thread_targets.rs"]
 pub mod main_thread_targets;
-
-#[cfg(windows)]
-pub use main_thread_targets as stall_watch;
 
 #[cfg(windows)]
 pub use main_thread_targets as view_binary;

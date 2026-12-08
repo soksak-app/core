@@ -35,6 +35,29 @@ name = "abort_windows"
 path = "tests/platform/windows/abort_test.rs"
 required-features = ["host-test"]
 
+# The setup tests run the sok of the workspace. Cargo sets CARGO_BIN_EXE_ only for a binary of the package of the test, so this
+# package builds the main of soksak-sok as its binary workspace-sok, which cargo builds before the tests and outside the time of a
+# test; the test copies it to the name sok.
+[[bin]]
+name = "workspace-sok"
+path = "../../sok/rust/src/main.rs"
+required-features = ["host-test"]
+
+[[test]]
+name = "setup_test"
+path = "tests/setup_test.rs"
+required-features = ["host-test"]
+
+# The native ring of macOS and Linux takes the records that a test makes; on Windows the ring of the platform is always empty,
+# because the platform writes its observations to the event log of the host (docs/spec/logging.md#writers).
+[[test]]
+name = "event_native_test"
+path = "tests/platform/unix/event_native_test.rs"
+
+[[test]]
+name = "event_native_wake_test"
+path = "tests/platform/unix/event_native_wake_test.rs"
+
 # The end of a child by a fatal signal is a wait status of macOS and Linux, so the test of the error line of a fatal signal sits
 # under platform/unix.
 [[test]]
@@ -347,6 +370,10 @@ core-foundation = "0.10"
 # capability sets of a thread through caps.
 caps = "0.5"
 
+[target.'cfg(windows)'.dev-dependencies]
+# The holder of the desktop lock of the Windows tests requires the display and the system with SetThreadExecutionState
+# (src/platform/windows/window_test.rs).
+windows = { version = "0.62", features = ["Win32_System_Power"] }
 
 [lints]
 workspace = true
