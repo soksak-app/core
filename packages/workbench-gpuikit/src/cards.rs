@@ -3,16 +3,17 @@
 //! the layout model gives them. Each card shows its head with its tabs and its tools ([card tools](../../../docs/spec/example-model.md#card-tools)),
 //! its body and its status line.
 
-use gpui_kit::{Bounds, IntoElement, Pixels, Point, Size, px};
+use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
     binder::Binder,
     card_badge,
+    card_sidebars::DrawnSides,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status, card_status_row,
-        dragged, group_card, group_focus_color, stage, status_note,
+        NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place, card_status,
+        card_status_row, dragged, group_card, group_focus_color, sided, stage, status_note,
     },
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
@@ -217,6 +218,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             }
             for (id, rect) in shown_cards(&tree, fullscreen) {
                 let tools = head_tools(draw, &tree, &id, fullscreen);
+                let drawn = (rect.w, rect.h);
                 let rect = at(rect.x, rect.y, rect.w, rect.h);
                 if tree.is_group(&id) {
                     parts.push(group(draw, &tree, &id, rect, seam, tools).into_any_element());
@@ -241,8 +243,16 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     },
                     size: mark.size,
                 });
+                // The sides of a card draw in its drawn rectangle, that of a fullscreen card included.
+                let sides = match draw.model.drawn_sides(&tree, &id, drawn) {
+                    Ok(sides) => sides,
+                    // silent: the status core.grid reads the same presentation of the sides and fails with this error, so the card
+                    // draws without sides and the error stays observable there.
+                    Err(_) => DrawnSides::default(),
+                };
                 parts.push(
-                    card(draw, &id, &data, rect, (seam, whole), (tools, mark)).into_any_element(),
+                    card(draw, &id, &data, rect, (seam, whole), (tools, mark), sides)
+                        .into_any_element(),
                 );
             }
             // A fullscreen card hides the window sidebars with the other cards.
@@ -1253,6 +1263,7 @@ fn card(
     rect: Bounds<Pixels>,
     (seam, fullscreen): (bool, bool),
     (tools, mark): (Vec<HeadTool>, Option<Bounds<Pixels>>),
+    sides: DrawnSides,
 ) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
@@ -1346,9 +1357,64 @@ fn card(
     // The status line shows the newest notice of the card that is not closed, and else the status text of the card.
     let status = match draw.model.card_line(id) {
         Some((line, entry)) => notice_line(draw, line, entry, data).into_any_element(),
-        None => card_status(draw.binder, &draw.look, status_text(data), p.muted, failed)
-            .into_any_element(),
+        None => {
+            // The content footer names the sides folded for lack of space in place of the status text
+            // ([example model](../../../docs/spec/example-model.md#example-model)).
+            let text = match &sides.fold {
+                Some(fold) => fold.clone(),
+                None => status_text(data),
+            };
+            card_status(draw.binder, &draw.look, text, p.muted, failed).into_any_element()
+        }
     };
+    let side_params = |side: &str| json!({"card": id, "side": side});
+    let side_tools = sides
+        .sides
+        .iter()
+        .map(|drawn| {
+            let open = !drawn.folded;
+            let tool = HeadTool {
+                name: "core.card.sidebar.fold",
+                command: "core.card.sidebar.toggle",
+                status: drawn.side,
+                icon: match drawn.side {
+                    "top" => "panel-top",
+                    "bottom" => "panel-bottom",
+                    "left" => "panel-left",
+                    _ => "panel-right",
+                },
+                title: format!(
+                    "{} 사이드바 {}",
+                    drawn.name,
+                    if open { "접기" } else { "펼치기" }
+                )
+                .into(),
+                enabled: true,
+                pressed: Some(open),
+                press: draw.press("core.card.sidebar.toggle", side_params(drawn.side)),
+            };
+            (SharedString::from(format!("{id}:{}", drawn.side)), tool)
+        })
+        .collect();
+    let columns: Vec<SideColumn> = sides
+        .sides
+        .iter()
+        .map(|drawn| {
+            SideColumn::new(
+                draw.binder,
+                draw.look,
+                (id.to_string(), drawn.side),
+                (drawn.folded, drawn.auto),
+                drawn.extent,
+                drawn.status.clone(),
+                (
+                    draw.press("core.card.sidebar.toggle", side_params(drawn.side)),
+                    draw.amount("core.card.sidebar.size", side_params(drawn.side), "size"),
+                ),
+                sides.limits,
+            )
+        })
+        .collect();
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
     let content = draw.look.scaled(card_data::card_text_size(data) as f32);
     // A place of a window sidebar is no content card, so it shows no empty state. The active tab of a plugin with a surface shows its
@@ -1414,10 +1480,20 @@ fn card(
                             (badge.text.clone().into(), card_badge::tone(&badge.tone))
                         }),
                     )
+                    .sides(side_tools)
                     .into_any_element(),
-                    card_body(empty.or(shown)).into_any_element(),
-                    card_status_row(draw.binder, &draw.look, p.line, d.length("foot-h"), status)
-                        .into_any_element(),
+                    sided(
+                        columns,
+                        card_body(empty.or(shown)),
+                        card_status_row(
+                            draw.binder,
+                            &draw.look,
+                            p.line,
+                            d.length("foot-h"),
+                            status,
+                        ),
+                    )
+                    .into_any_element(),
                 ],
             ),
         ),

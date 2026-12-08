@@ -15,6 +15,7 @@ use crate::{
         sidebars::{self, CardMetrics, SIDES, Sets, SidebarSizes},
         tree::is_place,
     },
+    settings_sets::side_name,
     shell::Model,
 };
 
@@ -69,6 +70,20 @@ impl Model {
     /// card_sides returns the presentation of the sides that the content card id of tree shows, `{side: {set, size, collapsed,
     /// requestedCollapsed, autoCollapsed, collapseReason, shownSize}}`, in its rectangle of the plane.
     pub fn card_sides(&self, tree: &GroupTree, id: &str) -> Result<Map<String, Value>, String> {
+        let rect = tree
+            .rect(id)
+            .ok_or_else(|| format!("card {id} has no sidebar presentation geometry"))?;
+        self.card_sides_at(tree, id, (rect.w, rect.h))
+    }
+
+    /// card_sides_at returns the presentation of the sides that the content card id of tree shows in a card of the size size, width
+    /// by height in points, as [Model::card_sides] reports it.
+    fn card_sides_at(
+        &self,
+        tree: &GroupTree,
+        id: &str,
+        size: (f64, f64),
+    ) -> Result<Map<String, Value>, String> {
         let data = card_data_of(tree, id);
         // A card without data shows no side, as the page reports it.
         if data.is_null() {
@@ -84,17 +99,14 @@ impl Model {
                 requested.insert(side.to_string(), current);
             }
         }
-        let rect = tree
-            .rect(id)
-            .ok_or_else(|| format!("card {id} has no sidebar presentation geometry"))?;
         let d = declarations();
         let border = match self.look()? {
             Some(applied) => f64::from(f32::from(applied.palette()?.bw)),
             None => return Err(format!("card {id} has no sidebar presentation geometry")),
         };
         let metrics = CardMetrics {
-            width: rect.w,
-            height: rect.h,
+            width: size.0,
+            height: size.1,
             header: f64::from(f32::from(d.length("head-h"))),
             footer: f64::from(f32::from(d.length("foot-h"))),
             border,
@@ -106,6 +118,60 @@ impl Model {
         // default: a card that no side was operated on prefers top and left, the first sides of their axes.
         let prefer = self.operated.get(id).cloned().unwrap_or_default();
         sidebars::present_sidebars(&requested, metrics, &prefer)
+    }
+
+    /// drawn_sides returns the sides that the content card id of tree draws in a card of the size size, width by height in points
+    /// ([example model](../../../docs/spec/example-model.md#example-model)): each presented side in the order top, bottom, left,
+    /// right with its extent in the card, the shown size of an open side or the divider of a folded one, and the text of its status
+    /// line, `<side> 사이드바 · <set title>`; the text of the content footer that names the sides folded for lack of space, `<sides>
+    /// 사이드바: 공간 부족으로 접힘`, or None without such a side; and the bounds of the size of a side.
+    pub fn drawn_sides(
+        &self,
+        tree: &GroupTree,
+        id: &str,
+        size: (f64, f64),
+    ) -> Result<DrawnSides, String> {
+        let presented = self.card_sides_at(tree, id, size)?;
+        let (sizes, sets) = (self.sidebar_sizes()?, self.sidebar_sets());
+        let divider = f64::from(f32::from(declarations().length("divider")));
+        let mut sides = Vec::new();
+        let mut space_folded = Vec::new();
+        for side in SIDES {
+            let Some(shown) = presented.get(side) else {
+                continue;
+            };
+            let name = side_name(side)?;
+            let flag = |member: &str| shown[member] == true;
+            if flag("autoCollapsed") && !flag("requestedCollapsed") {
+                space_folded.push(name);
+            }
+            let set = shown["set"].as_str().and_then(|set| sets.get(set));
+            let title = set.and_then(|set| set["title"].as_str()).ok_or_else(|| {
+                format!("card {id}: the {side} sidebar shows no set with a title")
+            })?;
+            let folded = flag("collapsed");
+            let extent = match folded {
+                true => divider,
+                false => shown["shownSize"].as_f64().ok_or_else(|| {
+                    format!("card {id}: the open {side} sidebar has no shown size")
+                })?,
+            };
+            sides.push(DrawnSide {
+                side,
+                name,
+                folded,
+                auto: flag("autoCollapsed"),
+                extent,
+                status: format!("{name} 사이드바 · {title}"),
+            });
+        }
+        let fold = (!space_folded.is_empty())
+            .then(|| format!("{} 사이드바: 공간 부족으로 접힘", space_folded.join("·")));
+        Ok(DrawnSides {
+            sides,
+            fold,
+            limits: (sizes.min, sizes.max),
+        })
     }
 
     /// operate records side as the side of its axis that was operated last on the card id.
@@ -195,5 +261,33 @@ impl Model {
             .ok_or_else(|| format!("card {id} is not in the stored layout"))?;
         node["data"] = data;
         Ok(Value::Null)
+    }
+}
+
+/// DrawnSide is a side that a content card draws: its side and the name of the side, whether it is folded and whether for lack of space, its extent in the
+/// card in points, and the text of its status line.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawnSide {
+    pub side: &'static str,
+    pub name: &'static str,
+    pub folded: bool,
+    pub auto: bool,
+    pub extent: f64,
+    pub status: String,
+}
+
+/// DrawnSides are the sides that a content card draws ([Model::drawn_sides]): the sides, the text of the content footer of the sides
+/// folded for lack of space, and the minimum and the maximum size of a side.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DrawnSides {
+    pub sides: Vec<DrawnSide>,
+    pub fold: Option<String>,
+    pub limits: (f64, f64),
+}
+
+impl DrawnSides {
+    /// side returns the drawn side side, or None when the card draws no such side.
+    pub fn side(&self, side: &str) -> Option<&DrawnSide> {
+        self.sides.iter().find(|drawn| drawn.side == side)
     }
 }

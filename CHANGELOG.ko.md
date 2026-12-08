@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-1-5: gpuikit workbench는 card의 sidebar를 그린다. card 머리의 sidebar 컨트롤, 변을 접고 펼치고 크기를 바꾸며 접힌 변에 점 세 개를 그리는 손잡이, 열린 변마다의 상태 줄, 그리고 공간 부족으로 접힌 변을 알리는 내용 발의 글이다.
 - F1798-1-5: gpuikit workbench가 `core.card.sidebar.set`, `toggle`, `size`, `show`를 실행하고, `core.grid`는 각 card의 변을 `sidebars`로 보고한다.
 - F2027: 모든 Badge는 다섯 tone `ok`, `warn`, `err`, `acc`, `neutral`을 받는다. plugin-api와 sok는 `tone`이 `err`인 plugin 설정 페이지의 선언된 Badge item을 받고, page와 mygo는 `source`를 가진 Badge item의 status에서 `err` badge를 그린다. 다른 tone은 다섯 tone을 적은 문장으로 거절한다.
 - F2025: gpuikit workbench는 `core.layout.apply {group, tree}`의 group card를 page, mygo처럼 layout library 연산(`group`, `wrap`, `insert`, `withdraw`, `unwrap`)으로 만들어, 세 workbench가 `docs/spec/cases/group-apply.json`의 공유 case에서 같은 tree를 저장한다. apply는 그 연산으로 최소 크기를 판정하고, plan은 최소 크기 없는 사본에서 잰다.

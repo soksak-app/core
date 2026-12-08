@@ -2126,6 +2126,28 @@ impl Draw<'_> {
         })
     }
 
+    /// amount returns the handler that runs the declared command command with params and the size that it gets as the member field
+    /// on the shell and draws the window again; an error of the command shows as a toast of the window.
+    pub fn amount(
+        &self,
+        command: &'static str,
+        params: Value,
+        field: &'static str,
+    ) -> crate::components_cards::Amount {
+        let shell = self.shell.clone();
+        Rc::new(move |amount: f64, _, cx: &mut App| {
+            let mut params = params.clone();
+            params[field] = json!(amount);
+            let ran = shell.update(cx, |shell, cx| {
+                shell.perform(command, &params, cx);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
     /// press_card returns the handler that makes the card id the text size scope when the pointer goes down on it
     /// ([scope](../../../docs/spec/text-size.md#scope)).
     pub fn press_card(&self, id: &str) -> Press {

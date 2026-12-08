@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-1-5: The gpuikit workbench draws the sidebars of a card: the sidebar controls in the card head, the grip of each side that folds, opens and sizes it with three dots on a folded side, the status line of each open side, and the text of the sides folded for lack of space in the content footer.
 - F1798-1-5: The gpuikit workbench runs `core.card.sidebar.set`, `toggle`, `size` and `show`, and `core.grid` reports the sides of each card in `sidebars`.
 - F2027: Every Badge takes the five tones `ok`, `warn`, `err`, `acc` and `neutral`: a declared Badge item of a plugin settings page with `tone` `err` is accepted by plugin-api and sok, and the status of a Badge item with `source` draws an `err` badge in page and mygo; another tone is refused with the five tones in its text.
 - F2025: The gpuikit workbench builds the group card of `core.layout.apply {group, tree}` with the operations of the layout library (`group`, `wrap`, `insert`, `withdraw`, `unwrap`), as page and mygo do, so the three store the same tree for the shared cases of `docs/spec/cases/group-apply.json`; an apply judges the minimum through those operations, and a plan measures on a copy without the minimum.
