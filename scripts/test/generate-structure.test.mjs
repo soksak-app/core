@@ -313,3 +313,8 @@ test("gpuikit draws each state while its flag is set, and a disabled button take
   assert.ok(disabled.includes(".disabled(self.disabled||self.press.is_none());"), disabled);
   assert.ok(disabled.includes("matchself.press{Some(press)if!self.disabled=>bound.on_press(press),_=>bound,}"), disabled);
 });
+
+test("gpuikit records the expanded state of a button, as the page sets aria-expanded and mygo marks it Expanded", () => {
+  const squeeze = (value) => value.replace(/\s+/g, "");
+  assert.ok(squeeze(rust(read(flagged("expanded")))).includes('.role("button").expanded(self.expanded).text(self.label)'), rust(read(flagged("expanded"))));
+});
