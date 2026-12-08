@@ -1,6 +1,8 @@
-//! The monotonic clock of the records on Windows (`mono_ns` of docs/spec/logging.md#event).
+//! The monotonic clock of the records (`mono_ns` of docs/spec/logging.md#event) and the native ring on Windows.
 
-use windows::Win32::Foundation::{HANDLE, WAIT_FAILED};
+use std::sync::{Mutex, PoisonError};
+
+use windows::Win32::Foundation::{HANDLE, WAIT_FAILED, WAIT_OBJECT_0};
 use windows::Win32::System::Threading::{CreateEventW, INFINITE, WaitForSingleObject};
 use windows::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTimePrecise;
 
@@ -18,8 +20,8 @@ pub fn monotonic_ns() -> Result<u64, String> {
 }
 
 // Windows has no native library: the platform code of the host records its observations in the host event log, so the native ring
-// holds nothing, refuses nothing and has nothing to wake the writer for (docs/spec/logging.md#writers). The boot identifier and the
-// policy are checked as the native layer of macOS and Linux checks them.
+// holds nothing yet and refuses nothing, and its wake is an event that the layer sets when its ring holds something
+// (docs/spec/logging.md#writers). The boot identifier and the policy are checked as the native layer of macOS and Linux checks them.
 
 /// The pull of the native ring, which holds nothing on Windows.
 pub fn pull(buffer: &mut [u8]) -> Result<usize, String> {
@@ -29,13 +31,28 @@ pub fn pull(buffer: &mut [u8]) -> Result<usize, String> {
     Ok(0)
 }
 
-/// What waits until the native ring holds something: an event object that nothing sets, because no native layer writes the ring on
-/// Windows. The thread that waits on it is detached and ends with the process, as on Linux the thread that reads an empty pipe.
+/// The wake of the native ring of Windows: an auto-reset event object that the platform creates at the first call and keeps for the
+/// life of the process, and that the native layer of the platform sets when its ring holds a record or a loss
+/// (docs/spec/logging.md#writers). Every writer of the process shares it, as the writers of macOS and Linux share the pipe of the
+/// native library. The value is the handle as a number, 0 before the first call.
+fn wake_event() -> Result<HANDLE, String> {
+    static EVENT: Mutex<usize> = Mutex::new(0);
+    // default: a lock that a panicking thread poisoned still holds the handle; the panic hook records the panic.
+    let mut event = EVENT.lock().unwrap_or_else(PoisonError::into_inner);
+    if *event == 0 {
+        // SAFETY: the arguments ask for an unnamed event with the default security, auto reset and not set.
+        let created = unsafe { CreateEventW(None, false, false, None) }
+            .map_err(|error| format!("native event wake: CreateEventW: {error}"))?;
+        *event = created.0 as usize;
+    }
+    Ok(HANDLE(*event as *mut _))
+}
+
+/// What waits until the native ring holds something: the wait of the event of the wake without a timer, whose return takes the set
+/// of the auto-reset event, so each set wakes the writer once. The thread that waits is detached and ends with the process, as on
+/// Linux the thread that reads the pipe.
 pub fn wake() -> Result<crate::platform::NativeEventWait, String> {
-    // SAFETY: the arguments ask for an unnamed event with the default security, manual reset and not set.
-    let event = unsafe { CreateEventW(None, true, false, None) }
-        .map_err(|error| format!("native event wake: CreateEventW: {error}"))?;
-    let event = event.0 as usize;
+    let event = wake_event()?.0 as usize;
     Ok(Box::new(move || {
         // SAFETY: the process holds the event for its whole life, so the handle stays valid.
         let waited = unsafe { WaitForSingleObject(HANDLE(event as *mut _), INFINITE) };
@@ -43,6 +60,12 @@ pub fn wake() -> Result<crate::platform::NativeEventWait, String> {
             return Err(format!(
                 "native event wake: {}",
                 std::io::Error::last_os_error()
+            ));
+        }
+        if waited != WAIT_OBJECT_0 {
+            return Err(format!(
+                "native event wake: the wait answered {:#x}",
+                waited.0
             ));
         }
         Ok(())
