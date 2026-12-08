@@ -21,6 +21,7 @@ use soksak_workbench_gpuikit::{
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
         Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton, button_look,
+        segment_ink,
     },
     declarations::declarations,
 };
@@ -249,6 +250,23 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     );
     assert_eq!(facts(&buttons[0]), (Some("탭 추가".into()), Some(false)));
     assert_eq!(facts(&buttons[1]), (Some("탭 추가".into()), Some(true)));
+}
+
+/// The label of a segment is fg2 while the segment is not chosen and fg while it is, as `.set-segmented__b` and its `[data-on="true"]`
+/// of the page and `.c-seg-b` and `.c-seg-b.on` of the design draw it.
+#[test]
+fn the_label_of_a_segment_is_fg2_and_fg_while_chosen() {
+    let look = look();
+    assert_eq!(
+        segment_ink(&look, false),
+        look.palette.fg2,
+        "a segment that is not chosen"
+    );
+    assert_eq!(
+        segment_ink(&look, true),
+        look.palette.fg,
+        "the chosen segment"
+    );
 }
 
 #[test]
