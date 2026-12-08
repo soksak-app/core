@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117-7: main run loop가 기다리는 동안 감시 thread가 heartbeat를 보내지 않는 케이스는 macOS와 Linux에서 성립한다. Windows에서는 감시 thread가 message loop의 대기 중에도 박자를 보내고, 그 dispatch가 박자에 바로 답한다.
 - F1798-90-2-117-7: Rust `sok`은 Windows에서 읽기 전용 volume의 `sok`을 거부하는지, `FILE_READ_ONLY_VOLUME`을 답하는 volume flag query를 가진 Windows platform으로 확인한다. 관리자만 읽기 전용 volume을 mount하기 때문이다. 제품의 platform은 여전히 `GetVolumeInformationW`로 flag를 읽는다.
 - F1798-90-2-117-7: Windows에서 Rust `sok`은 console의 close, logoff, shutdown event에 SIGTERM을 보고하고 끝난다. Go runtime처럼 이 event의 handler가 더는 반환하지 않기 때문이다. 전에는 handler가 곧바로 반환해 system이 보고 전에 `sok process wait`를 `0xc000013a`로 끝냈다.
 - F1798-90-2-117-7: host 테스트의 static 검사는 Go 테스트의 선언을 그 파일의 platform(폴더 `platform/<os>/`, 없으면 build constraint)에서만 센다. 전에는 `src/platform/darwin/`의 Go 테스트가 Windows에서 선언된 것으로 세어져 Go host의 Windows 빈칸이 가려졌다.
