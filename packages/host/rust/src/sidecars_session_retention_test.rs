@@ -399,7 +399,7 @@ pub(crate) fn service_with_hello_gate(
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
-        "socket": socket,
+        "socket": crate::test_system::endpoint_address(&socket),
         "token": "fixture-token"
     });
     std::fs::write(
