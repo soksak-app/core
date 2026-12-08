@@ -14,6 +14,11 @@ use windows::Win32::System::Diagnostics::Debug::{
 };
 use windows::core::{BOOL, PWSTR};
 
+#[path = "application.rs"]
+mod application;
+#[cfg(test)]
+#[path = "application_test.rs"]
+mod application_test;
 #[path = "pipe.rs"]
 pub mod pipe;
 #[path = "process.rs"]
