@@ -17,7 +17,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -28,7 +27,10 @@ import (
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	adapter "github.com/soksak-app/core/packages/host/mygo/src"
 	"github.com/soksak-app/core/packages/host/mygo/tests/support"
-	sokprocess "github.com/soksak-app/core/packages/sok/go/tests/platform"
+	sokfiles "github.com/soksak-app/core/packages/sok/go/src/platform"
+	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
+	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
+	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -184,19 +186,15 @@ func TestQuitEndsTheApplicationThroughItsQuitListeners(t *testing.T) {
 
 // contract: application.framework.names-the-application
 func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
-	// The sok of the bundle answers the setup of the start with the fixture program, a script of sh, and the test ends the application
-	// with SIGTERM.
-	for _, reason := range []error{sokprocess.ScriptFixtures(), sokprocess.Signals()} {
-		if reason != nil {
-			t.Skip(reason)
-		}
-	}
+	// The sok of the bundle answers the setup of the start (support.InstallSetupSok), and the test asks the application to quit as the
+	// system asks it (testplatform.RequestQuit).
 	config := t.TempDir()
 	executable, home := support.Bundled(t)
 	child := exec.Command(executable)
 	child.Env = append(append(os.Environ(), applicationHelper+"="+config, home), support.ChildTemporary(t)...)
 	var output bytes.Buffer
 	child.Stdout, child.Stderr = &output, &output
+	testplatform.PrepareQuitRequest(child)
 	if err := child.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +205,8 @@ func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
 	}()
 	var endpoint host.EndpointInfo
 	support.Wait(t, "endpoint.json or the end of the application", func() bool {
-		data, err := os.ReadFile(filepath.Join(config, "endpoint.json"))
+		// The host replaces endpoint.json when it publishes it, so the read shares its deletion (docs/spec/cli.md#operating-systems).
+		data, err := sokfiles.ReadSharedFile(filepath.Join(config, "endpoint.json"))
 		if err == nil && json.Unmarshal(data, &endpoint) == nil {
 			return true
 		}
@@ -229,7 +228,7 @@ func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
 		t.Fatalf("the endpoint names %+v", endpoint)
 	}
 	// The host owns the signal: one quit runs through the framework, and the process ends with the status of a normal quit.
-	if err := child.Process.Signal(syscall.SIGTERM); err != nil {
+	if err := testplatform.RequestQuit(child.Process); err != nil {
 		t.Fatal(err)
 	}
 	// An application that does not end leaves the check to the limit of its runner.
@@ -261,9 +260,8 @@ func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
 	if err != nil || len(stderr) != 1 {
 		t.Fatalf("the application log has no stderr file: %v, %v", stderr, err)
 	}
-	info, err := os.Stat(stderr[0])
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("the stderr file %v, %v", info, err)
+	if err := testplatform.PrivateFile(stderr[0]); err != nil {
+		t.Fatalf("the stderr file: %v", err)
 	}
 }
 
