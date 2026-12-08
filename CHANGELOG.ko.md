@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-455: 페이지와 mygo workbench는 gpuikit workbench처럼 탭이 저장한 각 오버레이의 surface를 retain snapshot에 넣고, 창을 다시 읽거나 재시작한 뒤 그 소유 세션을 이어받는다. 전에는 `owner-absent`로 끝냈다.
 - F2004: 창이 닫은 탭의 `core.tab.close`는 `core.layout.close`처럼 `{closed: true}`로 답하므로, 첫 누름의 닫힘을 plane이 그리기 전에 탭의 ×를 다시 눌러도 `no tab <id>`로 실패하지 않는다.
 - F2005: `workbench.session.open`과 `workbench.session.end`는 페이지 workbench의 gate와 Go, Rust writer의 모든 gate를 지나므로, 기본 정책에서도 로그가 소유 세션이 언제 시작했고 어떤 이유로 끝났는지 밝힌다. 기본 정책은 둘 다 저장하지 않았다.
 - F2003: 창을 다시 읽거나 재시작해도 방의 멤버처럼 그룹 카드 안에 있는 탭의 소유 세션이 남는다. 페이지 workbench는 이 세션을 `owner-absent`로 끝냈다.

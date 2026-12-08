@@ -104,6 +104,25 @@ func storedOverlays(tab layout.Tab) []string {
 	return names
 }
 
+// storedOverlaySurfaces are the retain entries of the overlays that the tab stores: the surface overlay/<tab>/<overlay> of each overlay
+// in its member overlays and then overlay, once, with root and the plugin whose id the overlay name holds before its last dot.
+func storedOverlaySurfaces(tab layout.Tab, root string) []retainedSurface {
+	names := storedOverlays(tab)
+	if shown := storedOverlay(tab); shown != "" {
+		names = append(names, shown)
+	}
+	seen := map[string]bool{}
+	surfaces := []retainedSurface{}
+	for _, name := range names {
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		surfaces = append(surfaces, retainedSurface{overlaySurfaceID(tab.ID, name), root, name[:strings.LastIndex(name, ".")]})
+	}
+	return surfaces
+}
+
 // storeOfferedOverlays stores in each tab of the shown layout the overlays that it is offered and does not store yet, after the
 // program state of a tab changed: an overlay that matched a tab stays an overlay of it while the tab exists
 // (docs/spec/plugins.md#tab-overlays).

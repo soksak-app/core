@@ -12,7 +12,7 @@ import { all as allProjects, waitForInitialProjectContext } from "./projects.js"
 import { isServiceSurface } from "./exposure.js";
 import { serviceSurfaceId, serviceSurfacePlugin } from "./services.js";
 import { nameOfWindow } from "./window-name.js";
-import { stateCards } from "./layout-tree.js";
+import { stateCards, storedOverlaySurfaces } from "./layout-tree.js";
 
 /**
  * Sends body to the sidecar for the owner surface: through the view that the host mounted on the surface, with its source generation,
@@ -570,9 +570,13 @@ function restoredTabList() {
   return spaces.flatMap((space) => stateCards(space.layout.state).flatMap((card) => card.data?.tabs ?? []));
 }
 
-/** The tabs of the stored layouts of every project and space, each with its plugin, as the map of tab identifier to plugin. */
+/**
+ * The surfaces of the stored layouts of every project and space, each with its plugin, as the map of surface to plugin: each tab and the
+ * surface of each overlay that it stores, which owns its sessions as long as the tab (docs/spec/persistent-services.md#owned-sessions, F1798-455).
+ */
 function restoredTabs() {
-  return new Map(restoredTabList().map((tab) => [tab.id, tab.plugin]));
+  return new Map(restoredTabList().flatMap((tab) => [[tab.id, tab.plugin],
+    ...storedOverlaySurfaces(tab).map(({ surface, plugin }) => [surface, plugin])]));
 }
 
 /** The tabs of the stored layouts whose params name a session, each with its plugin and the session, in the order of the layouts. */

@@ -403,6 +403,22 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1798-455",
+    implementation: [
+      { file: "packages/workbench/layout-tree.js", symbol: "export function storedOverlaySurfaces(tab) {" },
+      { file: "packages/workbench/projects.js", symbol: "...storedOverlaySurfaces(tab).map(({ surface, plugin }) => ({ surface, plugin, root: project.root }))]));" },
+      { file: "packages/workbench/owned-sessions.js", symbol: "...storedOverlaySurfaces(tab).map(({ surface, plugin }) => [surface, plugin])]));" },
+      { file: "packages/workbench-mygo/src/tab_overlays.go", symbol: "func storedOverlaySurfaces(tab layout.Tab, root string) []retainedSurface {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, also in the box of a group card, or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
+      { file: "packages/workbench/test/stored-overlay-surfaces.test.mjs", id: "a stored tab gives the surface of each overlay that it stores in overlays and then overlay, once, with the plugin of the overlay name" },
+      { file: "packages/workbench-mygo/tests/layout_apply_sessions_test.go", id: "TestTheStartAdoptsTheSessionOfAnOverlayThatItsTabStores" },
+    ],
+    expected: "The retain snapshot lists the surface of each overlay that a tab stores, and the adoption after a reload or a restart adopts its sessions and ends with owner-absent only the session of an overlay that its tab does not store.",
+    levels: ["unit"],
+  },
+  {
     id: "F2004",
     implementation: [
       { file: "packages/workbench/plane.js", symbol: "if (tabClosed(tabId) && !grid?.cards.some((entry) => tabsOf(entry).some((t) => t.id === tabId))) return { closed: true };" },

@@ -16,7 +16,7 @@ import { createTabSessions } from "./tab-session.js";
 import { documentRegions } from "./document-regions.js";
 import { sectionSurfacePlugin } from "./registry.js";
 import { spaceSectionSurfaces, storedSurfaceKept } from "./section-surfaces.js";
-import { stateCards } from "./layout-tree.js";
+import { stateCards, storedOverlaySurfaces } from "./layout-tree.js";
 
 let store;
 let projects = [];
@@ -185,7 +185,9 @@ export function layoutSurfaces() {
       if (!space.layout?.state?.root) throw new Error(`project ${project.id} space ${space.id} has no layout tree`);
       const cards = stateCards(space.layout.state);
       // default: a seat card has null data, so it has no tabs.
-      const tabs = cards.flatMap((card) => (card.data?.tabs ?? []).map((tab) => ({ surface: tab.id, plugin: tab.plugin, root: project.root })));
+      // Each tab is followed by the surfaces of the overlays that it stores, which keep their sessions as long as the tab (F1798-455).
+      const tabs = cards.flatMap((card) => (card.data?.tabs ?? []).flatMap((tab) => [{ surface: tab.id, plugin: tab.plugin, root: project.root },
+        ...storedOverlaySurfaces(tab).map(({ surface, plugin }) => ({ surface, plugin, root: project.root }))]));
       // The plugin is the one that declares the section. A section that no loaded plugin declares has no surface (docs/spec/plugins.md).
       const sections = spaceSectionSurfaces(space.id, cards, sets, links)
         .map((surface) => ({ surface, plugin: sectionSurfacePlugin(surface), root: project.root }))

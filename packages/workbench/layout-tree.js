@@ -41,6 +41,17 @@ function frameAround(frames) {
 }
 
 /**
+ * The overlay surfaces of a stored tab, each {surface, plugin}: the surface `overlay/<tab>/<overlay>` of each overlay that the tab stores in
+ * its member `overlays` and then `overlay`, once, with the plugin whose id the overlay name holds before its last dot. A session that an
+ * overlay opened lives as long as the tab that stores the overlay (docs/spec/persistent-services.md#owned-sessions, F1798-455).
+ */
+export function storedOverlaySurfaces(tab) {
+  // default: a tab that no overlay matched stores no member overlays and no member overlay.
+  const names = [...new Set([...(tab.overlays ?? []), ...(typeof tab.overlay === "string" ? [tab.overlay] : [])])];
+  return names.map((name) => ({ surface: `overlay/${tab.id}/${name}`, plugin: name.slice(0, name.lastIndexOf(".")) }));
+}
+
+/**
  * The cards of a stored tree state in tree order, each {id, data?, fixed?, width?, height?} as the cards of a grid name them, so a reader of
  * the cards of a stored layout and of a grid reads one form.
  */

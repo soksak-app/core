@@ -36,6 +36,9 @@ func (s *Shell) layoutSurfaces() ([]retainedSurface, error) {
 			}
 			eachTab(cards, func(tab layout.Tab, _ bool) {
 				surfaces = append(surfaces, retainedSurface{tab.ID, project.Root, tab.Plugin})
+				// The surface of each overlay that the tab stores follows the tab, so a session that the overlay opened lives as long as
+				// the tab (docs/spec/persistent-services.md#owned-sessions, F1798-455).
+				surfaces = append(surfaces, storedOverlaySurfaces(tab, project.Root)...)
 			})
 			sections, err := s.spaceSections(project, space.ID, cards)
 			if err != nil {
