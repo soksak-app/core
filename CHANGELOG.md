@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-9-22: A thread of the Go or the Rust host tests that holds the Windows desktop lock requires the display and the system with `SetThreadExecutionState` from the hold to the release, so neither the screen saver nor the lock of an idle session starts during a run of the desktop tests; a screen saver that already runs or a locked session still fails an input test at once with the message that names the input desktop. Red, then Green: `TestTheHolderOfTheDesktopLockKeepsTheDisplayAndTheSystemAwake` and `the_holder_of_the_desktop_lock_keeps_the_display_and_the_system_awake` read ES_CONTINUOUS while the lock was held, and pass.
 - F1798-90-2-117-7: The Rust host waits on Windows until a window settled and its presentation showed it, with the stages of the wait in the settle state and the injected failure of the checks, as the Go host does.
 - F1798-90-2-117-7: The Rust host fits a surface narrower than one device pixel to no size instead of one device pixel, so each edge moves only inward, as the Go host fits it.
 - F1798-90-2-117-7: The stall watch test of the Rust host runs on Windows: a held main thread is recorded with its priority, its stacks and its end, and an idle message loop records no stall.

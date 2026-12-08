@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-9-22: Windows desktop lock을 잡은 Go 또는 Rust host test의 thread는 잡을 때부터 놓을 때까지 `SetThreadExecutionState`로 display와 system을 요구하므로, desktop test 실행 중에는 screen saver도 idle session의 잠금도 시작하지 않는다. 이미 도는 screen saver나 잠긴 session에서는 input test가 여전히 input desktop을 이름하는 message로 곧바로 실패한다. Red 다음 Green: `TestTheHolderOfTheDesktopLockKeepsTheDisplayAndTheSystemAwake`와 `the_holder_of_the_desktop_lock_keeps_the_display_and_the_system_awake`는 lock을 잡은 동안 ES_CONTINUOUS를 읽었고, 이제 통과한다.
 - F1798-90-2-117-7: Rust host는 Windows에서 창이 가라앉고 presentation이 그것을 보일 때까지 기다리며, wait의 단계는 settle state에, 검사의 주입한 실패도 Go host처럼 가진다.
 - F1798-90-2-117-7: Rust host는 device pixel 하나보다 좁은 surface를 device pixel 하나가 아니라 크기 없음으로 맞추므로, Go host처럼 각 변이 안쪽으로만 움직인다.
 - F1798-90-2-117-7: Rust host의 stall watch 시험이 Windows에서 돈다. 잡힌 main thread는 priority, stack, 끝과 함께 기록되고, 쉬는 message loop는 stall을 기록하지 않는다.

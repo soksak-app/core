@@ -44,7 +44,8 @@ var desktopHolder struct {
 // run one at a time in a process and across the test processes of the Go and the Rust host. A mutex belongs to the thread that took
 // it, so the test keeps its thread until the release, and a release that fails or runs on another thread fails the test. The thread
 // handles its messages while it waits, so a thread that owns a window answers the messages that the holder of the lock sends to it.
-// A lock that an ended test process left is taken over (WAIT_ABANDONED), because the desktop holds no state of the lock.
+// A lock that an ended test process left is taken over (WAIT_ABANDONED), because the desktop holds no state of the lock. The thread
+// requires the display and the system from the hold to the release (awake) (docs/spec/verification.md#windows-desktop-lock).
 func holdDesktop(t *testing.T) {
 	t.Helper()
 	runtime.LockOSThread()
@@ -100,6 +101,10 @@ func holdDesktop(t *testing.T) {
 		if thread := sys.GetCurrentThreadId(); thread != owner {
 			t.Errorf("the desktop lock that thread %d took is released on thread %d", owner, thread)
 		}
+		// SetThreadExecutionState answers 0 when it fails and the previous state otherwise.
+		if previous, _, err := procSetThreadExecutionState.Call(esContinuous); previous == 0 {
+			t.Errorf("the execution state of the holder of the desktop lock was not cleared: %v", err)
+		}
 		if err := sys.ReleaseMutex(lock); err != nil {
 			t.Errorf("the desktop lock was not released: %v", err)
 		}
@@ -108,6 +113,11 @@ func holdDesktop(t *testing.T) {
 		}
 		runtime.UnlockOSThread()
 	})
+	// The thread requires the display and the system until the release, so neither the screen saver nor the lock of an idle session
+	// starts during a run; a failed set fails the test, whose cleanup releases the lock.
+	if previous, _, err := procSetThreadExecutionState.Call(awake); previous == 0 {
+		t.Fatalf("the holder of the desktop lock did not require the display and the system: %v", err)
+	}
 }
 
 // The execution states of SetThreadExecutionState (winbase.h): awake is the state that the holder of the desktop lock requires
