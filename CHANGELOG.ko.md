@@ -6,6 +6,10 @@
 ## 2026-12-09
 - F1798-90-2-117: Windows에서 Rust host는 macOS와 Linux에서처럼, 그리고 Go host처럼 endpoint의 connection activity를 잡고 놓을 때 `held`를 가진 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-121: Windows에서 `sok setup install hook`은 PowerShell이 실행하는 Claude Code hook 항목(`"shell": "powershell"`)과 Codex가 `cmd.exe`로 실행하는 `commandWindows`를 가진 Codex hook 항목을 쓴다. 전에는 기본 Windows가 실행할 수 없는 `sh` 줄을 썼다. `sok setup check`는 다른 시스템의 항목을 `differs`로 보고한다. Go와 Rust `sok` hook check는 각 항목을 그 agent가 실행하는 방식으로 실행하며, 전에 건너뛰던 Windows에서도 실행한다.
+- F1798-90-2-121: UTF-8이 아닌 home의 Go와 Rust `sok` check는 공유 사례 하나를 읽고, Windows에서 짝이 없는 surrogate가 있는 `USERPROFILE`로 실행되며, 둘 다 같은 escape byte `\xed\xa0\x80`로 거부한다.
+- F1798-90-2-121: Windows에서 tab의 `sok`은 명령을 `SOKSAK_CONFIG_DIR` 애플리케이션의 `sok.exe`에 넘긴다. 그 `sok`을 자기 인자, 환경, 표준 handle로 child로 시작하고, child가 받는 Ctrl+C나 Ctrl+Break 동안 기다린 뒤 child의 exit code로 끝난다. 전에는 명령을 직접 실행하거나 process replacement is not implemented on windows라고 답했다.
+- F1798-90-2-121: Windows에서 `sok setup install hook`은 PowerShell이 실행하는 Claude Code hook 항목(`"shell": "powershell"`)과 Codex가 `cmd.exe`로 실행하는 `commandWindows`를 가진 Codex hook 항목을 쓴다. 전에는 기본 Windows가 실행할 수 없는 `sh` 줄을 썼다. `sok setup check`는 다른 시스템의 항목을 `differs`로 보고한다. Go와 Rust `sok` hook check는 각 항목을 그 agent가 실행하는 방식으로 실행하며, 전에 건너뛰던 Windows에서도 실행한다.
+- F1798-90-2-117: Windows에서 Rust host는 macOS와 Linux에서처럼, 그리고 Go host처럼 endpoint의 connection activity를 잡고 놓을 때 `held`를 가진 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-121: process wait와 status watch를 끝내는 interrupt의 Go `sok` check는 명세가 이제 Windows에 대해 적는 대로 `sok`의 process group에 console의 Ctrl+Break event를 보내며 Windows에서 돈다. 전에는 Windows를 건너뛰었다.
 - F1798-90-2-121: umask 077에서 plugin install mode를 보는 Go와 Rust `sok` check는 contract 행이 이제 적는 대로 `tests/platform/unix/`에서 macOS와 Linux에서만 돈다. 전에는 Windows를 건너뛰었다.
 - F1798-90-2-122: CI workflow test는 job이 cargo를 시작하는 Node test를 고를 때에만 그 job의 Node test 앞에 Rust를 요구하므로, `build-native`의 process identity test는 Rust 없이 실행된다.

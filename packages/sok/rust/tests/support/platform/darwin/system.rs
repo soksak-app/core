@@ -45,11 +45,6 @@ pub fn executable_path(path: &str) -> String {
     path.to_string()
 }
 
-/// Whether a test hands a command to another sok: a process replaces itself with another program (execve).
-pub fn process_replacement() -> Result<(), String> {
-    Ok(())
-}
-
 /// Whether a test sends a signal to a process: this system sends one.
 pub fn signals() -> Result<(), String> {
     Ok(())
@@ -150,6 +145,18 @@ pub fn program_file(
     std::fs::write(&path, "#!/bin/sh\n")?;
     set_mode(&path, if executable { 0o700 } else { 0o600 })?;
     Ok(path)
+}
+
+/// An operating system text of prefix, the bytes invalid and suffix, which is not UTF-8: a value of the environment is bytes.
+pub fn not_utf8_text(prefix: &str, invalid: &[u16], suffix: &str) -> std::ffi::OsString {
+    let mut bytes = prefix.as_bytes().to_vec();
+    bytes.extend(
+        invalid
+            .iter()
+            .map(|byte| u8::try_from(*byte).expect("a byte")),
+    );
+    bytes.extend_from_slice(suffix.as_bytes());
+    os_text(&bytes)
 }
 
 /// An operating system text of the bytes, which need not be UTF-8.

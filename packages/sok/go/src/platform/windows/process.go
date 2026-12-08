@@ -9,6 +9,8 @@ import (
 	"math/rand/v2"
 	"net"
 	"os"
+	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -617,4 +619,31 @@ func (windows) ProgramFileNames(name string) ([]string, error) {
 		}
 	}
 	return names, nil
+}
+
+// ReplaceProcess starts the executable at path as a child process with the arguments, the environment and the standard handles of
+// sok, waits for it and exits with its exit code, because Windows has no exec that replaces the program of a process
+// (docs/spec/cli.md#operating-systems). The console delivers a Ctrl+C or a Ctrl+Break to every process attached to it, so the child
+// receives it itself; sok takes both events while it waits and does not act on them, so it ends only after the child. It returns
+// only when the child does not start.
+func (windows) ReplaceProcess(path string, args, env []string) error {
+	interrupts := make(chan os.Signal, 1)
+	signal.Notify(interrupts, os.Interrupt)
+	defer signal.Stop(interrupts)
+	child := &exec.Cmd{Path: path, Args: args, Env: env, Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr}
+	if err := child.Start(); err != nil {
+		var start *os.PathError
+		if errors.As(err, &start) {
+			return start.Err
+		}
+		return err
+	}
+	if err := child.Wait(); err != nil {
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) {
+			return fmt.Errorf("wait: %w", err)
+		}
+	}
+	os.Exit(child.ProcessState.ExitCode())
+	return nil
 }

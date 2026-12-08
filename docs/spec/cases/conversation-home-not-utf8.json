@@ -1,0 +1,16 @@
+{
+  "prefix": "/nonexistent/h",
+  "invalid": [
+    255
+  ],
+  "suffix": "me",
+  "refusal": "HOME is not UTF-8: /nonexistent/h\\xffme",
+  "windows": {
+    "prefix": "/nonexistent/h",
+    "invalid": [
+      55296
+    ],
+    "suffix": "me",
+    "refusal": "USERPROFILE is not UTF-8: /nonexistent/h\\xed\\xa0\\x80me"
+  }
+}

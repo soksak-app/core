@@ -125,3 +125,84 @@ fn the_file_url_of_windows_names_a_path_on_a_drive_letter() {
         );
     }
 }
+
+/// The variable that names the part of this test program in the check of the replacement of a process: "replacing" replaces itself
+/// with this program in the part "replaced", which prints a line, waits for a Ctrl+Break and then exits with 7.
+const REPLACEMENT_ROLE: &str = "SOK_TEST_REPLACEMENT_ROLE";
+
+/// The test that each part runs. The libtest harness reads the options before `--` and takes every argument after it as a filter,
+/// which `--exact` matches only against the name of this test.
+const REPLACEMENT_TEST: &str = "platform::windows::process::tests::the_replacement_waits_for_the_child_that_takes_the_interrupt";
+
+/// The console control handler of the part "replaced": it ends the process with 7 at a Ctrl+Break.
+unsafe extern "system" fn exit_at_break(event: u32) -> windows::core::BOOL {
+    if event == windows::Win32::System::Console::CTRL_BREAK_EVENT {
+        std::process::exit(7);
+    }
+    false.into()
+}
+
+// contract: platform.windows.replacement-waits-for-the-child
+#[test]
+fn the_replacement_waits_for_the_child_that_takes_the_interrupt() {
+    use std::io::BufRead;
+    use std::os::windows::process::CommandExt;
+    use windows::Win32::System::Console::{
+        CTRL_BREAK_EVENT, GenerateConsoleCtrlEvent, SetConsoleCtrlHandler,
+    };
+    use windows::Win32::System::Threading::CREATE_NEW_PROCESS_GROUP;
+
+    let arguments = [
+        "--exact",
+        REPLACEMENT_TEST,
+        "--nocapture",
+        "--test-threads=1",
+    ]
+    .map(String::from);
+    match std::env::var(REPLACEMENT_ROLE).as_deref() {
+        Ok("replacing") => {
+            // SAFETY: the one test thread of this part sets the variable before the child starts, and no other thread reads it.
+            unsafe { std::env::set_var(REPLACEMENT_ROLE, "replaced") };
+            let error = super::Platform::exec(
+                &super::Windows,
+                &std::env::current_exe().unwrap(),
+                &arguments,
+            );
+            eprintln!("{error}");
+            std::process::exit(3);
+        }
+        Ok("replaced") => {
+            // SAFETY: exit_at_break is a function of the process for its whole life.
+            unsafe { SetConsoleCtrlHandler(Some(exit_at_break), true) }.unwrap();
+            println!("waiting");
+            loop {
+                std::thread::park();
+            }
+        }
+        _ => {}
+    }
+    // The replacing process leads a new process group, to which the Ctrl+Break event goes; its child joins that group.
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(&arguments)
+        .env(REPLACEMENT_ROLE, "replacing")
+        .creation_flags(CREATE_NEW_PROCESS_GROUP.0)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    // A child whose wait never begins leaves the test to the limit of its runner, which reports the stall. The harness of the child
+    // writes the name of the test before the line of the test on the same line.
+    let mut lines = std::io::BufReader::new(child.stdout.take().unwrap()).lines();
+    let waiting = lines.any(|line| line.is_ok_and(|line| line.trim_end().ends_with("waiting")));
+    assert!(waiting, "the replaced process wrote no line waiting");
+    // SAFETY: GenerateConsoleCtrlEvent sends the event to the process group whose leader is the replacing process.
+    unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, child.id()) }.unwrap();
+    // The replacing process ends only after its child, with the exit code of the child.
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(7),
+        "stderr {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
