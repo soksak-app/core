@@ -1,6 +1,6 @@
 //! `sok debug replay` (docs/spec/replay.md#command): the events of a session are replayed by the replay executable that an
 //! installed sidecar declares, and every stored hash of the sidecar and of the page is compared with the replayed one. The replay
-//! executable of these tests is the tracked fixture program REPLAY_FIXTURE: it counts the bytes of the inputs it reads and prints
+//! executable of these tests is the tracked fixture program of replay_program: it counts the bytes of the inputs it reads and prints
 //! that count as the hash of each frame record.
 
 #[path = "support/platform/system.rs"]
@@ -12,22 +12,39 @@ use std::path::{Path, PathBuf};
 
 use log_support::{Folder, temp_dir};
 
-/// The replay executable of the tests (docs/spec/cases/log-contract/replay/engine.sh): for each frame record it reads, it prints
-/// the number of bytes of the inputs read so far as 64 decimal digits.
-const REPLAY_FIXTURE: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../../docs/spec/cases/log-contract/replay/engine.sh"
-));
-
-/// Whether the system runs REPLAY_FIXTURE, a script of sh; where it does not, the test that runs it ends with the reason.
-fn replay_fixture_runs() -> bool {
-    match system::script_fixtures() {
-        Ok(()) => true,
-        Err(reason) => {
-            eprintln!("skipped: {reason}");
-            false
-        }
-    }
+/// The replay executable of the tests, the fixture program docs/spec/cases/log-contract/replay/engine.go: for each frame record it
+/// reads, it prints the number of bytes of the inputs read so far as 64 decimal digits. It is built once for the test process into
+/// the temporary folder of the build, so the temporary folder of the run keeps nothing of it; the program is a module of its own
+/// outside the workspace of the repository, and the build cache of go keeps a repeated build short.
+fn replay_program() -> PathBuf {
+    static PROGRAM: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    PROGRAM
+        .get_or_init(|| {
+            let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../docs/spec/cases/log-contract/replay");
+            let folder = Path::new(env!("CARGO_TARGET_TMPDIR"))
+                .join(format!("replay-engine-{}", std::process::id()));
+            std::fs::create_dir_all(&folder).expect("the folder of the replay program");
+            let program = soksak_sok::platform::current()
+                .expect("platform")
+                .program_file(&folder.join("replay"));
+            let output = std::process::Command::new("go")
+                .args(["build", "-o"])
+                .arg(&program)
+                .arg(".")
+                .current_dir(&source)
+                .env("GOWORK", "off")
+                .output()
+                .unwrap_or_else(|error| panic!("go build of the replay program: {error}"));
+            assert!(
+                output.status.success(),
+                "go build of the replay program: {}: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            );
+            program
+        })
+        .clone()
 }
 
 fn log_open(ts: i64, layer: &str, role: &str) -> String {
@@ -93,7 +110,7 @@ fn standard_events() -> Events {
 }
 
 /// `standard_events` whose first input holds the given bytes, which direct the behavior of the replay executable
-/// (docs/spec/cases/log-contract/replay/engine.sh).
+/// (docs/spec/cases/log-contract/replay/engine.go).
 fn engine_events(hex: &str) -> Events {
     let mut events = standard_events();
     events.sidecar[1] = input(1010, 2, 2, "s1", hex);
@@ -113,8 +130,8 @@ fn event_file(open: String, lines: &[String]) -> String {
 }
 
 /// Writes the event files of the sidecar role "probe" and of the host, and installs a sidecar that declares the replay executable
-/// with the given script and the given role.
-fn replay_config(name: &str, events: &Events, script: &str, role: &str) -> Folder {
+/// "replay" for the given role, the program file of replay_program: replay.exe on Windows (docs/spec/replay.md#replay-executable).
+fn replay_config(name: &str, events: &Events, role: &str) -> Folder {
     let config = temp_dir(name);
     write_file(
         &config.join("logs/probe-b1.jsonl"),
@@ -142,11 +159,15 @@ fn replay_config(name: &str, events: &Events, script: &str, role: &str) -> Folde
     write_file(
         &config.join(folder).join("sidecar.json"),
         &format!(
-            r#"{{"executable":"worker","displayName":"soksak://sidecar/probe","protocol":1,"replay":{{"role":"{role}","executable":"replay.sh","inputs":{REPLAY_INPUTS}}}}}"#
+            r#"{{"executable":"worker","displayName":"soksak://sidecar/probe","protocol":1,"replay":{{"role":"{role}","executable":"replay","inputs":{REPLAY_INPUTS}}}}}"#
         ),
         0o644,
     );
-    write_file(&config.join(folder).join("replay.sh"), script, 0o755);
+    let replay = soksak_sok::platform::current()
+        .expect("platform")
+        .program_file(&config.join(folder).join("replay"));
+    std::fs::copy(replay_program(), &replay).expect("place the replay program");
+    crate::system::set_mode(&replay, 0o755).expect("set the mode");
     config
 }
 
@@ -183,10 +204,7 @@ fn run_replay_with(entrance: Entrance, config: &Path, args: &[&str]) -> (String,
 // contract: cli.debug.replay-equal
 #[test]
 fn replay_reports_equal_when_every_stored_hash_is_the_replayed_one() {
-    if !replay_fixture_runs() {
-        return;
-    }
-    let config = replay_config("replay-equal", &standard_events(), REPLAY_FIXTURE, "probe");
+    let config = replay_config("replay-equal", &standard_events(), "probe");
     let (stdout, stderr, code) = run_replay(&config, &["s1"]);
     assert!(
         code == 0
@@ -200,16 +218,8 @@ fn replay_reports_equal_when_every_stored_hash_is_the_replayed_one() {
 // contract: cli.debug.reports-a-rejected-file
 #[test]
 fn replay_reports_a_rejected_file() {
-    if !replay_fixture_runs() {
-        return;
-    }
     let old = "{\"ts_us\":1,\"mono_ns\":1,\"seq\":1,\"level\":\"info\",\"layer\":\"sidecar\",\"event\":\"log.open\",\"fields\":{\"schema\":2}}\n";
-    let config = replay_config(
-        "replay-rejected",
-        &standard_events(),
-        REPLAY_FIXTURE,
-        "probe",
-    );
+    let config = replay_config("replay-rejected", &standard_events(), "probe");
     write_file(&config.join("logs/files-old.jsonl"), old, 0o644);
     let (stdout, stderr, code) = run_replay(&config, &["s1"]);
     assert!(
@@ -219,12 +229,7 @@ fn replay_reports_a_rejected_file() {
             && stderr == "rejected: logs/files-old.jsonl: schema 2 is not 3\n",
         "code {code} stdout {stdout:?} stderr {stderr:?}"
     );
-    let config = replay_config(
-        "replay-rejected-all",
-        &standard_events(),
-        REPLAY_FIXTURE,
-        "probe",
-    );
+    let config = replay_config("replay-rejected-all", &standard_events(), "probe");
     write_file(&config.join("logs/probe-b1.jsonl"), old, 0o644);
     write_file(
         &config.join("logs/host-b1.jsonl"),
@@ -244,12 +249,9 @@ fn replay_reports_a_rejected_file() {
 // contract: cli.debug.replay-until
 #[test]
 fn replay_stops_at_the_sequence_of_until() {
-    if !replay_fixture_runs() {
-        return;
-    }
     let mut events = standard_events();
     events.sidecar[3] = input(1030, 4, 3, "s1", "0d0a0a");
-    let config = replay_config("replay-until", &events, REPLAY_FIXTURE, "probe");
+    let config = replay_config("replay-until", &events, "probe");
     let (stdout, stderr, code) = run_replay(&config, &["s1", "--until", "2"]);
     assert!(
         code == 0
@@ -302,9 +304,6 @@ fn divergence(config: &Path) -> String {
 // contract: cli.debug.replay-divergence
 #[test]
 fn replay_reports_the_first_divergence_with_its_layer() {
-    if !replay_fixture_runs() {
-        return;
-    }
     type Change = fn(&mut Events);
     let cases: Vec<(&str, Change, &str, i64, String, String)> = vec![
         (
@@ -343,12 +342,7 @@ fn replay_reports_the_first_divergence_with_its_layer() {
     for (index, (name, change, layer, sequence, expected, found)) in cases.into_iter().enumerate() {
         let mut events = standard_events();
         change(&mut events);
-        let config = replay_config(
-            &format!("replay-divergence-{index}"),
-            &events,
-            REPLAY_FIXTURE,
-            "probe",
-        );
+        let config = replay_config(&format!("replay-divergence-{index}"), &events, "probe");
         let (stdout, stderr, code) = run_replay_with(soksak_sok::run_logged, &config, &["s1"]);
         let message = format!(
             "replay divergence: session s1 segment b1 sequence {sequence} layer {layer} expected {expected} found {found}"
@@ -372,7 +366,6 @@ fn replay_reports_the_first_divergence_with_its_layer() {
 struct Refused {
     name: &'static str,
     events: Events,
-    script: &'static str,
     role: &'static str,
     args: Vec<&'static str>,
     want: &'static str,
@@ -381,7 +374,6 @@ struct Refused {
 fn refused(
     name: &'static str,
     events: Events,
-    script: &'static str,
     role: &'static str,
     args: Vec<&'static str>,
     want: &'static str,
@@ -389,7 +381,6 @@ fn refused(
     Refused {
         name,
         events,
-        script,
         role,
         args,
         want,
@@ -408,7 +399,6 @@ fn replay_refuses_what_it_cannot_compare() {
         refused(
             "no session",
             standard_events(),
-            REPLAY_FIXTURE,
             "probe",
             vec![],
             "sok: session is required\n",
@@ -416,7 +406,6 @@ fn replay_refuses_what_it_cannot_compare() {
         refused(
             "unknown session",
             standard_events(),
-            REPLAY_FIXTURE,
             "probe",
             vec!["s9"],
             "sok: replay session s9: the event files hold no event of the layer sidecar for it\n",
@@ -424,7 +413,6 @@ fn replay_refuses_what_it_cannot_compare() {
         refused(
             "no sidecar declares the role",
             standard_events(),
-            REPLAY_FIXTURE,
             "other",
             vec!["s1"],
             "sok: replay session s1: no installed sidecar declares the replay role probe\n",
@@ -432,7 +420,6 @@ fn replay_refuses_what_it_cannot_compare() {
         refused(
             "no frame record",
             no_frame,
-            REPLAY_FIXTURE,
             "probe",
             vec!["s1"],
             "sok: replay session s1: no frame record to compare\n",
@@ -440,7 +427,6 @@ fn replay_refuses_what_it_cannot_compare() {
         refused(
             "a stored hash is not a hash",
             bad_stored,
-            REPLAY_FIXTURE,
             "probe",
             vec!["s1"],
             "sok: replay session s1: sequence 2 layer sidecar: the stored hash is not 64 lowercase hexadecimal characters: \"ABC\"\n",
@@ -448,15 +434,13 @@ fn replay_refuses_what_it_cannot_compare() {
         refused(
             "the executable fails",
             engine_events("0bad"),
-            REPLAY_FIXTURE,
             "probe",
             vec!["s1"],
-            "sok: replay session s1: replay.sh exited with status 3: engine broke\n",
+            "sok: replay session s1: replay exited with status 3: engine broke\n",
         ),
         refused(
             "the executable prints a line that is not a hash",
             engine_events("0bee"),
-            REPLAY_FIXTURE,
             "probe",
             vec!["s1"],
             "sok: replay session s1: replay output line 1 is not {\"sequence\": <integer>, \"hash\": <64 lowercase hexadecimal characters>}: nope\n",
@@ -464,31 +448,13 @@ fn replay_refuses_what_it_cannot_compare() {
         refused(
             "the executable prints no hash for a frame record",
             engine_events("0ba0"),
-            REPLAY_FIXTURE,
             "probe",
             vec!["s1"],
             "sok: replay session s1: the replay executable reported no hash for the frame record at sequence 2\n",
         ),
     ];
-    // The other cases are refused before the executable starts.
-    let runs_the_executable = [
-        "the executable fails",
-        "the executable prints a line that is not a hash",
-        "the executable prints no hash for a frame record",
-    ];
     for (index, case) in cases.into_iter().enumerate() {
-        if runs_the_executable.contains(&case.name)
-            && let Err(reason) = system::script_fixtures()
-        {
-            eprintln!("{}: not run: {reason}", case.name);
-            continue;
-        }
-        let config = replay_config(
-            &format!("replay-errors-{index}"),
-            &case.events,
-            case.script,
-            case.role,
-        );
+        let config = replay_config(&format!("replay-errors-{index}"), &case.events, case.role);
         let (_, stderr, code) = run_replay(&config, &case.args);
         assert!(
             code != 0 && stderr.starts_with(case.want),
@@ -498,12 +464,7 @@ fn replay_refuses_what_it_cannot_compare() {
         );
     }
     // A session whose sidecar events come from two roles has no single replay executable.
-    let config = replay_config(
-        "replay-two-roles",
-        &standard_events(),
-        REPLAY_FIXTURE,
-        "probe",
-    );
+    let config = replay_config("replay-two-roles", &standard_events(), "probe");
     write_file(
         &config.join("logs/other-b1.jsonl"),
         &event_file(
@@ -561,7 +522,6 @@ fn segmented_config(name: &str, change: impl Fn(&mut Events, &mut Events)) -> Fo
             sidecar: first.sidecar,
             page,
         },
-        REPLAY_FIXTURE,
         "probe",
     );
     let open = r#"{"ts_us":2000,"mono_ns":2000,"seq":1,"level":"info","layer":"sidecar","event":"log.open","fields":{"schema":3,"pid":2,"role":"probe","boot":"b2"}}"#;
@@ -576,9 +536,6 @@ fn segmented_config(name: &str, change: impl Fn(&mut Events, &mut Events)) -> Fo
 // contract: cli.debug.replay-segments
 #[test]
 fn replay_compares_each_segment_of_a_session_whose_sequence_restarts() {
-    if !replay_fixture_runs() {
-        return;
-    }
     let config = segmented_config("replay-segments", |_, _| {});
     let (stdout, stderr, code) = run_replay(&config, &["s1"]);
     assert!(
@@ -623,9 +580,6 @@ fn replay_compares_each_segment_of_a_session_whose_sequence_restarts() {
 // contract: cli.debug.replay-holds-one-segment
 #[test]
 fn replay_holds_the_event_lines_of_one_segment_at_a_time() {
-    if !replay_fixture_runs() {
-        return;
-    }
     let config = segmented_config("replay-holds", |_, _| {});
     let result = soksak_sok::replay::replay_logs(&config, "s1", None).expect("the replay");
     // The segments hold 5 and 7 event lines; the session holds 12.
@@ -677,12 +631,7 @@ fn replay_refuses_a_page_frame_that_names_no_segment_of_the_session() {
     // The screen message carries the segment, so a page frame without it is refused in a session with one segment too.
     let mut events = standard_events();
     events.page[0] = events.page[0].replacen(r#""segment":"b1","#, "", 1);
-    let config = replay_config(
-        "replay-segment-errors-single",
-        &events,
-        REPLAY_FIXTURE,
-        "probe",
-    );
+    let config = replay_config("replay-segment-errors-single", &events, "probe");
     let (_, stderr, code) = run_replay(&config, &["s1"]);
     let want =
         "sok: replay session s1: the page frame record at sequence 2 has no fields.segment\n";
@@ -697,7 +646,7 @@ fn replay_refuses_a_page_frame_that_names_no_segment_of_the_session() {
 fn replay_refuses_a_segment_whose_inputs_break_the_rules_of_a_session() {
     let mut events = standard_events();
     events.sidecar.remove(0);
-    let config = replay_config("replay-session-rules", &events, REPLAY_FIXTURE, "probe");
+    let config = replay_config("replay-session-rules", &events, "probe");
     let (_, stderr, code) = run_replay(&config, &["s1"]);
     let want = "sok: replay session s1: segment b1: input 1 has sequence 2 and the sequence after 0 is 1\n";
     assert!(
@@ -705,12 +654,7 @@ fn replay_refuses_a_segment_whose_inputs_break_the_rules_of_a_session() {
         "no theme: code {code} stderr {stderr:?}, want {want:?}"
     );
     // A sidecar that does not name the events of its replay inputs cannot be checked.
-    let config = replay_config(
-        "replay-session-no-inputs",
-        &standard_events(),
-        REPLAY_FIXTURE,
-        "probe",
-    );
+    let config = replay_config("replay-session-no-inputs", &standard_events(), "probe");
     let file = config.join(
         [
             "sidecars",

@@ -157,24 +157,31 @@ fn the_same_paths_of_a_view_document_answer_the_same_watch() {
 fn a_file_watch_refuses_the_paths_that_the_library_refuses() {
     let (files, sender, _posts) = file_watches();
     let document = view("s1", 1);
+    // The paths that are not clean are absolute paths of the system, under a folder of the test, with a .. segment or a final
+    // separator of the system.
+    let folder = Folder::new();
+    let notes = folder.path().join("notes").display().to_string();
+    let separator = std::path::MAIN_SEPARATOR_STR;
+    let dotted = format!("{notes}{separator}..{separator}a.md");
+    let ended = format!("{notes}{separator}");
     for (paths, want) in [
-        (vec![], "file watch: no paths"),
+        (vec![], "file watch: no paths".to_string()),
         (
             vec![PathBuf::from("notes/a.md")],
-            "file watch: notes/a.md is not an absolute path",
+            "file watch: notes/a.md is not an absolute path".to_string(),
         ),
         (
-            vec![PathBuf::from("/notes/../a.md")],
-            "file watch: /notes/../a.md is not a clean path",
+            vec![PathBuf::from(&dotted)],
+            format!("file watch: {dotted} is not a clean path"),
         ),
         (
-            vec![PathBuf::from("/notes/")],
-            "file watch: /notes/ is not a clean path",
+            vec![PathBuf::from(&ended)],
+            format!("file watch: {ended} is not a clean path"),
         ),
     ] {
         assert_eq!(
             files.watch(&document, &paths, false, post_to(&sender, &document)),
-            Err(want.to_string())
+            Err(want)
         );
     }
     files.end_window();

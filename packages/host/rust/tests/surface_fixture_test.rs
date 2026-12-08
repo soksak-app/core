@@ -84,14 +84,16 @@ fn region_drawing_states(requests: &str) -> Vec<bool> {
 ///
 /// Waits for a drawing state of the region beyond the first `after` of them, which the flush after the layout sends on a routine
 /// thread. The region draws only when the platform reports the window on screen, so the state that ends the wait is the one that
-/// judges the real occlusion state: its flag must equal window_on_screen. The bound of the wait only ends a stalled wait.
+/// judges the real occlusion state: its flag must equal window_on_screen. The wait ends at that state and has no time bound of its own.
 fn wait_for_drawing_state(
     config: &std::path::Path,
     native: usize,
     after: usize,
     what: &str,
 ) -> Result<(), String> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    // The watch opens before the first read, so a line that the sidecar appends after a read ends the next wait.
+    let watch = surface_drawing::watch_folder(&surface_fixture::installed_echo_folder(config))?;
+    let mut logged = None;
     loop {
         let requests = surface_fixture::installed_echo_requests_so_far(config)?;
         let states = region_drawing_states(&requests);
@@ -99,13 +101,19 @@ fn wait_for_drawing_state(
         if states.len() > after && states.last() == Some(&on_screen) {
             return Ok(());
         }
-        if std::time::Instant::now() >= deadline {
-            return Err(format!(
-                "{what}: the region states {states:?} do not end with the window on screen ({on_screen}): {requests:?}"
-            ));
+        // Each observation that does not end the wait is logged once, so the runner, which bounds the test, shows the last states
+        // of a stall.
+        let observed = (states, on_screen);
+        if logged.as_ref() != Some(&observed) {
+            eprintln!(
+                "{what}: the region states {:?} do not end with the window on screen ({}) yet",
+                observed.0, observed.1
+            );
+            logged = Some(observed);
         }
-        // The presentation and occlusion events of the window are delivered by the run loop of the main thread.
-        surface_drawing::pump_run_loop();
+        // The presentation and occlusion events of the window are delivered by the run loop of the main thread, and a line of the
+        // sidecar changes the watched folder.
+        watch.pump_run_loop();
     }
 }
 
@@ -131,13 +139,15 @@ fn a_failed_registration_of_the_main_web_view_names_its_cause() -> Result<(), St
     let answer = second.and_then(|(second, main)| {
         let answer =
             soksak_host::platform::current()?.set_main_webview(first.address(), main as usize);
+        let cause = surface_drawing::another_window_cause(main, &second, &first);
         surface_drawing::close_window(second)?;
-        Ok(answer)
+        Ok((answer, cause))
     });
     surface_drawing::close_window(first)?;
     surface_drawing::end_native_test()?;
-    let want = "the main web view was not registered: the main web view to register is missing or belongs to another window";
-    match answer? {
+    let (answer, cause) = answer?;
+    let want = format!("the main web view was not registered: {cause}");
+    match answer {
         Err(error) if error == want => Ok(()),
         other => Err(format!(
             "the registration of the main web view of another window answered {other:?}, want Err({want:?})"
@@ -177,7 +187,7 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
     let (app, framework) = test_framework::application_with_queue();
     let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
         native.address(),
-        main as usize,
+        surface_drawing::platform_webview(&native, main),
         Ok(1),
     ));
     framework.add_window(frontend.clone());

@@ -512,10 +512,12 @@ func takePresentation(address unsafe.Pointer) *presentation {
 }
 
 // The stages of a settled wait, which the settle state names: the wait for the end of the transaction of the window, for the
-// presentation, and for the reveal of a window that waits for the first load of its main page.
+// presentation, for the presentation of the shown native web views, and for the reveal of a window that waits for the first load of its
+// main page.
 const (
 	settleTransaction  = "transaction"
 	settlePresentation = "presentation"
+	settleModals       = "modals"
 	settleReveal       = "reveal"
 )
 
@@ -558,8 +560,8 @@ func (implementation) InjectSettledFailure(platform.Window) error {
 // again when a transaction opened meanwhile, and waits for the reveal of a window whose reveal waits for the first load of its main
 // page, because a cloaked window shows nothing. displayed is the time of the clock of the capture (ms) at the end of the presentation:
 // the second animation frame of the page starts at the display refresh after the compositor took the update that the presentation
-// asked for (framesCall), so its answer is the judgement that the screen shows the content. Windows creates no modal web view yet
-// (F1798-90-8-8), so the wait waits for none. Call it on the UI thread.
+// asked for (framesCall), so its answer is the judgement that the screen shows the content. After the presentation the wait waits for
+// the presentation update of each shown native web view of the window. Call it on the UI thread.
 func (implementation) AfterSettled(window platform.Window, present unsafe.Pointer, done func(displayed float64, err error)) error {
 	made := takePresentation(present)
 	if done == nil {
@@ -649,7 +651,7 @@ func (w *settledWait) settle() {
 }
 
 // presented goes on after the presentation: a failure ends the wait, a transaction that opened meanwhile is settled first and the
-// presentation asked again, and a reveal that waits is waited for.
+// presentation asked again, and the presentation update of each shown native web view of the window is waited for.
 func (w *settledWait) presented(err error) {
 	if err != nil {
 		w.answer(0, err)
@@ -659,6 +661,47 @@ func (w *settledWait) presented(err error) {
 		w.setStage(settleTransaction)
 		return
 	}
+	w.setStage(settleModals)
+	shown := shownAddedWebviews(w.window)
+	if len(shown) == 0 {
+		w.reveal()
+		return
+	}
+	remaining := len(shown)
+	var failure error
+	for _, view := range shown {
+		ended := func(err error) {
+			// A modal that closed or was hidden before it presented shows nothing, so its failure fails no wait.
+			if err != nil && failure == nil && view.showing() {
+				failure = fmt.Errorf("a modal web view presented nothing: %w", err)
+			}
+			remaining--
+			if remaining == 0 {
+				w.modalsPresented(failure)
+			}
+		}
+		if err := callDevToolsOn(view.core, framesCall, ended); err != nil {
+			ended(err)
+		}
+	}
+}
+
+// modalsPresented goes on after the presentations of the shown native web views: a failure of a modal that is still shown ends the
+// wait, a transaction that opened meanwhile is settled first, and a reveal that waits is waited for.
+func (w *settledWait) modalsPresented(failure error) {
+	if failure != nil {
+		w.answer(0, failure)
+		return
+	}
+	if !layoutIdle(w.window) {
+		w.setStage(settleTransaction)
+		return
+	}
+	w.reveal()
+}
+
+// reveal waits for the reveal of a window that waits for the first load of its main page and answers the time of its end.
+func (w *settledWait) reveal() {
 	w.setStage(settleReveal)
 	if afterReveal(w.window, func(err error) {
 		if err != nil {

@@ -63,7 +63,9 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
     // A value of settings.json is JSON text, which writes each backslash of a Windows path as an escape.
     let folder_value = serde_json::to_string(&folder_text).unwrap();
     let missing_value = serde_json::to_string(&missing).unwrap();
-    let long = format!("\"/{}\"", "a".repeat(2048));
+    // The long value is an absolute path of the system, so only its length refuses it.
+    let long =
+        serde_json::to_string(&folder.path().join("a".repeat(2048)).display().to_string()).unwrap();
     let cases: [(&str, &str, &str, &str); 11] = [
         (
             "undeclared key",
@@ -157,7 +159,10 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
 fn resolve_grant_folder_names_a_folder_that_cannot_be_read() {
     let platform = soksak_host::platform::current().unwrap();
     let config = tempfile::tempdir().unwrap();
+    // The user has no access to the parent of the folder: on macOS and Linux its mode is 0000, and on Windows its access list
+    // holds no entry of the user, which the folder in it takes as well.
     let parent = tempfile::tempdir().unwrap();
+    std::fs::create_dir(parent.path().join("assets")).unwrap();
     platform.set_file_mode(parent.path(), 0o000).unwrap();
     let folder = parent.path().join("assets").display().to_string();
     grant_fixture(config.path(), &serde_json::to_string(&folder).unwrap());

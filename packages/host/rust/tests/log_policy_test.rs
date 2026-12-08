@@ -448,14 +448,15 @@ fn a_write_in_place_puts_the_whole_file_in_force_at_its_end() {
 }
 
 // A writer that replaces the file through a rename gives every read the whole previous or the whole new file
-// (docs/spec/logging.md#policy).
+// (docs/spec/logging.md#policy). The rename is the one of the platform, which renames with POSIX semantics on Windows, where a
+// rename of std::fs::rename fails while a read holds the file.
 // contract: log.policy.file-is-watched
 #[test]
 fn a_replacement_through_a_rename_is_never_refused() {
     let loads = write_policies(|path, policy| {
         let new = path.with_extension("json.new");
         fs::write(&new, policy).unwrap();
-        fs::rename(&new, path).unwrap();
+        soksak_sok::platform::replace_file(&new, path).unwrap();
     });
     let refused: Vec<&String> = loads
         .iter()

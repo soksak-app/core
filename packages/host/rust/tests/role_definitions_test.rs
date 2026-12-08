@@ -169,7 +169,7 @@ fn a_failed_tab_write_keeps_the_new_definition_and_a_repeated_define_repairs_the
     )
     .unwrap();
     let file = directory.join("work/checklist.md").display().to_string();
-    let folder = directory.join("agents/tab-aaaaaa");
+    let folder = directory.join("agents").join("tab-aaaaaa");
     let entry = json!({"text": "Role A, revised.", "ko": "역할 A 수정.", "files": [file.clone()]});
     // A read-only folder of the tab makes the write of its role files fail with an OS error.
     let platform = soksak_host::platform::current().unwrap();
@@ -186,7 +186,7 @@ fn a_failed_tab_write_keeps_the_new_definition_and_a_repeated_define_repairs_the
     assert!(
         error.starts_with("role file ")
             && error.contains(": write failed: ")
-            && error.contains("agents/tab-aaaaaa"),
+            && error.contains(&folder.display().to_string()),
         "the tab error is {error}"
     );
     assert_eq!(

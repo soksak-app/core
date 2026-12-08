@@ -49,7 +49,7 @@ fn a_sync_that_removes_a_surface_closes_its_regions_before_the_surface() -> Resu
     let (app, framework) = application_with_queue();
     let frontend = Arc::new(FixtureFrontend::with_main_webview(
         native.address(),
-        main as usize,
+        surface_drawing::platform_webview(&native, main),
         Ok(1),
     ));
     framework.add_window(frontend.clone());

@@ -151,18 +151,6 @@ func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }
 
-func (implementation) ConfigureModal(unsafe.Pointer, string, float64) {
-	unreachable("modal configuration")
-}
-
-func (implementation) FocusModal(unsafe.Pointer, bool) {
-	unreachable("modal focus")
-}
-
-func (implementation) AfterViewPresentation(unsafe.Pointer, func()) bool {
-	return false
-}
-
 func (implementation) AfterRefresh(platform.Window, func(float64, error)) error {
 	return unsupported("display refresh wait")
 }

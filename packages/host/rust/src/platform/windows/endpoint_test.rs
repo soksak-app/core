@@ -118,7 +118,9 @@ fn the_stop_ends_the_wait_for_a_service_process() {
 #[test]
 fn closing_an_already_disconnected_connection_succeeds() {
     let folder = crate::test_folder::Folder::new();
-    let listener = Windows.endpoint_listen(folder.path(), "test-close").unwrap();
+    let listener = Windows
+        .endpoint_listen(folder.path(), "test-close")
+        .unwrap();
     let client = Windows.connect_service(&listener.address()).unwrap();
     let connection = listener.accept().unwrap();
     drop(client);

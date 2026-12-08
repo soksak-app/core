@@ -254,10 +254,12 @@ fn folder_errors_name_the_folder_once() {
             dunce::canonicalize(&file).unwrap().display()
         )
     );
+    // The folder that cannot be read holds the requested folder: Windows does not check the search of the folders above a path,
+    // so there an access to a name that the folder does not hold fails as missing.
     let closed = root.path().join("closed");
-    fs::create_dir(&closed).unwrap();
-    platform.set_file_mode(&closed, 0o0).unwrap();
     let inside = closed.join("child");
+    fs::create_dir_all(&inside).unwrap();
+    platform.set_file_mode(&closed, 0o0).unwrap();
     // A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
     let result = soksak_host_test_support::test_system::with_file_permissions(|| {
         folder(inside.to_str().unwrap(), root.path())
@@ -413,7 +415,9 @@ fn a_relative_projects_folder_is_refused() {
             "a refused projectsFolder write of {value} wrote settings.json"
         );
     }
-    for value in ["/work/base", "~/Work"] {
+    // An absolute path of the system, which a path without a volume is not on Windows, and a path from the home are taken.
+    let work = config.path().join("work").display().to_string();
+    for value in [work.as_str(), "~/Work"] {
         apply(
             &store,
             json!({"kind":"settings", "patch":{"projectsFolder": value}}),
@@ -903,10 +907,11 @@ fn a_project_with_an_identity_of_another_form_is_refused_by_name() {
     let config = folder::Folder::new();
     let store = Workspace::new(config.path().into());
     let projects = config.path().join("projects.json");
-    let other = r#"{"format":4,"projects":[{"id":"prj-a","root":"/x","identity":"1:1"}]}"#;
+    // The identity 1:x has the form of no system.
+    let other = r#"{"format":4,"projects":[{"id":"prj-a","root":"/x","identity":"1:x"}]}"#;
     fs::write(&projects, other).unwrap();
     let form = platform::current().unwrap().directory_identity_form();
-    let refusal = format!("projects.json: project /x has the identity 1:1, not {form}");
+    let refusal = format!("projects.json: project /x has the identity 1:x, not {form}");
     assert_eq!(
         apply(&store, json!({"kind":"snapshot"})),
         json!({"projects": [], "common": {}, "pluginData": {}, "projectsError": refusal})

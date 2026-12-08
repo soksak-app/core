@@ -141,7 +141,7 @@ fn win_event_hook(
 }
 
 /// The process of window, or 0 for no window and for a window that is gone.
-fn window_process(window: HWND) -> u32 {
+pub(super) fn window_process(window: HWND) -> u32 {
     let mut process = 0;
     // A window that is gone has no thread and leaves the process 0.
     unsafe { GetWindowThreadProcessId(window, Some(&mut process)) };
@@ -430,4 +430,4 @@ fn observe_input_source() {
 
 #[cfg(test)]
 #[path = "activity_observers_test.rs"]
-mod tests;
+pub(super) mod tests;

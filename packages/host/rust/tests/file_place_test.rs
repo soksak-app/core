@@ -116,10 +116,12 @@ fn a_folder_save_answers_the_path_the_panel_chose_or_none() {
     let request = || FolderSaveRequest {
         suggested_name: "new-project".to_string(),
     };
-    framework.answer_save(Some(PathBuf::from("/person/new-project")));
+    // The panel answers an absolute path of the system, as a person chooses one.
+    let chosen = std::env::temp_dir().join("person").join("new-project");
+    framework.answer_save(Some(chosen.clone()));
     assert_eq!(
         folder_save(&window, request()),
-        Ok(Some("/person/new-project".to_string())),
+        Ok(Some(chosen.display().to_string())),
         "the chosen path"
     );
     framework.answer_save(None);

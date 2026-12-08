@@ -183,7 +183,12 @@ fn a_malformed_manifest_refuses_the_modules_of_its_own_plugin_alone() {
         installed_module(config.path(), "/modules/plugin-alpha/ui/state.js"),
         Ok(Module::Frontend)
     );
-    let manifest = config.path().join("plugins/alpha/1.0.0/plugin.json");
+    let manifest = config
+        .path()
+        .join("plugins")
+        .join("alpha")
+        .join("1.0.0")
+        .join("plugin.json");
     let error = installed_shared(config.path(), "/shared/alpha.language/state.js").unwrap_err();
     assert!(error.contains(&manifest.display().to_string()), "{error}");
 }
@@ -346,7 +351,12 @@ fn the_plugin_folder_is_found_beside_a_malformed_plugin() {
         plugin_folder(config.path(), "beta"),
         Ok(config.path().join("plugins/beta/1.0.0"))
     );
-    let manifest = config.path().join("plugins/alpha/1.0.0/plugin.json");
+    let manifest = config
+        .path()
+        .join("plugins")
+        .join("alpha")
+        .join("1.0.0")
+        .join("plugin.json");
     let error = plugin_folder(config.path(), "alpha").unwrap_err();
     assert!(error.contains(&manifest.display().to_string()), "{error}");
 }

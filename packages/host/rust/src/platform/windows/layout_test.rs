@@ -3,9 +3,9 @@ use super::*;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
 
 use ::windows::Win32::Foundation::RECT;
+use ::windows::Win32::System::Threading::INFINITE;
 use ::windows::Win32::UI::WindowsAndMessaging::{
     DestroyWindow, DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW,
     QS_ALLINPUT, SW_SHOWNOACTIVATE, ShowWindow, TranslateMessage,
@@ -16,28 +16,18 @@ use crate::platform::windows::webview::tests::TestWebview;
 use crate::platform::windows::window::set_cloaked;
 use crate::platform::windows::window::tests::{TestWindow, hold_desktop, load_page};
 
-/// The longest time that a test waits for a presentation; a wait that ends later is a failure of the test.
-const WAIT: Duration = Duration::from_secs(10);
-
-/// Runs the messages of the test thread until ended holds or the test waited WAIT, and tells whether ended holds.
-fn run_until(ended: &Cell<bool>) -> bool {
-    run_messages_until(|| ended.get())
-}
-
-/// Runs the messages of the test thread until ended answers true or the test waited WAIT, and tells whether ended answers true.
-fn run_messages_until(ended: impl Fn() -> bool) -> bool {
-    let start = Instant::now();
-    while !ended() && start.elapsed() < WAIT {
-        // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
-        let rest = WAIT.saturating_sub(start.elapsed()).as_millis() as u32;
-        unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
+/// Runs the messages of the test thread until ended answers true. Each step of a presentation, a preparation or a settled wait comes
+/// as a message of the thread, so the loop waits for the next message without a bound of its own; the runner limits the test.
+fn run_messages_until(ended: impl Fn() -> bool) {
+    while !ended() {
+        // The wait returns at the next message of the thread.
+        unsafe { MsgWaitForMultipleObjects(None, false, INFINITE, QS_ALLINPUT) };
         let mut message = MSG::default();
         while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
             let _translated = unsafe { TranslateMessage(&message) };
             unsafe { DispatchMessageW(&message) };
         }
     }
-    ended()
 }
 
 /// A window shown cloaked with a main web view that loaded a page: the web view draws its frames while the test puts nothing on the
@@ -78,7 +68,7 @@ fn the_presentation_wait_ends_after_the_frames_of_the_page() {
     let noting = presented.clone();
     after_presentation(&platform_view(&main), Box::new(move || noting.set(true)))
         .expect("the wait did not start");
-    assert!(run_until(&presented), "the page presented no frame");
+    run_messages_until(|| presented.get());
 }
 
 // contract: platform.windows.presentation.waits-need-a-main-web-view
@@ -96,13 +86,24 @@ fn the_presentation_waits_need_a_main_web_view() {
 #[test]
 fn the_settled_wait_takes_the_main_presentation() {
     let _desktop = hold_desktop();
-    let window = TestWindow::new();
-    let main = TestWebview::new(&window);
-    set_main(window.handle(), main.id()).expect("the main web view was not registered");
+    let (window, main) = shown_main_page();
     let present = main_presentation(&platform_view(&main)).expect("no presentation");
     assert!(holds_presentation(present));
-    assert!(after_settled(window.handle(), present, Box::new(|_| {})).is_err());
+    let answer = SettledAnswer::default();
+    let answering = answer.clone();
+    after_settled(
+        window.handle(),
+        present,
+        Box::new(move |result| *answering.borrow_mut() = Some(result)),
+    )
+    .expect("the settled wait did not start");
     assert!(!holds_presentation(present));
+    run_messages_until(|| answer.borrow().is_some());
+    assert!(
+        matches!(*answer.borrow(), Some(Ok(_))),
+        "the settled wait of the main page answered {:?}",
+        answer.borrow()
+    );
 }
 
 /// The answers of the preparations of a test, each with its ticket, in their order.
@@ -209,7 +210,7 @@ fn a_preparation_after_the_drawing_notice_waits_for_the_end_of_the_transaction()
         [(1, true)],
         "a waiting preparation started in the turn of the end"
     );
-    assert!(run_messages_until(|| answers.borrow().len() == 3));
+    run_messages_until(|| answers.borrow().len() == 3);
     assert_eq!(*answers.borrow(), [(1, true), (2, true), (3, true)]);
     assert!(
         commit_layout(window.handle(), 3),
@@ -260,7 +261,7 @@ fn the_cancel_of_a_ticket_refuses_or_ends_only_that_ticket() {
     );
     cancel_layout_ticket(window.handle(), 1);
     assert_eq!(ended(&ends), [window.handle()]);
-    assert!(run_messages_until(|| answers.borrow().len() == 3));
+    run_messages_until(|| answers.borrow().len() == 3);
     assert_eq!(answers.borrow()[2], (3, true));
     assert!(
         commit_layout(window.handle(), 3),
@@ -331,7 +332,7 @@ fn the_ends_of_the_transactions_are_watched_once() {
     assert!(watch_layout_ends(Box::new(|_| {})).is_err());
 }
 
-// contract: platform.windows.layout.settle-state-lists-the-open-transactions
+// contract: platform.windows.layout.settle-state-lists-the-open-transactions, platform.windows.presentation.settle-state-lists-the-settled-waits
 #[cfg(feature = "diagnostics")]
 #[test]
 fn the_settle_state_lists_the_open_transactions() {
@@ -341,20 +342,34 @@ fn the_settle_state_lists_the_open_transactions() {
     begin_layout(window.handle(), 4, answer(4)).expect("the preparation did not begin");
     drawn_noticed(window.handle(), 4);
     begin_layout(window.handle(), 5, answer(5)).expect("the preparation did not begin");
+    let (settled, _) = settled(window.handle(), Ok(()));
     let state: serde_json::Value =
         serde_json::from_str(&settle_state()).expect("the settle state is no JSON");
+    let ms = state["waits"][0]["ms"]
+        .as_f64()
+        .expect("the settled wait names no time since its request");
+    assert!(
+        ms >= 0.0,
+        "the settled wait reports {ms} ms since its request"
+    );
     assert_eq!(
         state,
         serde_json::json!({
             "holdOpen": false,
             "layouts": [{"window": window.handle(), "ticket": 4, "committing": false, "joins": 0, "unresolved": 0, "waiting": 1}],
-            "waits": [],
+            "waits": [{"window": window.handle(), "stage": "transaction", "ms": ms}],
         })
     );
     cancel_layout(window.handle());
     let state: serde_json::Value =
         serde_json::from_str(&settle_state()).expect("the settle state is no JSON");
     assert_eq!(state["layouts"], serde_json::json!([]));
+    assert_eq!(state["waits"], serde_json::json!([]));
+    assert!(
+        matches!(*settled.borrow(), Some(Ok(_))),
+        "the settled wait answered {:?} after the cancel, want its answer",
+        settled.borrow()
+    );
 }
 
 // contract: platform.windows.layout.trace-records-begin-and-commit
@@ -415,5 +430,143 @@ fn the_layout_observer_sees_each_start_and_end() {
             ("started", window.handle()),
             ("ended", window.handle())
         ]
+    );
+}
+
+/// The answer of a settled wait of a test, None before it answered.
+type SettledAnswer = Rc<std::cell::RefCell<Option<Result<f64, String>>>>;
+
+/// Starts a settled wait of window with a function presentation that counts its calls and answers with presented, and checks that the
+/// wait took the presentation.
+fn settled(window: Handle, presented: Result<(), String>) -> (SettledAnswer, Rc<Cell<u32>>) {
+    let calls = Rc::new(Cell::new(0));
+    let counting = calls.clone();
+    let present = function_presentation(Box::new(move |done| {
+        counting.set(counting.get() + 1);
+        done(presented.clone());
+        Ok(())
+    }))
+    .expect("no function presentation");
+    let answer = SettledAnswer::default();
+    let answering = answer.clone();
+    after_settled(
+        window,
+        present,
+        Box::new(move |result| *answering.borrow_mut() = Some(result)),
+    )
+    .expect("the settled wait did not start");
+    assert!(
+        !holds_presentation(present),
+        "the settled wait did not take the presentation"
+    );
+    (answer, calls)
+}
+
+// contract: platform.windows.presentation.settled-wait-takes-the-presentation
+#[test]
+fn the_settled_wait_of_a_window_without_a_transaction_answers_after_the_presentation() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let before = layout_clock();
+    let (answer, calls) = settled(window.handle(), Ok(()));
+    let displayed = answer
+        .borrow()
+        .clone()
+        .expect("the settled wait did not answer")
+        .expect("the settled wait failed");
+    assert_eq!(
+        calls.get(),
+        1,
+        "the settled wait asked the presentation more than once"
+    );
+    assert!(
+        displayed >= before && displayed <= layout_clock(),
+        "the settled wait answered the time {displayed}, want the time of the end of the presentation"
+    );
+}
+
+// contract: platform.windows.presentation.settled-wait-waits-for-the-transactions
+#[test]
+fn the_settled_wait_waits_for_the_transactions_of_its_window() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let (answers, answer) = answers();
+    begin_layout(window.handle(), 1, answer(1)).expect("the preparation did not begin");
+    drawn_noticed(window.handle(), 1);
+    begin_layout(window.handle(), 2, answer(2)).expect("the preparation did not begin");
+    let (settled, calls) = settled(window.handle(), Ok(()));
+    assert!(
+        settled.borrow().is_none() && calls.get() == 0,
+        "the settled wait answered {:?} after {} presentations while the window had a transaction",
+        settled.borrow(),
+        calls.get()
+    );
+    assert_eq!(settled_stages(), [(window.handle(), "transaction")]);
+    assert!(
+        commit_layout(window.handle(), 1),
+        "the open preparation did not commit"
+    );
+    // The waiting preparation starts in the next turn, so the window still has a transaction.
+    assert!(
+        settled.borrow().is_none() && calls.get() == 0,
+        "the settled wait answered while a preparation waited for the next turn"
+    );
+    run_messages_until(|| answers.borrow().len() == 2);
+    assert!(
+        settled.borrow().is_none(),
+        "the settled wait answered while the started preparation was open"
+    );
+    assert!(
+        commit_layout(window.handle(), 2),
+        "the started preparation did not commit"
+    );
+    assert!(
+        matches!(*settled.borrow(), Some(Ok(_))) && calls.get() == 1 && settled_stages().is_empty(),
+        "the settled wait answered {:?} after {} presentations with the waits {:?}, want its answer once the window settled",
+        settled.borrow(),
+        calls.get(),
+        settled_stages()
+    );
+}
+
+// contract: platform.windows.presentation.settled-wait-ends-with-its-failure
+#[test]
+fn the_settled_wait_ends_with_the_failure_of_its_presentation_or_of_the_injection() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let failure = "the content did not present".to_string();
+    let (answer, _) = settled(window.handle(), Err(failure.clone()));
+    assert_eq!(
+        *answer.borrow(),
+        Some(Err(failure)),
+        "the settled wait did not answer the failure of the presentation"
+    );
+    inject_settled_failure();
+    let (answer, calls) = settled(window.handle(), Ok(()));
+    assert_eq!(
+        (answer.borrow().clone(), calls.get()),
+        (
+            Some(Err("injected native presentation failure".to_string())),
+            0
+        ),
+        "the settled wait after the injection did not answer the injected failure"
+    );
+    let (answer, _) = settled(window.handle(), Ok(()));
+    assert!(
+        matches!(*answer.borrow(), Some(Ok(_))),
+        "the settled wait after the injected one answered {:?}, want its answer",
+        answer.borrow()
+    );
+    let refused = SettledAnswer::default();
+    let refusing = refused.clone();
+    after_settled(
+        window.handle(),
+        &raw const refused as Handle,
+        Box::new(move |result| *refusing.borrow_mut() = Some(result)),
+    )
+    .expect("the settled wait did not start");
+    assert_eq!(
+        *refused.borrow(),
+        Some(Err("the settled wait has no presentation".to_string()))
     );
 }

@@ -158,8 +158,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/plugin-api/contract/sidecars/platform/windows/doc.go",
     "packages/plugin-api/contract/sidecars/platform/windows/system.go",
   ], ["packages/host/go/tests/flush_test.go"], { testLanguage: "go", sharedTests: true }),
-  lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/rust/tests/replay_test.rs"], { testLanguage: "rust", sharedTests: true }),
-  lane("native replay fixture program", "go", ["docs/spec/cases/log-contract/replay/engine.go"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
+  lane("native replay fixture program", "go", ["docs/spec/cases/log-contract/replay/engine.go"], ["packages/sok/go/tests/replay_test.go", "packages/sok/rust/tests/replay_test.rs"], { testExtensions: new Set([".go", ".rs"]), sharedTests: true }),
   lane("native setup fixture program", "go", ["docs/spec/cases/setup/fixture.go"], ["packages/host/go/tests/setup_test.go", "packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/codex_test.go", "packages/sok/rust/tests/setup_test.rs", "packages/sok/rust/tests/codex_test.rs", "packages/sok/rust/tests/hook_test.rs", "packages/sok/rust/tests/skill_test.rs", "packages/sok/rust/tests/user_path_test.rs"], { testLanguage: "go", testExtensions: new Set([".go", ".rs"]), sharedTests: true }),
   lane("setup fixture program", "shell", ["docs/spec/cases/setup/fixture.sh"], ["packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/platform/darwin/setup_test.go"], { testLanguage: "go", sharedTests: true }),
   // The shell program of the shell language cases of macOS and Linux (scripts/language-test-cases.json).
@@ -853,7 +852,7 @@ const FEATURE_LINKS = [
     id: "F1931",
     implementation: [
       { file: "packages/window-check/test-app.mjs", symbol: "const releasesApi = await startGithubStub(folder);" },
-      { file: "packages/window-check/package.json", symbol: "\"@soksak/kit\": \"https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz\"" },
+      { file: "packages/window-check/package.json", symbol: "\"@soksak/kit\": \"https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz\"" },
     ],
     tests: [
       { file: "packages/window-check/test/test-app.test.mjs", id: "the check registry build reads the installs of its releases from a local releases API, so plugins without a GitHub release build" },
@@ -14760,7 +14759,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/panic_hook_test.rs", id: "the_panic_hook_does_not_wait_for_the_writer_and_the_record_is_stored_before_the_process_ends" },
       { file: "packages/host/go/tests/routine/routine_test.go", id: "TestAPanicOfAGoroutineIsRecordedAsAnEventBeforeTheProcessEnds" },
       { file: "packages/host/rust/tests/routine/routine_test.rs", id: "a_panic_of_a_thread_is_recorded_as_an_event_before_the_process_ends" },
-      { file: "packages/host/rust/tests/fatal_signal_test.rs", id: "a_fatal_signal_writes_an_error_line_to_the_standard_error_file" },
+      { file: "packages/host/rust/tests/platform/unix/fatal_signal_test.rs", id: "a_fatal_signal_writes_an_error_line_to_the_standard_error_file" },
       { file: "packages/native/tests/platform/linux/application_log_fatal_test.c", id: "a segmentation fault writes one fatal line and ends by the signal without a core file" },
     ],
     expected: "The end of a page process, a lost connection to a persistent service, a fatal signal each write one error line to the application log, and a panic of a goroutine or a thread is the event `host.panic`.",
@@ -22993,7 +22992,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1780",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.21, whose checklist check refuses an active item without remaining work, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -23007,7 +23006,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1015",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -23203,7 +23202,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1352",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.25/soksak-kit-0.0.25.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],

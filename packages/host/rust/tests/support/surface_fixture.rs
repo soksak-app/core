@@ -50,6 +50,11 @@ pub fn installed_echo_requests(config: &Path) -> String {
         .unwrap_or_else(|error| panic!("read the requests of the installed echo sidecar: {error}"))
 }
 
+/// The folder of the installed echo sidecar of the configuration folder config, which holds its requests file.
+pub fn installed_echo_folder(config: &Path) -> std::path::PathBuf {
+    config.join(echo_sidecar_path())
+}
+
 /// The lines that the installed echo sidecar of the configuration folder config received so far. The requests file exists from the
 /// first line that the sidecar receives, so a file that does not exist yet holds no line.
 pub fn installed_echo_requests_so_far(config: &Path) -> Result<String, String> {

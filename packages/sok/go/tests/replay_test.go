@@ -94,7 +94,7 @@ func standardEvents() replayEvents {
 }
 
 // engineEvents is standardEvents whose first input holds the given bytes, which direct the behavior of the replay executable
-// (docs/spec/cases/log-contract/replay/engine.sh).
+// (docs/spec/cases/log-contract/replay/engine.go).
 func engineEvents(hex string) replayEvents {
 	events := standardEvents()
 	events.sidecar[1] = input(1010, 2, 2, "s1", hex)

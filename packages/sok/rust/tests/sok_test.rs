@@ -798,15 +798,12 @@ impl Drop for Watching {
     }
 }
 
-// SIGTERM ends a watch while the command waits in a write to its standard output: the routine of the signal closes the
-// connection, stores the command and ends the process with status 0 (docs/spec/cli.md).
+// An interrupt ends a watch while the command waits in a write to its standard output: the routine of the signal closes the
+// connection, stores the command and ends the process with status 0 (docs/spec/cli.md). The interrupt is SIGINT on macOS and
+// Linux and the Ctrl+Break event of the console to the process group of sok on Windows, which sok receives as SIGINT.
 // contract: cli.status.signal-ends-a-watch-that-waits-in-a-write
 #[test]
 fn an_interrupt_ends_a_watch_that_waits_in_a_write() {
-    if let Err(reason) = system::signals() {
-        eprintln!("skipped: {reason}");
-        return;
-    }
     // The value is larger than any pipe buffer, so its write waits for a reader that never reads it all.
     let big = "x".repeat(4 << 20);
     let player = play_case_with_text("sok-interrupt-watch-change", "value", &big);
@@ -815,7 +812,9 @@ fn an_interrupt_ends_a_watch_that_waits_in_a_write() {
         r#"{"schema":1,"classes":{"lifecycle":"debug","input":"debug","call":"debug","io":"debug","frame":"debug"}}"#,
     )
     .expect("log-policy.json");
-    let child = std::process::Command::new(env!("CARGO_BIN_EXE_sok"))
+    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_sok"));
+    crate::system::prepare_interrupt(&mut command);
+    let child = command
         .args([
             "status",
             "core.screen",
@@ -847,8 +846,8 @@ fn an_interrupt_ends_a_watch_that_waits_in_a_write() {
     assert_eq!(seen, b"1\n\"");
     let pid = watching.pid.clone();
     let process: u32 = pid.parse().expect("the pid of the watch");
-    if let Err(error) = crate::system::request_termination(process) {
-        panic!("SIGTERM to {pid}: {error}");
+    if let Err(error) = crate::system::interrupt(process) {
+        panic!("the interrupt of {pid}: {error}");
     }
     // The pipe stays unread while sok ends, so its write still waits. A sok that does not end leaves the test to the limit of
     // its runner, which reports the stall.
