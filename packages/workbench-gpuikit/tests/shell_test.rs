@@ -5577,3 +5577,141 @@ fn a_file_drop_runs_the_drop_command_of_the_view_under_the_point() {
                "error": "notes.take: the disk is full"})
     );
 }
+
+/// follow_window opens the window of data_window whose plugin notes declares the status notes.activity with activity, the status
+/// notes.step with note and the presentation layer, so the window follows the activity and the note of its tabs.
+fn follow_window<'a>(
+    app: &'a mut TestAppContext,
+    host: &Host,
+) -> (Entity<Shell>, &'a mut VisualTestContext) {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+    "surface": {"composition": {"kind": "view", "page": "index.html"}, "presentations": ["tab", "layer"]},
+    "exposes": {"status": [
+        {"name": "notes.state"},
+        {"name": "notes.activity", "activity": true},
+        {"name": "notes.step", "note": true},
+    ]}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+        }
+    }
+    model.projects = vec![shown];
+    let (binder, shell, cx) = open_on(app, model, host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    (shell, cx)
+}
+
+/// The window follows each status that declares activity or note on the view of a tab once the view registers it: it forwards
+/// `status.watch` to the view, takes the values that the view sends through `runtime.native.call changed` as the activity and the
+/// note of the tab, which `core.activity` and `core.layers` report, and gives the tab none once the view ended
+/// ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab), [note](../../../docs/spec/activity.md#note)).
+#[test]
+fn the_window_follows_the_activity_and_the_note_that_the_view_of_a_tab_registers() {
+    let host = Host::default();
+    host.answer("exposureForward", json!({"result": null}));
+    let mut app = TestAppContext::single();
+    let (shell, cx) = follow_window(&mut app, &host);
+    let native = |name: &str, payload: Value| json!({"name": name, "payload": payload});
+    let status = |shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str| {
+        let (changed, _) = receiver();
+        request(shell, cx, "status.get", json!({"name": name}), &changed)
+            .unwrap_or_else(|refusal| panic!("the status {name}: {refusal:?}"))
+    };
+    for (id, name) in [(1, "notes.activity"), (2, "notes.step")] {
+        assert_eq!(
+            view_call(
+                &shell,
+                cx,
+                &host,
+                id,
+                "runtime.native.call",
+                native("registered", json!({"kind": "status", "name": name}))
+            ),
+            Ok(Value::Null)
+        );
+    }
+    let watches: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, argument)| {
+            name == "exposureForward" && argument["method"] == "status.watch"
+        })
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        watches,
+        [
+            json!({"surface": "a1", "method": "status.watch", "params": {"name": "notes.activity", "surface": "a1"}}),
+            json!({"surface": "a1", "method": "status.watch", "params": {"name": "notes.step", "surface": "a1"}}),
+        ],
+        "the window watches each registered status of activity and note on the view once"
+    );
+    for (id, name, value) in [
+        (3, "notes.activity", json!("running")),
+        (4, "notes.step", json!("2/4")),
+    ] {
+        assert_eq!(
+            view_call(
+                &shell,
+                cx,
+                &host,
+                id,
+                "runtime.native.call",
+                native(
+                    "changed",
+                    json!({"name": name, "value": value, "version": 1})
+                )
+            ),
+            Ok(Value::Null)
+        );
+    }
+    assert_eq!(
+        status(&shell, cx, "core.activity")["tabs"],
+        json!({"a1": "running"})
+    );
+    assert!(
+        !host
+            .made()
+            .iter()
+            .any(|(name, _)| name == "exposureChanged"),
+        "a value that only the window follows does not go to the host"
+    );
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell
+                .answer("core.layer.place", &json!({"tab": "a1"}), cx)
+                .expect("the place")
+        })
+    });
+    redraw(cx);
+    let layers = status(&shell, cx, "core.layers");
+    assert_eq!(
+        (layers[0]["activity"].clone(), layers[0]["note"].clone()),
+        (json!("running"), json!("2/4"))
+    );
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.view_ended(&json!({"surface": "a1", "generation": 2}), cx)
+        })
+    });
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.activity")["tabs"],
+        json!({}),
+        "a view that ended gives its tab no activity"
+    );
+    assert_eq!(status(&shell, cx, "core.layers")[0]["note"], Value::Null);
+}
