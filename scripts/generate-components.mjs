@@ -142,8 +142,10 @@ export function readSpec(spec, declaration) {
     }
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
-    // A space is no element; every other part is the element of a parameter of the kind element.
-    if (kind === "space" ? component.element !== null : params.get(component.element)?.kind !== "element") {
+    // A space is no element, a row may be no element, as a group of the title bar that has no name, and every other part is the element
+    // of a parameter of the kind element.
+    const bare = component.element === null && kind === "row";
+    if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
       refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
     if (kind === "text" || kind === "button") {
@@ -154,7 +156,8 @@ export function readSpec(spec, declaration) {
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (kind === "button" && component.role !== "button") refuse(name, "a button part needs the role button");
-    if (kind === "row" && component.role !== "group") refuse(name, "a row needs the role group");
+    if (bare && component.role !== null) refuse(name, "a row without an element has no role");
+    if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
     const color = (where, value) => {
       if (params.get(value)?.kind === "color") return;
       if (!tokens.has(value)) refuse(name, `${where} color ${value} is no color parameter and no theme token`);
