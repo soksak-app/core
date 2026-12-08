@@ -2,11 +2,12 @@
 // (docs/spec/host-parity.md#components-from-one-spec). These tests hold the tracked blocks to the spec, hold the written components to
 // what the hand-written components drew, and hold the reader and the comparison to their refusals and findings.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
 import { blocksOf, componentFindings, componentOutputs, readSpec, repositorySpec } from "../generate-components.mjs";
 import { cssBlocks } from "../generate-view-ui.mjs";
 
@@ -15,6 +16,28 @@ const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
 
 test("the generated blocks of every workbench are what docs/spec/components.json gives", () => {
   assert.deepEqual(componentFindings(), []);
+});
+
+// The spec is one file for each family, so the workers of two families write two files (F1987).
+test("the components spec is one file for each family, and each file holds the components of its family only", () => {
+  assert.equal(existsSync(join(REPOSITORY, "docs/spec/components.json")), false, "the one spec file docs/spec/components.json remains");
+  assert.equal(generator.SPEC_DIR, "docs/spec/components");
+  const files = readdirSync(join(REPOSITORY, "docs/spec/components")).filter((name) => name.endsWith(".json")).sort();
+  assert.deepEqual(files, ["bars.json", "notice.json"]);
+  for (const file of files) {
+    const spec = JSON.parse(read(`docs/spec/components/${file}`));
+    assert.deepEqual(Object.keys(spec), ["family", "components"]);
+    assert.equal(spec.family, file.replace(/\.json$/, ""));
+    for (const component of spec.components) assert.equal(component.family, spec.family, `${file}: ${component.name}`);
+  }
+  const bars = JSON.parse(read("docs/spec/components/bars.json"));
+  assert.equal(generator.readFamilies({ "docs/spec/components/bars.json": bars }).components.length, bars.components.length);
+  assert.throws(() => generator.readFamilies({ "docs/spec/components/bars.json": { ...bars, family: "notice" } }),
+    /docs\/spec\/components\/bars\.json: the file names the family notice/);
+  const strayed = { ...bars, components: [{ ...bars.components[0], family: "notice" }] };
+  assert.throws(() => generator.readFamilies({ "docs/spec/components/bars.json": strayed }),
+    /docs\/spec\/components\/bars\.json: the component statusBar has the family notice/);
+  assert.deepEqual(repositorySpec().map((component) => component.family), [...Array(4).fill("bars"), ...Array(9).fill("notice")]);
 });
 
 /** A document whose elements keep the fields that the factories write, and print them as the page would. */
