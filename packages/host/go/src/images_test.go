@@ -25,18 +25,23 @@ func (imageStatusTestOwner) ProjectRoot() string                  { return "" }
 func (imageStatusTestOwner) Emit(string, ...any)                  {}
 func (imageStatusTestOwner) DeliverSidecarMessage(SidecarMessage) {}
 
-// frameBody is the body of an image envelope with the transfer image that the token of the platform names, when it names one, as
-// the reader of a persistent connection gives it; the test closes a transfer image that the decision did not close.
+// frameBody is the body of an image envelope with what the token of the platform needs, as the readers of the transports give it:
+// the transfer image that comes with its line, or the process of the supplier that holds the image; the test closes a transfer
+// image that the decision did not close.
 func frameBody(t *testing.T, body []byte) MessageBody {
 	t.Helper()
+	body, image, supplier := testplatform.SupplyImageFrame(t, body)
 	message := ReadMessageBody(body)
-	if image := testplatform.ImageFrameTransferImage(t); image != nil {
+	if image != nil {
 		t.Cleanup(func() {
 			if err := image.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
 				t.Errorf("close the transfer image: %v", err)
 			}
 		})
 		message.GiveTransferImage(image)
+	}
+	if supplier != nil {
+		message.GiveImageSupplier(supplier)
 	}
 	return message
 }
