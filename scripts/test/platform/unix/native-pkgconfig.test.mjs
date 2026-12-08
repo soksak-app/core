@@ -146,3 +146,12 @@ test("native contract checks use core-only frontend stages", { timeout: 10000 },
   assert.match(output, /test-hosts\.mjs/, output);
   assert.doesNotMatch(output, NO_PLUGIN_REPOSITORY, output);
 });
+
+test("native and host contract tests stage the frontend without resetting an application bundle", { timeout: 60000 }, () => {
+  // A test run must not remove the executable of the debug app that window checks use. It only reads the plan and does not run it.
+  // Both targets build the native test libraries, which the make file of Windows does not build.
+  for (const target of ["test-native", "test-hosts"]) {
+    const plan = execFileSync("make", ["-n", target], { cwd: workspace, encoding: "utf8" });
+    assert.deepEqual(plan.split(/\r?\n/).filter((line) => /rm -rf \S*\.app\/Contents/.test(line)), [], `${target} removes an application bundle`);
+  }
+});

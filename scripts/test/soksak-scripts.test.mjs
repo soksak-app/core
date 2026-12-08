@@ -169,16 +169,6 @@ test("boundary audit reports a check that names a plugin other than a fixture pl
   ]);
 });
 
-test("native and host contract tests stage the frontend without resetting an application bundle", { timeout: 60000 }, async () => {
-  // A test run must not remove the executable of the debug app that window checks use. It only reads the plan and does not run it.
-  for (const target of ["test-native", "test-hosts"]) {
-    const plan = await run("make", ["-n", target], { cwd: root });
-    assert.equal(plan.code, 0, plan.stderr);
-    assert.deepEqual(plan.stdout.split("\n").filter((line) => /rm -rf \S*\.app\/Contents/.test(line)), [],
-      `${target} removes an application bundle`);
-  }
-});
-
 test("window-source audit rejects forbidden control paths", { timeout: TREE_AUDIT_LIMIT_MS }, async () => {
   const result = await run(node, [join(root, "scripts/check-app-tests.mjs")]);
   assert.equal(result.code, 0, `${result.stdout}\n${result.stderr}`);
