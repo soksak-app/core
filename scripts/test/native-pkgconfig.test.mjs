@@ -8,11 +8,21 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { macosMinimum } from "../macos-minimum.mjs";
+import { currentSystem } from "../platform/platform.js";
 
 const makefile = fileURLToPath(new URL("../../packages/native/Makefile", import.meta.url));
 const workspace = fileURLToPath(new URL("../../", import.meta.url));
 // The declared macOS minimum as a regular expression.
 const minimum = macosMinimum(workspace).replaceAll(".", "\\.");
+// The make of Windows prints each line of `make -n` with \r\n and names cargo as cargo.exe, so the checks split the lines at /\r?\n/
+// and read a Cargo command of either name (docs/spec/hosts.md#structure-checks).
+const CARGO_BUILD = String.raw`\bcargo(?:\.exe)? build\b`;
+// The rules of the pkg-config files of macOS are commands of sh (mkdir -p, printf, cmp), and the checks read the files with
+// pkg-config; a plain Windows provides neither, so those checks run on macOS and Linux.
+const NO_PKG_CONFIG = currentSystem() === "win32" && "the pkg-config files of macOS are written by commands of sh and read with pkg-config, which a plain Windows does not provide";
+// The make file of macOS finds cargo with `command -v` of sh while make reads it, which the make of Windows cannot run, so a Cargo
+// command of macOS that make prints on Windows names no program; the checks of those commands run on macOS and Linux.
+const NO_MACOS_CARGO = currentSystem() === "win32" && "the make file of macOS finds cargo with command -v of sh, which the make of Windows does not run";
 
 function pkgconfigFixture(t) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "soksak-pkgconfig-")));
@@ -32,7 +42,7 @@ function pkgconfigFixture(t) {
   return { dir, before, generate };
 }
 
-test("generated pkg-config file follows a relocated workspace", { timeout: 10000 }, (t) => {
+test("generated pkg-config file follows a relocated workspace", { timeout: 10000, skip: NO_PKG_CONFIG }, (t) => {
   const { dir, before, generate } = pkgconfigFixture(t);
   generate(before);
 
@@ -64,12 +74,12 @@ test("gpuikit app and bundled CLI Cargo commands pass each feature list whole", 
     const output = execFileSync("make", ["-n", "-o", "check-cargo", "-o", "build-native", "-o", "build", "-o", "copy-frontend-gpuikit", ...variables, target], {
       cwd: workspace, encoding: "utf8",
     });
-    const cargo = output.split(/\r?\n/).filter((line) => /\bcargo build\b.*-p (?:sok-gpuikit|soksak-sok)(?:\s|$)/.test(line));
+    const cargo = output.split(/\r?\n/).filter((line) => new RegExp(`${CARGO_BUILD}.*-p (?:sok-gpuikit|soksak-sok)(?:\\s|$)`).test(line));
     assert.equal(cargo.length, 2, `${target} ${variables.join(" ")} must expand to one app build and one bundled CLI build:\n${output}`);
     for (const command of cargo) {
       // The arguments of cargo build up to the copy of the bundled CLI: the feature lists, and every other argument that is not
       // --locked, --release or the package.
-      const words = command.replace(/^.*?\bcargo build\b/, "").replace(/&&.*$/, "").trim().split(/\s+/);
+      const words = command.replace(new RegExp(`^.*?${CARGO_BUILD}`), "").replace(/&&.*$/, "").trim().split(/\s+/);
       const lists = [];
       const others = [];
       for (let index = 0; index < words.length; index += 1) {
@@ -82,7 +92,7 @@ test("gpuikit app and bundled CLI Cargo commands pass each feature list whole", 
   }
 });
 
-test("Tauri app and bundled CLI Cargo commands use the declared deployment target", { timeout: 10000 }, () => {
+test("Tauri app and bundled CLI Cargo commands use the declared deployment target", { timeout: 10000, skip: NO_MACOS_CARGO }, () => {
   // The deployment target is the macOS minimum of the bundles, so `SYSTEM=Darwin` selects the macOS builds on every system that
   // runs the check.
   for (const target of ["build-tauriv2", "build-tauriv2-release"]) {
@@ -112,13 +122,14 @@ test("the sok build and workspace lint targets use the tracked Cargo lockfile", 
   const sok = execFileSync("make", ["-n", "-o", "build-native", "build-sok"], {
     cwd: workspace, encoding: "utf8",
   });
-  assert.match(sok, /cargo build --locked -p soksak-sok/, sok);
-  const clippy = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "-o", "copy-frontend-tauriv2", "check-rust-clippy"], {
+  assert.match(sok, new RegExp(`${CARGO_BUILD} --locked -p soksak-sok`), sok);
+  // The native test libraries are prerequisites of the lint, not its subject, as the native library is.
+  const clippy = execFileSync("make", ["-n", "-o", "build-native", "-o", "build-native-tests", "-o", "build", "-o", "copy-frontend-tauriv2", "check-rust-clippy"], {
     cwd: workspace, encoding: "utf8",
   });
-  const calls = clippy.split(/\r?\n/).filter((line) => /\bcargo clippy\b/.test(line));
+  const calls = clippy.split(/\r?\n/).filter((line) => /\bcargo(?:\.exe)? clippy\b/.test(line));
   assert.equal(calls.length, 2, clippy);
-  for (const call of calls) assert.match(call, /cargo clippy --locked/, call);
+  for (const call of calls) assert.match(call, /cargo(?:\.exe)? clippy --locked/, call);
 });
 
 // The staging and the checks of core build, pack and read no plugin or sidecar repository and pass no registry of their own.
@@ -126,7 +137,8 @@ const NO_PLUGIN_REPOSITORY = /--registry-index|\.\.\/(?:plugins|sidecars)\b|\bre
 
 test("per-host checks build only the selected host and core frontend", { timeout: 10000 }, () => {
   for (const [host, target] of [["wailsv3", "test-wailsv3"], ["tauriv2", "test-tauriv2"]]) {
-    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", target], {
+    // The native test libraries are prerequisites of the host checks, not their subject, as the native library is.
+    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build-native-tests", "-o", "build", target], {
       cwd: workspace, encoding: "utf8",
     });
     assert.match(output, new RegExp(`sok-copy-frontend src/frontend --diagnostics`), output);
@@ -137,8 +149,10 @@ test("per-host checks build only the selected host and core frontend", { timeout
 });
 
 test("the mygo application stages its view root, not a main page", { timeout: 10000 }, () => {
-  for (const [target, flags] of [["copy-frontend-mygo", /sok-copy-frontend src\/frontend --no-main-page --diagnostics$/m], ["build-mygo", /sok-copy-frontend src\/frontend --no-main-page --diagnostics$/m], ["build-mygo-release", /sok-copy-frontend src\/frontend --no-main-page/]]) {
-    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", target], { cwd: workspace, encoding: "utf8" });
+  // The release of the mygo application is a macOS bundle, and the make file of Windows states no release of a Windows executable, so
+  // `SYSTEM=Darwin` selects the release build on every system that runs the check.
+  for (const [target, flags, system] of [["copy-frontend-mygo", /sok-copy-frontend src\/frontend --no-main-page --diagnostics\r?$/m, []], ["build-mygo", /sok-copy-frontend src\/frontend --no-main-page --diagnostics\r?$/m, []], ["build-mygo-release", /sok-copy-frontend src\/frontend --no-main-page/, ["SYSTEM=Darwin"]]]) {
+    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", ...system, target], { cwd: workspace, encoding: "utf8" });
     assert.match(output, flags, output);
   }
   const builds = (output, release = false) => {
@@ -174,17 +188,19 @@ test("the mygo application stages its view root, not a main page", { timeout: 10
 });
 
 test("Rust clippy stages only the core frontend and builds no plugin repository", { timeout: 10000 }, () => {
-  const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "check-rust-clippy"], {
+  const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build-native-tests", "-o", "build", "check-rust-clippy"], {
     cwd: workspace, encoding: "utf8",
   });
   assert.match(output, /sok-copy-frontend src\/frontend --diagnostics/, output);
-  assert.match(output, /cargo clippy --locked/, output);
+  assert.match(output, /cargo(?:\.exe)? clippy --locked/, output);
   assert.doesNotMatch(output, NO_PLUGIN_REPOSITORY, output);
 });
 
 test("native and paired host contract checks use core-only frontend stages", { timeout: 10000 }, () => {
-  for (const target of ["test-native", "test-hosts"]) {
-    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", target], {
+  // test-native runs the checks of packages/native in make processes of their own, which build the native test libraries that the make
+  // file of Windows does not build, so on Windows the check reads test-hosts alone.
+  for (const target of currentSystem() === "win32" ? ["test-hosts"] : ["test-native", "test-hosts"]) {
+    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build-native-tests", "-o", "build-native-mygo", "-o", "build", target], {
       cwd: workspace, encoding: "utf8",
     });
     assert.match(output, /sok-copy-frontend src\/frontend --diagnostics/, output);
@@ -211,7 +227,7 @@ test("release host checks audit only their own optimized bundle", { timeout: 100
   }
 });
 
-test("native artifact variables follow relocation and preserve unchanged pkg-config files", { timeout: 10000 }, (t) => {
+test("native artifact variables follow relocation and preserve unchanged pkg-config files", { timeout: 10000, skip: NO_PKG_CONFIG }, (t) => {
   const fixture = pkgconfigFixture(t);
   const { dir, before } = fixture;
   const generate = (directory) => fixture.generate(directory, ["soksak-darwin", "soksak-host-test"]);

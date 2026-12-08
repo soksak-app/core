@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { macosMinimum } from "../macos-minimum.mjs";
+import { currentSystem } from "../platform/platform.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 // A version that no file declares, so a command that carries it takes it from the variable.
@@ -38,8 +39,17 @@ function commandsOf(target, targets, variables) {
   const others = targets.filter((name) => name !== target).flatMap((name) => ["-o", name]);
   const result = spawnSync("make", ["-n", "-i", ...others, "SYSTEM=Darwin", ...variables, target], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
-  return result.stdout.replace(/\\\n/g, " ").split("\n");
+  return lines(result.stdout);
 }
+
+/** The lines of the output of `make -n`, each continued line joined; the make of Windows ends each line with \r\n. */
+function lines(output) {
+  return output.replace(/\\\r?\n/g, " ").split(/\r?\n/);
+}
+
+// The make file of macOS finds cargo with `command -v` of sh while make reads it, which the make of Windows cannot run, so a Cargo
+// command of macOS that make prints on Windows names no program; the check of every command runs on macOS and Linux.
+const NO_MACOS_CARGO = currentSystem() === "win32" && "the make file of macOS finds cargo with command -v of sh, which the make of Windows does not run";
 
 const GO_COMMAND = /(?:^|[\s;&|(])go(?: -C \S+)? (build|test|run|vet)\b/;
 const RUST_COMMAND = /(?:^|[\s;&|(])(?:\S*\/)?cargo (build|test|check|clippy|bench|run|doc)\b/;
@@ -103,7 +113,7 @@ function missing(line, version, { exported } = {}) {
   return { uses, absent };
 }
 
-test("every Go and Rust command of a make target compiles and links for the declared macOS minimum", { timeout: 300000 }, () => {
+test("every Go and Rust command of a make target compiles and links for the declared macOS minimum", { timeout: 300000, skip: NO_MACOS_CARGO }, () => {
   const targets = makeTargets();
   const failures = [];
   const seen = new Set();
@@ -178,7 +188,7 @@ test("the native library compiles and declares in its pkg-config file the macOS 
     const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", "SYSTEM=Darwin", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
-    return result.stdout.replace(/\\\n/g, " ").split("\n");
+    return lines(result.stdout);
   };
   for (const [variables, version] of [[[], macosMinimum(root)], [[`MACOS_MINIMUM=${PROBE}`], PROBE]]) {
     const lines = expand(variables);
@@ -198,10 +208,10 @@ function processIdentityBuild(folder, variables) {
   const result = spawnSync("make", ["-n", "-B", "-C", folder, "SYSTEM=Darwin", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
-  const lines = result.stdout.replace(/\\\n/g, " ").split("\n");
-  const clang = lines.filter((line) => /^clang /.test(line));
-  assert.ok(clang.length > 0, lines.join("\n"));
-  return { clang, pkgconfig: lines.filter((line) => line.includes("Cflags:")) };
+  const printed = lines(result.stdout);
+  const clang = printed.filter((line) => /^clang /.test(line));
+  assert.ok(clang.length > 0, printed.join("\n"));
+  return { clang, pkgconfig: printed.filter((line) => line.includes("Cflags:")) };
 }
 
 function assertBuildsFor({ clang, pkgconfig }, version) {
@@ -241,8 +251,8 @@ test("the native library passes its macOS minimum to the build of the process id
   const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", "SYSTEM=Darwin", `MACOS_MINIMUM=${PROBE}`, library], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
-  const lines = result.stdout.replace(/\\\n/g, " ").split("\n");
-  const clang = lines.filter((line) => /^clang /.test(line) && line.includes("process_identity"));
-  assert.ok(clang.length > 0, lines.join("\n"));
-  assertBuildsFor({ clang, pkgconfig: lines.filter((line) => line.includes("Cflags:")) }, PROBE);
+  const printed = lines(result.stdout);
+  const clang = printed.filter((line) => /^clang /.test(line) && line.includes("process_identity"));
+  assert.ok(clang.length > 0, printed.join("\n"));
+  assertBuildsFor({ clang, pkgconfig: printed.filter((line) => line.includes("Cflags:")) }, PROBE);
 });
