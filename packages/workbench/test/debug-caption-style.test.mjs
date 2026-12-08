@@ -29,3 +29,13 @@ test("the actions of the debug view are .dbg-card__actions set-actions-gap apart
   assert.match(own, /gap:var\(--set-actions-gap\)/);
   assert.match(own, /margin:0 0 var\(--set-actions-margin\)/);
 });
+
+// A Text filter of the timeline starts dbg-filter-w wide, twenty figures, and grows into what its line leaves, as an input of the page
+// without a width of its own did before the filters took the Text of the settings (docs/spec/debug.md#timeline).
+test("a Text filter of the timeline starts dbg-filter-w wide and grows into its line", async () => {
+  const { CHROME } = await import("../chrome-metrics.js");
+  assert.equal(CHROME["dbg-filter-w"], "20ch");
+  const own = rule(app, ".dbg-card__filters>.set-input");
+  assert.ok(own, "app.css has a rule of a Text filter");
+  assert.match(own, /flex:1 1 var\(--dbg-filter-w\)/);
+});
