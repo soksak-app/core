@@ -227,7 +227,7 @@ func (s *viewSession) layout(t *testing.T, surfaces ...host.Surface) []host.Plac
 		wire = append(wire, map[string]any{
 			"id": surface.ID, "visible": surface.Visible, "dim": false, "plugin": surface.Plugin, "composition": surface.Composition,
 			"x": surface.X, "y": surface.Y, "w": surface.W, "h": surface.H,
-			"start": map[string]any{"declarations": index, "origin": map[string]any{"directory": nil}, "diagnostics": nil, "section": nil},
+			"start": map[string]any{"declarations": index, "origin": map[string]any{"directory": nil}, "diagnostics": nil, "section": nil, "dialog": nil, "process": "view"},
 		})
 		declarations = append(declarations, map[string]any{})
 		declared, err := json.Marshal(host.CompositionDeclareRequest{Surface: surface.ID, Plugin: surface.Plugin, Composition: surface.Composition})
