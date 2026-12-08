@@ -1341,8 +1341,10 @@ static void requestNextStillLocked(SPCaptureRecording *recording, NSMutableArray
 // Ends the requests of recording when they closed or reached the plan, and returns whether every requested still settled already.
 // Call it with the recording locked.
 static BOOL finishRequestsLocked(SPCaptureRecording *recording) {
+    // silent: the recording still requests stills, which is no failure; the caller settles nothing yet.
     if (!recording.closed && recording.nextIndex < recording.planned) return NO;
     if (recording.timer) dispatch_source_cancel(recording.timer);
+    // silent: an earlier call ended the requests and settles them, which is no failure.
     if (recording.requestsDone) return NO;
     recording.requestsDone = YES;
     return recording.outcomes == recording.nextIndex;
