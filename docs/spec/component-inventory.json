@@ -4476,20 +4476,12 @@
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
           "symbol": "chromeBrand"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawImageIcon"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "ChromeBrand"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components.rs",
-          "symbol": "ImageIcon"
         }
       ]
     },
