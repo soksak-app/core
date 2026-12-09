@@ -39,14 +39,31 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
       if (call !== null) runEvent(entry, { ...call, params: { ...call.params, value } });
     },
     draft: (node, value) => entry.surface.setDraft(node.expose, node.item, value),
-    commit: (node, trigger, composing) => runEvent(entry, entry.surface.commit(node.expose, node.item, trigger, composing)),
+    commit: (node, trigger, composing) => committing(entry, node, entry.surface.commit(node.expose, node.item, trigger, composing)),
+    // An Enter of no modifier commits the draft, unless a composition or the open suggestion list takes it.
+    key: (node, key, composing) => committing(entry, node, entry.surface.commitKey(node.expose, node.item, key, composing, false)),
   });
 
-  /** Runs call of the entry on the service of its plugin, with the surface as caller and ui {surface, revision}. */
+  /** Runs the commit call of the text widget of node, and clears its draft when the command succeeded; tells whether a call ran. */
+  function committing(entry, node, call) {
+    if (call === null) return false;
+    runEvent(entry, call).then((ran) => {
+      if (!ran) return;
+      entry.surface.committed(node.expose, node.item);
+      entry.redraw = true;
+      schedule();
+    });
+    return true;
+  }
+
+  /** Runs call of the entry on the service of its plugin, with the surface as caller and ui {surface, revision}; tells whether it ran. */
   function runEvent(entry, call) {
-    if (call === null) return;
-    Promise.resolve(runUI(call.command, call.params, entry.plugin, entry.id, { surface: entry.id, revision: call.revision }))
-      .catch((error) => report(`${call.command}: ${error?.message ?? error}`));
+    if (call === null) return Promise.resolve(false);
+    return Promise.resolve(runUI(call.command, call.params, entry.plugin, entry.id, { surface: entry.id, revision: call.revision }))
+      .then(() => true, (error) => {
+        report(`${call.command}: ${error?.message ?? error}`);
+        return false;
+      });
   }
 
   /** Draws the tree of entry into its root again; the focused element of a name and a key keeps the focus. */
@@ -177,11 +194,17 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
       if (entry !== undefined) schedule();
     },
 
+    /** The draft of the text widget name in the row item, the empty text for a name of no spec surface. */
+    draft(name, item) {
+      const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));
+      return entry?.surface.draft(name, item) ?? "";
+    },
+
     /** Commits the draft of the text widget name in the row item on trigger, and tells whether name is an element of a spec surface. */
     commit(name, item, trigger, composing) {
       const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));
       if (entry === undefined) return false;
-      runEvent(entry, entry.surface.commit(name, item, trigger, composing));
+      committing(entry, { expose: name, item }, entry.surface.commit(name, item, trigger, composing));
       return true;
     },
 
