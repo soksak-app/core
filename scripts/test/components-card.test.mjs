@@ -168,3 +168,17 @@ test("the status line of a card sidebar is the generated sidebarStatus in the th
   assert.match(read("packages/workbench-mygo/src/sidebar_screen.go"), /s\.sidebarStatus\(c, cardStatusName, label, frame\.Sidebar, metrics\.BorderWidth/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /SidebarStatus::new\(/);
 });
+
+test("the tab strip of a card head is the generated cardTabStrip in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("card", "cardTabStrip");
+  // The strip scrolls horizontally over the tabs that do not fit with no scrollbar and takes the room that the head leaves; its gap is
+  // card-tabs-gap, which mygo sets to nothing while the head shows one tab, as the tabs that it does not show stand in its flow
+  // (docs/spec/example-model.md#card-tabs).
+  assert.deepEqual(component.look, { align: "center", gap: "gap", scroll: "x" });
+  assert.deepEqual(component.params.find((param) => param.name === "gap"), { name: "gap", kind: "length", default: "card-tabs-gap" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const read = (path) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
+  assert.match(read("packages/workbench/components-card.js"), /return cardTabStripElement\(document\.createElement\("div"\)\);/);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardTabStrip\(c, id, gap, state, func\(\) \{/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardTabStrip::new\(self\.key\.clone\(\), d\.length\("card-tabs-gap"\), &place\)/);
+});
