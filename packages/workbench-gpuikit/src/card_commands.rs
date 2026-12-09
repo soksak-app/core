@@ -25,7 +25,7 @@ use crate::{
         PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
     },
     declarations::declarations,
-    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
+    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, state::Axis, tree::is_place},
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
@@ -34,7 +34,7 @@ use crate::{
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 18] = [
+pub const CARD_COMMANDS: [&str; 19] = [
     "core.card.focus",
     "core.card.menu",
     "core.card.empty-add",
@@ -53,6 +53,7 @@ pub const CARD_COMMANDS: [&str; 18] = [
     "core.card.add-tab",
     "core.card.split",
     "core.group.create",
+    "core.grid.size",
 ];
 
 /// GroupRequests holds by space id the answer of each request of `core.group.create` that the space answered while the window is
@@ -243,6 +244,7 @@ impl Model {
                 );
             }
             "core.group.create" => return self.create_group(params, plane),
+            "core.grid.size" => return self.grid_size(&text("card")?, params, plane),
             "core.card.focus" if params["card"].is_null() => return self.focus_card(None),
             _ => {}
         }
@@ -927,6 +929,28 @@ impl Model {
             }
         }
         Ok(json!({"closed": true}))
+    }
+
+    /// grid_size runs `core.grid.size {card, axis, size}`: it sets the size in points of the card id on the axis, its width on x and
+    /// its height on y, and stores the layout. A card that the grid does not hold and a size that is no finite number from zero are
+    /// refused with `cannot size <card> on <axis>` and change nothing, as page and mygo refuse them.
+    fn grid_size(
+        &mut self,
+        id: &str,
+        params: &Value,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let mut tree = self.plane_tree(plane)?;
+        // default: the declared schema takes x or y, so another axis is no axis and the grid refuses it.
+        let axis = params["axis"].as_str().unwrap_or_default();
+        let size = params["size"]
+            .as_f64()
+            .ok_or_else(|| "core.grid.size: the parameter size is no number".to_string())?;
+        if !tree.set_size(id, Axis::parse(axis), Some(size)) {
+            return Err(format!("cannot size {id} on {axis}"));
+        }
+        self.store_layout(&tree, &[])?;
+        Ok(Value::Null)
     }
 
     /// lead runs `core.group.leader {card}`: it makes the card id the leader of its level, stores the layout when the leader
@@ -1879,7 +1903,7 @@ fn sliced(node: &Value, cuts: usize, order: &mut Vec<(String, usize)>) {
 }
 
 /// node_ids returns the ids of the cards and the group cards under the stored node.
-fn node_ids(node: &Value) -> Vec<String> {
+pub(crate) fn node_ids(node: &Value) -> Vec<String> {
     let own = node["card"]
         .as_str()
         .or(node["box"].as_str())

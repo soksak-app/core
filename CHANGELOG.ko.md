@@ -39,6 +39,17 @@
 - F1995: 탭의 view는 plugin 아이콘인 start 값 `icon`으로 시작하고, 레이어 머리줄이 이를 그린다. host는 텍스트가 아닌 start 값 `icon`을 거부한다.
 - F1979: plugin은 `surface.presentations`에 `layer`를 선언할 수 있다. `@soksak/plugin-api`, Go `sok`, Rust `sok`의 reader는 `tab`, `modal`, `layer` 가운데 `tab`을 가진 값 1개에서 3개의 목록을 받고, 모르는 값을 `<value> is not tab, modal or layer`로 거부한다. `layer`를 선언하는 plugin은 `engines.soksak`을 `>=0.0.78`로 선언한다.
 - F1992: `projects.json`은 형식 5다. 형식 4 파일은 모든 프로젝트와 함께 형식 5로 읽히고 다음 쓰기가 형식 5를 저장하며, 이것이 저장 데이터 형식 규칙의 유일한 예외다. group card의 box data는 `owner`, `tools`, `choices`, `choice`를, tab은 `closable`, `home`, 그리고 home 카드에 있는 레이어 탭의 표시 `layer`를 가질 수 있다. Go와 Rust host, 세 workbench, e2e projects reader가 `groups.md#storage`와 `projects.md#owned-members`의 거부로 이를 읽고, 이름 바꾸기, leader 바꾸기, group 범위 apply가 이를 유지한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 workbench의 시작과 window를 `core.window.workbench`로 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.settings`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.screen`, `core.themes`, `core.projects`, `core.project`를 보고한다.
+- F2085: 소유 group의 머리줄은 choice 옆에 머리 버튼이 들어가지 않으면 머리 버튼을 도구 메뉴로 접으며, page, mygo, gpuikit에서 같은 너비에서 접는다.
+- F2076: group의 소유자 tab은 `core.group.choices`로 멤버 배치 방법을 group 머리줄에 내놓고, page, mygo, gpuikit는 그것을 이름 뒤의 Segmented로 그리며, 누르면 `core.group.choice`가 실행되어 아무것도 저장하지 않고 구독한 소유자 view에 `group-choice`를 보낸다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 각 plugin 범주의 불러온 plugin인 `core.plugin-categories`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.plugin.open-calls`, `core.plugin.losses`, `core.plugin.views`를 보고하고, 실행 중인 app은 이제 view의 요청에 그 응답으로 답한다.
+- F1798-1-5: gpuikit workbench는 mygo처럼 element tree 위의 마지막 pointer sequence인 `core.pointer`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 card의 너비나 높이를 저장하는 `core.grid.size`를 실행한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 이름 붙은 workbench 요소에 키보드 focus를 주는 `core.focus.set`을 실행하고, 키보드 focus를 받지 않는 요소는 거부한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 창이 불러오지 않은 plugin의 탭에 그 이유의 줄과 plugin을 켜거나 설치하는 버튼이 있는 placeholder를 그린다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.card.get`에 content card나 group card의 상태를 탭의 summary status와 함께 답하고, 창 sidebar와 card가 아닌 id를 거부한다.
 - F2060: 모든 workbench는 탭을 id의 모양이 아니라 창이 가진 표면으로 가른다. id에 `/`가 있거나 `service/`, `overlay/`, `dialog/`로 시작하는 탭도 page, mygo, gpuikit에서 `surface` 없는 요청에 답하고, `core.surfaces`는 그것을 탭으로 보고하며, 그 view는 `tab.*`를 받는다. `surface` 없는 요청은 노출 spec대로 탭과 탭 오버레이 가운데서 고른다.
 - F1798-1-5: gpuikit workbench는 section이나 dialog의 view call `tab.params`를 page와 mygo처럼 `view call tab.params is served to a tab only`로 거부한다.

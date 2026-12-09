@@ -33,6 +33,7 @@ import {
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession, cardBadge, setCardBadge, showSidebar,
   placeLayer, showLayer, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen,
+  setGroupChoices, chooseGroupChoice,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -1059,6 +1060,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.text.reset", async () => { await changeTextSize(0, "core.text.reset"); });
   registry.command("core.card.fullscreen", ({ card }) => { toggleCardFullscreen(card); });
   registry.command("core.card.badge", (params, { caller }) => { setCardBadge(params, caller); });
+  // The owner offers the arrangements of its group in the group header, and a press asks the owner for one (docs/spec/groups.md#owned-groups).
+  registry.command("core.group.choices", (params, { caller }) => { setGroupChoices(params, caller); });
+  registry.command("core.group.choice", (params) => { chooseGroupChoice(params); });
   registry.command("core.card.menu", ({ card, menu }) => { openCardMenu(card, menu); });
   registry.command("core.card.empty-add", ({ card }) => { openEmptyCardMenu(card); });
   registry.command("core.card.tab-list", ({ card }) => { openCardTabs(card); });

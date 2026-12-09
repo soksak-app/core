@@ -1104,7 +1104,7 @@ fn owner_value(params: &Value) -> Result<(), String> {
 }
 
 /// box_data returns the data of the box id in the stored tree node, or None when the tree holds no such box.
-fn box_data<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+pub(crate) fn box_data<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
     if node["box"] == id {
         return node.get("data");
     }
@@ -1118,7 +1118,7 @@ fn box_data<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
 }
 
 /// box_data_mut returns the data of the box id in the stored tree node to change, or None when the tree holds no such box.
-fn box_data_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut Value> {
+pub(crate) fn box_data_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut Value> {
     if node["box"] == id {
         return node.get_mut("data");
     }

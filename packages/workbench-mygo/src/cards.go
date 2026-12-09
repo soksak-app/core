@@ -1270,6 +1270,7 @@ func checkLayoutOpen(raw json.RawMessage, value layoutOpenParam) error {
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
 	s.registerCardBadge()
+	s.registerGroupChoices()
 	s.registerModals()
 	s.registerLayers()
 	s.registerURLOpen()

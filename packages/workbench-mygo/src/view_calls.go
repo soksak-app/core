@@ -132,7 +132,8 @@ type tabReport struct {
 type viewAnswer func(result any, err error)
 
 // viewEvents are the native events that a view subscribes to (PLUGIN_NATIVE_EVENTS of view-answer.js).
-var viewEvents = map[string]bool{"document-capture": true, "document-stream": true, "document-state": true, "document-message": true, "image-event": true, "exposure-request": true}
+var viewEvents = map[string]bool{"document-capture": true, "document-stream": true, "document-state": true, "document-message": true, "image-event": true, "exposure-request": true,
+	"group-choice": true}
 
 // regionCalls are the host calls of the composition and the regions (REGION_HOST_CALLS of view-answer.js).
 var regionCalls = map[string]bool{"compositionDeclare": true, "compositionPlace": true, "documentAttach": true, "documentLoad": true,

@@ -1444,6 +1444,7 @@ func (s *Shell) View(c *ui.Context) {
 		s.drawStatusBar(c, width)
 	})
 	s.drawLayerSeats(c)
+	s.withdrawPlaceholderErrors()
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {

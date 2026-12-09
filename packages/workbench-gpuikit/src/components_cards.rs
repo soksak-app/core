@@ -15,11 +15,11 @@ use gpui_kit::{
 use serde_json::{Map, Value, json};
 
 use crate::{
-    binder::{Binder, Press},
+    binder::{Amount, Binder, Press},
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::{Badge, ControlsOverlayToggle, Tone, WorkbenchButton},
+    components_controls::{Badge, Choice, ControlsOverlayToggle, Segmented, Tone, WorkbenchButton},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -985,13 +985,44 @@ pub struct GroupPresses {
     pub tools: Press,
 }
 
+/// GroupChoices are the choices that the owner of a group offers in its header, the chosen one and the handler that the press of a
+/// segment runs with its choice ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+pub struct GroupChoices {
+    pub choices: Vec<SharedString>,
+    pub choice: SharedString,
+    pub choose: Rc<dyn Fn(SharedString, &mut Window, &mut App)>,
+}
+
+/// choices_width returns the width of the Segmented of the choices offered as [Segmented] draws it in the text style of window: its border
+/// and its padding `set-seg-pad`, each segment with its text at `set-text-sm`, semibold for the chosen one, and `set-seg-b-pad` on each
+/// side, and `set-seg-pad` between the segments.
+fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels {
+    let d = declarations();
+    let size = d.length("set-text-sm");
+    let (pad, side) = (d.length("set-seg-pad"), d.length("set-seg-b-pad"));
+    let count = offered.choices.len() as f32;
+    let segments = offered.choices.iter().fold(px(0.), |sum, choice| {
+        let mut style = window.text_style();
+        if *choice == offered.choice {
+            style.font_weight = FontWeight::SEMIBOLD;
+        }
+        let run = style.to_run(choice.len());
+        let line = window.text_system().layout_line(choice, size, &[run], None);
+        // A text element lays out at the whole points above the width of its line.
+        sum + line.width.ceil() + side * 2.
+    });
+    look.palette.bw * 2. + pad * 2. + pad * (count - 1.) + segments
+}
+
 /// GroupHead is the header of a group card, a card head of the existing design ([headers](../../../docs/spec/groups.md#headers)): a
 /// band of width and height named `core.group.header` with the role `group`, in the head color of its colors with the line of the
 /// theme border width in the line color under it, its content the side padding pad inside the line and `card-head-gap` apart. In the
 /// place of the tab strip it shows the name of the group, `core.group.name`, in fg2 at the small text size inside the padding
 /// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
 /// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
-/// stage `all` shows ⋯ alone. The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
+/// stage `all` shows ⋯ alone. The choices that the owner of the group offers stand after the name as the Segmented
+/// `core.group.choices` of the accessible name 배치, whose segments `core.group.choice` run its handler with their choice
+/// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
 /// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
 /// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the
 /// state of each tool, as the head of a content card reports its `acts`. A press and drag on the header outside its head buttons
@@ -1012,6 +1043,7 @@ pub struct GroupHead {
     rename: Option<Press>,
     field: Option<RenameField>,
     drag: Option<Press>,
+    choices: Option<GroupChoices>,
 }
 
 impl GroupHead {
@@ -1039,7 +1071,14 @@ impl GroupHead {
             rename: None,
             field: None,
             drag: None,
+            choices: None,
         }
+    }
+
+    /// choices shows the choices that the owner of the group offers after the name.
+    pub fn choices(mut self, choices: GroupChoices) -> Self {
+        self.choices = Some(choices);
+        self
     }
 
     /// on_drag sets the handler that the start of a drag of the header runs.
@@ -1088,11 +1127,20 @@ impl GroupHead {
             name += f64::from(f32::from(icon + gap)) - points("tab-pad-x");
         }
         let pad = f64::from(f32::from(self.pad));
+        // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
+        // elements that lead it do ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        let lead = match &self.choices {
+            Some(offered) => {
+                f64::from(f32::from(choices_width(&self.look, offered, window)))
+                    + points("card-head-gap")
+            }
+            None => 0.,
+        };
         HeadWidths {
             width: f64::from(f32::from(self.size.0)),
             padding_left: pad,
             padding_right: pad,
-            lead: 0.,
+            lead,
             overlays_width: 0.,
             gap: points("card-head-gap"),
             tools_width: tools_width(&self.look, &self.tools),
@@ -1173,6 +1221,28 @@ impl RenderOnce for GroupHead {
             self.presses.tools,
         )
         .shown(tools_fit != ToolsFit::Bar);
+        let choices = self.choices.map(|offered| {
+            let choices = offered
+                .choices
+                .into_iter()
+                .map(|choice| Choice {
+                    value: choice.clone(),
+                    text: choice,
+                    icon: None,
+                })
+                .collect();
+            Segmented::new(
+                &self.binder,
+                "core.group.choices",
+                "core.group.choice",
+                choices,
+                offered.choice,
+                look,
+            )
+            .key(self.key.clone())
+            .label("배치")
+            .on_choose(offered.choose)
+        });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         let drag = self.drag.map(|begin| (begin, self.key.to_string()));
         let row = div()
@@ -1193,6 +1263,7 @@ impl RenderOnce for GroupHead {
             .border_color(self.colors.line)
             .children(activity)
             .child(name)
+            .children(choices)
             .children(tools)
             .child(more)
             .when_some(drag, |row, (begin, card)| {
@@ -1735,9 +1806,6 @@ impl RenderOnce for CardHeadDot {
 // press folds or opens and a drag sizes; a folded side keeps only the divider width and draws three dots at its centre. The measures
 // and colours are the tokens of the page workbench (`.card-sidebar`, `.card-sidebar__grip` and `.card-sidebar__status` of
 // packages/workbench/app.css).
-
-/// Amount takes a size in points, such as the size of a side that a drag of its grip gives.
-pub type Amount = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 
 /// GripDrag is the value that GPUI carries while the grip of the side `key`, `<card>:<side>`, is dragged.
 #[derive(Clone, Debug)]

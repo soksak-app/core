@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // CardBadge is the badge on the head of a content card that core.grid reports: its text and its tone.
@@ -109,24 +107,4 @@ func (s *Shell) registerCardBadge() {
 	later(s, "core.card.badge", func(value cardBadgeParam, answer func(any, error)) {
 		answer(nil, s.setCardBadge(value, s.registry.Caller()))
 	})
-}
-
-// badgeWidth is the width of the badge of the card id on its head, 0 without one: the text at set-text-xs in weight 600 and set-badge-pad
-// at each side, as drawBadge draws it.
-func (s *Shell) badgeWidth(c *ui.Context, id string) float32 {
-	badge := s.CardBadgeOf(id)
-	if badge == nil {
-		return 0
-	}
-	pane := s.readSettingsPane()
-	return spanWidth(c, ui.Span{Text: badge.Text, Size: pane.textXs, Weight: 600}) + 2*pane.badgePadX
-}
-
-// drawCardBadge draws the badge of the card id at the end of its head, after the tabs and before the tools.
-func (s *Shell) drawCardBadge(c *ui.Context, id string) {
-	badge := s.CardBadgeOf(id)
-	if badge == nil {
-		return
-	}
-	s.drawBadge(c, ui.Box(c.Key("card-badge-"+id)), badge.Text, badge.Tone, "", s.readSettingsPane())
 }

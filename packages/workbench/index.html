@@ -84,7 +84,7 @@ import shortcutFile from "./shortcuts.json" with { type: "json" };
 import { shortcutConditions, shortcutContext } from "./shortcut-conditions.js";
 import { shortcutDispatcher } from "./shortcut-dispatch.js";
 /* Wiring of the error display and the layout queue. This document passes the document, the host, the plane and the compositor. */
-import { createPageLayout, planeDrawn, reportUncaught, verificationRows } from "./page-layout.js";
+import { createPageLayout, planeDrawn, reportUncaught, verificationRecorder, verificationRows } from "./page-layout.js";
 
 /* Application interface. When it is absent, an implementation that does nothing is used. */
 import { chrome, log, onDocumentState, recordPageReload, onImageDetachEnded, onMemoryPressure, onMenuCommand, reloadView, retainSidecarSessions, surfaces as host, watchReduceMotion } from "./host.js";
@@ -176,10 +176,11 @@ install();
  * Equality is judged only within one run. One application drives the boundary several times,
  * and judging over its whole life would leave the result nowhere from the second run on.
  */
-let lastSaid = "";
+// The application writes to its own log. Without a host it goes to the console only.
+const verifyLine = verificationRecorder({ log, report: host.report });
 
 onRun((going) => {
-  if (going) lastSaid = "";
+  if (going) verifyLine.forget();
 });
 
 function check() {
@@ -194,18 +195,7 @@ function check() {
     failure: pageLayout.failure(),
   });
   setVerify(rows);
-  if (!drawn) return;
-  const measured = rows.filter((r) => !r.skipped);
-  const failed = measured.filter((r) => !r.ok);
-  const line = failed.length === 0
-    ? `verify: ${measured.length} pass`
-    : `verify: ${failed.length} fail — ` +
-      failed.map((r) => `${r.name} (${r.note})`).join(" · ");
-  if (line === lastSaid) return;
-  lastSaid = line;
-  // The application writes to its own log. Without a host it goes to the console only. A pass is an observation and a failure is an error.
-  if (failed.length === 0) log(line);
-  else host.report(line);
+  if (drawn) verifyLine.write(rows);
 }
 
 /* Places where no surface stands. A sleeping surface has no size. */

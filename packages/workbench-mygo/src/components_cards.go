@@ -469,3 +469,22 @@ func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
 }
 
 // generated:end cardHeadDot
+// badgeWidth is the width of the badge of the card id on its head, 0 without one: the text at set-text-xs in weight 600 and set-badge-pad
+// at each side, as drawBadge draws it.
+func (s *Shell) badgeWidth(c *ui.Context, id string) float32 {
+	badge := s.CardBadgeOf(id)
+	if badge == nil {
+		return 0
+	}
+	pane := s.readSettingsPane()
+	return spanWidth(c, ui.Span{Text: badge.Text, Size: pane.textXs, Weight: 600}) + 2*pane.badgePadX
+}
+
+// drawCardBadge draws the badge of the card id at the end of its head, after the tabs and before the tools.
+func (s *Shell) drawCardBadge(c *ui.Context, id string) {
+	badge := s.CardBadgeOf(id)
+	if badge == nil {
+		return
+	}
+	s.drawBadge(c, ui.Box(c.Key("card-badge-"+id)), badge.Text, badge.Tone, "", s.readSettingsPane())
+}

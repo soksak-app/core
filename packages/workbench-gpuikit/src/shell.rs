@@ -24,6 +24,7 @@ use gpui_kit::{
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
 use soksak_host::log_policy::LogPolicy;
+use soksak_sok::PLUGIN_CATEGORIES;
 
 use crate::{
     accounts::{self, AccountOperation},
@@ -48,19 +49,27 @@ use crate::{
     contributions, debug, debug_timeline,
     declarations::declarations,
     events, exposure_list, focus,
+    group_choices::{self, Asked},
     home_folders::HomeFolders,
     home_page,
     host_calls::Calls,
     keyboard::Keyboard,
-    layout::spaces::{new_space_layout, space_tab_ids},
+    layout::{
+        card_data,
+        spaces::{new_space_layout, space_tab_ids},
+        tree::is_place,
+    },
     modified_tabs::{Settle, Unsettled},
     notices::{self, Clock, Notices, system_clock},
     owned_sessions,
     placement::{self, Held},
+    plane_verify::{self, Verifying},
     plugin_apply::{self, PluginsApply, Restart},
     plugin_counts::PluginCounts,
+    plugin_processes::PluginProcesses,
     plugin_state::{self, Accepted, Left, Loaded, Release, StateRead},
     plugins::LoadedPlugin,
+    pointer::PointerSequence,
     program_state::ProgramState,
     project_data::{self, Request as DataRequest},
     projects::{
@@ -164,6 +173,15 @@ pub struct Failure {
     pub place: String,
     pub text: String,
     pub notice: String,
+}
+
+/// ShownPlaceholder is the placeholder that a drawn card shows for its active tab: the tab id, its plugin, the reason and the line
+/// of the reason ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+struct ShownPlaceholder {
+    surface: String,
+    plugin: String,
+    reason: &'static str,
+    line: String,
 }
 
 /// SettingChange is a change of settings that its checks accepted: the project whose overrides it writes, or None for the common
@@ -456,6 +474,9 @@ pub struct Model {
     pub packages: BTreeMap<String, String>,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
+    /// settings_saving counts the settings writes that the window started and the host has not answered, which `core.settings`
+    /// reports as `saving`.
+    pub settings_saving: usize,
     /// request_places holds, by command, the place of the errors of a command that shows its errors at a place other than its name,
     /// such as `secret <plugin>.<key>`, until its request answers with the error of that place.
     pub request_places: HashMap<String, String>,
@@ -502,6 +523,11 @@ pub struct Model {
     /// view_focus holds, for each surface, the generation of its view and the focused exposed element that the view last reported
     /// with `tab.focus`, `{name, index}` or null ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     pub view_focus: HashMap<String, (u64, Value)>,
+    /// processes holds the open commands of the views, the losses of each plugin and the responsiveness of each view
+    /// ([plugin processes](crate::plugin_processes)).
+    pub processes: PluginProcesses,
+    /// pointer holds the last pointer sequence of the window, the value of `core.pointer` ([pointer](crate::pointer)).
+    pub pointer: PointerSequence,
     /// tab_errors holds the error of each tab that has one ([tab errors](crate::tab_errors)).
     pub tab_errors: HashMap<String, crate::tab_errors::TabError>,
     /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
@@ -552,6 +578,13 @@ pub struct Model {
     pub toast_deadlines: crate::toasts::Deadlines,
     /// random is the source of the random bytes of new ids: the random source of the system, or the source that a test gives.
     pub random: Random,
+    /// start identifies this build of the workbench and started_at is its start time in milliseconds since the epoch, which
+    /// `core.window.workbench` reports ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
+    pub start: String,
+    pub started_at: u64,
+    /// window_view is what the window of the last frame showed: its backing scale, its content size in points, whether it is
+    /// visible, and whether it presented a frame.
+    pub window_view: crate::workbench_statuses::WindowView,
     /// events holds the events of the workbench that the window has not sent to the writer of the host
     /// ([writers](../../../docs/spec/logging.md#writers)).
     pub events: Vec<crate::events::Event>,
@@ -707,6 +740,7 @@ impl Model {
             roles: None,
             packages: BTreeMap::new(),
             answers: HashMap::new(),
+            settings_saving: 0,
             request_places: HashMap::new(),
             view_replies: Vec::new(),
             data_stored: Vec::new(),
@@ -723,12 +757,17 @@ impl Model {
             settled: None,
             responder: None,
             view_focus: HashMap::new(),
+            processes: PluginProcesses::default(),
+            pointer: PointerSequence::default(),
             tab_errors: HashMap::new(),
             closing: None,
             directories: HashMap::new(),
             labels: HashMap::new(),
             footers: HashMap::new(),
             dialog: None,
+            start: String::new(),
+            started_at: 0,
+            window_view: crate::workbench_statuses::WindowView::default(),
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -998,6 +1037,155 @@ impl Model {
         self.plugin_state
             .as_ref()
             .map(|read| read.as_ref().map(StateRead::counts).map_err(Clone::clone))
+    }
+
+    /// placeholder returns the placeholder of a tab of plugin, which the window did not load
+    /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+    pub fn placeholder(&self, plugin: &str) -> plugin_state::Placeholder {
+        plugin_state::placeholder(self.plugin_state.as_ref(), &self.left, plugin)
+    }
+
+    /// stored_params_problem returns the line of the placeholder `params` of the stored tab of a loaded plugin with a surface whose
+    /// params do not match its `surface.params`, or None when they match: the plugin, the version that the window loaded and the
+    /// refusal of the tab params check ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub fn stored_params_problem(&self, tab: &Value) -> Option<String> {
+        let plugin = self
+            .plugins
+            .iter()
+            .find(|plugin| plugin.surface && tab["plugin"].as_str() == Some(plugin.id.as_str()))?;
+        let refusal = plugin.tab_params(tab.get("params")).err()?;
+        let named = match self.releases.get(&plugin.id) {
+            Some(release) => format!("{} {}", plugin.id, release.version),
+            // default: a plugin that the window holds without a release, as a model declared without its starts holds it, names no
+            // version.
+            None => plugin.id.clone(),
+        };
+        Some(format!(
+            "{named} 탭의 인자가 선언과 맞지 않습니다: {refusal}"
+        ))
+    }
+
+    /// shown_placeholders returns the placeholder of the active tab of each content card that the plane of the size plane draws, in
+    /// the order of the cards: a tab of a plugin that the window did not load with the reason of [Model::placeholder], and a tab of a
+    /// loaded plugin whose stored params do not match with the reason `params`. The project home and the settings tab draw none; None
+    /// tells that the window cannot tell, because no frame drew a plane or the layout does not read
+    /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+    fn shown_placeholders(&self, plane: Option<Size<Pixels>>) -> Option<Vec<ShownPlaceholder>> {
+        if self.screen() != Screen::Work {
+            return Some(Vec::new());
+        }
+        // silent: the reader of the project refused a space whose state does not read and showed that error, so the plane holds no
+        // card to tell.
+        let tree = self.plane_tree(Some(plane?)).ok()?;
+        let fullscreen = self.shown_fullscreen(&tree);
+        let mut shown = Vec::new();
+        for (id, _) in cards::shown_cards(&tree, fullscreen.as_deref()) {
+            if tree.is_group(&id) || is_place(&id) {
+                continue;
+            }
+            let Some(tab) = tree
+                .grid()
+                .card(&id)
+                .and_then(|cell| cell.data.as_ref())
+                .and_then(card_data::active_tab)
+            else {
+                continue;
+            };
+            let (Some(surface), Some(plugin)) = (tab["id"].as_str(), tab["plugin"].as_str()) else {
+                continue;
+            };
+            let (reason, line) = match self.stored_params_problem(&tab) {
+                Some(problem) => ("params", problem),
+                None if self.plugins.iter().any(|loaded| loaded.id == plugin) => continue,
+                None => {
+                    let state = self.placeholder(plugin);
+                    (state.reason, state.line)
+                }
+            };
+            shown.push(ShownPlaceholder {
+                surface: surface.to_string(),
+                plugin: plugin.to_string(),
+                reason,
+                line,
+            });
+        }
+        Some(shown)
+    }
+
+    /// placeholder_rows returns the rows of `core.surfaces` of the placeholders that the plane of the size plane draws, in the order of
+    /// the cards: `{surface, plugin, visible, placeholder, composition, kind, sidebar}` with the reason of each
+    /// ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)).
+    pub fn placeholder_rows(&self, plane: Option<Size<Pixels>>) -> Vec<Value> {
+        self.shown_placeholders(plane)
+            // default: a window that drew no plane yet, or whose layout does not read, lists no placeholder.
+            .unwrap_or_default()
+            .into_iter()
+            .map(|shown| {
+                json!({"surface": shown.surface, "plugin": shown.plugin, "visible": true, "placeholder": shown.reason,
+                    "composition": null, "kind": "tab", "sidebar": null})
+            })
+            .collect()
+    }
+
+    /// placeholder_errors returns the place `surface <tab id> placeholder` and the line of each placeholder of the reasons `unread`
+    /// and `params` that the plane of the size plane draws, or None when the window cannot tell (shown_placeholders).
+    fn placeholder_errors(&self, plane: Option<Size<Pixels>>) -> Option<Vec<(String, String)>> {
+        let shown = self.shown_placeholders(plane)?;
+        Some(
+            shown
+                .into_iter()
+                .filter(|shown| matches!(shown.reason, "unread" | "params"))
+                .map(|shown| (format!("surface {} placeholder", shown.surface), shown.line))
+                .collect(),
+        )
+    }
+
+    /// show_placeholder_errors shows the line of each placeholder of the reasons `unread` and `params` that the plane of the size plane
+    /// draws once at its place, and withdraws the error of a placeholder that it no longer draws: the state was read again, the params
+    /// match, the card selects another tab or the tab left. It returns whether the shown errors changed
+    /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+    pub fn show_placeholder_errors(&mut self, plane: Option<Size<Pixels>>) -> bool {
+        let Some(errors) = self.placeholder_errors(plane) else {
+            return false;
+        };
+        let placeholder =
+            |place: &str| place.starts_with("surface ") && place.ends_with(" placeholder");
+        let gone = |failure: &Failure| {
+            placeholder(&failure.place)
+                && !errors
+                    .iter()
+                    .any(|(place, line)| *place == failure.place && *line == failure.text)
+        };
+        let changed = self.failures.iter().any(|failure| gone(failure));
+        self.withdraw(gone);
+        let mut shown = changed;
+        for (place, line) in errors {
+            if !self.failures.iter().any(|failure| failure.place == place) {
+                self.fail(&place, line);
+                shown = true;
+            }
+        }
+        shown
+    }
+
+    /// plugin_categories returns the value of the status `core.plugin-categories`: the loaded plugins of each plugin category of
+    /// core, `{category: [{id, name}]}`, in the order of their ids, and an empty list for a category that no plugin serves
+    /// ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)).
+    pub fn plugin_categories(&self) -> Value {
+        let mut plugins: Vec<&LoadedPlugin> = self.plugins.iter().collect();
+        plugins.sort_by(|a, b| a.id.cmp(&b.id));
+        let status: Map<String, Value> = PLUGIN_CATEGORIES
+            .iter()
+            .map(|category| {
+                let serving: Vec<Value> = plugins
+                    .iter()
+                    .filter(|plugin| plugin.categories.contains(category))
+                    .map(|plugin| json!({"id": plugin.id, "name": plugin.name}))
+                    .collect();
+                (category.clone(), Value::Array(serving))
+            })
+            .collect();
+        Value::Object(status)
     }
 
     /// plugins_status returns the value of the status `core.plugins`.
@@ -2049,17 +2237,36 @@ fn press_key(draw: &Draw) -> impl Fn(&Keystroke, bool, &mut Window, &mut App) ->
     }
 }
 
-/// press_frame returns the handler that makes the frame the text size scope when the pointer goes down outside the plane that the
-/// last frame drew; a press inside the plane leaves the scope to the card that takes it, or as it is
+/// press_frame returns the handler of a press on the window: it records the press in the pointer sequence of `core.pointer`
+/// ([pointer](crate::pointer)), and makes the frame the text size scope when the pointer goes down outside the plane that the last
+/// frame drew; a press inside the plane leaves the scope to the card that takes it, or as it is
 /// ([scope](../../../docs/spec/text-size.md#scope)).
 fn press_frame(draw: &Draw) -> impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static {
     let (shell, binder) = (draw.shell.clone(), draw.binder.clone());
     move |at, _, cx| {
-        if cards::drawn_plane(&binder).is_some_and(|plane| plane.contains(&at)) {
-            return;
-        }
+        let tree = binder.tree();
+        let in_plane = cards::drawn_plane(&binder).is_some_and(|plane| plane.contains(&at));
         let ran = shell.update(cx, |shell, cx| {
-            shell.model.press_frame();
+            shell.model.pointer.down(&tree, at);
+            if !in_plane {
+                shell.model.press_frame();
+            }
+            cx.notify();
+        });
+        if let Err(error) = ran {
+            panic!("the shell of the drawn window is gone: {error}");
+        }
+    }
+}
+
+/// release_pointer returns the handler of the release of any button on the window, which records the release in the pointer
+/// sequence of `core.pointer` over the element tree of the last frame ([pointer](crate::pointer)).
+fn release_pointer(draw: &Draw) -> impl Fn(Point<Pixels>, bool, &mut Window, &mut App) + 'static {
+    let (shell, binder) = (draw.shell.clone(), draw.binder.clone());
+    move |at, primary, _, cx| {
+        let tree = binder.tree();
+        let ran = shell.update(cx, |shell, cx| {
+            shell.model.pointer.up(&tree, at, primary);
             cx.notify();
         });
         if let Err(error) = ran {
@@ -2246,7 +2453,7 @@ impl Draw<'_> {
         command: &'static str,
         params: Value,
         field: &'static str,
-    ) -> crate::components_cards::Amount {
+    ) -> crate::binder::Amount {
         let shell = self.shell.clone();
         Rc::new(move |amount: f64, _, cx: &mut App| {
             let mut params = params.clone();
@@ -2368,6 +2575,8 @@ pub struct Shell {
     services_failed: bool,
     /// last_placement is the end of the last placement that ended, Ok before the first one.
     last_placement: Result<(), String>,
+    /// verifying holds what the verification of the plane reads from the placements of the window ([plane_verify]).
+    verifying: Verifying,
     /// placement_waits holds the requests `workbench.placement.last` that wait for the end of the running placement.
     placement_waits: Vec<u64>,
     /// keyboard is the state of the keyboard calls of the window ([keyboard](crate::keyboard)).
@@ -2416,6 +2625,9 @@ pub struct Shell {
     /// request_watches holds the surface and the generation of each view that subscribed to the requests of the exposure with
     /// `runtime.native.on {name: "exposure-request"}`.
     request_watches: HashSet<(String, u64)>,
+    /// choice_watches holds the surface and the generation of each view that subscribed to the choices of the groups that its tab owns
+    /// with `runtime.native.on {name: "group-choice"}` ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    choice_watches: HashSet<(String, u64)>,
     /// status_watches holds the status watches of the views, the statuses of surfaces that the window follows for them and those that
     /// a client of the exposure watches through the window ([status watches](crate::status_watches)).
     status_watches: StatusWatches,
@@ -2476,6 +2688,9 @@ pub struct Shell {
     /// find_focus is whether the find field of the settings tab takes the keyboard in the next frame, which
     /// `core.settings-tab.find.focus` asks for.
     find_focus: bool,
+    /// element_focus is the focus handle of the element that takes the keyboard in the next frame, which `core.focus.set` asks
+    /// for ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+    element_focus: Option<FocusHandle>,
     /// folder_checks are the host calls `projectFolder` of the latest round of the folder checks of the project home.
     folder_checks: Vec<Task<()>>,
     /// root_focus is the focus of the root of the window, which holds the keyboard while no element holds it, so the keys of the
@@ -2511,10 +2726,12 @@ impl Shell {
             cx.bind_keys(bindings);
             cx.set_global(KeysBound);
         }
+        let surfaces: Rc<SurfaceSlots> = Rc::default();
         let mut shell = Self {
             binder,
             caller: json!({"kind": "core"}),
-            surfaces: Rc::default(),
+            verifying: Verifying::new(surfaces.clone()),
+            surfaces,
             held: Held::default(),
             placing: false,
             background_told: false,
@@ -2543,6 +2760,7 @@ impl Shell {
             restart_due: false,
             data_watches: HashSet::new(),
             request_watches: HashSet::new(),
+            choice_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
             view_scales: text_size::ViewScales::default(),
@@ -2564,6 +2782,7 @@ impl Shell {
             rename_seeded: false,
             search_focus: false,
             find_focus: false,
+            element_focus: None,
             folder_checks: Vec::new(),
             root_focus: cx.focus_handle(),
             settling: None,
@@ -2587,6 +2806,10 @@ impl Shell {
             },
         };
         shell.model.record_start(std::time::SystemTime::now());
+        // A change of the visibility of the window draws a frame, which takes the visibility that `core.window.workbench` reports.
+        shell.model.window_view.take(window);
+        cx.observe_window_visibility(window, |_, _, _, cx| cx.notify())
+            .detach();
         // A start reads the stored layout with the plugins that it loaded, which a plugin change reaches through the new start of the
         // workbench, so a group whose owner it does not hold opens released ([owned groups](../../../docs/spec/groups.md#owned-groups)).
         shell.model.release_groups();
@@ -3277,12 +3500,18 @@ impl Shell {
     /// and then lists the files of `logs/` through `debugFiles`; a failed step does not stop the next
     /// ([opening](../../../docs/spec/debug.md#opening)).
     fn record_debug(&mut self, cx: &mut Context<Self>) {
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
         let statuses: Vec<Value> = declarations()
             .statuses()
             .into_iter()
             .filter_map(|name| {
-                read_status(model, binder, plane, held, name).map(|read| match read {
+                read_status(model, binder, plane, held, verifying, name).map(|read| match read {
                     Ok(value) => json!({"name": name, "surface": null, "result": value}),
                     Err(error) => {
                         json!({"name": name, "surface": null, "error": {"message": error}})
@@ -3493,10 +3722,30 @@ impl Shell {
         params: &Value,
         changed: &Changed,
     ) -> Result<Value, Refusal> {
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
-        self.statuses.answer(method, params, changed, &|name| {
-            read_status(model, binder, plane, held, name)
-        })
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
+        let answer = self.statuses.answer(method, params, changed, &|name| {
+            read_status(model, binder, plane, held, verifying, name)
+        });
+        self.record_verification();
+        answer
+    }
+
+    /// record_verification writes the record of each line that the reads of `core.verify` said since the last call, at the place
+    /// `verify`: a failure at level `error` and a pass at level `info`
+    /// ([failure behavior](../../../docs/spec/surface-composition.md#failure-behavior)).
+    fn record_verification(&mut self) {
+        for (failed, text) in self.verifying.take_lines() {
+            match failed {
+                true => self.model.record_error("verify", &text),
+                false => self.model.record_info("verify", &text),
+            }
+        }
     }
 
     /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew, arranges the window
@@ -3508,6 +3757,7 @@ impl Shell {
     fn publish(&mut self, cx: &mut Context<Self>) {
         // Each frame can show or hide a tab, so the memory saver observes the tabs after it.
         self.memory_later(cx);
+        self.model.window_view.presented = true;
         self.publish_activities(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
@@ -3517,6 +3767,10 @@ impl Shell {
         self.model.debug.scroll = 0. - f32::from(self.fields.debug_scroll.offset().y);
         if let Some(bounds) = cards::drawn_plane(&self.binder) {
             self.plane = Some(bounds.size);
+        }
+        // The placeholders of the frame show and withdraw their errors, and a change draws the next frame, which shows the toasts.
+        if self.model.show_placeholder_errors(self.plane) {
+            cx.notify();
         }
         // The window sidebars take their room from the plane, whose size only a frame knows, so the window arranges them after each
         // frame; an arrangement that changes the plane draws the next frame and stores the layout.
@@ -3538,10 +3792,16 @@ impl Shell {
             cx.notify();
         }
         self.settle_frame(cx);
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
         let mut failures = self
             .statuses
-            .publish(&|name| read_status(model, binder, plane, held, name));
+            .publish(&|name| read_status(model, binder, plane, held, verifying, name));
         failures.extend(
             self.surfaces
                 .take_failures()
@@ -3550,6 +3810,7 @@ impl Shell {
         );
         // A part that met an error in the frame, such as radios whose value is no choice, queued it in the binder.
         failures.extend(self.binder.take_failures());
+        self.record_verification();
         self.send_changes(cx);
         self.follow_statuses(cx);
         self.follow_text_sizes(cx);
@@ -3961,6 +4222,7 @@ impl Shell {
                     .map(str::to_string)
                     .collect();
                 self.view_regions.placing(leaving);
+                self.verifying.placing(&lines.slots, &built.held);
                 let (declares, request) = (built.declares, built.request);
                 let opened = lines.opened;
                 reloads = built.reloads;
@@ -3975,8 +4237,9 @@ impl Shell {
                         let placed = match &answered {
                             Some(Err(error)) if views => {
                                 refuse_placement(calls, format!("setTheme: {error}"), opened)
+                                    .map(|()| None)
                             }
-                            _ => send_placement(calls, &declares, request, opened),
+                            _ => send_placement(calls, &declares, request, opened).map(Some),
                         };
                         (answered, placed)
                     }),
@@ -3988,7 +4251,7 @@ impl Shell {
                     Box::new(move |calls| {
                         (
                             None,
-                            calls("cancelSurfaces", json!({ "ticket": ticket })).map(drop),
+                            calls("cancelSurfaces", json!({ "ticket": ticket })).map(|_| None),
                         )
                     }),
                     None,
@@ -4015,15 +4278,16 @@ impl Shell {
                         shell.theme_answered(theme, answered, placed.is_ok());
                     }
                     shell.surfaces.placement_ended();
-                    shell.last_placement = placed.clone();
+                    shell.last_placement = placed.clone().map(drop);
+                    shell.verifying.placed(&placed);
                     match (&placed, &held) {
-                        (Ok(()), Some(held)) => shell.view_regions.placed(true, |surface| {
+                        (Ok(_), Some(held)) => shell.view_regions.placed(true, |surface| {
                             held.surfaces.iter().any(|kept| kept["id"] == surface)
                         }),
                         _ => shell.view_regions.placed(false, |_| true),
                     }
                     match placed {
-                        Ok(()) => {
+                        Ok(_) => {
                             if let Some(held) = held {
                                 shell.held = held;
                                 shell.forget_left_surfaces(cx);
@@ -4311,10 +4575,16 @@ impl Shell {
                 message: format!("exposure.list of a window takes no params, not {params}"),
             });
         }
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
         let drawn = binder.tree();
         exposure_list::list(model, &|kind, name| match kind {
-            "status" => read_status(model, binder, plane, held, name).is_some(),
+            "status" => read_status(model, binder, plane, held, verifying, name).is_some(),
             "element" => drawn.iter().any(|element| element.name == name),
             _ => commands::runner(name).is_some(),
         })
@@ -4432,7 +4702,13 @@ impl Shell {
             code: registry::FAILED,
             message,
         };
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
         let surfaces = view_exposure::surfaces_status(model, held);
         // default: a placement without surfaces lists none.
         let surfaces = surfaces.as_array().cloned().unwrap_or_default();
@@ -4446,7 +4722,7 @@ impl Shell {
         let mut groups = Vec::new();
         if chosen.is_none() {
             let read = |name: &str| {
-                read_status(model, binder, plane, held, name)
+                read_status(model, binder, plane, held, verifying, name)
                     // default: a status that is not registered is the error of its read.
                     .unwrap_or_else(|| Err(format!("status {name} is not registered")))
             };
@@ -4882,6 +5158,10 @@ impl Shell {
                     match call.params["name"].as_str().unwrap_or_default() {
                         view_calls::REQUEST_EVENT => {
                             self.request_watches
+                                .insert((call.surface.clone(), call.generation));
+                        }
+                        crate::group_choices::CHOICE_EVENT => {
+                            self.choice_watches
                                 .insert((call.surface.clone(), call.generation));
                         }
                         event => self.view_regions.subscribe(&call, event),
@@ -5752,6 +6032,25 @@ impl Shell {
         let surface = surface.to_string();
         self.view_requests
             .insert((surface.clone(), id), (generation, Box::new(done)));
+        // A view registers its commands through runtime.command.register, which keeps its plugin; a registration that the window
+        // holds otherwise belongs to a held tab, whose plugin names the view.
+        let plugin = self
+            .model
+            .processes
+            .plugin_of(&surface)
+            .map(str::to_string)
+            .or_else(|| {
+                self.model
+                    .held_tabs()
+                    .iter()
+                    .find(|tab| tab["id"] == surface.as_str())
+                    .and_then(|tab| tab["plugin"].as_str().map(str::to_string))
+            });
+        if let Some(plugin) = plugin {
+            self.model
+                .processes
+                .open_call(&surface, id, &plugin, now_ms());
+        }
         let argument = view_commands::argument(&surface, generation, id, request);
         self.then_in_order(
             view_calls::ORDER,
@@ -5765,8 +6064,9 @@ impl Shell {
                     }),
                 };
                 if let Some(refusal) = refusal
-                    && let Some((_, done)) = shell.view_requests.remove(&(surface, id))
+                    && let Some((_, done)) = shell.view_requests.remove(&(surface.clone(), id))
                 {
+                    shell.model.processes.close_call(&surface, id);
                     done(shell, Err(refusal), cx);
                 }
             },
@@ -5777,24 +6077,97 @@ impl Shell {
     /// view_reply takes payload, the event `view-reply` of a view, and gives the answer of the view to the request that it answers;
     /// a reply of another form or to no waiting request shows its error at the place `view reply`.
     pub fn view_reply(&mut self, payload: &Value, cx: &mut Context<Self>) {
-        let reply = view_commands::reply(payload).and_then(|reply| {
-            self.view_requests
-                .remove(&(reply.surface.clone(), reply.id))
-                .map(|(_, done)| (reply.answer, done))
-                .ok_or_else(|| format!("view-reply {payload} answers no waiting request"))
-        });
-        match reply {
-            Ok((answer, done)) => done(self, answer, cx),
+        let reply = match view_commands::reply(payload) {
+            Ok(reply) => reply,
             Err(error) => {
                 self.model.fail("view reply", error);
+                cx.notify();
+                return;
+            }
+        };
+        match self
+            .view_requests
+            .remove(&(reply.surface.clone(), reply.id))
+        {
+            Some((_, done)) => {
+                self.model.processes.close_call(&reply.surface, reply.id);
+                done(self, reply.answer, cx);
+            }
+            // A reply to a request that ended is late, a loss of its plugin ([plugin processes](crate::plugin_processes)).
+            None if self.model.processes.late_reply(&reply.surface, reply.id) => cx.notify(),
+            None => {
+                self.model.fail(
+                    "view reply",
+                    format!("view-reply {payload} answers no waiting request"),
+                );
                 cx.notify();
             }
         }
     }
 
+    /// view_responsiveness takes payload, the event `view-responsiveness` `{surface, plugin, generation, responsive}` of the host, and
+    /// records whether the view answers the responsiveness check in `core.plugin.views`. A notice of a generation older than an entry
+    /// of the view is left, and a payload of another form shows its error at the place `view responsiveness`.
+    pub fn view_responsiveness(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let (Some(surface), Some(plugin), Some(generation), Some(responsive)) = (
+            payload["surface"].as_str(),
+            payload["plugin"].as_str(),
+            payload["generation"].as_u64(),
+            payload["responsive"].as_bool(),
+        ) else {
+            self.model.fail(
+                "view responsiveness",
+                format!(
+                    "the event view-responsiveness {payload} is not {{surface, plugin, generation, responsive}}"
+                ),
+            );
+            cx.notify();
+            return;
+        };
+        let stale = self
+            .model
+            .registrations
+            .iter()
+            .any(|entry| entry.surface == surface && entry.generation > generation);
+        if !stale {
+            self.model.processes.responsive(surface, plugin, responsive);
+        }
+        cx.notify();
+    }
+
+    /// presentation_abandoned takes payload, the event `view-presentation-abandoned` `{surface}` of the host, and counts the wait for
+    /// the presentation of the view that ended without it as a loss of the plugin of the tab of surface in `core.plugin.losses`. A
+    /// surface that no held tab names is left, and a payload of another form shows its error at the place `view presentation`.
+    pub fn presentation_abandoned(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let Some(surface) = payload["surface"].as_str() else {
+            self.model.fail(
+                "view presentation",
+                format!("the event view-presentation-abandoned {payload} names no surface"),
+            );
+            cx.notify();
+            return;
+        };
+        let plugin = self
+            .model
+            .held_tabs()
+            .iter()
+            .find(|tab| tab["id"] == surface)
+            .and_then(|tab| tab["plugin"].as_str().map(str::to_string));
+        if let Some(plugin) = plugin {
+            self.model.processes.abandoned(&plugin);
+        }
+        cx.notify();
+    }
+
     /// end_view_requests ends each request of a view that waits for a reply and for which ended returns true, with the refusal of a
-    /// view that ended.
-    fn end_view_requests(&mut self, ended: impl Fn(&str, u64) -> bool, cx: &mut Context<Self>) {
+    /// view that ended. A request whose surface closed is a lost peer of its plugin in `core.plugin.losses`, and a request whose view
+    /// process ended is not ([plugin processes](crate::plugin_processes)).
+    fn end_view_requests(
+        &mut self,
+        ended: impl Fn(&str, u64) -> bool,
+        closed: bool,
+        cx: &mut Context<Self>,
+    ) {
         let keys: Vec<(String, u64)> = self
             .view_requests
             .iter()
@@ -5803,6 +6176,11 @@ impl Shell {
             .collect();
         for (surface, id) in keys {
             if let Some((_, done)) = self.view_requests.remove(&(surface.clone(), id)) {
+                if closed {
+                    self.model.processes.peer_lost(&surface, id);
+                } else {
+                    self.model.processes.close_call(&surface, id);
+                }
                 done(self, Err(view_commands::ended(&surface, id)), cx);
             }
         }
@@ -5820,6 +6198,9 @@ impl Shell {
         let registration =
             view_commands::registration(call, &plugin.exposes, &self.model.registrations)?;
         self.model.registrations.push(registration);
+        self.model
+            .processes
+            .view_plugin(&call.surface, &call.plugin);
         Ok(())
     }
 
@@ -5845,6 +6226,8 @@ impl Shell {
             .retain(|(watched, held, _)| watched != surface || *held > generation);
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
+        self.choice_watches
+            .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
         self.view_regions.view_ended(surface, generation);
         let released = self
@@ -5856,7 +6239,7 @@ impl Shell {
             .retain(|held, view| held != surface || view.generation > generation);
         self.view_follows.view_ended(surface, generation);
         self.model.forget_view_focus(surface, generation);
-        self.end_view_requests(|held, at| held == surface && at <= generation, cx);
+        self.end_view_requests(|held, at| held == surface && at <= generation, false, cx);
         // The end of the opener view ends the open call of its dialog, which removes the dialog
         // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
         self.model.end_dialog(|dialog| {
@@ -5963,6 +6346,28 @@ impl Shell {
         Ok(())
     }
 
+    /// ask_owner sends the event `group-choice` with data to the view of the owner tab owner when that view subscribed to it, to its
+    /// latest generation; a view that did not subscribe receives nothing ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    fn ask_owner(&mut self, owner: String, data: Value, cx: &mut Context<Self>) {
+        let Some(generation) = self
+            .choice_watches
+            .iter()
+            .filter(|(watched, _)| *watched == owner)
+            .map(|(_, generation)| *generation)
+            .max()
+        else {
+            return;
+        };
+        let event = json!({"surface": owner, "generation": generation, "event": group_choices::CHOICE_EVENT, "data": data});
+        self.call_in_order(
+            view_calls::ORDER,
+            "view event",
+            move |calls| calls("viewEvent", event),
+            |_, sent| sent.map(drop),
+            cx,
+        );
+    }
+
     /// send_data_event sends, after the store accepted a write of key of the project data of plugin for project, the event `data`
     /// `{key}` to each view of plugin that follows its project data and the event `data:<plugin>` `{key}` to each view that follows
     /// plugin as a dependency, of the views whose start values carry project.
@@ -6014,6 +6419,8 @@ impl Shell {
             .retain(|(surface, _, _)| placed.contains(surface.as_str()));
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
+        self.choice_watches
+            .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.status_watches.keep(|surface| placed.contains(surface));
         self.view_regions.keep(|surface| placed.contains(surface));
         self.tab_sessions.forget(|surface| placed.contains(surface));
@@ -6023,6 +6430,9 @@ impl Shell {
         self.view_follows.keep(|surface| placed.contains(surface));
         self.model
             .keep_view_focus(|surface| placed.contains(surface));
+        self.model
+            .processes
+            .keep_views(|surface| placed.contains(surface));
         self.model.forget_left_stopped(&placed);
         // The protection keep:busy ends when the surface is disposed.
         self.model.forget_busy(|surface| placed.contains(surface));
@@ -6039,7 +6449,7 @@ impl Shell {
         {
             cx.notify();
         }
-        self.end_view_requests(|surface, _| !placed.contains(surface), cx);
+        self.end_view_requests(|surface, _| !placed.contains(surface), true, cx);
         self.release_screens(released, cx);
     }
 
@@ -6068,7 +6478,17 @@ impl Shell {
         let owner = self.model.watched_status(&call.plugin, name)?;
         let named = status_watches::named_surface(&call.params, &call.plugin, &owner, &self.held)?;
         let core = owner == Owner::Core;
-        if core && read_status(&self.model, &self.binder, self.plane, &self.held, name).is_none() {
+        if core
+            && read_status(
+                &self.model,
+                &self.binder,
+                self.plane,
+                &self.held,
+                &self.verifying,
+                name,
+            )
+            .is_none()
+        {
             return Err(format!(
                 "view call {} {name} is not implemented in the gpuikit workbench",
                 call.command
@@ -6390,6 +6810,7 @@ impl Shell {
                     &self.binder,
                     self.plane,
                     &self.held,
+                    &self.verifying,
                     &watch.name,
                 )
                 // default: a status that is not registered is the error of its read.
@@ -8141,6 +8562,14 @@ impl Shell {
                 }
                 Ok(Value::Null)
             }
+            Checked::Choice => {
+                match self.model.choice_command(command, params, &self.caller)? {
+                    Asked::Stored => cx.notify(),
+                    Asked::Kept => {}
+                    Asked::Ask { owner, data } => self.ask_owner(owner, data, cx),
+                }
+                Ok(Value::Null)
+            }
             Checked::Sidebar => self.model.sidebar_command(command, params, self.plane),
             Checked::Section => self.model.section_command(command, params, self.plane),
             Checked::Rename => self.model.rename_command(command, params, self.plane),
@@ -8189,6 +8618,11 @@ impl Shell {
                 CheckedCommand::ProjectRename => {
                     let (id, title) = self.model.project_rename(params)?;
                     self.store_title(command, id, title, cx);
+                    Ok(Value::Null)
+                }
+                CheckedCommand::FocusSet => {
+                    self.element_focus = Some(focus_handle_of(&self.binder, params)?);
+                    cx.notify();
                     Ok(Value::Null)
                 }
             },
@@ -9068,6 +9502,11 @@ impl Shell {
     ) {
         let previous = self.orders.remove(order);
         let calls = self.calls.clone();
+        // A write of the settings is being saved from its start until its answer ([settings](../../../docs/spec/projects.md#settings)).
+        let saving = order == "settings";
+        if saving {
+            self.model.settings_saving += 1;
+        }
         let task = cx.spawn(async move |shell, cx| {
             if let Some(previous) = previous {
                 previous.await;
@@ -9077,7 +9516,12 @@ impl Shell {
                 .spawn(async move { work(&calls) })
                 .await;
             shell
-                .update(cx, |shell, cx| answered(shell, answer, cx))
+                .update(cx, |shell, cx| {
+                    if saving {
+                        shell.model.settings_saving = shell.model.settings_saving.saturating_sub(1);
+                    }
+                    answered(shell, answer, cx)
+                })
                 // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
                 // call of an ended workbench states nothing.
                 .unwrap_or_default();
@@ -9121,9 +9565,11 @@ enum Asker {
 }
 
 /// PlacementWork is the host calls of a placement, which a thread of the background executor runs: the answer of the `setTheme`
-/// call that goes before it, None without one, and the result of the placement.
-type PlacementWork =
-    Box<dyn FnOnce(&Calls) -> (Option<Result<(), String>>, Result<(), String>) + Send>;
+/// call that goes before it, None without one, and the result of the placement: the preparation that the host answered for a
+/// request that it presented, or None for a placement that sent no request.
+type PlacementWork = Box<
+    dyn FnOnce(&Calls) -> (Option<Result<(), String>>, Result<Option<Value>, String>) + Send,
+>;
 
 /// refuse_placement refuses a placement with error before its preparation and cancels the transaction opened, which no preparation
 /// took over.
@@ -9137,14 +9583,14 @@ fn refuse_placement(calls: &Calls, error: String, opened: Option<u64>) -> Result
     }
 }
 
-/// send_placement declares each composition of declares, sends the preparation request and presents the preparation that the host
-/// answered. A declaration that fails cancels the transaction opened, which no preparation took over.
+/// send_placement declares each composition of declares, sends the preparation request, presents the preparation that the host
+/// answered and returns that preparation. A declaration that fails cancels the transaction opened, which no preparation took over.
 fn send_placement(
     calls: &Calls,
     declares: &[Value],
     request: Value,
     opened: Option<u64>,
-) -> Result<(), String> {
+) -> Result<Value, String> {
     for declare in declares {
         if let Err(error) = calls("compositionDeclare", declare.clone()) {
             return match opened {
@@ -9167,8 +9613,43 @@ fn send_placement(
     calls(
         "presentSurfaces",
         json!({"ticket": ticket, "placements": placements, "settled": true}),
-    )
-    .map(drop)
+    )?;
+    Ok(prepared)
+}
+
+/// now_ms returns the time of the wall clock in milliseconds since the epoch, the start of an open command of a view.
+fn now_ms() -> u64 {
+    // default: a wall clock before the epoch gives 0, which no command starts at.
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64)
+}
+
+/// focus_handle_of returns the focus handle of the element of `core.focus.set {name, index}` in the tree of the last frame of
+/// binder: the element of the name at the index, the first without one. It refuses a name that the declaration does not hold, an
+/// index that no element of the name has and an element that takes no keyboard focus
+/// ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+fn focus_handle_of(binder: &Binder, params: &Value) -> Result<FocusHandle, String> {
+    // default: the declared schema requires name as a text, which the check of the params ran before.
+    let name = params["name"].as_str().unwrap_or_default();
+    if !declarations().is_element(name) {
+        return Err(format!("unknown element {name}"));
+    }
+    // default: a request without index names the first element of the name.
+    let index = params.get("index").and_then(Value::as_i64).unwrap_or(0);
+    let element = usize::try_from(index)
+        .ok()
+        .and_then(|at| {
+            binder
+                .tree()
+                .into_iter()
+                .filter(|element| element.name == name)
+                .nth(at)
+        })
+        .ok_or_else(|| format!("element {name} has no element at index {index}"))?;
+    element
+        .focus
+        .ok_or_else(|| format!("element {name} takes no keyboard focus"))
 }
 
 /// read_status reads the status name of the window that shows model and whose elements record into binder, with the plane of the
@@ -9179,6 +9660,7 @@ fn read_status(
     binder: &Binder,
     plane: Option<Size<Pixels>>,
     held: &Held,
+    verifying: &Verifying,
     name: &str,
 ) -> Option<Result<Value, String>> {
     match name {
@@ -9186,10 +9668,23 @@ fn read_status(
         "core.rail" => Some(cards::rail(model, binder, plane)),
         "core.sidebars" => Some(model.sidebars_status(binder, plane)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
-        "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
+        "core.plugin-categories" => Some(Ok(model.plugin_categories())),
+        "core.plugin.open-calls" => Some(Ok(model.processes.open_calls())),
+        "core.plugin.losses" => Some(Ok(model.processes.losses())),
+        "core.plugin.views" => Some(Ok(model.processes.views())),
+        "core.pointer" => Some(Ok(model.pointer.status())),
+        "core.surfaces" => {
+            let mut listed = view_exposure::surfaces_status(model, held);
+            if let Some(rows) = listed.as_array_mut() {
+                rows.extend(model.placeholder_rows(plane));
+            }
+            Some(Ok(listed))
+        }
         "core.picker" => Some(model.picker_status()),
         "core.window.close" => Some(Ok(model.window_close_status())),
         "core.focus" => Some(Ok(model.focus_status(binder))),
+        "core.workbench.audit" => Some(Ok(json!({"unbound": binder.audit()}))),
+        "core.verify" => Some(Ok(plane_verify::verify_status(model, binder, verifying))),
         "core.activity" => Some(model.activity_state()),
         "core.modals" => Some(Ok(model.modals_status())),
         "core.layers" => Some(Ok(model.layers_status())),
@@ -9219,6 +9714,12 @@ fn read_status(
         "core.toasts" => Some(Ok(model.toasts_status())),
         "core.notices" => Some(Ok(model.notices_status())),
         "core.home" => Some(Ok(model.home_status())),
+        "core.screen" => Some(Ok(model.screen_status())),
+        "core.themes" => Some(Ok(json!(declarations().themes()))),
+        "core.projects" => Some(Ok(model.projects_status())),
+        "core.project" => Some(Ok(model.project_status())),
+        "core.settings" => Some(Ok(model.settings_status())),
+        "core.window.workbench" => Some(model.workbench_status()),
         "core.chrome" => Some(Ok(
             json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
         )),
@@ -9248,6 +9749,7 @@ impl Render for Shell {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
+        self.model.window_view.take(window);
         self.give_back_focus(window, cx);
         // The text fields of the filter of the debug timeline show the filter, except the field that the person types in.
         if let Some(timeline) = self.model.debug.timeline.as_ref() {
@@ -9334,6 +9836,9 @@ impl Render for Shell {
         if std::mem::take(&mut self.find_focus) && screen == Screen::Settings {
             self.fields.settings_find.focus(window, cx);
         }
+        if let Some(focus) = self.element_focus.take() {
+            window.focus(&focus, cx);
+        }
         self.drawn = Some(screen);
         match (&model.renaming, self.rename_seeded) {
             (Some(renaming), false) => {
@@ -9367,6 +9872,7 @@ impl Render for Shell {
         let content = (height - top - bar).max(px(0.));
         let root = WindowRoot::new((width, height), frame, applied.font_stack())
             .on_down(press_frame(&draw))
+            .on_up(release_pointer(&draw))
             .on_left_release(release_frame(&draw))
             .on_key(&self.root_focus, press_key(&draw))
             .part(chrome_bar(&draw, width));

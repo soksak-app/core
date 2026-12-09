@@ -413,16 +413,17 @@ fn exposure_reply(surface: &str, payload: &Value) -> Result<Value, String> {
     Ok(Value::String(reply.to_string()))
 }
 
-/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` and the
-/// events of the regions ([REGION_EVENTS]) are served, and every other name is refused as not served, as the native handle of a
-/// plugin page refuses it.
+/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request`,
+/// `group-choice` and the events of the regions ([REGION_EVENTS]) are served, and every other name is refused as not served, as the
+/// native handle of a plugin page refuses it.
 pub fn native_on(params: &Value) -> Result<(), String> {
     let name = params["name"]
         .as_str()
         .filter(|name| !name.is_empty())
         .ok_or_else(|| "view call runtime.native.on requires a non-empty name".to_string())?;
     match name {
-        _ if name == REQUEST_EVENT || REGION_EVENTS.contains(&name) => Ok(()),
+        REQUEST_EVENT | crate::group_choices::CHOICE_EVENT => Ok(()),
+        _ if REGION_EVENTS.contains(&name) => Ok(()),
         _ => Err(format!("native event {name} is not served")),
     }
 }

@@ -10,6 +10,7 @@ use soksak_host::workspace::stored_text;
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    program_state::page_text,
     registry::Changed,
     requests::reply,
     shell::{Model, Project, Shell},
@@ -677,14 +678,17 @@ fn the_body_of_each_shown_section_records_the_slot_of_its_section_surface() {
         [set.size.width, set.size.width]
     );
     let rect = &read(&shell, cx, "core.sidebars")[0]["rect"];
+    // The reply writes each number as JSON.stringify writes it, so the expected rectangle is read from the same text.
+    let expected: Value = serde_json::from_str(&page_text(&json!([
+        f32::from(set.origin.x),
+        f32::from(set.origin.y),
+        f32::from(set.size.width),
+        f32::from(set.size.height)
+    ])))
+    .expect("the page text reads as JSON");
     assert_eq!(
-        [&rect["x"], &rect["y"], &rect["w"], &rect["h"]],
-        [
-            &json!(f32::from(set.origin.x)),
-            &json!(f32::from(set.origin.y)),
-            &json!(f32::from(set.size.width)),
-            &json!(f32::from(set.size.height))
-        ],
+        json!([&rect["x"], &rect["y"], &rect["w"], &rect["h"]]),
+        expected,
         "core.sidebars reports the rectangle of the set"
     );
     set_left(&shell, cx, "fixture-tabs");

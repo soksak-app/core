@@ -526,6 +526,12 @@ impl Declarations {
         self.many.contains(name)
     }
 
+    /// defaults returns the declared defaults of the core settings (`settings.defaults` and the shape of the default theme) in the
+    /// order of the declaration.
+    pub fn defaults(&self) -> &Map<String, Value> {
+        &self.defaults
+    }
+
     /// default returns the declared default of the setting key (`settings.defaults`).
     pub fn default(&self, key: &str) -> &Value {
         match self.defaults.get(key) {
@@ -965,6 +971,11 @@ impl Declarations {
     /// icon_names returns the names of the declared icons in the order of the declaration.
     pub fn icon_names(&self) -> impl Iterator<Item = &str> {
         self.icons.keys().map(String::as_str)
+    }
+
+    /// themes returns the theme catalog of `workbench.json` in its order, which `core.themes` reports.
+    pub fn themes(&self) -> &[Value] {
+        &self.themes
     }
 
     /// theme returns the declared theme name.

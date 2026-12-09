@@ -3,6 +3,7 @@
 // element itself, so one component of an object serves every screen that shows it.
 import { bind, mark } from "./commands.js";
 import { iconMarkup } from "./icons.js";
+import { formSegmented } from "./components-form.js";
 
 /** Whether the event e is a left press on no button, tool menu or field of the group card. */
 const pressOutsideControls = (e) => e.button === 0 && !e.target.closest("button, input, .chrome__acts, .chrome__more");
@@ -39,6 +40,22 @@ export function groupCardElement(id) {
   head.append(name, acts, more);
   el.append(head);
   return el;
+}
+
+/**
+ * Creates the choices of the header of the group card id, which a plugin owns: the Segmented of the view component kit of the accessible
+ * name 배치, the element core.group.choices, with one segment core.group.choice per name of choices, the segment of choice pressed, whose
+ * press runs core.group.choice (docs/spec/groups.md#owned-groups).
+ */
+export function groupChoices(id, choices, choice) {
+  const { box, segments } = formSegmented(document, { options: choices.map((name) => [name, name]), now: choice, label: "배치" });
+  box.dataset.expose = "core.group.choices";
+  box.classList.add("group__choices");
+  for (const { value, el } of segments) {
+    el.dataset.expose = "core.group.choice";
+    bind(el, "core.group.choice", { group: id, choice: value });
+  }
+  return box;
 }
 
 /** Places the element of a group card on its drawn rectangle rect, with the body color of its look (docs/spec/groups.md#drawing). */
