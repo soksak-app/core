@@ -490,6 +490,40 @@ fn count(binder: &Binder, name: &str) -> usize {
         .count()
 }
 
+/// The buttons of the debug view take the keyboard focus as the buttons of the page do: `core.focus.set` focuses the button that
+/// saves the logs folder and `core.focus` reports it ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+#[test]
+fn the_focus_command_focuses_a_button_of_the_debug_view() {
+    let mut app = TestAppContext::single();
+    let host = Host::logs();
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    let answered = cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.answer(
+                "core.focus.set",
+                &json!({"name": "core.debug.save-all"}),
+                cx,
+            )
+        })
+    });
+    redraw(cx);
+    assert_eq!(answered, Ok(Value::Null));
+    let changed: Changed = Rc::new(|_, _| {});
+    let focus = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.focus"}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .expect("the status core.focus");
+    assert_eq!(
+        focus,
+        json!({"name": "core.debug.save-all", "index": 0, "surface": null})
+    );
+}
+
 /// `core.debug.save-all` saves the logs folder through `debugSaveAll`, whose answer starts the write that `debug-save-progress`
 /// counts and `debug-save-done` ends; the view shows the progress while the write runs and refuses a second save-all, and a failure
 /// that the end reports is the error of the view.

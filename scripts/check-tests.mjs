@@ -944,6 +944,8 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-button.test.mjs", id: "the page sets an optional title and aria-label only while they are given, and centers the label of a fill" },
       { file: "scripts/test/generate-button.test.mjs", id: "mygo names the button by its accessible name while it is given and shows an optional title" },
       { file: "scripts/test/generate-button.test.mjs", id: "gpuikit focuses the button by the keys, names it by its accessible name and shows an optional title" },
+      { file: "packages/workbench-gpuikit/tests/card_commands_test.rs", id: "the_focus_command_focuses_the_button_of_an_empty_card" },
+      { file: "packages/workbench-gpuikit/tests/debug_test.rs", id: "the_focus_command_focuses_a_button_of_the_debug_view" },
     ],
     expected: "The workbench button is cardButton of the spec: a button of children at the control text whose press part takes the keyboard focus and draws the focus of a part in the page, mygo and gpuikit.",
     levels: ["unit"],
