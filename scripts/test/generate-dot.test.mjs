@@ -183,3 +183,88 @@ test("the four dots of state are dots of the spec at the diameter u-3", () => {
   assert.deepEqual(dots.map((dot) => [dot.name, dot.look.diameter]).sort(),
     [["cardHeadDot", "u-3"], ["noticeUnreadDot", "u-3"], ["settingsMenuDot", "u-3"], ["statusDot", "u-3"]]);
 });
+
+// A dot of an element is exposed in each writer as every named part: the page sets the element name as data-expose, the item as
+// data-key and the label as the accessible name and the title of a span of the role img; mygo gives the box the element name and item
+// through the binder with the role image and the label; gpuikit records the div through Bound with the role img and the label as its
+// text, and keeps no item, as Bound tells the elements of one name apart by their order.
+test("a dot of an element is exposed by the element name, the item and the label in each writer", () => {
+  const [component] = readSpec({ components: [elementDot()] }, DECLARATION);
+  assert.equal(writerOf("page", 0)(component), [
+    "/** Creates a sample exposed dot in the document doc, exposed as the element name of the item item and labelled by label. */",
+    "export function sampleMarkElement(doc, name, label, item) {",
+    '  const el = doc.createElement("span");',
+    '  el.className = "sample-mark";',
+    '  el.setAttribute("role", "img");',
+    "  el.dataset.expose = name;",
+    "  el.dataset.key = item;",
+    '  el.setAttribute("aria-label", label);',
+    "  el.title = label;",
+    "  return el;",
+    "}",
+  ].join("\n"));
+  assert.equal(writerOf("page", 1)(component),
+    ".sample-mark{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--ok)}");
+  assert.equal(writerOf("mygo")(component), [
+    "// sampleMark draws a sample exposed dot as the element name of the item item with the role image and the label label, and returns it.",
+    "func (s *Shell) sampleMark(c *ui.Context, name, label, item string) ui.Element {",
+    "\tfill := s.palette.Ok",
+    '\tdiameter := s.step("u-3")',
+    "\treturn ui.Box(s.binder.Name(c, name, item)).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Role(ui.RoleImage).Label(label)",
+    "}",
+  ].join("\n"));
+  assert.equal(writerOf("gpuikit")(component), [
+    "/// SampleMark is a sample exposed dot, recorded as the element of its name with the role img and its label.",
+    "#[derive(IntoElement)]",
+    "pub struct SampleMark {",
+    "    binder: Rc<Binder>,",
+    "    name: SharedString,",
+    "    label: SharedString,",
+    "    look: FrameLook,",
+    "}",
+    "",
+    "impl SampleMark {",
+    "    pub fn new(",
+    "        binder: &Rc<Binder>,",
+    "        name: impl Into<SharedString>,",
+    "        label: impl Into<SharedString>,",
+    "        look: FrameLook,",
+    "    ) -> Self {",
+    "        Self {",
+    "            binder: binder.clone(),",
+    "            name: name.into(),",
+    "            label: label.into(),",
+    "            look,",
+    "        }",
+    "    }",
+    "}",
+    "",
+    "impl RenderOnce for SampleMark {",
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let fill = self.look.palette.ok;",
+    '        let diameter = self.look.step("u-3");',
+    "        let dot = div().flex_none().size(diameter).rounded_full().bg(fill);",
+    "        Bound::new(self.binder, self.name, dot)",
+    '            .role("img")',
+    "            .text(self.label)",
+    "    }",
+    "}",
+  ].join("\n"));
+  const [unkeyed] = readSpec({ components: [elementDot({ params: elementDot().params.slice(0, 2), parts: { kind: "dot", label: "label" } })] }, DECLARATION);
+  assert.ok(writerOf("page", 0)(unkeyed).includes("export function sampleMarkElement(doc, name, label) {"));
+  assert.ok(!writerOf("page", 0)(unkeyed).includes("dataset.key"));
+  assert.ok(writerOf("mygo")(unkeyed).includes("ui.Box(s.binder.Name(c, name, \"\"))"));
+});
+
+// The dot of an enabled plugin of the settings menu is the element core.settings-tab.dot of the role image, labelled 사용 중 by its
+// caller and keyed by the item plugin:<id> (docs/spec/settings.md#menu).
+test("the dot of the settings menu is a dot of an element of the role image with a label and an item", () => {
+  const file = join(REPOSITORY, "docs/spec/components/settings.json");
+  const dot = JSON.parse(readFileSync(file, "utf8")).components.find((component) => component.name === "settingsMenuDot");
+  assert.deepEqual({ element: dot.element, role: dot.role, params: dot.params, parts: dot.parts }, {
+    element: "name",
+    role: "image",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "item", kind: "text" }],
+    parts: { kind: "dot", label: "label", item: "item" },
+  });
+});
