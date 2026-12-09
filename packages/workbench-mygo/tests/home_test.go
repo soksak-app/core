@@ -207,13 +207,13 @@ func TestAPinIsReportedByCoreProjectsOnceTheStoreHoldsIt(t *testing.T) {
 	f, alpha, _ := twoProjects(t)
 	f.run("core.projects.browse", nil)
 	selectRow(t, f, alpha)
-	// The pin button of the row names the action that the row takes, which changes with the pin.
-	if label := exposedLabel(t, f, "core.home.pin", alpha); label != "위에 고정" {
+	// The pin button of the row names the project and the action that the row takes, which changes with the pin (homeRowPin).
+	if label := exposedLabel(t, f, "core.home.pin", alpha); !strings.HasSuffix(label, " 위에 고정") {
 		t.Fatalf("the pin button of %s is labelled %q before the pin", alpha, label)
 	}
 	f.run("core.home.pin", map[string]string{"project": alpha})
 	f.settle()
-	if label := exposedLabel(t, f, "core.home.pin", alpha); label != "고정 풀기" {
+	if label := exposedLabel(t, f, "core.home.pin", alpha); !strings.HasSuffix(label, " 고정 풀기") {
 		t.Fatalf("the pin button of %s is labelled %q after the pin", alpha, label)
 	}
 	if pinned, _ := f.host.project(alpha)["pinned"].(bool); !pinned {

@@ -442,6 +442,133 @@
       }
     },
     {
+      "name": "homeRowPin",
+      "family": "home",
+      "summary": "the pin button of a project row, pressed while the project is pinned",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "pressed",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "home",
+          "width": "act-w",
+          "height": "button-sm-h"
+        },
+        "radius": "r-2",
+        "color": "fg2"
+      },
+      "states": [
+        {
+          "state": "pressed",
+          "look": {
+            "color": "warn"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .ln-ra .pin[aria-pressed=true]"
+        },
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "inset"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "home-row__pin"
+        }
+      }
+    },
+    {
+      "name": "homeRowRemove",
+      "family": "home",
+      "summary": "the remove button of a project row, which asks before the project leaves the list",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "home",
+          "width": "act-w",
+          "height": "button-sm-h"
+        },
+        "radius": "r-2",
+        "color": "fg2"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "inset"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "home-row__remove"
+        }
+      }
+    },
+    {
       "name": "homeFoot",
       "family": "home",
       "summary": "the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit",

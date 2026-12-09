@@ -2,7 +2,7 @@
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 import { mark } from "./commands.js";
 import { drawBrandLogo } from "./components-shell.js";
-import { homeIcon } from "./icons.js";
+import { designIcon, homeIcon } from "./icons.js";
 import { badge, shortcutText } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -292,16 +292,31 @@ export function homeRowActionsElement(root, { selected = false, pinned = false }
   return root;
 }
 // generated:end homeRowActions
-
-/** A row action button with an icon: the pin and the removal of a row. */
-export function homeRowAction({ className, iconName, pressed = null, title, label, expose, command = null, params = null }) {
-  const button = element("button", className);
-  button.type = "button";
-  button.dataset.expose = expose;
-  if (pressed !== null) button.setAttribute("aria-pressed", String(pressed));
-  button.innerHTML = homeIcon(iconName);
-  button.title = title;
-  button.setAttribute("aria-label", label);
-  bindCommand(button, command, params);
-  return button;
+// generated:begin homeRowPin by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the pin button of a project row, pressed while the project is pinned in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function homeRowPinElement(doc, { name, label, icon, pressed = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "home-row__pin";
+  el.type = "button";
+  el.setAttribute("aria-pressed", String(pressed));
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "home");
+  return el;
 }
+// generated:end homeRowPin
+// generated:begin homeRowRemove by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the remove button of a project row, which asks before the project leaves the list in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function homeRowRemoveElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "home-row__remove";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "home");
+  return el;
+}
+// generated:end homeRowRemove
+

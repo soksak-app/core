@@ -2,11 +2,11 @@
 //! line, the search field, the action buttons, the list of the projects that the search matches in their groups or the line that
 //! stands in for them, and the key hint line, which the page composes from the home components.
 
-use gpui_kit::{App, IntoElement, KeyBinding, ParentElement, Pixels, px};
+use gpui_kit::{App, IntoElement, KeyBinding, ParentElement, Pixels};
 use serde_json::{Value, json};
 
 use crate::{
-    components::{Icon, Logo},
+    components::Logo,
     components_controls::{Badge, Button, Tone, Variant},
     components_home::{
         HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue, HomeFoot, HomeFootCap,
@@ -229,22 +229,7 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
             json!({"project": project.id, "answer": "ask"}),
         ),
     };
-    let p = draw.palette();
-    let size = px(look.act_icon);
-    let pin = if project.pinned { "pinOn" } else { "pin" };
     let open = draw.model.open.contains(&project.id);
     let badge = open.then(|| Badge::new("열림", Tone::Neutral, draw.look));
-    home_row(
-        draw.binder,
-        &shown,
-        state,
-        look,
-        &press,
-        badge,
-        (
-            Icon::new(pin, size, p.fg3).drawn("home"),
-            Icon::new("row-close", size, p.fg3).drawn("home"),
-        ),
-    )
-    .into_any_element()
+    home_row(draw.binder, &shown, state, look, &press, badge).into_any_element()
 }

@@ -34,7 +34,7 @@ test("the row button icons stroke with the named stroke home of the design (1.6)
 // home icon box of 16 points cut it and moved it to the lower right.
 test("the remove button of a row draws the design's close icon of the 16-point grid", () => {
   const home = readFileSync(new URL("../home.js", import.meta.url), "utf8");
-  const remove = home.match(/parts\.homeRowRemoveElement\(document, \{[^}]*icon: '([^']+)'/);
+  const remove = home.match(/parts\.homeRowRemoveElement\(document, \{.*icon: '([^']+)'/);
   assert.ok(remove, "home.js draws the remove button of a row with a declared icon");
   assert.equal(remove[1], "row-close");
 });
