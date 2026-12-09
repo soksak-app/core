@@ -23,12 +23,21 @@ pub const SECTION_COMMANDS: [&str; 1] = ["core.sidebar.section.select"];
 pub const SET_RECT: &str = "core.sidebar";
 
 /// DrawnSection is a section of the set of a drawn sidebar that a loaded plugin declares: its declaration, the plugin that declares
-/// it and its section surface id.
+/// it, its section surface id and whether its surface reported changes that are not saved.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawnSection {
     pub section: Section,
     pub plugin: String,
     pub surface_id: String,
+    pub modified: bool,
+}
+
+impl DrawnSection {
+    /// label returns the name that the section shows in its tab of a `tabs` set and in its caption: its name after the dot of a
+    /// modified tab while its surface is modified ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub fn label(&self) -> String {
+        self.section.name.clone()
+    }
 }
 
 /// ShownSet is the set that a sidebar shows: its id, its title and its layout, `list` or `tabs`.
@@ -189,6 +198,7 @@ impl Model {
                 surface_id: format!("{space}/{sidebar}/{}", section.id),
                 section: section.clone(),
                 plugin: plugin.to_string(),
+                modified: false,
             })
             .collect();
         let tabs = shown.as_ref().is_some_and(|set| set.layout == "tabs");
