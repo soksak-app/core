@@ -68,3 +68,26 @@ test("the element of the plugin binding takes the flag by its name", () => {
   assert.ok(element.includes('  get now() { return this.hasAttribute("now"); }\n'), element);
   assert.ok(element.includes("shapes.sampleRadioElement(doc, { name: this.name, label: this.label, now: this.now })"), element);
 });
+
+// A state of a flag of a button of children may strike its text through, as a tab of a set whose plugin is missing is dimmed and
+// struck through (docs/design/settings-projects-plugins.html .sb-tab.miss, F1987-35.02); the text children inherit the line.
+const readOne = (component) => readSpec({ components: [component] }, DECLARATION)[0];
+const tab = (strike = true) => ({
+  name: "sampleTab", family: "sidebar", summary: "a sample tab", element: "name", role: "tab",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "missing", kind: "flag" }],
+  parts: { kind: "button", text: "label", children: [{ kind: "text", text: "label", look: { wrap: "none" } }] },
+  look: { padding: ["u-1"], color: "fg2" },
+  states: [{ state: "missing", look: { opacity: "sidebar-tab-miss-opacity", strike } }],
+  behaviors: ["press"], targets: { page: { class: "sample-tab" } },
+});
+
+test("a state of a button of children strikes its text through on every host", () => {
+  const drawn = read(tab());
+  assert.match(writerOf("page", 1)(drawn), /\.sample-tab\[data-missing\]\{opacity:var\(--sidebar-tab-miss-opacity\);text-decoration:line-through\}/);
+  assert.match(writerOf("mygo")(drawn), /if missing \{\n\t\tbutton\.Opacity\([^\n]*\)\.Strikethrough\(\)\n\t\}/);
+  assert.match(writerOf("gpuikit")(drawn).replace(/\s+/g, ""), /\.when\(self\.missing,\|button\|\{?button\.opacity\(self\.look\.opacity\("sidebar-tab-miss-opacity"\)\)\.line_through\(\)\}?\)/);
+});
+
+test("the strike of a state is true or absent", () => {
+  assert.throws(() => read(tab(1)), /the state missing strike is not true/);
+});
