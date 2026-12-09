@@ -72,6 +72,12 @@ pub struct Facts {
 /// AUDIT_TEXT is the number of characters to which the text of a row of the audit is cut, as the page binder cuts it.
 const AUDIT_TEXT: usize = 40;
 
+/// audit_text is the text of a row of the audit: the text trimmed and cut to its first AUDIT_TEXT characters, a character being a Unicode
+/// scalar value.
+pub fn audit_text(text: &str) -> String {
+    text.trim().chars().take(AUDIT_TEXT).collect()
+}
+
 /// TEXT_LENGTH is the number of Unicode scalar values to which the text of an item is cut.
 const TEXT_LENGTH: usize = 120;
 
@@ -391,12 +397,12 @@ impl Binder {
             })
             .map(|element| {
                 // default: an element whose component states no text has empty text, as the page reads an element without one.
-                let text = element.facts.text.as_deref().unwrap_or_default().trim();
+                let text = audit_text(element.facts.text.as_deref().unwrap_or_default());
                 serde_json::json!({
                     "role": element.role,
                     "expose": element.name.to_string(),
                     "command": serde_json::Value::Null,
-                    "text": text.chars().take(AUDIT_TEXT).collect::<String>(),
+                    "text": text,
                 })
             })
             .collect()

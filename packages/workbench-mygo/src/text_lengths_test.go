@@ -9,6 +9,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
