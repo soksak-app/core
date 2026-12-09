@@ -45,9 +45,6 @@ func (implementation) AnswerDialog(_ uint64, _ []string, _ bool, answered func(s
 func (implementation) WindowRefreshRate(platform.Window) (*int, error) {
 	return nil, unsupported("window refresh rate")
 }
-func (implementation) WindowColorSpace(platform.Window) (string, error) {
-	return "", unsupported("window color space")
-}
 func (implementation) ProcessFootprint(int) (platform.ProcessFootprint, error) {
 	return platform.ProcessFootprint{}, unsupported("process footprint")
 }

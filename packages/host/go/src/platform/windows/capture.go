@@ -31,7 +31,6 @@ import (
 	"os"
 	"runtime"
 	"sync"
-	"syscall"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -42,8 +41,6 @@ var (
 	d3d11                                    = sys.NewLazySystemDLL("d3d11.dll")
 	procD3D11CreateDevice                    = d3d11.NewProc("D3D11CreateDevice")
 	procCreateDirect3D11DeviceFromDXGIDevice = d3d11.NewProc("CreateDirect3D11DeviceFromDXGIDevice")
-	procCreateDCW                            = gdi32.NewProc("CreateDCW")
-	procGetICMProfileW                       = gdi32.NewProc("GetICMProfileW")
 	procSetThreadDpiAwarenessContext         = user32.NewProc("SetThreadDpiAwarenessContext")
 	procPrintWindow                          = user32.NewProc("PrintWindow")
 	procSetLastError                         = kernel32.NewProc("SetLastError")
@@ -891,53 +888,6 @@ func takeLayers(sources []*windowSource, ended func() string) ([]stillLayer, err
 		layers = append(layers, stillLayer{x: int(bounds.left), y: int(bounds.top), image: picture})
 	}
 	return layers, nil
-}
-
-// displayProfile is the ICC profile of the monitor that holds the most of window, which names the colour space of the pixels that the
-// desktop window manager sends to it: GetICMProfileW of a device context of that monitor names the file of the profile.
-func displayProfile(window uintptr) ([]byte, error) {
-	// default: MonitorFromWindow with MONITOR_DEFAULTTONEAREST always answers a monitor and sets no error.
-	monitor, _, _ := procMonitorFromWindow.Call(window, monitorDefaultToNearest)
-	info := monitorInfoEx{monitorInfo: monitorInfo{size: uint32(unsafe.Sizeof(monitorInfoEx{}))}}
-	if got, _, err := procGetMonitorInfoExW.Call(monitor, uintptr(unsafe.Pointer(&info))); got == 0 {
-		return nil, fmt.Errorf("the colour profile of the display of window %d: GetMonitorInfoW: %w", window, err)
-	}
-	device := syscall.UTF16ToString(info.device[:])
-	// silent: the constant text holds no NUL, so the conversion has no error.
-	driver, _ := sys.UTF16PtrFromString("DISPLAY")
-	context, _, err := procCreateDCW.Call(uintptr(unsafe.Pointer(driver)), uintptr(unsafe.Pointer(&info.device[0])), 0, 0)
-	if context == 0 {
-		return nil, fmt.Errorf("the colour profile of the display %s: CreateDCW: %w", device, err)
-	}
-	profile, err := profileOf(context, device)
-	if deleted, _, deleteErr := procDeleteDC.Call(context); deleted == 0 {
-		err = errors.Join(err, fmt.Errorf("the device context of the display %s was not deleted: %w", device, deleteErr))
-	}
-	if err != nil {
-		return nil, err
-	}
-	return profile, nil
-}
-
-// profileOf is the ICC profile that GetICMProfileW names for the device context of the display device.
-func profileOf(context uintptr, device string) ([]byte, error) {
-	size := uint32(syscall.MAX_PATH)
-	for {
-		name := make([]uint16, size)
-		got, _, err := procGetICMProfileW.Call(context, uintptr(unsafe.Pointer(&size)), uintptr(unsafe.Pointer(&name[0])))
-		if got == 0 && size > uint32(len(name)) {
-			continue
-		}
-		if got == 0 {
-			return nil, fmt.Errorf("the colour profile of the display %s: GetICMProfileW: %w", device, err)
-		}
-		path := syscall.UTF16ToString(name)
-		profile, err := os.ReadFile(path)
-		if err != nil {
-			return nil, fmt.Errorf("the colour profile of the display %s: %w", device, err)
-		}
-		return profile, nil
-	}
 }
 
 // stillWaits holds the sources of the stills that wait for their first frames, which the end of the wait of a still wakes.

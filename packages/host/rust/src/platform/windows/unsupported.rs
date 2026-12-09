@@ -10,10 +10,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on windows"))
 }
 
-#[cfg(feature = "diagnostics")]
-pub fn window_color_space(_window: Handle) -> Result<serde_json::Value, String> {
-    missing("window color space")
-}
 pub fn fullscreen(
     _window: Handle,
     _on: bool,
