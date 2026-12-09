@@ -843,6 +843,127 @@ unsafe extern "system" fn occlusion_event(
     }
 }
 
+// The hit test.
+
+/// The hit of the point (x, y) in points of the client area of window: the deepest shown child window that holds the point, each
+/// child window counted only inside its window region, or window itself where no child window holds it. The native view of window
+/// passes the point through where none of its child windows holds it, as it answers a hit test with HTTRANSPARENT. The identifier
+/// is the window text of the hit window and its frame is in points of the client area of window. No web view of the host lies in a
+/// window without a main web view before its document regions (F1798-90-8-3), so the chain is empty. Call it on the UI thread.
+pub fn hit(window: Handle, x: f64, y: f64) -> Result<crate::platform::Hit, String> {
+    use ::windows::Win32::Graphics::Gdi::ClientToScreen;
+    let top = HWND(window as *mut c_void);
+    if !unsafe { IsWindow(Some(top)) }.as_bool() {
+        return Err(format!("window hit testing: {window:#x} names no window"));
+    }
+    if !x.is_finite() || !y.is_finite() {
+        return Err(format!("window hit testing: the point ({x}, {y}) is not finite"));
+    }
+    let scale = f64::from(unsafe { GetDpiForWindow(top) }) / 96.0;
+    if scale <= 0.0 {
+        return Err(format!("window hit testing: the window {window:#x} has no DPI"));
+    }
+    let mut origin = POINT::default();
+    if !unsafe { ClientToScreen(top, &mut origin) }.as_bool() {
+        return Err(format!("window hit testing: the client area of {window:#x} has no place on the screen"));
+    }
+    let point = POINT {
+        x: origin.x + (x * scale).floor() as i32,
+        y: origin.y + (y * scale).floor() as i32,
+    };
+    // default: a point that no child window holds hits the window itself, the drawing of the framework.
+    let leaf = deepest_window_at(top, point).unwrap_or(top);
+    let (left, upper, width, height) = if leaf == top {
+        let mut client = RECT::default();
+        unsafe { GetClientRect(top, &mut client) }
+            .map_err(|e| format!("window hit testing: client area of {window:#x}: {e}"))?;
+        (0, 0, client.right - client.left, client.bottom - client.top)
+    } else {
+        let mut frame = RECT::default();
+        unsafe { GetWindowRect(leaf, &mut frame) }
+            .map_err(|e| format!("window hit testing: frame of {:#x}: {e}", leaf.0 as Handle))?;
+        (
+            frame.left - origin.x,
+            frame.top - origin.y,
+            frame.right - frame.left,
+            frame.bottom - frame.top,
+        )
+    };
+    Ok(crate::platform::Hit {
+        chain: Vec::new(),
+        identifier: window_text(leaf),
+        view_class: Some(class_name(leaf).map_err(|e| format!("window hit testing: {e}"))?),
+        view_frame: Some((
+            f64::from(left) / scale,
+            f64::from(upper) / scale,
+            f64::from(width) / scale,
+            f64::from(height) / scale,
+        )),
+    })
+}
+
+/// The deepest shown child window of parent that holds point, in screen coordinates, trying the child windows from the top of their
+/// order; None when no child window holds it. A native view holds the point only through one of its child windows.
+fn deepest_window_at(parent: HWND, point: POINT) -> Option<HWND> {
+    use ::windows::Win32::UI::WindowsAndMessaging::{GW_CHILD, GW_HWNDNEXT};
+    let mut child = unsafe { GetWindow(parent, GW_CHILD) }.ok();
+    while let Some(current) = child {
+        if window_holds(current, point) {
+            if let Some(found) = deepest_window_at(current, point) {
+                return Some(found);
+            }
+            let root = unsafe { GetAncestor(current, GA_ROOT) };
+            if super::webview::known_native_view(root) != Some(current) {
+                return Some(current);
+            }
+        }
+        child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
+    }
+    None
+}
+
+/// Whether window shows and holds point, in screen coordinates, inside its window rectangle and inside its window region when it has
+/// one. A child window of a hidden window keeps WS_VISIBLE, so the style decides, as for the region of a native view.
+fn window_holds(window: HWND, point: POINT) -> bool {
+    use ::windows::Win32::Graphics::Gdi::{
+        CreateRectRgn, DeleteObject, GetWindowRgn, PtInRegion, RGN_ERROR,
+    };
+    use ::windows::Win32::UI::WindowsAndMessaging::{GWL_STYLE, WS_VISIBLE};
+    if (unsafe { GetWindowLongPtrW(window, GWL_STYLE) }) as u32 & WS_VISIBLE.0 == 0 {
+        return false;
+    }
+    let mut frame = RECT::default();
+    if unsafe { GetWindowRect(window, &mut frame) }.is_err()
+        || point.x < frame.left
+        || point.y < frame.top
+        || point.x >= frame.right
+        || point.y >= frame.bottom
+    {
+        return false;
+    }
+    let region = unsafe { CreateRectRgn(0, 0, 0, 0) };
+    if region.is_invalid() {
+        // default: a region that cannot be made leaves the window rectangle, which holds the point.
+        return true;
+    }
+    // GetWindowRgn answers ERROR for a window without a window region, whose whole rectangle shows; a region is in the coordinates
+    // of the window rectangle.
+    let holds = unsafe { GetWindowRgn(window, region) } == RGN_ERROR
+        || unsafe { PtInRegion(region, point.x - frame.left, point.y - frame.top) }.as_bool();
+    // DeleteObject of the region that this function made frees it, and its result names only whether it was one.
+    let _deleted = unsafe { DeleteObject(region.into()) };
+    holds
+}
+
+/// The window text of window, empty for a window without one.
+fn window_text(window: HWND) -> String {
+    use ::windows::Win32::UI::WindowsAndMessaging::GetWindowTextW;
+    let mut text = [0u16; 256];
+    // default: GetWindowTextW answers 0 for a window without text, which is the empty identifier.
+    let length = unsafe { GetWindowTextW(window, &mut text) }.max(0) as usize;
+    String::from_utf16_lossy(&text[..length])
+}
+
 #[cfg(test)]
 #[path = "window_test.rs"]
 pub(super) mod tests;

@@ -5,7 +5,7 @@ use crate::framework::PlatformWebview;
 use serde_json::Value;
 
 use super::super::{
-    ClipboardValue, DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets,
+    ClipboardValue, DocumentOptions, Frame, Handle, ImagePresentation, Insets,
     ProcessFootprint,
 };
 
@@ -52,10 +52,6 @@ pub fn clipboard_write_text(_text: &str) -> Result<(), String> {
 }
 pub fn open_link(_url: &str) -> Result<(), String> {
     missing("link open")
-}
-
-pub fn hit(_window: Handle, _x: f64, _y: f64) -> Result<Hit, String> {
-    missing("window hit testing")
 }
 
 pub fn place_webview(

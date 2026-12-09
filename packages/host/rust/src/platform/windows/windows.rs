@@ -306,7 +306,7 @@ impl Platform for Windows {
         capture::window_numbers(window)
     }
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
-        unsupported::hit(window, x, y)
+        window::hit(window, x, y)
     }
     fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
         window::window_facts_begin(window)
