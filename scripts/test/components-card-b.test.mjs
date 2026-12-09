@@ -421,3 +421,12 @@ test("the rename field is the generated tabRenameField in the three workbenches,
   assert.doesNotMatch(read("packages/workbench-mygo/src/rename.go"), /drawRenameInput/);
   assert.match(read("packages/workbench-gpuikit/src/chrome.rs"), /TabRenameField::new\(/);
 });
+
+test("a space tab is the generated spaceTab chip with the generated spaceTabClose over its end in the three workbenches", async () => {
+  for (const part of ["spaceTab", "spaceTabClose"]) {
+    const { hosts } = await generatedPart(part);
+    assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" }, part);
+  }
+  assert.match(read("packages/workbench-mygo/src/components_spaces.go"), /s\.spaceTab\(c, /);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /SpaceTab::new\(/);
+});
