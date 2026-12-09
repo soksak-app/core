@@ -94,6 +94,8 @@ const status = async (name) => (await registry.handle({ id: 1, method: "status.g
 // Each case runs on tabs of its own, so a tab of an earlier case is never one of a later case; the case names a tab by its letter.
 let issued = 0;
 async function arrange() {
+  // Each case starts with no notice: the notices of the case before it are removed, so no case reads them.
+  await run("core.notices.clear-all", {});
   // default: a page without the status core.layers has no layer to end.
   for (const { tab } of (await status("core.layers")) ?? []) {
     reports.reportModified(tab, false);
