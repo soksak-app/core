@@ -62,6 +62,17 @@ test("Button and IconButton of the kit draw the Button of core for each variant,
   same(controls.iconButton("settings-close", "닫기", { ...RUN, params: {} }), ui.IconButton({ icon: "settings-close", label: "닫기", ...RUN }), "the IconButton");
 });
 
+// The toggle of a tab overlay is one component for the card head of the page and the head of a layer (docs/spec/plugins.md#tab-overlays).
+test("OverlayToggle of the kit draws the overlay toggle of a card head, hidden and shown", async () => {
+  const { overlayToggle } = await import("../components-card.js");
+  assert.equal(typeof ui.OverlayToggle, "function", "the kit has no OverlayToggle");
+  for (const shown of [false, true]) {
+    const core = overlayToggle("LOG", shown);
+    assert.equal(core.className, "set-overlay-toggle", "the card head toggle is not the toggle of the kit");
+    same(core, ui.OverlayToggle({ label: "LOG", shown, ...RUN }), `the OverlayToggle ${shown}`);
+  }
+});
+
 test("Toggle, Segmented and Select of the kit draw the controls of core", () => {
   for (const now of [true, false]) {
     same(sc.toggle({ key: "auto", now, label: "자동", disabled: !now, command: "core.fixture.run" }), ui.Toggle({ now, label: "자동", disabled: !now, ...RUN }), `the Toggle ${now}`);

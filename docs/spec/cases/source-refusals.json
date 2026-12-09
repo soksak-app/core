@@ -4,8 +4,8 @@
     {
       "name": "a Badge value writes an escaped text as JSON.stringify does and keeps the order of its members",
       "component": "Badge",
-      "sent": "[{\"tone\": \"err\", \"label\": \"\\u003c깨짐\\u003e \\\"따옴표\\\" \\/\"}]",
-      "error": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]"
+      "sent": "[{\"tone\": \"red\", \"label\": \"\\u003c깨짐\\u003e \\\"따옴표\\\" \\/\"}]",
+      "error": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"tone\":\"red\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]"
     },
     {
       "name": "a Chip value writes each number in its shortest text",
@@ -23,7 +23,7 @@
       "name": "a Badge entry with a member outside its form is refused",
       "component": "Badge",
       "sent": "[{\"label\": \"켜짐\", \"tone\": \"ok\", \"title\": \"설명\"}]",
-      "error": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]"
+      "error": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]"
     },
     {
       "name": "a Chip entry with a member outside its form is refused",

@@ -116,6 +116,24 @@ func (f *tabApp) viewCall(surface string, id int, command string, params any) ma
 	return nil
 }
 
+// The view of a tab starts with the icon of its plugin, which the head of a layer draws, and a modal, which is a dialog surface, starts
+// with the icon null (docs/spec/native-surfaces.md#view-surfaces).
+func TestATabViewStartsWithTheIconOfItsPluginAndAModalWithNone(t *testing.T) {
+	f := modalApp(t)
+	id := f.openModal(map[string]string{"kind": "surface", "surface": "tab-aaaaaa"}, "https://sign.test/a", nil)
+	surfaces := f.stored.lastSurfaces(t)
+	tab := surfaces["tab-aaaaaa"]
+	if tab == nil {
+		t.Fatalf("the tab tab-aaaaaa is not placed: %v", surfaces)
+	}
+	if icon := tab["start"].(map[string]any)["icon"]; icon != `<path d="M1 1h14"/>` {
+		t.Fatalf("the tab view starts with the icon %#v", icon)
+	}
+	if icon, held := surfaces[id]["start"].(map[string]any)["icon"]; !held || icon != nil {
+		t.Fatalf("the modal starts with the icon %#v, held %v", icon, held)
+	}
+}
+
 func TestAModalOpensAsADialogSurfaceWithTheStartValuesOfATab(t *testing.T) {
 	f := modalApp(t)
 	id := f.openModal(map[string]string{"kind": "surface", "surface": "tab-aaaaaa"}, "https://sign.test/a", nil)

@@ -82,6 +82,23 @@ test("Button and IconButton draw the variants, sizes, icons and the icon-only fo
   assert.throws(() => ui.Button({ label: "x", expose: "probe.x" }), /Button requires command/);
 });
 
+test("OverlayToggle draws the toggle of a tab overlay and runs its command with the other state as shown", () => {
+  const { window, ui, runs } = kit();
+  assert.equal(typeof ui.OverlayToggle, "function", "the kit has no OverlayToggle");
+  const toggle = ui.OverlayToggle({ label: "LOG", shown: false, command: "probe.overlay", params: { tab: "t" }, expose: "probe.overlay" });
+  assert.deepEqual([toggle.tagName, toggle.className, toggle.type, toggle.textContent, toggle.getAttribute("aria-label"),
+    toggle.getAttribute("aria-pressed"), toggle.title], ["BUTTON", "set-overlay-toggle", "button", "LOG", "LOG", "false", "LOG 보기"]);
+  click(window, toggle);
+  assert.deepEqual(runs, [{ name: "probe.overlay", params: { tab: "t", shown: true } }]);
+  assert.equal(ui.OverlayToggle({ label: "LOG", shown: true, command: "probe.overlay", expose: "probe.overlay" }).title, "LOG 닫고 탭 보기");
+  // The look is the rule of the kit on declared chrome metrics and theme tokens, with no value of its own.
+  for (const rule of [".set-overlay-toggle {", "height: var(--card-button);", ".set-overlay-toggle:hover:not(:disabled) {",
+    '.set-overlay-toggle[aria-pressed="true"] {', "background: color-mix(in srgb, var(--rail) var(--chip-on-mix), var(--bg));",
+    "--card-button: 20px;", "--chip-on-mix: 22%;"]) {
+    assert.ok(UI_STYLE.includes(rule), `the stylesheet of the kit lacks ${rule}`);
+  }
+});
+
 test("Toggle runs its command with the other state, and Segmented runs it with the value of the pressed segment", () => {
   const { window, ui, runs } = kit();
   const toggle = ui.Toggle({ now: false, label: "자동", command: "probe.auto", params: { key: "auto" }, expose: "probe.auto" });

@@ -41,6 +41,8 @@ soksak은 창마다 탭이 있는 카드의 레이아웃을 담는 데스크톱 
 - terminal 다섯 개를 연다: `core.layout.plan {count: 5, plugin: <process plugin>}`; 그 `tree`를 적용한다.
 - 두 줄에 terminal을 다섯 개씩 두고 browser는 탭으로 남긴다: `R` = `{direction: "row", children: [five cards {tabs: [{plugin: <process plugin>}]}]}`로 `core.layout.plan {tree: {direction: "column", children: [R, R]}}`; browser 탭은 첫 카드에 남는다. 계획의 `tree`를 적용한다.
 - 사람이 그룹을 요청했을 때, 그룹 카드 안의 terminal 다섯 개를 한 줄로: `core.layout.plan {tree: {group: {}, tree: {direction: "row", children: [five cards {tabs: [{plugin: <process plugin>}]}]}}}`; 계획의 `tree`를 적용한다.
+- 그룹 카드 하나의 카드만 배치하고 plane의 나머지는 그대로 둔다: `core.layout.plan {group: <group card>, tree: <member의 split>}`, 또는 `card` 자리에 그 그룹 카드를 만들려면 `{group: {name, card}, tree}`; 같은 `group`으로 계획의 `tree`를 적용한다. 답은 그 그룹 카드를 `group`으로 밝힌다.
+- 카드에 줄이나 열의 더 큰 몫을 준다: split의 자식에 `weight`를 둔다. 예를 들어 `{tabs: [...], weight: <나머지>}` 옆에 `{tabs: [...], weight: 660}`. `weight`가 없는 자식은 같은 몫을 받고, `core.layout.balance`는 모든 split을 다시 고르게 한다.
 
 ### 카드나 탭 하나 바꾸기
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { forgetTabsLeft, recordOrigin, releasedNonViewOrigin, restoreOrigin, reportDirectory, storedLayoutState, tabOrigin, viewRefusal } from "../tab-reports.js";
 import * as tabReports from "../tab-reports.js";
-import { stateCards } from "../layout-tree.js";
+import { layoutTabs } from "../layout-tree.js";
 import { recordStoredOrigins } from "../stored-layout.js";
 
 const isView = (plugin) => plugin === "view-plugin";
@@ -90,9 +90,9 @@ test("a tab that its own space's previous stored layout held and its next stored
   recordOrigin("origin-left", null, "test fixture");
   const previous = [{ id: "c", data: { tabs: [{ id: "origin-left", plugin: "p" }] } }];
   storedLayoutState({ root: { card: "c", data: previous[0].data } });
-  forgetTabsLeft(previous, [], "saved layout of space spc-left, project prj-left");
+  forgetTabsLeft(previous[0].data.tabs, [], "saved layout of space spc-left, project prj-left");
   assert.throws(() => tabOrigin("origin-left"), /has no origin/);
-  assert.throws(() => forgetTabsLeft(previous, []), /requires the operation that stores the layout/);
+  assert.throws(() => forgetTabsLeft(previous[0].data.tabs, []), /requires the operation that stores the layout/);
 });
 
 test("a view tab whose origin is refused and then restored with a valid origin is not refused any more", () => {
@@ -137,7 +137,7 @@ test("a tab that leaves its stored layout while its surface is mounted keeps its
   assert.equal(typeof tabReports.settleLeftTabs, "function", "tab-reports settles the left tabs when a mount changes");
   try {
     tabReports.setMountedTab((id) => mounted.has(id));
-    forgetTabsLeft(previous, [], "saved layout of space spc-mounted, project prj-mounted");
+    forgetTabsLeft(previous[0].data.tabs, [], "saved layout of space spc-mounted, project prj-mounted");
     assert.deepEqual(tabOrigin("origin-mounted"), { directory: null }, "the origin ended while its surface is still mounted");
     // The surface is disposed: the mount change settles the left tab, and its origin ends with the operation that stored the layout.
     mounted.delete("origin-mounted");
@@ -158,7 +158,7 @@ test("a view tab of a stored layout keeps its origin through the drawn layout of
   try {
     tabReports.setMountedTab((id) => mounted.has(id));
     // The drawn layout of the space is stored without the tab while the plane still shows its mounted surface.
-    forgetTabsLeft(stateCards(stored.state), [], "drawn layout of space spc-stored, project prj-stored");
+    forgetTabsLeft(layoutTabs(stored), [], "drawn layout of space spc-stored, project prj-stored");
     assert.deepEqual(tabOrigin("origin-stored-view"), { directory: "/work/project" },
       "the stored origin ended while the surface of the tab is still mounted");
     assert.deepEqual(storedLayoutState(stored.state).root.data.tabs[0].origin, { directory: "/work/project" },
@@ -180,8 +180,8 @@ test("a tab that returns to a stored layout before its surface is disposed keeps
   const mounted = new Set(["origin-returned"]);
   try {
     tabReports.setMountedTab((id) => mounted.has(id));
-    forgetTabsLeft(previous, [], "saved layout of space spc-returned, project prj-returned");
-    forgetTabsLeft([], [{ id: "c", data: { tabs: [{ id: "origin-returned", plugin: "p" }] } }], "saved layout of space spc-returned, project prj-returned");
+    forgetTabsLeft(previous[0].data.tabs, [], "saved layout of space spc-returned, project prj-returned");
+    forgetTabsLeft([], [{ id: "origin-returned", plugin: "p" }], "saved layout of space spc-returned, project prj-returned");
     mounted.delete("origin-returned");
     tabReports.settleLeftTabs();
     assert.deepEqual(tabOrigin("origin-returned"), { directory: null }, "the returned tab lost its origin");

@@ -634,6 +634,9 @@ type Shell struct {
 	columnsChanged bool
 	// fullscreen is the card that covers the plane, or "" while the cards stand in their arrangement.
 	fullscreen string
+	// badges holds the badge that the owner of a group put on the head of each member card; the window stores none
+	// (docs/spec/groups.md#owned-groups).
+	badges map[string]cardBadge
 	// strips holds the scroll of the tab strip of each card.
 	strips map[string]*stripPlace
 	// heads holds the fit of the head that the last frame drew for each card.
@@ -667,12 +670,28 @@ type Shell struct {
 	modals       []*modalEntry
 	modalCount   int
 	modalsOpened map[string]bool
-	debugView    debugViewState
+	// adoptedSpaces holds the keys of the spaces whose stored layout the plane adopted, so a space shown again keeps its layers shown
+	// (docs/spec/projects.md#owned-members).
+	adoptedSpaces map[string]bool
+	// looseLayers are the tab records of the layers without a home of the shown space in their order, each with the mark layer
+	// {frame, shown}: the list of the space that holds the tabs that no card holds (docs/spec/plugins.md#layers).
+	looseLayers []layout.Tab
+	// layerOrder is the order of the layers of the window by the id of their tab, state of the window and not of the stored layout
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	layerOrder map[string]layerTurn
+	// layerTurns is the last number that a place, a first seat or a raise of a layer of the window took.
+	layerTurns int
+	// layerDrag is the drag of the chip of the head of a layer, or nil.
+	layerDrag *layerDragging
+	debugView debugViewState
 	// Diagnostic listing input belongs to this shell lifetime, not the live log store.
 	debugFixtureEntries []DebugEntry
 	debugFixtureActive  bool
 	menuLanguage        string
-	plugins             []LoadedPlugin
+	// theme is the theme of the views that the shell sent last, the setTheme calls that the host has not answered and the refusal
+	// of the latest answered one (docs/spec/native-surfaces.md#view-surfaces).
+	theme   viewTheme
+	plugins []LoadedPlugin
 	// refused holds the ids of the installed plugins whose manifest the window refused.
 	refused map[string]bool
 	// requirers holds the category that each enabled plugin requires and no loaded plugin serves, by plugin id; such a plugin is not loaded
@@ -1391,6 +1410,7 @@ func (s *Shell) View(c *ui.Context) {
 		s.drawClosedSettingsHint(c)
 		s.drawStatusBar(c, width)
 	})
+	s.drawLayerSeats(c)
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {

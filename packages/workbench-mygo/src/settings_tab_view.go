@@ -1561,10 +1561,27 @@ func (s *Shell) tellTheme() {
 		s.fail(fmt.Errorf("window backdrop: %w", err))
 		return
 	}
-	// A view reads the theme when it starts, so the theme keeps its place among the placements of the surfaces.
+	s.sendTheme(theme)
+}
+
+// viewTheme is the theme of the views that the shell sent last with setTheme, the number of its setTheme calls that the host has not
+// answered, and the refusal of the latest answered call, which a placement with a view reads (docs/spec/native-surfaces.md#view-surfaces).
+type viewTheme struct {
+	values  map[string]any
+	pending int
+	refused error
+}
+
+// sendTheme sends theme to the host with setTheme. A view reads the theme when it starts, so the theme keeps its place among the
+// placements of the surfaces. A refused theme is not held: the shell shows the refusal, and the next placement with a view sends it again.
+func (s *Shell) sendTheme(theme map[string]any) {
+	s.theme.values = theme
+	s.theme.pending++
 	s.calls.CallInOrder(surfaceOrder, "setTheme", theme, func(_ any, err error) {
+		s.theme.pending--
+		s.theme.refused = err
 		if err != nil {
-			s.fail(err)
+			s.fail(fmt.Errorf("setTheme: %w", err))
 		}
 	})
 }

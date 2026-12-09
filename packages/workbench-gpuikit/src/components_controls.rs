@@ -543,6 +543,25 @@ pub enum Tone {
 }
 
 impl Tone {
+    /// NAMED holds the tones of a Badge by their names, one table for every badge that the window draws: those of the Badge of the view
+    /// component kit ([view component kit](../../../docs/spec/plugins.md#view-component-kit)) and of the form component set
+    /// ([controls](../../../docs/spec/settings.md#controls)).
+    pub const NAMED: [(&'static str, Tone); 5] = [
+        ("ok", Tone::Ok),
+        ("warn", Tone::Warn),
+        ("err", Tone::Err),
+        ("acc", Tone::Acc),
+        ("neutral", Tone::Neutral),
+    ];
+
+    /// named returns the tone of the name, or None for a name that no tone of a Badge has.
+    pub fn named(name: &str) -> Option<Tone> {
+        Self::NAMED
+            .iter()
+            .find(|(named, _)| *named == name)
+            .map(|(_, tone)| *tone)
+    }
+
     /// color returns the theme color of the tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok from ok, acc
     /// from rail, warn from warn, neutral from fg2 and err from no.
     pub fn color(self, look: &Look) -> Rgba {

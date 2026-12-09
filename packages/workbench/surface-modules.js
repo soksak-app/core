@@ -2,7 +2,8 @@ import { createSurfaceContext, releaseSurfaceReady } from "@soksak/plugin-api";
 import { native, nativeModal, onSurfacePrepared, surfaces as hostSurfaces, surfaceContextRuntime, sendViewSidecar } from "./host.js";
 import { closeDialog, openDialog } from "./dialogs.js";
 import { surfaceErrorText } from "./surface-status.js";
-import { isSectionSurface, markViewSurface, registry } from "./exposure.js";
+import { markViewSurface, registry } from "./exposure.js";
+import { surfaceKindOf } from "./surface-listing.js";
 import { shownSectionSurfaces } from "./section-surfaces.js";
 import { onDataChange, viewDataOf } from "./plugin-data.js";
 import { answerViewCall, pluginNativeGate, viewStopState } from "@soksak/plugin-api/view-answer";
@@ -333,6 +334,9 @@ function viewStartOrigin(surface) {
   return originOf(surface);
 }
 
+/** Whether surface is the view of a tab: no section, no dialog, no service and no tab overlay. */
+const isTabView = (surface) => surface.section == null && surface.dialog == null && surface.service !== true && !surface.overlay;
+
 function viewStartValuesFromDeclarations(surface, project, origin, declarations) {
   return {
     // default: a tab without parameters gives null, as tab.params does (docs/spec/plugins.md).
@@ -347,6 +351,10 @@ function viewStartValuesFromDeclarations(surface, project, origin, declarations)
     section: surface.section ?? null,
     // default: only a dialog surface has a dialog, so the start value dialog of a tab or a section is null (docs/spec/plugins.md#dialogs).
     dialog: surface.dialog ?? null,
+    // Only the view of a tab carries the icon of its plugin, which the head of a layer draws; a section, a dialog, a modal included,
+    // a service and a tab overlay carry null (docs/spec/native-surfaces.md#view-surfaces).
+    // default: a tab of a plugin without an icon carries null.
+    icon: isTabView(surface) ? surface.icon ?? null : null,
     // The setting viewProcess at the creation of the view decides whether it shares the process of its plugin
     // (docs/spec/plugin-processes.md#view-processes).
     process: settingValue("viewProcess"),
@@ -1345,6 +1353,17 @@ export async function disposeSurface(surfaceId, { mode, released = false } = {})
 export const mountedSurface = (surfaceId) => mounted.get(surfaceId) ?? null;
 
 /**
+ * The kind of a mounted surface from its descriptor, as core.surfaces reports it, with a modal as the dialog surface that it is, or null
+ * for a surface that is not mounted. The window holds the surface, so its id does not decide its kind (docs/spec/exposure.md#surface-ids).
+ */
+export function mountedSurfaceKind(surfaceId) {
+  const entry = mounted.get(surfaceId);
+  if (entry === undefined) return null;
+  const { kind } = surfaceKindOf(entry.descriptor);
+  return kind === "modal" ? "dialog" : kind;
+}
+
+/**
  * The composition declaration of a view surface for a place (docs/spec/native-surfaces.md#view-surfaces): {state: "declared"} once
  * the host accepted it, {state: "declaring", answered} while it is in flight, where answered ends with the host answer, and
  * {state: "pending"} before it is sent or after it was refused. A place sends a declared view, waits for the answer of a declaring
@@ -1382,7 +1401,7 @@ export function holdCompositionDeclarations(surfaceIds, place) {
 export function surfaceLeftOut(surfaceId) {
   const lifetime = mounted.get(surfaceId)?.lifetime;
   if (lifetime?.suspended || lifetime?.released) return true;
-  return isSectionSurface(surfaceId) && !shownSectionSurfaces().includes(surfaceId);
+  return mountedSurfaceKind(surfaceId) === "section" && !shownSectionSurfaces().includes(surfaceId);
 }
 
 /** Disposes the modules of the tabs that the current workspace no longer declares. */

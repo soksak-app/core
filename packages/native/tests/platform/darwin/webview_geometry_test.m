@@ -710,9 +710,9 @@ static void checkUnusedWheel(NSWindow *window, WKWebView *main) {
     double behind = scrolledWithin(main, 20);
     check(behind > 0, [NSString stringWithFormat:@"a wheel that the page of a surface does not use scrolls the main web view behind it (%g)", behind]);
 
-    // A dialog host passes no wheel: the content behind it is not the content of the dialog.
+    // A dialog host, the host of layer 30, passes no wheel: the content behind it is not the content of the dialog.
     load(main, tall);
-    sp_surface_mark_dialog(surface);
+    sp_surface_set_layer(surface, 30);
     wheelAt(window, 190, 130);
     double underDialog = scrolledWithin(main, 5);
     check(underDialog == 0, [NSString stringWithFormat:@"a wheel that the page of a dialog host does not use scrolls nothing behind it (%g)", underDialog]);

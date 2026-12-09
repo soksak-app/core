@@ -35,8 +35,8 @@ const layoutPlugins = `{"plugins": [
 
 // fieldprobeEntry is the installed entry of the plugin that holds the sections of the left window sidebar of the test environment.
 const fieldprobeEntry = `{"id": "fieldprobe", "package": "f", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "fieldprobe", "name": "파일", "description": "fieldprobe", "sections": [
-		{"id": "fieldprobe.tree", "name": "파일 트리", "composition": {"kind": "view", "page": "ui/tree.html"}, "height": "fill"},
-		{"id": "fieldprobe.bookmarks", "name": "북마크", "composition": {"kind": "view", "page": "ui/bookmarks.html"}, "height": 160}]}}`
+		{"id": "fieldprobe.tree", "name": "파일 트리", "composition": {"kind": "view", "page": "ui/tree.html"}, "height": "fill", "caption": true},
+		{"id": "fieldprobe.bookmarks", "name": "북마크", "composition": {"kind": "view", "page": "ui/bookmarks.html"}, "height": 160, "caption": true}]}}`
 
 // paramTab is a stored tab of plugin with the stored params, which are absent for nil.
 func paramTab(id, plugin string, params map[string]any) map[string]any {
@@ -243,6 +243,10 @@ type describedNode struct {
 		Active bool            `json:"active"`
 		Params json.RawMessage `json:"params"`
 	} `json:"tabs"`
+	// Group is set on a group card node, whose root is the tree of its members (docs/spec/exposure.md#window-snapshot).
+	Group *struct {
+		Root *describedNode `json:"root"`
+	} `json:"group"`
 }
 
 func (f *tabShell) layout() describedLayout {
@@ -269,12 +273,18 @@ func (n describedNode) shape() string {
 	return n.Direction + "[" + strings.Join(parts, ", ") + "]"
 }
 
-// card returns the node of the card id.
+// card returns the node of the card id: a content card or a group card at any level, the members of a group card included.
 func (l describedLayout) card(id string) (describedNode, bool) {
 	var find func(n describedNode) (describedNode, bool)
 	find = func(n describedNode) (describedNode, bool) {
 		if n.Direction == "" {
-			return n, n.Card == id
+			if n.Card == id {
+				return n, true
+			}
+			if n.Group != nil && n.Group.Root != nil {
+				return find(*n.Group.Root)
+			}
+			return describedNode{}, false
 		}
 		for _, child := range n.Children {
 			if found, ok := find(child); ok {

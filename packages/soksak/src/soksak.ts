@@ -39,7 +39,7 @@ import {
 import type { Divider, Frames, Plane, Rule, ZoneHit, ZoneOptions } from './geometry.js';
 
 export type { Divider, Rule, Zone, ZoneHit, ZoneOptions } from './geometry.js';
-import { evenCuts, exchangeNodes, groupNode, insertBeside, insertNode, unwrapNode, vacatedSlotOf, vacatesNode, withdrawNode } from './cuts.js';
+import { evenCuts, exchangeNodes, groupNode, insertBeside, insertNode, unwrapNode, vacatedSlotOf, vacatesNode, weighNode, withdrawNode, wrapNode } from './cuts.js';
 import type { Input } from './cuts.js';
 import { EPS, cardsOf, checkState, cloneNode, isBox, isCard, isCut } from './tree.js';
 import type { BoxNode, CardNode, CutNode, SoksakState, TreeNode } from './tree.js';
@@ -1346,6 +1346,31 @@ export class Soksak {
   }
 
   /**
+   * The wrap of the card or box `target` (packages/soksak/docs/layout.md#add-and-remove): the box `init.box` with the payload `init.data`
+   * and a head of `init.head` px takes the place of `target` in its cut, with its fraction, and its inner node is `target` alone. The result
+   * is judged once with the head and the frames of the new box, so a refusal names the deepest node that the box would draw below its
+   * minimum. Throws its refusal and changes nothing.
+   */
+  wrap(target: string, init: { box: string; data?: unknown; head: number }): void {
+    this.run(() => {
+      if (!init.box) throw new Error('soksak: a wrap names no box');
+      if (!Number.isFinite(init.head) || init.head < 0) throw new Error(`soksak: the head of ${JSON.stringify(init.box)} is ${String(init.head)}`);
+      const heads = this.heads;
+      try {
+        this.byCuts((input) => {
+          const root = wrapNode(input, target, init.box, init.data);
+          this.heads = new Map(heads).set(init.box, init.head);
+          return root;
+        });
+      } catch (error) {
+        this.heads = heads;
+        this.derive();
+        throw error;
+      }
+    });
+  }
+
+  /**
    * Takes the box `id` out of the tree (packages/soksak/docs/layout.md#add-and-remove): its inner node takes its place in its cut, and a
    * cut along the axis of that cut joins it with every kid drawn at the size it had. The head of the box leaves with it. Throws its refusal
    * and changes nothing.
@@ -1376,6 +1401,15 @@ export class Soksak {
   /** Gives the kids of every cut that take a fraction equal fractions (packages/soksak/docs/layout.md#cuts). */
   even(): void {
     this.run(() => this.byCuts((input) => evenCuts(input)));
+  }
+
+  /**
+   * WEIGH (packages/soksak/docs/layout.md#weights): the kids of one cut that hold the ids of `weights`, one id each, share the fractions
+   * they had in the ratio of their weights, and every other kid keeps its fraction. Throws its refusal, a result below a minimum
+   * included, and changes nothing.
+   */
+  weigh(weights: Readonly<Record<string, unknown>>): void {
+    this.run(() => this.byCuts((input) => weighNode(input, weights)));
   }
 
   /** Whether a node keeps its size on an axis whatever its fraction: a fixed card, or a node drawn at a px size there. */

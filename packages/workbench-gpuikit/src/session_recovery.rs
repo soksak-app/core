@@ -76,7 +76,7 @@ impl Model {
                 .plugins
                 .get(&plugin)
                 .is_some_and(|sidecars| sidecars.iter().any(|name| name == sidecar));
-            let owned = match SurfaceKind::of(&owner) {
+            let owned = match self.surface_kind(&owner) {
                 SurfaceKind::Service => {
                     let (window, of) = owner[SERVICE.len()..]
                         .split_once('/')

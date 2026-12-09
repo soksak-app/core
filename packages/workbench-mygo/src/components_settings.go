@@ -1919,6 +1919,10 @@ func (s *Shell) designIcon(name string) *ui.SVG {
 	return s.declaredIcon(name, "design")
 }
 
+// badgeTones are the tones of the Badge, one table for every badge that the window draws: those of the Badge of the view component kit
+// (docs/spec/plugins.md#view-component-kit) and of the form component set (docs/spec/settings.md#controls).
+var badgeTones = []string{"ok", "warn", "err", "acc", "neutral"}
+
 // badgeColor returns the theme token of a badge tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc
 // uses rail, warn uses warn, err uses no and neutral uses fg2. An unknown tone is rejected by the caller that builds the badge.
 func (s *Shell) badgeColor(tone string) ui.Color {

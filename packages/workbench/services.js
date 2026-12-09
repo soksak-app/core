@@ -18,8 +18,10 @@ export function serviceSurfacePlugin(surface) {
 /** The place of the error display of the service of plugin. */
 const errorPlace = (plugin) => `service ${plugin}`;
 
-/* The seat of a service: it has no place and is never shown. */
+/* The seat of a service: it has no place and is never shown, and it takes the layer of a card
+   (docs/spec/native-surfaces.md#surface-host-container). */
 const NOWHERE = { x: 0, y: 0, w: 0, h: 0 };
+const SERVICE_LAYER = 10;
 
 /**
  * The placement candidates of the services of the window named window, one per loaded plugin with a service, each with a seat that is
@@ -28,7 +30,7 @@ const NOWHERE = { x: 0, y: 0, w: 0, h: 0 };
 export function serviceCandidates(window) {
   return services().map(({ plugin, surface }) => {
     const id = serviceSurfaceId(window, plugin);
-    return { id, plugin, layer: 0, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface: surface(id) };
+    return { id, plugin, layer: SERVICE_LAYER, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface: surface(id) };
   });
 }
 

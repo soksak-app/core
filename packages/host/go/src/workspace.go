@@ -309,7 +309,7 @@ func readProjects(path string) ([]Record, error) {
 // projectsFormat and settingsFormat are the current format numbers of the stored files that the host writes
 // (docs/spec/installation.md#stored-data-formats).
 const (
-	projectsFormat = 4
+	projectsFormat = 5
 	settingsFormat = 1
 )
 
@@ -375,7 +375,10 @@ func readProjectsDocument(path string) (Record, error) {
 		return nil, err
 	}
 	document, ok := value.(map[string]any)
-	if ok && formatHolds(document, projectsFormat) {
+	// Format 4 holds the members of format 5 without its optional members, so it reads as format 5 with the same members and
+	// the next write stores format 5: the single exception of the rule (docs/spec/installation.md#stored-data-formats).
+	if ok && (formatHolds(document, projectsFormat) || formatHolds(document, projectsFormat-1)) {
+		document["format"] = float64(projectsFormat)
 		return Record(document), nil
 	}
 	var found any
@@ -480,8 +483,50 @@ func formatMustBe(path, name string, format int) error {
 	return fmt.Errorf("%s: %s: format must be %d", path, name, format)
 }
 
+// storedText returns the text of a stored file that holds value, with two spaces of indent and without a line end, as JSON.stringify
+// writes it, so the three hosts write the same text of one value (docs/spec/installation.md#stored-data-formats): the encoder
+// writes <, > and & as themselves, and pageText writes U+2028, U+2029 and the number -0 as JSON.stringify does.
+func storedText(value any) ([]byte, error) {
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	encoder.SetIndent("", "  ")
+	if err := encoder.Encode(value); err != nil {
+		return nil, err
+	}
+	return pageText(bytes.TrimSuffix(out.Bytes(), []byte("\n"))), nil
+}
+
+// pageText rewrites the JSON text data of encoding/json in the form of JSON.stringify: the escapes \u2028 and \u2029, which
+// encoding/json writes in every text, become the characters, and a number -0 becomes 0. An escaped reverse solidus keeps the text
+// after it, so a text that holds the letters \u2028 keeps them.
+func pageText(data []byte) []byte {
+	out := make([]byte, 0, len(data))
+	inText := false
+	for at := 0; at < len(data); at++ {
+		c := data[at]
+		switch {
+		case inText && c == '\\' && at+5 < len(data) && string(data[at+1:at+5]) == "u202" && (data[at+5] == '8' || data[at+5] == '9'):
+			out = append(out, 0xE2, 0x80, 0xA8+data[at+5]-'8')
+			at += 5
+		case inText && c == '\\' && at+1 < len(data):
+			out = append(out, c, data[at+1])
+			at++
+		case c == '"':
+			inText = !inText
+			out = append(out, c)
+		case !inText && c == '-' && at+1 < len(data) && data[at+1] == '0' && (at+2 == len(data) || !strings.ContainsRune("0123456789.eE", rune(data[at+2]))):
+			out = append(out, '0')
+			at++
+		default:
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 func writeJSON(path string, value any) error {
-	data, err := json.MarshalIndent(value, "", "  ")
+	data, err := storedText(value)
 	if err != nil {
 		return err
 	}
