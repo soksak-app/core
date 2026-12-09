@@ -39,7 +39,7 @@
     "core.debug.timeline.select": "no runtime case runs it yet",
     "core.debug.view": "no runtime case runs it yet",
     "core.file.open": "no runtime case runs it yet",
-    "core.file.place": "no runtime case runs it yet",
+    "core.file.place": "the save panel of the window answers the choice of the person (docs/spec/exposure.md#dialogs)",
     "core.folder.create": "no runtime case runs it yet",
     "core.grid.size": "no runtime case runs it yet",
     "core.group.dissolve": "no runtime case runs it yet",
@@ -140,6 +140,12 @@
     "core.tab.overlay": "no runtime case runs it yet",
     "core.tab.read": "no runtime case runs it yet",
     "core.tab.role.confirm": "no runtime case runs it yet",
-    "core.window.new": "no runtime case runs it yet"
+    "core.window.new": "no runtime case runs it yet",
+    "core.layer.place": "a layer needs a plugin that declares the layer presentation, and no fixture declares it (docs/spec/plugins.md#layers)",
+    "core.layer.show": "a layer needs a plugin that declares the layer presentation, and no fixture declares it (docs/spec/plugins.md#layers)",
+    "core.layer.hide": "a layer needs a plugin that declares the layer presentation, and no fixture declares it (docs/spec/plugins.md#layers)",
+    "core.layer.off": "a layer needs a plugin that declares the layer presentation, and no fixture declares it (docs/spec/plugins.md#layers)",
+    "core.layer.drag": "a layer needs a plugin that declares the layer presentation, and no fixture declares it (docs/spec/plugins.md#layers)",
+    "core.session.secrets": "the keychain answer of secretGet is a fixture of the workbench case (docs/spec/cases/session-secrets.json, docs/spec/settings.md#secret-settings)"
   }
 }
