@@ -4671,43 +4671,45 @@
     {
       "name": "chromeBell",
       "family": "menu",
-      "summary": "The bell act at the end of the title bar that toggles the notice center.",
-      "spec": null,
+      "summary": "The bell act at the end of the title bar that toggles the notice center, pressed while it is open, with the count over its corner (F1987-7.12).",
+      "spec": "chromeBell",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 89,
           "selector": ".tb-bell"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 180,
+          "selector": ".c-btn.ghost"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 181,
+          "selector": ".c-btn.ghost:hover:not(:disabled)"
         }
       ],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-bell"
+          "symbol": "button.notice-bell"
         },
         {
-          "file": "packages/workbench/notice-view.js",
-          "symbol": "createBell"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "bellFace"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeBellElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBell"
+          "symbol": "chromeBell"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "Bell"
+          "symbol": "ChromeBell"
         }
       ]
     },

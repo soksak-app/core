@@ -223,6 +223,75 @@
       }
     },
     {
+      "name": "chromeBell",
+      "family": "menu",
+      "summary": "the bell at the end of the title bar, pressed while the notice center is open, which toggles the notice center and holds the count of the unread notices over its corner",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "pressed",
+          "kind": "flag"
+        },
+        {
+          "name": "count",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon",
+        "badge": "count"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "act",
+          "width": "act-w",
+          "height": "act-h"
+        },
+        "radius": "r-2",
+        "color": "fg2",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "pressed",
+          "look": {},
+          "design": "docs/design/settings-projects-plugins.html, .tb-bell, a .c-btn.ghost that draws in fg2 while the notice center is open"
+        },
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-bell"
+        }
+      }
+    },
+    {
       "name": "chromeBellCount",
       "family": "menu",
       "summary": "the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread",

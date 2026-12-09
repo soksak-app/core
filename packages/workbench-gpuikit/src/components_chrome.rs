@@ -6,27 +6,17 @@ use std::rc::Rc;
 
 use gpui_kit::{
     AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea, base::Button, div,
+    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
+    StatefulInteractiveElement, Styled, Window, WindowControlArea, base::Button, div,
     prelude::FluentBuilder, px,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, StackFont, Tipped, hovered, mix, transparent},
+    components::{FontStack, FrameLook, StackFont, Tipped, hovered, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
-
-/// act_color returns the color of the icon or the text of a switch of the title bar: fg2 at rest and fg while the pointer stands on
-/// it. The on state keeps fg2, as the cascade of the design draws it.
-pub fn act_color(look: &FrameLook, hover: bool) -> Rgba {
-    if hover {
-        look.palette.fg
-    } else {
-        look.palette.fg2
-    }
-}
 
 /// chrome_height returns the height of the first row: round(max(chrome-h, chrome-row-h × frame factor))
 /// ([rendering](../../../docs/spec/text-size.md#rendering)).
@@ -35,214 +25,6 @@ pub fn chrome_height(look: &FrameLook) -> Pixels {
     px(f32::from(d.length("chrome-h"))
         .max(f32::from(look.length("chrome-row-h")))
         .round())
-}
-
-/// pressed returns the click listener that runs press.
-fn pressed(
-    press: Option<Press>,
-) -> impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut App) + 'static {
-    move |_, window, cx| {
-        if let Some(press) = press.as_ref() {
-            press(window, cx);
-        }
-    }
-}
-
-/// bound records element as the element name with the role button, the text text that it draws and the press press; an element
-/// without a press does not act.
-fn bound(
-    binder: Rc<Binder>,
-    name: SharedString,
-    element: impl IntoElement + Styled,
-    text: impl Into<String>,
-    press: Option<Press>,
-) -> Bound {
-    let bound = Bound::new(binder, name, element)
-        .role("button")
-        .text(text)
-        .disabled(press.is_none());
-    match press {
-        Some(press) => bound.on_press(press),
-        None => bound,
-    }
-}
-
-/// Act is an icon switch of the title bar: the declared icon in its box at the named stroke act in a button of act-w by act-h,
-/// which fg mixed at inset-mix fills while the pointer stands on it. A badge, such as the count of the bell, stands over its corner.
-/// Its title is its label, and a switch reports its on state as toggled, as the `.act` of the page workbench carries its title and
-/// its `data-on`; the on state keeps the color of [`act_color`].
-#[derive(IntoElement)]
-pub struct Act {
-    binder: Rc<Binder>,
-    name: SharedString,
-    icon: SharedString,
-    look: FrameLook,
-    press: Option<Press>,
-    badge: Option<(AnyElement, SharedString)>,
-    title: SharedString,
-    on: Option<bool>,
-}
-
-impl Act {
-    /// new returns the switch of the element name name with the declared icon icon.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        icon: impl Into<SharedString>,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            icon: icon.into(),
-            look,
-            press: None,
-            badge: None,
-            title: SharedString::default(),
-            on: None,
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-
-    /// title sets the label of the act, the title of the `.act` of the page workbench.
-    pub fn title(mut self, title: impl Into<SharedString>) -> Self {
-        self.title = title.into();
-        self
-    }
-
-    /// on makes the act a switch in the state on.
-    pub fn on(mut self, on: bool) -> Self {
-        self.on = Some(on);
-        self
-    }
-
-    /// badge stands badge, which shows the text text, over the corner of the act.
-    fn badge(mut self, badge: impl IntoElement, text: SharedString) -> Self {
-        self.badge = Some((badge.into_any_element(), text));
-        self
-    }
-}
-
-impl RenderOnce for Act {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let (hover, on_hover) = hovered(
-            ElementId::Name(format!("{}/hover", self.name).into()),
-            window,
-            cx,
-        );
-        let act = Button::new(ElementId::Name(self.name.clone()))
-            .when(!self.title.is_empty(), |act| {
-                act.accessibility_label(self.title.clone())
-            })
-            .when_some(self.on, |act, on| {
-                act.aria_toggled(if on { Toggled::True } else { Toggled::False })
-            })
-            .relative()
-            .flex_none()
-            .w(look.length("act-w"))
-            .h(look.length("act-h"))
-            .rounded(look.radius_small())
-            .when(hover, |act| {
-                act.bg(mix(
-                    look.palette.fg,
-                    declarations().share("inset-mix"),
-                    transparent(),
-                ))
-            })
-            .on_hover(on_hover)
-            .on_click(pressed(self.press.clone()))
-            .child(
-                Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover)).drawn("act"),
-            );
-        let (act, text) = match self.badge {
-            Some((badge, text)) => (act.child(badge), text),
-            None => (act, SharedString::default()),
-        };
-        bound(self.binder, self.name, act, text, self.press)
-    }
-}
-
-/// Bell is the bell of the title bar: an act with the icon bell and, while notices are unread, their count in the error color while
-/// an unread warning or error exists, else in the focus color ([bell](../../../docs/spec/notifications.md#bell)). Its label names the
-/// notice center and the count of the unread notices, and it is on while the notice center is open.
-#[derive(IntoElement)]
-pub struct Bell {
-    binder: Rc<Binder>,
-    name: SharedString,
-    unread: usize,
-    problems: bool,
-    look: FrameLook,
-    press: Option<Press>,
-    open: bool,
-}
-
-impl Bell {
-    /// new returns the bell of the element name name with unread unread notices, of which problems tells whether one is a warning or
-    /// an error.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        (unread, problems): (usize, bool),
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            unread,
-            problems,
-            look,
-            press: None,
-            open: false,
-        }
-    }
-
-    /// open sets whether the notice center is open, the on state of the bell.
-    pub fn open(mut self, open: bool) -> Self {
-        self.open = open;
-        self
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for Bell {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let title = match self.unread {
-            0 => "알림 센터".to_string(),
-            unread => format!("알림 센터, 읽지 않음 {unread}개"),
-        };
-        let act = Act::new(&self.binder, self.name, "bell", look)
-            .title(title)
-            .on(self.open);
-        let act = match self.press {
-            Some(press) => act.on_press(press),
-            None => act,
-        };
-        if self.unread == 0 {
-            return act;
-        }
-        // The count is the badge ChromeBellCount of the spec, in the tone problem while an unread notice is a warning or an error; its
-        // place over the corner of the bell stays here.
-        let count = SharedString::from(self.unread.to_string());
-        let tone = if self.problems { "problem" } else { "" };
-        act.badge(
-            div()
-                .absolute()
-                .top_0()
-                .right_0()
-                .child(ChromeBellCount::new(tone, count.clone(), look)),
-            count,
-        )
-    }
 }
 
 /// SettingsChip is the chip of the settings tab beside the project tabs: the group ChromeSettingsChip of the open button, the gear and
@@ -883,6 +665,110 @@ impl RenderOnce for ChromeTools {
 }
 
 // generated:end chromeTools
+
+// generated:begin chromeBell by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBell is the bell at the end of the title bar, pressed while the notice center is open, which toggles the notice center and holds
+/// the count of the unread notices over its corner: the declared icon icon at the named stroke act in the color fg2, which the hover draws
+/// in fg and the background in bg4. It is the element of its name with the role button, and label is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct ChromeBell {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    pressed: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    count: Option<gpui_kit::AnyElement>,
+}
+
+impl ChromeBell {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        pressed: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            pressed,
+            look,
+            press: None,
+            count: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    pub fn count(mut self, count: impl IntoElement) -> Self {
+        self.count = Some(count.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for ChromeBell {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = self.look.palette.bg4;
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("act-h"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon)
+            .when_some(self.count, |button, count| {
+                button.child(div().absolute().top_0().right_0().child(count))
+            });
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .checked(self.pressed)
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeBell
 
 // generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 

@@ -74,7 +74,7 @@ const places = [
   { place: "the hide button of a sidebar head", markup: () => sidebarFold({ side: "left", title: "hide", iconName: "card-close" }), width: (1.3 * 14) / 16 },
   { place: "an activity, per em of its name", markup: () => `<span class="activity">${iconMarkup("activity-running")}</span>`, size: 1.2, width: (1.6 * 1.2) / 16 },
   { place: "the mark of a notice", markup: () => `<span class="toast__mark">${iconMarkup("notice-info")}</span>`, size: 12, width: (1.3 * 12) / 24 },
-  { place: "the bell of the notices", markup: `<button class="notice-bell">${icon("bell")}</button>`, width: (1.3 * 16) / 24 },
+  { place: "the bell of the notices", markup: `<button class="notice-bell">${designIcon("bell", "act")}</button>`, width: (1.5 * 16) / 24 },
   { place: "a row of the project home", markup: `<div class="home-row"><button class="home-row__pin">${homeIcon("pin")}</button></div>`, width: (1.6 * 16) / 16 },
   { place: "a design icon of the settings", markup: `<span>${designIcon("settings-look")}</span>`, width: (1.6 * 16) / 16 },
   // A standalone icon of the view kit (.set-icon) gives a context icon, which carries no stroke of its own, the stroke icon, and keeps the

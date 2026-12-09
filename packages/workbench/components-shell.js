@@ -293,6 +293,25 @@ export function chromeToolSeparatorElement(doc) {
 }
 // generated:end chromeToolSeparator
 
+// generated:begin chromeBell by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the bell at the end of the title bar, pressed while the notice center is open, which toggles the notice center and holds the count of the unread notices over its corner in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeBellElement(doc, { name, label, icon, pressed = false, count = null } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-bell";
+  el.type = "button";
+  el.setAttribute("aria-pressed", String(pressed));
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "act");
+  const countEl = doc.createElement("span");
+  countEl.className = "notice-bell__badge";
+  if (count !== null) countEl.append(count);
+  el.append(countEl);
+  return el;
+}
+// generated:end chromeBell
+
 // generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread in the document doc, showing text, in the tone of tone. */
 export function chromeBellCountElement(doc, { tone = null, text } = {}) {

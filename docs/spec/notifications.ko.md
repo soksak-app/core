@@ -69,7 +69,7 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 
 ## 종
 
-종은 모든 화면, 즉 작업 화면, 설정 탭, 프로젝트 홈에서 제목줄의 마지막 element다. 화면의 도구([창 도구](external-sidebars.ko.md#창-도구)) 뒤에 놓이므로, card의 분할이나 사이드바 숨김이 종의 위치를 바꾸지 않는다. Element는 `core.chrome.notices`이고 `core.notices.toggle`을 실행한다. 읽지 않은 notice의 수를 보인다. 읽지 않은 notice가 `warning`이나 `error`이면 error token으로, 그 밖에는 accent로 보인다. 모두 읽었으면 수를 보이지 않는다. 툴팁은 `알림 센터`이고, 읽지 않은 notice가 있으면 `알림 센터, 읽지 않음 <n>개`다.
+종은 모든 화면, 즉 작업 화면, 설정 탭, 프로젝트 홈에서 제목줄의 마지막 element다. 화면의 도구([창 도구](external-sidebars.ko.md#창-도구)) 뒤에 놓이므로, card의 분할이나 사이드바 숨김이 종의 위치를 바꾸지 않는다. Element는 `core.chrome.notices`이고 `core.notices.toggle`을 실행한다. 읽지 않은 notice의 수를 보인다. 읽지 않은 notice가 `warning`이나 `error`이면 error token으로, 그 밖에는 accent로 보인다. 모두 읽었으면 수를 보이지 않는다. 툴팁은 `알림 센터`이고, 읽지 않은 notice가 있으면 `알림 센터, 읽지 않음 <n>개`다. 알림 센터가 열려 있는 동안 눌린 상태다. 종은 `docs/spec/components/menu.json`의 `chromeBell`이고, 제목줄의 다른 도구와 같은 ghost 아이콘 버튼이며, 위쪽 끝 모서리의 badge가 수(`chromeBellCount`)를 담는다.
 
 ## 알림 센터
 
