@@ -603,9 +603,54 @@ fn a_service_serves_the_spec_surfaces_of_its_plugin() {
         spec_tab_call(&service("tab.state.read", Value::Null), spec),
         Ok(None)
     );
+    for (command, params, own) in [
+        (
+            "tab.title",
+            json!({"surface": "tab-spec1", "title": "Room"}),
+            json!("Room"),
+        ),
+        (
+            "tab.keep",
+            json!({"surface": "tab-spec1", "reason": "busy", "on": true}),
+            json!({"reason": "busy", "on": true}),
+        ),
+        (
+            "runtime.data.get",
+            json!({"surface": "tab-spec1", "key": "rooms"}),
+            json!({"key": "rooms"}),
+        ),
+        (
+            "runtime.data.on",
+            json!({"surface": "tab-spec1"}),
+            json!({}),
+        ),
+    ] {
+        let target = spec_tab_call(&service(command, params), spec)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (target.surface.as_str(), &target.params),
+            ("tab-spec1", &own),
+            "{command}"
+        );
+    }
+    assert_eq!(
+        spec_tab_call(&service("runtime.data.get", json!({"key": "rooms"})), spec),
+        Ok(None)
+    );
     assert_eq!(
         spec_tab_call(&service("tab.title", json!({"surface": "tab-spec1"})), spec),
-        Ok(None)
+        Err("view call tab.title takes only surface and title".to_string())
+    );
+    assert_eq!(
+        spec_tab_call(
+            &service(
+                "runtime.data.set",
+                json!({"surface": "tab-view1", "key": "rooms", "value": 1})
+            ),
+            spec
+        ),
+        Err("ui tab-view1: not a mounted spec surface of notes".to_string())
     );
     for (command, params, error) in [
         (
