@@ -10,6 +10,7 @@ use crate::{
     components::{FrameLook, Palette, Tipped},
     components_binder::Bound,
     components_cards::CardHeadDot,
+    components_controls::MapPress,
     declarations::declarations,
     settings_controls::{Command, Control},
 };

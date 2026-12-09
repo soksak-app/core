@@ -263,7 +263,7 @@ impl RenderOnce for Button {
 
 /// MapPress gives the binder element the press handler of a control that has one, and states the control disabled while it has
 /// none.
-trait MapPress {
+pub(crate) trait MapPress {
     fn map_press(self, press: Option<Press>) -> Self;
 }
 
