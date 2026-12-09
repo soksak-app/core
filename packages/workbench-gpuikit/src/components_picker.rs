@@ -227,20 +227,88 @@ impl RenderOnce for LayerKeys {
             .flex_col()
             .min_h_0()
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                let os = cx.platform_info().os;
-                let pressed = &event.keystroke;
-                if let Some((_, press)) = keys.iter().find(|(key, _)| {
-                    let key = match Keystroke::parse_with_os(key, os) {
-                        Ok(key) => key,
-                        Err(error) => panic!("the key {key} of the layer: {error}"),
-                    };
-                    key.modifiers == pressed.modifiers && key.key == pressed.key
-                }) {
-                    cx.stop_propagation();
-                    press(window, cx);
-                }
+                run_key(&keys, event, window, cx);
             })
             .child(self.content)
+    }
+}
+
+/// run_key runs the press of the key of keys that event pressed, as [LayerKeys] takes them, and stops the event; it returns whether
+/// a key of keys was pressed.
+fn run_key(
+    keys: &[(String, Press)],
+    event: &KeyDownEvent,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    let os = cx.platform_info().os;
+    let pressed = &event.keystroke;
+    let Some((_, press)) = keys.iter().find(|(key, _)| {
+        let key = match Keystroke::parse_with_os(key, os) {
+            Ok(key) => key,
+            Err(error) => panic!("the key {key} of the layer: {error}"),
+        };
+        key.modifiers == pressed.modifiers && key.key == pressed.key
+    }) else {
+        return false;
+    };
+    cx.stop_propagation();
+    press(window, cx);
+    true
+}
+
+/// picker_relay is the element of the base window while the selection layer lies in the window of the top layer, which takes no
+/// keyboard of the platform and no press outside its items ([top layer](crate::top_layer)): it holds the keyboard of the base
+/// window and runs the press of each key of keys as [LayerKeys] does, pick for Enter and Space, which pick the item that holds the
+/// keyboard focus of the layer as its focused button does in one window, and close for a press anywhere in the base window. GPUI
+/// runs a press-outside handler only for the presses of the window that paints it, so the panel in the window of the layer never
+/// sees the presses of the base window. It has no size.
+pub fn picker_relay(
+    close: Press,
+    keys: Vec<(String, Press)>,
+    pick: Option<Press>,
+) -> impl IntoElement {
+    PickerRelay { close, keys, pick }
+}
+
+/// PickerRelay is the element that [picker_relay] draws.
+#[derive(IntoElement)]
+struct PickerRelay {
+    close: Press,
+    keys: Vec<(String, Press)>,
+    pick: Option<Press>,
+}
+
+impl RenderOnce for PickerRelay {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = window
+            .use_keyed_state("core.picker.relay", cx, |_, cx| cx.focus_handle())
+            .read(cx)
+            .clone();
+        if !focus.is_focused(window) {
+            window.focus(&focus, cx);
+        }
+        let PickerRelay { close, keys, pick } = self;
+        div()
+            .id("core.picker.outside")
+            .absolute()
+            .size_0()
+            .track_focus(&focus)
+            .on_mouse_down_out(move |_, window, cx| close(window, cx))
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if run_key(&keys, event, window, cx) {
+                    return;
+                }
+                let pressed = &event.keystroke;
+                if !event.is_held
+                    && !pressed.modifiers.modified()
+                    && matches!(pressed.key.as_str(), "enter" | "space")
+                    && let Some(pick) = &pick
+                {
+                    cx.stop_propagation();
+                    pick(window, cx);
+                }
+            })
     }
 }
 

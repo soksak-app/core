@@ -11004,20 +11004,14 @@ impl Render for Shell {
         // The parts of the top layer lie above the cover in the stacking order of the window; once the host opened the top layer of
         // the window, its view draws them ([top layer](crate::top_layer)).
         let root = match self.surfaces.layered() {
-            // The selection layer in the window of the top layer takes only the presses of its panel, the input shape of the layer:
-            // GPUI runs its press-outside handler only for the presses of that window, so a press anywhere in this window closes it,
-            // as a press outside the panel does in one window ([top layer](crate::top_layer)).
-            true => match Part::Picker.lies_in_the_layer(covered) && model.picker.is_some() {
-                true => {
-                    let close = draw.press("core.picker.close", json!({}));
-                    root.part(
-                        div()
-                            .id("core.picker.outside")
-                            .absolute()
-                            .size_0()
-                            .on_mouse_down_out(move |_, window, cx| close(window, cx)),
-                    )
-                }
+            // The selection layer in the window of the top layer takes only the presses of its panel, the input shape of the layer,
+            // and no keyboard of the platform, which stays with this window: this window takes the keys of the layer and closes it
+            // for a press anywhere in it, as a press outside the panel does in one window ([top layer](crate::top_layer)).
+            true => match Part::Picker.lies_in_the_layer(covered) {
+                true => match card_commands::layer_relay(&draw) {
+                    Some(relay) => root.part(relay),
+                    None => root,
+                },
                 false => root,
             },
             false => {
