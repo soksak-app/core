@@ -511,7 +511,8 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		for key, param := range control.Command.Params {
 			params[key] = param
 		}
-		params[control.param] = on
+		// The switch turned over in this frame, so its new state is the other one of the state that it was drawn with.
+		params[control.param] = !on
 		run(params)
 	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
