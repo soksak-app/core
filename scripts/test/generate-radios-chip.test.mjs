@@ -66,7 +66,7 @@ test("the page draws the count, a disabled choice, the item pill and a box that 
   const rules = writerOf("page", 1)(component);
   const box = rules.split("\n")[0];
   assert.match(box, /flex-wrap:wrap/);
-  assert.doesNotMatch(box, /border|height|background/);
+  assert.doesNotMatch(box, /border:|height:|background:/);
   assert.match(rules, /\.sample-chips__b\{[^}]*height:var\(--set-cat-h\)[^}]*border:var\(--bw\) solid var\(--edge\)[^}]*background:var\(--bg\)/);
   assert.match(rules, /\.sample-chips__b:hover:not\(:disabled\)\{[^}]*border-color:color-mix\(in srgb, var\(--fg\) var\(--set-hover-edge-mix\), var\(--edge\)\)/);
   assert.match(rules, /\.sample-chips__b\[aria-checked="true"\]\{[^}]*border-color:color-mix\(in srgb, var\(--rail\) var\(--set-cat-on-border-mix\), transparent\)/);

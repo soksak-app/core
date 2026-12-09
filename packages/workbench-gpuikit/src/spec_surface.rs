@@ -1898,7 +1898,7 @@ pub fn spec_flag(n: &SpecDrawn, prop: &str) -> bool {
     n.props.get(prop).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// spec_choices is the options prop of n: each option an object {value, text, icon}, or a word that is its value and its text.
+/// spec_choices is the options prop of n: each option an object {value, text, icon, count, disabled}, or a word that is its value and its text.
 pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
     let Some(options) = n.props.get(prop).and_then(Value::as_array) else {
         return Vec::new();
@@ -1919,6 +1919,14 @@ pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
                     .unwrap_or_default()
                     .into(),
                 icon: object.get("icon").and_then(word).map(SharedString::from),
+                count: object
+                    .get("count")
+                    .and_then(Value::as_u64)
+                    .map(|count| count as usize),
+                disabled: object
+                    .get("disabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
             },
             None => {
                 let text: SharedString = word(option).unwrap_or_default().into();
@@ -1926,6 +1934,8 @@ pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
                     value: text.clone(),
                     text,
                     icon: None,
+                    count: None,
+                    disabled: false,
                 }
             }
         })

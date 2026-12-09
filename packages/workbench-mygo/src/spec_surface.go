@@ -1435,7 +1435,9 @@ func specChoices(n SpecDrawn, prop string) []RadioChoice {
 			text, _ := specWord(shown)
 			icon, _ := specWord(object["icon"])
 			hint, _ := specWord(object["hint"])
-			choices = append(choices, RadioChoice{Value: value, Text: text, Icon: icon, Hint: hint})
+			count, _ := object["count"].(float64)
+			disabled, _ := object["disabled"].(bool)
+			choices = append(choices, RadioChoice{Value: value, Text: text, Icon: icon, Hint: hint, Count: int(count), Disabled: disabled})
 			continue
 		}
 		word, _ := specWord(option)

@@ -82,7 +82,7 @@ export function genericButtonElement(doc, { name, label, tone = "default", disab
 // generated:end genericButton
 
 // generated:begin genericChoiceGroup by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Creates a row of buttons of a spec surface, one per option, which runs its select with the pressed option in the document doc: a radio per choice {value, text, icon?} of options, now checked. */
+/** Creates a row of buttons of a spec surface, one per option, which runs its select with the pressed option in the document doc: a radio per choice {value, text, icon?, disabled?} of options, now checked. */
 export function genericChoiceGroupElement(doc, { name, choice, label, options, now, disabled = false, report }) {
   const box = doc.createElement("span");
   box.className = "spec-choices";
@@ -95,15 +95,16 @@ export function genericChoiceGroupElement(doc, { name, choice, label, options, n
     : now !== undefined && !known ? `genericChoiceGroup: now ${now} is no value of the options` : null;
   if (error !== null) report(error);
   const off = disabled || error !== null;
-  const stop = known && error === null ? now : options[0]?.value;
-  const segments = options.map(({ value, text, icon }) => {
+  // A choice of its own field disabled is drawn disabled and takes no stop of the keys (F1987-17.01).
+  const stop = known && error === null ? now : options.find((choice) => choice.disabled !== true)?.value;
+  const segments = options.map(({ value, text, icon, disabled }) => {
     const el = doc.createElement("button");
     el.type = "button";
     el.className = "spec-choices__b";
     el.setAttribute("role", "radio");
     el.setAttribute("aria-checked", String(error === null && value === now));
     el.tabIndex = value === stop ? 0 : -1;
-    el.disabled = off;
+    el.disabled = off || disabled === true;
     el.dataset.expose = choice;
     if (icon !== undefined) el.insertAdjacentHTML("afterbegin", icon);
     el.append(text);
@@ -114,11 +115,12 @@ export function genericChoiceGroupElement(doc, { name, choice, label, options, n
   // moved focus chooses its radio by its press.
   box.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const at = segments.findIndex(({ el }) => el === event.target);
-    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: segments.length - 1 }[event.key];
+    const live = segments.filter(({ el }) => !el.disabled);
+    const at = live.findIndex(({ el }) => el === event.target);
+    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: live.length - 1 }[event.key];
     if (at < 0 || to === undefined) return;
     event.preventDefault();
-    const next = segments[(to + segments.length) % segments.length].el;
+    const next = live[(to + live.length) % live.length].el;
     for (const { el } of segments) el.tabIndex = el === next ? 0 : -1;
     next.focus();
     if (next.getAttribute("aria-checked") !== "true") next.click();

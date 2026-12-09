@@ -1240,6 +1240,8 @@ impl RenderOnce for GroupHead {
                     value: choice.clone(),
                     text: choice,
                     icon: None,
+                    count: None,
+                    disabled: false,
                 })
                 .collect();
             Segmented::new(

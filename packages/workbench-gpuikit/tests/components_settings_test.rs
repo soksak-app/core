@@ -2103,6 +2103,8 @@ fn sheet_drawn() -> SheetDrawn {
             value: value.to_string().into(),
             text: value.to_string().into(),
             icon: None,
+            count: None,
+            disabled: false,
         };
         div()
             .flex()

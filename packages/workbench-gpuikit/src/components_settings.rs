@@ -3942,11 +3942,15 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
                 value: "list".into(),
                 text: "목록".into(),
                 icon: None,
+                count: None,
+                disabled: false,
             },
             controls::Choice {
                 value: "tabs".into(),
                 text: "탭".into(),
                 icon: None,
+                count: None,
+                disabled: false,
             },
         ],
         look.unframed(),
@@ -4620,6 +4624,8 @@ pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl I
             value: (*value).into(),
             text: format!("{label} {count}").into(),
             icon: None,
+            count: None,
+            disabled: false,
         })
         .collect();
     let busy = tool.busy;
@@ -4859,6 +4865,8 @@ pub fn browse_head(
         value: value.to_string().into(),
         text: text.to_string().into(),
         icon: None,
+        count: None,
+        disabled: false,
     };
     let count = match head.matched {
         Some(matched) => format!("{matched}개 / {}", head.total),

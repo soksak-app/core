@@ -172,7 +172,9 @@ func (s *Shell) genericChoiceGroup(c *ui.Context, name, choice, label, item stri
 		for _, option := range options {
 			on := !failed && now != nil && option.Value == *now
 			button := s.binder.Press(c, choice, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text).Cursor(ui.CursorPointer)
-			if off {
+			// A choice of its own field Disabled is drawn disabled as the group is (F1987-17.01).
+			dead := off || option.Disabled
+			if dead {
 				button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
 			}
 			color := s.palette.Fg2
@@ -183,7 +185,7 @@ func (s *Shell) genericChoiceGroup(c *ui.Context, name, choice, label, item stri
 					painter.Stroke(box, ring, s.metrics.setRIn, s.palette.BorderWidth)
 				})
 			}
-			if !on && !off && button.Hovered() {
+			if !on && !dead && button.Hovered() {
 				color = s.palette.Fg
 			}
 			size := s.metrics.setTextSm
