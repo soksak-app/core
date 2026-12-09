@@ -407,6 +407,23 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2057",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/tab_texts.rs", symbol: "pub fn reported(command: &str, params: &Value) -> Result<Option<String>, String> {" },
+      { file: "packages/workbench-gpuikit/src/tab_texts.rs", symbol: "    pub fn report_tab_title(" },
+      { file: "packages/workbench-gpuikit/src/tab_state.rs", symbol: "    pub fn set_label(&mut self, key: &str, label: Option<&str>) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/tab_texts_test.rs", id: "a_view_sets_and_removes_the_title_of_its_tab" },
+      { file: "packages/workbench-gpuikit/tests/tab_texts_test.rs", id: "a_view_sets_and_removes_the_footer_of_its_tab_which_its_card_shows_while_active" },
+      { file: "packages/workbench-gpuikit/tests/tab_texts_test.rs", id: "a_title_of_a_tab_with_surface_unload_opens_the_store_and_is_kept_as_its_label" },
+      { file: "packages/workbench-gpuikit/tests/tab_state_test.rs", id: "the_title_of_a_tab_of_a_plugin_with_surface_unload_is_kept_as_its_label" },
+      { file: "packages/workbench-gpuikit/tests/text_lengths_cases_test.rs", id: "each_limit_of_a_tab_report_and_of_a_notice_counts_unicode_scalar_values" },
+    ],
+    expected: "The gpuikit workbench serves tab.title and tab.footer within 256 and 1024 characters, core.grid reports label, footer, the shown title and the footer of the active tab as the card status, and a tab of a plugin with surface.unload keeps its title as the label of its tab state entry.",
+    levels: ["unit"],
+  },
+  {
     id: "F2006",
     implementation: [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func (m SidebarMetrics) captionH(section SidebarSection) float32 {" },

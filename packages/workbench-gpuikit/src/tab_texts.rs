@@ -49,21 +49,32 @@ impl Model {
     /// A write to a store that is not open is refused.
     pub fn report_tab_title(
         &mut self,
-        _tab: &str,
-        _plugin: &str,
-        _title: Option<String>,
+        tab: &str,
+        plugin: &str,
+        title: Option<String>,
     ) -> Result<Value, String> {
+        if self.keeps_label(plugin) {
+            self.tab_states.set_label(tab, title.as_deref())?;
+        }
+        self.set_tab_label(tab, title);
         Ok(Value::Null)
     }
 
     /// keeps_label returns whether the tab state store keeps the titles of the tabs of plugin, which declares `surface.unload`.
-    pub fn keeps_label(&self, _plugin: &str) -> bool {
-        false
+    pub fn keeps_label(&self, plugin: &str) -> bool {
+        self.plugins
+            .iter()
+            .any(|loaded| loaded.id == plugin && loaded.unload.is_some())
     }
 
-    /// tab_label returns the title that the tab tab shows in place of its name, or None.
+    /// tab_label returns the title that the tab tab shows in place of its name: the title that its view reported, else the `label`
+    /// that the tab state store kept for it, or None.
     pub fn tab_label(&self, tab: &str) -> Option<&str> {
-        self.tab_labels.get(tab).map(String::as_str)
+        self.tab_labels
+            .get(tab)
+            .map(String::as_str)
+            // A tab whose view reported no title since it was mounted shows the title that the tab state store kept.
+            .or_else(|| self.tab_states.label(tab))
     }
 
     /// set_tab_footer makes text the footer text of the tab tab, and None removes it.

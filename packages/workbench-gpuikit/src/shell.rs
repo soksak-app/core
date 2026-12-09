@@ -4285,13 +4285,23 @@ impl Shell {
                 .map(|()| Value::Null)
                 .map_err(view_calls::failed),
             // The tab of a view is the tab whose identifier is the surface of the view.
-            Route::TabTitle => crate::tab_texts::reported(&call.command, &call.params)
-                .map(|title| {
+            // The tab state store keeps the title of a tab of a plugin with surface.unload, so the call waits for the store.
+            Route::TabTitle => match crate::tab_texts::reported(&call.command, &call.params) {
+                Ok(title) if self.model.keeps_label(&call.plugin) => {
+                    self.stored_call(call, cx, move |model, call| {
+                        model
+                            .report_tab_title(&call.surface, &call.plugin, title)
+                            .map_err(view_calls::failed)
+                    });
+                    return;
+                }
+                Ok(title) => {
                     self.model.set_tab_label(&call.surface, title);
                     cx.notify();
-                    Value::Null
-                })
-                .map_err(view_calls::failed),
+                    Ok(Value::Null)
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::TabFooter => crate::tab_texts::reported(&call.command, &call.params)
                 .map(|text| {
                     self.model.set_tab_footer(&call.surface, text);
@@ -4389,13 +4399,24 @@ impl Shell {
     /// [overlay state](../../../docs/spec/plugins.md#overlay-state)). A store that fails to open answers the call with its error and
     /// shows it.
     fn state_call(&mut self, call: Call, cx: &mut Context<Self>) {
-        let answer = |model: &mut Model, call: &Call| {
+        self.stored_call(call, cx, |model, call| {
             match call.command.starts_with("tab.") {
                 true => model.tab_state(&call.surface, &call.plugin, &call.command, &call.params),
                 false => model.overlay_state(&call.surface, &call.command, &call.params),
             }
             .map_err(view_calls::failed)
-        };
+        });
+    }
+
+    /// stored_call answers the view call call with answer on the open tab state store of the window: a call before the store is
+    /// open waits for its read, `workspace {kind: "tabState"}`, in the order of the store. A store that fails to open answers the
+    /// call with its error and shows it.
+    fn stored_call(
+        &mut self,
+        call: Call,
+        cx: &mut Context<Self>,
+        answer: impl FnOnce(&mut Model, &Call) -> Result<Value, Refusal> + 'static,
+    ) {
         if self.model.tab_states.is_open() {
             let answered = answer(&mut self.model, &call);
             self.send_view_reply(&call, &answered, cx);
