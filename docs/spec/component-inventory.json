@@ -2688,16 +2688,12 @@
       "name": "cardTabClose",
       "family": "card",
       "summary": "the ✕ close mark of a card tab",
-      "spec": null,
+      "spec": "cardTabClose",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".tab__x"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "closeTab"
+          "symbol": "cardTabCloseElement"
         }
       ],
       "mygo": [

@@ -424,9 +424,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* At the one level, the active tab uses only the remaining width and truncates the title with an ellipsis.
    Showing it only when the whole title fits would hide the tab unnecessarily. */
 .chrome[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}
-.tab__x{border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
-  font-size:var(--text-small);border-radius:var(--r-2);opacity:var(--tab-x-opacity);cursor:pointer}
-.tab__x:hover{opacity:var(--opaque);background:color-mix(in srgb,var(--no) var(--tab-x-hover-mix),transparent)}
 /* The overlay toggles of the shown tab stand after the tab strip and before the card tools, at the end that cardOverlayRow of the spec
    takes; each is the OverlayToggle of the view kit, which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
 .chrome__overlays[hidden]{display:none}

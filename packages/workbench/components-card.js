@@ -118,7 +118,7 @@ export function chromeTab({ id, name }) {
   tab.dataset.tabId = id;
   tab.draggable = false;
   mark(tab, "core.tab.select", { tab: id });
-  tab.append(element("span", "tab__name", name), closeTab());
+  tab.append(element("span", "tab__name", name), cardTabCloseElement(tab.ownerDocument, { name: "core.card.tab-close" }));
   tab.title = name;
   return tab;
 }
@@ -142,12 +142,6 @@ export function overlayToggle(label, shown) {
 }
 
 /** The close button of a tab. */
-function closeTab() {
-  const close = element("button", "tab__x", "✕");
-  close.title = "닫기";
-  close.dataset.expose = "core.card.tab-close";
-  return close;
-}
 
 
 /* The window sidebar that is kept while its side is not shown, and the cards of the plane. */
