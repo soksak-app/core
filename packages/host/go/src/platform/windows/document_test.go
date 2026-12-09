@@ -4,6 +4,7 @@ package windows
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -11,10 +12,12 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/wailsapp/go-webview2/webviewloader"
 	sys "golang.org/x/sys/windows"
 )
 
@@ -159,33 +162,20 @@ func testRegionHost(t *testing.T) unsafe.Pointer {
 	return surface
 }
 
-// regionBrowser is the browser process of the regions of one data store directory in a test: its identifier and a handle that the
-// test opened while a region ran in it, so the handle names that process and no later one.
-type regionBrowser struct {
-	id     uint32
-	handle sys.Handle
-}
-
-// hold opens the browser process of the web view of region once.
-func (b *regionBrowser) hold(t *testing.T, region *documentRegion) {
+// browserID returns the browser process of the web view of region.
+func browserID(t *testing.T, region *documentRegion) uint32 {
 	t.Helper()
-	if b.handle != 0 {
-		return
-	}
-	if result := comCall(region.core, webviewGetBrowserProcessID, uintptr(unsafe.Pointer(&b.id))); failedResult(result) || b.id == 0 {
+	var id uint32
+	if result := comCall(region.core, webviewGetBrowserProcessID, uintptr(unsafe.Pointer(&id))); failedResult(result) || id == 0 {
 		t.Fatal(resultError("the web view of the region names no browser process: get_BrowserProcessId", result))
 	}
-	handle, err := sys.OpenProcess(sys.SYNCHRONIZE, false, b.id)
-	if err != nil {
-		t.Fatalf("the browser process %d of WebView2: %v", b.id, err)
-	}
-	b.handle = handle
+	return id
 }
 
-// endRegionEnvironment closes at the end of the test each region of directory that the test left open, releases the environment of
-// directory and waits for the end of its browser process, so no process of WebView2 outlives the test, while the thread runs the
-// messages that the close of its controllers sends.
-func endRegionEnvironment(t *testing.T, directory string, browser *regionBrowser) {
+// endRegionEnvironment closes at the end of the test each region of directory that the test left open and releases the environment of
+// directory that the thread of the test created. The holder of the shared directory keeps its browser process running, and the end of
+// the test process waits for its end (endRegionStore).
+func endRegionEnvironment(t *testing.T, directory string) {
 	t.Cleanup(func() {
 		documentRegions.Lock()
 		var open []unsafe.Pointer
@@ -203,25 +193,170 @@ func endRegionEnvironment(t *testing.T, directory string, browser *regionBrowser
 		if entry != nil && entry.environment != 0 {
 			comCall(entry.environment, slotRelease)
 		}
-		if browser.handle == 0 {
-			return
-		}
-		defer sys.CloseHandle(browser.handle)
-		ended := func() bool {
-			event, err := sys.WaitForSingleObject(browser.handle, 0)
-			return err == nil && event == sys.WAIT_OBJECT_0
-		}
-		// The end of the browser process signals its handle; on Windows 10 the browser process of a new data store directory ended 6 to
-		// 14 seconds after its last controller closed, and later under load.
-		t.Logf("waiting for the end of the browser process %d of WebView2", browser.id)
-		runRegionMessages(ended, browser.handle)
 	})
 }
 
-// regionDirectory returns the data store directory of the regions of a test.
+// regionStore is the data store directory that the region tests of the test process share, with the holder of its browser process:
+// a controller in a hidden window of a thread of its own, which keeps the one browser process of the directory running from the first
+// region test to the end of the process. WebView2 ends a browser process 3 to 14 seconds after its last controller closed, so without
+// the holder each test waited for that end or started a new browser process. Each test creates the environment of its regions on its
+// own thread, in the single-threaded apartment of that thread, and the environments of one directory share its browser process.
+var regionStore struct {
+	once      sync.Once
+	directory string
+	err       error
+	// end asks the thread of the holder to close it, and ended receives the end of the browser process and of the directory.
+	end   sys.Handle
+	ended chan error
+}
+
+// regionDirectory returns the shared data store directory of the region tests, and starts the holder of its browser process at the first
+// call.
 func regionDirectory(t *testing.T) string {
 	t.Helper()
-	return t.TempDir()
+	regionStore.once.Do(func() {
+		regionStore.directory, regionStore.err = os.MkdirTemp("", "soksak-test-regions-")
+		if regionStore.err != nil {
+			return
+		}
+		regionStore.end, regionStore.err = sys.CreateEvent(nil, 1, 0, nil)
+		if regionStore.err != nil {
+			return
+		}
+		started := make(chan error)
+		regionStore.ended = make(chan error, 1)
+		go holdRegionBrowser(regionStore.directory, started)
+		regionStore.err = <-started
+	})
+	if regionStore.err != nil {
+		t.Fatalf("the shared data store directory of the region tests: %v", regionStore.err)
+	}
+	return regionStore.directory
+}
+
+// holderCompletion receives the environment of the holder.
+type holderCompletion struct{ created chan uintptr }
+
+// EnvironmentCompleted gives the new environment of the holder, 0 for a failed creation, to its thread.
+func (c holderCompletion) EnvironmentCompleted(result webviewloader.HRESULT, created *webviewloader.ICoreWebView2Environment) webviewloader.HRESULT {
+	if result < 0 || created == nil {
+		c.created <- 0
+		return 0
+	}
+	created.AddRef()
+	c.created <- uintptr(unsafe.Pointer(created))
+	return 0
+}
+
+// holdRegionBrowser runs the holder of the browser process of directory on a thread of its own: it creates an environment and a
+// controller in a hidden window, reports its start, runs the messages of the thread until the end is asked, closes the controller,
+// releases the environment, waits for the end of the browser process and removes the directory.
+func holdRegionBrowser(directory string, started chan<- error) {
+	// A holder that did not start ends at once, and the end of the process reports its failure again.
+	failed := func(err error) {
+		started <- err
+		regionStore.ended <- err
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if err := sys.CoInitializeEx(0, sys.COINIT_APARTMENTTHREADED); err != nil {
+		failed(fmt.Errorf("the COM apartment of the holder: %w", err))
+		return
+	}
+	defer sys.CoUninitialize()
+	created := make(chan uintptr, 1)
+	if err := webviewloader.CreateCoreWebView2EnvironmentWithOptions(holderCompletion{created: created},
+		webviewloader.WithUserDataFolder(directory), webviewloader.WithAdditionalBrowserArguments(regionBrowserArguments)); err != nil {
+		failed(fmt.Errorf("the environment of the holder: %w", err))
+		return
+	}
+	var environment uintptr
+	answered := false
+	runRegionMessages(func() bool {
+		select {
+		case environment = <-created:
+			answered = true
+		default:
+		}
+		return answered
+	})
+	if environment == 0 {
+		failed(errors.New("the environment of the holder was not created"))
+		return
+	}
+	release := func() {
+		if environment != 0 {
+			comCall(environment, slotRelease)
+			environment = 0
+		}
+	}
+	defer release()
+	window, err := createWindow("soksak-test-region-holder", procDefWindowProcW.Addr(), 0, 0)
+	if err != nil {
+		failed(fmt.Errorf("the window of the holder: %w", err))
+		return
+	}
+	defer procDestroyWindow.Call(window)
+	var controller uintptr
+	var controllerErr error
+	answered = false
+	handler := newHandler(handlerVtables().valued, func(result, created uintptr) {
+		answered = true
+		if failedResult(result) || created == 0 {
+			controllerErr = resultError("CreateCoreWebView2Controller", result)
+			return
+		}
+		comCall(created, slotAddRef)
+		controller = created
+	})
+	defer comCall(handler, slotRelease)
+	if result := comCall(environment, environmentCreateController, window, handler); failedResult(result) {
+		failed(fmt.Errorf("the controller of the holder: %w", resultError("CreateCoreWebView2Controller", result)))
+		return
+	}
+	runRegionMessages(func() bool { return answered })
+	if controllerErr != nil {
+		failed(fmt.Errorf("the controller of the holder: %w", controllerErr))
+		return
+	}
+	browser, err := browserOf(controller)
+	if err != nil {
+		comCall(controller, controllerClose)
+		comCall(controller, slotRelease)
+		failed(fmt.Errorf("the browser process of the holder: %w", err))
+		return
+	}
+	defer sys.CloseHandle(browser)
+	started <- nil
+	ended := func(handle sys.Handle) func() bool {
+		return func() bool {
+			event, err := sys.WaitForSingleObject(handle, 0)
+			return err == nil && event == sys.WAIT_OBJECT_0
+		}
+	}
+	// The signal of the end event and of the handle of the browser process are the events of the waits, so neither has a bound of its own.
+	runRegionMessages(ended(regionStore.end), regionStore.end)
+	var closeErr error
+	if result := comCall(controller, controllerClose); failedResult(result) {
+		closeErr = resultError("the close of the controller of the holder", result)
+	}
+	comCall(controller, slotRelease)
+	// The environment keeps the browser process running, so the holder releases it before the wait.
+	release()
+	runRegionMessages(ended(browser), browser)
+	regionStore.ended <- errors.Join(closeErr, os.RemoveAll(directory))
+}
+
+// endRegionStore closes the holder of the shared data store directory of the region tests, when a test started it, and returns when
+// the browser process of the directory ended and the directory was removed.
+func endRegionStore() error {
+	if regionStore.ended == nil {
+		return nil
+	}
+	if err := sys.SetEvent(regionStore.end); err != nil {
+		return fmt.Errorf("the end of the holder of the region tests: %w", err)
+	}
+	return <-regionStore.ended
 }
 
 // fixtureAddress is the file address of a page of the testdata folder.
@@ -239,15 +374,13 @@ func TestARegionIsCreatedOnAThreadWhoseApartmentIsOpen(t *testing.T) {
 	surface := testRegionHost(t)
 	// The UI thread of a framework joined the single-threaded apartment before the first region.
 	apartment(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	document, states := openPluginRegion(t, surface, directory, "")
 	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
 		t.Fatal("the region refused soksak://probe/second.html")
 	}
 	states.wait(t, "the load of the page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
-	browser.hold(t, documentRegionOf(document))
 
 	// A thread of the multithreaded apartment refuses the environment.
 	refused := make(chan error)
@@ -275,15 +408,13 @@ func TestTheRegionTestsOfAProcessShareOneBrowserProcess(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surface := testRegionHost(t)
 			directory := regionDirectory(t)
-			browser := &regionBrowser{}
-			endRegionEnvironment(t, directory, browser)
+			endRegionEnvironment(t, directory)
 			document, states := openPluginRegion(t, surface, directory, "")
 			if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
 				t.Fatal("the region refused soksak://probe/second.html")
 			}
 			states.wait(t, "the load of the page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
-			browser.hold(t, documentRegionOf(document))
-			browsers[index] = browser.id
+			browsers[index] = browserID(t, documentRegionOf(document))
 		})
 	}
 	if browsers[0] == 0 || browsers[0] != browsers[1] {
@@ -315,9 +446,8 @@ func TestARefusedCreationOfADocumentRegionStatesItsCause(t *testing.T) {
 // contract: platform.windows.document-region.webview2-in-its-surface-host
 func TestADocumentRegionIsAWebView2InItsSurfaceHostThatLoadsAndMovesInItsHistory(t *testing.T) {
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	states := &regionStates{}
 	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Plugin: "probe", Label: "probe"},
 		func(text string) {
@@ -339,7 +469,6 @@ func TestADocumentRegionIsAWebView2InItsSurfaceHostThatLoadsAndMovesInItsHistory
 		t.Fatal("the region refused a file address")
 	}
 	first := states.wait(t, "the load of the first page", func(s regionState) bool { return s.Title == "first light" && s.Scroll.Y == 100 && !s.Loading })
-	browser.hold(t, region)
 	if !strings.HasSuffix(first.URL, "/region-first.html") || first.Progress != 1 || first.Error != nil || first.Navigations != 1 {
 		t.Errorf("the state after the first load is %+v", first)
 	}
@@ -492,10 +621,9 @@ func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
 		coreRoot.Unlock()
 	})
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
-	open := func(channel, page string) (*regionStates, *documentRegion) {
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
+	open := func(channel, page string) *regionStates {
 		states := &regionStates{}
 		document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Folder: folder,
 			Plugin: "probe", Label: "probe", Channel: channel}, func(text string) {
@@ -512,14 +640,13 @@ func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
 		if !(implementation{}).LoadDocument(document, "soksak://probe/"+page) {
 			t.Fatalf("the region refused soksak://probe/%s", page)
 		}
-		return states, documentRegionOf(document)
+		return states
 	}
 	nativeRecords.Lock()
 	from := len(nativeRecords.all)
 	nativeRecords.Unlock()
-	regionStates, region := open("", "region.html")
+	regionStates := open("", "region.html")
 	reported := regionStates.wait(t, "the answers of the region page", func(s regionState) bool { return strings.HasPrefix(s.Title, "[") })
-	browser.hold(t, region)
 	var answers []requestAnswer
 	if err := json.Unmarshal([]byte(reported.Title), &answers); err != nil || len(answers) != 5 {
 		t.Fatalf("the region page reported %q: %v", reported.Title, err)
@@ -541,7 +668,7 @@ func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
 	if len(resolved) != 0 {
 		t.Errorf("a region called the core root resolver with %q", resolved)
 	}
-	viewStates, _ := open("channel", "view.html")
+	viewStates := open("channel", "view.html")
 	reported = viewStates.wait(t, "the answers of the view page", func(s regionState) bool { return strings.HasPrefix(s.Title, "[") })
 	var view []json.RawMessage
 	if err := json.Unmarshal([]byte(reported.Title), &view); err != nil || len(view) != 3 {
@@ -631,9 +758,8 @@ func TestARegionAnswersItsQueryItsBoxesAndItsInteractionState(t *testing.T) {
 		t.Fatal(err)
 	}
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	states := &regionStates{}
 	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Folder: folder,
 		Plugin: "probe", Label: "probe"}, func(text string) {
@@ -662,7 +788,6 @@ func TestARegionAnswersItsQueryItsBoxesAndItsInteractionState(t *testing.T) {
 		t.Fatal("the region refused a file address")
 	}
 	states.wait(t, "the form page and its frame", func(s regionState) bool { return s.Title == "form ready" && !s.Loading })
-	browser.hold(t, region)
 	callRegion(t, region, "Emulation.setFocusEmulationEnabled", `{"enabled":true}`)
 
 	var boxes struct {
@@ -836,9 +961,8 @@ func TestARegionShowsABlurredStillOfItselfWhileADialogIsOpen(t *testing.T) {
 	surface := testRegionHost(t)
 	host := pointerWindow(surface)
 	showRegionHost(t, surface)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	states := &regionStates{}
 	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Plugin: "probe", Label: "probe"},
 		func(text string) {
@@ -860,7 +984,6 @@ func TestARegionShowsABlurredStillOfItselfWhileADialogIsOpen(t *testing.T) {
 		t.Fatal("the region refused a file address")
 	}
 	states.wait(t, "the load of the edge page", func(s regionState) bool { return s.Title == "edge" && !s.Loading })
-	browser.hold(t, region)
 	waitForBlur := func(step string) uintptr {
 		t.Helper()
 		t.Logf("waiting for the blurred still %s", step)
@@ -980,11 +1103,9 @@ func infoRecords(from int, where string) []string {
 func TestARegionDeliversTheMessagesOfItsPluginDocumentAndItsPosts(t *testing.T) {
 	captureNativeRecords()
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	document, states := openPluginRegion(t, surface, directory, "")
-	region := documentRegionOf(document)
 	messages := &regionTexts{}
 	if err := (implementation{}).SetDocumentMessage(document, messages.receive); err != nil {
 		t.Fatal(err)
@@ -999,7 +1120,6 @@ func TestARegionDeliversTheMessagesOfItsPluginDocumentAndItsPosts(t *testing.T) 
 		t.Fatal("the region refused soksak://probe/messages.html")
 	}
 	states.wait(t, "the load of the page of messages", func(s regionState) bool { return s.Title == "messages" && !s.Loading })
-	browser.hold(t, region)
 	messages.wait(t, "ArrayBuffer")
 	if want := `{"error":"the message holds an ArrayBuffer, which is not JSON"}`; messages.all[0] != want {
 		t.Errorf("the message that is not plain JSON arrived as %s, want %s", messages.all[0], want)
@@ -1052,9 +1172,8 @@ func pressInRegion(t *testing.T, region *documentRegion, button string, x, y flo
 // contract: platform.windows.document-region.press-is-a-click-event
 func TestAPressOfTheLeftButtonOnARegionIsAClickEvent(t *testing.T) {
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	document, states := openPluginRegion(t, surface, directory, "")
 	region := documentRegionOf(document)
 	events := &regionTexts{}
@@ -1066,7 +1185,6 @@ func TestAPressOfTheLeftButtonOnARegionIsAClickEvent(t *testing.T) {
 		t.Fatal("the region refused a file address")
 	}
 	states.wait(t, "the form page and its frame", func(s regionState) bool { return s.Title == "form ready" && !s.Loading })
-	browser.hold(t, region)
 	// A press of the right button is no event. The binding of the main frame reports a press before the DevTools Protocol answers its
 	// dispatch, so the events of the presses in the main frame come in their order.
 	pressInRegion(t, region, "right", 60, 35)
@@ -1092,9 +1210,8 @@ func TestAPressOfTheLeftButtonOnARegionIsAClickEvent(t *testing.T) {
 func TestARegionSendsItsElementAndRequestStreams(t *testing.T) {
 	captureNativeRecords()
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	document, states := openPluginRegion(t, surface, directory, "")
 	region := documentRegionOf(document)
 	streams := &regionTexts{}
@@ -1105,7 +1222,6 @@ func TestARegionSendsItsElementAndRequestStreams(t *testing.T) {
 		t.Fatal("the region refused soksak://probe/streams.html")
 	}
 	states.wait(t, "the load of the page of streams", func(s regionState) bool { return s.Title == "streams" && !s.Loading })
-	browser.hold(t, region)
 
 	// The element stream sends a snapshot and no further one until the host acknowledges it.
 	if (implementation{}).SetDocumentStreamOn(document, "bogus", true) {
@@ -1254,16 +1370,14 @@ func errorRecorded(from int, text string) bool {
 func TestARegionKeepsTheBinaryStoreOfItsPlugin(t *testing.T) {
 	captureNativeRecords()
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	document, states := openPluginRegion(t, surface, directory, "")
 	region := documentRegionOf(document)
 	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
 		t.Fatal("the region refused soksak://probe/second.html")
 	}
 	states.wait(t, "the load of the plugin page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
-	browser.hold(t, region)
 	identifier := regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 	// A put mints an id, and a take returns its bytes and releases it.
@@ -1412,9 +1526,8 @@ func TestARegionKeepsTheBinaryStoreOfItsPlugin(t *testing.T) {
 // contract: platform.windows.document-region.restores-only-an-empty-state
 func TestARegionRestoresOnlyAnEmptyInteractionState(t *testing.T) {
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	document, _ := openPluginRegion(t, surface, directory, "")
 	if err := (implementation{}).RestoreDocument(document, ""); err != nil {
 		t.Errorf("the restore of the empty interaction state failed with %v", err)
@@ -1445,9 +1558,8 @@ func TestAViewSendsItsMessagesItsResponsivenessAndItsEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	channel := `window.webkit.messageHandlers["sok-view"].postMessage({ event: "view.ready", top: window.top === window });`
 	document, states := openPluginRegion(t, surface, directory, channel)
 	region := documentRegionOf(document)
@@ -1468,7 +1580,6 @@ func TestAViewSendsItsMessagesItsResponsivenessAndItsEnd(t *testing.T) {
 		t.Fatal("the region refused soksak://probe/second.html")
 	}
 	states.wait(t, "the load of the view page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
-	browser.hold(t, region)
 
 	// The channel script posts through sok-view in the page world of the main frame, and so does the page.
 	messages.wait(t, `{"message":{"event":"view.ready","top":true}}`)
@@ -1525,9 +1636,8 @@ func TestAViewSendsItsMessagesItsResponsivenessAndItsEnd(t *testing.T) {
 // contract: platform.windows.document-region.document-scripts
 func TestADocumentScriptRunsAtTheStartOfEachMainFrameDocument(t *testing.T) {
 	surface := testRegionHost(t)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	document, states := openPluginRegion(t, surface, directory, "")
 	region := documentRegionOf(document)
 	// A script that the host adds before the controller comes runs in the first document.
@@ -1546,7 +1656,6 @@ func TestADocumentScriptRunsAtTheStartOfEachMainFrameDocument(t *testing.T) {
 	if got, want := loaded("soksak://probe/scripts.html", "the first load of the page of scripts"), `{"page":["first"],"frame":null}`; got != want {
 		t.Errorf("the first document reported %s, want %s", got, want)
 	}
-	browser.hold(t, region)
 
 	// A script added after a load runs from the next document, after the script added before it.
 	if err := (implementation{}).AddDocumentScript(document, `(window.sokProbe ??= []).push("second");`); err != nil {
