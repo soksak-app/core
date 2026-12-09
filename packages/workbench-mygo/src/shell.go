@@ -179,6 +179,8 @@ type metrics struct {
 	// The paddings of the sections of the center, top, right, bottom and left (notice-head-pad, notice-bar-pad, notice-group-pad,
 	// notice-item-pad, notice-foot-pad, notice-empty-pad and notice-filter-pad).
 	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad, noticeFilterPad [4]float32
+	// noticeFilterPadX is notice-filter-pad-x, the side padding of a filter of the center.
+	noticeFilterPadX float32
 	// The texts of the center: the size of its title and of the time and source of an entry, and the radius of the source chip
 	// (notice-title-size, notice-src-size and notice-radius-xs).
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
@@ -447,6 +449,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-foot-pad", &m.noticeFootPad)
 	read("notice-empty-pad", &m.noticeEmptyPad)
 	read("notice-filter-pad", &m.noticeFilterPad)
+	read("notice-filter-pad-x", &m.noticeFilterPadX)
 	read("notice-title-size", &m.noticeTitleSize)
 	read("notice-src-size", &m.noticeSrcSize)
 	read("notice-radius-xs", &m.noticeRadiusXs)

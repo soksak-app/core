@@ -128,14 +128,14 @@ test("radios may draw no border, radius or background and a text of a scale in e
   assert.match(String(readOne(sampleTextRadios({ parts: { ...component.parts, item: { ...item, look: rest } } }))), /the item look needs a size or a scale/);
 });
 
-test("the filters of the notice center are noticeFilters and noticeFilter of the spec in every host, and no host draws them by hand", () => {
+test("the filters of the notice center are noticeFilters and noticeFilterGroup of the spec in every host, and no host draws them by hand", () => {
   const names = JSON.parse(read("docs/spec/components/notice.json")).components.map((component) => component.name);
-  for (const name of ["noticeFilters", "noticeFilter"]) assert.ok(names.includes(name), `notice.json has no ${name}`);
+  for (const name of ["noticeFilters", "noticeFilterGroup"]) assert.ok(names.includes(name), `notice.json has no ${name}`);
   assert.ok(!read("packages/workbench/app.css").includes(".notice-center__filters button"), "app.css draws the filter buttons by hand");
   const page = read("packages/workbench/notice-view.js");
-  for (const call of ["noticeFiltersElement(", "noticeFilterElement("]) assert.ok(page.includes(call), `the page does not draw ${call}`);
+  for (const call of ["noticeFiltersElement(", "noticeFilterGroupElement("]) assert.ok(page.includes(call), `the page does not draw ${call}`);
   const go = read("packages/workbench-mygo/src/notice_center_draw.go");
-  for (const call of ["s.noticeFilters(c,", "s.noticeFilter(c,"]) assert.ok(go.includes(call), `mygo does not draw ${call}`);
+  for (const call of ["s.noticeFilters(c,", "s.noticeFilterGroup(c,"]) assert.ok(go.includes(call), `mygo does not draw ${call}`);
   assert.ok(!read("packages/workbench-mygo/src/components_notice.go").includes("func noticeFilterRow("), "mygo keeps noticeFilterRow");
   const rust = read("packages/workbench-gpuikit/src/components_notice.rs");
   for (const hand of ["pub fn notice_bar(", "pub fn notice_filters(", "pub fn notice_filter_look("]) assert.ok(!rust.includes(hand), `gpuikit keeps ${hand}`);

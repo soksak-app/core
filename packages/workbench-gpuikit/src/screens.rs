@@ -14,9 +14,9 @@ use jiff::ZonedDateTime;
 use serde_json::json;
 
 use crate::{
-    binder::Text,
+    binder::{Press, Text},
     components::FrameLook,
-    components_controls::Toggle,
+    components_controls::{Choice, Toggle},
     components_debug::{
         DebugButton, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar, debug_caption,
         debug_compare, debug_file_row, debug_file_text, debug_filter_field, debug_filter_row,
@@ -29,12 +29,12 @@ use crate::{
         toast_close,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeClearAllButton, NoticeClearButton, NoticeEmpty,
-        NoticeEmptyMark, NoticeEmptyText, NoticeEntryActions, NoticeEntryText, NoticeEntryTitle,
-        NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead, NoticeHeading,
-        NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeSide, NoticeSource, NoticeSpacer,
-        NoticeTime, NoticeUnreadDot, notice_bar, notice_column, notice_entry, notice_entry_parts,
-        notice_filters, notice_head_button, notice_icon, notice_panel, notice_ring, notice_scroll,
+        HeadButton, NoticeClearAllButton, NoticeClearButton, NoticeEmpty, NoticeEmptyMark,
+        NoticeEmptyText, NoticeEntryActions, NoticeEntryText, NoticeEntryTitle, NoticeFilterGroup,
+        NoticeFilters, NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead,
+        NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeSide, NoticeSource,
+        NoticeSpacer, NoticeTime, NoticeUnreadDot, notice_column, notice_entry, notice_entry_parts,
+        notice_head_button, notice_icon, notice_panel, notice_ring, notice_scroll,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -330,6 +330,8 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             .filter(|entry| filter.holds(entry))
             .count()
     };
+    // The filters are NoticeFilterGroup of the spec, a radio group whose arrows, Home and End move and choose; each radio runs
+    // core.notices.filter with its filter.
     let choices = Filter::FILTERS
         .into_iter()
         .map(|filter| {
@@ -338,11 +340,18 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 Filter::Problems => "오류·경고",
                 Filter::Progress => "진행 중",
             };
-            FilterChoice {
-                filter: filter.name().into(),
+            Choice {
+                value: filter.name().into(),
                 text: format!("{label} {}", counted(filter)).into(),
-                press: draw.press("core.notices.filter", json!({"filter": filter.name()})),
+                icon: None,
             }
+        })
+        .collect();
+    let presses: Vec<(SharedString, Press)> = Filter::FILTERS
+        .into_iter()
+        .map(|filter| {
+            let press = draw.press("core.notices.filter", json!({"filter": filter.name()}));
+            (filter.name().into(), press)
         })
         .collect();
     let quiet = model.applied("quietToasts").0.as_bool() == Some(true);
@@ -350,24 +359,37 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         "core.settings.set",
         json!({"patch": {"quietToasts": !quiet}}),
     );
-    let bar = notice_bar(
-        &draw.look,
-        [
-            notice_filters(draw.binder, &draw.look, choices, center.filter.name())
-                .into_any_element(),
-            NoticeSpacer.into_any_element(),
-            NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
-            Toggle::new(
-                draw.binder,
-                "core.notices.quiet",
-                "조용히",
-                quiet,
-                draw.look,
-            )
-            .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
-            .into_any_element(),
-        ],
-    );
+    let bar = NoticeFilters::new(draw.frame).children([
+        NoticeFilterGroup::new(
+            draw.binder,
+            "core.notices.filters",
+            "core.notices.filter",
+            choices,
+            draw.frame,
+        )
+        .now(center.filter.name())
+        .label("거르기")
+        .on_choose(move |value| {
+            // The group chooses among Filter::FILTERS only, whose presses are all made above.
+            let (_, press) = presses
+                .iter()
+                .find(|(filter, _)| filter == value)
+                .expect("a filter of the group has its press");
+            press.clone()
+        })
+        .into_any_element(),
+        NoticeSpacer.into_any_element(),
+        NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
+        Toggle::new(
+            draw.binder,
+            "core.notices.quiet",
+            "조용히",
+            quiet,
+            draw.look,
+        )
+        .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
+        .into_any_element(),
+    ]);
     let now = model.now();
     let mut parts = vec![head.into_any_element(), bar.into_any_element()];
     let shown: Vec<&Notice> = center

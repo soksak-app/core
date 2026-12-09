@@ -7,9 +7,9 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, App, Axis, BoxShadow, Edges, ElementId, FontWeight,
-    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, Transformation, Window,
+    Animation, AnimationExt, AnyElement, App, Axis, BoxShadow, Edges, ElementId, FocusHandle,
+    FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, RenderOnce,
+    Rgba, SharedString, StatefulInteractiveElement, Styled, Transformation, Window,
     base::{Button, Radio, RadioGroup},
     div, percentage, point,
     prelude::FluentBuilder,
@@ -20,6 +20,7 @@ use crate::{
     binder::{Binder, Press},
     components::{FontStack, FrameLook, Icon, Look, StackFont, mix, transparent},
     components_binder::Bound,
+    components_controls::Choice,
     declarations::declarations,
 };
 
@@ -170,28 +171,6 @@ pub fn notice_scroll(parts: impl IntoIterator<Item = impl IntoElement>) -> impl 
         .flex()
         .flex_col()
         .children(parts)
-}
-
-/// notice_bar draws the filter row of the center in look: its items centered on the cross axis, the gap `toast-gap`, the padding
-/// `notice-bar-pad` and the line under it.
-pub fn notice_bar(
-    look: &Look,
-    items: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    padded(
-        div()
-            .w_full()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(declarations().length("toast-gap")),
-        edges("notice-bar-pad"),
-    )
-    .map(|bar| match notice_line(look, NoticeLine::Filters) {
-        Some(line) => bar.border_b(look.palette.bw).border_color(line),
-        None => bar,
-    })
-    .children(items)
 }
 
 /// notice_column draws a column of the parts of the center with the gap `toast-gap`: a group, or the text and the rows of an entry.
@@ -624,6 +603,239 @@ impl RenderOnce for NoticeQuietLabel {
 }
 
 // generated:end noticeQuietLabel
+
+// generated:begin noticeFilters by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeFilters is the filter row of the notice center: the filters, a space, the label and the switch 조용히, over a rule: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeFilters {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeFilters {
+    /// new returns the filter row of the notice center: the filters, a space, the label and the switch 조용히, over a rule.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeFilters {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeFilters {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("toast-gap"))
+            .pr(self.look.step("u-6"))
+            .pb(declarations().length("notice-pad-y"))
+            .pl(declarations().length("notice-pad-x"))
+            .border_b(p.bw)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end noticeFilters
+
+// generated:begin noticeFilterGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeFilterGroup draws the filters of the notice center, a text radio per filter with its count: the box of the role radiogroup under
+/// the element name name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of
+/// one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of
+/// gpui-base), and Home and End move it to the first and the last radio and choose. A now that is no value and an empty list are reported
+/// once through Binder::fail, and the group is then disabled with no radio checked.
+#[derive(IntoElement)]
+pub struct NoticeFilterGroup {
+    binder: Rc<Binder>,
+    name: SharedString,
+    choice: SharedString,
+    label: Option<SharedString>,
+    item: SharedString,
+    options: Vec<Choice>,
+    now: Option<SharedString>,
+    look: FrameLook,
+    choose: Option<Rc<dyn Fn(&SharedString) -> Press>>,
+}
+
+impl NoticeFilterGroup {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        choice: impl Into<SharedString>,
+        options: Vec<Choice>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            choice: choice.into(),
+            label: None,
+            item: SharedString::default(),
+            options,
+            now: None,
+            look,
+            choose: None,
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn item(mut self, item: impl Into<SharedString>) -> Self {
+        self.item = item.into();
+        self
+    }
+
+    pub fn now(mut self, now: impl Into<SharedString>) -> Self {
+        self.now = Some(now.into());
+        self
+    }
+
+    pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {
+        self.choose = Some(Rc::new(choose));
+        self
+    }
+}
+
+impl RenderOnce for NoticeFilterGroup {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let known = self
+            .now
+            .as_ref()
+            .is_some_and(|now| self.options.iter().any(|option| option.value == *now));
+        let error = if self.options.is_empty() {
+            Some("noticeFilterGroup: the options are empty".to_string())
+        } else {
+            self.now
+                .as_ref()
+                .filter(|_| !known)
+                .map(|now| format!("noticeFilterGroup: now {now} is no value of the options"))
+        };
+        let failed = error.is_some();
+        if let Some(error) = error {
+            self.binder.fail("workbench", error);
+        }
+        let off = failed;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let count = self.options.len();
+        let handles: Vec<FocusHandle> = (0..count)
+            .map(|index| {
+                window
+                    .use_keyed_state(
+                        ElementId::Name(format!("{id}/{index}").into()),
+                        cx,
+                        |_, cx| cx.focus_handle(),
+                    )
+                    .read(cx)
+                    .clone()
+            })
+            .collect();
+        let checks: Vec<bool> = self
+            .options
+            .iter()
+            .map(|option| !failed && self.now.as_ref() == Some(&option.value))
+            .collect();
+        let presses: Vec<Option<Press>> = self
+            .options
+            .iter()
+            .map(|option| {
+                self.choose
+                    .as_ref()
+                    .filter(|_| !off)
+                    .map(|choose| choose(&option.value))
+            })
+            .collect();
+        // Home and End move the focus to the first and the last radio and choose it, as the arrows of the group do.
+        let (keys, chosen, pressed) = (handles.clone(), checks.clone(), presses.clone());
+        let mut group = RadioGroup::new(id.clone())
+            .axis(Axis::Horizontal)
+            .flex()
+            .flex_none()
+            .gap(d.length("toast-gap"))
+            .h(d.length("notice-seg-h"))
+            .p(px(0.))
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if event.keystroke.modifiers.modified() || keys.is_empty() {
+                    return;
+                }
+                let to = match event.keystroke.key.as_str() {
+                    "home" => 0,
+                    "end" => keys.len() - 1,
+                    _ => return,
+                };
+                cx.stop_propagation();
+                window.focus(&keys[to], cx);
+                if let Some(press) = pressed[to].as_ref().filter(|_| !chosen[to]) {
+                    press(window, cx);
+                }
+            })
+            .when_some(self.label.clone(), |group, label| group.aria_label(label));
+        for (index, option) in self.options.into_iter().enumerate() {
+            let on = checks[index];
+            let press = presses[index].clone();
+            let ink = if on { p.fg } else { p.muted };
+            let radio = Radio::new(ElementId::Name(format!("{id}/{index}/radio").into()))
+                .checked(on)
+                .disabled(off)
+                .set_position(index + 1, count)
+                .accessibility_label(option.text.clone())
+                .track_focus(&handles[index])
+                .cursor_pointer()
+                .flex()
+                .items_center()
+                .px(d.length("notice-filter-pad-x"))
+                .text_size(self.look.text("text-caption-at-base"))
+                .text_color(ink)
+                .whitespace_nowrap()
+                .when(on, |radio| {
+                    radio.font_weight(self.look.weight("weight-strong"))
+                })
+                .when_some(option.icon, |radio, icon| {
+                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))
+                })
+                .child(
+                    div()
+                        .child(option.text.clone())
+                        .test_text(option.text.clone()),
+                )
+                .when_some(press.clone(), |radio, press| {
+                    radio.on_change(move |_, _, window, cx| press(window, cx))
+                });
+            group = group.child(
+                Bound::new(self.binder.clone(), self.choice.clone(), radio)
+                    .role("radio")
+                    .text(option.text)
+                    .map_press(press),
+            );
+        }
+        Bound::new(self.binder, self.name, group).role("radiogroup")
+    }
+}
+
+// generated:end noticeFilterGroup
 
 // generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
@@ -1420,98 +1632,6 @@ pub fn notice_card_line(
     Bound::new(binder.clone(), "core.card.notice", line)
         .role("status")
         .text(title)
-}
-
-/// FilterChoice is a button of the filter segment of the center: its filter, its text with the count of its entries, and the handler
-/// that its press runs.
-#[derive(Clone)]
-pub struct FilterChoice {
-    pub filter: SharedString,
-    pub text: SharedString,
-    pub press: Press,
-}
-
-/// NoticeFilterLook is the look of the filter segment of the center: the fill of the group and its inset, and for one choice its fill,
-/// the color of its label and its weight, or none for the regular weight.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct NoticeFilterLook {
-    pub group_fill: Option<Rgba>,
-    pub group_inset: Pixels,
-    pub fill: Option<Rgba>,
-    pub ink: Rgba,
-    pub weight: Option<f32>,
-}
-
-/// notice_filter_look returns the look of the filter segment in look for a choice that is checked when on, the look of
-/// `.notice-center__filters button` of the page: no group fill and no inset, no fill of a choice, the checked choice in fg at weight
-/// 600 and the others in muted.
-pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {
-    let p = &look.palette;
-    NoticeFilterLook {
-        group_fill: None,
-        group_inset: px(0.),
-        fill: None,
-        ink: if on { p.fg } else { p.muted },
-        weight: on.then_some(600.),
-    }
-}
-
-/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high in the look of `notice_filter_look`: each
-/// choice is a radio named `core.notices.filter` with the parameter `filter` and the side padding `notice-filter-pad` in the caption
-/// size, which runs its press when a person or the binder presses it.
-pub fn notice_filters(
-    binder: &Rc<Binder>,
-    look: &Look,
-    choices: Vec<FilterChoice>,
-    now: &str,
-) -> impl IntoElement {
-    let declared = declarations();
-    let count = choices.len();
-    let pad = edges("notice-filter-pad");
-    let outer = notice_filter_look(look, false);
-    let mut group = RadioGroup::new("notice-filters")
-        .axis(Axis::Horizontal)
-        .flex()
-        .flex_none()
-        .items_center()
-        .h(declared.length("notice-seg-h"))
-        .p(outer.group_inset)
-        .when_some(outer.group_fill, |segment, fill| segment.bg(fill))
-        .aria_label(SharedString::from("알림 필터"));
-    for (index, choice) in choices.into_iter().enumerate() {
-        let on = choice.filter.as_ref() == now;
-        let drawn = notice_filter_look(look, on);
-        let click = choice.press.clone();
-        let segment = Radio::new(ElementId::Name(
-            format!("core.notices.filter/{index}").into(),
-        ))
-        .checked(on)
-        .set_position(index + 1, count)
-        .accessibility_label(choice.text.clone())
-        .h_full()
-        .flex()
-        .items_center()
-        .pl(pad.left)
-        .pr(pad.right)
-        .whitespace_nowrap()
-        .cursor_pointer()
-        .text_size(look.text("text-caption-at-base"))
-        .text_color(drawn.ink)
-        .when_some(drawn.weight, |segment, weight| {
-            segment.font_weight(FontWeight(weight))
-        })
-        .when_some(drawn.fill, |segment, fill| segment.bg(fill))
-        .on_change(move |_, _, window, cx| click(window, cx))
-        .child(choice.text.clone());
-        group = group.child(
-            Bound::new(binder.clone(), "core.notices.filter", segment)
-                .role("radio")
-                .text(choice.text.to_string())
-                .params(serde_json::json!({"filter": choice.filter.to_string()}))
-                .on_press(choice.press),
-        );
-    }
-    group
 }
 
 /// notice_ring draws the mark of a progress entry, the element `core.notices.ring`: the declared icon `notice-progress` of the size

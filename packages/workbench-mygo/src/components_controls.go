@@ -219,8 +219,12 @@ func (s *Shell) controlsSegmented(c *ui.Context, name, choice, label, item strin
 			if !on && !off && button.Hovered() {
 				color = s.palette.Fg
 			}
+			weight := s.weight("weight-regular")
+			if on {
+				weight = s.weight("weight-strong")
+			}
 			size := s.metrics.setTextSm
-			button.Row().Padding(0, s.metrics.setSegBPad, 0, s.metrics.setSegBPad).Gap(s.metrics.setSegBGap).Radius(s.metrics.setRIn).AlignItems(ui.Center).FontSize(size).Children(func() {
+			button.Row().Padding(0, s.metrics.setSegBPad, 0, s.metrics.setSegBPad).Gap(s.metrics.setSegBGap).Radius(s.metrics.setRIn).AlignItems(ui.Center).FontSize(size).FontWeight(weight).Children(func() {
 				if option.Icon != "" {
 					ui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)
 				}

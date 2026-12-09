@@ -19,30 +19,6 @@ func noticeColumn(c *ui.Context, s *Shell, children func()) {
 	ui.Column(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
 }
 
-// noticeFilterRow draws the row of the notice filters: a radio group with the padding notice-bar-pad of .notice-center__filters above a
-// line of the border width in rule, which holds children.
-func noticeFilterRow(c *ui.Context, s *Shell, children func()) {
-	pad := s.metrics.noticeBarPad
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
-		BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Role(ui.RoleRadioGroup).Label("거르기").Children(children)
-}
-
-// noticeFilterChoice draws a filter of the center as the page draws .notice-center__filters button: no fill and no ring, notice-seg-h
-// high, its label at the caption size with notice-filter-pad at each side, muted, and the chosen filter in fg at weight 600.
-func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {
-	m := s.metrics
-	pad := m.noticeFilterPad
-	color, weight := s.palette.Muted, 400
-	if on {
-		color, weight = s.palette.Fg, 600
-	}
-	// The button holds the size and the weight of its label, because the element tree folds the label into it.
-	button.Row().Height(m.noticeSegH).Padding(pad[0], pad[1], pad[2], pad[3]).AlignItems(ui.Center).Label(label).FontSize(s.textCaption()).
-		FontWeight(weight).Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(s.textCaption()).FontWeight(weight).TextColor(color)
-	})
-}
-
 // noticeEntryBox draws the box that holds an entry and its icon, which stands over the entry as its sibling.
 func noticeEntryBox(c *ui.Context, children func()) {
 	ui.Box(c).FillWidth().Children(children)
@@ -181,6 +157,66 @@ func (s *Shell) noticeQuietLabel(c *ui.Context, name, text string) {
 }
 
 // generated:end noticeQuietLabel
+
+// generated:begin noticeFilters by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeFilters draws the filter row of the notice center: the filters, a space, the label and the switch 조용히, over a rule: a row of no
+// element name, and items draws its items. It returns the row, which its caller places.
+func (s *Shell) noticeFilters(c *ui.Context, items func()) ui.Element {
+	return ui.Row(c).Padding(0, s.step("u-6"), s.metrics.noticePadY, s.metrics.noticePadX).AlignItems(ui.Center).Gap(s.metrics.toastGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Children(items)
+}
+
+// generated:end noticeFilters
+
+// generated:begin noticeFilterGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeFilterGroup draws the filters of the notice center, a text radio per filter with its count: the box of the role radiogroup under
+// the element name name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of
+// one group apart, and press gives the params of the command of a radio with its value. The arrows, Home and End move the focus and choose
+// (ui.RadioGroup). A now that is no value and an empty list are reported once, and the group is then disabled with no radio checked.
+func (s *Shell) noticeFilterGroup(c *ui.Context, name, choice, label, item string, options []RadioChoice, now *string, command string, press func(value string) map[string]any) {
+	known := false
+	for _, option := range options {
+		known = known || now != nil && option.Value == *now
+	}
+	failed := len(options) == 0 || now != nil && !known
+	if len(options) == 0 {
+		s.partError("noticeFilterGroup: the options are empty")
+	} else if failed {
+		s.partError("noticeFilterGroup: now " + *now + " is no value of the options")
+	}
+	off := failed
+	group := ui.RadioGroup(s.binder.Name(c, name, item), func() {
+		for _, option := range options {
+			on := !failed && now != nil && option.Value == *now
+			button := s.binder.Press(c, choice, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text).Cursor(ui.CursorPointer)
+			button.Disabled(off)
+			color := s.palette.Muted
+			if on {
+				color = s.palette.Fg
+			}
+			weight := s.weight("weight-regular")
+			if on {
+				weight = s.weight("weight-strong")
+			}
+			size := s.textCaption()
+			button.Row().Padding(0, s.metrics.noticeFilterPadX, 0, s.metrics.noticeFilterPadX).AlignItems(ui.Center).FontSize(size).FontWeight(weight).Children(func() {
+				if option.Icon != "" {
+					ui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)
+				}
+				text := ui.Text(c, option.Text).NoWrap().FontSize(size).TextColor(color)
+				if on {
+					text.FontWeight(s.weight("weight-strong"))
+				}
+			})
+		}
+	}).Row().Shrink(0).Height(s.metrics.noticeSegH).Gap(s.metrics.toastGap).Padding(0, 0, 0, 0).AlignItems(ui.Stretch)
+	if label != "" {
+		group.Label(label)
+	}
+}
+
+// generated:end noticeFilterGroup
 
 // generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 

@@ -809,12 +809,19 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* The gear of the notice center is the settings icon of the title bar gear, at its size and stroke (docs/spec/notifications.md#notice-center). */
 .notice-center__settings svg { width: var(--act-icon); height: var(--act-icon); }
 .notice-center__read:disabled { opacity: var(--button-disabled-opacity); cursor: not-allowed; }
-.notice-center__filters { display: flex; align-items: center; gap: var(--toast-gap); height: var(--notice-seg-h); padding: var(--notice-bar-pad); border-bottom: var(--bw) solid var(--rule); }
-.notice-center__filters button { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0 var(--notice-filter-pad); height: var(--notice-seg-h); }
-.notice-center__filters button[aria-checked="true"] { color: var(--fg); font-weight: 600; }
 /* generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__quiet-label{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--fg2)}
 /* generated:end noticeQuietLabel */
+
+/* generated:begin noticeFilters by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__filters{display:flex;align-items:center;gap:var(--toast-gap);padding:0 var(--u-6) var(--notice-pad-y) var(--notice-pad-x);border-bottom:var(--bw) solid var(--rule)}
+/* generated:end noticeFilters */
+
+/* generated:begin noticeFilterGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__filter-group{display:inline-flex;flex:none;gap:var(--toast-gap);box-sizing:border-box;height:var(--notice-seg-h);padding-top:0;padding-right:0;padding-bottom:0;padding-left:0}
+.notice-center__filter-group__b{display:inline-flex;align-items:center;padding-top:0;padding-right:var(--notice-filter-pad-x);padding-bottom:0;padding-left:var(--notice-filter-pad-x);border:0;background:transparent;color:var(--muted);font-size:var(--text-caption);white-space:nowrap;cursor:pointer}
+.notice-center__filter-group__b[aria-checked="true"]{color:var(--fg);font-weight:var(--weight-strong)}
+/* generated:end noticeFilterGroup */
 /* generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__group-name{font-size:var(--text-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end noticeGroupName */

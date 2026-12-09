@@ -102,13 +102,17 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 // drawNoticeFilters draws the filter segment with the count of each filter; the selected filter is marked.
 func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 	// The filters form a radio group, and the switch Quiet stands at the right end of the row (docs/spec/notifications.md#notice-center).
-	noticeFilterRow(c, s, func() {
-		// The filters draw as the text buttons of the page (.notice-center__filters button); no design file draws them.
-		for _, filter := range noticeFilters {
-			label := fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])
-			button := s.binder.Press(c, "core.notices.filter", "core.notices.filter", filter, map[string]any{"filter": filter}).Role(ui.RoleRadio)
-			noticeFilterChoice(c, s, button, label, filter == s.errors.noticeFilter)
-		}
+	// The row is noticeFilters of the spec; the filters are noticeFilterGroup, a radio group whose arrows, Home and End move and choose,
+	// and each radio runs core.notices.filter with its filter.
+	options := make([]RadioChoice, 0, len(noticeFilters))
+	for _, filter := range noticeFilters {
+		options = append(options, RadioChoice{Value: filter, Text: fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])})
+	}
+	now := s.errors.noticeFilter
+	s.noticeFilters(c, func() {
+		s.noticeFilterGroup(c, "core.notices.filters", "core.notices.filter", "거르기", "", options, &now, "core.notices.filter", func(value string) map[string]any {
+			return map[string]any{"filter": value}
+		})
 		noticeSpacer(c)
 		// The switch core.notices.quiet runs core.settings.set with the patch of quietToasts.
 		// silent: the settings store checks that quietToasts is a boolean, as a switch of the declaration.
@@ -118,7 +122,7 @@ func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 		quietButton := s.binder.Press(c, "core.notices.quiet", "core.settings.set", "", s.appliedPatch("quietToasts", !quiet)).Role(ui.RoleSwitch).
 			Label("조용히")
 		s.toggleLook(c, quietButton, quiet, s.readSettingsPane())
-	})
+	}).FillWidth()
 }
 
 // drawNoticeGroups draws the groups in order: In progress first, then each day of the entries, each with its core.notices.clear button except In progress.

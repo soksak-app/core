@@ -1105,6 +1105,8 @@ export function readSpec(spec, declaration) {
     if (kind === "radios") {
       const { gap, radius, ...text } = component.parts.item.look ?? {};
       look("the item look", text);
+      // The text of a radio has a size, or a scale that follows the size setting, as the filters of the notice center (F1987-7.64).
+      if (text.size === undefined && text.scale === undefined) refuse(name, "the item look needs a size or a scale");
       if (gap !== undefined) metric(name, "gap", gap, "the item look");
       if (radius !== undefined) metric(name, "radius", radius, "the item look");
       for (const state of component.parts.item.states ?? []) {
@@ -1459,13 +1461,16 @@ function pageRadiosRules(component) {
   const look = component.look;
   const box = ["display:inline-flex", "flex:none", `gap:${pageLength(look.gap)}`, "box-sizing:border-box", `height:var(--${look.height})`,
     ...longPadding(look.padding),
-    `border:var(--bw) solid ${cssColor(look.border.color)}`, `border-radius:${pageLength(look.radius)}`, `background:${cssColor(look.background)}`];
+    // A group of no border, radius or background draws none, as the text radios of the filters of the notice center (F1987-7.64).
+    ...(look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(look.border.color)}`]), ...(look.radius === undefined ? [] : [`border-radius:${pageLength(look.radius)}`]),
+    ...(look.background === undefined ? [] : [`background:${cssColor(look.background)}`])];
   const { item } = component.parts;
   const button = `.${itemClass(component)}`;
   const text = ["display:inline-flex", "align-items:center", ...(item.look.gap === undefined ? [] : [`gap:${pageLength(item.look.gap)}`]),
     ...longPadding(item.look.padding ?? ["u-0"]), "border:0", ...(item.look.radius === undefined ? [] : [`border-radius:${pageLength(item.look.radius)}`]),
     "background:transparent", `color:${cssColor(item.look.color)}`, ...(item.look.font === undefined ? [] : [`font-family:var(--${item.look.font})`]),
-    `font-size:${pageLength(item.look.size)}`, ...(item.look.wrap === "none" ? ["white-space:nowrap"] : []), "cursor:pointer"];
+    item.look.scale === undefined ? `font-size:${pageLength(item.look.size)}` : `font-size:var(--text-${scaleStep(item.look.scale)})`,
+    ...(item.look.wrap === "none" ? ["white-space:nowrap"] : []), "cursor:pointer"];
   const over = (state) => {
     const out = [];
     if (state.look.background !== undefined) out.push(`background:${cssColor(state.look.background)}`);
@@ -3254,8 +3259,10 @@ function goRadios(component) {
   lines.push("\t\t\t}");
   if (hover.color !== undefined) lines.push(`\t\t\tif !on && !off && button.Hovered() {`, `\t\t\t\tcolor = ${goColor(component, hover.color)}`, "\t\t\t}");
   lines.push(
-    `\t\t\tsize := ${goLength(itemLook.size)}`,
-    `\t\t\tbutton.Row().Padding(${pad.join(", ")})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}.AlignItems(ui.Center).FontSize(size).Children(func() {`,
+    // The element tree folds the label into the pressed element and reads its weight there, so the element states the weight of its text.
+    ...(checked.weight === undefined ? [] : [`\t\t\tweight := ${goWeight(itemLook.weight ?? "weight-regular")}`, "\t\t\tif on {", `\t\t\t\tweight = ${goWeight(checked.weight)}`, "\t\t\t}"]),
+    `\t\t\tsize := ${itemLook.scale === undefined ? goLength(itemLook.size) : `s.text${goName(scaleStep(itemLook.scale), true)}()`}`,
+    `\t\t\tbutton.Row().Padding(${pad.join(", ")})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}.AlignItems(ui.Center).FontSize(size)${checked.weight === undefined ? "" : ".FontWeight(weight)"}.Children(func() {`,
     '\t\t\t\tif option.Icon != "" {',
     "\t\t\t\t\tui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)",
     "\t\t\t\t}",
@@ -3265,7 +3272,9 @@ function goRadios(component) {
   lines.push(
     "\t\t\t})",
     "\t\t}",
-    `\t}).Row().Shrink(0).Height(${goLength(look.height)}).Gap(${goLength(look.gap)}).Padding(${box.join(", ")}).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, ${goColor(component, look.border.color)}).Radius(${goLength(look.radius)}).Background(${goColor(component, look.background)})`,
+    `\t}).Row().Shrink(0).Height(${goLength(look.height)}).Gap(${goLength(look.gap)}).Padding(${box.join(", ")}).AlignItems(ui.Stretch)`
+      + `${look.border === undefined ? "" : `.Border(s.palette.BorderWidth, ${goColor(component, look.border.color)})`}${look.radius === undefined ? "" : `.Radius(${goLength(look.radius)})`}`
+      + `${look.background === undefined ? "" : `.Background(${goColor(component, look.background)})`}`,
   );
   if (label !== undefined) lines.push(`\tif ${label.name} != "" {`, `\t\tgroup.Label(${label.name})`, "\t}");
   else lines.push("\t_ = group");
@@ -4294,7 +4303,7 @@ function rustRadios(component) {
     ".flex()", ".items_center()", ...(itemLook.gap === undefined ? [] : [`.gap(${length(itemLook.gap)})`]), ...itemPadding,
     ...(itemLook.radius === undefined ? [] : [`.rounded(${length(itemLook.radius)})`]),
     ...(itemLook.font === undefined ? [] : [`.stack_font(&FontStack::declared(d.token(${JSON.stringify(itemLook.font)})))`]),
-    `.text_size(${length(itemLook.size)})`, ".text_color(ink)", ...(itemLook.wrap === "none" ? [".whitespace_nowrap()"] : []),
+    itemLook.scale === undefined ? `.text_size(${length(itemLook.size)})` : `.text_size(self.look.text(${JSON.stringify(itemLook.scale)}))`, ".text_color(ink)", ...(itemLook.wrap === "none" ? [".whitespace_nowrap()"] : []),
   ];
   const lines = [
     ...rustDoc("", `${type} draws ${component.summary}: the box of the role radiogroup under the element name ${component.element} and a radio under the element name ${item.element} per choice of ${options}, the one of ${now} checked; item tells the radios of one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of gpui-base), and Home and End move it to the first and the last radio and choose. A ${now} that is no value and an empty list are reported once through Binder::fail, and the group is then disabled with no radio checked.`),
@@ -4394,10 +4403,9 @@ function rustRadios(component) {
     `            .gap(${length(look.gap)})`,
     `            .h(${length(look.height)})`,
     ...boxPadding.map((call) => `            ${call}`),
-    "            .border(p.bw)",
-    `            .border_color(${color(look.border.color)})`,
-    `            .rounded(${length(look.radius)})`,
-    `            .bg(${color(look.background)})`,
+    ...(look.border === undefined ? [] : ["            .border(p.bw)", `            .border_color(${color(look.border.color)})`]),
+    ...(look.radius === undefined ? [] : [`            .rounded(${length(look.radius)})`]),
+    ...(look.background === undefined ? [] : [`            .bg(${color(look.background)})`]),
     "            .on_key_down(move |event: &KeyDownEvent, window, cx| {",
     "                if event.keystroke.modifiers.modified() || keys.is_empty() {",
     "                    return;",

@@ -12,6 +12,7 @@
 - F1987-7.59: gpuikit workbench에서 설정 탭의 되돌리기 toast가 다른 toast처럼 포인터가 위에 있거나 키보드 포커스가 안에 있는 동안 남고, `core.settings-tab`이 보이는 toast를 `undo`로 보고해요.
 - F1987-7.60: 설정 바닥의 저장 줄과 ok 표시와 글을 모든 workbench가 디자인 spec으로 그려요. gpuikit은 ok 표시를 선언된 icon과 page의 design stroke로 그려요.
 - F1987-7.61: 알림 센터의 줄을 모든 workbench가 디자인 spec으로 그려요. 머리, 그룹 label, 항목의 출처 줄과 동작 줄과 옆 열, 빈 상태, 바닥이에요. page에서 동작이 없는 항목은 빈 동작 줄을 두지 않고, gpuikit의 동작 줄은 출처 줄 옆이 아니라 아래에 있으며, gpuikit의 옆 열은 page처럼 시간 아래 닫기 control을 끝에 맞춰 쌓고, page의 빈 상태 종은 알림 glyph 크기로 그려요.
+- F1987-7.64: 알림 센터의 필터를 모든 workbench가 디자인 spec으로 하나의 radio group으로 그리고, 화살표 키로 옮겨 다녀요. 스위치 조용히는 group 밖에 있어요.
 - F1987-7.63: 설정 탭의 되돌리기 토스트는 포인터가 위에 있거나 키보드 focus가 안에 있는 동안 닫히지 않아요. page와 mygo workbench도 gpuikit처럼 토스트의 시계로 5초를 세요.
 - F1987-7.62: 알림 센터의 버튼 지우기와 모두 지우기를 모든 workbench가 디자인 spec으로 그리고, 키보드 focus ring을 보여요.
 - F1987-7.53: page, mygo, gpuikit workbench에서 toast가 하나의 더미에 놓여요. 더미는 창 높이의 절반을 넘지 않고 더 높으면 스크롤되며, 카드 모양의 수는 toast 위에, 한 줄 모양의 수는 줄 안 닫기 control 앞에 있고, 한 줄 모양의 열린 목록은 나머지 toast를 줄 위에 카드 모양으로 보여요. 덱은 포인터나 키보드 포커스가 펼칠 때까지 앞 toast 뒤의 toast를 올려서 작게 그려요. gpuikit 덱도 이제 펼쳐지며, 작게 그리지는 않고 올리기만 해요. view는 chrome 값 `--toast-stack-share`를 받아요.

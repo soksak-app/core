@@ -171,13 +171,6 @@ export function noticeHeadingElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeHeading
 
-/** The row of the filter buttons of the notice center. */
-export function noticeCenterFilters(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__filters";
-  return node;
-}
-
 // generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the label of the quiet switch of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeQuietLabelElement(doc, { name = null, text } = {}) {
@@ -188,6 +181,60 @@ export function noticeQuietLabelElement(doc, { name = null, text } = {}) {
   return el;
 }
 // generated:end noticeQuietLabel
+
+// generated:begin noticeFilters by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the filter row of the notice center: the filters, a space, the label and the switch 조용히, over a rule and returns root. */
+export function noticeFiltersElement(root) {
+  root.className = "notice-center__filters";
+  return root;
+}
+// generated:end noticeFilters
+
+// generated:begin noticeFilterGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the filters of the notice center, a text radio per filter with its count in the document doc: a radio per choice {value, text, icon?} of options, now checked. */
+export function noticeFilterGroupElement(doc, { name, choice, label, options, now, report }) {
+  const box = doc.createElement("span");
+  box.className = "notice-center__filter-group";
+  box.setAttribute("role", "radiogroup");
+  box.dataset.expose = name;
+  if (typeof label === "string") box.setAttribute("aria-label", label);
+  // A now that is no value of the choices and an empty list are reported once, and the group is then disabled with no radio checked.
+  const known = options.some((choice) => choice.value === now);
+  const error = options.length === 0 ? "noticeFilterGroup: the options are empty"
+    : now !== undefined && !known ? `noticeFilterGroup: now ${now} is no value of the options` : null;
+  if (error !== null) report(error);
+  const off = error !== null;
+  const stop = known && error === null ? now : options[0]?.value;
+  const segments = options.map(({ value, text, icon }) => {
+    const el = doc.createElement("button");
+    el.type = "button";
+    el.className = "notice-center__filter-group__b";
+    el.setAttribute("role", "radio");
+    el.setAttribute("aria-checked", String(error === null && value === now));
+    el.tabIndex = value === stop ? 0 : -1;
+    el.disabled = off;
+    el.dataset.expose = choice;
+    if (icon !== undefined) el.insertAdjacentHTML("afterbegin", icon);
+    el.append(text);
+    box.append(el);
+    return { value, el };
+  });
+  // The arrows move the focus to the previous or the next radio, round at the ends, and Home and End to the first and the last; the
+  // moved focus chooses its radio by its press.
+  box.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const at = segments.findIndex(({ el }) => el === event.target);
+    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: segments.length - 1 }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const next = segments[(to + segments.length) % segments.length].el;
+    for (const { el } of segments) el.tabIndex = el === next ? 0 : -1;
+    next.focus();
+    if (next.getAttribute("aria-checked") !== "true") next.click();
+  });
+  return { box, segments };
+}
+// generated:end noticeFilterGroup
 
 /** The column of the groups of entries of the notice center. */
 export function noticeCenterGroups(document) {

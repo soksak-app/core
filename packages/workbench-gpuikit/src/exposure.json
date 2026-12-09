@@ -6869,6 +6869,10 @@
         "description": "The switch 조용히 beside the filter of the notice center, which runs core.settings.set with the patch of quietToasts."
       },
       {
+        "name": "core.notices.filters",
+        "description": "The radio group of the filters of the notice center, named 거르기, whose arrows, Home and End move to a filter and choose it."
+      },
+      {
         "name": "core.notices.filter",
         "description": "A filter button of the notice center, with the parameter filter."
       },

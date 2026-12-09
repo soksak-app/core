@@ -42,7 +42,7 @@ func TestTheNoticeFiltersDrawTheLookOfThePage(t *testing.T) {
 		filter string
 		chosen bool
 	}{{"all", true}, {"problems", false}, {"progress", false}} {
-		node, ok := keyed(tree, "core.notices.filter", c.filter)
+		node, ok := keyed(tree, "core.notices.filter", ":"+c.filter)
 		if !ok {
 			t.Fatalf("the notice center has no filter %s", c.filter)
 		}

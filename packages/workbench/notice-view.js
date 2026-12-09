@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement } from "./components-shell.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterFilters, noticeCenterGroup, noticeCenterGroups, noticeCenterMark, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyElement, noticeEmptyMarkElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterGroup, noticeCenterGroups, noticeCenterMark, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyElement, noticeEmptyMarkElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFiltersElement, noticeFilterGroupElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -258,17 +258,17 @@ export function mountNoticeView(document, store) {
     setIcon(close, "close");
     close.title = "닫기 (Esc)";
     close.setAttribute("aria-label", "알림 센터 닫기");
-    const filters = noticeCenterFilters(document);
-    filters.setAttribute("role", "radiogroup");
-    filters.setAttribute("aria-label", "거르기");
-    for (const filter of FILTERS) {
+    // The row is noticeFilters of the spec; the filters are noticeFilterGroup, a radio group whose arrows, Home and End move and choose, and
+    // each radio runs core.notices.filter with its filter. The store holds only the three filters, so another value is a fault.
+    const filters = noticeFiltersElement(document.createElement("div"));
+    const options = FILTERS.map((filter) => {
       const count = entries.filter((e) => (filter === "all" ? true : filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress")).length;
-      const button = noticeButton(document, "notice-center__filter", `${FILTER_LABEL[filter]} ${count}`, "core.notices.filter", "core.notices.filter", { filter });
-      button.setAttribute("role", "radio");
-      button.setAttribute("aria-checked", String(status.filter === filter));
-      filters.append(button);
-    }
-    filters.append(noticeSpacerElement(document));
+      return { value: filter, text: `${FILTER_LABEL[filter]} ${count}` };
+    });
+    const { box: group, segments } = noticeFilterGroupElement(document, { name: "core.notices.filters", choice: "core.notices.filter", label: "거르기", options, now: status.filter,
+      report: (text) => { throw new Error(text); } });
+    for (const { value, el } of segments) bind(el, "core.notices.filter", { filter: value });
+    filters.append(group, noticeSpacerElement(document));
     const quiet = settingValue("quietToasts") === true;
     // The switch Quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
     // The switch is the shared Toggle of the component set (.set-toggle) after its label, which names it.

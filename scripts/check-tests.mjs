@@ -481,18 +481,18 @@ const FEATURE_LINKS = [
   {
     id: "F2011-3",
     implementation: [
-      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {" },
+      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub struct NoticeFilterGroup {" },
     ],
     tests: [
-      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_notice_filters_draw_the_look_of_the_page" },
+      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_params" },
     ],
-    expected: "The filters of the gpuikit notice center draw no group box and no fill, muted labels and the checked one in fg at weight 600.",
+    expected: "The filters of the gpuikit notice center are the generated NoticeFilterGroup: no group box and no fill, muted labels and the checked one in fg at the strong weight.",
     levels: ["unit"],
   },
   {
     id: "F2011-2",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) noticeFilterGroup(c *ui.Context, name, choice, label, item string, options []RadioChoice, now *string, command string, press func(value string) map[string]any) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/notice_filter_look_test.go", id: "TestTheNoticeFiltersDrawTheLookOfThePage" },
@@ -956,7 +956,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/generate-notice-rows.test.mjs", id: "radios may draw no border, radius or background and a text of a scale in every host, and the reader needs a size or a scale" },
-      { file: "scripts/test/generate-notice-rows.test.mjs", id: "the filters of the notice center are noticeFilters and noticeFilter of the spec in every host, and no host draws them by hand" },
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "the filters of the notice center are noticeFilters and noticeFilterGroup of the spec in every host, and no host draws them by hand" },
     ],
     expected: "The filter row and the filter radio group of the notice center are components of the spec in every host, the group moving by its arrows.",
     levels: ["unit"],

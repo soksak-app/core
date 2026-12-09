@@ -289,6 +289,121 @@
       }
     },
     {
+      "name": "noticeFilters",
+      "family": "notice",
+      "summary": "the filter row of the notice center: the filters, a space, the label and the switch 조용히, over a rule",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "align": "center",
+        "gap": "toast-gap",
+        "padding": [
+          "u-0",
+          "u-6",
+          "notice-pad-y",
+          "notice-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__filters"
+        }
+      }
+    },
+    {
+      "name": "noticeFilterGroup",
+      "family": "notice",
+      "summary": "the filters of the notice center, a text radio per filter with its count",
+      "element": "name",
+      "role": "radiogroup",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "choice",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "options",
+          "kind": "options"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "radios",
+        "options": "options",
+        "now": "now",
+        "item": {
+          "element": "choice",
+          "look": {
+            "scale": "text-caption-at-base",
+            "wrap": "none",
+            "color": "muted",
+            "padding": [
+              "u-0",
+              "notice-filter-pad-x"
+            ]
+          },
+          "states": [
+            {
+              "state": "checked",
+              "look": {
+                "color": "fg",
+                "weight": "weight-strong"
+              }
+            }
+          ]
+        }
+      },
+      "look": {
+        "height": "notice-seg-h",
+        "padding": [
+          "u-0"
+        ],
+        "gap": "toast-gap",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__filter-group"
+        }
+      }
+    },
+    {
       "name": "noticeQuietLabel",
       "family": "notice",
       "summary": "the label of the quiet switch of the notice center in one line",

@@ -4,18 +4,20 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{App, Context, IntoElement, ParentElement, Render, TestAppContext, Window, div, px};
+use gpui_kit::{
+    App, Context, IntoElement, ParentElement, Render, SharedString, TestAppContext, Window, div, px,
+};
 use serde_json::json;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
+    components_controls::Choice,
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeButtonLook, NoticeClearButton,
-        NoticeEntryTitle, NoticeFilterLook, NoticeHead, NoticeHeading, NoticeLine, NoticeMeta,
-        NoticeSource, NoticeUnreadDot, notice_card_line, notice_column, notice_entry,
-        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_panel,
-        notice_ring, notice_scroll,
+        HeadButton, NoticeButton, NoticeButtonLook, NoticeClearButton, NoticeEntryTitle,
+        NoticeFilterGroup, NoticeHead, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource,
+        NoticeUnreadDot, notice_card_line, notice_column, notice_entry, notice_head_button,
+        notice_icon, notice_panel, notice_ring, notice_scroll,
     },
     declarations::declarations,
 };
@@ -182,18 +184,44 @@ impl Render for Bar {
             let log = self.log.clone();
             Rc::new(move |_: &mut Window, _: &mut App| log.borrow_mut().push(entry))
         };
-        let choice = |filter: &'static str, text: &'static str| FilterChoice {
-            filter: filter.into(),
+        // The filters are NoticeFilterGroup of the spec; the binder keeps the command and the params of each press, as Draw::press keeps
+        // them.
+        let presses: Vec<(SharedString, Press)> = ["all", "problems"]
+            .into_iter()
+            .map(|filter| {
+                let pressed = press(filter);
+                binder.command_press(
+                    &pressed,
+                    "core.notices.filter".to_string(),
+                    json!({ "filter": filter }),
+                );
+                (filter.into(), pressed)
+            })
+            .collect();
+        let choice = |value: &'static str, text: &'static str| Choice {
+            value: value.into(),
             text: text.into(),
-            press: press(filter),
+            icon: None,
         };
         Root::new(binder.clone())
-            .child(notice_filters(
-                binder,
-                &look,
-                vec![choice("all", "All 2"), choice("problems", "Problems 1")],
-                "problems",
-            ))
+            .child(
+                NoticeFilterGroup::new(
+                    binder,
+                    "core.notices.filters",
+                    "core.notices.filter",
+                    vec![choice("all", "All 2"), choice("problems", "Problems 1")],
+                    frame(&look),
+                )
+                .now("problems")
+                .label("거르기")
+                .on_choose(move |value| {
+                    let (_, pressed) = presses
+                        .iter()
+                        .find(|(filter, _)| filter == value)
+                        .expect("a filter has its press");
+                    pressed.clone()
+                }),
+            )
             .child({
                 // The binder keeps the command and the params of the press, as Draw::press keeps them, and the button records them.
                 let clear = press("clear");
@@ -308,28 +336,6 @@ fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
             notice_icon(name, size, look.palette.muted),
             Icon::new(name, size, look.palette.muted).drawn("icon"),
             "{name}"
-        );
-    }
-}
-
-/// The filters of the center draw the look of the page rule `.notice-center__filters button` (`packages/workbench/app.css`): no box
-/// around the group, no fill and no inset, and each choice without a fill, muted, the checked one in fg at weight 600. No design file
-/// draws the notice filters, so the page is the reference (F2011-3).
-#[test]
-fn the_notice_filters_draw_the_look_of_the_page() {
-    let look = look();
-    let p = look.palette;
-    for (on, ink, weight) in [(true, p.fg, Some(600.)), (false, p.muted, None)] {
-        assert_eq!(
-            notice_filter_look(&look, on),
-            NoticeFilterLook {
-                group_fill: None,
-                group_inset: px(0.),
-                fill: None,
-                ink,
-                weight,
-            },
-            "on {on}"
         );
     }
 }
