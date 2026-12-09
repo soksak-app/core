@@ -108,6 +108,12 @@ const anchorSides = (anchor) => {
   return { x: ["left", null, "right"][at % 3], y: ["top", null, "bottom"][Math.floor(at / 3)] };
 };
 
+// The order of a placed or staged part over its siblings and the window is a named level, from the base of the flow to a modal over the
+// window, and each host draws the number of its level (F1987-14.03): the page its z-index, mygo its ZIndex, and gpuikit, which has no
+// z-index, a level above base as a deferred element of that priority, which paints after the tree in the order of the priorities. The
+// numbers are those of app.css, so a part the converter reads from the page keeps its order there.
+export const LAYERS = Object.freeze({ base: 0, raised: 1, grip: 2, rail: 3, divider: 4, drop: 40, popup: 41, focus: 80, toast: 190, notice: 191, modal: 200 });
+
 /** Whether track is a track of a grid of the scale steps steps. */
 const isTrack = (steps, track) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"));
 
@@ -205,7 +211,7 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row of clip cuts its items at its box and its corner, and a column of between draws a line of bw in that color between two items, in
 // the room between them, as the box of the rows of a Status does (F1987-8.83).
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "container",
-  "fillHeight", "scroll", "grow", "wrap", "minHeight", "clip", "between", "place", "stage", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
+  "fillHeight", "scroll", "grow", "wrap", "minHeight", "clip", "between", "place", "stage", "layer", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -868,6 +874,10 @@ export function readSpec(spec, declaration) {
           }
         }
         if (value.stage !== undefined) refuse(name, "the look has both place and stage: a placed part anchors its placed items already");
+      }
+      if (value.layer !== undefined) {
+        if (!Object.hasOwn(LAYERS, value.layer)) refuse(name, `the look layer ${value.layer} is not one of ${Object.keys(LAYERS).join(", ")}`);
+        if (value.place === undefined && value.stage === undefined) refuse(name, "the look layer needs place or stage, as only a placed or staged part has an order");
       }
       if (value.between !== undefined) {
         if (value.direction !== "column" || value.scroll === true) refuse(name, "the look between is a line of a column that does not scroll");
@@ -2632,6 +2642,7 @@ function pageRules(component) {
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
     if (look.clip === true) out.push("overflow:hidden");
     out.push(...pagePlace(look));
+    if (look.layer !== undefined) out.push(`z-index:${LAYERS[look.layer]}`);
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -3343,6 +3354,7 @@ function goRow(component) {
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
   if (look.clip === true) chain += ".Clip()";
   chain += goPlace(look, length);
+  if (look.layer !== undefined) chain += `.ZIndex(${LAYERS[look.layer]})`;
   // mygo draws the line between two items in a gap as wide as the line, which the line covers.
   if (look.between !== undefined) chain += `.Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, ${goColor(component, look.between)})`;
   if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
@@ -5106,7 +5118,7 @@ function rustRow(component) {
     ...([...calls, ...outer].some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
-    ...rustOuter(outer, bare && label !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${label}.clone()));`,
+    ...rustLayer(look, rustOuter(outer, bare && label !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${label}.clone()));`,
       ...rustAccessibleLines(component, "row", `self.${label}.clone()`, calls.map((call) => `            ${call}`))
         .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
       : bare && scrolls.length > 0 ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
@@ -5115,7 +5127,7 @@ function rustRow(component) {
       : bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
       : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
         ...rustAccessibleLines(component, "row", `self.${element}.clone()`, calls.map((call) => `            ${call}`)),
-        `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
+        `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`])),
     "    }",
     "}",
   ].join("\n") + rustBars(component);
@@ -5157,6 +5169,21 @@ function rustOuter(outer, lines) {
   if (value.length === 1 && one.length <= 100 && outer.join("").length <= 60) return [...lines.slice(0, last + 1), one];
   return [...lines.slice(0, last + 1), "        div()", ...outer.map((call) => `            ${call}`), "            .child(",
     ...value.map((line, at) => `        ${line}${at === value.length - 1 ? "," : ""}`), "            )"];
+}
+
+/**
+ * The lines of the render of a row of a layer above base, whose value stands in a deferred element of the priority of its level, as the
+ * formatter writes them (LAYERS).
+ */
+function rustLayer(look, lines) {
+  const level = look.layer === undefined ? 0 : LAYERS[look.layer];
+  if (level === 0) return lines;
+  const last = lines.findLastIndex((line) => line.endsWith(";"));
+  const value = lines.slice(last + 1);
+  const one = `        gpui_kit::deferred(${value.map((line) => line.trim()).join("")}).with_priority(${level})`;
+  if (value.length === 1 && one.length <= 100) return [...lines.slice(0, last + 1), one];
+  return [...lines.slice(0, last + 1), "        gpui_kit::deferred(", ...value.map((line, at) => `    ${line}${at === value.length - 1 ? "," : ""}`), "        )",
+    `        .with_priority(${level})`];
 }
 
 /**
