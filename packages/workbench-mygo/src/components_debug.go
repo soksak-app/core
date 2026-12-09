@@ -55,17 +55,17 @@ func (s *Shell) debugCaption(c *ui.Context, text string) {
 
 // generated:end debugCaption
 
-// drawDebugButton draws a button of the view, the .ui-button of packages/workbench/app.css.
-func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, item, label string, params any) ui.Element {
-	button := s.binder.Press(c, name, command, item, params)
-	edge := st.Edge
-	if button.Hovered() {
-		edge = st.Rail
+// drawDebugButton draws a button of the view, the workbench button that the shell draws through st.Button; accessible names the button
+// in place of its label when it is not empty. A width that is not zero is the width of a cell that keeps its size in its row, which the
+// button fills.
+func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, item, label, accessible string, params any, disabled bool, width float32) {
+	if width == 0 {
+		st.Button(c, name, command, label, item, "", accessible, params, disabled, false)
+		return
 	}
-	button.Padding(st.FieldPadY, st.Space3).Border(st.Border, edge).Radius(st.ButtonRadius).Background(st.Background).Center().Label(label).Children(func() {
-		ui.Text(c, label).FontSize(st.TextControl).TextColor(st.Fg)
+	ui.Box(c).Width(width).Shrink(0).Children(func() {
+		st.Button(c, name, command, label, item, "", accessible, params, disabled, true)
 	})
-	return button
 }
 
 // drawDebugBar draws the head of a shown file, the .dbg-card__bar of packages/workbench/app.css: it stays at the top of the pane.
@@ -119,12 +119,12 @@ func (s *Shell) drawDebugFileActions(c *ui.Context, st DebugStyle, path string, 
 	params := map[string]any{"path": path}
 	ui.Row(c).Gap(st.Space2).Shrink(0).Children(func() {
 		if hasState {
-			s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", path, "상태", params).Width(st.ActW)
+			s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", path, "상태", "", params, false, st.ActW)
 		} else {
 			s.drawDebugSpacer(c, st)
 		}
-		s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", path, "보기", params).Width(st.ActW)
-		s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", path, "저장", params).Width(st.ActW)
+		s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", path, "보기", "", params, false, st.ActW)
+		s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", path, "저장", "", params, false, st.ActW)
 	})
 }
 
@@ -166,7 +166,7 @@ func (s *Shell) drawDebugGroup(c *ui.Context, label string, children func()) {
 // drawDebugSaveRow draws the save action of the selected timeline rows with its warning.
 func (s *Shell) drawDebugSaveRow(c *ui.Context, st DebugStyle) {
 	ui.Row(c).FillWidth().Gap(st.Space2).AlignItems(ui.Center).Children(func() {
-		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", nil)
+		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", "", nil, false, 0)
 		s.debugNote(c, "core.debug.timeline.warning", selectionWarning)
 	})
 }
@@ -179,8 +179,8 @@ func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, ro
 			mark, label = "●", "행 선택 해제"
 		}
 		item := strconv.Itoa(index)
-		s.drawDebugButton(c, st, "core.debug.timeline.select", "core.debug.timeline.select", item, mark, map[string]any{"row": index, "selected": !row.Selected}).Label(label)
-		s.drawDebugButton(c, st, "core.debug.timeline.context", "core.debug.timeline.context", item, "주변", map[string]any{"row": index}).Label("행 주변 보기")
+		s.drawDebugButton(c, st, "core.debug.timeline.select", "core.debug.timeline.select", item, mark, label, map[string]any{"row": index, "selected": !row.Selected}, false, 0)
+		s.drawDebugButton(c, st, "core.debug.timeline.context", "core.debug.timeline.context", item, "주변", "행 주변 보기", map[string]any{"row": index}, false, 0)
 		s.drawDebugRowText(s.binder.Name(c, "core.debug.timeline.row", item), st, row)
 	})
 }
@@ -226,7 +226,7 @@ func (st DebugStyle) mono(text ui.Element) ui.Element {
 }
 
 // DebugStyle is the look of the card: the colors of the theme, the chrome metrics of workbench.json that .set-card and .dbg-card of
-// packages/workbench/app.css name, and the drawing of the close switch.
+// packages/workbench/app.css name, the drawing of the close switch and of a workbench button (the cardButton of the shell).
 type DebugStyle struct {
 	Card, Background, Edge, Rail, Fg, Muted, Scrim               ui.Color
 	Border, Radius, ButtonRadius, Top                            float32
@@ -238,4 +238,5 @@ type DebugStyle struct {
 	LineHeight, TextControl, TextSmall                           float32
 	Plain                                                        PlainControls
 	Close                                                        func(c *ui.Context, button ui.Element, title string)
+	Button                                                       func(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element
 }

@@ -19,7 +19,7 @@ use crate::{
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::{Badge, Choice, ControlsOverlayToggle, Segmented, Tone, WorkbenchButton},
+    components_controls::{Badge, Choice, ControlsOverlayToggle, Segmented, Tone},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -838,9 +838,18 @@ pub fn card_status(
             .gap(declarations().length("u-4"))
             .child(CardStatusText::new("표면 오류", color, look.unframed()))
             .child(
-                WorkbenchButton::new(binder, "core.tab.reload", "다시 불러오기", *look)
-                    .key(tab.to_string())
-                    .on_press(press),
+                CardButton::new(
+                    binder,
+                    "core.tab.reload",
+                    "다시 불러오기",
+                    tab.to_string(),
+                    "",
+                    "",
+                    false,
+                    false,
+                    look.unframed(),
+                )
+                .on_press(press),
             )
     });
     div()
@@ -1797,6 +1806,129 @@ impl RenderOnce for CardHeadDot {
 }
 
 // generated:end cardHeadDot
+
+// generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardButton is the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box, showing
+/// label in the color fg, which the hover draws the border in rail. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct CardButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    title: SharedString,
+    accessible: SharedString,
+    disabled: bool,
+    fill: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl CardButton {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        accessible: impl Into<SharedString>,
+        disabled: bool,
+        fill: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            title: title.into(),
+            accessible: accessible.into(),
+            disabled,
+            fill,
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl CardButton {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let hover_border = self.look.palette.rail;
+        let spoken = if self.accessible.is_empty() {
+            self.label.clone()
+        } else {
+            self.accessible.clone()
+        };
+        let button = crate::components::accessible(div().id(id), "button", spoken)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .when(!self.title.is_empty(), |button| {
+                button.tipped(self.title.clone(), self.look.look())
+            })
+            .flex()
+            .items_center()
+            .text_color(self.look.palette.fg)
+            .pt(declarations().length("field-pad-y"))
+            .pr(self.look.step("u-6"))
+            .pb(declarations().length("field-pad-y"))
+            .pl(self.look.step("u-6"))
+            .rounded(self.look.step("r-2"))
+            .justify_center()
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .bg(self.look.palette.bg)
+            .when(!self.disabled, |button| {
+                button.hover(move |style| style.border_color(hover_border))
+            })
+            .when(self.fill, |button| button.w_full())
+            .when(self.disabled, |button| {
+                button
+                    .opacity(self.look.opacity("alpha-4"))
+                    .cursor_not_allowed()
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(
+                self.press.clone().filter(|_| !self.disabled),
+                |button, press| button.on_click(move |_, window, cx| press(window, cx)),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-control-at-base"))
+                    .line_height(self.look.line(self.look.text("text-control-at-base")))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.disabled || self.press.is_none());
+        match self.press {
+            Some(press) if !self.disabled => bound.on_press(press),
+            _ => bound,
+        }
+    }
+}
+
+impl RenderOnce for CardButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end cardButton
 
 // ---- the sidebars of a card ([example model](../../../docs/spec/example-model.md#example-model)) ------------------------------
 //
