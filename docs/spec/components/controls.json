@@ -456,6 +456,133 @@
           "kit": "formSelect"
         }
       }
+    },
+    {
+      "name": "controlsTextInput",
+      "family": "controls",
+      "summary": "the field of a text in one line or several lines",
+      "element": "name",
+      "role": "textbox",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "now",
+          "kind": "text"
+        },
+        {
+          "name": "secret",
+          "kind": "flag"
+        },
+        {
+          "name": "rows",
+          "kind": "number",
+          "optional": true
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "maxLength",
+          "kind": "number",
+          "optional": true
+        },
+        {
+          "name": "mono",
+          "kind": "flag"
+        },
+        {
+          "name": "invalid",
+          "kind": "flag"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "now",
+        "type": "text",
+        "placeholder": "placeholder",
+        "secret": "secret",
+        "lines": {
+          "rows": "rows",
+          "padding": "u-2"
+        },
+        "maxLength": "maxLength",
+        "label": "label"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "color": "fg",
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "set-input-pad"
+        ],
+        "border": "edge",
+        "background": "bg",
+        "radius": "set-r",
+        "placeholder": "muted",
+        "width": "fill"
+      },
+      "modifiers": [
+        {
+          "modifier": "mono",
+          "look": {
+            "font": "ui-mono-font",
+            "size": "set-text-sm"
+          }
+        },
+        {
+          "modifier": "invalid",
+          "look": {
+            "border": "no",
+            "ring": {
+              "alpha": "set-err-ring-mix",
+              "of": "no"
+            }
+          }
+        }
+      ],
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": {
+              "mix": "set-hover-edge-mix",
+              "of": "fg",
+              "with": "edge"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:194 .c-input:hover"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-5",
+            "cursor": "not-allowed"
+          }
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-input",
+          "kit": "formField"
+        }
+      }
     }
   ]
 }

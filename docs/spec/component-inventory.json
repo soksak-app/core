@@ -5735,8 +5735,8 @@
     {
       "name": "controlsTextInput",
       "family": "controls",
-      "summary": "Text field (one line, address/mono, secret, multi-line) in its wrapper with the error line under it; invalid shows the no edge",
-      "spec": null,
+      "summary": "Text field (one line, address/mono, secret, multi-line) of the set-input look that fills its row; invalid shows the no edge",
+      "spec": "controlsTextInput",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5759,19 +5759,9 @@
           "selector": ".set-input--multi"
         },
         {
-          "file": "canvas/Components.dc.html",
-          "line": 788,
-          "selector": ".set-text-w"
-        },
-        {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 192,
           "selector": ".c-input"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 201,
-          "selector": ".c-text-w"
         }
       ],
       "page": [
@@ -5780,42 +5770,14 @@
           "symbol": ".set-input"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--invalid"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--mono"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--multi"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-text-w"
-        },
-        {
           "file": "packages/workbench/components-form.js",
           "symbol": "formField"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formText"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "textInput"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "text"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawTextControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsTextInput"
         },
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -5829,11 +5791,55 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Text"
+          "symbol": "ControlsTextInput"
         },
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
           "symbol": "field_frame"
+        }
+      ]
+    },
+    {
+      "name": "controlsTextBox",
+      "family": "controls",
+      "summary": "Text: the field and its error line under it in the box of the field, which shows the message of a refused value",
+      "spec": null,
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 788,
+          "selector": ".set-text-w"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 201,
+          "selector": ".c-text-w"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-text-w"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formText"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "text"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "drawTextControl"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "Text"
         }
       ]
     },

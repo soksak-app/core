@@ -112,11 +112,11 @@ const MAP = {
   },
   Text: {
     height: { sel: ".set-input", prop: "height" },
-    "padding-x": { sel: ".set-input", prop: "padding-left" },
+    "padding-x": { sel: ".set-input", prop: "padding", part: 1 },
     radius: { sel: ".set-input", prop: "border-radius" },
     "border-width": { sel: ".set-input", prop: "border" },
     "font-size": { sel: ".set-input", prop: "font-size" },
-    "font-size.mono": { sel: ".set-input--mono", prop: "font-size" },
+    "font-size.mono": { sel: ".set-input.set-input--mono", prop: "font-size" },
     "disabled-opacity": { sel: ".set-input:disabled", prop: "opacity" },
   },
   Number: {
@@ -213,13 +213,16 @@ const NOT_COMPONENT = new Set([
   "Search design-width", "Order design-width", "Slider thumb-size.moz",
 ]);
 
-function declared(sel, prop) {
+function declared(sel, prop, part = 0) {
   const block = RULES.get(sel);
   if (!block) throw new Error(`the stylesheet declares no rule ${sel}`);
   if (!(prop in block)) throw new Error(`${sel} declares no ${prop}`);
   // A border shorthand holds its width first; its style and its theme color are no measure of the sheet.
   const value = prop === "border" ? block[prop].split(/\s+/)[0] : block[prop];
-  return number(resolve(value));
+  const resolved = resolve(value);
+  // An opacity of an alpha step of the scale is a percentage (scaleProperties of scale.js); the design writes it as a ratio.
+  if (prop === "opacity" && resolved.endsWith("%")) return number(resolved) / 100;
+  return number(resolved, part);
 }
 
 test("every measure of the design sheet is the value that the web stylesheet declares for its part", () => {
@@ -234,7 +237,7 @@ test("every measure of the design sheet is the value that the web stylesheet dec
         continue;
       }
       try {
-        let got = entry.derive ? entry.derive(declared) : declared(entry.sel, entry.prop);
+        let got = entry.derive ? entry.derive(declared) : declared(entry.sel, entry.prop, entry.part);
         if (entry.clampBy) got = clamped(got, declared(entry.clampBy, "height"));
         if (Math.abs(got - measure.value) > 0.5) findings.push(`${name}: ${got}, the design ${measure.value} (${measure.source})`);
       } catch (error) {

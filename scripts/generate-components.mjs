@@ -3484,9 +3484,40 @@ function rustCallLines(call, indent) {
 function rustChainLines(receiver, calls, indent) {
   const one = `${indent}${receiver}${calls.join("")}`;
   if (one.length <= 100 && (calls.length <= 1 || `${receiver}${calls.join("")}`.length <= 60)) return [one];
+  // One call wider than its line whose argument is a call of a path breaks the arguments of that call, one a line (F1987-7.74).
+  const nested = calls.length === 1 ? /^\.(\w+)\(([\w:]+)\((.*)\)\)$/.exec(calls[0]) : null;
+  if (nested !== null) return [`${indent}${receiver}.${nested[1]}(${nested[2]}(`, ...rustArgs(nested[3]).map((arg) => `${indent}    ${arg},`), `${indent}))`];
   // A receiver no wider than the indent of a chain keeps the first call on its line.
   if (receiver.length <= 4) return [`${indent}${receiver}${calls[0]}`, ...calls.slice(1).flatMap((call) => rustCallLines(call, `${indent}    `))];
   return [`${indent}${receiver}`, ...calls.flatMap((call) => rustCallLines(call, `${indent}    `))];
+}
+
+/** The arguments of a call, split at its commas outside every parenthesis and quote. */
+function rustArgs(text) {
+  const out = [];
+  let depth = 0;
+  let quoted = false;
+  let start = 0;
+  for (let at = 0; at < text.length; at += 1) {
+    const ch = text[at];
+    if (ch === "\"" && text[at - 1] !== "\\") quoted = !quoted;
+    else if (!quoted && ch === "(") depth += 1;
+    else if (!quoted && ch === ")") depth -= 1;
+    else if (!quoted && depth === 0 && ch === ",") {
+      out.push(text.slice(start, at).trim());
+      start = at + 1;
+    }
+  }
+  out.push(text.slice(start).trim());
+  return out;
+}
+
+/** The lines of the statement name = value; at indent, whose value is a call that breaks its arguments, one a line, when it is wider than its line. */
+function rustAssign(name, value, indent) {
+  const one = `${indent}${name} = ${value};`;
+  const call = /^([\w:]+)\((.*)\)$/.exec(value);
+  if (one.length <= 100 || call === null) return [one];
+  return [`${indent}${name} = ${call[1]}(`, ...rustArgs(call[2]).map((arg) => `${indent}    ${arg},`), `${indent});`];
 }
 
 /**
@@ -3671,7 +3702,7 @@ function rustFieldComponent(component) {
   if (!bare) {
     const ringed = overs.filter((each) => each.look.ring !== undefined);
     lines.push(`        let ${ringed.length > 0 ? "mut " : ""}ring = ${paint(FOCUS.ring)};`);
-    for (const each of ringed) lines.push(`        if ${each.rust} {`, `            ring = ${paint(each.look.ring)};`, "        }");
+    for (const each of ringed) lines.push(`        if ${each.rust} {`, ...rustAssign("ring", paint(each.look.ring), "            "), "        }");
     lines.push(`        let ring = crate::components::edge_ring(ring, declarations().length(${JSON.stringify(FOCUS.width)}));`);
   }
   // The color of the text: the look, and the color of each modifier and each state of a flag that the caller chooses.
@@ -5322,6 +5353,13 @@ function pluginProperty(param) {
 
 /** The statements of the draw method of a field element: the page factory of the field. */
 function pluginFieldDraw(component) {
+  const kit = component.targets.page.kit;
+  // The kit factory of a field draws no element name, so the element sets the one of its attribute, as a kit text does (F1987-7.74).
+  if (component.parts.kind === "field" && kit !== undefined) {
+    const options = pageOptions(component).filter((param) => param.name !== component.element).map((param) => `${param.name}: this.${param.name}`);
+    return [`    const el = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${options.join(", ")} });`,
+      `    if (this.${component.element} !== null) el.dataset.expose = this.${component.element};`, "    return el;"];
+  }
   const options = pageOptions(component).map((param) => `${param.name}: this.${param.name}`);
   return [`    return ${PLUGIN_SHAPES[component.family]}.${component.name}Element(doc, { ${options.join(", ")} });`];
 }

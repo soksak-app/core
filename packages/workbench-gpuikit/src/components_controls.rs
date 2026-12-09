@@ -2946,3 +2946,139 @@ impl RenderOnce for ControlsSelect {
 }
 
 // generated:end controlsSelect
+
+// generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsTextInput is the field of a text in one line or several lines, a text input of the state that the caller keeps, which holds the
+/// typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
+#[derive(IntoElement)]
+pub struct ControlsTextInput {
+    binder: Rc<Binder>,
+    name: SharedString,
+    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,
+    secret: bool,
+    mono: bool,
+    invalid: bool,
+    disabled: bool,
+    look: FrameLook,
+}
+
+impl ControlsTextInput {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+        secret: bool,
+        mono: bool,
+        invalid: bool,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            state: state.clone(),
+            secret,
+            mono,
+            invalid,
+            disabled,
+            look,
+        }
+    }
+}
+
+impl RenderOnce for ControlsTextInput {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);
+        if self.secret {
+            let state = self.state.clone();
+            window.use_keyed_state(
+                gpui_kit::ElementId::Name(format!("{}/masked", self.name).into()),
+                cx,
+                move |window, cx| state.update(cx, |state, cx| state.set_masked(true, window, cx)),
+            );
+        }
+        let focused = focus.is_focused(window);
+        let p = self.look.palette;
+        let mut ring = self.look.palette.acc_soft;
+        if self.invalid {
+            ring = crate::components::mix(
+                p.no,
+                declarations().share("set-err-ring-mix"),
+                crate::components::transparent(),
+            );
+        }
+        let ring = crate::components::edge_ring(ring, declarations().length("set-focus-ring"));
+        let (hovered, on_hover) = crate::components::hovered(
+            gpui_kit::ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let hover = hovered && !focused && !self.invalid && !self.disabled;
+        let color = self.look.palette.fg;
+        let editor = gpui_kit::base::input::InputEditorStyle {
+            foreground: color.into(),
+            muted_foreground: self.look.palette.muted.into(),
+            caret: color.into(),
+            ..Default::default()
+        };
+        let disabled = self.disabled;
+        self.state.update(cx, |state, cx| {
+            state.set_editor_style(editor);
+            state.set_disabled(disabled, cx);
+        });
+        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
+        let background = self.look.palette.bg;
+        let mut border = self.look.palette.edge;
+        if self.invalid {
+            border = self.look.palette.no;
+        }
+        let field = div()
+            .id(gpui_kit::ElementId::Name(self.name.clone()))
+            .flex()
+            .items_center()
+            .h(declarations().length("field-h"))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .text_size(declarations().length("set-text"))
+            .pr(declarations().length("set-input-pad"))
+            .pl(declarations().length("set-input-pad"))
+            .w_full()
+            .rounded(declarations().length("set-r"))
+            .bg(self.look.palette.bg)
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .rounded(declarations().length("set-r"))
+            .when(focused, |field| field.border_color(self.look.palette.rail))
+            .when(hover, |field| {
+                field.border_color(crate::components::mix(
+                    p.fg,
+                    declarations().share("set-hover-edge-mix"),
+                    p.edge,
+                ))
+            })
+            .when(self.mono, |field| {
+                field
+                    .stack_font(&mono_stack)
+                    .text_size(declarations().length("set-text-sm"))
+            })
+            .when(self.invalid, |field| {
+                field.border_color(self.look.palette.no)
+            })
+            .when(self.disabled, |field| {
+                field
+                    .opacity(self.look.opacity("alpha-5") / crate::components::INPUT_DIM)
+                    .bg(crate::components::input_dim(background))
+                    .border_color(crate::components::input_dim(border))
+                    .cursor_not_allowed()
+            })
+            .when(focused, |field| field.shadow(ring))
+            .on_hover(on_hover)
+            .child(gpui_kit::base::input::Input::new(&self.state));
+        Bound::new(self.binder, self.name, field)
+            .role("textbox")
+            .focus(&focus)
+            .disabled(self.disabled)
+    }
+}
+
+// generated:end controlsTextInput

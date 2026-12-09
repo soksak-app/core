@@ -17,8 +17,8 @@ const NOT_ERRORS = new Set([
   '.set-btn[data-variant="danger"]',
   '.set-btn[data-variant="danger"]:hover:not(:disabled)',
   '.set-badge[data-tone="err"]',
-  ".set-input--invalid",
-  ".set-input--invalid:focus",
+  ".set-input.set-input--invalid",
+  ".set-input.set-input--invalid:focus",
   ".set-help--err",
   ".home-row[data-confirm]",
 ]);
