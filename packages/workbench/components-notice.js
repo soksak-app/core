@@ -382,7 +382,7 @@ export function setIcon(node, name) {
   node.innerHTML = icon(name);
 }
 
-/** Fills the bell with its icon and the count of unread notices, which stays hidden until the count is set. */
+/** Fills the bell with its icon; the refresh of the bell adds the count of unread notices, the badge chromeBellCount. */
 export function bellFace(button) {
-  button.innerHTML = `${icon("bell")}<span class="notice-bell__count" hidden></span>`;
+  button.innerHTML = icon("bell");
 }

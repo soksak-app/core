@@ -504,7 +504,7 @@ const FEATURE_LINKS = [
   {
     id: "F2011-1",
     implementation: [
-      { file: "scripts/generate-components.mjs", symbol: "function pageBox(look) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageBox(component, look) {" },
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "packages/workbench/components-notice.js", symbol: "export function noticeSourceElement(doc, { name = null, text } = {}) {" },
       { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) fontStack(id string) string {" },

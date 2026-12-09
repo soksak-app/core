@@ -162,7 +162,7 @@ type metrics struct {
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
-	noticeCenterW, noticeCenterMaxH, noticeGlyph float32
+	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -403,6 +403,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-glyph", &m.noticeGlyph)
+	read("notice-badge-min", &m.noticeBadgeMin)
+	read("notice-badge-radius", &m.noticeBadgeRadius)
 	read("notice-shadow-y", &m.noticeShadowY)
 	read("notice-shadow-blur", &m.noticeShadowBlur)
 	read("notice-shadow-alpha", &m.noticeShadowAlpha)

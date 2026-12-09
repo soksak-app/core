@@ -122,6 +122,11 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 :root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}
 /* generated:end chromeTools */
 
+/* generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.notice-bell__count{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);min-width:var(--notice-badge-min);display:inline-block;height:var(--notice-badge-min);line-height:var(--notice-badge-min);text-align:center;border-radius:var(--notice-badge-radius);background:var(--focus);color:var(--bg)}
+.notice-bell__count[data-tone="problem"]{background:var(--no)}
+/* generated:end chromeBellCount */
+
 /* Project tab row. Its height is set by --chrome-row-h. */
 .tabs{display:flex;align-items:stretch;gap:var(--tabs-gap);flex:1 1 auto;min-width:0;
   height:var(--chrome-row-h);padding-block:var(--tabs-pad);overflow:hidden}
@@ -725,9 +730,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
 .notice-bell { position: relative; }
 .notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
-.notice-bell__count { position: absolute; top: 0; right: 0; min-width: var(--notice-badge-min); height: var(--notice-badge-min); padding: 0 var(--toast-more-pad-x);
-  border-radius: var(--toast-line-h); background: var(--focus); color: var(--bg); font-size: var(--text-caption); line-height: var(--notice-badge-min); text-align: center; }
-.notice-bell[data-tone="problem"] .notice-bell__count { background: var(--no); }
+/* The count is the badge chromeBellCount of the spec; its place over the corner of the bell stays here. */
+.notice-bell > .notice-bell__count { position: absolute; top: 0; right: 0; }
 .notice-bell__count[hidden] { display: none; }
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
 .notice-center { position: fixed; top: var(--chrome-row); right: var(--toast-right); z-index: 191; box-sizing: border-box; width: var(--notice-center-w);

@@ -1096,7 +1096,7 @@ function pageSpaceFactory(component) {
  * The options of the page factory of a text or a button, one object after doc: its element name, its texts, its flags and its choices
  * in the order of the spec, so a new parameter moves no other one.
  */
-const pageOptions = (component) => component.params.filter((param) => ["element", "text", "icon", "flag", "choice"].includes(param.kind));
+const pageOptions = (component) => component.params.filter((param) => ["element", "text", "icon", "flag", "choice", "tone"].includes(param.kind));
 
 /**
  * The factory of a text or a button on the page: doc and one object of its options (pageOptions), all of which may be absent; or, for
@@ -1106,6 +1106,8 @@ function pageTextFactory(component, kit = false) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const arg = (param) => {
+    // A text without its tone keeps the default fill of its box, the default token of the tone.
+    if (param.kind === "tone") return `${param.name} = null`;
     if (param.default !== undefined) return `${param.name} = ${JSON.stringify(param.default)}`;
     if (param.optional) return `${param.name} = null`;
     if (param.kind === "flag") return `${param.name} = false`;
@@ -1120,7 +1122,7 @@ function pageTextFactory(component, kit = false) {
     `/** Creates ${component.summary} in the document doc, showing ${text.name}; the kit binds its element name and its command. */`,
     `export function ${component.targets.page.kit}(doc, { ${options.map(arg).join(", ")} }) {`,
   ] : [
-    `/** Creates ${component.summary} in the document doc, showing ${text.name}${exposed}. */`,
+    `/** Creates ${component.summary} in the document doc, showing ${text.name}${toneWords(component)}${exposed}. */`,
     `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
   ];
   lines.push(
@@ -1135,6 +1137,9 @@ function pageTextFactory(component, kit = false) {
     lines.push(param.kind === "flag" ? `  el.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${param.name}`)}, ${param.name});`
       : `  el.dataset.${param.name} = ${param.name};`);
   }
+  // The tone of a box is its data attribute, which a rule of each value of the tone fills (F1987-6.11).
+  const tone = toneOf(component);
+  if (tone !== undefined) lines.push(`  if (${tone.name} !== null) el.dataset.${tone.name} = ${tone.name};`);
   if (element !== undefined && !kit) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
@@ -1184,10 +1189,17 @@ function pageLength(value) {
   return typeof value === "object" ? `calc(${pageLength(value.of)} * var(--${value.ratio}))` : `var(--${value})`;
 }
 
-/** The CSS declarations of the box of a look on the page: its radius and its fill; its padding is a structure field. */
-function pageBox(look) {
+/**
+ * The CSS declarations of the box of a look on the page: its height, which is the line of its text too, the alignment of its text, its
+ * radius and its fill, the default token of a tone; its padding is a structure field. The page zooms the row of the frame that holds a box
+ * of the frame, so the frame adds no declaration.
+ */
+function pageBox(component, look) {
   if (look.fill === undefined) return [];
-  return [`border-radius:var(--${look.radius})`, `background:${cssColor(look.fill)}`];
+  const tone = toneOf(component);
+  const height = look.height === undefined ? [] : ["display:inline-block", `height:var(--${look.height})`, `line-height:var(--${look.height})`];
+  return [...height, ...(look.align === "center" ? ["text-align:center"] : []), `border-radius:var(--${look.radius})`,
+    `background:${tone === undefined ? cssColor(look.fill) : cssColor(tone.default)}`];
 }
 
 /**
@@ -1323,7 +1335,7 @@ const pageFocus = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) s
 function pageTextRules(component) {
   const page = component.targets.page;
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
-  const declarations = [...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component.look)];
+  const declarations = [...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   const edged = drawsOver(component, "border");
@@ -1334,6 +1346,11 @@ function pageTextRules(component) {
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
   const rules = [`${selector}{${declarations.join(";")}}`];
+  // A rule fills the box for each value of its tone.
+  const tone = toneOf(component);
+  if (tone !== undefined) {
+    for (const [value, token] of Object.entries(tone.tones)) rules.push(`${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
+  }
   // The declarations that a state or a modifier draws over the look.
   const over = (look) => {
     const out = [];
@@ -1437,8 +1454,13 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   else if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   else if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   // A modifier of the size gives the text size in the variable size, and the line follows it.
-  if (look.size !== undefined) chain += `.FontSize(${size ?? goLength(look.size)})`;
-  if (look.scale !== undefined) chain += `.FontSize(s.text${goName(scaleStep(look.scale), true)}())`;
+  if (look.size !== undefined) chain += `.FontSize(${size ?? (look.frame === true ? `s.frameFont(${goLength(look.size)})` : goLength(look.size))})`;
+  if (look.scale !== undefined) {
+    const scaled = `s.text${goName(scaleStep(look.scale), true)}()`;
+    chain += `.FontSize(${look.frame === true ? `s.frameFont(${scaled})` : scaled})`;
+  }
+  // The line of a box of a height is the height, which the method holds in height (F1987-6.11).
+  if (look.height !== undefined && look.fill !== undefined) chain += ".FixedLineHeight(height)";
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${goLength(look.line)})`;
   else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(${size ?? `s.metrics.${goName(look.size)}`}, s.metrics.${goName(look.line)}))`;
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
@@ -1454,7 +1476,8 @@ function goStructure(look, frame = false) {
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
   if (look.padding !== undefined && look.fill === undefined) chain += `.Padding(${paddingSides(look.padding).map(length).join(", ")})`;
-  for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
+  // The widths of a box are those of the box, which the method draws around the text.
+  if (look.fill === undefined) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
   return chain;
 }
 
@@ -1652,7 +1675,7 @@ function goTextMethod(component) {
   const tip = title === undefined ? "" : `.Tooltip(${title.name})`;
   // A text of no element name takes no element name.
   const strings = [...(element === undefined ? [] : [element.name]), ...(press && href === undefined ? ["command"] : []),
-    ...paramsOf(component, "text").map((param) => param.name)];
+    ...component.params.filter((param) => param.kind === "text" || param.kind === "tone").map((param) => param.name)];
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const choices = paramsOf(component, "choice").map((param) => param.name);
@@ -1665,7 +1688,7 @@ function goTextMethod(component) {
       : href !== undefined ? `It opens ${href.name} with core.url.open under the element name ${element.name}.`
         : press ? `It presses the command command with params under the element name ${element.name}.` : `It is the element ${element.name}.`;
   const lines = [
-    ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${colorWords(look.color)}. ${exposed}`),
+    ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${colorWords(look.color)}${toneWords(component)}. ${exposed}`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(press && href === undefined ? ["params any"] : []),
       ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []),
       ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : []), ...(choices.length > 0 ? [`${choices.join(", ")} string`] : [])].join(", ")}) {`,
@@ -1777,10 +1800,24 @@ function goTextMethod(component) {
     }
     if (look.fill === undefined) lines.push(`\t${textLine(at)}${tip}`);
     else {
-      // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text.
-      lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ")}}`);
+      // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
+      // with the token of its value. A box of the frame reads each length at the frame factor, and its height is the line of its text, and
+      // a box of align center centers its text (F1987-6.11).
+      const frame = look.frame === true;
+      const tone = toneOf(component);
+      if (tone !== undefined) {
+        lines.push(`\tfill := ${goColor(component, tone.default)}`, `\tswitch ${tone.name} {`);
+        for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, token)}`);
+        lines.push("\t}");
+      }
+      if (look.height !== undefined) lines.push(`\theight := ${goLength(look.height, frame)}`);
+      lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side, frame))).join(", ")}}`);
       const shrink = look.wrap === "none" ? ".Shrink(0)" : "";
-      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius)}).Background(${goColor(component, look.fill)})${tip}.Children(func() {`,
+      const sized = [...(look.height === undefined ? [] : [".Height(height)"]),
+        ...WIDTH_KEYS.filter((key) => look[key] !== undefined).map((key) => `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`),
+        ...(look.align === "center" ? [".Center()"] : [])].join("");
+      const fill = tone === undefined ? goColor(component, look.fill) : "fill";
+      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)}).Background(${fill})${sized}${tip}.Children(func() {`,
         `\t\t${textLine("c")}`, "\t})");
     }
   }
@@ -1912,7 +1949,9 @@ function rustLook(component, look, indent) {
   if (look.underline === true) calls.push(".underline()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
   if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");
-  const size = rustLength(look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
+  // A look of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step (F1987-6.11).
+  const metric = (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`);
+  const size = rustLength(look.size, metric);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(look.scale)}))`);
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
@@ -1926,19 +1965,25 @@ function rustLook(component, look, indent) {
   // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
-  calls.push(...rustStructure(look));
-  // The box of the text: the radius and the fill on the div of the text, whose padding the structure calls draw.
+  calls.push(...rustStructure(look, metric));
+  // The box of the text: its height, which is the line of its text too, the center of a box of align center, the radius and the fill on
+  // the div of the text, whose padding the structure calls draw; a tone fills it with fill.
   if (look.fill !== undefined) {
-    calls.push((isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(declarations().length(${JSON.stringify(look.radius)}))`),
-      `.bg(${rustColor(component, look.fill)})`);
+    const length = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value));
+    if (look.height !== undefined) calls.push(`.h(${length(look.height)})`, `.line_height(${length(look.height)})`);
+    if (look.align === "center") calls.push(".flex()", ".justify_center()");
+    calls.push(`.rounded(${length(look.radius)})`, `.bg(${toneOf(component) === undefined ? rustColor(component, look.fill) : "fill"})`);
   }
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
 }
 
-/** The style calls of the structure fields of a look in gpuikit: each step of the frame look; a side of u-0 draws no call. */
-function rustStructure(look) {
+/**
+ * The style calls of the structure fields of a look in gpuikit: each step of the frame look, and each chrome metric by metric; a side of
+ * u-0 draws no call.
+ */
+function rustStructure(look, metric = (name) => `declarations().length(${JSON.stringify(name)})`) {
   const calls = [];
-  const step = (value) => `self.look.step(${JSON.stringify(value)})`;
+  const step = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value));
   if (look.padding !== undefined) {
     paddingSides(look.padding).forEach((side, at) => {
       if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
@@ -2483,7 +2528,8 @@ function rustTextComponent(component) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const press = component.behaviors.includes("press");
-  const texts = paramsOf(component, "text").map((param) => param.name);
+  // A tone is a string of the caller, as a text is, in the order of the spec.
+  const texts = component.params.filter((param) => param.kind === "text" || param.kind === "tone").map((param) => param.name);
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const choices = paramsOf(component, "choice").map((param) => param.name);
@@ -2527,7 +2573,7 @@ function rustTextComponent(component) {
     : `It is the element of its ${element.name}${component.role === null ? "" : ` with the role ${component.role}`}.`;
   const hoverWords = hover === undefined ? "" : `, which the hover draws ${hoverText(hover).replace("the label in the token ", "in ").replace(" underlines it", " underlines")}`;
   const lines = [
-    ...rustDoc("", `${type} is ${component.summary}, showing ${text.name} in the color ${colorWords(look.color)}${hoverWords}. ${exposed}`),
+    ...rustDoc("", `${type} is ${component.summary}, showing ${text.name} in the color ${colorWords(look.color)}${toneWords(component)}${hoverWords}. ${exposed}`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map((field) => `    ${field},`),
@@ -2583,6 +2629,13 @@ function rustTextComponent(component) {
   if (lets.some((line) => line.includes(" p.") || line.includes("(p."))) lines.push("        let p = self.look.palette;");
   lines.push(...lets);
   const local = href !== undefined ? "link" : press ? "button" : "text";
+  // A tone fills the box with the token of its value (F1987-6.11).
+  const tone = toneOf(component);
+  if (tone !== undefined) {
+    lines.push(`        let fill = match self.${tone.name}.as_ref() {`);
+    for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${rustColor(component, token)},`);
+    lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
+  }
   // A text of no element name is its div, which the render returns as it is.
   // The stack of the mono font of a modifier, which its when draws, as a value that fits a call of the chain.
   for (const each of overLooks(component).filter((item) => item.state === undefined)) {

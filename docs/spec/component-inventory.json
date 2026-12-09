@@ -4706,7 +4706,7 @@
       "name": "chromeBellCount",
       "family": "menu",
       "summary": "The unread count badge over the bell corner, in focus, or in the error color while a warning or error is unread.",
-      "spec": null,
+      "spec": "chromeBellCount",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4720,20 +4720,20 @@
           "symbol": ".notice-bell__count"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-bell[data-tone=\"problem\"] .notice-bell__count"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeBellCountElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBell"
+          "symbol": "chromeBellCount"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "Bell"
+          "symbol": "ChromeBellCount"
         }
       ]
     },
