@@ -40,6 +40,59 @@ type specHost struct {
 	dispatcher *SpecDispatcher
 	// drawn tells that a frame drew a surface since the last Presented.
 	drawn map[string]bool
+	// focused holds the text widgets of a commit that held the focus at the last frame, by element name and row item, whose loss of the
+	// focus commits on blur.
+	focused map[string]bool
+	// ticker is the one timer of the host that draws the elapsed texts again at the next change of a label.
+	ticker *specTicker
+}
+
+// specTicker is the one timer of the spec host of a window that draws its elapsed texts again (docs/spec/spec-renderer.md#generic-kinds):
+// a drawn label wants the next change of its text, the timer is armed at the earliest such change, and a frame that drew no elapsed text
+// of a start stops it. after arms a timer and returns what cancels it, and fire asks for a frame.
+type specTicker struct {
+	after func(milliseconds int64, run func()) (cancel func())
+	fire  func()
+	// at is the clock of the armed timer, 0 while none is armed, and cancel cancels it; drawn tells that the frame wanted a change.
+	at     int64
+	cancel func()
+	drawn  bool
+}
+
+// want records that a drawn label changes at next, the clock now in milliseconds, and arms the timer at next unless it is armed earlier.
+func (t *specTicker) want(next, now int64) {
+	t.drawn = true
+	if t.after == nil || (t.at != 0 && t.at <= next) {
+		return
+	}
+	if t.cancel != nil {
+		t.cancel()
+	}
+	t.at = next
+	// timer clock elapsed text label: the label of an ElapsedText changes with time alone, so the next change of a drawn label is the event.
+	t.cancel = t.after(max(0, next-now), func() {
+		t.at, t.cancel = 0, nil
+		t.fire()
+	})
+}
+
+// frame starts a frame: the timer stops when the frame before drew no elapsed text of a start.
+func (t *specTicker) frame() {
+	if !t.drawn && t.cancel != nil {
+		t.cancel()
+		t.at, t.cancel = 0, nil
+	}
+	t.drawn = false
+}
+
+// specClock is the text of the ElapsedText node n at the clock of the window, and wakes the host at the next change of its label.
+func (s *Shell) specClock(n SpecDrawn) string {
+	now := s.options.Now().UnixMilli()
+	text, next := specElapsedLabel(n, now)
+	if next != 0 && s.spec != nil {
+		s.spec.ticker.want(next, now)
+	}
+	return text
 }
 
 // specCalls are the view calls of the protocol that a service makes.
@@ -47,7 +100,12 @@ var specCalls = map[string]bool{"ui.on": true, "ui.state": true, "ui.patch": tru
 
 func (s *Shell) specs() *specHost {
 	if s.spec == nil {
-		s.spec = &specHost{surfaces: map[string]*SpecSurface{}, names: map[string]string{}, subscribed: map[string]bool{}, drawn: map[string]bool{}}
+		s.spec = &specHost{surfaces: map[string]*SpecSurface{}, names: map[string]string{}, subscribed: map[string]bool{}, drawn: map[string]bool{},
+			ticker: &specTicker{after: s.options.After, fire: func() {
+				if s.options.Invalidate != nil {
+					s.options.Invalidate()
+				}
+			}}}
 		s.spec.dispatcher = NewSpecDispatcher("mygo", s.options.Report, generatedSpecKinds())
 	}
 	return s.spec
@@ -214,6 +272,7 @@ func (s *Shell) specFrame() {
 		}
 	}
 	clear(s.spec.drawn)
+	s.spec.ticker.frame()
 	for _, surface := range s.spec.surfaces {
 		frame := surface.Frame()
 		for _, rows := range frame.Rows {
@@ -279,9 +338,94 @@ func (s *Shell) specCommit(name, item, trigger string, composing bool) bool {
 		return false
 	}
 	if call, ok := surface.Commit(name, item, trigger, composing); ok {
-		s.runSpecEvent(id, surface, call)
+		s.runSpecCommit(id, surface, name, item, call)
 	}
 	return true
+}
+
+// specDraft is the draft of the text widget of n that its surface keeps, which the text input binds; a node of no surface binds its own.
+func (s *Shell) specDraft(n SpecDrawn) *string {
+	if _, surface := s.specElementOf(n.Expose); surface != nil {
+		return surface.DraftOf(n.Expose, n.Item)
+	}
+	return &n.Draft
+}
+
+// specField makes field, the text input of n, commit through its surface: an Enter of no modifier commits the draft (Shift+Enter breaks
+// the line; the keys of a composition stay with the input method), the loss of the focus commits on blur, and a commit that ran clears
+// the draft (docs/spec/spec-renderer.md#generic-kinds).
+func (s *Shell) specField(n SpecDrawn, field ui.Element) {
+	expose, item := n.Expose, n.Item
+	field.OnTextKey(func(k ui.TextKey) bool {
+		if k.Key != ui.KeyEnter {
+			return false
+		}
+		key := "Enter"
+		if k.Mods&ui.Shift != 0 {
+			key = "Shift+Enter"
+		} else if k.Mods != 0 {
+			key = "Mod+Enter"
+		}
+		return s.specCommitKey(expose, item, key)
+	})
+	if s.spec == nil {
+		return
+	}
+	if s.spec.focused == nil {
+		s.spec.focused = map[string]bool{}
+	}
+	key := draftKey(expose, item)
+	focused := field.Focused()
+	if s.spec.focused[key] && !focused {
+		s.specCommit(expose, item, "blur", false)
+	}
+	if focused {
+		s.spec.focused[key] = true
+	} else {
+		delete(s.spec.focused, key)
+	}
+}
+
+// specCommitKey commits the draft of the text widget name in the row item on the key key and tells whether it ran a commit, which then
+// takes the key; the draft clears once the command succeeded.
+func (s *Shell) specCommitKey(name, item, key string) bool {
+	id, surface := s.specElementOf(name)
+	if surface == nil {
+		return false
+	}
+	call, ok := surface.CommitKey(name, item, key, false, false)
+	if !ok {
+		return false
+	}
+	s.runSpecCommit(id, surface, name, item, call)
+	return true
+}
+
+// runSpecCommit runs the commit call of the text widget name in the row item and clears its draft on the frame after the command succeeded.
+func (s *Shell) runSpecCommit(id string, surface *SpecSurface, name, item string, call SpecCall) {
+	params, err := json.Marshal(call.Params)
+	if err != nil {
+		s.binder.fail(call.Command, err)
+		return
+	}
+	marks, _ := json.Marshal(map[string]any{"surface": id, "revision": call.Revision}) // silent: a text and a number always encode.
+	s.registry.RunUI(call.Command, params, surface.plugin, surfaceCaller(id), marks, func(_ any, err error) {
+		if err != nil {
+			s.binder.fail(call.Command, err)
+			return
+		}
+		cleared := func() {
+			surface.Committed(name, item)
+			if s.options.Invalidate != nil {
+				s.options.Invalidate()
+			}
+		}
+		if s.options.Post == nil {
+			cleared()
+			return
+		}
+		s.options.Post(cleared)
+	})
 }
 
 // runSpecEvent runs call of the spec surface id on the service of its plugin: its caller is the surface and its request carries

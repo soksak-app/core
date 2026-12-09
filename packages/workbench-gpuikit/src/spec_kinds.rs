@@ -28,13 +28,18 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("debugNote".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugNote::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("debugPath".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugPath::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("debugTitle".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugTitle::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
-    kinds.insert("Text".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericText::new(spec_text(n, "text"), spec_flag(n, "mono"), spec_text_or(n, "size", "default"), spec_text_or(n, "tone", "default"), spec_text_or(n, "weight", "default"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
+    kinds.insert("Text".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericText::new(spec_text(n, "text"), spec_flag(n, "mono"), spec_flag(n, "onAccent") || spec_context(n, "accent"), spec_text_or(n, "size", "default"), spec_text_or(n, "tone", "default"), spec_text_or(n, "weight", "default"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
+    kinds.insert("Divider".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericDivider::new(spec_text(n, "label"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("ElapsedText".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, window: &mut Window, cx: &mut App| crate::components_generic::GenericElapsedText::new(spec_clock(n, window, cx), spec_flag(n, "onAccent") || spec_context(n, "accent"), spec_text_or(n, "tone", "default"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("Row".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericRow::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("Column".into(), { Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericColumn::new(spec_flag(n, "fill"), spec_text_or(n, "align", "stretch"), spec_text_or(n, "scroll", "none"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("Button".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericButton::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_flag(n, "disabled"), spec_text_or(n, "tone", "default"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
     kinds.insert("ChoiceGroup".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_generic::GenericChoiceGroup::new(&binder, n.expose.clone(), spec_name(n, "choice"), spec_choices(n, "options"), look); let part = match spec_now(n, "now") { Some(value) => part.now(value), None => part }; part.label(spec_text(n, "label")).item(n.item.clone()).disabled(spec_flag(n, "disabled")).on_choose(spec_choose(&press, n)).into_any_element() }) as SpecDrawer });
     kinds.insert("Select".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_generic::GenericSelect::new(&binder, n.expose.clone(), spec_name(n, "option"), spec_name(n, "current"), spec_select_options(n, "options"), look); let part = match spec_now(n, "now") { Some(value) => part.now(value), None => part }; part.label(spec_text(n, "label")).item(n.item.clone()).disabled(spec_flag(n, "disabled")).on_choose(spec_choose(&press, n)).into_any_element() }) as SpecDrawer });
-    kinds.insert("TextArea".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, window: &mut Window, cx: &mut App| crate::components_generic::GenericTextArea::new(&binder, n.expose.clone(), &spec_input(n, "hint", window, cx), spec_flag(n, "disabled"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("TextArea".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, window: &mut Window, cx: &mut App| crate::components_generic::GenericTextArea::new(&binder, n.expose.clone(), &spec_input(&press, n, "hint", window, cx), spec_flag(n, "disabled"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("Card".into(), { Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericCard::new(spec_text_or(n, "tone", "default"), spec_text_or(n, "color", "none"), look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("Avatar".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericAvatar::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("RichText".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericRichText::new(n.path.clone(), crate::components_generic::generic_rich_text_blocks(n.props.get("blocks")), spec_flag(n, "onAccent") || spec_context(n, "accent"), look).into_any_element()) as SpecDrawer });
     kinds.insert("homeList".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeList::new(&binder, n.expose.clone(), spec_text(n, "label"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("homeGroupTitle".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeGroupTitle::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("homeEntry".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeEntry::new(look).children(children).into_any_element()) as SpecDrawer });
@@ -77,6 +82,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("noticeQuietLabel".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_notice::NoticeQuietLabel::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("noticeUnreadDot".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_notice::NoticeUnreadDot::new(spec_text_or(n, "kind", "rail"), look).into_any_element()) as SpecDrawer });
     kinds.insert("noticeProgressBar".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_notice::NoticeProgressBar::new(spec_fraction(n, "fraction"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("roomStateDot".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_room::RoomStateDot::new(spec_text(n, "state"), look).into_any_element()) as SpecDrawer });
     kinds.insert("settingsPageTitle".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPageTitle::new(&binder, n.expose.clone(), spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("settingsPageDescription".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPageDescription::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("settingsMenuLabel".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsMenuLabel::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
@@ -157,6 +163,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("Button", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("ChoiceGroup", vec![SpecProp { name: "options", kind: "options", required: true }]);
     props.insert("Select", vec![SpecProp { name: "options", kind: "options", required: true }]);
+    props.insert("RichText", vec![SpecProp { name: "blocks", kind: "blocks", required: true }]);
     props.insert("homeList", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("homeGroupTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeEntryHint", vec![SpecProp { name: "text", kind: "text", required: true }]);
@@ -219,7 +226,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
 
 /// SPEC_TOKENS are the theme tokens that a color prop may name (docs/spec/settings.md#theme-tokens); spec_token gives each its color.
 #[rustfmt::skip]
-pub const SPEC_TOKENS: [&str; 23] = ["bg", "card", "fg", "muted", "edge", "rule", "rail", "acc-fg", "focus", "no", "fail", "ok", "warn", "bg4", "line2", "bg0", "bg1", "bg2", "line", "fg2", "fg3", "acc-soft", "fg2-inv"];
+pub const SPEC_TOKENS: [&str; 29] = ["bg", "card", "fg", "muted", "edge", "rule", "rail", "acc-fg", "focus", "no", "fail", "ok", "warn", "bg4", "line2", "bg0", "bg1", "bg2", "line", "fg2", "fg3", "acc-soft", "fg2-inv", "member-0", "member-1", "member-2", "member-3", "member-4", "member-5"];
 
 /// spec_token is the color of the theme token name in the palette of look, none for a name that is no token of SPEC_TOKENS.
 #[rustfmt::skip]
@@ -249,6 +256,29 @@ pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {
         "fg3" => p.fg3,
         "acc-soft" => p.acc_soft,
         "fg2-inv" => p.fg2_inv,
+        "member-0" => p.member_0,
+        "member-1" => p.member_1,
+        "member-2" => p.member_2,
+        "member-3" => p.member_3,
+        "member-4" => p.member_4,
+        "member-5" => p.member_5,
         _ => return None,
     })
+}
+
+/// spec_provide gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too:
+/// a node of a kind provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).
+#[rustfmt::skip]
+pub fn spec_provide(tree: &mut [SpecDrawn], held: &[String]) {
+    for n in tree.iter_mut() {
+        n.context = held.to_vec();
+        let mut own = held.to_vec();
+        if n.kind == "Card" && spec_text(n, "tone") == "end" { own.push("accent".into()); }
+        spec_provide(&mut n.children, &own);
+    }
+}
+
+/// spec_context reports whether a holder of the drawn node n provides the context name.
+pub fn spec_context(n: &SpecDrawn, name: &str) -> bool {
+    n.context.iter().any(|each| each == name)
 }

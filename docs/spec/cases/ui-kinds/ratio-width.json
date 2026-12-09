@@ -1,0 +1,218 @@
+{
+  "description": "The ratio width (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): width, minWidth and maxWidth of a look may be {\"ratio\": \"ratio-<name>\"}, that declared ratio of the scale times the width of the holder. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "kind": "ratioWidth",
+  "since": "F1987-6.85",
+  "cases": [
+    {
+      "name": "text.max-width",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "maxWidth": {
+            "ratio": "ratio-row-label"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "max-width:calc(var(--ratio-row-label) * 100%)"
+        ],
+        "mygo": [
+          ".MaxWidthPercent(100 * s.step(\"ratio-row-label\"))"
+        ],
+        "gpuikit": [
+          ".max_w(gpui_kit::relative(self.look.ratio(\"ratio-row-label\")))"
+        ]
+      }
+    },
+    {
+      "name": "box-text.width",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "fill": "rail",
+          "padding": [
+            "u-1"
+          ],
+          "radius": "r-3",
+          "width": {
+            "ratio": "ratio-row-label"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "width:calc(var(--ratio-row-label) * 100%)"
+        ],
+        "mygo": [
+          ".WidthPercent(100 * s.step(\"ratio-row-label\"))"
+        ],
+        "gpuikit": [
+          ".w(gpui_kit::relative(self.look.ratio(\"ratio-row-label\")))"
+        ]
+      }
+    },
+    {
+      "name": "text.min-width",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "minWidth": {
+            "ratio": "ratio-row-label"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "min-width:calc(var(--ratio-row-label) * 100%)"
+        ],
+        "mygo": [
+          ".MinWidthPercent(100 * s.step(\"ratio-row-label\"))"
+        ],
+        "gpuikit": [
+          ".min_w(gpui_kit::relative(self.look.ratio(\"ratio-row-label\")))"
+        ]
+      }
+    },
+    {
+      "name": "refuses.unknown-ratio",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "maxWidth": {
+            "ratio": "ratio-nothing"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "refusal": "the look maxWidth ratio ratio-nothing is no ratio of the scale"
+    },
+    {
+      "name": "refuses.of",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "maxWidth": {
+            "ratio": "ratio-row-label",
+            "of": "w-label"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "refusal": "the look maxWidth has the unknown field of"
+    }
+  ]
+}

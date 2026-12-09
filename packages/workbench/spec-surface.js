@@ -4,6 +4,7 @@
 // @soksak/plugin-api), windows every list, keeps the drafts of the text widgets, and gives the dispatcher the resolved nodes that the
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api/ui-protocol";
+import { provideSpecContexts } from "./spec-kinds.js";
 
 /** The kind of the empty row that stands for a row of the window that core does not hold. */
 export const SPEC_EMPTY_ROW = "ListEmptyRow";
@@ -157,6 +158,8 @@ export class SpecSurface {
     this.asked = new Map();
     this.inFlight = new Set();
     this.drafts = new Map();
+    // suggests holds the suggestion list of each text widget by its draft key: {word, keys, mark, closed}.
+    this.suggests = new Map();
     this.updates = 0;
     this.applied = 0;
     this.refused = {};
@@ -329,6 +332,7 @@ export class SpecSurface {
     this.builds++;
     const count = { nodes: 0 };
     const tree = this.resolve(this.spec, null, "", "0", "", count);
+    provideSpecContexts(tree);
     return { tree, nodes: count.nodes };
   }
 
@@ -356,7 +360,7 @@ export class SpecSurface {
     }
     count.nodes++;
     const drawn = { kind: node.kind, path, props: {}, expose: node.expose ?? "", item, events: {}, children: [], empty: false,
-      inert: this.state.inert, draft: "", commit: null };
+      inert: this.state.inert, draft: "", commit: null, context: [] };
     for (const [name, value] of Object.entries(isObject(node.props) ? node.props : {})) {
       drawn.props[name] = this.value(value, row, `${at}/props/${specToken(name)}`, path);
     }
@@ -374,6 +378,10 @@ export class SpecSurface {
         drawn.commit = { command: node.commit.command, valueName: node.commit.valueName ?? "value", on: node.commit.on ?? ["enter", "blur"],
           params: this.params(node.commit.params, row, `${at}/commit/params`, path) };
       }
+      // A suggestion list names the list of its rows and the command that a chosen row runs (docs/spec/spec-renderer.md#generic-kinds).
+      if (isObject(node.suggest) && typeof node.suggest.list === "string" && typeof node.suggest.command === "string") {
+        drawn.suggest = { list: node.suggest.list, command: node.suggest.command, item: isObject(node.suggest.item) ? node.suggest.item : null };
+      }
     }
     (Array.isArray(node.children) ? node.children : []).forEach((child, i) => {
       drawn.children.push(...this.resolve(child, row, item, `${path}/${i}`, `${at}/children/${i}`, count));
@@ -388,7 +396,7 @@ export class SpecSurface {
         if (index < held.from || index >= held.from + held.rows.length) {
           count.nodes++;
           drawn.children.push({ kind: SPEC_EMPTY_ROW, path: rowPath, props: {}, expose: "", item: "", events: {}, children: [], empty: true,
-            inert: this.state.inert, draft: "", commit: null });
+            inert: this.state.inert, draft: "", commit: null, context: [] });
           continue;
         }
         const each = held.rows[index - held.from];
@@ -505,6 +513,71 @@ export class SpecSurface {
       revision: this.state.revision };
   }
 
+  /**
+   * The command that the key key of the text widget expose in the row item commits: an Enter of no modifier ("Shift+Enter" breaks the
+   * line), not during a composition and not while its suggestion list is open, as commit gives it for the trigger enter; null otherwise.
+   */
+  commitKey(expose, item, key, composing = false, suggesting = false) {
+    if (key !== "Enter" || suggesting) return null;
+    return this.commit(expose, item, "enter", composing);
+  }
+
+  /** Clears the draft of the text widget expose in the row item after its commit ran. */
+  committed(expose, item) {
+    this.setDraft(expose, item, "");
+  }
+
+  /**
+   * The suggestion list {rows, mark} of the text widget expose in the row item at caret: while the word before the caret starts with @, the
+   * rows of its list whose value name starts with the rest of the word, case-insensitive, and the key of the marked row, the first one
+   * unless the arrows moved it; no rows while the word starts with no @ and after Escape or a choice until the choices change.
+   */
+  suggestions(expose, item, caret) {
+    const key = draftKey(expose, item);
+    const suggest = this.drawnOf(expose, item)?.suggest;
+    const word = suggest == null || this.state.inert ? null : specSuggestWord(this.draft(expose, item), caret);
+    if (word === null) {
+      this.suggests.delete(key);
+      return { rows: [], mark: null };
+    }
+    const prefix = word.toLowerCase();
+    const rows = this.held(suggest.list).rows.filter((row) => (specWord(row.value?.name) ?? "").toLowerCase().startsWith(prefix));
+    const keys = rows.map((row) => row.key).join("\u0000");
+    let state = this.suggests.get(key);
+    if (state === undefined || state.keys !== keys) {
+      state = { keys, mark: rows[0]?.key ?? null, closed: false };
+      this.suggests.set(key, state);
+    }
+    if (state.closed || rows.length === 0) return { rows: [], mark: null };
+    if (!rows.some((row) => row.key === state.mark)) state.mark = rows[0].key;
+    return { rows, mark: state.mark };
+  }
+
+  /**
+   * Handles the key key of the open suggestion list of the text widget expose in the row item at caret: the arrows move the mark and wrap,
+   * Escape closes the list until its choices change, and Enter or Tab run its command with {name, text: draft, caret} and close it.
+   * Returns the command {command, params, revision}, or null for a key that runs none.
+   */
+  suggestKey(expose, item, key, caret) {
+    const { rows, mark } = this.suggestions(expose, item, caret);
+    if (rows.length === 0) return null;
+    const state = this.suggests.get(draftKey(expose, item));
+    const at = rows.findIndex((row) => row.key === mark);
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      state.mark = rows[(at + (key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length].key;
+      return null;
+    }
+    if (key === "Escape") {
+      state.closed = true;
+      return null;
+    }
+    if (key !== "Enter" && key !== "Tab") return null;
+    state.closed = true;
+    const suggest = this.drawnOf(expose, item).suggest;
+    return { command: suggest.command, params: { name: specWord(rows[at].value?.name) ?? "", text: this.draft(expose, item), caret },
+      revision: this.state.revision };
+  }
+
   /** The command that the event event of the element expose in the row item runs: none while the surface is inert. */
   press(expose, item, event) {
     return this.pressDrawn(this.drawnOf(expose, item), event);
@@ -580,7 +653,8 @@ export class SpecDispatcher {
 
   /**
    * The elements of nodes of surface in the document doc, each by the drawer of its kind with the elements of its children inside it.
-   * ctx is the context of the renderer: report, press(node), select(node, value), draft(node, value) and commit(node, trigger, composing).
+   * ctx is the context of the renderer: report, press(node), select(node, value), draft(node, value), key(node, key, composing), which
+   * tells whether it took the key, and commit(node, trigger, composing).
    */
   draw(doc, surface, nodes, ctx) {
     const elements = [];
@@ -614,8 +688,10 @@ function specMarks(el, node, ctx) {
   if (node.commit !== null && "value" in el) {
     el.value = node.draft;
     el.addEventListener("input", () => ctx.draft(node, el.value));
+    // A key carries its modifiers, as Shift+Enter, which breaks the line; a key that the context takes types nothing.
     el.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") ctx.commit(node, "enter", event.isComposing === true);
+      const key = [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.metaKey && "Meta", event.shiftKey && "Shift", event.key].filter(Boolean).join("+");
+      if (ctx.key(node, key, event.isComposing === true)) event.preventDefault();
     });
     el.addEventListener("blur", () => ctx.commit(node, "blur", false));
   }
@@ -642,6 +718,12 @@ export const specChosen = (n, prop) => specNow(n, prop) ?? undefined;
 
 /** The boolean prop of n. */
 export const specFlag = (n, prop) => n.props[prop] === true;
+
+/** Whether a holder of the drawn node n provides the context name, as accent under a card of the tone end (F1987-6.97). */
+export const specContext = (n, name) => Array.isArray(n.context) && n.context.includes(name);
+
+/** The list of the prop of n, as the blocks of a text of runs, and an empty list for any other value (F1987-6.96). */
+export const specList = (n, prop) => (Array.isArray(n.props[prop]) ? n.props[prop] : []);
 
 /** The depth prop of n, a count of levels; a missing or negative one is 0. */
 export function specDepth(n, prop) {
@@ -730,14 +812,50 @@ export function specElapsed(ms) {
   return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds / 60) % 60}m`;
 }
 
+/** The offset of the local time of the system at the clock ms, minutes east of UTC. */
+export const specLocalOffset = (ms) => -new Date(ms).getTimezoneOffset();
+
+const DAY = 86400000;
+const HOUR = 3600000;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * The label of a clock time at, in the local time of the offset off, against the clock now (C199 of the room): HH:mm on the day of now,
+ * the date before it on another day of its year (Dec 7 23:59, 12월 7일 23:59) and with the year on another year (Jan 2, 2025 08:00,
+ * 2025년 1월 2일 08:00), in Korean for a lang of ko; and next, the clock of the next change of the label, null for none.
+ */
+function specTimeLabel(at, now, lang, offset) {
+  const local = new Date(at + offset(at) * 60000);
+  const today = new Date(now + offset(now) * 60000);
+  const pad = (value) => String(value).padStart(2, "0");
+  const clock = `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
+  const [year, month, day] = [local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()];
+  const korean = lang.startsWith("ko");
+  if (year === today.getUTCFullYear() && month === today.getUTCMonth() && day === today.getUTCDate()) {
+    // The label changes at the next local midnight, where the day of now ends.
+    return { text: clock, next: Math.floor((now + offset(now) * 60000) / DAY) * DAY + DAY - offset(now) * 60000 };
+  }
+  if (year === today.getUTCFullYear()) {
+    const newYear = Date.UTC(year + 1, 0, 1);
+    return { text: korean ? `${month + 1}월 ${day}일 ${clock}` : `${MONTHS[month]} ${day} ${clock}`, next: newYear - offset(newYear) * 60000 };
+  }
+  return { text: korean ? `${year}년 ${month + 1}월 ${day}일 ${clock}` : `${MONTHS[month]} ${day}, ${year} ${clock}`, next: null };
+}
+
 /**
  * The text of the ElapsedText node n at the frame clock now, its prefix and the label of the time since its start, and next, the clock
- * of the next change of the label, at which the host draws its next frame; null for a node of no start, which draws only its prefix.
+ * of the next change of the label, at which the host draws its next frame; null for a node of no start, which draws only its prefix. A
+ * node of the form time draws the time since its start for an hour and then the clock time of its start (specTimeLabel) in the local
+ * time of offset, the zone of the system unless a replay gives one (docs/spec/spec-renderer.md#generic-kinds).
  */
-export function specElapsedLabel(n, now) {
+export function specElapsedLabel(n, now, offset = specLocalOffset) {
   const prefix = specText(n, "prefix");
   const start = n.props.start;
   if (typeof start !== "number" || !Number.isFinite(start)) return { text: prefix, next: null };
+  if (specText(n, "form") === "time" && now - start >= HOUR) {
+    const { text, next } = specTimeLabel(start, now, specText(n, "lang"), offset);
+    return { text: `${prefix}${text}`, next };
+  }
   const seconds = Math.max(0, Math.floor((now - start) / 1000));
   const step = seconds < 3600 ? 1000 : 60000;
   return { text: `${prefix}${specElapsed(now - start)}`, next: start + (Math.floor((seconds * 1000) / step) + 1) * step };

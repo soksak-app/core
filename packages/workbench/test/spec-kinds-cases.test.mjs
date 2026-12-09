@@ -41,7 +41,13 @@ for (const each of CASES.cases.filter((one) => one.drawn !== undefined)) {
 test("page: an elapsed text draws its prefix and the label of the time since its start at each frame clock", () => {
   for (const each of CASES.cases.filter((one) => one.clock !== undefined)) {
     const [drawn] = resolved(each);
-    for (const tick of each.clock) assert.equal(specElapsedLabel(drawn, tick.now).text, tick.label, `${each.name} at ${tick.now}`);
+    // A case of an offset reads the local time of that zone, minutes east of UTC; the host reads the zone of the system.
+    const offset = each.offset === undefined ? undefined : () => each.offset;
+    for (const tick of each.clock) {
+      const { text, next } = specElapsedLabel(drawn, tick.now, offset);
+      assert.equal(text, tick.label, `${each.name} at ${tick.now}`);
+      if (tick.next !== undefined) assert.equal(next, tick.next, `${each.name} next at ${tick.now}`);
+    }
   }
 });
 
@@ -58,4 +64,49 @@ test("page: the suggestion list opens for a word that starts with @ and filters 
 test("page: the suggestion list sits above at the start edge, below when it does not fit above and below has more room", () => {
   const each = CASES.cases.find((one) => one.member === "TextArea.suggest");
   for (const place of each.place) assert.equal(specSuggestSide(place.caret, place.list, place.window), place.side, JSON.stringify(place));
+});
+
+test("page: a text area commits on Enter of no modifier, not while composing, and clears its draft after the commit", () => {
+  const each = CASES.cases.find((one) => one.member === "TextArea.commit");
+  for (const step of each.input) {
+    const surface = new SpecSurface("probe", "tab-1", each.spec);
+    surface.offer("ui.state", { surface: "tab-1", revision: 1, state: each.state ?? {}, lists: {} }, () => {});
+    surface.frame();
+    surface.setDraft(each.spec.expose, "", step.draft);
+    const call = surface.commitKey(each.spec.expose, "", step.key, step.composing, false);
+    if (step.call === null) assert.equal(call, null, step.key);
+    else {
+      assert.equal(call.command, step.call.command);
+      assert.deepEqual(call.params, step.call.params);
+      surface.committed(each.spec.expose, "");
+    }
+    assert.equal(surface.draft(each.spec.expose, ""), step.after, `${step.key} after`);
+  }
+  const surface = new SpecSurface("probe", "tab-1", each.spec);
+  surface.offer("ui.state", { surface: "tab-1", revision: 1, state: {}, lists: {} }, () => {});
+  surface.frame();
+  surface.setDraft(each.spec.expose, "", "hello");
+  assert.equal(surface.commitKey(each.spec.expose, "", "Enter", false, true), null, "an open suggestion list takes the Enter");
+});
+
+test("page: the suggestion list marks its first row, moves the mark with the arrows, closes on Escape and runs its command", () => {
+  const each = CASES.cases.find((one) => one.member === "TextArea.suggest");
+  const surface = new SpecSurface("probe", "tab-1", each.spec);
+  surface.offer("ui.state", { surface: "tab-1", revision: 1, state: {}, lists: each.lists }, () => {});
+  surface.frame();
+  surface.tree();
+  for (const step of each.input) {
+    surface.setDraft(each.spec.expose, "", step.draft);
+    let shown = surface.suggestions(each.spec.expose, "", step.caret);
+    if (step.key !== undefined) {
+      const call = surface.suggestKey(each.spec.expose, "", step.key, step.caret);
+      if (step.call !== undefined) {
+        assert.equal(call.command, step.call.command);
+        assert.deepEqual(call.params, step.call.params);
+      } else assert.equal(call, null, step.key);
+      shown = surface.suggestions(each.spec.expose, "", step.caret);
+    }
+    assert.deepEqual(shown.rows.map((row) => row.key), step.open, `${step.key ?? step.draft} open`);
+    if (step.mark !== undefined) assert.equal(shown.mark, step.mark, `${step.key ?? step.draft} mark`);
+  }
 });

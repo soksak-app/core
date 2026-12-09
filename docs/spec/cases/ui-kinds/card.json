@@ -1,0 +1,101 @@
+{
+  "description": "The colors of a modifier of a row (docs/spec/spec-renderer.md#generic-kinds, plugin UI kind fixture): a modifier of a row may draw its background and the color and the dashed style of the border of its look, over the look, as a Card of a spec surface takes the accent fill for its tone end. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "kind": "card",
+  "since": "F1987-6.98",
+  "cases": [
+    {
+      "name": "row.modifier-colors",
+      "part": {
+        "name": "sampleCard",
+        "kind": "SampleCard",
+        "family": "generic",
+        "summary": "a sample card",
+        "element": null,
+        "role": null,
+        "params": [
+          { "name": "tone", "kind": "choice", "values": ["default", "end", "warn", "none"], "default": "default" },
+          { "name": "children", "kind": "children" }
+        ],
+        "parts": { "kind": "row", "children": "children" },
+        "look": {
+          "direction": "column",
+          "gap": "u-2",
+          "padding": ["u-3", "u-4"],
+          "radius": "r-2",
+          "border": { "sides": ["top", "right", "bottom", "left"], "color": "edge" },
+          "background": "card"
+        },
+        "states": [],
+        "behaviors": [],
+        "modifiers": [
+          { "modifier": "tone", "value": "end", "look": { "background": "rail", "border": "rail" } },
+          { "modifier": "tone", "value": "warn", "look": { "border": "warn" } },
+          { "modifier": "tone", "value": "none", "look": { "dashed": true } }
+        ],
+        "targets": { "page": { "class": "sample-card" } }
+      },
+      "expect": {
+        "page": [
+          "root.dataset.tone = tone;",
+          ".sample-card[data-tone=\"end\"]{background:var(--rail);border-color:var(--rail)}",
+          ".sample-card[data-tone=\"warn\"]{border-color:var(--warn)}",
+          ".sample-card[data-tone=\"none\"]{border-style:dashed}"
+        ],
+        "mygo": [
+          "\tif tone == \"end\" {\n\t\trow.Background(s.palette.Rail).BorderColor(s.palette.Rail)\n\t}",
+          "\tif tone == \"warn\" {\n\t\trow.BorderColor(s.palette.Warn)\n\t}",
+          "\tif tone == \"none\" {\n\t\trow.BorderStyle(ui.BorderDashed)\n\t}"
+        ],
+        "gpuikit": [
+          "row.bg(p.rail).border_color(p.rail)",
+          ".when(&*self.tone == \"warn\", |row| row.border_color(p.warn))",
+          ".when(&*self.tone == \"none\", |row| row.border_dashed())"
+        ]
+      }
+    },
+    {
+      "name": "row.modifier-border-needs-border",
+      "part": {
+        "name": "sampleBare",
+        "kind": "SampleBare",
+        "family": "generic",
+        "summary": "a sample box",
+        "element": null,
+        "role": null,
+        "params": [
+          { "name": "tone", "kind": "choice", "values": ["default", "end"], "default": "default" },
+          { "name": "children", "kind": "children" }
+        ],
+        "parts": { "kind": "row", "children": "children" },
+        "look": { "gap": "u-2" },
+        "states": [],
+        "behaviors": [],
+        "modifiers": [{ "modifier": "tone", "value": "end", "look": { "border": "rail" } }],
+        "targets": { "page": { "class": "sample-bare" } }
+      },
+      "refusal": "the modifier tone border needs a border of the look"
+    },
+    {
+      "name": "row.modifier-background-token",
+      "part": {
+        "name": "sampleTinted",
+        "kind": "SampleTinted",
+        "family": "generic",
+        "summary": "a sample box",
+        "element": null,
+        "role": null,
+        "params": [
+          { "name": "tone", "kind": "choice", "values": ["default", "end"], "default": "default" },
+          { "name": "children", "kind": "children" }
+        ],
+        "parts": { "kind": "row", "children": "children" },
+        "look": { "gap": "u-2" },
+        "states": [],
+        "behaviors": [],
+        "modifiers": [{ "modifier": "tone", "value": "end", "look": { "background": "no-such-token" } }],
+        "targets": { "page": { "class": "sample-tinted" } }
+      },
+      "refusal": "the modifier tone background no-such-token is no theme token"
+    }
+  ]
+}

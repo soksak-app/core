@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
@@ -68,7 +69,9 @@ type SpecDrawn struct {
 	Empty    bool
 	Inert    bool
 	Draft    string
-	commit   *specCommit
+	// Context is the contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
+	Context []string
+	commit  *specCommit
 }
 
 // specEmptyRow is the kind of the empty row that stands for a row of the window that core does not hold.
@@ -131,7 +134,7 @@ type SpecSurface struct {
 	views                            map[string]specView
 	asked                            map[string]SpecRowsRequest
 	inFlight                         map[string]bool
-	drafts                           map[string]string
+	drafts                           map[string]*string
 	updates                          int
 	applied                          int
 	refused                          map[string]int
@@ -173,7 +176,7 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 	return &SpecSurface{
 		plugin: plugin, surface: surface, spec: root, caps: caps, state: sok.NewUISurface(),
 		views: map[string]specView{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
-		drafts: map[string]string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
+		drafts: map[string]*string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
 }
 
@@ -403,6 +406,7 @@ func (s *SpecSurface) build() ([]SpecDrawn, int) {
 	s.unfit = ""
 	nodes := 0
 	tree := s.resolve(s.spec, nil, "", "0", "", &nodes)
+	specProvide(tree, nil)
 	return tree, nodes
 }
 
@@ -457,7 +461,7 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		}
 	}
 	if node.Commit != nil || node.Kind == "Field" || node.Kind == "TextArea" {
-		drawn.Draft = s.drafts[draftKey(node.Expose, item)]
+		drawn.Draft = s.Draft(node.Expose, item)
 		if node.Commit != nil {
 			params := s.params(node.Commit.Params, row, at+"/commit/params", path)
 			commit := specCommit{Command: node.Commit.Command, ValueName: node.Commit.ValueName, On: node.Commit.On, Params: params}
@@ -833,12 +837,41 @@ func draftKey(expose, item string) string { return expose + "\x00" + item }
 
 // SetDraft sets the draft of the text widget expose in the row item, as the widget and core.ui.field.set set it.
 func (s *SpecSurface) SetDraft(expose, item, value string) {
-	s.drafts[draftKey(expose, item)] = value
+	*s.DraftOf(expose, item) = value
 	s.dirty = true
 }
 
 // Draft is the draft of the text widget expose in the row item.
-func (s *SpecSurface) Draft(expose, item string) string { return s.drafts[draftKey(expose, item)] }
+func (s *SpecSurface) Draft(expose, item string) string {
+	if draft, ok := s.drafts[draftKey(expose, item)]; ok {
+		return *draft
+	}
+	return ""
+}
+
+// DraftOf is the draft of the text widget expose in the row item that the surface keeps, which the text input of the widget binds, so a
+// commit reads what the person typed.
+func (s *SpecSurface) DraftOf(expose, item string) *string {
+	key := draftKey(expose, item)
+	draft, ok := s.drafts[key]
+	if !ok {
+		draft = new(string)
+		s.drafts[key] = draft
+	}
+	return draft
+}
+
+// CommitKey returns the command that the key key of the text widget expose in the row item commits: an Enter of no modifier
+// ("Shift+Enter" breaks the line), not during a composition and not while its suggestion list is open, as Commit gives it for enter.
+func (s *SpecSurface) CommitKey(expose, item, key string, composing, suggesting bool) (SpecCall, bool) {
+	if key != "Enter" || suggesting {
+		return SpecCall{}, false
+	}
+	return s.Commit(expose, item, "enter", composing)
+}
+
+// Committed clears the draft of the text widget expose in the row item after its commit ran.
+func (s *SpecSurface) Committed(expose, item string) { s.SetDraft(expose, item, "") }
 
 // drawnOf returns the drawn node of the element expose in the row item.
 func (s *SpecSurface) drawnOf(expose, item string) *SpecDrawn {
@@ -1228,4 +1261,95 @@ func specSelect(n SpecDrawn) func(value string) map[string]any {
 		params["value"] = value
 		return params
 	}
+}
+
+// specElapsed is the label of the time ms since a start: 5s, 1m 5s, 1h 2m (docs/spec/spec-renderer.md#generic-kinds).
+func specElapsed(ms int64) string {
+	seconds := max(0, ms/1000)
+	if seconds < 60 {
+		return fmt.Sprintf("%ds", seconds)
+	}
+	if seconds < 3600 {
+		return fmt.Sprintf("%dm %ds", seconds/60, seconds%60)
+	}
+	return fmt.Sprintf("%dh %dm", seconds/3600, seconds/60%60)
+}
+
+// specLocalOffset is the offset of the local time of the system at the clock ms, in minutes east of UTC.
+func specLocalOffset(ms int64) int64 {
+	_, seconds := time.UnixMilli(ms).Zone()
+	return int64(seconds / 60)
+}
+
+// specMonths are the English names of the months of a date label.
+var specMonths = [12]string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+
+// specTimeLabel is the label of a clock time at, in the local time of offset, against the clock now (C199 of the room): HH:mm on the day
+// of now, the date before it on another day of its year (Dec 7 23:59, 12월 7일 23:59) and with the year on another year (Jan 2, 2025
+// 08:00, 2025년 1월 2일 08:00), in Korean for a lang of ko; and next, the clock of the next change of the label, 0 for none.
+func specTimeLabel(at, now int64, lang string, offset func(int64) int64) (string, int64) {
+	const day = int64(86400000)
+	local := time.UnixMilli(at + offset(at)*60000).UTC()
+	today := time.UnixMilli(now + offset(now)*60000).UTC()
+	clock := fmt.Sprintf("%02d:%02d", local.Hour(), local.Minute())
+	korean := strings.HasPrefix(lang, "ko")
+	if local.Year() == today.Year() && local.YearDay() == today.YearDay() {
+		// The label changes at the next local midnight, where the day of now ends.
+		shifted := now + offset(now)*60000
+		return clock, (shifted/day)*day + day - offset(now)*60000
+	}
+	month, date := int(local.Month()), local.Day()
+	if local.Year() == today.Year() {
+		newYear := time.Date(local.Year()+1, time.January, 1, 0, 0, 0, 0, time.UTC).UnixMilli()
+		next := newYear - offset(newYear)*60000
+		if korean {
+			return fmt.Sprintf("%d월 %d일 %s", month, date, clock), next
+		}
+		return fmt.Sprintf("%s %d %s", specMonths[month-1], date, clock), next
+	}
+	if korean {
+		return fmt.Sprintf("%d년 %d월 %d일 %s", local.Year(), month, date, clock), 0
+	}
+	return fmt.Sprintf("%s %d, %d %s", specMonths[month-1], date, local.Year(), clock), 0
+}
+
+// specElapsedLabel is the text of the ElapsedText node n at the frame clock now, in milliseconds, in the local time of the system
+// (specElapsedLabelAt).
+func specElapsedLabel(n SpecDrawn, now int64) (text string, next int64) {
+	return specElapsedLabelAt(n, now, specLocalOffset)
+}
+
+// specElapsedLabelAt is the text of the ElapsedText node n at the frame clock now, in milliseconds: its prefix and the label of the time
+// since its start, and next, the clock of the next change of the label, at which the host draws its next frame; next is 0 for a node of no
+// start, which draws only its prefix. A node of the form time draws the time since its start for an hour and then the clock time of its
+// start (specTimeLabel) in the local time of offset (docs/spec/spec-renderer.md#generic-kinds).
+func specElapsedLabelAt(n SpecDrawn, now int64, offset func(int64) int64) (text string, next int64) {
+	prefix := specText(n, "prefix")
+	var start int64
+	switch value := n.Props["start"].(type) {
+	case float64:
+		start = int64(value)
+	case int:
+		start = int64(value)
+	case int64:
+		start = value
+	case json.Number:
+		parsed, err := value.Int64()
+		if err != nil {
+			return prefix, 0
+		}
+		start = parsed
+	default:
+		return prefix, 0
+	}
+	if specText(n, "form") == "time" && now-start >= 3600000 {
+		label, next := specTimeLabel(start, now, specText(n, "lang"), offset)
+		return prefix + label, next
+	}
+	seconds := max(0, (now-start)/1000)
+	step := int64(1000)
+	if seconds >= 3600 {
+		step = 60000
+	}
+	return prefix + specElapsed(now-start), start + (seconds*1000/step+1)*step
 }
