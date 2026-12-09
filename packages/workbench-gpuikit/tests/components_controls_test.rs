@@ -8,8 +8,8 @@ mod fonts;
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    Pixels, Render, SharedString, Styled, TestAppContext, VisualTestContext, Window,
+    AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render,
+    SharedString, Styled, TestAppContext, VisualTestContext, Window,
     base::{input::InputState, test_support},
     div, px,
 };
@@ -17,7 +17,7 @@ use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
     components::{Look, Palette, mono_font, read_font_families},
-    components_binder::{Bound, Root},
+    components_binder::Root,
     components_cards::CardButton,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented,
@@ -205,42 +205,6 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     let presses = [make("add"), make("held")];
     let (binder, cx) = draw(app, move |binder| {
         vec![
-            Bound::new(
-                binder.clone(),
-                "core.card.close",
-                div().flex().items_center().child(
-                    div()
-                        .flex_none()
-                        .whitespace_nowrap()
-                        .text_size(look().text("text-control-at-base"))
-                        .child("탭 추가"),
-                ),
-            )
-            .into_any_element(),
-            Bound::new(
-                binder.clone(),
-                "core.card.fullscreen",
-                soksak_workbench_gpuikit::components::accessible(
-                    div().id("control-plain"),
-                    "button",
-                    "탭 추가",
-                )
-                .flex()
-                .items_center()
-                .pt(px(5.))
-                .pb(px(5.))
-                .pl(px(12.))
-                .pr(px(12.))
-                .border(px(1.))
-                .child(
-                    div()
-                        .flex_none()
-                        .whitespace_nowrap()
-                        .text_size(look().text("text-control-at-base"))
-                        .child("탭 추가"),
-                ),
-            )
-            .into_any_element(),
             CardButton::new(
                 binder,
                 "core.card.empty-add",
@@ -269,20 +233,6 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
             .into_any_element(),
         ]
     });
-    eprintln!(
-        "DBG nopad {:?}",
-        named(&binder, "core.card.close")
-            .iter()
-            .map(size_of)
-            .collect::<Vec<_>>()
-    );
-    eprintln!(
-        "DBG control {:?}",
-        named(&binder, "core.card.fullscreen")
-            .iter()
-            .map(size_of)
-            .collect::<Vec<_>>()
-    );
     let buttons = named(&binder, "core.card.empty-add");
     assert_eq!(buttons.len(), 2);
     assert!(buttons.iter().all(|button| button.role == Some("button")));
