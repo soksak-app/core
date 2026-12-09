@@ -56,12 +56,8 @@ pub const EVENTS_LEFT: &[&str] = &[
     "diagnostics-tick",
     "diagnostics-unlistened",
     "document-event",
-    "document-message",
-    "document-state",
-    "document-stream",
     "exit-request",
     "exposure-registered",
-    "image-event",
     "memory-pressure",
     "modal-content",
     "modal-position",
@@ -230,6 +226,11 @@ impl App {
             }
             "project-activity" => {
                 shell.project_activity(payload, cx);
+                Ok(())
+            }
+            "document-stream" | "document-state" | "document-message" | "image-event"
+            | "document-capture" => {
+                shell.region_event(name, payload, cx);
                 Ok(())
             }
             "log-policy" => {

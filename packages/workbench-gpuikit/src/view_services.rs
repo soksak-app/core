@@ -257,6 +257,11 @@ pub struct Follows {
     pub text_sizes: BTreeMap<(String, u64), f64>,
     pub settings: BTreeMap<(String, u64), Value>,
     pub levels: BTreeMap<(String, u64), Value>,
+    /// events holds the host events of the regions that each view subscribed to with `runtime.native.on`.
+    pub events: HashSet<(String, u64, String)>,
+    /// revision numbers the placements of the compositions of the views of the window, which increase across the views of a
+    /// surface ([revisions](../../../docs/spec/surface-composition.md#revisions-and-atomicity)).
+    pub revision: u64,
 }
 
 impl Follows {
@@ -277,6 +282,8 @@ impl Follows {
         self.text_sizes.retain(|view, _| kept(view));
         self.settings.retain(|view, _| kept(view));
         self.levels.retain(|view, _| kept(view));
+        self.events
+            .retain(|(held, at, _)| held != surface || *at > generation);
         left
     }
 
@@ -761,5 +768,130 @@ impl Model {
             })
             .collect::<Map<String, Value>>()
             .into()
+    }
+}
+
+/// composition_declaration answers the view call `composition.declaration` of call in the window of model: the composition `{kind,
+/// regions, overlays}` of the surface of the view, which is that of its plugin for a tab, that of its declaration without overlays
+/// for the open dialog ([dialogs](../../../docs/spec/plugins.md#dialogs)), and a view without regions and overlays for a service
+/// ([services](../../../docs/spec/plugins.md#services)).
+pub fn composition_declaration(model: &Model, call: &Call) -> Result<Value, String> {
+    let listed = |value: &Value| match value {
+        Value::Array(_) => value.clone(),
+        // default: a composition without regions or overlays declares none.
+        _ => json!([]),
+    };
+    if call.surface.starts_with(SERVICE) {
+        return Ok(json!({"kind": "view", "regions": [], "overlays": []}));
+    }
+    if let Some(dialog) = model
+        .dialog
+        .as_ref()
+        .filter(|dialog| dialog.id == call.surface)
+    {
+        let composition = &dialog.composition;
+        return Ok(
+            json!({"kind": composition["kind"], "regions": listed(&composition["regions"]), "overlays": []}),
+        );
+    }
+    let composition = model
+        .plugins
+        .iter()
+        .find(|plugin| plugin.id == call.plugin)
+        .and_then(|plugin| plugin.composition.as_ref())
+        .ok_or_else(|| format!("plugin {} declares no surface composition", call.plugin))?;
+    Ok(json!({
+        "kind": composition["kind"],
+        "regions": listed(&composition["regions"]),
+        "overlays": listed(&composition["overlays"]),
+    }))
+}
+
+/// composition_place reads the params `{regions, overlays}` of the view call `composition.place` of call and returns the argument of
+/// the host call `compositionPlace` of the surface of the view with the revision revision.
+pub fn composition_place(call: &Call, revision: u64) -> Result<Value, String> {
+    let fields = object(&call.command, &call.params)?;
+    match (fields.get("regions"), fields.get("overlays")) {
+        (Some(regions @ Value::Array(_)), Some(overlays @ Value::Array(_))) => Ok(json!({
+            "surface": call.surface, "revision": revision, "regions": regions, "overlays": overlays,
+        })),
+        _ => Err(format!(
+            "view call {} requires the arrays regions and overlays",
+            call.command
+        )),
+    }
+}
+
+/// region_call reads the params of the region call call, a `document.*` or `image.*` call with the name of its region, and returns
+/// the host call of that region of the surface of the view with its argument, as the mygo workbench makes it: a document region
+/// is named by `document` and an image region by `name`. A region of a view is reached only through its composition, with the named
+/// fields of the call.
+pub fn region_call(call: &Call) -> Result<(&'static str, Value), String> {
+    let command = call.command.as_str();
+    let fields = object(command, &call.params)?;
+    let name = fields
+        .get("name")
+        .and_then(Value::as_str)
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| format!("view call {command} requires a non-empty region name"))?;
+    // default: a field that the call does not give is null, as the mygo workbench passes an absent field.
+    let field = |member: &str| fields.get(member).cloned().unwrap_or_default();
+    let number = |member: &str| fields.get(member).and_then(Value::as_f64).unwrap_or_default();
+    let text = |member: &str| {
+        fields
+            .get(member)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let (host, mut argument) = match command {
+        "document.attach" => ("documentAttach", json!({})),
+        "document.load" => ("documentLoad", json!({"url": text("url")})),
+        "document.zoom" => ("documentZoom", json!({"zoom": field("zoom")})),
+        "document.go" => {
+            let mut go = json!({"action": text("action")});
+            if let Some(offset) = fields.get("offset") {
+                go["offset"] = offset.clone();
+            }
+            ("documentGo", go)
+        }
+        "document.boxes" => (
+            "documentBoxes",
+            json!({"selector": field("selector"), "properties": field("properties")}),
+        ),
+        "document.capture" => ("documentCapture", json!({"options": field("options")})),
+        "document.post" => ("documentPost", json!({"message": field("message")})),
+        "document.subscribe" => ("documentSubscribe", json!({"stream": field("stream")})),
+        "document.unsubscribe" => ("documentUnsubscribe", json!({"handle": field("handle")})),
+        "document.detach" => ("documentDetach", json!({})),
+        "image.attach" => ("imageAttach", json!({"sidecar": text("sidecar")})),
+        "image.focus" => ("imageFocus", json!({})),
+        "image.caret" => (
+            "imageCaret",
+            json!({"x": number("x"), "y": number("y"), "width": number("width"), "height": number("height")}),
+        ),
+        "image.text" => ("imageText", json!({"text": field("text")})),
+        "image.detach" => ("imageDetach", json!({})),
+        _ => return Err(format!("view call {command} is not a region call")),
+    };
+    argument["surface"] = json!(call.surface);
+    match command.starts_with("document.") {
+        true => argument["document"] = json!(name),
+        false => argument["name"] = json!(name),
+    }
+    Ok((host, argument))
+}
+
+/// region_answer returns the answer of the region call command on the region name from reply, the reply of its host call: an attach
+/// answers that it restored no interaction state, a subscribe answers the handle of the reply, and every other call answers the
+/// reply.
+pub fn region_answer(command: &str, name: &str, reply: Value) -> Result<Value, String> {
+    match command {
+        "document.attach" => Ok(json!({"history": false})),
+        "document.subscribe" => reply["handle"]
+            .as_u64()
+            .map(|handle| json!(handle))
+            .ok_or_else(|| format!("document.subscribe {name}: the host reply has no handle")),
+        _ => Ok(reply),
     }
 }

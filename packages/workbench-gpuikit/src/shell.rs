@@ -4288,8 +4288,18 @@ impl Shell {
             },
             Route::RuntimeNativeOn => view_calls::native_on(&call.params)
                 .map(|()| {
-                    self.request_watches
-                        .insert((call.surface.clone(), call.generation));
+                    // default: native_on took the name as a text.
+                    let name = call.params["name"].as_str().unwrap_or_default();
+                    match name == view_calls::REQUEST_EVENT {
+                        true => self
+                            .request_watches
+                            .insert((call.surface.clone(), call.generation)),
+                        false => self.follows.events.insert((
+                            call.surface.clone(),
+                            call.generation,
+                            name.to_string(),
+                        )),
+                    };
                     Value::Null
                 })
                 .map_err(view_calls::failed),
@@ -4606,9 +4616,99 @@ impl Shell {
                     .follow_settings(&call.surface, call.generation, values);
                 Ok(Value::Null)
             }
+            Route::CompositionDeclaration => {
+                view_services::composition_declaration(&self.model, &call)
+                    .map_err(view_calls::failed)
+            }
+            // The host keeps the last revision of a surface while the surface lives, so a view created again places above the
+            // revisions of the view before it: the window numbers every placement with one increasing number.
+            Route::CompositionPlace => {
+                match view_services::composition_place(&call, self.follows.revision + 1) {
+                    Ok(argument) => {
+                        self.follows.revision += 1;
+                        self.answer_by_host(
+                            call,
+                            Some(view_calls::ORDER),
+                            "compositionPlace",
+                            argument,
+                            Ok,
+                            cx,
+                        );
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
+            // A failure of the composition is recorded at the surface of the view.
+            Route::CompositionReport => match call.params.as_str() {
+                Some(line) => {
+                    self.model
+                        .record_error(&format!("surface {} composition", call.surface), line);
+                    cx.notify();
+                    Ok(Value::Null)
+                }
+                None => Err(view_calls::failed(
+                    "view call composition.report requires a string".to_string(),
+                )),
+            },
+            Route::DocumentAttach
+            | Route::DocumentLoad
+            | Route::DocumentZoom
+            | Route::DocumentGo
+            | Route::DocumentCapture
+            | Route::DocumentBoxes
+            | Route::DocumentPost
+            | Route::DocumentSubscribe
+            | Route::DocumentUnsubscribe
+            | Route::DocumentDetach
+            | Route::ImageAttach
+            | Route::ImageFocus
+            | Route::ImageCaret
+            | Route::ImageText
+            | Route::ImageDetach => match view_services::region_call(&call) {
+                Ok((host, argument)) => {
+                    let command = call.command.clone();
+                    // default: region_call took the name as a non-empty text.
+                    let name = call.params["name"].as_str().unwrap_or_default().to_string();
+                    self.answer_by_host(
+                        call,
+                        Some(view_calls::ORDER),
+                        host,
+                        argument,
+                        move |reply| view_services::region_answer(&command, &name, reply),
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// region_event takes payload, the value of the host event name of a region of the surface that payload names or of its capture,
+    /// and sends it as the view event name to the view of that surface that subscribed to it with `runtime.native.on`; an event that no
+    /// view subscribed to reaches no view.
+    pub fn region_event(&mut self, name: &str, payload: &Value, cx: &mut Context<Self>) {
+        let Some(surface) = payload["surface"].as_str() else {
+            self.model.fail(
+                "region event",
+                format!("the event {name} {payload} names no surface"),
+            );
+            cx.notify();
+            return;
+        };
+        let generation = self
+            .follows
+            .events
+            .iter()
+            .filter(|(held, _, event)| held == surface && event == name)
+            .map(|(_, generation, _)| *generation)
+            .max();
+        if let Some(generation) = generation {
+            self.push_view_event(surface.to_string(), generation, name, payload.clone(), cx);
+        }
     }
 
     /// plugin_points returns the extension points that the loaded plugin plugin declares in `extends`.

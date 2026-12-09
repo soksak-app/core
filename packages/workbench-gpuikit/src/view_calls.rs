@@ -135,6 +135,24 @@ pub enum Route {
     RuntimeLogLevelsOn,
     RuntimeSettingsRead,
     RuntimeSettingsOn,
+    CompositionDeclaration,
+    CompositionPlace,
+    CompositionReport,
+    DocumentAttach,
+    DocumentLoad,
+    DocumentZoom,
+    DocumentGo,
+    DocumentCapture,
+    DocumentBoxes,
+    DocumentPost,
+    DocumentSubscribe,
+    DocumentUnsubscribe,
+    DocumentDetach,
+    ImageAttach,
+    ImageFocus,
+    ImageCaret,
+    ImageText,
+    ImageDetach,
     Refused(String),
 }
 
@@ -199,24 +217,24 @@ pub fn route(command: &str) -> Route {
         "runtime.log.levels.on" => Route::RuntimeLogLevelsOn,
         "runtime.settings.read" => Route::RuntimeSettingsRead,
         "runtime.settings.on" => Route::RuntimeSettingsOn,
-        "composition.declaration"
-        | "composition.place"
-        | "composition.report"
-        | "document.attach"
-        | "document.load"
-        | "document.zoom"
-        | "document.go"
-        | "document.capture"
-        | "document.boxes"
-        | "document.post"
-        | "document.subscribe"
-        | "document.unsubscribe"
-        | "document.detach"
-        | "image.attach"
-        | "image.focus"
-        | "image.caret"
-        | "image.text"
-        | "image.detach" => Route::Refused(format!("view call {command} is not routed")),
+        "composition.declaration" => Route::CompositionDeclaration,
+        "composition.place" => Route::CompositionPlace,
+        "composition.report" => Route::CompositionReport,
+        "document.attach" => Route::DocumentAttach,
+        "document.load" => Route::DocumentLoad,
+        "document.zoom" => Route::DocumentZoom,
+        "document.go" => Route::DocumentGo,
+        "document.capture" => Route::DocumentCapture,
+        "document.boxes" => Route::DocumentBoxes,
+        "document.post" => Route::DocumentPost,
+        "document.subscribe" => Route::DocumentSubscribe,
+        "document.unsubscribe" => Route::DocumentUnsubscribe,
+        "document.detach" => Route::DocumentDetach,
+        "image.attach" => Route::ImageAttach,
+        "image.focus" => Route::ImageFocus,
+        "image.caret" => Route::ImageCaret,
+        "image.text" => Route::ImageText,
+        "image.detach" => Route::ImageDetach,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
@@ -319,8 +337,8 @@ const COMPOSITION_CALLS: [&str; 2] = ["compositionDeclare", "compositionPlace"];
 pub const REQUEST_EVENT: &str = "exposure-request";
 
 /// REGION_EVENTS are the host events of the regions of a view and of their captures, which a view subscribes to through
-/// `runtime.native.on` and which the gpuikit workbench does not serve yet, because it places no region.
-const REGION_EVENTS: [&str; 5] = [
+/// `runtime.native.on` and which the window sends to the views that subscribed to them.
+pub const REGION_EVENTS: [&str; 5] = [
     "document-stream",
     "document-state",
     "document-message",
@@ -425,9 +443,9 @@ fn exposure_reply(surface: &str, payload: &Value) -> Result<Value, String> {
     Ok(Value::String(reply.to_string()))
 }
 
-/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` is
-/// served, the events of the regions are refused as not implemented in the gpuikit workbench, and every other name is refused as
-/// not served, as the native handle of a plugin page refuses it.
+/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` and the
+/// events of the regions are served, and every other name is refused as not served, as the native handle of a plugin page refuses
+/// it.
 pub fn native_on(params: &Value) -> Result<(), String> {
     let name = params["name"]
         .as_str()
@@ -435,9 +453,7 @@ pub fn native_on(params: &Value) -> Result<(), String> {
         .ok_or_else(|| "view call runtime.native.on requires a non-empty name".to_string())?;
     match name {
         REQUEST_EVENT => Ok(()),
-        _ if REGION_EVENTS.contains(&name) => Err(format!(
-            "view call runtime.native.on {name} is not implemented in the gpuikit workbench"
-        )),
+        _ if REGION_EVENTS.contains(&name) => Ok(()),
         _ => Err(format!("native event {name} is not served")),
     }
 }
