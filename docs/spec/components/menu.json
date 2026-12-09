@@ -195,6 +195,34 @@
       }
     },
     {
+      "name": "chromeToolSeparator",
+      "family": "menu",
+      "summary": "the thin line of the design .tb-sep between the side switches and the settings button of the title bar",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "rule"
+      },
+      "look": {
+        "length": "u-8",
+        "inset": "u-2",
+        "fill": "line2",
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome-sep",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the separator zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
       "name": "chromeBellCount",
       "family": "menu",
       "summary": "the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread",

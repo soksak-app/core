@@ -13,7 +13,7 @@ use soksak_workbench_gpuikit::{
     components::{FontStack, FrameLook, Look, Palette, read_font_families},
     components_binder::Root,
     components_chrome::WindowRoot,
-    components_controls::{Number, Search, Select, SelectOption, Text},
+    components_controls::{ControlsSelect, Number, Search, SelectOption, Text},
     components_debug::{DebugStyle, debug_head, debug_pane, debug_view},
     declarations::declarations,
     platform::MAC_KEYS,
@@ -67,9 +67,11 @@ fn draw(
         )
         .key("gap")
         .into_any_element(),
-        Control::Select => Select::new(
+        Control::Select => ControlsSelect::new(
             binder,
             "core.settings-tab.choice",
+            "core.settings-tab.choice",
+            "core.settings-tab.select-value",
             ["a", "b"]
                 .into_iter()
                 .map(|value| SelectOption {
@@ -78,10 +80,10 @@ fn draw(
                     hint: None,
                 })
                 .collect(),
-            "a",
-            look(),
+            look().unframed(),
         )
-        .key("pick")
+        .item("pick")
+        .now("a")
         .into_any_element(),
         Control::Dialog => {
             let style = DebugStyle::declared("midnight", "dark", 13.).expect("the debug style");

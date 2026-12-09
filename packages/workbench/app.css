@@ -118,6 +118,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}
 :root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}
 /* generated:end chromeTools */
+/* generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.chrome-sep{flex:none;width:var(--pixel);height:var(--u-8);margin:0 var(--u-2);background:var(--line2)}
+/* generated:end chromeToolSeparator */
 /* generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .settings-chip{display:flex;align-items:center;flex:0 0 auto;padding:0 var(--u-1) 0 0;border-radius:var(--r-2)}
 :root[data-frame-text] .settings-chip{zoom:var(--frame-text)}
@@ -635,18 +638,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .set-card__head .act{margin-left:auto}
 .set-card__body{display:flex;min-height:0}
 
-.set-card__nav{display:flex;flex-direction:column;gap:var(--set-nav-gap);width:var(--set-nav-w);flex:0 0 auto;
-  padding:var(--set-nav-pad-y) var(--set-nav-pad-x);border-right:var(--bw) solid var(--edge)}
-/* The current section has a mark on the left in the same color as the rail. It has the same
-   meaning as the line that joins a sidebar to a card. */
-.set-nav{position:relative;text-align:left;padding:var(--set-nav-item-pad-y) var(--set-nav-item-pad-x);border:0;
-  border-radius:var(--r-2);background:transparent;color:var(--muted);
-  font:inherit;font-size:var(--text-control);cursor:pointer}
-.set-nav:hover{color:var(--fg);background:var(--inset)}
-.set-nav[data-on=true]{background:var(--chip-sel);color:var(--fg)}
-.set-nav[data-on=true]::before{content:"";position:absolute;left:0;top:var(--set-nav-mark-inset);bottom:var(--set-nav-mark-inset);
-  width:var(--set-nav-mark-w);border-radius:var(--set-nav-mark-r);background:var(--rail)}
-
 .set-scope-tabs{display:flex;gap:var(--u-8);margin-bottom:var(--u-8);border-bottom:var(--bw) solid var(--edge)}
 .set-scope-tabs button{padding:var(--u-4) var(--u-2);margin-bottom:calc(0px - var(--bw));border:0;border-bottom:var(--scope-tab-mark) solid transparent;
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
@@ -664,7 +655,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
 /* The actions of the debug view, their own class: settings.css sets the gap of .set-actions for the agent page. */
 .dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin)}
-.dbg-card__caption{margin:0 0 var(--set-caption-gap);font-size:var(--text-small);line-height:var(--line-height);color:var(--muted)}
+/* generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__caption{font-size:var(--size-small);line-height:var(--line-small);padding:0 0 var(--u-6) 0;color:var(--muted)}
+/* generated:end debugCaption */
 /* The pane has no padding above, so the sticky bar of a shown file stays at its top edge. */
 .dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
 .dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
@@ -675,7 +668,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
 .dbg-card__bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--dbg-bar-gap);margin:0 0 var(--u-6);padding:var(--u-2) 0;min-height:var(--dbg-row-h);background:var(--card)}
 .dbg-card__path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
-.dbg-card__cut{font-size:var(--text-small);color:var(--muted)}
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
 .dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);margin:0 0 var(--u-6)}
@@ -688,8 +680,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
 .dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}
 .dbg-card__save{display:flex;gap:var(--u-4);align-items:center}
-.dbg-card__warning{font-size:var(--text-small);color:var(--muted)}
-.dbg-row__facts{font-size:var(--text-small);color:var(--muted);font-variant-numeric:tabular-nums}
+/* generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-note{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end debugNote */
 
 .text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
   border:var(--bw) solid var(--edge);border-radius:var(--r-2);

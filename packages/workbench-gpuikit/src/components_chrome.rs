@@ -323,30 +323,32 @@ impl RenderOnce for SettingsChip {
     }
 }
 
-/// ToolSeparator is the separator of the tools of the title bar: one point wide, the step u-8 high in line2, with u-2 on both
-/// sides.
+// generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeToolSeparator is the thin line of the design .tb-sep between the side switches and the settings button of the title bar.
 #[derive(IntoElement)]
-pub struct ToolSeparator {
+pub struct ChromeToolSeparator {
     look: FrameLook,
 }
 
-impl ToolSeparator {
+impl ChromeToolSeparator {
     pub fn new(look: FrameLook) -> Self {
         Self { look }
     }
 }
 
-impl RenderOnce for ToolSeparator {
+impl RenderOnce for ChromeToolSeparator {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let look = self.look;
         div()
             .flex_none()
-            .w(px(look.frame))
-            .h(look.step("u-8"))
-            .mx(look.step("u-2"))
-            .bg(look.palette.line2)
+            .w(px(self.look.frame))
+            .h(self.look.step("u-8"))
+            .mx(self.look.step("u-2"))
+            .bg(self.look.palette.line2)
     }
 }
+
+// generated:end chromeToolSeparator
 
 /// ChromeBar is the bar of the window, a band of the card color with its edge under it: the brand, the tabs of the projects, which
 /// take the room that is left, the chip of the settings tab and the tools. The bar moves the window, and the controls of the window
@@ -915,8 +917,8 @@ impl ChromeBellCount {
     }
 }
 
-impl RenderOnce for ChromeBellCount {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ChromeBellCount {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let fill = match self.tone.as_ref() {
             "problem" => self.look.palette.no,
             _ => self.look.palette.focus,
@@ -936,6 +938,13 @@ impl RenderOnce for ChromeBellCount {
             .rounded(self.look.length("notice-badge-radius"))
             .bg(fill)
             .child(self.text)
+    }
+}
+
+impl RenderOnce for ChromeBellCount {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -1033,8 +1042,8 @@ impl ChromeSettingsChipOpen {
     }
 }
 
-impl RenderOnce for ChromeSettingsChipOpen {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ChromeSettingsChipOpen {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -1087,6 +1096,13 @@ impl RenderOnce for ChromeSettingsChipOpen {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ChromeSettingsChipOpen {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -1217,8 +1233,8 @@ impl ChromeBarAdd {
     }
 }
 
-impl RenderOnce for ChromeBarAdd {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ChromeBarAdd {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -1264,6 +1280,13 @@ impl RenderOnce for ChromeBarAdd {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ChromeBarAdd {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 

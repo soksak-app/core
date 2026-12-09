@@ -2,6 +2,118 @@
   "family": "settings",
   "components": [
     {
+      "name": "settingsPageTitle",
+      "family": "settings",
+      "summary": "the title of the head of a settings page, the name of a plugin on its page",
+      "element": "name",
+      "role": "heading",
+      "level": 2,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-head-title",
+        "weight": "set-head-title-weight",
+        "wrap": "wrap",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__title"
+        }
+      }
+    },
+    {
+      "name": "settingsPageDescription",
+      "family": "settings",
+      "summary": "the description of the head of a settings page, one paragraph whose line breaks stay inside it",
+      "element": "name",
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "wrap": "anywhere",
+        "breaks": "keep",
+        "color": "fg2",
+        "padding": [
+          "set-head-desc-gap",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__desc"
+        }
+      }
+    },
+    {
+      "name": "settingsMenuLabel",
+      "family": "settings",
+      "summary": "the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인)",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "weight": "weight-strong",
+        "wrap": "wrap",
+        "color": "muted",
+        "padding": [
+          "u-6",
+          "set-menu-item-pad-start",
+          "u-2",
+          "set-menu-item-pad-start"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-menu__label"
+        }
+      }
+    },
+    {
       "name": "settingsMenuDot",
       "family": "settings",
       "summary": "the ok dot at the end of a menu item of an enabled plugin",

@@ -190,3 +190,53 @@ test("the reader takes a scale of a text chrome metric and refuses another", () 
     assert.throws(() => read(scale), new RegExp(`the look scale ${scale} is not text-caption-at-base or text-small-at-base`));
   }
 });
+
+// F1987-7.22: the browser gives h<level> and p a margin by default, and mygo and gpuikit draw no space around a text, so the rule of a
+// heading and of a paragraph on the page sets the margin to 0; a text of another tag has no margin to reset.
+test("the page rule of a heading and of a paragraph draws no margin", () => {
+  const text = (change) => ({
+    name: "sampleTitle",
+    family: "settings",
+    summary: "a sample title",
+    element: "name",
+    role: null,
+    params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }],
+    parts: { kind: "text", text: "text" },
+    look: { size: "size-title", wrap: "wrap", color: "fg" },
+    states: [],
+    behaviors: [],
+    targets: { page: { class: "sample-title" } },
+    ...change,
+  });
+  const rule = (change) => writerOf("page", 1)(readSpec({ components: [text(change)] }, DECLARATION)[0]);
+  assert.equal(rule({ role: "heading", level: 2 }), ".sample-title{font-size:var(--size-title);margin:0;color:var(--fg)}");
+  assert.equal(rule({ role: "paragraph" }), ".sample-title{font-size:var(--size-title);margin:0;color:var(--fg)}");
+  assert.equal(rule({}), ".sample-title{font-size:var(--size-title);color:var(--fg)}");
+});
+
+// F1987-7.26: a text whose look keeps its breaks shows each line break of its text as a break of its lines, as the description of a
+// settings page shows the lines of a manifest description in one paragraph. The text layout of mygo and gpuikit breaks a line at each
+// newline of a text, so they write nothing for it; the page keeps the breaks with white-space:pre-line, which still wraps a long line.
+test("a text that keeps its breaks shows each newline as a line break in the three hosts", () => {
+  const text = (look) => ({
+    name: "sampleAbout",
+    family: "settings",
+    summary: "a sample description",
+    element: null,
+    role: "paragraph",
+    params: [{ name: "text", kind: "text" }],
+    parts: { kind: "text", text: "text" },
+    look: { size: "size-small", wrap: "anywhere", color: "fg2", ...look },
+    states: [],
+    behaviors: [],
+    targets: { page: { class: "sample-about" } },
+  });
+  const [kept] = readSpec({ components: [text({ breaks: "keep" })] }, DECLARATION);
+  const [plain] = readSpec({ components: [text({})] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(kept), ".sample-about{font-size:var(--size-small);overflow-wrap:anywhere;white-space:pre-line;margin:0;color:var(--fg2)}");
+  assert.equal(writerOf("mygo")(kept), writerOf("mygo")(plain));
+  assert.equal(writerOf("gpuikit")(kept), writerOf("gpuikit")(plain));
+  const read = (look) => readSpec({ components: [text(look)] }, DECLARATION);
+  assert.throws(() => read({ breaks: "drop" }), /the look breaks drop is not keep/);
+  assert.throws(() => read({ breaks: "keep", wrap: "ellipsis" }), /a text of one line keeps no breaks/);
+});

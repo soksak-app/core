@@ -33,7 +33,8 @@ func TestTheSettingsPageDescriptionIsTheFg2Token(t *testing.T) {
 	}
 }
 
-// The description starts 2 points below the title, the top margin of .set-head__desc (set-head-desc-gap).
+// The description starts 2 points below the title (set-head-desc-gap): the box of the paragraph settingsPageDescription starts at the bottom of the title
+// and holds the gap as its top padding (F1987-7.27).
 func TestTheSettingsPageDescriptionFollowsTheTitleByTwoPoints(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
 	nodes := f.tester.ElementTree()
@@ -46,7 +47,10 @@ func TestTheSettingsPageDescriptionFollowsTheTitleByTwoPoints(t *testing.T) {
 		t.Fatal("the head holds no description")
 	}
 	gap := description.Bounds.Y - (title.Bounds.Y + title.Bounds.H)
-	if math.Abs(float64(gap)-2) > 0.5 {
-		t.Fatalf("the description starts %v points below the title, the design gives 2", gap)
+	if math.Abs(float64(gap)) > 0.5 {
+		t.Fatalf("the box of the description starts %v points below the title, want it at the title and the gap as its padding", gap)
+	}
+	if description.Bounds.H < 2+description.FontSize {
+		t.Fatalf("the description box is %v points high, less than the gap 2 and its line of %v points", description.Bounds.H, description.FontSize)
 	}
 }

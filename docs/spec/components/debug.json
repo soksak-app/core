@@ -1,0 +1,71 @@
+{
+  "family": "debug",
+  "components": [
+    {
+      "name": "debugCaption",
+      "family": "debug",
+      "summary": "the caption that describes the list of the diagnostic files",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-small",
+        "line": "line-small",
+        "wrap": "wrap",
+        "color": "muted",
+        "padding": ["u-0", "u-0", "u-6", "u-0"]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__caption",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "debugNote",
+      "family": "debug",
+      "summary": "a short muted note of the view: the facts of a file, the cut mark, the omitted rows or the warning of a selection",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-small",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-note"
+        }
+      }
+    }
+  ]
+}

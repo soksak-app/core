@@ -116,7 +116,7 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -134,7 +134,7 @@ const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius
 // The text look of a field: its font, its size, its weight, its color and its structure; a field is one line, so it takes no wrap, no line
 // and no box.
 const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono", ...STRUCTURE_KEYS]);
-const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
+const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "breaks", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
 // The look of a button part that draws an icon (F1987-6.9): the icon, its radius and whether it follows the frame text factor of the title
 // bar, as a row of the frame does.
 const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
@@ -182,6 +182,8 @@ const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", 
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
+// The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
+const RULE_LOOK_KEYS = Object.freeze(["length", "inset", "fill", "frame"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
 const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
@@ -251,7 +253,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
   "combobox"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title"]);
+  "targets", "title", "bars"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -310,7 +312,7 @@ export function readSpec(spec, declaration) {
   };
   const seen = new Set();
   const kits = new Set();
-  return spec.components.map((component) => {
+  return readBars(spec.components.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
@@ -403,9 +405,13 @@ export function readSpec(spec, declaration) {
     // A progress bar is no element.
     if (kind === "progress" && component.element !== null) refuse(name, "a progress bar has no element name");
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress");
-    if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
-      refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
+    // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
+    const plain = kind === "space" || kind === "rule";
+    if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
+      refuse(name, plain ? `a ${kind} is no element` : `its element ${component.element} is no parameter of the kind element`);
     }
+    if (kind === "rule" && component.role !== null) refuse(name, "a rule has no role");
+    if (kind === "rule" && component.params.length > 0) refuse(name, "a rule has no parameter");
     if (kind === "text" || kind === "button") {
       // A button may hold text children in place of one label, or an icon; the text of the button names it, and a child shows it.
       onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon"] : ["kind", "text"]);
@@ -448,7 +454,7 @@ export function readSpec(spec, declaration) {
     } else if (kind === "select") {
       // A select shows the choices of an options parameter and the one of a value parameter in its box, its chevron after it, and lists
       // the choices in its list, each the item, an option of an element name of its own (F1987-6.19).
-      onlyKeys(name, "the part", component.parts, ["kind", "options", "now", "chevron", "list", "item"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "options", "now", "chevron", "list", "item", "value"]);
       const { options, now, chevron, list, item } = component.parts;
       if (params.get(options)?.kind !== "options") refuse(name, `its select shows ${options}, which is no options parameter`);
       if (params.get(now)?.kind !== "value") refuse(name, `its select chooses ${now}, which is no value parameter`);
@@ -462,6 +468,15 @@ export function readSpec(spec, declaration) {
       if (item === null || typeof item !== "object") refuse(name, "its select has no item");
       onlyKeys(name, "the item", item, ["element", "look", "check", "hint", "states", "design"]);
       if (params.get(item.element)?.kind !== "element" || item.element === component.element) refuse(name, `the element ${item.element} of its item is no other parameter of the kind element`);
+      // The text of the chosen choice in the box may be an element of its own, as the settings expose it (F1987-6.30).
+      const { value } = component.parts;
+      if (value !== undefined) {
+        if (value === null || typeof value !== "object") refuse(name, "its select value is no object");
+        onlyKeys(name, "the value", value, ["element"]);
+        if (params.get(value.element)?.kind !== "element" || [component.element, item.element].includes(value.element)) {
+          refuse(name, `the element ${value.element} of its value is no other parameter of the kind element`);
+        }
+      }
       if (component.role !== "combobox") refuse(name, "a select needs the role combobox");
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
@@ -616,6 +631,9 @@ export function readSpec(spec, declaration) {
       // cut at its start, so the end of the text stays after … (F1987-6.7).
       if (value.wrap !== undefined && !WRAPS.includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not ${WRAPS.join(" or ")}`);
       if (ELIDES.includes(value.wrap) && value.fill !== undefined) refuse(name, `${where}: a text that elides draws no box`);
+      // breaks keep shows each newline of the text as a break of its lines (F1987-7.26); a text of one line has no breaks to keep.
+      if (value.breaks !== undefined && value.breaks !== "keep") refuse(name, `${where} breaks ${value.breaks} is not keep`);
+      if (value.breaks !== undefined && (value.wrap === "none" || ELIDES.includes(value.wrap))) refuse(name, `${where}: a text of one line keeps no breaks`);
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
       if (value.weight !== undefined && !(Number.isInteger(value.weight) && value.weight >= 1 && value.weight <= 1000)
@@ -787,6 +805,18 @@ export function readSpec(spec, declaration) {
       if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.states.length > 0) refuse(name, "a dot has no state");
+    } else if (kind === "rule") {
+      // A rule is one point thick, as long as its space step length, with its space step inset on both sides across it, in the token of
+      // its fill; it may follow the frame, and it has no state (F1987-7.01).
+      onlyKeys(name, "the look", component.look, RULE_LOOK_KEYS);
+      const { length, inset, fill, frame } = component.look;
+      for (const [key, value] of [["length", length], ["inset", inset]]) {
+        if (!(steps.has(value) && /^u-\d+$/.test(value))) refuse(name, `the look ${key} ${value} is no step u- of the scale`);
+      }
+      if (typeof fill !== "string") refuse(name, `the look fill ${fill} is no theme token`);
+      color("the look", fill);
+      if (frame !== undefined && frame !== true) refuse(name, "the look frame is not true");
+      if (component.states.length > 0) refuse(name, "a rule has no state");
     } else if (kind === "progress") {
       // A progress bar has one height, a space step, and the tokens of its track and its fill; it has no state.
       onlyKeys(name, "the look", component.look, PROGRESS_LOOK_KEYS);
@@ -1146,7 +1176,295 @@ export function readSpec(spec, declaration) {
       refuse(name, "a select names the classes of its list and its option on the page, list and item");
     }
     return component;
+  }), tokens);
+}
+
+// ---- bars ----------------------------------------------------------------------------------------------------------------------------
+
+/** The kinds of the values of a bar: a text, a whole number and a flag that only a when reads (F1987-7.05). */
+const BAR_VALUE_KINDS = Object.freeze(["text", "number", "flag"]);
+/** The part kinds that a slot of a bar draws: a text, a button of a label and a space. */
+const SLOT_KINDS = Object.freeze(["text", "button", "space"]);
+/** The parameter kinds of a part that a slot fills: its element name, its texts and its colors. */
+const SLOT_PARAM_KINDS = Object.freeze(["element", "text", "color"]);
+
+/**
+ * The pieces of a template of a slot: {value} names a value of the bar, the rest is literal text, in order; a brace that opens no value
+ * name is refused.
+ */
+export function templatePieces(template) {
+  const pieces = [];
+  let rest = template;
+  while (rest.length > 0) {
+    const at = rest.indexOf("{");
+    if (at < 0) {
+      pieces.push({ text: rest });
+      break;
+    }
+    if (at > 0) pieces.push({ text: rest.slice(0, at) });
+    const match = /^\{([a-z][A-Za-z0-9]*)\}/.exec(rest.slice(at));
+    if (match === null) return null;
+    pieces.push({ value: match[1] });
+    rest = rest.slice(at + match[0].length);
+  }
+  return pieces.some((piece) => piece.text?.includes("}")) ? null : pieces;
+}
+
+/**
+ * Reads the bars of the row components of components (F1987-7.05): a bar is a composition of the row, its slots in order, each a part of
+ * the family of the row that shows the values of the bar. Returns the components, a component of bars with each slot holding the
+ * component of its part in of.
+ */
+function readBars(components, tokens) {
+  const byName = new Map(components.map((component) => [component.name, component]));
+  const names = new Set();
+  return components.map((component) => {
+    if (component.bars === undefined) return component;
+    const { name } = component;
+    if (component.parts.kind !== "row" || component.element === null) refuse(name, "only a row of an element name has bars");
+    if (paramsOf(component, "flag").length > 0) refuse(name, "a row of flags has no bars");
+    if (!Array.isArray(component.bars) || component.bars.length === 0) refuse(name, "the bars are no list of bars");
+    const bars = component.bars.map((bar) => {
+      onlyKeys(name, "a bar", bar, ["name", "summary", "element", "values", "slots"]);
+      const where = `the bar ${bar.name}`;
+      if (typeof bar.name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(bar.name)) refuse(name, `a bar has the name ${bar.name}`);
+      if (names.has(bar.name) || byName.has(bar.name)) refuse(name, `${where} is declared twice`);
+      names.add(bar.name);
+      if (typeof bar.summary !== "string" || typeof bar.element !== "string") refuse(name, `${where} needs a summary and an element name`);
+      const values = new Map();
+      for (const value of bar.values ?? []) {
+        onlyKeys(name, `${where} value`, value, ["name", "kind"]);
+        if (typeof value.name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.name)) refuse(name, `${where} has the value ${value.name}`);
+        if (!BAR_VALUE_KINDS.includes(value.kind)) refuse(name, `${where} value ${value.name} has the kind ${value.kind}`);
+        if (values.has(value.name)) refuse(name, `${where} value ${value.name} is declared twice`);
+        values.set(value.name, value);
+      }
+      const read = new Set();
+      if (!Array.isArray(bar.slots) || bar.slots.length === 0) refuse(name, `${where} has no slots`);
+      const slots = bar.slots.map((slot, index) => {
+        const at = `${where} slot ${index + 1}`;
+        const of = byName.get(slot.part);
+        if (of === undefined) refuse(name, `${at} draws ${slot.part}, which is no component`);
+        if (of.family !== component.family) refuse(name, `${at} draws ${slot.part} of the family ${of.family}`);
+        if (!SLOT_KINDS.includes(of.parts.kind) || of.parts.icon !== undefined || childrenOf(of) !== undefined) {
+          refuse(name, `${at} draws ${slot.part}, which is no text, button of a label or space`);
+        }
+        const bad = of.params.find((param) => !SLOT_PARAM_KINDS.includes(param.kind));
+        if (bad !== undefined) refuse(name, `${at} draws ${slot.part}, whose parameter ${bad.name} no slot fills`);
+        const element = of.params.find((param) => param.kind === "element");
+        const texts = paramsOf(of, "text").map((param) => param.name);
+        const colors = paramsOf(of, "color");
+        const press = of.behaviors.includes("press");
+        onlyKeys(name, at, slot, ["part", "when", ...(element === undefined ? [] : ["name"]), ...texts, ...colors.map((param) => param.name),
+          ...(press ? ["command"] : [])]);
+        if (element !== undefined && element.optional !== true && typeof slot.name !== "string") refuse(name, `${at} needs the element name name`);
+        if (press && typeof slot.command !== "string") refuse(name, `${at} presses ${slot.part} and needs a command`);
+        for (const text of texts) {
+          if (typeof slot[text] !== "string") refuse(name, `${at} needs the text ${text}`);
+          const pieces = templatePieces(slot[text]);
+          if (pieces === null) refuse(name, `${at} text ${text} has a brace that names no value`);
+          for (const piece of pieces.filter((item) => item.value !== undefined)) {
+            const value = values.get(piece.value);
+            if (value === undefined) refuse(name, `${at} text ${text} names ${piece.value}, which is no value of the bar`);
+            if (value.kind === "flag") refuse(name, `${at} text ${text} shows the flag ${piece.value}`);
+            read.add(piece.value);
+          }
+        }
+        for (const param of colors) {
+          const color = slot[param.name] ?? param.default;
+          if (color === undefined) refuse(name, `${at} needs the color ${param.name}`);
+          if (!tokens.has(color)) refuse(name, `${at} color ${param.name} ${color} is no theme token`);
+        }
+        if (slot.when !== undefined) {
+          const value = values.get(slot.when);
+          if (value === undefined || value.kind === "number") refuse(name, `${at} shows when ${slot.when}, which is no text or flag of the bar`);
+          if (of.parts.kind === "space") refuse(name, `${at} is a space, which shows always`);
+          read.add(slot.when);
+        }
+        return { ...slot, of };
+      });
+      for (const value of values.keys()) if (!read.has(value)) refuse(name, `${where} value ${value} is read by no slot`);
+      return { ...bar, values: [...values.values()], slots };
+    });
+    return { ...component, bars };
   });
+}
+
+/** The color of a slot for each color parameter of its part: the token of the slot or the default of the parameter. */
+const slotColors = (slot) => paramsOf(slot.of, "color").map((param) => slot[param.name] ?? param.default);
+
+/** The pages of a slot: the template of each text parameter of its part. */
+const slotTexts = (slot) => paramsOf(slot.of, "text").map((param) => slot[param.name]);
+
+/** The kind of a value of a bar by its name. */
+const barValue = (bar, name) => bar.values.find((value) => value.name === name);
+
+/** The words of a bar in a comment: its summary, its element and what its slots show. */
+const barWords = (bar) => `${bar.summary} as the element ${bar.element}, its slots in the order of the spec`;
+
+/**
+ * The factory of each bar of a row on the page: create<Name>(root, {values, bind}) marks root as the row, appends the element of each
+ * slot, binds the command of each button with bind, and returns draw(visible), which hides root or writes the texts of the values that
+ * values() gives and hides each slot whose when is not set.
+ */
+function pageBars(component) {
+  return (component.bars ?? []).map((bar) => {
+    const type = rustType(bar.name);
+    const names = bar.values.map((value) => value.name);
+    const lines = [
+      "",
+      ...commentLines(" *", `Creates ${barWords(bar)}, in root. values() gives its values {${names.join(", ")}} when it draws, and bind(element, command, params) binds the command of a button. draw(visible) shows the bar and writes its texts, or hides it when visible is false.`).map((line, index) => (index === 0 ? `/**${line.slice(2)}` : line)),
+      " */",
+      `export function create${type}(root, { values, bind }) {`,
+      "  const doc = root.ownerDocument;",
+      `  ${component.name}Element(root);`,
+      "  const slots = [",
+    ];
+    const drawn = [];
+    const binds = [];
+    bar.slots.forEach((slot, index) => {
+      const of = slot.of;
+      const options = [];
+      if (slot.name !== undefined) options.push(`name: ${JSON.stringify(slot.name)}`);
+      for (const [param, template] of paramsOf(of, "text").map((item) => [item.name, slot[item.name]])) {
+        const pieces = templatePieces(template);
+        if (pieces.every((piece) => piece.value === undefined)) options.push(`${param}: ${JSON.stringify(template)}`);
+        else drawn.push(`      slots[${index}].textContent = \`${pieces.map((piece) => (piece.value === undefined ? piece.text.replace(/[`\\$]/g, "\\$&") : `\${${piece.value}}`)).join("")}\`;`);
+      }
+      if (slot.when !== undefined) drawn.push(`      slots[${index}].hidden = !${slot.when};`);
+      if (slot.command !== undefined) binds.push(`  bind(slots[${index}], ${JSON.stringify(slot.command)}, {});`);
+      lines.push(`    ${of.name}Element(doc${options.length === 0 ? "" : `, { ${options.join(", ")} }`}),`);
+    });
+    lines.push("  ];", ...binds, "  root.append(...slots);", "  return {", "    draw(visible) {", "      root.hidden = !visible;", "      if (!visible) return;");
+    if (names.length > 0) lines.push(`      const { ${names.join(", ")} } = values();`);
+    lines.push(...drawn, "    },", "  };", "}");
+    return `\n${lines.join("\n")}`;
+  }).join("");
+}
+
+/** The Go expression of a template of a slot: its literal texts and its values joined by +, a number through strconv.Itoa. */
+function goTemplate(bar, template) {
+  return templatePieces(template).map((piece) => {
+    if (piece.value === undefined) return JSON.stringify(piece.text);
+    return barValue(bar, piece.value).kind === "number" ? `strconv.Itoa(values.${piece.value})` : `values.${piece.value}`;
+    // gofmt writes + without spaces in a call of several arguments, which every slot call is.
+  }).join("+");
+}
+
+/** The Go condition of the when of a slot: a flag is set, a text is not empty. */
+const goBarWhen = (bar, when) => (barValue(bar, when).kind === "flag" ? `values.${when}` : `values.${when} != ""`);
+
+/**
+ * The struct of the values of each bar of a row in mygo and its draw method, which draws the row as the element of the bar with a call
+ * of the method of the part of each slot in order, a slot of a when only while its value is set.
+ */
+function goBars(component) {
+  const goType = { text: "string", number: "int", flag: "bool" };
+  const lengths = paramsOf(component, "length").map((param) => param.name);
+  return (component.bars ?? []).map((bar) => {
+    const values = `${bar.name}Values`;
+    const width = Math.max(0, ...bar.values.map((value) => value.name.length));
+    const lines = [
+      "",
+      ...commentLines("//", `${values} are the values that ${bar.summary} shows.`),
+      `type ${values} struct {`,
+      ...bar.values.map((value) => `\t${value.name.padEnd(width)} ${goType[value.kind]}`),
+      "}",
+      "",
+      ...commentLines("//", `${bar.name} draws ${barWords(bar)}: ${component.summary} of the size width by height whose top line has the width ${lengths.join(" and ")}.`),
+      `func (s *Shell) ${bar.name}(c *ui.Context, width, height, ${lengths.join(", ")} float32, values ${values}) {`,
+      `\ts.${component.name}(c, ${JSON.stringify(bar.element)}, width, height, ${lengths.join(", ")}, func() {`,
+    ];
+    for (const slot of bar.slots) {
+      const of = slot.of;
+      let call;
+      if (of.parts.kind === "space") call = `${of.name}(c)`;
+      else {
+        const element = of.params.find((param) => param.kind === "element");
+        const press = of.behaviors.includes("press");
+        const args = [...(element === undefined ? [] : [JSON.stringify(slot.name ?? "")]), ...(press ? [JSON.stringify(slot.command)] : []),
+          ...slotTexts(slot).map((template) => goTemplate(bar, template)), ...(press ? ["nil"] : []), ...slotColors(slot).map((color) => goColor(of, color))];
+        call = `s.${of.name}(c, ${args.join(", ")})`;
+      }
+      if (slot.when === undefined) lines.push(`\t\t${call}`);
+      else lines.push(`\t\tif ${goBarWhen(bar, slot.when)} {`, `\t\t\t${call}`, "\t\t}");
+    }
+    lines.push("\t})", "}");
+    return `\n${lines.join("\n")}`;
+  }).join("");
+}
+
+/** The width of a line as rustfmt counts it: a wide character of Hangul or CJK takes two columns. */
+const rustWidth = (line) => [...line].reduce((width, ch) => width + (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/.test(ch) ? 2 : 1), 0);
+
+/** The lines of the signature of a free function, as rustfmt writes it: on one line within 100 columns, else one argument a line. */
+function rustFunctionLines(head, args, tail) {
+  const line = `${head}(${args.join(", ")})${tail}`;
+  return rustWidth(line) <= 100 ? [line] : [`${head}(`, ...args.map((arg) => `    ${arg},`), `)${tail}`];
+}
+
+/** The Rust expression of a template of a slot: a value alone is its clone, else format! of the literal texts and the values. */
+function rustTemplate(template) {
+  const pieces = templatePieces(template);
+  if (pieces.length === 1 && pieces[0].value !== undefined) return `values.${rustSnake(pieces[0].value)}.clone()`;
+  if (pieces.every((piece) => piece.value === undefined)) return JSON.stringify(template);
+  const format = pieces.map((piece) => (piece.value === undefined ? piece.text.replace(/[{}]/g, "$&$&") : "{}")).join("");
+  return `format!(${[JSON.stringify(format), ...pieces.filter((piece) => piece.value !== undefined).map((piece) => `values.${rustSnake(piece.value)}`)].join(", ")})`;
+}
+
+/** The Rust condition of the when of a slot: a flag is set, a text is not empty. */
+const rustBarWhen = (bar, when) => (barValue(bar, when).kind === "flag" ? `values.${rustSnake(when)}` : `!values.${rustSnake(when)}.is_empty()`);
+
+/**
+ * The struct of the values of each bar of a row in gpuikit and its function, which returns the row as the element of the bar with the
+ * part of each slot in order, a slot of a when only while its value is set; press gives the handler of the command of a button.
+ */
+function rustBars(component) {
+  const rustTypes = { text: "SharedString", number: "usize", flag: "bool" };
+  const row = rustType(component.name);
+  const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
+  return (component.bars ?? []).map((bar) => {
+    const values = `${rustType(bar.name)}Values`;
+    const pressed = bar.slots.some((slot) => slot.command !== undefined);
+    const lines = [
+      "",
+      ...rustDoc("", `${values} are the values that ${bar.summary} shows.`),
+      "#[derive(Clone, Debug, Default)]",
+      `pub struct ${values} {`,
+      ...bar.values.map((value) => `    pub ${rustSnake(value.name)}: ${rustTypes[value.kind]},`),
+      "}",
+      "",
+      ...rustDoc("", `${rustSnake(bar.name)} returns ${barWords(bar)}: ${component.summary} of the size size whose top line has the width ${lengths.join(" and ")}${pressed ? "; press gives the handler that runs the command of a button" : ""}.`),
+      ...rustFunctionLines(`pub fn ${rustSnake(bar.name)}`, ["binder: &Rc<Binder>", "size: (Pixels, Pixels)", ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook",
+        `values: ${values}`, ...(pressed ? ["press: impl Fn(&str) -> Press"] : [])], ` -> ${row} {`),
+      "    let p = look.palette;",
+      `    let mut bar = ${row}::new(binder, ${JSON.stringify(bar.element)}, size, ${lengths.join(", ")}, look);`,
+    ];
+    for (const slot of bar.slots) {
+      const of = slot.of;
+      // Each slot is a few short lines that the formatter keeps: its texts, its part, its element name and its press, then the part.
+      const body = [];
+      if (of.parts.kind === "space") body.push(`bar = bar.part(${rustType(of.name)});`);
+      else {
+        const element = of.params.find((param) => param.kind === "element");
+        const named = element?.optional === true;
+        const texts = paramsOf(of, "text").map((param) => rustSnake(param.name));
+        texts.forEach((text, index) => body.push(`let ${text} = ${rustTemplate(slotTexts(slot)[index])};`));
+        const args = [...(element === undefined || named ? [] : ["binder", JSON.stringify(slot.name)]), ...texts,
+          ...slotColors(slot).map((color) => rustColor(of, color, "p")), "look"];
+        body.push(`let part = ${rustType(of.name)}::new(${args.join(", ")});`);
+        if (named && slot.name !== undefined) body.push(`let part = part.named(binder, ${JSON.stringify(slot.name)});`);
+        if (slot.command !== undefined) body.push(`let part = part.on_press(press(${JSON.stringify(slot.command)}));`);
+        body.push("bar = bar.part(part);");
+      }
+      if (slot.when === undefined) lines.push(...body.map((line) => `    ${line}`));
+      else lines.push(`    if ${rustBarWhen(bar, slot.when)} {`, ...body.map((line) => `        ${line}`), "    }");
+    }
+    lines.push("    bar", "}");
+    const wide = lines.find((line) => !line.trimStart().startsWith("///") && rustWidth(line) > 100);
+    if (wide !== undefined) refuse(component.name, `the bar ${bar.name} writes a line wider than the 100 columns that rustfmt keeps: ${wide.trim()}`);
+    return `\n${lines.join("\n")}`;
+  }).join("");
 }
 
 /** The class of the page of a child of a button: the class of the button, two underscores and the kebab name of its text. */
@@ -1174,7 +1492,7 @@ function lookOf(component, target) {
 // ---- page ----------------------------------------------------------------------------------------------------------------------------
 
 /** The hosts whose writer of a select is written (F1987-6.21 and after); a select stops the generation of another host by name. */
-const SELECT_WRITERS = Object.freeze(["page", "mygo", "gpuikit"]);
+const SELECT_WRITERS = Object.freeze(["page", "mygo", "gpuikit", "plugin"]);
 function unwritten(component, host) {
   if (component.parts.kind === "select" && !SELECT_WRITERS.includes(host)) {
     throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
@@ -1189,6 +1507,7 @@ function pageFactory(component) {
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
+  if (component.parts.kind === "rule") return pageRuleFactory(component);
   if (component.parts.kind === "progress") return pageProgressFactory(component);
   if (component.parts.kind === "field") return pageFieldFactory(component);
   if (component.parts.kind === "range") return pageRangeFactory(component);
@@ -1322,9 +1641,10 @@ function pageSelectFactory(component) {
   const { class: boxClass, list: listClass, item: itemClass, kit } = component.targets.page;
   const element = kit === undefined ? component.params.find((param) => param.name === component.element) : undefined;
   const choice = kit === undefined ? component.params.find((param) => param.name === item.element) : undefined;
+  const current = kit === undefined ? component.parts.value?.element : undefined;
   const label = component.params.find((param) => param.kind === "text");
   const disabled = flagOf(component, "disabled");
-  const args = [...(kit === undefined ? [element.name, choice.name] : []), ...(label === undefined ? [] : [label.name]), options, now,
+  const args = [...(kit === undefined ? [element.name, choice.name, ...(current === undefined ? [] : [current])] : []), ...(label === undefined ? [] : [label.name]), options, now,
     ...(disabled === undefined ? [] : [`${disabled.name} = false`]), "report", "chevron", "check", "gap", "edge", "choose", ...(kit === undefined ? [] : ["option = () => {}"])];
   const { gap, edge } = component.parts.list.look;
   const lines = [
@@ -1353,6 +1673,7 @@ function pageSelectFactory(component) {
     '  const shown = doc.createElement("span");',
     `  shown.className = ${JSON.stringify(`${boxClass}__v`)};`,
     '  shown.textContent = chosen?.text ?? "";',
+    ...(current === undefined ? [] : [`  shown.dataset.expose = ${current};`]),
     "  box.append(shown);",
     '  box.insertAdjacentHTML("beforeend", chevron);',
     "  wrap.append(box);",
@@ -1525,7 +1846,7 @@ function pageRowFactory(component) {
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     "  return root;",
     "}",
-  ].join("\n");
+  ].join("\n") + pageBars(component);
 }
 
 /** The tone parameter that fills a dot, or undefined when a token or a color parameter fills it. */
@@ -1575,6 +1896,30 @@ function pageDotRules(component) {
   const rule = ["flex:none", `width:${pageLength(diameter)}`, `height:${pageLength(diameter)}`, "border-radius:var(--circle)", ...(base === null ? [] : [`background:${base}`])];
   const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
   return [`${selector}{${rule.join(";")}}`, ...tones].join("\n");
+}
+
+/** The factory of a rule on the page (F1987-7.01): a span of its class that assistive technology does not read. */
+function pageRuleFactory(component) {
+  return [
+    `/** Creates ${component.summary} in the document doc. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const el = doc.createElement("span");`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.setAttribute("aria-hidden", "true");`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a rule on the page: one CSS pixel wide, as long as its length, with its inset on both sides, in its fill; a rule of the
+ * frame zooms by the frame text factor while the root holds it, unless its container zooms (inherits frame).
+ */
+function pageRuleRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const { length, inset, fill } = component.look;
+  const rule = `${selector}{flex:none;width:var(--pixel);height:${pageLength(length)};margin:0 ${pageLength(inset)};background:${pageColor(component, fill)}}`;
+  return [rule, ...(lookOf(component, "page").frame === true ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [])].join("\n");
 }
 
 /** The space step of half of a space step u-k, the radius of the round ends of a progress bar u-k high. */
@@ -1804,6 +2149,8 @@ function pageDeclarations(component, look) {
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   if (look.wrap === "anywhere") out.push("overflow-wrap:anywhere");
+  // The text layout of mygo and gpuikit breaks a line at each newline; the page keeps the newlines and still wraps (F1987-7.26).
+  if (look.breaks === "keep") out.push("white-space:pre-line");
   if (look.underline === true) out.push("text-decoration:underline");
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
   if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
@@ -2098,6 +2445,7 @@ function pageRules(component) {
   if (component.parts.kind === "radios") return pageRadiosRules(component);
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
+  if (component.parts.kind === "rule") return pageRuleRules(component);
   if (component.parts.kind === "progress") return pageProgressRules(component);
   if (component.parts.kind === "field") return pageFieldRules(component);
   if (component.parts.kind === "range") return pageRangeRules(component);
@@ -2159,6 +2507,8 @@ function pageTextRules(component) {
   const children = childrenOf(component);
   const row = children === undefined ? [] : ["display:flex", "align-items:center", ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`])];
   const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
+  // The browser gives h<level> and p a margin, and mygo and gpuikit draw no space around a text, so a heading and a paragraph take none.
+  if (["heading", "paragraph"].includes(component.role)) declarations.push("margin:0");
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   const edged = drawsOver(component, "border") || component.look.edge === true;
@@ -2600,8 +2950,9 @@ function goSelect(component) {
   const [hover, expanded, dim] = ["hover", "expanded", "disabled"].map(state);
   const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
   const sides = (padding) => paddingSides(padding ?? ["u-0"]).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ");
-  const args = [[component.element, "string"], [item.element, "string"], ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"],
-    [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
+  const current = component.parts.value?.element;
+  const args = [[component.element, "string"], [item.element, "string"], ...(current === undefined ? [] : [[current, "string"]]),
+    ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"], [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
     ["press", "func(value string) map[string]any"]];
   const icon = (part) => `ui.Icon(c, s.declaredIcon(${JSON.stringify(part.icon)}, ${JSON.stringify(part.stroke)})).Size(${goLength(part.size)}, ${goLength(part.size)})`;
   const { gap: hintGap, ...hintText } = item.hint ?? {};
@@ -2635,6 +2986,9 @@ function goSelect(component) {
     "\tselector := ui.SelectBase(c, &value)",
     `\ttrigger := s.binder.Bound(selector.Trigger, ${component.element}).Role(ui.RoleComboBox).Cursor(ui.CursorPointer)`,
     ...(label === undefined ? [] : [`\tif ${label.name} != "" {`, `\t\ttrigger.Label(${label.name})`, "\t}"]),
+    // The combobox is a leaf of the tree of the fork (leafRole of ui/access.go), so the text of its value is an element only when it shows
+    // its children.
+    ...(current === undefined ? [] : ["\ttrigger.ShowChildren()"]),
     "\topen := selector.Open()",
     "\t// Tab closes the list as the focus leaves the box.",
     '\tfocused := ui.Local(trigger, "focused", func() bool { return false })',
@@ -2662,7 +3016,7 @@ function goSelect(component) {
     `\t\ttrigger.Disabled(true).DimDisabled(false)${dim?.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`}${dim?.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`,
     "\t}",
     "\ttrigger.Children(func() {",
-    `\t\tui.Text(c, shown)${goText(component, { ...look, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
+    `\t\tui.Text(${current === undefined ? "c" : `s.binder.Name(c, ${current}, item)`}, shown)${goText(component, { ...look, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
     `\t\t${icon(chevron)}.Shrink(0).TextColor(${goColor(component, chevron.color)})`,
     "\t})",
     "\tselector.Popup(func(panel ui.Element) {",
@@ -2714,6 +3068,7 @@ function goMethod(component) {
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
   if (component.parts.kind === "dot") return goDot(component);
+  if (component.parts.kind === "rule") return goRule(component);
   if (component.parts.kind === "progress") return goProgress(component);
   if (component.parts.kind === "field") return goField(component);
   if (component.parts.kind === "range") return goRange(component);
@@ -2787,7 +3142,7 @@ function goRow(component) {
     `func (s *Shell) ${component.name}(${goParams(params)}) {`,
     `	${chain}`,
     "}",
-  ].join("\n");
+  ].join("\n") + goBars(component);
 }
 
 /**
@@ -2816,6 +3171,22 @@ function goDot(component) {
   const role = component.element === null ? "" : `.Role(ui.RoleImage).Label(${label}).Tooltip(${label})`;
   lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, `\treturn ui.Box(${at}).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)${role}`, "}");
   return lines.join("\n");
+}
+
+/**
+ * The draw method of a rule in mygo (F1987-7.01): a box one point wide and as high as its length, with its inset on both sides, that does
+ * not shrink, in its fill; a rule of the frame reads each length at the frame factor.
+ */
+function goRule(component) {
+  const { length, inset, fill, frame } = component.look;
+  const framed = frame === true;
+  const inside = goLength(inset, framed);
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}.`),
+    `func (s *Shell) ${component.name}(c *ui.Context) {`,
+    `\tui.Box(c).Size(${framed ? "s.frameLength(1)" : "1"}, ${goLength(length, framed)}).Margin(0, ${inside}, 0, ${inside}).Shrink(0).Background(${goColor(component, fill)})`,
+    "}",
+  ].join("\n");
 }
 
 /** The draw function of a space: a row that grows and draws nothing; it reads nothing of the shell, so it is a function. */
@@ -3748,6 +4119,7 @@ function rustRadios(component) {
 function rustSelect(component) {
   const type = rustType(component.name);
   const { options, now, item, chevron, list } = component.parts;
+  const current = component.parts.value?.element;
   const look = component.look;
   const itemLook = item.look;
   const listLook = list.look;
@@ -3773,6 +4145,7 @@ function rustSelect(component) {
     "    binder: Rc<Binder>,",
     `    ${component.element}: SharedString,`,
     `    ${item.element}: SharedString,`,
+    ...(current === undefined ? [] : [`    ${current}: SharedString,`]),
     ...(label === undefined ? [] : [`    ${label.name}: Option<SharedString>,`]),
     "    item: SharedString,",
     `    ${options}: Vec<SelectOption>,`,
@@ -3783,11 +4156,13 @@ function rustSelect(component) {
     "}",
     "",
     `impl ${type} {`,
-    ...rustSignature(["binder: &Rc<Binder>", `${component.element}: impl Into<SharedString>`, `${item.element}: impl Into<SharedString>`, `${options}: Vec<SelectOption>`, "look: FrameLook"]),
+    ...rustSignature(["binder: &Rc<Binder>", `${component.element}: impl Into<SharedString>`, `${item.element}: impl Into<SharedString>`,
+      ...(current === undefined ? [] : [`${current}: impl Into<SharedString>`]), `${options}: Vec<SelectOption>`, "look: FrameLook"]),
     "        Self {",
     "            binder: binder.clone(),",
     `            ${component.element}: ${component.element}.into(),`,
     `            ${item.element}: ${item.element}.into(),`,
+    ...(current === undefined ? [] : [`            ${current}: ${current}.into(),`]),
     ...(label === undefined ? [] : [`            ${label.name}: None,`]),
     "            item: SharedString::default(),",
     `            ${options},`,
@@ -3927,13 +4302,12 @@ function rustSelect(component) {
     "            .size_full()",
     ...at("            ", sideCalls(look.padding)),
     "            .child(",
-    "                div()",
-    "                    .flex_1()",
-    "                    .min_w_0()",
-    "                    .overflow_hidden()",
-    "                    .text_ellipsis()",
-    "                    .whitespace_nowrap()",
-    "                    .child(shown.clone()),",
+    // The text of the chosen choice is the element of the value of the select, when the select names one.
+    ...(current === undefined ? ["                div()", "                    .flex_1()", "                    .min_w_0()", "                    .overflow_hidden()",
+      "                    .text_ellipsis()", "                    .whitespace_nowrap()", "                    .child(shown.clone()),"]
+      : ["                Bound::new(", "                    self.binder.clone(),", `                    self.${current}.clone(),`, "                    div()",
+        "                        .flex_1()", "                        .min_w_0()", "                        .overflow_hidden()", "                        .text_ellipsis()",
+        "                        .whitespace_nowrap()", "                        .child(shown.clone()),", "                )", "                .text(shown.clone()),"]),
     "            )",
     `            .child(${icon(chevron, color(chevron.color))});`,
     "        let press: Press = Rc::new({",
@@ -4005,6 +4379,8 @@ function rustSelect(component) {
     "                    }",
     "                }",
     "            });",
+    // GPUI reads the role of the accessibility tree from the div itself, so the box takes the role that Bound records (F1987-7.25).
+    `        let face = crate::components::accessible(face, "combobox", shown.clone());`,
     `        let face = Bound::new(self.binder.clone(), self.${component.element}.clone(), face)`,
     '            .role("combobox")',
     "            .focus(&focus)",
@@ -4166,6 +4542,7 @@ function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
   if (component.parts.kind === "dot") return rustDot(component);
+  if (component.parts.kind === "rule") return rustRule(component);
   if (component.parts.kind === "progress") return rustProgress(component);
   if (component.parts.kind === "field") return rustFieldComponent(component);
   if (component.parts.kind === "range") return rustRange(component);
@@ -4420,7 +4797,7 @@ function rustRow(component) {
         `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
     "    }",
     "}",
-  ].join("\n");
+  ].join("\n") + rustBars(component);
 }
 
 /**
@@ -4475,6 +4852,40 @@ function rustDot(component) {
   }
   lines.push("    }", "}");
   return lines.join("\n");
+}
+
+/**
+ * The component of a rule in gpuikit (F1987-7.01): a struct of the frame look that renders a div one point wide at the factor of its look
+ * and as high as its length, with its inset on both sides, that does not shrink, in its fill.
+ */
+function rustRule(component) {
+  const type = rustType(component.name);
+  const { length, inset, fill } = component.look;
+  const metric = (name) => `self.look.length(${JSON.stringify(name)})`;
+  return [
+    ...rustDoc("", `${type} is ${component.summary}.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    "    pub fn new(look: FrameLook) -> Self {",
+    `        Self { ${component.look.frame === true ? "look" : "look: look.unframed()"} }`,
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        div()",
+    "            .flex_none()",
+    "            .w(px(self.look.frame))",
+    `            .h(${rustLength(length, metric)})`,
+    `            .mx(${rustLength(inset, metric)})`,
+    `            .bg(${rustColor(component, fill)})`,
+    "    }",
+    "}",
+  ].join("\n");
 }
 
 /** The component of a space: a unit struct that renders a div that grows. */
@@ -4812,6 +5223,13 @@ function rustTextComponent(component) {
     }
   }
   lines.push("    }", "}");
+  // Every text part records its text for the text queries of the tests (gpui-base TestTextExt, which a build without test-support
+  // leaves out): render draws the part through drawn and records the text of the part, the same way for every generated text part.
+  const renderAt = lines.indexOf(`impl RenderOnce for ${type} {`);
+  lines[renderAt] = `impl ${type} {`;
+  lines[renderAt + 1] = lines[renderAt + 1].replace("    fn render(", "    fn drawn(");
+  lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    `        let shown = self.${text.name}.clone();`, "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)", "    }", "}");
   return lines.join("\n");
 }
 
@@ -4864,7 +5282,8 @@ export function elementMembers(root = ROOT) {
  * class that ui-elements.js gives each element. A parameter of such a name would change how the element acts, so the writers refuse it.
  * Read once, when a writer first needs it.
  */
-const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "chooseOn", "reportError", "draw"]);
+const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "chooseOn", "chooseValue", "chosenValue", "iconOf",
+  "metricOf", "reportError", "draw"]);
 let everyMember = null;
 function everyElementHas(name) {
   everyMember ??= new Set([...elementMembers(ROOT), ...ELEMENT_RUNTIME]);
@@ -4941,13 +5360,14 @@ function pluginDraw(component) {
     const { options, now, item } = component.parts;
     const args = component.params.filter((param) => ["text", "flag"].includes(param.kind)).map((param) => `${param.name}: this.${param.name}`);
     return [
-      `    const { box, segments } = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${[...args, `${options}: this.${options}`, `${now}: this.${now} ?? undefined`, "report: (text) => this.reportError(text)"].join(", ")} });`,
+      `    const { box, segments } = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${[...args, `${options}: this.${options}`, `${now}: this.chosenValue(this.${options}, this.${now})`, "report: (text) => this.reportError(text)"].join(", ")} });`,
       `    if (this.${element.name} !== null) box.dataset.expose = this.${element.name};`,
       `    for (const { el } of segments) if (this.${item.element} !== null) el.dataset.expose = this.${item.element};`,
       "    this.chooseOn(segments);",
       "    return box;",
     ];
   }
+  if (component.parts.kind === "select") return pluginSelectDraw(component);
   if (kit !== undefined) {
     // The kit factory draws no element name, so the element sets the one of its attribute (S1).
     const options = component.params.filter((param) => ["text", "flag", "choice"].includes(param.kind)).map((param) => `${param.name}: this.${param.name}`);
@@ -4958,6 +5378,42 @@ function pluginDraw(component) {
   }
   const call = `${factory}(doc, { ${pageOptions(component).filter((param) => param.kind !== "depth").map((param) => `${param.name}: this.${param.name}`).join(", ")} })`;
   return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
+}
+
+/**
+ * The statements of the draw method of the element of a select (F1987-6.29): the page factory with the declared design icons of the
+ * chevron and the check at their strokes and the chrome metrics of the gap and the edge, which the runtime reads and reports when they are
+ * undeclared; the box and each option carry their element names, a choice of a new value is the event choose with its value, a report the
+ * event part-error, and now is the choice whose value reads as the attribute.
+ */
+function pluginSelectDraw(component) {
+  const { options, now, chevron, item } = component.parts;
+  const current = component.parts.value?.element;
+  const { gap, edge } = component.parts.list.look;
+  const kit = component.targets.page.kit;
+  const value = (name) => `${name}: this.${name}`;
+  const args = [
+    ...(kit === undefined ? [value(component.element), value(item.element), ...(current === undefined ? [] : [value(current)])] : []),
+    ...component.params.filter((param) => ["text", "flag"].includes(param.kind)).map((param) => value(param.name)),
+    value(options),
+    `${now}: this.chosenValue(this.${options}, this.${now})`,
+    "report: (text) => this.reportError(text)",
+    `chevron: this.iconOf(${JSON.stringify(chevron.icon)}, ${JSON.stringify(chevron.stroke)})`,
+    `check: this.iconOf(${JSON.stringify(item.check.icon)}, ${JSON.stringify(item.check.stroke)})`,
+    `gap: this.metricOf(${JSON.stringify(gap)})`,
+    `edge: this.metricOf(${JSON.stringify(edge)})`,
+    "choose: (value) => this.chooseValue(value)",
+    // The kit factory draws no element name, so the element completes each option with the one of its attribute (S1).
+    ...(kit === undefined ? [] : [`option: (each) => { if (this.${item.element} !== null) each.dataset.expose = this.${item.element}; }`]),
+  ];
+  return [
+    `    const { ${kit === undefined ? "wrap" : `wrap, box${current === undefined ? "" : ", shown"}`} } = ${PLUGIN_SHAPES[component.family]}.${kit ?? `${component.name}Element`}(doc, {`,
+    ...args.map((arg) => `      ${arg},`),
+    "    });",
+    ...(kit === undefined ? [] : [`    if (this.${component.element} !== null) box.dataset.expose = this.${component.element};`,
+      ...(current === undefined ? [] : [`    if (this.${current} !== null) shown.dataset.expose = this.${current};`])]),
+    "    return wrap;",
+  ];
 }
 
 /**
@@ -4990,7 +5446,7 @@ function pluginTypes(component) {
     if (param.kind === "number") return "number";
     if (param.kind === "tone") return `${Object.keys(param.tones).map((tone) => JSON.stringify(tone)).join(" | ")} | null`;
     if (param.kind === "choice") return param.values.map((value) => JSON.stringify(value)).join(" | ");
-    if (param.kind === "options") return "{ value: string | number; text: string; icon?: string }[]";
+    if (param.kind === "options") return `{ value: string | number; text: string; ${component.parts.kind === "select" ? "hint" : "icon"}?: string }[]`;
     return param.kind === "element" || param.optional ? "string | null" : "string";
   };
   const lines = [`/** <${tag}>: ${component.summary}. */`, `export interface ${type}Element extends HTMLElement {`,
@@ -5003,8 +5459,9 @@ function pluginTypes(component) {
     );
   }
   lines.push("}");
-  if (events && component.parts.kind === "radios") {
-    lines.push(`/** The events of <${tag}>: choose, with the value of the radio that the person chooses, and part-error, with an error text. */`,
+  if (events && ["radios", "select"].includes(component.parts.kind)) {
+    const one = component.parts.kind === "radios" ? "radio" : "option";
+    lines.push(`/** The events of <${tag}>: choose, with the value of the ${one} that the person chooses, and part-error, with an error text. */`,
       `export interface ${type}EventMap extends HTMLElementEventMap {`, "  choose: CustomEvent<string | number>;", '  "part-error": CustomEvent<string>;', "}");
   } else if (events) {
     lines.push(`/** The events of <${tag}>: press, when the person presses it. */`, `export interface ${type}EventMap extends HTMLElementEventMap {`,

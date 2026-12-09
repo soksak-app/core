@@ -8,11 +8,14 @@ mod window;
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{IntoElement, ParentElement, TestAppContext, px};
+use gpui_kit::{IntoElement, ParentElement, TestAppContext, base::test_support, px};
 use soksak_workbench_gpuikit::{
     binder::Press,
-    components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
+    components_bars::{
+        StatusBar, StatusButton, StatusSpacer, StatusText, WorkStatusBarValues, work_status_bar,
+    },
     declarations::declarations,
+    shortcuts::shortcut_hint,
 };
 use window::{draw, frame_look, named, press};
 
@@ -73,4 +76,70 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
     );
     press(cx, &notices[0]);
     assert_eq!(*seen.borrow(), 1);
+}
+
+/// The status bar of the work screen is the bar workStatusBar of `docs/spec/components/status.json`: the entry 홈 runs
+/// `core.home.show`, the project, the cards and the theme are named texts, and the key hint of the settings, the key of
+/// `core.settings.open` in the key text of the platform and ` 설정`, ends the bar as a text item after the spacer (F1987-7.05,
+/// [status bar](../../../docs/spec/external-sidebars.md#status-bar)).
+#[gpui_kit::test]
+fn the_work_status_bar_is_the_bar_of_its_spec(app: &mut TestAppContext) {
+    let key = shortcut_hint("core.settings.open");
+    assert!(
+        !key.is_empty(),
+        "shortcuts.json gives core.settings.open a key"
+    );
+    let commands = Rc::new(RefCell::new(Vec::<String>::new()));
+    let look = frame_look(1.);
+    let height = declarations().length("statusbar-h");
+    let (binder, _, cx) = draw(app, (0, 600.), {
+        let commands = commands.clone();
+        move |binder, _| {
+            let values = WorkStatusBarValues {
+                project: "core".into(),
+                cards: 2,
+                theme: "midnight".into(),
+                mode: "dark".into(),
+                settings_key: shortcut_hint("core.settings.open").into(),
+            };
+            let commands = commands.clone();
+            let press = move |command: &str| -> Press {
+                let (commands, command) = (commands.clone(), command.to_string());
+                Rc::new(move |_, _| commands.borrow_mut().push(command.clone()))
+            };
+            let size = (px(600.), height);
+            vec![
+                work_status_bar(binder, size, look.palette.bw, look, values, press)
+                    .into_any_element(),
+            ]
+        }
+    });
+    let text = |name: &str| named(&binder, name)[0].facts.text.clone();
+    assert_eq!(text("core.statusbar.project").as_deref(), Some("core"));
+    assert_eq!(text("core.statusbar.cards").as_deref(), Some("카드 2"));
+    assert_eq!(
+        text("core.statusbar.theme").as_deref(),
+        Some("midnight · dark")
+    );
+    press(cx, &named(&binder, "core.statusbar.home")[0]);
+    assert_eq!(*commands.borrow(), vec!["core.home.show".to_string()]);
+    let texts = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+    });
+    let hint = format!("{key} 설정");
+    let last = texts.iter().max_by(|a, b| {
+        a.bounds()
+            .origin
+            .x
+            .partial_cmp(&b.bounds().origin.x)
+            .unwrap()
+    });
+    assert_eq!(
+        last.map(|snapshot| snapshot.text()),
+        Some(hint.as_str()),
+        "the key hint does not end the bar"
+    );
 }

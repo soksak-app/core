@@ -136,8 +136,8 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 			s.chromeSwitch(c, "core.chrome."+side, "core.settings.change", sideNames[side]+" 사이드바 보이기", "panel-"+side,
 				settingChange{Key: side, Value: !on, Scope: s.settings.Source(side)}, on)
 		}
-		// The separator is the design .tb-sep: 1 point wide, u-8 high, line2, with u-2 on both sides.
-		ui.Box(c).Size(s.frameLength(1), s.frameLength(s.step("u-8"))).Margin(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).Shrink(0).Background(s.palette.Line2)
+		// The separator is chromeToolSeparator of docs/spec/components/menu.json, the design .tb-sep.
+		s.chromeToolSeparator(c)
 	}
 	s.chromeAct(c, "core.chrome.settings", "core.settings.open", "설정", "settings", nil)
 	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell).
@@ -230,6 +230,15 @@ func (s *Shell) chromeTools(c *ui.Context, children func()) {
 }
 
 // generated:end chromeTools
+
+// generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeToolSeparator draws the thin line of the design .tb-sep between the side switches and the settings button of the title bar.
+func (s *Shell) chromeToolSeparator(c *ui.Context) {
+	ui.Box(c).Size(s.frameLength(1), s.frameLength(s.step("u-8"))).Margin(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).Shrink(0).Background(s.palette.Line2)
+}
+
+// generated:end chromeToolSeparator
 
 // generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 

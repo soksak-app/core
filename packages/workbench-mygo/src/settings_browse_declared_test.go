@@ -133,7 +133,7 @@ func TestTheHeadAndTheRowsOfBrowseRunTheirDeclaredCommands(t *testing.T) {
 // (docs/spec/settings.md#browse).
 func TestTheHeadOfBrowseShowsTheDescriptionWithTheCatalogCount(t *testing.T) {
 	_, s := browseShell(t, 3, func(map[string]any) {})
-	if got, want := s.settingsPageDescription(), "카탈로그 3개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다."; got != want {
+	if got, want := s.pageHeadDescription(), "카탈로그 3개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다."; got != want {
 		t.Fatalf("the head of Browse shows the description %q; want %q", got, want)
 	}
 }
@@ -158,7 +158,7 @@ func TestAPluginPageWithBrowseItemsIsRefusedByName(t *testing.T) {
 // The head of a core page takes its title from the declared title of its settingsPages entry (docs/spec/settings.md#page-head).
 func TestTheHeadOfBrowseTakesItsTitleFromTheDeclaration(t *testing.T) {
 	_, s := browseShell(t, 3, func(page map[string]any) { page["title"] = "시험 제목" })
-	if got, want := s.settingsPageTitle(), "시험 제목"; got != want {
+	if got, want := s.pageHeadTitle(), "시험 제목"; got != want {
 		t.Fatalf("the head of Browse shows the title %q; want the declared title %q", got, want)
 	}
 }
@@ -166,7 +166,7 @@ func TestTheHeadOfBrowseTakesItsTitleFromTheDeclaration(t *testing.T) {
 // The head of a core page takes its description from the declared description, with <N> replaced by the catalog count.
 func TestTheHeadOfBrowseTakesItsDescriptionFromTheDeclaration(t *testing.T) {
 	_, s := browseShell(t, 3, func(page map[string]any) { page["description"] = "시험 <N>개." })
-	if got, want := s.settingsPageDescription(), "시험 3개."; got != want {
+	if got, want := s.pageHeadDescription(), "시험 3개."; got != want {
 		t.Fatalf("the head of Browse shows the description %q; want the declared description %q", got, want)
 	}
 }

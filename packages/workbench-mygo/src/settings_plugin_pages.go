@@ -859,13 +859,9 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	}
 	back := b.button("plugin-back", "core.settings-tab.back", backName, "core.settings-tab.back", map[string]any{})
 	head := &pluginHead{back: back, name: item.Name}
-	// The description of the manifest, one element per line, in the head (docs/spec/settings.md#plugin-page).
+	// The description of the manifest, one paragraph whose line breaks stay inside it, in the head (docs/spec/settings.md#plugin-page).
 	if unit != nil {
-		for _, line := range strings.Split(unit.Description, "\n") {
-			if line != "" {
-				head.about = append(head.about, line)
-			}
-		}
+		head.about = strings.TrimSpace(unit.Description)
 	}
 	b.model.pluginHead = head
 	var info []settingsRow

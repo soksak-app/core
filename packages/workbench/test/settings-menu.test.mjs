@@ -58,14 +58,28 @@ test("the search field stands on top with the search icon inside its start", () 
 test("the group labels stand apart from the search field and the items", () => {
   const labels = [...menu().querySelectorAll(".set-menu__label")];
   assert.deepEqual(labels.map((label) => label.textContent), ["설정", "플러그인"]);
+  // jsdom drops a shorthand of several var() values from the computed style, so the padding is read from the rule of the label.
+  const rule = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((each) => each.selectorText === ".set-menu__label");
+  assert.equal(rule?.style.padding, "var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start)");
   for (const label of labels) {
     const style = getComputedStyle(label);
     assert.equal(style.margin, "0px", "a label keeps the margin of a paragraph");
-    assert.deepEqual([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
-      ["var(--u-6)", "var(--set-menu-item-pad-start)", "var(--u-2)", "var(--set-menu-item-pad-start)"]);
     assert.equal(style.fontSize, "var(--text-small)");
-    assert.equal(style.fontWeight, "600");
+    assert.equal(style.fontWeight, "var(--weight-strong)");
   }
+});
+
+// The group label is settingsMenuLabel of docs/spec/components/settings.json, a paragraph of no element name, so its one rule is the
+// generated block of the component (docs/spec/settings.md#menu, F1987-7.24).
+test("the rule of a group label is the generated block of settingsMenuLabel", () => {
+  const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8").split("\n");
+  const start = css.findIndex((line) => line.includes("generated:begin settingsMenuLabel "));
+  const end = css.findIndex((line) => line.includes("generated:end settingsMenuLabel "));
+  assert.ok(start >= 0 && end > start, "settings.css holds the generated block settingsMenuLabel");
+  const rules = css.map((line, index) => ({ line, index })).filter(({ line }) => /^\.set-menu__label\s*\{/.test(line));
+  assert.equal(rules.length, 1, "one rule draws the group label");
+  assert.ok(rules[0].index > start && rules[0].index < end, "the rule of the group label lies in the generated block");
+  for (const label of menu().querySelectorAll(".set-menu__label")) assert.equal(label.tagName, "P");
 });
 
 test("each page item has the height of the design, its page icon at the start and its count at the end", () => {
