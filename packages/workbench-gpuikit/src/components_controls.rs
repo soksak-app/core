@@ -332,10 +332,9 @@ impl Tone {
     }
 }
 
-/// Badge is a text in the color of its tone on a pill of that color at the chrome share set-badge-mix, with an optional declared icon
-/// before the text. A badge inside a Chip takes the smaller measures of the chip badge. A badge without a name is no element. A named
-/// badge with a press is a button whose press runs its handler, such as the chip of a project value that opens the project scope
-/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+/// Badge builds the generated ControlsBadge: a text in the color of its tone on a pill of that color at the chrome share set-badge-mix,
+/// with an optional declared icon before the text. A badge inside a Chip takes the smaller measures of the chip badge. A badge without
+/// a name is no element.
 #[derive(IntoElement)]
 pub struct Badge {
     binder: Option<(Rc<Binder>, SharedString)>,
@@ -344,7 +343,6 @@ pub struct Badge {
     tone: Tone,
     icon: Option<SharedString>,
     in_chip: bool,
-    press: Option<Press>,
     tip: Option<SharedString>,
 }
 
@@ -358,12 +356,11 @@ impl Badge {
             tone,
             icon: None,
             in_chip: false,
-            press: None,
             tip: None,
         }
     }
 
-    /// tip shows text in a tooltip while the pointer is over a badge without a press, as the title of the badge.
+    /// tip shows text in a tooltip while the pointer is over the badge, as the title of the badge.
     pub fn tip(mut self, text: impl Into<SharedString>) -> Self {
         self.tip = Some(text.into());
         self
@@ -385,12 +382,6 @@ impl Badge {
         self.in_chip = true;
         self
     }
-
-    /// on_press makes the named badge a button whose press runs press.
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
 }
 
 impl RenderOnce for Badge {
@@ -402,30 +393,6 @@ impl RenderOnce for Badge {
             .find(|(_, tone)| *tone == self.tone)
             .map(|(name, _)| *name)
             .unwrap_or("neutral");
-        if let (Some((binder, name)), Some(press)) = (self.binder.clone(), self.press.clone()) {
-            // A pressed badge is the applied mark of a project value, which opens the project scope.
-            let label = self.text.clone();
-            let clicked = press.clone();
-            let badge = ControlsBadge::new(
-                "",
-                label.clone(),
-                tone,
-                "",
-                self.icon,
-                self.in_chip,
-                self.look.unframed(),
-            );
-            let button = ButtonBase::new(element_id(&name, &label))
-                .accessibility_label(label.clone())
-                .on_click(move |_, window, cx| clicked(window, cx))
-                .child(badge);
-            return Bound::new(binder, name, button)
-                .role("button")
-                .text(label)
-                .disabled(false)
-                .on_press(press)
-                .into_any_element();
-        }
         let badge = ControlsBadge::new(
             "",
             self.text,
@@ -3958,6 +3925,128 @@ impl RenderOnce for ControlsBadge {
 }
 
 // generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsAppliedMark is the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens
+/// the project scope, showing label in the color warn. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ControlsAppliedMark {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl ControlsAppliedMark {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl ControlsAppliedMark {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .flex_none()
+            .text_color(self.look.palette.warn)
+            .pr(declarations().length("set-badge-pad"))
+            .pl(declarations().length("set-badge-pad"))
+            .rounded(declarations().length("set-r-pill"))
+            .h(declarations().length("set-badge-h"))
+            .bg(crate::components::mix(
+                self.look.palette.warn,
+                declarations().share("set-badge-mix"),
+                crate::components::transparent(),
+            ))
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text-xs"))
+                    .font_weight(self.look.weight("weight-strong"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for ControlsAppliedMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsAppliedMark
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsKeyBox is the key of a shortcut line: its text in the mono font in a small edged box, in fg2, showing text in the color fg2. It

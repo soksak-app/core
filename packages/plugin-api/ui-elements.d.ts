@@ -391,6 +391,25 @@ declare global {
   }
 }
 // generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-applied-mark>: the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens the project scope. */
+export interface SokControlsAppliedMarkElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  addEventListener<K extends keyof SokControlsAppliedMarkEventMap>(type: K, listener: (this: SokControlsAppliedMarkElement, event: SokControlsAppliedMarkEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-applied-mark>: press, when the person presses it. */
+export interface SokControlsAppliedMarkEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-applied-mark": SokControlsAppliedMarkElement;
+  }
+}
+// generated:end controlsAppliedMark
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-key-box>: the key of a shortcut line: its text in the mono font in a small edged box, in fg2. */
 export interface SokControlsKeyBoxElement extends HTMLElement {

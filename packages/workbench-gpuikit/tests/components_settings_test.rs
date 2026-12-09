@@ -2912,6 +2912,7 @@ fn a_row_draws_its_scope_marks_after_its_control() {
             ScopeMark::Applied {
                 project: "alpha".into(),
                 value: "forest".into(),
+                key: "theme".into(),
                 press: applied.clone(),
             },
         ]

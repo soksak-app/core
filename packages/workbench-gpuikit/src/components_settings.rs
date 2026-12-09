@@ -384,6 +384,7 @@ pub enum ScopeMark {
     Applied {
         project: SharedString,
         value: SharedString,
+        key: SharedString,
         press: Press,
     },
 }
@@ -414,14 +415,21 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
         ScopeMark::Global => controls::Badge::new("전역 전용", controls::Tone::Neutral, *look)
             .named(binder, "core.settings-tab.badge")
             .into_any_element(),
+        // The applied mark is ControlsAppliedMark of the spec, keyed applied:<setting> (docs/spec/settings.md#scope-of-a-control).
         ScopeMark::Applied {
             project,
             value,
+            key,
             press,
-        } => controls::Badge::new(format!("{project}: {value}"), controls::Tone::Warn, *look)
-            .named(binder, "core.settings-tab.applied")
-            .on_press(press)
-            .into_any_element(),
+        } => controls::ControlsAppliedMark::new(
+            binder,
+            "core.settings-tab.applied",
+            format!("applied:{key}"),
+            format!("{project}: {value}"),
+            look.unframed(),
+        )
+        .on_press(press)
+        .into_any_element(),
     }
 }
 
@@ -3630,8 +3638,7 @@ pub fn field_error(
     .children(vec![
         crate::components_controls::ControlsHelpIcon::new("badge-warn", "no", look)
             .into_any_element(),
-        crate::components_controls::ControlsHelpText::new(message, false, look)
-            .into_any_element(),
+        crate::components_controls::ControlsHelpText::new(message, false, look).into_any_element(),
     ])
 }
 

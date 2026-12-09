@@ -69,6 +69,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("controlsChoiceRow".into(), { Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsChoiceRow::new(spec_length_or(n, "topLine", look.palette.bw), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("controlsFolder".into(), { Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsFolder::new(spec_text(n, "label"), look).keyed(spec_text(n, "key")).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("controlsBadge".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsBadge::new(n.item.clone(), spec_text(n, "text"), spec_text(n, "tone"), spec_text(n, "tip"), spec_optional_text(n, "icon"), spec_flag(n, "chip"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
+    kinds.insert("controlsAppliedMark".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsAppliedMark::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "label"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
     kinds.insert("debugCaption".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugCaption::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("debugNote".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugNote::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("debugPath".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugPath::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
@@ -290,6 +291,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("controlsKeyText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("controlsChoiceText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("controlsBadge", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("controlsAppliedMark", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("debugCaption", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugNote", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugPath", vec![SpecProp { name: "text", kind: "text", required: true }]);

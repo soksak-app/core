@@ -391,13 +391,14 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 				s.controlsChipRemove(c, remove.Name, remove.Command.Name, remove.item(), remove.Label, "settings-close", remove.Command.Params)
 			}
 		}, control.missingTip != "", control.remove != nil)
-	case controlBadge:
+	case controlBadge, controlMark:
+		// A badge of a command is the mark that the project value applies, controlsAppliedMark of the spec, whose press opens the
+		// project scope (docs/spec/settings.md#scope-of-a-control); every other badge is controlsBadge.
+		if command := control.Command; command != nil {
+			s.controlsAppliedMark(c, control.Name, command.Name, control.item(), control.Label, command.Params)
+			return
+		}
 		s.controlsBadge(c, control.Name, control.item(), control.Label, control.Icon, control.tone, "", false)
-	case controlMark:
-		// The mark that the project value applies, the .set-applied of packages/workbench/app.css (docs/spec/settings.md#scope-of-a-control).
-		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Focus)
-		})
 	}
 }
 

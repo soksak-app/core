@@ -684,6 +684,12 @@ button.set-chip__x:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .set-badge--chip{font-size:var(--set-text-chip-badge);height:var(--set-chip-badge-h);padding:0 var(--set-chip-badge-pad)}
 .set-badge.set-badge--chip > .set-badge__text{font-size:var(--set-text-chip-badge)}
 /* generated:end controlsBadge */
+
+/* generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+button.set-applied{display:flex;align-items:center;flex:0 0 auto;padding:0 var(--set-badge-pad);border:0;background:color-mix(in srgb, var(--warn) var(--set-badge-mix), transparent);border-radius:var(--set-r-pill);height:var(--set-badge-h);box-sizing:border-box;color:var(--warn);cursor:pointer}
+.set-applied__label{font-family:var(--ui-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap}
+button.set-applied:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsAppliedMark */
 /* generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-keys__key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);flex:none;white-space:nowrap;padding:0 var(--u-2);border-radius:var(--set-r-in);border:var(--bw) solid var(--edge);color:var(--fg2)}
 /* generated:end controlsKeyBox */

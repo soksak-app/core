@@ -2764,6 +2764,69 @@
       "files": {
         "page": "components-form.js"
       }
+    },
+    {
+      "name": "controlsAppliedMark",
+      "family": "controls",
+      "summary": "the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens the project scope",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-font",
+              "size": "set-text-xs",
+              "weight": "weight-strong",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "set-badge-h",
+        "padding": [
+          "u-0",
+          "set-badge-pad"
+        ],
+        "radius": "set-r-pill",
+        "background": {
+          "alpha": "set-badge-mix",
+          "of": "warn"
+        },
+        "color": "warn",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-applied"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
     }
   ]
 }

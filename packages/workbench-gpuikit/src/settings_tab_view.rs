@@ -1949,6 +1949,7 @@ fn sets(draw: &Draw) -> impl IntoElement {
             (Some(sets), "common") => vec![ScopeMark::Applied {
                 project: title,
                 value: format!("세트 {}개", sets.as_array().map_or(0, Vec::len)).into(),
+                key: "sets".into(),
                 press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
             }],
             (Some(_), _) => vec![
@@ -2539,6 +2540,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                         ScopeMark::Applied {
                             project: title,
                             value: value.into(),
+                            key: side.to_string().into(),
                             press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
                         },
                     ));
@@ -2700,6 +2702,7 @@ fn scope_marks(draw: &Draw, item: &Value, key: &str, label: &str) -> Vec<impl In
         ("common", false, Some(value)) => vec![ScopeMark::Applied {
             project: title,
             value: value_label(item, value).into(),
+            key: key.to_string().into(),
             press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
         }],
         // default: a setting that the project does not override in the project scope, and a global setting in the common scope,

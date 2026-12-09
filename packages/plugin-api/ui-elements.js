@@ -600,6 +600,21 @@ ELEMENTS.set("sok-controls-badge", (Base) => class extends Base {
   }
 });
 // generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-applied-mark>: the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens the project scope. */
+ELEMENTS.set("sok-controls-applied-mark", (Base) => class extends Base {
+  static observedAttributes = ["name", "label"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    return this.pressOn(shapes.controlsAppliedMarkElement(doc, { name: this.name, item: this.item, label: this.label }));
+  }
+});
+// generated:end controlsAppliedMark
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-key-box>: the key of a shortcut line: its text in the mono font in a small edged box, in fg2. */
 ELEMENTS.set("sok-controls-key-box", (Base) => class extends Base {

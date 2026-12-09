@@ -8,7 +8,7 @@ import { bind, mark } from "./commands.js";
 import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
   formSelect, formText, formToast, controlsToggleElement, formValue, formButton, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
-  controlsSliderElement, controlsSliderRangeElement,
+  controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
   from "./components-form.js";
 import { setupStatusElement } from "./components-home.js";
@@ -258,10 +258,8 @@ export function badge({ text, tone = "neutral", icon = null, title = null, expos
 /** The applied mark of a project override in the common scope: the chip `<project>: <value>`, which opens the project scope when it is
  * pressed (docs/spec/settings.md#scope-of-a-control). */
 export function appliedChip({ text, key }) {
-  const el = element("button", "set-button--chip set-chip set-chip--warn", text);
-  el.type = "button";
-  el.dataset.expose = "core.settings-tab.applied";
-  el.dataset.key = key;
+  // The mark is controlsAppliedMark of the spec (docs/spec/components/controls.json), the warn badge that opens the project scope.
+  const el = controlsAppliedMarkElement(document, { name: "core.settings-tab.applied", item: key, label: text });
   mark(el, "core.settings-tab.scope", { scope: "project" });
   return el;
 }

@@ -502,6 +502,22 @@ export function controlsBadgeElement(doc, { name = null, text, icon = null, tone
   return el;
 }
 // generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens the project scope in the document doc, showing label, exposed as the element name. */
+export function controlsAppliedMarkElement(doc, { name, item = "", label } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-applied";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-applied__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end controlsAppliedMark
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the key of a shortcut line: its text in the mono font in a small edged box, in fg2 in the document doc, showing text. */
 export function controlsKeyBoxElement(doc, { text } = {}) {

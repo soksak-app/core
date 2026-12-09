@@ -5655,34 +5655,11 @@
       "name": "controlsAppliedMark",
       "family": "controls",
       "summary": "The mark of a project override seen in the common scope, '<project>: <value>', whose press opens the project scope",
-      "spec": null,
+      "spec": "controlsAppliedMark",
       "design": [],
-      "page": [
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "appliedChip"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-applied"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "scope_mark"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "ScopeMark"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "controlsTextInput",

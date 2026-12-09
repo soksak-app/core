@@ -623,6 +623,24 @@ func (s *Shell) controlsBadge(c *ui.Context, name, item, text, icon, tone, tip s
 }
 
 // generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsAppliedMark draws the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press
+// opens the project scope, showing label in the color warn. It presses the command command with params under the element name name.
+func (s *Shell) controlsAppliedMark(c *ui.Context, name, command, item, label string, params any) ui.Element {
+	background := faded(s.palette.Warn, s.chromePercent("set-badge-mix"))
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Shrink(0).AlignItems(ui.Center).Padding(0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad).Radius(s.metrics.setRPill)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setRPill)
+	button.Height(s.metrics.setBadgeH)
+	button.Background(background)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Warn)
+	})
+	return button
+}
+
+// generated:end controlsAppliedMark
 // generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsKeyBox draws the key of a shortcut line: its text in the mono font in a small edged box, in fg2, showing text in the color fg2.
