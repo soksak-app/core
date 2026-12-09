@@ -7,7 +7,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const SESSION = "fixture-session";
 const SIDECAR = "@scope/fixture-sidecar";
@@ -17,6 +17,8 @@ const LARGE_CARD = { width: 1000, height: 600, scale: 2 };
 const SMALL_CARD = { width: 800, height: 500, scale: 2 };
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-frame");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The host opens the session with the creation of the page, resizes it to the card sizes of the test, and ends it.
 wire.declareReply("sidecarListen", { result: null });
 wire.declareReply("sidecarSend", [

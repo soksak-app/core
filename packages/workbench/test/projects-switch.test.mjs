@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const PROJECT = {
   id: "prj-one", root: "/work/one", identity: "1:1", title: "one", color: "#fff", named: 1,
@@ -18,6 +18,8 @@ const PROJECT = {
 };
 
 let wire = selectPageWire("projects-switch-import");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 
 // The window of the page: its address, its history and the error event that the page reports failures through.
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });

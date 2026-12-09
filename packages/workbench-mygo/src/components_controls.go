@@ -457,6 +457,56 @@ func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, place
 
 // generated:end controlsTextInput
 
+// generated:begin controlsChip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChip draws a value chip: its text in a small bordered box on bg4, which ends at its remove button when it is removable and is
+// dashed, faded and struck through when its plugin is missing as the element name labelled by label of the item item: a row, and children
+// draws its items.
+func (s *Shell) controlsChip(c *ui.Context, name, item, label, tip string, children func(), missing, removable bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.setChipH).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).AlignItems(ui.Center).Gap(s.metrics.setChipGap).Background(s.palette.Bg4).TextColor(s.palette.Fg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setRChip).Role(ui.RoleGroup).Label(label).Tooltip(tip)
+	if missing {
+		row.BorderStyle(ui.BorderDashed).Opacity(float32(s.options.Declared.ChromeNumber("set-miss-opacity", ""))).Strikethrough().DecorationColor(faded(s.palette.Fg, s.chromePercent("set-miss-line-mix")))
+	}
+	if removable {
+		row.PaddingEnd(s.metrics.setChipRmPad)
+	}
+	row.Children(children)
+}
+
+// generated:end controlsChip
+
+// generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChipText draws the text of a value chip, on one line, showing text in the color fg. It is no element.
+func (s *Shell) controlsChipText(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg)
+}
+
+// generated:end controlsChipText
+
+// generated:begin controlsChipRemove by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChipRemove draws the remove button at the end of a removable chip: the declared icon icon at the named stroke design in the color
+// muted, and label is its name and its tooltip. It presses the command command with params under the element name name.
+func (s *Shell) controlsChipRemove(c *ui.Context, name, command, item, label, icon string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setRIn)
+	button.Size(s.metrics.setChipX, s.metrics.setChipX).Shrink(0).Center().Radius(s.metrics.setRIn)
+	color := s.palette.Muted
+	// The hover draws the icon in the token fg and the background in edge (canvas/Components.dc.html, .set-chip__x:hover).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(s.palette.Edge)
+	}
+	button.Children(func() {
+		size := s.metrics.setMenuIcon
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).TextColor(color)
+	})
+	return button
+}
+
+// generated:end controlsChipRemove
+
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsNumber draws the box of a number stepper: − [number unit] + in one field-high frame as the element name labelled by label of the

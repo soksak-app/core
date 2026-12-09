@@ -499,7 +499,6 @@ impl ParentElement for StatusBar {
 
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let bar = div()
             .flex()
@@ -507,8 +506,8 @@ impl RenderOnce for StatusBar {
             .flex_none()
             .w(self.size.0)
             .h(self.size.1)
-            .px(d.length("statusbar-pad"))
-            .gap(d.length("statusbar-gap"))
+            .px(self.look.length("statusbar-pad"))
+            .gap(self.look.length("statusbar-gap"))
             .bg(p.bg2)
             .border_t(self.top_line)
             .border_color(p.line)
@@ -724,8 +723,8 @@ impl RenderOnce for ${type} {
     noticeQuietLabel: ["NoticeQuietLabel", "", [...line, caption, color("fg2")]],
   };
   for (const [name, [type, render, calls]] of Object.entries(hand)) {
-    // The block imports the traits of its methods at its head (rustNamedUses), and names FontStack by its path, which the chain of the hand-written helper did not need.
-    const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name).replace(/^use [\w:]+ as _;\n/gm, "").replaceAll("crate::components::FontStack::", "FontStack::");
+    // A block imports the traits of its methods as _ at its head (rustNamedUses), which the hand chain does not compare.
+    const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name).replace(/^use [\w:]+ as _;\n/gm, "");
     assert.equal(rustTokens(block), rustTokens(named(type, render, calls)), `${type} draws another chain`);
   }
 });
@@ -792,7 +791,7 @@ test("a look that names steps of the scale draws them in mygo and gpuikit from t
   const rust = `${writerOf("gpuikit")(bar)}\n${writerOf("gpuikit")(chip)}`;
   for (const call of ['.px(self.look.step("u-3"))', '.gap(self.look.step("u-4"))', '.text_size(self.look.step("size-caption"))',
     '.line_height(self.look.step("line-caption"))', '.font_weight(self.look.weight("weight-strong"))', '.rounded(self.look.step("r-3"))']) {
-    assert.ok(rust.includes(call), `${call} in gpuikit`);
+    assert.ok(rustTokens(rust).includes(rustTokens(call)), `${call} in gpuikit`);
   }
 });
 
@@ -823,7 +822,7 @@ test("a gpuikit row binds the declarations and the palette only when a call read
   const [bare] = readSpec({ components: [plain] }, DECLARATION);
   assert.ok(!writerOf("gpuikit")(bare).includes("let p = self.look.palette;"), "a row without a color reads no palette");
   const [metricBar] = readSpec({ components: [{ ...scaleBar(), look: { ...scaleBar().look, gap: "statusbar-gap" } }] }, DECLARATION);
-  assert.ok(writerOf("gpuikit")(metricBar).includes("let d = declarations();"), "a chrome metric of the row reads the declarations");
+  assert.ok(writerOf("gpuikit")(metricBar).includes('.gap(self.look.length("statusbar-gap"))'), "a chrome metric of the row reads its look");
 });
 
 // A color of a look is a theme color, a mix of two theme colors at a mix step, or a theme color at an alpha step
@@ -854,7 +853,7 @@ test("a color of a mix step or an alpha step draws the same mix in mygo and gpui
   const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
   for (const call of ['.text_color(self.look.mix(self.look.palette.fg, "mix-2", self.look.palette.bg))',
     '.bg(self.look.alpha(self.look.palette.focus, "alpha-3"))', '.bg(self.look.mix(p.fg, "mix-1", p.bg2))']) {
-    assert.ok(rust.includes(call), `${call} in gpuikit`);
+    assert.ok(rustTokens(rust).includes(rustTokens(call)), `${call} in gpuikit`);
   }
 });
 
@@ -893,7 +892,7 @@ test("a length of a named ratio of a step draws the step times the ratio at the 
   const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
   for (const call of ['.text_size(self.look.step("size-base") * self.look.ratio("ratio-activity-icon"))',
     '.gap(self.look.step("u-8") * self.look.ratio("ratio-activity-gap"))']) {
-    assert.ok(rust.includes(call), `${call} in gpuikit`);
+    assert.ok(rustTokens(rust).includes(rustTokens(call)), `${call} in gpuikit`);
   }
 });
 
@@ -979,7 +978,7 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   // A key tells two rows of one label apart (F1987-7.39).
   assert.match(rust, /pubfnkeyed\(mutself,key:implInto<SharedString>\)->Self\{self\.key=Some\(key\.into\(\)\);self\}/);
   assert.match(rust, /letid=ElementId::Name\(self\.key\.unwrap_or_else\(\|\|self\.label\.clone\(\)\)\);/);
-  assert.match(rust, /\.rounded\(d\.length\("set-box-r"\)\)\.children\(self\.children\)\}\}/);
+  assert.match(rust, /\.rounded\(self\.look\.length\("set-box-r"\)\)\.children\(self\.children\)\}\}/);
   assert.throws(() => readSpec({ components: [{ ...labelledBox(), role: null }] }, DECLARATION), /a row of a label needs the role group or list/);
   assert.throws(() => readSpec({ components: [{ ...labelledBox(), look: { container: false } }] }, DECLARATION), /the look container is not true/);
 });
@@ -1052,7 +1051,7 @@ test("a column of scroll scrolls its items in the height of its container, and a
   assert.match(writerOf("mygo")(menu), /ui\.Scroll\(c\)\.Shrink\(0\)\.FillHeight\(\)[^\n]*\.Width\(s\.metrics\.setMenuW\)/);
   const rust = rustTokens(writerOf("gpuikit")(menu));
   assert.match(rust, /div\(\)\.id\("settingsMenu"\)\.flex\(\)\.flex_col\(\)\.flex_none\(\)\.h_full\(\)\.overflow_y_scroll\(\)/);
-  assert.match(rust, /\.w\(declarations\(\)\.length\("set-menu-w"\)\)/);
+  assert.match(rust, /\.w\(self\.look\.length\("set-menu-w"\)\)/);
   assert.throws(() => readSpec({ components: [{ ...bareRow({ scroll: true }) }] }, DECLARATION), /the look scroll is true on a column only/);
 });
 
@@ -1082,7 +1081,7 @@ test("a row of wrap lays its items on lines that wrap, at least as high as its m
   assert.match(writerOf("page", 1)(lab), /\.sample-tools\{display:flex;align-items:center;gap:var\(--set-plugin-lab-gap\);flex-wrap:wrap;min-height:var\(--set-plugin-lab-min-h\)\}/);
   // mygo stretches the lines of a wrapping row to its height, as WebKit does (align-content: normal), so its items stand in the middle.
   assert.match(writerOf("mygo")(lab), /ui\.Row\(c\)\.MinHeight\(s\.metrics\.setPluginLabMinH\)\.Wrap\(\)\.AlignContent\(ui\.Stretch\)\.AlignItems\(ui\.Center\)\.Gap\(s\.metrics\.setPluginLabGap\)/);
-  assert.match(rustTokens(writerOf("gpuikit")(lab)), /div\(\)\.flex\(\)\.items_center\(\)\.flex_wrap\(\)\.min_h\(d\.length\("set-plugin-lab-min-h"\)\)\.gap\(d\.length\("set-plugin-lab-gap"\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(lab)), /div\(\)\.flex\(\)\.items_center\(\)\.flex_wrap\(\)\.min_h\(self\.look\.length\("set-plugin-lab-min-h"\)\)\.gap\(self\.look\.length\("set-plugin-lab-gap"\)\)/);
   assert.throws(() => readSpec({ components: [bareRow({ wrap: true, direction: "column" })] }, DECLARATION), /the look wrap is true on a row only/);
   assert.throws(() => readSpec({ components: [bareRow({ minHeight: "u-9x" })] }, DECLARATION), /minHeight/);
 });
@@ -1121,15 +1120,17 @@ test("the mygo writer draws a row of no element name as a ui.Row of the context,
 // A row whose render reads nothing of its look keeps no look, as rustc warns of a field that is never read; its new still takes the look.
 test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
-  // A row that reads nothing of the frame look keeps none and takes it as _look.
+  // A row reads its chrome lengths through its look, so it keeps the look at the frame factor 1.
   assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
 pub struct SampleTools {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SampleTools {
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1148,11 +1149,10 @@ impl ParentElement for SampleTools {
 
 impl RenderOnce for SampleTools {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_center()
-            .gap(d.length("tabs-gap"))
+            .gap(self.look.length("tabs-gap"))
             .children(self.children)
     }
 }`));
@@ -1402,7 +1402,7 @@ test("a row of place stands over its parent at its anchor and offsets, and a row
   const [corner] = readSpec({ components: [bareRow({ place: { anchor: "top-right", x: "toast-right", y: "u-2" } })] }, DECLARATION);
   assert.match(writerOf("page", 1)(corner), /^\.sample-tools\{display:flex;position:absolute;top:var\(--u-2\);right:var\(--toast-right\)\}$/m);
   assert.match(writerOf("mygo")(corner), /ui\.Row\(c\)\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.Right\(s\.metrics\.toastRight\)/);
-  assert.match(rustTokens(writerOf("gpuikit")(corner)), /div\(\)\.flex\(\)\.absolute\(\)\.top\(self\.look\.step\("u-2"\)\)\.right\(d\.length\("toast-right"\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(corner)), /div\(\)\.flex\(\)\.absolute\(\)\.top\(self\.look\.step\("u-2"\)\)\.right\(self\.look\.length\("toast-right"\)\)/);
   // Over the window, the page places the part fixed; mygo and gpuikit place it over the window root that the caller draws it in.
   const [fixed] = readSpec({ components: [bareRow({ place: { anchor: "bottom-left", over: "window" } })] }, DECLARATION);
   assert.match(writerOf("page", 1)(fixed), /position:fixed;bottom:0;left:0/);
@@ -1457,24 +1457,24 @@ test("a row of level stands in its named level over its siblings and the window,
 test("a grid takes tracks of chrome metrics, a repeated track of a least width and row tracks, on every host", () => {
   const [label] = readSpec({ components: [bareRow({ columns: ["set-label-w", "fr"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(label), /^\.sample-tools\{display:grid;grid-template-columns:var\(--set-label-w\) minmax\(0,1fr\)\}$/m);
-  assert.match(writerOf("mygo")(label), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\), ui\.Fr\(1\)\)/);
+  assert.match(writerOf("mygo")(label), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fixed\(float32\(s\.options\.Declared\.ChromeNumber\("set-label-w", "px"\)\)\), ui\.Fr\(1\)\)/);
   // gpuikit lays a grid of the tracks of gpui-pre (fork integrate, GridTrack), each track as the page sizes it (F1987-14.17).
   assert.match(rustTokens(writerOf("gpuikit")(label)),
-    /letzero=gpui_kit::TrackSize::Length\(gpui_kit::px\(0\.\)\.into\(\)\);letcols=\[gpui_kit::GridTrack::length\(d\.length\("set-label-w"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];div\(\)\.grid\(\)\.grid_template_cols\(cols\)\.children\(self\.children\)/);
+    /letzero=gpui_kit::TrackSize::Length\(gpui_kit::px\(0\.\)\.into\(\)\);letcols=\[gpui_kit::GridTrack::length\(self\.look\.length\("set-label-w"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];div\(\)\.grid\(\)\.grid_template_cols\(cols\)\.children\(self\.children\)/);
   const [swatches] = readSpec({ components: [bareRow({ columns: [{ fill: "theme-swatch-min-w" }], gap: "u-2" })] }, DECLARATION);
   assert.match(writerOf("page", 1)(swatches), /display:grid;grid-template-columns:repeat\(auto-fill,minmax\(var\(--theme-swatch-min-w\),1fr\)\)/);
   assert.match(writerOf("mygo")(swatches), /\.ColumnTracks\(ui\.Fr\(1\)\.Min\(s\.metrics\.themeSwatchMinW\)\.AutoFill\(\)\)/);
   // gpuikit repeats a track of the least width and a share of the rest as often as the room holds it in AutoFillGrid: one rule, a track
   // list that repeats is an AutoFillGrid and a list of explicit tracks a grid of gpui-pre.
   const fillRust = rustTokens(writerOf("gpuikit")(swatches));
-  assert.match(fillRust, /div\(\)\.flex\(\)\.child\(crate::components::AutoFillGrid::new\(self\.children,d\.length\("theme-swatch-min-w"\),self\.look\.step\("u-2"\),?\)\)/);
+  assert.match(fillRust, /div\(\)\.flex\(\)\.child\(crate::components::AutoFillGrid::new\(self\.children,self\.look\.length\("theme-swatch-min-w"\),self\.look\.step\("u-2"\),?\)\)/);
   assert.doesNotMatch(fillRust, /grid_template_cols|flex_wrap/);
   const [frame] = readSpec({ components: [bareRow({ columns: ["fr"], rows: ["head-h", "fr", "foot-h"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(frame), /display:grid;grid-template-columns:minmax\(0,1fr\);grid-template-rows:var\(--head-h\) minmax\(0,1fr\) var\(--foot-h\)/);
   assert.match(writerOf("mygo")(frame), /\.ColumnTracks\(ui\.Fr\(1\)\)\.RowTracks\(ui\.Fixed\(s\.metrics\.headH\), ui\.Fr\(1\), ui\.Fixed\(s\.metrics\.footH\)\)/);
   // gpuikit lays the row tracks as the grid template rows.
   const rust = rustTokens(writerOf("gpuikit")(frame));
-  assert.match(rust, /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];letrows=\[gpui_kit::GridTrack::length\(d\.length\("head-h"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::length\(d\.length\("foot-h"\)\)\];/);
+  assert.match(rust, /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];letrows=\[gpui_kit::GridTrack::length\(self\.look\.length\("head-h"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::length\(self\.look\.length\("foot-h"\)\)\];/);
   assert.match(rust, /div\(\)\.grid\(\)\.grid_template_cols\(cols\)\.grid_template_rows\(rows\)\.children\(self\.children\)/);
   assert.doesNotMatch(rust, /flex_col|match at/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ fill: "theme-swatch-min-w" }, "fr"] })] }, DECLARATION), /the look columns fill is the one track/);
@@ -1492,11 +1492,11 @@ test("a grid takes tracks of a metric that shrink to nothing, on every host", ()
   assert.match(writerOf("mygo")(frame), /\.RowTracks\(ui\.Fixed\(s\.metrics\.headH\)\.Shrink\(\), ui\.Fr\(1\), ui\.Fixed\(s\.metrics\.footH\)\.Shrink\(\)\)/);
   // gpuikit sizes the track minmax(0, metric), so the grid shares the short room as the page and mygo do (F1987-14.17).
   assert.match(rustTokens(writerOf("gpuikit")(frame)),
-    /letrows=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(d\.length\("head-h"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(d\.length\("foot-h"\)\.into\(\)\)\)\];/);
+    /letrows=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(self\.look\.length\("head-h"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(self\.look\.length\("foot-h"\)\.into\(\)\)\)\];/);
   const [label] = readSpec({ components: [bareRow({ columns: [{ shrink: "set-label-w" }, "fr"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(label), /grid-template-columns:minmax\(0,var\(--set-label-w\)\) minmax\(0,1fr\)/);
-  assert.match(writerOf("mygo")(label), /\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\)\.Shrink\(\), ui\.Fr\(1\)\)/);
-  assert.match(rustTokens(writerOf("gpuikit")(label)), /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(d\.length\("set-label-w"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];/);
+  assert.match(writerOf("mygo")(label), /\.ColumnTracks\(ui\.Fixed\(float32\(s\.options\.Declared\.ChromeNumber\("set-label-w", "px"\)\)\)\.Shrink\(\), ui\.Fr\(1\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(label)), /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(self\.look\.length\("set-label-w"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "nowhere-w" }] })] }, DECLARATION), /the look columns track shrink nowhere-w is no chrome metric/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "w-1" }] })] }, DECLARATION), /the look columns track shrink w-1 is no chrome metric/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: ["fr"], rows: [{ shrink: "head-h", fill: "x" }] })] }, DECLARATION), /the look rows track/);
@@ -1594,7 +1594,7 @@ test("a row takes the height of a chrome metric between its padding and a border
   assert.match(rules, /^\.sample-tools\{[^}]*flex:0 0 auto[^}]*\}$/m);
   assert.match(rules, /height:var\(--sample-tools-height\)/);
   const go = writerOf("mygo")(row);
-  assert.match(go, /func \(s \*Shell\) sampleToolsHeight\(\) float32 \{\n\treturn s\.metrics\.spaceTabH \+ s\.metrics\.spaceTabsPadY \+ s\.metrics\.spaceTabsPadY \+ /);
+  assert.match(go, /func \(s \*Shell\) sampleToolsHeight\(\) float32 \{\n\treturn s\.metrics\.spaceTabH \+ float32\(s\.options\.Declared\.ChromeNumber\("space-tabs-pad-y", "px"\)\) \+ float32\(s\.options\.Declared\.ChromeNumber\("space-tabs-pad-y", "px"\)\) \+ /);
   assert.match(rustTokens(writerOf("gpuikit")(row)),
     /pubfnsample_tools_height\(look:&FrameLook\)->Pixels\{(letlook=look\.unframed\(\);)?look\.length\("space-tab-h"\)\+look\.length\("space-tabs-pad-y"\)\+look\.length\("space-tabs-pad-y"\)\+/);
   assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "nowhere-h" } })] }, DECLARATION), /the look height metric nowhere-h is no chrome metric/);
@@ -1608,6 +1608,94 @@ test("a row spans every column of its grid, on every host", () => {
   assert.match(writerOf("mygo")(row), /ui\.Row\(c\)[^\n]*\.ColumnSpan\(-1\)/);
   assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.col_span_full\(\)/);
   assert.throws(() => readSpec({ components: [bareRow({ span: 2 })] }, DECLARATION), /the look span 2 is not all/);
+});
+
+// A button whose caller passes a press may still name its command in the spec, so the element tree of gpuikit records it as mygo's
+// Press does, as the overlay toggle of a card head runs core.tab.overlay (F1987-25.14).
+test("a button of a spec command records the command on its bound element in gpuikit", () => {
+  const toggle = repositorySpec().find((component) => component.name === "controlsOverlayToggle");
+  assert.equal(toggle.parts.command, "core.tab.overlay");
+  assert.match(rustTokens(writerOf("gpuikit")(toggle)), /Bound::new\(self\.binder,self\.name,button\)[^;]*\.command\("core\.tab\.overlay"\)/);
+  const bare = { ...toggle, parts: { ...toggle.parts, command: undefined } };
+  delete bare.parts.command;
+  assert.doesNotMatch(writerOf("gpuikit")(readSpec({ components: [bare] }, DECLARATION)[0]), /\.command\("/);
+  assert.throws(() => readSpec({ components: [{ ...toggle, parts: { ...toggle.parts, command: "Tab Overlay" } }] }, DECLARATION), /the command Tab Overlay is no command name/);
+});
+
+// A row may take its height from a length parameter that the caller measures, as the tab strip of a sidebar is as high as its wrapped
+// chips (tabStripHeight of components_sidebar.go). The page lays the wrap out itself, so its rule names no height (F1987-25.17).
+test("a row takes the height of a length parameter that its caller measures, in mygo and gpuikit", () => {
+  const strip = { ...bareRow({ height: "height" }), params: [{ name: "children", kind: "children" }, { name: "height", kind: "length" }] };
+  const [row] = readSpec({ components: [strip] }, DECLARATION);
+  assert.doesNotMatch(writerOf("page", 1)(row), /height/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /height float32/);
+  assert.match(go, /ui\.Row\(c\)[^\n]*\.Height\(height\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.h\(self\.height\)/);
+  assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }, { name: "height", kind: "text" }] }] }, DECLARATION), /height/);
+});
+
+// A part of a disabled flag is disabled in the accessibility tree of gpuikit too, as the page's disabled and mygo's Disabled tell it
+// (aria_disabled of the gpui-pre fork, F1987-25.19).
+test("gpuikit marks a part of a disabled flag disabled in its accessibility tree", () => {
+  const button = repositorySpec().find((component) => component.name === "genericButton");
+  const flag = button.params.find((param) => param.kind === "flag" && (param.state ?? param.name) === "disabled").name;
+  assert.match(rustTokens(writerOf("gpuikit")(button)), new RegExp(`\\.aria_disabled\\(self\\.${flag}\\)`));
+  const plain = repositorySpec().find((component) => component.name === "controlsOverlayToggle");
+  assert.doesNotMatch(writerOf("gpuikit")(plain), /aria_disabled/);
+});
+
+// A row may draw a branch line before its items: from the line above the row down to its middle, turning toward the row, as the sub row
+// of a box draws it (.set-box > .set-row--indent::before of settings.css, drawBoxRow of mygo; F1987-25.21).
+test("a row draws a branch line before its items, on every host", () => {
+  const branch = { x: "set-row-sub-branch-x", width: "set-row-sub-branch-w", radius: "set-row-sub-branch-r", color: "edge" };
+  const [row] = readSpec({ components: [bareRow({ branch })] }, DECLARATION);
+  const rules = writerOf("page", 1)(row);
+  assert.match(rules, /^\.sample-tools\{[^}]*position:relative[^}]*\}$/m);
+  assert.match(rules, /^\.sample-tools::before\{content:"";position:absolute;left:var\(--set-row-sub-branch-x\);top:calc\(0px - var\(--bw\)\);height:calc\(var\(--center\) \+ var\(--bw\)\);width:var\(--set-row-sub-branch-w\);border-left:var\(--bw\) solid var\(--edge\);border-bottom:var\(--bw\) solid var\(--edge\);border-bottom-left-radius:var\(--set-row-sub-branch-r\);pointer-events:none\}$/m);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-x", "px"\)\)\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-w", "px"\)\)\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-r", "px"\)\)\)/);
+  const rust = rustTokens(writerOf("gpuikit")(row));
+  assert.match(rust, /\.relative\(\)\.child\(div\(\)\.absolute\(\)\.left\(self\.look\.length\("set-row-sub-branch-x"\)\)\.top\(-self\.look\.palette\.bw\)\.bottom\(gpui_kit::relative\(0\.5\)\)\.w\(self\.look\.length\("set-row-sub-branch-w"\)\)\.border_l\(self\.look\.palette\.bw\)\.border_b\(self\.look\.palette\.bw\)\.border_color\([^)]*\)\.rounded_bl\(self\.look\.length\("set-row-sub-branch-r"\)\)\)/);
+  assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, x: "nowhere-x" } })] }, DECLARATION), /the look branch x nowhere-x is no chrome metric/);
+  assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, color: "nocolor" } })] }, DECLARATION), /nocolor/);
+});
+
+// A flag modifier of a row may fade it, strike its text through in a color and shorten its end padding, as a chip of a missing plugin
+// is faded and struck through and a removable chip ends closer to its remove button (.set-chip--missing, .set-chip--rm; F1987-25.24).
+test("a row modifier fades, strikes through and shortens the end padding, on every host", () => {
+  const chip = { ...bareRow({ border: { color: "rule", sides: ["top", "right", "bottom", "left"] }, padding: ["u-0", "u-4"] }),
+    params: [{ name: "children", kind: "children" }, { name: "missing", kind: "flag" }, { name: "removable", kind: "flag" }],
+    modifiers: [{ modifier: "missing", look: { dashed: true, opacity: "set-miss-opacity", strike: { alpha: "set-miss-line-mix", of: "fg" } } },
+      { modifier: "removable", look: { padEnd: "set-chip-rm-pad" } }] };
+  const [row] = readSpec({ components: [chip] }, DECLARATION);
+  const rules = writerOf("page", 1)(row);
+  assert.match(rules, /\{border-style:dashed;opacity:var\(--set-miss-opacity\);text-decoration:line-through;text-decoration-color:[^;}]*var\(--fg\)[^;}]*\}/);
+  assert.match(rules, /\{padding-right:var\(--set-chip-rm-pad\)\}/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /if missing \{\n\t\trow\.BorderStyle\(ui\.BorderDashed\)\.Opacity\(float32\(s\.options\.Declared\.ChromeNumber\("set-miss-opacity", ""\)\)\)\.Strikethrough\(\)\.DecorationColor\([^\n]*\)\n\t\}/);
+  assert.match(go, /if removable \{\n\t\trow\.PaddingEnd\(s\.metrics\.setChipRmPad\)\n\t\}/);
+  const rust = rustTokens(writerOf("gpuikit")(row));
+  assert.match(rust, /\.when\(self\.missing,\|row\|\{?row\.border_dashed\(\)\.opacity\(d\.number\("set-miss-opacity"\)\)\.line_through\(\)\.text_decoration_color\(crate::components::mix\(p\.fg,/);
+  assert.match(rust, /\.when\(self\.removable,\|row\|\{row\.pr\(self\.look\.length\("set-chip-rm-pad"\)\)\}\)/);
+  assert.throws(() => readSpec({ components: [{ ...chip, modifiers: [{ modifier: "missing", look: { opacity: "nowhere" } }] }] }, DECLARATION), /opacity nowhere/);
+});
+
+// A named row takes a title that may be absent, its tooltip while it is given, as a chip of a missing plugin names the plugin
+// (F1987-25.32); and a block of when that is wider than its line breaks as rustfmt breaks it.
+test("a named row shows its optional title as its tooltip on every host", () => {
+  const chip = { ...bareRow({ padding: ["u-0", "u-4"] }), element: "name", role: "group",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
+      { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children", label: "label" } };
+  const [row] = readSpec({ components: [chip] }, DECLARATION);
+  assert.match(writerOf("page")(row), /\{ name, label = "", tip = "" \} = \{\}\) \{[^]*if \(tip !== ""\) root\.title = tip;/);
+  assert.match(writerOf("mygo")(row), /\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Tooltip\(tip\)/);
+  const rust = writerOf("gpuikit")(row);
+  assert.ok(rust.includes("tip: impl Into<SharedString>,"), rust);
+  assert.ok(rust.includes(".when(!self.tip.is_empty(), |row| {\n                row.tipped(self.tip.clone(), self.look.look())\n            })"), rust);
+  const unnamed = { ...bareRow(), params: [{ name: "tip", kind: "text", optional: true, into: ["title"] }, { name: "children", kind: "children" }] };
+  assert.throws(() => readSpec({ components: [unnamed] }, DECLARATION), /a parameter into title needs an element name/);
 });
 
 // A look may name the color none, the transparent color, as the ghost button of the component set draws no frame and no fill at rest

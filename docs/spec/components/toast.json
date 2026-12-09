@@ -73,6 +73,7 @@
         "placed": true
       },
       "look": {
+        "width": "toast-width",
         "gap": "toast-gap",
         "align": "start",
         "padding": [
@@ -97,7 +98,8 @@
         "radius": "r-1",
         "shadow": "toast-shadow",
         "clip": true,
-        "topItem": true
+        "topItem": true,
+        "hold": true
       },
       "states": [],
       "behaviors": [],
@@ -151,7 +153,8 @@
         "radius": "toast-line-h",
         "shadow": "toast-shadow",
         "clip": true,
-        "topItem": true
+        "topItem": true,
+        "hold": true
       },
       "states": [],
       "behaviors": [],

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const owner = "fixture-session";
 const other = "fixture-document";
@@ -55,6 +55,8 @@ const BLOCKED = { state: "blocked", pid: 4242, app: "claude-code" };
 
 test("a background session gives the program and the screen of a hidden tab, and its surface refuses the requests of its plugin", { timeout: 5000 }, async () => {
   const wire = selectPageWire("background-program-context");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/?project=prj-session", pretendToBeVisual: true });
   // matchMedia, which JSDOM does not have. The view uses it only to subscribe to resolution changes.

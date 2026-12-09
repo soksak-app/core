@@ -2,13 +2,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+let startSettingsTab, openSettingsTab;
 
 /** Settles the reads and the draws that a command or the showing started. */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 test("the summary of the agent group is a warn badge with the warning icon", { timeout: 10000 }, async (t) => {
   const wire = selectPageWire("settings-agents-summary");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs"));
   // The four parts of the agent setup are missing or differ, so the summary counts all four.
   wire.declareReply("setupState", { result: { parts: [
     { part: "path", file: "/Users/person/.local/bin/sok", enabled: true, state: "missing", step: "", reason: "absent" },

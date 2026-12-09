@@ -380,41 +380,15 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	case controlAccount:
 		s.drawAccountRow(c, control, pane)
 	case controlChip:
-		// The chip of a section: its name in a box of the card edge (docs/spec/settings.md#pages). A section of a plugin that is
-		// not loaded is .set-chip--missing: a dashed edge, the whole chip at set-miss-opacity and its name struck through in fg at
-		// set-miss-line-mix, with the tooltip that names the plugin (docs/spec/plugins.md#missing-plugins).
-		// A chip is the .set-chip of the component set: chipH high, the border of the rule color, the chipR corner, and the set-text-help name.
-		// A removable chip ends set-chip-rm-pad after its × (.set-chip--rm).
-		end := pane.fieldPadX
-		if control.remove != nil {
-			end = pane.chipRmPad
-		}
-		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Height(pane.chipH).Padding(0, end, 0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).
-			BorderColor(s.palette.Rule).Background(s.palette.Bg4).Radius(pane.chipR).Role(ui.RoleGroup).Label(control.Label)
-		if control.missingTip != "" {
-			chip.BorderStyle(ui.BorderDashed).Opacity(float32(s.options.Declared.ChromeNumber("set-miss-opacity", ""))).Tooltip(control.missingTip)
-		}
-		chip.Row().AlignItems(ui.Center).Gap(pane.chipGap).Children(func() {
-			name := ui.Text(c, control.Label).NoWrap().FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
-			if control.missingTip != "" {
-				name.Strikethrough().DecorationColor(faded(s.palette.Fg, s.chromePercent("set-miss-line-mix")))
-			}
-			// The × of a removable chip runs its command with the value of the chip (docs/spec/settings.md#controls).
+		// The chip of a section is controlsChip of the spec, its name controlsChipText and its × controlsChipRemove
+		// (docs/spec/components/controls.json). A section of a plugin that is not loaded is missing, with the tooltip that names the plugin
+		// (docs/spec/plugins.md#missing-plugins); the × of a removable chip runs its command with the value of the chip.
+		s.controlsChip(c, control.Name, control.item(), control.Label, control.missingTip, func() {
+			s.controlsChipText(c, control.Label)
 			if remove := control.remove; remove != nil {
-				// .set-chip__x: a button of set-chip-x square with the set-r-in corner that centers the icon settings-close of
-				// set-menu-icon in the muted color; hovered, it fills with the edge color and the icon takes the foreground.
-				x := s.binder.Press(c, remove.Name, remove.Command.Name, remove.item(), remove.Command.Params).Label(remove.Label).Tooltip(remove.Label).
-					Size(pane.chipX, pane.chipX).Shrink(0).Radius(pane.rIn).Row().Justify(ui.Center).AlignItems(ui.Center)
-				color := s.palette.Muted
-				if x.Hovered() {
-					x.Background(s.palette.Edge)
-					color = s.palette.Fg
-				}
-				x.Children(func() {
-					ui.Icon(c, s.designIcon("settings-close")).Size(pane.menuIcon, pane.menuIcon).TextColor(color)
-				})
+				s.controlsChipRemove(c, remove.Name, remove.Command.Name, remove.item(), remove.Label, "settings-close", remove.Command.Params)
 			}
-		})
+		}, control.missingTip != "", control.remove != nil)
 	case controlBadge:
 		s.drawBadge(c, s.exposedBox(c, control.Name, "", control.item()), control.Label, control.tone, control.Icon, pane)
 	case controlMark:

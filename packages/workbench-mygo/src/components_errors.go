@@ -12,7 +12,7 @@ import "github.com/egoist/mygo/ui"
 // toastBox draws the box of a toast in the card and the deck forms: its body, its close control and its bar: a row of no element name, and
 // children draws its items. It returns the row, which its caller places.
 func (s *Shell) toastBox(c *ui.Context, children func()) ui.Element {
-	return ui.Row(c).Padding(s.metrics.toastPadTop, s.metrics.toastPadRight, s.metrics.toastPadBottom, s.metrics.toastPadX).AlignItems(ui.Start).Gap(s.metrics.toastGap).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-1")).Shadow(0, s.metrics.toastShadowY, s.metrics.toastShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("toast-shadow-opacity", "")))).Clip().Children(children)
+	return ui.Row(c).Padding(s.metrics.toastPadTop, s.metrics.toastPadRight, s.metrics.toastPadBottom, s.metrics.toastPadX).Width(s.metrics.toastWidth).AlignItems(ui.Start).Gap(s.metrics.toastGap).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-1")).Shadow(0, s.metrics.toastShadowY, s.metrics.toastShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("toast-shadow-opacity", "")))).Clip().Children(children)
 }
 
 // generated:end toastBox

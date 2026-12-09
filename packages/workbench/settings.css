@@ -619,8 +619,7 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
    does not load app.css; each rule below sets its own family and size after it. */
 .set-btn,
 .set-overlay-toggle,
-.set-segmented__b,
-.set-chip__x {
+.set-segmented__b {
   font: inherit;
   letter-spacing: inherit;
 }
@@ -660,8 +659,7 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
 .set-button--name:focus-visible,
 .set-button--chip:focus-visible,
 .set-btn:focus-visible,
-.set-segmented__b:focus-visible,
-.set-chip__x:focus-visible {
+.set-segmented__b:focus-visible {
   outline: var(--focus-outline) solid var(--rail);
   outline-offset: calc(0px - var(--focus-outline));
 }
@@ -777,29 +775,7 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
   --tone: var(--fg2);
 }
 
-.set-chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--set-chip-gap);
-  box-sizing: border-box;
-  height: var(--set-chip-h);
-  padding-top: 0;
-  padding-right: var(--u-4);
-  padding-bottom: 0;
-  padding-left: var(--u-4);
-  border: var(--bw) solid var(--rule);
-  border-radius: var(--set-r-chip);
-  background: var(--bg4);
-  color: var(--fg);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-help);
-  white-space: nowrap;
-}
 
-.set-chip--rm {
-  padding-right: var(--set-chip-rm-pad);
-}
 
 .set-chip .set-badge {
   height: var(--set-chip-badge-h);
@@ -808,36 +784,9 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
   font-size: var(--set-text-chip-badge);
 }
 
-.set-chip__x {
-  display: grid;
-  place-items: center;
-  width: var(--set-chip-x);
-  height: var(--set-chip-x);
-  padding: 0;
-  border: 0;
-  border-radius: var(--set-r-in);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
 
-.set-chip__x:hover {
-  background: var(--edge);
-  color: var(--fg);
-}
 
-.set-chip__x svg {
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-}
 
-/* A chip of a section whose plugin is not loaded: dashed, faded and struck through (docs/spec/plugins.md#missing-plugins). */
-.set-chip--missing {
-  border-style: dashed;
-  opacity: var(--set-miss-opacity);
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--fg) var(--set-miss-line-mix), transparent);
-}
 
 /* .c-input, .c-help, .c-select and .c-pop of the settings design. */
 /* generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
@@ -851,6 +800,23 @@ textarea.set-input{display:block;height:auto;padding-top:var(--u-2);padding-bott
 .set-input.set-input--invalid:focus{box-shadow:0 0 0 var(--set-focus-ring) color-mix(in srgb, var(--no) var(--set-err-ring-mix), transparent)}
 .set-input:disabled{opacity:var(--alpha-5);cursor:not-allowed}
 /* generated:end controlsTextInput */
+
+/* generated:begin controlsChip by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-chip{display:flex;align-items:center;gap:var(--set-chip-gap);flex:0 0 auto;height:var(--set-chip-h);padding:0 var(--u-4);border:var(--bw) solid var(--rule);border-radius:var(--set-r-chip);background:var(--bg4);color:var(--fg)}
+.set-chip.set-chip--missing{border-style:dashed;opacity:var(--set-miss-opacity);text-decoration:line-through;text-decoration-color:color-mix(in srgb, var(--fg) var(--set-miss-line-mix), transparent)}
+.set-chip.set-chip--removable{padding-right:var(--set-chip-rm-pad)}
+/* generated:end controlsChip */
+
+/* generated:begin controlsChipText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-chip__text{font-family:var(--ui-font);font-size:var(--set-text-help);flex:none;white-space:nowrap;color:var(--fg)}
+/* generated:end controlsChipText */
+
+/* generated:begin controlsChipRemove by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+button.set-chip__x{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--set-chip-x);height:var(--set-chip-x);padding:0;border:0;border-radius:var(--set-r-in);background:none;color:var(--muted);cursor:pointer}
+button.set-chip__x > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
+button.set-chip__x:hover{color:var(--fg);background:var(--edge)}
+button.set-chip__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsChipRemove */
 
 /* generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-stepper{display:flex;align-items:stretch;flex:0 0 auto;position:relative;overflow:hidden;height:var(--field-h);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}

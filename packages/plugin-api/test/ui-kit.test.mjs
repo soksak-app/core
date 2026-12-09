@@ -215,7 +215,7 @@ test("Badge draws its tones, and Chip draws the missing form and the remove butt
   assert.equal(badge.title, "다 끝났다");
   assert.ok(badge.querySelector("svg"));
   const chip = ui.Chip({ text: "src/app.js", remove: { command: "probe.drop", params: { path: "src/app.js" }, expose: "probe.drop", label: "src/app.js 빼기" } });
-  assert.deepEqual([...chip.classList], ["set-chip", "set-chip--rm"]);
+  assert.deepEqual([...chip.classList], ["set-chip", "set-chip--removable"]);
   const x = chip.querySelector(".set-chip__x");
   assert.equal(x.getAttribute("aria-label"), "src/app.js 빼기");
   click(window, x);
@@ -453,8 +453,10 @@ test("the text layout rules hold in the stylesheet of the kit: labels keep one l
     assert.ok(at >= 0, `the kit has no rule ${selector}`);
     return UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
   };
-  for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
-  for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: none;/);
+  for (const selector of [".set-btn", ".set-badge", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
+  for (const selector of [".set-btn", ".set-badge", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: none;/);
+  // A chip is a fixed row of the spec, which neither grows nor shrinks (controlsChip).
+  assert.match(rule(".set-chip"), /flex: 0 0 auto;/);
   for (const selector of [".set-group__name", ".set-fold__label", ".set-row__name", ".set-select__v", ".set-path--elide", ".set-toast__text"]) {
     assert.match(rule(selector), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);
   }

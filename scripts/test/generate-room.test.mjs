@@ -169,11 +169,21 @@ test("the core room spec holds no part that only the room draws (F1987-6.94)", (
   assert.equal(DECLARATION.scale.breakpoint["room-head"], 360);
 });
 
+// The names of the compositions of the clubhouse room spec, pinned in docs/spec/clubhouse-compositions.json: a copy of ui/compositions.json
+// that the clubhouse build writes from COMPOSITIONS of its src/room/room-spec.ts, at the commit that the pin names (F1987-6.94).
+function clubhouseCompositions() {
+  const pin = JSON.parse(read("docs/spec/clubhouse-compositions.json"));
+  assert.match(pin.commit, /^[0-9a-f]{40}$/, "the pin names the clubhouse commit of its names");
+  return new Set(pin.compositions);
+}
+
 test("every room part of the inventory names its composition in the clubhouse spec and no place of core (F1987-6.94)", () => {
   const parts = JSON.parse(read("docs/spec/component-inventory.json")).parts.filter((part) => part.family === "room");
+  const compositions = clubhouseCompositions();
   for (const part of parts.filter((each) => each.spec !== "roomStateDot")) {
     assert.equal(part.spec, null, `${part.name} names no core component`);
     assert.ok(typeof part.composition === "string" && part.composition.length > 0, `${part.name} names its composition`);
+    assert.ok(compositions.has(part.composition), `${part.name} names ${part.composition}, a composition of the clubhouse spec`);
     for (const host of ["page", "mygo", "gpuikit"]) assert.deepEqual(part[host], [], `${part.name} has no place of ${host}`);
   }
 });

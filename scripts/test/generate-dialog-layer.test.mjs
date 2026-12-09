@@ -151,16 +151,17 @@ test("the debug view takes the layer and the dialog card from the spec in every 
 });
 
 test("a gpuikit row keeps its look only when it reads it, as clippy denies a dead field", () => {
-  // The layer reads the declarations only; the card reads the palette and the radius of its look.
+  // A row reads its chrome lengths through its look, so a look that a modifier scales scales the row (F1987-25.27): the layer reads its
+  // top padding through the look and keeps it, and the card reads the palette and the radius of its look.
   const struct = (text) => text.slice(text.indexOf("pub struct"), text.indexOf("}"));
   const layered = writerOf("gpuikit")(readOne(layer()));
-  assert.ok(!struct(layered).includes("look: FrameLook"), `the layer keeps a look it never reads:\n${layered}`);
-  assert.ok(layered.includes("_look: FrameLook"), `the layer takes no look argument as the other rows do:\n${layered}`);
+  assert.ok(struct(layered).includes("look: FrameLook") && layered.includes("self.look.length(\"set-card-top\")"), `the layer reads no length through its look:\n${layered}`);
   const carded = writerOf("gpuikit")(readOne(card()));
   assert.ok(struct(carded).includes("look: FrameLook"), `the card drops the look it reads:\n${carded}`);
+  const rust = source("packages/workbench-gpuikit/src/components_debug.rs");
   for (const name of ["DebugScrim", "DebugRows"]) {
-    const rust = source("packages/workbench-gpuikit/src/components_debug.rs");
-    const body = rust.slice(rust.indexOf(`pub struct ${name} {`), rust.indexOf("}", rust.indexOf(`pub struct ${name} {`)));
-    assert.ok(!body.includes("look: FrameLook"), `${name} keeps an unread look`);
+    const block = rust.slice(rust.indexOf(`pub struct ${name} {`), rust.indexOf(`generated:end`, rust.indexOf(`pub struct ${name} {`)));
+    const kept = block.slice(0, block.indexOf("}")).includes("look: FrameLook");
+    assert.equal(kept, block.includes("self.look."), `${name} keeps a look exactly when it reads it`);
   }
 });

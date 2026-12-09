@@ -969,9 +969,9 @@ impl RenderOnce for SidebarSectionHeader {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-3"))
-            .pt(declarations().length("sidebar-section-mt"))
+            .pt(self.look.length("sidebar-section-mt"))
             .pr(self.look.step("u-4"))
-            .pb(declarations().length("sidebar-section-mb"))
+            .pb(self.look.length("sidebar-section-mb"))
             .pl(self.look.step("u-4"))
             .w_full()
             .h(sidebar_section_header_height(&self.look))
@@ -988,7 +988,9 @@ impl RenderOnce for SidebarSectionHeader {
 /// its padding, which a layout reads.
 pub fn sidebar_section_header_height(look: &FrameLook) -> Pixels {
     let look = look.unframed();
-    look.line_up(look.text("sidebar-section-at-base"), "sidebar-section-line") + look.length("sidebar-section-mt") + look.length("sidebar-section-mb")
+    look.line_up(look.text("sidebar-section-at-base"), "sidebar-section-line")
+        + look.length("sidebar-section-mt")
+        + look.length("sidebar-section-mb")
 }
 
 // generated:end sidebarSectionHeader
@@ -1046,14 +1048,13 @@ impl ParentElement for SidebarStatus {
 
 impl RenderOnce for SidebarStatus {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let row = crate::components::accessible(div().id(id), "status", self.label.clone())
             .flex()
             .items_center()
             .flex_none()
-            .h(d.length("foot-h"))
+            .h(self.look.length("foot-h"))
             .px(self.look.step("u-4"))
             .gap(self.look.step("u-3"))
             .w_full()
@@ -1114,7 +1115,10 @@ impl SidebarSectionName {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("sidebar-section-at-base"))
-            .line_height(self.look.line_up(self.look.text("sidebar-section-at-base"), "sidebar-section-line"))
+            .line_height(self.look.line_up(
+                self.look.text("sidebar-section-at-base"),
+                "sidebar-section-line",
+            ))
             .font_weight(FontWeight(declarations().number("sidebar-section-weight")))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
@@ -1186,7 +1190,7 @@ impl RenderOnce for SidebarTabStrip {
             .flex()
             .flex_wrap()
             .gap(self.look.step("u-2"))
-            .mb(declarations().length("sidebar-tabs-mb"))
+            .mb(self.look.length("sidebar-tabs-mb"))
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.key.clone())
@@ -1613,6 +1617,7 @@ pub struct SidebarHead {
     name: SharedString,
     label: SharedString,
     item: SharedString,
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
@@ -1623,13 +1628,14 @@ impl SidebarHead {
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         item: impl Into<SharedString>,
-        _look: FrameLook,
+        look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
             item: item.into(),
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1650,7 +1656,6 @@ impl ParentElement for SidebarHead {
 
 impl RenderOnce for SidebarHead {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let row = crate::components::accessible(div().id(id), "status", self.label.clone())
             .flex()
@@ -1658,9 +1663,9 @@ impl RenderOnce for SidebarHead {
             .flex_none()
             .relative()
             .overflow_hidden()
-            .h(d.length("head-h"))
-            .px(d.length("card-head-pad"))
-            .gap(d.length("sidebar-head-gap"))
+            .h(self.look.length("head-h"))
+            .px(self.look.length("card-head-pad"))
+            .gap(self.look.length("sidebar-head-gap"))
             .w_full()
             .children(self.children);
         Bound::new(self.binder, self.name, row)

@@ -1410,13 +1410,15 @@ impl RenderOnce for NoticeProgressBar {
 /// are its items.
 #[derive(IntoElement)]
 pub struct NoticeMeta {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl NoticeMeta {
     /// new returns meta row of an entry under its text: the source chip (gpuikit also the actions).
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1437,12 +1439,11 @@ impl ParentElement for NoticeMeta {
 
 impl RenderOnce for NoticeMeta {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_center()
-            .gap(d.length("notice-meta-gap"))
-            .mt(declarations().length("notice-meta-top"))
+            .gap(self.look.length("notice-meta-gap"))
+            .mt(self.look.length("notice-meta-top"))
             .children(self.children)
     }
 }
@@ -1453,13 +1454,15 @@ impl RenderOnce for NoticeMeta {
 /// NoticeEntryActions is row of the action buttons of an entry: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct NoticeEntryActions {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl NoticeEntryActions {
     /// new returns row of the action buttons of an entry.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1480,11 +1483,10 @@ impl ParentElement for NoticeEntryActions {
 
 impl RenderOnce for NoticeEntryActions {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
-            .gap(d.length("notice-act-gap"))
-            .mt(declarations().length("notice-act-top"))
+            .gap(self.look.length("notice-act-gap"))
+            .mt(self.look.length("notice-act-top"))
             .children(self.children)
     }
 }
@@ -1495,13 +1497,15 @@ impl RenderOnce for NoticeEntryActions {
 /// NoticeSide is side column of an entry: time above the close control: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct NoticeSide {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl NoticeSide {
     /// new returns side column of an entry: time above the close control.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1522,12 +1526,11 @@ impl ParentElement for NoticeSide {
 
 impl RenderOnce for NoticeSide {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .flex_col()
             .items_end()
-            .gap(d.length("toast-gap"))
+            .gap(self.look.length("toast-gap"))
             .children(self.children)
     }
 }

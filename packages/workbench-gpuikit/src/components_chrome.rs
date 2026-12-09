@@ -1903,8 +1903,8 @@ impl RenderOnce for ClosedHint {
             .rounded(self.look.step("r-1"))
             .shadow(vec![gpui_kit::BoxShadow {
                 color: gpui_kit::black().opacity(d.number("closed-hint-shadow-opacity")),
-                offset: gpui_kit::point(gpui_kit::px(0.), d.length("closed-hint-shadow-y")),
-                blur_radius: d.length("closed-hint-shadow-blur"),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("closed-hint-shadow-y")),
+                blur_radius: self.look.length("closed-hint-shadow-blur"),
                 spread_radius: gpui_kit::px(0.),
                 inset: false,
             }])
