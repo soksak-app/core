@@ -11496,7 +11496,8 @@ impl Shell {
         }
         self.push_spec(rows, cx);
         self.model.events.extend(self.spec.take_events());
-        for (call, answer) in std::mem::take(&mut *self.spec_answers.borrow_mut()) {
+        let answers = std::mem::take(&mut *self.spec_answers.borrow_mut());
+        for (call, answer) in answers {
             self.send_view_reply(&call, &answer, cx);
         }
         let ids: Vec<String> = self.model.spec_surfaces.keys().cloned().collect();
