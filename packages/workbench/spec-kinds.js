@@ -2,7 +2,7 @@
 
 import { CHROME } from "./chrome-metrics.js";
 import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerElement, statusTextElement } from "./components-bars.js";
-import { cardButtonElement, cardHeadDotElement, cardOverlayRowElement, cardStatusTextElement, cardToolPairElement } from "./components-card.js";
+import { cardButtonElement, cardHeadDotElement, cardOverlayRowElement, cardStatusTextElement, cardToolPairElement, cardToolRowElement } from "./components-card.js";
 import { debugCaptionElement, debugNoteElement, debugPathElement, debugTitleElement } from "./components-debug.js";
 import { controlsSectionDescriptionElement, controlsSectionTitleElement, formLink, formOverlayToggle, formSegmented, formSelect, formValue } from "./components-form.js";
 import { homeCloneProgressElement, homeEntryElement, homeEntryHintElement, homeEntryValueElement, homeFootCapElement, homeFootElement, homeFootKeyElement, homeFootLabelElement, homeGroupTitleElement, homeListElement, homeNoResultsElement, homeRowActionsElement, homeRowMetaElement, homeRowMetaLineElement, homeRowMissingElement, homeRowPathElement, homeRowPinElement, homeRowRemoveElement } from "./components-home.js";
@@ -22,6 +22,7 @@ export const generatedSpecKinds = () => ({
   "cardHeadDot": (doc, n, children, ctx) => cardHeadDotElement(doc),
   "cardStatusText": (doc, n, children, ctx) => cardStatusTextElement(doc, { text: specText(n, "text") }),
   "cardButton": (doc, n, children, ctx) => cardButtonElement(doc, { name: n.expose, label: specText(n, "label"), title: specNow(n, "title"), accessible: specNow(n, "accessible"), disabled: specFlag(n, "disabled"), fill: specFlag(n, "fill") }),
+  "cardToolRow": (doc, n, children, ctx) => specParent(cardToolRowElement(specRoot(doc, n)), children),
   "cardToolPair": (doc, n, children, ctx) => specParent(cardToolPairElement(specRoot(doc, n), { label: specText(n, "label") }), children),
   "cardOverlayRow": (doc, n, children, ctx) => specParent(cardOverlayRowElement(specRoot(doc, n)), children),
   "controlsLink": (doc, n, children, ctx) => formLink(doc, { text: specText(n, "text"), url: specText(n, "url") }),

@@ -423,3 +423,11 @@ export function groupNameDraw(el, { text, lead } = {}) {
   return el;
 }
 // generated:end groupName
+
+// generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the framed row of the tools of a card or group head, which keeps its width at the end of the head and returns root. */
+export function cardToolRowElement(root) {
+  root.className = "chrome__acts";
+  return root;
+}
+// generated:end cardToolRow

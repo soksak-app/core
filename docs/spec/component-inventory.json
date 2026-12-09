@@ -2294,6 +2294,14 @@
         {
           "file": "packages/workbench/plane.js",
           "symbol": "fitChrome"
+        },
+        {
+          "file": "packages/workbench/card-tools.js",
+          "symbol": "createCardTools"
+        },
+        {
+          "file": "packages/workbench/card-tools.js",
+          "symbol": "updateCardTools"
         }
       ],
       "mygo": [
@@ -2304,6 +2312,10 @@
         {
           "file": "packages/workbench-mygo/src/cards.go",
           "symbol": "drawHead"
+        },
+        {
+          "file": "packages/workbench-mygo/src/cards.go",
+          "symbol": "drawToolRow"
         }
       ],
       "gpuikit": [
@@ -2463,7 +2475,7 @@
       "name": "cardToolRow",
       "family": "card",
       "summary": "the framed row of the tools of a card or group head (.chrome__acts)",
-      "spec": null,
+      "spec": "cardToolRow",
       "design": [],
       "page": [
         {
@@ -2471,32 +2483,20 @@
           "symbol": ".chrome__acts"
         },
         {
-          "file": "packages/workbench/components-bars.js",
-          "symbol": "cardToolbarElement"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "createCardTools"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "updateCardTools"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardToolRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headToolsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawToolRow"
+          "symbol": "cardToolRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "tool_row"
+          "symbol": "CardToolRow"
         }
       ]
     },

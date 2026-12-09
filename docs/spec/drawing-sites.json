@@ -354,7 +354,6 @@
     "packages/workbench/app.css .chrome__act:hover:not(:disabled) css",
     "packages/workbench/app.css .chrome__act[aria-pressed=true],.chrome__act[aria-pressed=true]:hover css",
     "packages/workbench/app.css .chrome__act[hidden] css",
-    "packages/workbench/app.css .chrome__acts css",
     "packages/workbench/app.css .chrome__apps css",
     "packages/workbench/app.css .chrome__apps svg css",
     "packages/workbench/app.css .chrome__apps:hover css",

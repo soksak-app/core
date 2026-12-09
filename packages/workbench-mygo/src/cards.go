@@ -365,7 +365,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 		}
 		s.drawCardBadge(c, id)
 		if fit.Tools == "bar" {
-			s.headToolsRow(c, func() {
+			s.cardToolRow(c, func() {
 				s.drawSideToggles(c, id, sides)
 				s.drawTools(c, id)
 			})

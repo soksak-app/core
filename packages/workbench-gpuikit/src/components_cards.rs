@@ -592,7 +592,12 @@ fn tool_parts(
                     None => row.push(tool_button(tool, true).into_any_element()),
                 }
             }
-            vec![tool_row(&look, row).into_any_element()]
+            // The row is cardToolRow of the spec: the tools inside its framed padding at the end of the head.
+            vec![
+                CardToolRow::new(head_dot_look(look))
+                    .children(row)
+                    .into_any_element(),
+            ]
         }
         stage => tools
             .into_iter()
@@ -711,23 +716,6 @@ impl RenderOnce for OverlayToggle {
             .on_press(self.press)
             .into_any_element()
     }
-}
-
-/// tool_row draws the row of the tools of a card head, the `.chrome__acts` of the page workbench: the tools `card-acts-gap` apart
-/// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-2.
-fn tool_row(look: &Look, tools: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    let d = declarations();
-    div()
-        .flex()
-        .flex_none()
-        .flex_row()
-        .items_center()
-        .gap(d.length("card-acts-gap"))
-        .p(d.length("card-acts-pad"))
-        .rounded(radius_xs(look))
-        .border(look.palette.bw)
-        .border_color(look.palette.edge)
-        .children(tools)
 }
 
 /// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
@@ -2907,3 +2895,62 @@ impl RenderOnce for GroupName {
 }
 
 // generated:end groupName
+
+// generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardToolRow is the framed row of the tools of a card or group head, which keeps its width at the end of the head: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardToolRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardToolRow {
+    /// new returns the framed row of the tools of a card or group head, which keeps its width at the end of the head.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardToolRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardToolRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .ml_auto()
+            .gap(d.length("card-acts-gap"))
+            .pt(declarations().length("card-acts-pad"))
+            .pr(declarations().length("card-acts-pad"))
+            .pb(declarations().length("card-acts-pad"))
+            .pl(declarations().length("card-acts-pad"))
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.step("r-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end cardToolRow

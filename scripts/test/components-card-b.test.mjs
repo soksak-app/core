@@ -264,8 +264,7 @@ test("the framed row of the tools of a head is the generated cardToolRow in the 
   // The tools stand card-acts-gap apart inside the padding card-acts-pad and a border of the theme width in edge with the radius r-2, in a
   // row that keeps its width at the end of the head (docs/spec/example-model.md#card-tools). The fit of a group header counts that border,
   // so mygo draws it too.
-  const pad = "card-acts-pad";
-  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", padding: [pad, pad, pad, pad], radius: "r-2",
+  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", padding: ["card-acts-pad"], radius: "r-2",
     border: { sides: ["top", "right", "bottom", "left"], color: "edge" }, fixed: true, end: true });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/app.css"), /\n\.chrome__acts\{margin-left:auto;display:flex/);

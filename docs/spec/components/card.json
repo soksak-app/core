@@ -163,6 +163,49 @@
       }
     },
     {
+      "name": "cardToolRow",
+      "family": "card",
+      "summary": "the framed row of the tools of a card or group head, which keeps its width at the end of the head",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-acts-gap",
+        "padding": [
+          "card-acts-pad"
+        ],
+        "radius": "r-2",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "fixed": true,
+        "end": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__acts"
+        }
+      }
+    },
+    {
       "name": "cardToolPair",
       "family": "card",
       "summary": "the rounded frame around the two group split buttons inside the tool row of a card or group head",
@@ -187,9 +230,6 @@
         "align": "center",
         "gap": "card-acts-gap",
         "padding": [
-          "card-group-frame-pad",
-          "card-group-frame-pad",
-          "card-group-frame-pad",
           "card-group-frame-pad"
         ],
         "radius": "card-group-frame-radius",

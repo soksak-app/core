@@ -102,13 +102,6 @@ func (s *Shell) groupHeader(c *ui.Context, id string, width, height, pad float32
 		Role(ui.RoleGroup).Label("core.group.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(look.Line).Background(look.Head).Children(children)
 }
 
-// headToolsRow draws the row of the head tools of a group card that the header shows in place of its folded buttons.
-func (s *Shell) headToolsRow(c *ui.Context, children func()) {
-	m := s.metrics
-	ui.Row(c).Gap(m.cardActsGap).Padding(m.cardActsPad).Radius(s.radiusSmall()).Shrink(0).
-		Children(children)
-}
-
 // stageBox draws the stage around the plane: a box of width and stage that reports its presses to observe and holds children.
 func stageBox(c *ui.Context, width, stage float32, observe func(ui.InputEvent), children func()) {
 	ui.Box(c).Size(width, stage).ObserveInput(observe).Children(children)
@@ -644,3 +637,13 @@ func (s *Shell) groupName(c *ui.Context, name, command, key string, params any, 
 }
 
 // generated:end groupName
+
+// generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardToolRow draws the framed row of the tools of a card or group head, which keeps its width at the end of the head: a row of no element
+// name, and children draws its items.
+func (s *Shell) cardToolRow(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Margin(0, 0, 0, ui.Auto).Padding(s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad, s.metrics.cardActsPad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2")).Children(children)
+}
+
+// generated:end cardToolRow
