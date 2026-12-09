@@ -53,7 +53,7 @@ import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
-import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, specFieldSet, surfaceLeftOut } from "./surface-modules.js";
+import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, onSpecLoad, specFieldSet, specLoadState, surfaceLeftOut } from "./surface-modules.js";
 import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
@@ -783,6 +783,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   followActivation();
   onTabReports(coreChanged);
   status("core.surfaces", surfacesState);
+  // The load of the spec surfaces changes at most once per frame of the spec host (docs/spec/plugin-ui.md#load).
+  status("core.ui.load", specLoadState);
+  onSpecLoad(coreChanged);
   // The owned sessions of this page (docs/spec/plugins.md#owned-sessions). The restart reconciliation starts after the page start, in index.html.
   status("core.sessions", ownedSessionsState);
   // The frames of the cards change with each redraw of the plane; a shown session takes the frame of its card (docs/spec/plugins.md#owned-sessions).

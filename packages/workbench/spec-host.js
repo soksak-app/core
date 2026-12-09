@@ -13,8 +13,10 @@ export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.rep
  * fields) records an event; report(text) shows an error of drawing; showError(place, text) shows the error display; runUI(command,
  * params, owner, caller, marks) runs a command of the plugin owner on its service with the caller surface and the marks ui.
  */
-export function createSpecHost({ requestFrame, emit, report, showError, runUI }) {
+export function createSpecHost({ requestFrame, emit, report, showError, runUI, loaded = () => {} }) {
   const surfaces = new Map();
+  // The entries of core.ui.load, read once per frame (docs/spec/plugin-ui.md#load).
+  let lastLoad = [];
   // The push of the ui.on subscription of the service of each plugin.
   const subscribed = new Map();
   // The surfaces that a frame drew since the last record of presentation.
@@ -115,6 +117,9 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
         draw(entry);
       }
     }
+    // The load changes at most once per frame; each process of the load is the service of its plugin.
+    lastLoad = specLoadOf([...surfaces.values()].map((entry) => entry.surface), (surface) => surface.plugin, performance.now());
+    loaded();
     // The frame after a draw records its presentation.
     if (drawn.size > 0) schedule();
   }
@@ -277,6 +282,6 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
     scrollRequest: (id, list) => surfaces.get(id)?.surface.scrollRequest(list) ?? "",
 
     /** The load of the plugins of the mounted spec surfaces, the entries of core.ui.load. */
-    load: () => specLoadOf([...surfaces.values()].map((entry) => entry.surface)),
+    load: () => lastLoad,
   };
 }
