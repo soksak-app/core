@@ -66,13 +66,14 @@ const CLASS: PCWSTR = w!("soksak-document");
 
 /// One document region: its controller once it arrived, the address, the zoom factor and the color scheme that it applies when the
 /// controller arrives, whether its background is enabled with the count of its stills, which drops a still that a later one replaced,
-/// its state and the receiver of its state.
+/// whether a still covers it, its state and the receiver of its state.
 struct Region {
     controller: RefCell<Option<ICoreWebView2Controller>>,
     pending: RefCell<Option<String>>,
     zoom: Cell<Option<f64>>,
     dark: Cell<Option<bool>>,
     blurred: Cell<bool>,
+    stilled: Cell<bool>,
     capture: Cell<u64>,
     state: RefCell<DocumentState>,
     changed: Rc<dyn Fn(String)>,
@@ -405,6 +406,7 @@ pub fn create_document(
                 zoom: Cell::default(),
                 dark: Cell::default(),
                 blurred: Cell::default(),
+                stilled: Cell::default(),
                 capture: Cell::default(),
                 state: RefCell::new(DocumentState::new()),
                 changed: changed.into(),
@@ -530,10 +532,7 @@ fn adopt(
     region: &Region,
     controller: ICoreWebView2Controller,
 ) -> Result<(), String> {
-    let window = hwnd(document);
-    let shown =
-        unsafe { ::windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(window) }.as_bool();
-    unsafe { controller.SetIsVisible(shown) }.map_err(|e| error("document visibility", e))?;
+    show_web_view(document, region, &controller)?;
     let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("document web view", e))?;
     if let Some(zoom) = region.zoom.get() {
         unsafe { controller.SetZoomFactor(zoom) }.map_err(|e| error("document zoom", e))?;
@@ -730,10 +729,37 @@ pub fn place_document(document: Handle, insets: Insets, visible: bool) -> Result
     }
     .map_err(|e| error("document placement", e))?;
     let _was_shown = unsafe { ShowWindow(window, if shown { SW_SHOWNA } else { SW_HIDE }) };
-    if let Some(controller) = region.controller.borrow().clone() {
-        unsafe { controller.SetIsVisible(shown) }.map_err(|e| error("document visibility", e))?;
+    let controller = region.controller.borrow().clone();
+    match controller {
+        Some(controller) => show_web_view(document, &region, &controller),
+        None => Ok(()),
     }
-    Ok(())
+}
+
+/// Whether the web view of region, the region of document, shows: while its window is shown and no still covers it. The browser window
+/// of a windowed WebView2 is a child that this host does not create, and a sibling above it covers it only when that child clips its
+/// siblings (`WS_CLIPSIBLINGS`), which WebView2 does not promise; a web view with `IsVisible` FALSE is not rendered, so hiding it leaves
+/// the still the only painter of the region.
+fn shown_with(document: Handle, region: &Region) -> bool {
+    let visible =
+        unsafe { ::windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(hwnd(document)) }
+            .as_bool();
+    visible && !region.stilled.get()
+}
+
+/// Whether the web view of document shows (`shown_with`); false for a handle that names no region.
+pub(super) fn web_view_shown(document: Handle) -> bool {
+    region_of(document, "document visibility").is_ok_and(|region| shown_with(document, &region))
+}
+
+/// Sets the visibility of controller, the controller of region, the region of document, to `shown_with`.
+pub(super) fn show_web_view(
+    document: Handle,
+    region: &Region,
+    controller: &ICoreWebView2Controller,
+) -> Result<(), String> {
+    let shown = shown_with(document, region);
+    unsafe { controller.SetIsVisible(shown) }.map_err(|e| error("document visibility", e))
 }
 
 /// The web view of the controller of region, none before the controller arrives.

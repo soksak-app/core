@@ -1,6 +1,6 @@
 //! The background of the document regions (docs/spec/native-surfaces.md#document-regions-on-windows): WebView2 with windowed hosting
 //! has no filter of its content, so while a dialog is open a region shows a blurred still of its content in an opaque child window of
-//! its document window, above its web view. The still is a PNG of `CapturePreview`, blurred with three box blurs of the width that
+//! its document window, above its web view, which is hidden while the still shows (`shown_with` of document.rs says why). The still is a PNG of `CapturePreview`, blurred with three box blurs of the width that
 //! W3C Filter Effects gives for a Gaussian blur of 3 CSS pixels times the zoom times the DPI scale, as Linux blurs its regions
 //! (packages/native/src/platform/linux/document_blur.c). Call these functions on the UI thread.
 
@@ -33,7 +33,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_CAPTURE_PREVIEW_
 use super::super::Handle;
 use super::application_log::log_error;
 use super::ui_thread::error;
-use super::{Region, core_of, hwnd, region_of};
+use super::{Region, core_of, hwnd, region_of, show_web_view};
 
 /// The class of the window that shows the still of a region.
 const CLASS: PCWSTR = w!("soksak-document-blur");
@@ -292,8 +292,8 @@ fn fit_blur(document: HWND, blur: HWND) -> Result<(), String> {
     Ok(())
 }
 
-/// Shows still in the blur window of document, which it creates above every other child of document and over its client area; a
-/// region whose background is not enabled shows nothing.
+/// Shows still in the blur window of document, which it creates above every other child of document and over its client area, and
+/// hides its web view; a region whose background is not enabled shows nothing.
 pub(super) fn show_still(document: Handle, still: Still) -> Result<(), String> {
     let region = region_of(document, "document background")?;
     if !region.blurred.get() {
@@ -326,7 +326,13 @@ pub(super) fn show_still(document: Handle, still: Still) -> Result<(), String> {
         }
     };
     STILLS.with(|stills| stills.borrow_mut().insert(blur.0 as isize, still));
-    fit_blur(window, blur)
+    fit_blur(window, blur)?;
+    region.stilled.set(true);
+    let controller = region.controller.borrow().clone();
+    match controller {
+        Some(controller) => show_web_view(document, &region, &controller),
+        None => Ok(()),
+    }
 }
 
 /// The bytes written to stream, an IStream on a global memory object.
@@ -352,10 +358,11 @@ fn stream_bytes(stream: &IStream) -> Result<Vec<u8>, String> {
     Ok(encoded)
 }
 
-/// Takes a new still of document when its background is enabled and its controller arrived; a still that arrives after a later
-/// capture, or after the disabling, is dropped.
+/// Takes a new still of document when its background is enabled, its controller arrived and no still covers it yet: the web view
+/// under a still is hidden and renders nothing to capture, so a still stays until the disabling and is stretched to a new size. A still
+/// that arrives after a later capture, or after the disabling, is dropped.
 pub(super) fn capture(document: Handle, region: &Region) -> Result<(), String> {
-    if !region.blurred.get() {
+    if !region.blurred.get() || region.stilled.get() {
         return Ok(());
     }
     let Some(core) = core_of(region)? else {
@@ -399,7 +406,8 @@ pub(super) fn capture(document: Handle, region: &Region) -> Result<(), String> {
     .map_err(|e| error("document still", e))
 }
 
-/// Fits the blur window of document to its new size and takes a new still of that size.
+/// Fits the blur window of document to its new size, which stretches its still, and takes a still of the new size when none arrived
+/// yet.
 pub(super) fn refresh(document: Handle, region: &Region) -> Result<(), String> {
     let window = hwnd(document);
     if let Some(blur) = blur_window(window) {
@@ -408,14 +416,20 @@ pub(super) fn refresh(document: Handle, region: &Region) -> Result<(), String> {
     capture(document, region)
 }
 
-/// Enables or disables the background of document: enabling takes a still, disabling destroys the blur window and drops a still
-/// that is still on its way.
+/// Enables or disables the background of document: enabling takes a still, disabling shows the web view again, destroys the blur
+/// window and drops a still that is still on its way.
 pub fn set_document_background(document: Handle, enabled: bool) -> Result<(), String> {
     let region = region_of(document, "document background")?;
     region.blurred.set(enabled);
     region.capture.set(region.capture.get() + 1);
     if enabled {
         return capture(document, &region);
+    }
+    if region.stilled.replace(false) {
+        let controller = region.controller.borrow().clone();
+        if let Some(controller) = controller {
+            show_web_view(document, &region, &controller)?;
+        }
     }
     match blur_window(hwnd(document)) {
         Some(blur) => {
