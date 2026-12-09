@@ -84,6 +84,7 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 - 거르기에 맞는 항목이 없으면 목록은 종 아이콘과 `알림이 없다`(거르기가 all이 아니면 `해당하는 알림이 없다`)를 보인다.
 - 바닥글은 `오류는 지울 때까지, 나머지는 7일 동안 남는다`와 버튼 `모두 지우기`(`core.notices.clear-all`)를 보인다.
 - 센터가 열린 동안 도착한 항목은 1초 동안 그 묶음의 맨 위에서 강조된다.
+- 센터의 줄은 모든 host에서 `notice.json`의 component다. 머리 `noticeHead`(`toast-gap` 간격, `notice-pad-y`, `u-4`, `u-4`, `notice-pad-x`로 띄우며, 빈 공간 `noticeSpacer` 뒤에 버튼), 그룹의 label `noticeGroupLabel`(이름과 `지우기`를 caption `fg3`로 양 끝에), 항목의 출처 줄 `noticeMeta`(`notice-meta-gap` 간격, 위로 `notice-meta-top`)와 동작 줄 `noticeEntryActions`(`notice-act-gap` 간격, 위로 `notice-act-top`, 동작이 없는 항목에는 없음), 옆 열 `noticeSide`(시간 아래 닫기 control, 끝에 맞춤), 종 `noticeEmptyMark`(`notice-glyph`, `muted`)를 가진 빈 상태 `noticeEmpty`, 바닥 `noticeFoot`(글과 `모두 지우기`를 양 끝에, 위에 `rule` 선)이다.
 
 알림 센터는 항목을 애플리케이션 설정 디렉터리의 `notices.json`에 보관한다([프로젝트 식별](projects.ko.md#프로젝트-식별)). 설계상 notice는 며칠 남아야 하므로 재시작이 이를 지우면 안 된다. 파일은 `{format: 2, notices}`를 담으며, 현재 형식으로만 읽는다. 다른 형식은 파일 이름과 발견한 형식을 밝히는 오류로 거부한다. Card 항목은 추가될 때 tab의 제목을 `source.label`에 보관하며, chip은 그 이름을 보인다. label이 없는 card 항목은 거부한다. 재시작 뒤 card나 tab이 더 없는 항목은 글과 source chip을 유지하며, action과 focus 누르기가 없다. 워크벤치는 파일을 읽을 때, 쓸 때, 센터를 열 때 만료된 항목을 제거하므로 만료를 위한 timer가 돌지 않는다.
 

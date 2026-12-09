@@ -206,7 +206,10 @@
         "wrap": "none",
         "color": "fg2",
         "fill": "bg4",
-        "padding": ["u-0", "u-3"],
+        "padding": [
+          "u-0",
+          "u-3"
+        ],
         "radius": "notice-radius-xs"
       },
       "states": [],
@@ -376,6 +379,315 @@
       "targets": {
         "page": {
           "class": "notice-center__progress"
+        }
+      }
+    },
+    {
+      "name": "noticeHead",
+      "family": "notice",
+      "summary": "the head of the notice center: its title, a space and its buttons",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "align": "center",
+        "gap": "toast-gap",
+        "padding": [
+          "notice-pad-y",
+          "u-4",
+          "u-4",
+          "notice-pad-x"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__head"
+        }
+      }
+    },
+    {
+      "name": "noticeSpacer",
+      "family": "notice",
+      "summary": "the flexible space that moves the items after it to the end of a row of the notice center",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "space"
+      },
+      "look": {
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__spacer"
+        }
+      }
+    },
+    {
+      "name": "noticeGroupLabel",
+      "family": "notice",
+      "summary": "the label row of a group of the notice center: its name and its clear button at the two ends",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "align": "center",
+        "justify": "between",
+        "padding": [
+          "notice-pad-y",
+          "notice-pad-x",
+          "u-2",
+          "notice-pad-x"
+        ],
+        "text": {
+          "scale": "text-caption-at-base",
+          "weight": "notice-title-weight",
+          "color": "fg3"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__label"
+        }
+      }
+    },
+    {
+      "name": "noticeMeta",
+      "family": "notice",
+      "summary": "the row under the text of an entry that holds its source chip",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "align": "center",
+        "gap": "notice-meta-gap",
+        "padding": [
+          "notice-meta-top",
+          "u-0",
+          "u-0",
+          "u-0"
+        ],
+        "text": {
+          "scale": "text-caption-at-base",
+          "color": "fg3"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__meta"
+        }
+      }
+    },
+    {
+      "name": "noticeEntryActions",
+      "family": "notice",
+      "summary": "the row of the actions of an entry of the notice center",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "gap": "notice-act-gap",
+        "padding": [
+          "notice-act-top",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__actions"
+        }
+      }
+    },
+    {
+      "name": "noticeSide",
+      "family": "notice",
+      "summary": "the side column of an entry: its time above its close control at its end",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "align": "end",
+        "gap": "toast-gap",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__side"
+        }
+      }
+    },
+    {
+      "name": "noticeEmpty",
+      "family": "notice",
+      "summary": "the empty state of the list of the notice center: its mark above its text",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "direction": "column",
+        "align": "center",
+        "gap": "toast-gap",
+        "padding": [
+          "notice-empty-pad-y",
+          "notice-empty-pad-x"
+        ],
+        "text": {
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__empty"
+        }
+      }
+    },
+    {
+      "name": "noticeEmptyMark",
+      "family": "notice",
+      "summary": "the mark of the empty state of the notice center",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon"
+      },
+      "look": {
+        "size": "notice-glyph",
+        "stroke": "icon",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__empty-mark"
+        }
+      }
+    },
+    {
+      "name": "noticeFoot",
+      "family": "notice",
+      "summary": "the foot of the notice center: its text and its clear-all button at the two ends, under a rule",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "align": "center",
+        "justify": "between",
+        "gap": "toast-gap",
+        "padding": [
+          "u-4",
+          "notice-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "rule"
+        },
+        "text": {
+          "scale": "text-caption-at-base",
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__foot"
         }
       }
     }

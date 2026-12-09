@@ -12,10 +12,10 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeButtonLook, NoticeEntryTitle,
-        NoticeFilterLook, NoticeHeading, NoticeLine, NoticeSource, NoticeUnreadDot, Section,
-        notice_bar, notice_card_line, notice_column, notice_entry, notice_filter_look,
-        notice_filters, notice_head_button, notice_icon, notice_meta_row, notice_panel,
-        notice_ring, notice_scroll, notice_text_button,
+        NoticeFilterLook, NoticeHead, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource,
+        NoticeUnreadDot, notice_card_line, notice_column, notice_entry, notice_filter_look,
+        notice_filters, notice_head_button, notice_icon, notice_panel, notice_ring, notice_scroll,
+        notice_text_button,
     },
     declarations::declarations,
 };
@@ -67,10 +67,8 @@ impl Render for Notices {
                 px(30.),
                 px(600.),
                 notice_scroll([div()
-                    .child(notice_bar(
-                        &look,
-                        Section::Head,
-                        [div()
+                    .child(
+                        NoticeHead::new(frame(&look)).children([div()
                             .child(NoticeHeading::new("Notices", frame(&look)))
                             .child(notice_head_button(
                                 binder,
@@ -83,8 +81,8 @@ impl Render for Notices {
                                 &look,
                                 head("core.notices.clear", true),
                                 self.press("clear"),
-                            ))],
-                    ))
+                            ))]),
+                    )
                     .child(notice_entry(
                         binder,
                         &look,
@@ -218,7 +216,7 @@ impl Render for Bar {
                 press("settings"),
             ))
             .child(notice_ring(binder, &look, "n1"))
-            .child(notice_meta_row([NoticeSource::new("build", frame(&look))]))
+            .child(NoticeMeta::new(frame(&look)).part(NoticeSource::new("build", frame(&look))))
     }
 }
 

@@ -1438,7 +1438,11 @@
     "notice-meta-top": "4px",
     "notice-remove-shown-opacity": "1",
     "notice-foot-pad": "8px 14px",
-    "notice-empty-pad": "40px 20px"
+    "notice-empty-pad": "40px 20px",
+    "notice-pad-x": "14px",
+    "notice-pad-y": "10px",
+    "notice-empty-pad-y": "40px",
+    "notice-empty-pad-x": "20px"
   },
   "rows": {
     "accounts": {

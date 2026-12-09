@@ -78,8 +78,8 @@ func (s *Shell) noticeCenterStyle() string {
 
 // drawNoticeHead draws the title Notifications, the core.notices.read-all button, the settings button core.notices.settings and the close control core.notices.close.
 func (s *Shell) drawNoticeHead(c *ui.Context) {
-	m := s.metrics
-	noticeBar(c, s, m.noticeHeadPad, func() {
+	// The head is noticeHead of the spec; the space after the title moves the buttons to its end.
+	s.noticeHead(c, func() {
 		s.noticeHeading(c, "", "알림")
 		noticeSpacer(c)
 		// The read-all control is an icon of the head, named by its label.
@@ -96,7 +96,7 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 		noticeHeadButton(c, s, close, "닫기", false, func() {
 			noticeCloseIcon(c, s, s.toastCloseColor(close.Hovered()))
 		})
-	})
+	}).FillWidth()
 }
 
 // drawNoticeFilters draws the filter segment with the count of each filter; the selected filter is marked.
@@ -137,15 +137,15 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 	}
 	for _, group := range order {
 		noticeColumn(c, s, func() {
-			noticeBar(c, s, s.metrics.noticeGroupPad, func() {
+			// The label row is noticeGroupLabel of the spec, which holds the name and the clear button at its two ends.
+			s.noticeGroupLabel(c, func() {
 				s.noticeGroupName(c, "", groupLabel(group))
-				noticeSpacer(c)
 				if group != "progress" {
 					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
 					// .notice-center__label button: fg3 in the caption size and weight 650 of the label.
 					noticeTextButton(c, clear, "지우기", s.textCaption(), 650, s.palette.Fg3)
 				}
-			})
+			}).FillWidth()
 			for _, toast := range groups[group] {
 				s.drawNoticeEntry(c, toast)
 			}
@@ -157,7 +157,11 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 		if s.errors.noticeFilter != "all" {
 			text = "해당하는 알림이 없다"
 		}
-		noticeEmpty(c, s, text)
+		// The empty state is noticeEmpty of the spec: the mark noticeEmptyMark of the bell above the text of the filter.
+		s.noticeEmpty(c, func() {
+			s.noticeEmptyMark(c, "bell")
+			s.noticeEmptyText(c, "", text)
+		}).FillWidth()
 	}
 }
 
@@ -197,11 +201,12 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 				if toast.kind == "progress" {
 					s.drawNoticeProgress(c, toast)
 				}
-				noticeRow(c, s, func() {
+				// The source chip stands in the row noticeMeta and the actions in the row noticeEntryActions of the spec.
+				s.noticeMeta(c, func() {
 					s.noticeSource(c, "", sourceChip(toast.source))
-				})
+				}).FillWidth()
 				if len(toast.actions) > 0 {
-					noticeActionRow(c, s, func() {
+					s.noticeEntryActions(c, func() {
 						for _, action := range toast.actions {
 							if !s.binder.Declares(action.Command) {
 								continue
@@ -209,11 +214,11 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 							// The action is toastAction of the spec, the action of a toast.
 							s.toastAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
 						}
-					})
+					}).FillWidth()
 				}
 			})
 			// The side column holds the time and, except for a progress entry, the close control of the entry.
-			noticeSideColumn(c, s, func() {
+			s.noticeSide(c, func() {
 				s.noticeTime(c, "", toast.at.Local().Format("15:04"))
 				if toast.kind != "progress" {
 					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
@@ -259,11 +264,12 @@ func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
 
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
-	noticeFootRow(c, s, func() {
+	// The foot is noticeFoot of the spec, which holds its text and the clear-all button at its two ends under a rule.
+	s.noticeFoot(c, func() {
 		s.noticeFootText(c, "", noticeFootText)
 		// .notice-center__foot button: rail in the caption size of the foot.
 		noticeTextButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", s.textCaption(), 400, s.palette.Rail)
-	})
+	}).FillWidth()
 }
 
 // cardNotice returns the newest unclosed notice of card, which the card status line shows, or nil when the card has none.

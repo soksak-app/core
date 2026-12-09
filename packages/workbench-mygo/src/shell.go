@@ -182,6 +182,9 @@ type metrics struct {
 	// The texts of the center: the size of its title and of the time and source of an entry, and the radius of the source chip
 	// (notice-title-size, notice-src-size and notice-radius-xs).
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
+	// The sides of the rows of the center and the gaps and top sides of the meta and action rows of an entry (notice-pad-x,
+	// notice-pad-y, notice-empty-pad-x, notice-empty-pad-y, notice-meta-gap, notice-meta-top, notice-act-gap and notice-act-top).
+	noticePadX, noticePadY, noticeEmptyPadX, noticeEmptyPadY, noticeMetaGap, noticeMetaTop, noticeActGap, noticeActTop float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -447,6 +450,14 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-title-size", &m.noticeTitleSize)
 	read("notice-src-size", &m.noticeSrcSize)
 	read("notice-radius-xs", &m.noticeRadiusXs)
+	read("notice-pad-x", &m.noticePadX)
+	read("notice-pad-y", &m.noticePadY)
+	read("notice-empty-pad-x", &m.noticeEmptyPadX)
+	read("notice-empty-pad-y", &m.noticeEmptyPadY)
+	read("notice-meta-gap", &m.noticeMetaGap)
+	read("notice-meta-top", &m.noticeMetaTop)
+	read("notice-act-gap", &m.noticeActGap)
+	read("notice-act-top", &m.noticeActTop)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)

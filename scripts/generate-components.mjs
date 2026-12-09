@@ -849,8 +849,8 @@ export function readSpec(spec, declaration) {
         if (value.height !== undefined) refuse(name, "the look has both height and minHeight");
       }
       // A row aligns its items at the center, or at the start, as the head of a toast holds its mark at the first line of its title
-      // (F1987-6.34).
-      if (value.align !== undefined && value.align !== "center" && value.align !== "start") refuse(name, `the look align ${value.align} is not center or start`);
+      // (F1987-6.34), or at the end, as the side column of a notice entry holds its time and its close control at its right (F1987-7.61).
+      if (value.align !== undefined && !["center", "start", "end"].includes(value.align)) refuse(name, `the look align ${value.align} is not center, start or end`);
       // A row spreads its items to its two ends, as the foot of the settings tab holds its line and its undo toast (F1987-7.57).
       if (value.justify !== undefined && value.justify !== "between") refuse(name, `the look justify ${value.justify} is not between`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
@@ -2784,6 +2784,7 @@ function pageRules(component) {
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
     if (look.align === "start") out.push("align-items:flex-start");
+    if (look.align === "end") out.push("align-items:flex-end");
     if (look.justify === "between") out.push("justify-content:space-between");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
@@ -3457,6 +3458,7 @@ function goRow(component) {
   chain += goStructure(look, look.frame === true);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.align === "start") chain += ".AlignItems(ui.Start)";
+  if (look.align === "end") chain += ".AlignItems(ui.End)";
   if (look.justify === "between") chain += ".Justify(ui.SpaceBetween)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
@@ -5072,6 +5074,7 @@ function rustRow(component) {
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.align === "start") calls.push(".items_start()");
+  if (look.align === "end") calls.push(".items_end()");
   if (look.justify === "between") calls.push(".justify_between()");
   if (look.fixed === true) calls.push(".flex_none()");
   // A row that grows takes the room that its siblings leave, down to no width; a row that clips holds an absolute part in its box.

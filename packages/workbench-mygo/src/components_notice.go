@@ -14,21 +14,6 @@ func noticeScroll(c *ui.Context, s *Shell, children func()) {
 	ui.Scroll(c).Fill().Column().Children(children)
 }
 
-// noticeRow draws a row of the center whose items are centered on the cross axis.
-func noticeRow(c *ui.Context, s *Shell, children func()) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Children(children)
-}
-
-// noticeBar draws a row of a section of the center, with the padding of the section: top, right, bottom and left.
-func noticeBar(c *ui.Context, s *Shell, pad [4]float32, children func()) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(children)
-}
-
-// noticeActionRow draws the row of the actions of an entry.
-func noticeActionRow(c *ui.Context, s *Shell, children func()) {
-	ui.Row(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
-}
-
 // noticeColumn draws a column of the center: a group, or the text and rows of an entry.
 func noticeColumn(c *ui.Context, s *Shell, children func()) {
 	ui.Column(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
@@ -58,14 +43,6 @@ func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string
 	})
 }
 
-// noticeFootRow draws the foot of the center: a row with the padding notice-foot-pad below a line of the border width in rule
-// (.notice-center__foot), which holds children.
-func noticeFootRow(c *ui.Context, s *Shell, children func()) {
-	pad := s.metrics.noticeFootPad
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
-		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
-}
-
 // noticeTextButton draws button as a text button of the center without a frame or a fill, its label in one line at size and weight in
 // color: the clear button of a group (.notice-center__label button), the clear-all button of the foot (.notice-center__foot button) and
 // the action of an entry (.toast__action).
@@ -74,11 +51,6 @@ func noticeTextButton(c *ui.Context, button ui.Element, label string, size float
 	button.Row().AlignItems(ui.Center).Shrink(0).Label(label).FontSize(size).FontWeight(weight).Children(func() {
 		ui.Text(c, label).SingleLine().FontSize(size).FontWeight(weight).TextColor(color)
 	})
-}
-
-// noticeSpacer draws the empty box that takes the free width of a row.
-func noticeSpacer(c *ui.Context) {
-	ui.Box(c).Grow(1)
 }
 
 // noticeEntryBox draws the box that holds an entry and its icon, which stands over the entry as its sibling.
@@ -251,21 +223,6 @@ func noticeReadIcon(c *ui.Context, s *Shell) {
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
 }
 
-// noticeEmpty draws the empty state of the list: the bell above the text of the filter.
-func noticeEmpty(c *ui.Context, s *Shell, text string) {
-	pad := s.metrics.noticeEmptyPad
-	ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(pad[0], pad[1], pad[2], pad[3]).Gap(s.metrics.toastGap).TextColor(s.palette.Muted).Children(func() {
-		ui.Icon(c, s.declaredIcon("bell", "icon")).
-			Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
-		s.noticeEmptyText(c, "", text)
-	})
-}
-
-// noticeSideColumn draws the side column of an entry: its time and its close control, which sit at the right of the entry.
-func noticeSideColumn(c *ui.Context, s *Shell, children func()) {
-	ui.Column(c).Shrink(0).Gap(s.metrics.toastGap).AlignItems(ui.End).Children(children)
-}
-
 // noticeCloseIcon draws the close glyph of the center and of a card notice.
 func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
 	ui.Icon(c, s.declaredIcon("close", "icon")).
@@ -298,6 +255,97 @@ func (s *Shell) noticeProgressBar(c *ui.Context, fraction *float64) ui.Element {
 }
 
 // generated:end noticeProgressBar
+
+// generated:begin noticeHead by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeHead draws the head of the notice center: its title, a space and its buttons: a row of no element name, and items draws its items.
+// It returns the row, which its caller places.
+func (s *Shell) noticeHead(c *ui.Context, items func()) ui.Element {
+	return ui.Row(c).Padding(s.metrics.noticePadY, s.step("u-4"), s.step("u-4"), s.metrics.noticePadX).AlignItems(ui.Center).Gap(s.metrics.toastGap).Children(items)
+}
+
+// generated:end noticeHead
+
+// generated:begin noticeSpacer by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeSpacer draws the flexible space that moves the items after it to the end of a row of the notice center.
+func noticeSpacer(c *ui.Context) {
+	ui.Row(c).Grow(1).Children(func() {})
+}
+
+// generated:end noticeSpacer
+
+// generated:begin noticeGroupLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeGroupLabel draws the label row of a group of the notice center: its name and its clear button at the two ends: a row of no element
+// name, and items draws its items. It returns the row, which its caller places.
+func (s *Shell) noticeGroupLabel(c *ui.Context, items func()) ui.Element {
+	return ui.Row(c).Padding(s.metrics.noticePadY, s.metrics.noticePadX, s.step("u-2"), s.metrics.noticePadX).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(items)
+}
+
+// generated:end noticeGroupLabel
+
+// generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeMeta draws the row under the text of an entry that holds its source chip: a row of no element name, and items draws its items. It
+// returns the row, which its caller places.
+func (s *Shell) noticeMeta(c *ui.Context, items func()) ui.Element {
+	return ui.Row(c).Padding(s.metrics.noticeMetaTop, 0, 0, 0).AlignItems(ui.Center).Gap(s.metrics.noticeMetaGap).Children(items)
+}
+
+// generated:end noticeMeta
+
+// generated:begin noticeEntryActions by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEntryActions draws the row of the actions of an entry of the notice center: a row of no element name, and items draws its items. It
+// returns the row, which its caller places.
+func (s *Shell) noticeEntryActions(c *ui.Context, items func()) ui.Element {
+	return ui.Row(c).Padding(s.metrics.noticeActTop, 0, 0, 0).Gap(s.metrics.noticeActGap).Children(items)
+}
+
+// generated:end noticeEntryActions
+
+// generated:begin noticeSide by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeSide draws the side column of an entry: its time above its close control at its end: a row of no element name, and items draws its
+// items.
+func (s *Shell) noticeSide(c *ui.Context, items func()) {
+	ui.Column(c).Shrink(0).AlignItems(ui.End).Gap(s.metrics.toastGap).Children(items)
+}
+
+// generated:end noticeSide
+
+// generated:begin noticeEmpty by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEmpty draws the empty state of the list of the notice center: its mark above its text: a row of no element name, and items draws
+// its items. It returns the row, which its caller places.
+func (s *Shell) noticeEmpty(c *ui.Context, items func()) ui.Element {
+	return ui.Column(c).Padding(s.metrics.noticeEmptyPadY, s.metrics.noticeEmptyPadX, s.metrics.noticeEmptyPadY, s.metrics.noticeEmptyPadX).AlignItems(ui.Center).Gap(s.metrics.toastGap).Children(items)
+}
+
+// generated:end noticeEmpty
+
+// generated:begin noticeEmptyMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEmptyMark draws the mark of the empty state of the notice center, drawing the declared icon icon in muted, and returns it.
+func (s *Shell) noticeEmptyMark(c *ui.Context, icon string) ui.Element {
+	color := s.palette.Muted
+	size := s.metrics.noticeGlyph
+	mark := ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).Shrink(0).TextColor(color)
+	return mark
+}
+
+// generated:end noticeEmptyMark
+
+// generated:begin noticeFoot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeFoot draws the foot of the notice center: its text and its clear-all button at the two ends, under a rule: a row of no element
+// name, and items draws its items. It returns the row, which its caller places.
+func (s *Shell) noticeFoot(c *ui.Context, items func()) ui.Element {
+	return ui.Row(c).Padding(s.step("u-4"), s.metrics.noticePadX, s.step("u-4"), s.metrics.noticePadX).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(s.metrics.toastGap).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(items)
+}
+
+// generated:end noticeFoot
 
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.

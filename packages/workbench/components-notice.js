@@ -160,13 +160,6 @@ export function noticeCenter(document) {
   return node;
 }
 
-/** The head of the notice center: its title and its icon buttons. */
-export function noticeCenterHead(document) {
-  const node = document.createElement("header");
-  node.className = "notice-center__head";
-  return node;
-}
-
 // generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the title of the head of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeHeadingElement(doc, { name = null, text } = {}) {
@@ -182,13 +175,6 @@ export function noticeHeadingElement(doc, { name = null, text } = {}) {
 export function noticeCenterFilters(document) {
   const node = document.createElement("div");
   node.className = "notice-center__filters";
-  return node;
-}
-
-/** The spacer that pushes the quiet switch of the filter row to its end. */
-export function noticeCenterSpacer(document) {
-  const node = document.createElement("span");
-  node.className = "notice-center__spacer";
   return node;
 }
 
@@ -217,13 +203,6 @@ export function noticeCenterGroup(document) {
   return node;
 }
 
-/** The label of a group of the notice center, which holds the group name and its clear button. */
-export function noticeCenterLabel(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__label";
-  return node;
-}
-
 // generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the name of a group of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeGroupNameElement(doc, { name = null, text } = {}) {
@@ -235,13 +214,6 @@ export function noticeGroupNameElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeGroupName
 
-/** The foot of the notice center: its retention text and its clear-all button. */
-export function noticeCenterFoot(document) {
-  const node = document.createElement("footer");
-  node.className = "notice-center__foot";
-  return node;
-}
-
 // generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the rule of the lifetime of the entries in the foot of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
 export function noticeFootTextElement(doc, { name = null, text } = {}) {
@@ -252,18 +224,6 @@ export function noticeFootTextElement(doc, { name = null, text } = {}) {
   return el;
 }
 // generated:end noticeFootText
-
-/** The empty state of the notice list: its mark and its text. */
-export function noticeCenterEmpty(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__empty";
-  return node;
-}
-
-/** The bell mark of the empty state of the notice list. */
-export function noticeCenterEmptyMark(document) {
-  return document.createElement("span");
-}
 
 // generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the text of the empty state of the notice center in one line in the document doc, showing text, exposed when name is a string. */
@@ -337,13 +297,6 @@ export function noticeProgressBarElement(doc, fraction) {
 }
 // generated:end noticeProgressBar
 
-/** The meta line of an entry of the notice center: its source chip. */
-export function noticeCenterMeta(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__meta";
-  return node;
-}
-
 // generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the source chip of an entry of the notice center: its text in one line of the mono font on its fill in the document doc, showing text, exposed when name is a string. */
 export function noticeSourceElement(doc, { name = null, text } = {}) {
@@ -354,20 +307,6 @@ export function noticeSourceElement(doc, { name = null, text } = {}) {
   return el;
 }
 // generated:end noticeSource
-
-/** The actions of an entry of the notice center. */
-export function noticeCenterActions(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__actions";
-  return node;
-}
-
-/** The side column of an entry of the notice center: its time and its close control. */
-export function noticeCenterSide(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__side";
-  return node;
-}
 
 // generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the time of an entry of the notice center in one line of the mono font in the document doc, showing text, exposed when name is a string. */
@@ -389,6 +328,81 @@ export function noticeUnreadDotElement(doc, { kind = null } = {}) {
   return el;
 }
 // generated:end noticeUnreadDot
+
+// generated:begin noticeHead by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the head of the notice center: its title, a space and its buttons and returns root. */
+export function noticeHeadElement(root) {
+  root.className = "notice-center__head";
+  return root;
+}
+// generated:end noticeHead
+
+// generated:begin noticeSpacer by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the flexible space that moves the items after it to the end of a row of the notice center in the document doc. */
+export function noticeSpacerElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__spacer";
+  return el;
+}
+// generated:end noticeSpacer
+
+// generated:begin noticeGroupLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the label row of a group of the notice center: its name and its clear button at the two ends and returns root. */
+export function noticeGroupLabelElement(root) {
+  root.className = "notice-center__label";
+  return root;
+}
+// generated:end noticeGroupLabel
+
+// generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the row under the text of an entry that holds its source chip and returns root. */
+export function noticeMetaElement(root) {
+  root.className = "notice-center__meta";
+  return root;
+}
+// generated:end noticeMeta
+
+// generated:begin noticeEntryActions by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the row of the actions of an entry of the notice center and returns root. */
+export function noticeEntryActionsElement(root) {
+  root.className = "notice-center__actions";
+  return root;
+}
+// generated:end noticeEntryActions
+
+// generated:begin noticeSide by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the side column of an entry: its time above its close control at its end and returns root. */
+export function noticeSideElement(root) {
+  root.className = "notice-center__side";
+  return root;
+}
+// generated:end noticeSide
+
+// generated:begin noticeEmpty by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the empty state of the list of the notice center: its mark above its text and returns root. */
+export function noticeEmptyElement(root) {
+  root.className = "notice-center__empty";
+  return root;
+}
+// generated:end noticeEmpty
+
+// generated:begin noticeEmptyMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the mark of the empty state of the notice center in the document doc, drawing the declared icon icon in muted. */
+export function noticeEmptyMarkElement(doc, { icon } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__empty-mark";
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeEmptyMark
+
+// generated:begin noticeFoot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the foot of the notice center: its text and its clear-all button at the two ends, under a rule and returns root. */
+export function noticeFootElement(root) {
+  root.className = "notice-center__foot";
+  return root;
+}
+// generated:end noticeFoot
 
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {

@@ -187,32 +187,12 @@ pub fn notice_scroll(parts: impl IntoIterator<Item = impl IntoElement>) -> impl 
         .children(parts)
 }
 
-/// Section is a section of the center whose bar has the padding of its chrome token.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Section {
-    /// The head, with the padding `notice-head-pad`.
-    Head,
-    /// The bar under the head, with the padding `notice-bar-pad`.
-    Bar,
-    /// The label of a group, with the padding `notice-group-pad`.
-    Group,
-    /// The foot, with the padding `notice-foot-pad`.
-    Foot,
-}
-
-/// notice_bar draws a row of the items of a section of the center in look with the padding of that section and the gap `toast-gap`,
-/// its items centered on the cross axis, and the line of the filter row under it or of the foot above it.
+/// notice_bar draws the filter row of the center in look: its items centered on the cross axis, the gap `toast-gap`, the padding
+/// `notice-bar-pad` and the line under it.
 pub fn notice_bar(
     look: &Look,
-    section: Section,
     items: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    let pad = edges(match section {
-        Section::Head => "notice-head-pad",
-        Section::Bar => "notice-bar-pad",
-        Section::Group => "notice-group-pad",
-        Section::Foot => "notice-foot-pad",
-    });
     padded(
         div()
             .w_full()
@@ -220,18 +200,11 @@ pub fn notice_bar(
             .flex_row()
             .items_center()
             .gap(declarations().length("toast-gap")),
-        pad,
+        edges("notice-bar-pad"),
     )
-    .map(|bar| match section {
-        Section::Bar => match notice_line(look, NoticeLine::Filters) {
-            Some(line) => bar.border_b(look.palette.bw).border_color(line),
-            None => bar,
-        },
-        Section::Foot => match notice_line(look, NoticeLine::Foot) {
-            Some(line) => bar.border_t(look.palette.bw).border_color(line),
-            None => bar,
-        },
-        Section::Head | Section::Group => bar,
+    .map(|bar| match notice_line(look, NoticeLine::Filters) {
+        Some(line) => bar.border_b(look.palette.bw).border_color(line),
+        None => bar,
     })
     .children(items)
 }
@@ -244,11 +217,6 @@ pub fn notice_column(parts: impl IntoIterator<Item = impl IntoElement>) -> impl 
         .flex_col()
         .gap(declarations().length("toast-gap"))
         .children(parts)
-}
-
-/// notice_spacer draws the empty box that takes the free width of a row.
-pub fn notice_spacer() -> impl IntoElement {
-    div().flex_1()
 }
 
 // generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
@@ -703,6 +671,391 @@ impl RenderOnce for NoticeUnreadDot {
 
 // generated:end noticeUnreadDot
 
+// generated:begin noticeHead by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeHead is the head of the notice center: its title, a space and its buttons: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeHead {
+    /// new returns the head of the notice center: its title, a space and its buttons.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("toast-gap"))
+            .pt(declarations().length("notice-pad-y"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-4"))
+            .pl(declarations().length("notice-pad-x"))
+            .children(self.children)
+    }
+}
+
+// generated:end noticeHead
+
+// generated:begin noticeSpacer by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeSpacer is the flexible space that moves the items after it to the end of a row of the notice center.
+#[derive(IntoElement)]
+pub struct NoticeSpacer;
+
+impl RenderOnce for NoticeSpacer {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex_1()
+    }
+}
+
+// generated:end noticeSpacer
+
+// generated:begin noticeGroupLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeGroupLabel is the label row of a group of the notice center: its name and its clear button at the two ends: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeGroupLabel {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeGroupLabel {
+    /// new returns the label row of a group of the notice center: its name and its clear button at the two ends.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeGroupLabel {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeGroupLabel {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .pt(declarations().length("notice-pad-y"))
+            .pr(declarations().length("notice-pad-x"))
+            .pb(self.look.step("u-2"))
+            .pl(declarations().length("notice-pad-x"))
+            .children(self.children)
+    }
+}
+
+// generated:end noticeGroupLabel
+
+// generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeMeta is the row under the text of an entry that holds its source chip: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeMeta {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeMeta {
+    /// new returns the row under the text of an entry that holds its source chip.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeMeta {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeMeta {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("notice-meta-gap"))
+            .pt(declarations().length("notice-meta-top"))
+            .children(self.children)
+    }
+}
+
+// generated:end noticeMeta
+
+// generated:begin noticeEntryActions by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEntryActions is the row of the actions of an entry of the notice center: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeEntryActions {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeEntryActions {
+    /// new returns the row of the actions of an entry of the notice center.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeEntryActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeEntryActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .gap(d.length("notice-act-gap"))
+            .pt(declarations().length("notice-act-top"))
+            .children(self.children)
+    }
+}
+
+// generated:end noticeEntryActions
+
+// generated:begin noticeSide by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeSide is the side column of an entry: its time above its close control at its end: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct NoticeSide {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeSide {
+    /// new returns the side column of an entry: its time above its close control at its end.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeSide {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeSide {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .flex_none()
+            .gap(d.length("toast-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end noticeSide
+
+// generated:begin noticeEmpty by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEmpty is the empty state of the list of the notice center: its mark above its text: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct NoticeEmpty {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeEmpty {
+    /// new returns the empty state of the list of the notice center: its mark above its text.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeEmpty {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeEmpty {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(d.length("toast-gap"))
+            .pt(declarations().length("notice-empty-pad-y"))
+            .pr(declarations().length("notice-empty-pad-x"))
+            .pb(declarations().length("notice-empty-pad-y"))
+            .pl(declarations().length("notice-empty-pad-x"))
+            .children(self.children)
+    }
+}
+
+// generated:end noticeEmpty
+
+// generated:begin noticeEmptyMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEmptyMark is the mark of the empty state of the notice center, drawing the declared icon icon in muted.
+#[derive(IntoElement)]
+pub struct NoticeEmptyMark {
+    icon: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeEmptyMark {
+    pub fn new(icon: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            icon: icon.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for NoticeEmptyMark {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let color = self.look.palette.muted;
+        let size = declarations().length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");
+        div().flex_none().child(icon)
+    }
+}
+
+// generated:end noticeEmptyMark
+
+// generated:begin noticeFoot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeFoot is the foot of the notice center: its text and its clear-all button at the two ends, under a rule: a row of no element name.
+/// Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeFoot {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeFoot {
+    /// new returns the foot of the notice center: its text and its clear-all button at the two ends, under a rule.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeFoot {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeFoot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(d.length("toast-gap"))
+            .pt(self.look.step("u-4"))
+            .pr(declarations().length("notice-pad-x"))
+            .pb(self.look.step("u-4"))
+            .pl(declarations().length("notice-pad-x"))
+            .border_t(p.bw)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end noticeFoot
+
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
 /// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
 #[derive(Clone)]
@@ -762,31 +1115,6 @@ pub fn notice_head_button(
         Some(press) => bound.on_press(press),
         None => bound,
     }
-}
-
-/// notice_empty draws the empty state of the list: the bell above the text of the filter in the muted color, centered with the
-/// padding `notice-empty-pad` and the gap `toast-gap`; frame is the look of the text.
-pub fn notice_empty(
-    look: &Look,
-    frame: FrameLook,
-    text: impl Into<SharedString>,
-) -> impl IntoElement {
-    let declared = declarations();
-    padded(
-        div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(declared.length("toast-gap")),
-        edges("notice-empty-pad"),
-    )
-    .child(notice_icon(
-        "bell",
-        declared.length("notice-glyph"),
-        look.palette.muted,
-    ))
-    .child(NoticeEmptyText::new(text, frame))
 }
 
 /// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
@@ -1126,29 +1454,13 @@ pub fn notice_ring(binder: &Rc<Binder>, look: &Look, id: &str) -> impl IntoEleme
     .role("img")
 }
 
-/// notice_meta_row draws a row of the parts of an entry under its text, its source chip and its actions, with the gap
-/// `notice-act-gap` and the top margin `notice-act-top`.
-pub fn notice_meta_row(parts: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    let declared = declarations();
-    div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .gap(declared.length("notice-act-gap"))
-        .mt(declared.length("notice-act-top"))
-        .children(parts)
-}
-
 /// notice_entry_parts draws the parts of an entry in its row: the mark of its kind in a column `notice-item-grid` wide, its body,
-/// which takes the free width, and its side column with the time and the close control, which keeps the gap `notice-meta-gap` and
-/// the top margin `notice-meta-top`.
+/// which takes the free width, and its side column, NoticeSide of the spec with the time and the close control.
 pub fn notice_entry_parts(
     mark: impl IntoElement,
     body: impl IntoElement,
-    side: impl IntoIterator<Item = impl IntoElement>,
+    side: impl IntoElement,
 ) -> impl IntoElement {
-    let declared = declarations();
     div()
         .w_full()
         .flex()
@@ -1157,18 +1469,9 @@ pub fn notice_entry_parts(
         .child(
             div()
                 .flex_none()
-                .w(declared.length("notice-item-grid"))
+                .w(declarations().length("notice-item-grid"))
                 .child(mark),
         )
         .child(div().flex_1().min_w_0().child(body))
-        .child(
-            div()
-                .flex_none()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(declared.length("notice-meta-gap"))
-                .mt(declared.length("notice-meta-top"))
-                .children(side),
-        )
+        .child(side)
 }
