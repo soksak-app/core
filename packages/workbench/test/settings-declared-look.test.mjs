@@ -171,9 +171,9 @@ test("the foot and its undo toast have the box of the design's .c-foot and .c-to
   for (const part of ["height:var(--set-foot-h)", "gap:var(--u-4)", "padding:0 var(--u-8)", "font-size:var(--set-text-help)", "color:var(--muted)"]) {
     assert.ok(foot.split(";").includes(part), `the foot does not declare ${part}`);
   }
-  // .c-toast{height:26px;gap:8px;padding:0 4px 0 10px;border-radius:6px}, inside the foot.
-  const toast = [["height", "var(--set-toast-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--u-4)"], ["padding-top", "0px"],
-    ["padding-right", "var(--u-2)"], ["padding-bottom", "0px"], ["padding-left", "var(--set-toast-pad-l)"], ["border-radius", "var(--set-r)"]];
+  // .c-toast{height:26px;gap:8px;padding:0 4px 0 10px;border-radius:6px}, inside the foot: toastUndo of the spec writes the rule, and the
+  // height holds the border by the box sizing of every element of the page (F1987-9.22).
+  const toast = [["height", "var(--set-toast-h)"], ["gap", "var(--u-4)"], ["padding", "0 var(--u-2) 0 var(--set-toast-pad-l)"], ["border-radius", "var(--set-r)"]];
   assert.deepEqual(toast.map(([property]) => [property, declared(".set-toast", property)]), toast);
   // The undo button is UI.button of size sm and variant ghost in the design: the component Button.
   await openSettingsTab(ctx);

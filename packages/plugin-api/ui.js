@@ -371,7 +371,7 @@ export function createUi({ root, binder, report }) {
   function Caption({ text, help = false }) {
     requireText("Caption", "text", text);
     requireBoolean("Caption", "help", help);
-    return formCaption(doc, text, help ? "set-caption--help" : null);
+    return formCaption(doc, { text, help });
   }
 
   /** Toast: the status line with its text and its actions, such as a ghost sm Button. */
@@ -415,7 +415,7 @@ export function createUi({ root, binder, report }) {
   /** Path: a path in one line in the mono font, which elides its front so its end stays; the whole path is its title. */
   function Path({ text }) {
     requireText("Path", "text", text);
-    return formPath(doc, text);
+    return formPath(doc, { text, elide: true });
   }
 
   /** Icon: the element of the core icon name (icon(name)), drawn with the stroke of the core icons at the icon size. */

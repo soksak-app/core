@@ -116,7 +116,6 @@ const RULES = [
   { css: ".set-head__desc", design: ".c-head p" },
   { css: ".set-head__title", why: "the design .c-head h2 sets no color and takes fg, the text color of the window; settingsPageTitle of the spec states fg" },
   { css: ".set-caption", design: ".c-desc" },
-  { css: ".set-caption--help", design: ".c-desc" },
   { css: ".set-row__desc", design: ".c-desc" },
   { css: ".set-group__name", design: ".c-grp-t" },
   { css: ".set-group__desc", design: ".c-grp-d" },
@@ -151,7 +150,9 @@ const RULES = [
   { css: ".set-foot", design: ".c-foot" },
   { css: ".set-foot__ok", design: ".c-foot .ico" },
   { css: ".set-foot__saved", design: ".c-foot", only: ["color"] },
-  { css: ".set-toast", design: ".c-toast" },
+  // toastUndo of the spec draws the box of the toast, and toastUndoText its text in the text color of .c-toast (F1987-9.22).
+  { css: ".set-toast", design: ".c-toast", only: ["background", "border"] },
+  { css: ".set-toast__text", design: ".c-toast", only: ["color"] },
   { css: ".set-dot", design: ".c-dot" },
   { css: ".set-count", design: ".c-desc" },
   { css: ".set-value", why: "the design draws no read-only value of a setting row; the Value is the text color of docs/spec/settings.md#controls" },

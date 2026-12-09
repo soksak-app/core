@@ -147,21 +147,13 @@
 .set-head__desc{font-size:var(--set-text-sm);overflow-wrap:anywhere;white-space:pre-line;padding:var(--set-head-desc-gap) 0 0 0;margin:0;color:var(--fg2)}
 /* generated:end settingsPageDescription */
 
-.set-caption {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-caption);
-  overflow-wrap: anywhere;
-}
-/* The help caption of a set card: the .c-desc of the design. It keeps the weight of its line, so the usage line stays at weight 600 of .set-n. */
-.set-caption--help {
-  font-size: var(--set-text-help);
-  color: var(--muted);
-}
-/* The empty and confirm captions of a set card: the help caption at weight 400 (docs/design/settings-projects-plugins.html line 267). */
-.set-caption--regular {
-  font-weight: 400;
-}
+/* The caption, its help form (the .c-desc of the design) and its regular form, the empty and confirm captions of a set card at weight 400
+   (docs/design/settings-projects-plugins.html line 267). */
+/* generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-caption{font-size:var(--text-caption);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.set-caption--help{font-size:var(--set-text-help)}
+.set-caption--regular{font-weight:var(--weight-regular)}
+/* generated:end controlsCaption */
 
 .set-pane {
   flex: 1 1 auto;
@@ -734,27 +726,13 @@
 /* generated:end settingsFootOk */
 
 /* The undo toast of the design (.c-toast), inside the foot. */
-.set-toast {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: var(--set-toast-h);
-  column-gap: var(--u-4);
-  padding-top: 0;
-  padding-right: var(--u-2);
-  padding-bottom: 0;
-  padding-left: var(--set-toast-pad-l);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--bg4);
-  color: var(--fg);
-}
+/* generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-toast{display:flex;align-items:center;gap:var(--u-4);height:var(--set-toast-h);padding:0 var(--u-2) 0 var(--set-toast-pad-l);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg4)}
+/* generated:end toastUndo */
 
-.set-toast__text {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
+/* generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-toast__text{font-size:var(--set-text-help);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end toastUndoText */
 
 /* generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--ok)}
@@ -792,25 +770,13 @@
 .set-value--mono{font-size:var(--set-text-sm);font-family:var(--ui-mono-font)}
 /* generated:end controlsValue */
 
-/* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color. The rule stands after
-   .set-caption, so the folder caption takes its size. */
-.set-path {
-  color: var(--muted);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-xs);
-}
-
-/* A Path of one line elides its front, so the end of the path, its file, stays in view; its run keeps the order of the path
-   (docs/spec/settings.md#text-layout). */
-.set-path--elide {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  direction: rtl;
-  text-align: left;
-}
+/* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color, which wraps anywhere; its elide
+   form keeps the end of the path, its file, in view (docs/spec/settings.md#text-layout). The rule stands after .set-caption, so the folder
+   caption takes its size. */
+/* generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);overflow-wrap:anywhere;color:var(--muted)}
+.set-path--elide{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+/* generated:end controlsPath */
 
 /* The surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings
    tab, which the tab takes from .settings-tab and from the body of the page (docs/spec/plugins.md#view-component-kit). */

@@ -4,7 +4,7 @@ import { CHROME } from "./chrome-metrics.js";
 import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerElement, statusTextElement } from "./components-bars.js";
 import { cardButtonElement, cardHeadDotElement, cardStatusTextElement } from "./components-card.js";
 import { debugCaptionElement, debugNoteElement, debugPathElement, debugTitleElement } from "./components-debug.js";
-import { controlsRowDescriptionElement, controlsSectionDescriptionElement, controlsSectionTitleElement, formLink, formOverlayToggle, formSegmented, formSelect, formValue } from "./components-form.js";
+import { controlsRowDescriptionElement, controlsSectionDescriptionElement, controlsSectionTitleElement, formCaption, formLink, formOverlayToggle, formPath, formSegmented, formSelect, formValue, toastUndoElement, toastUndoTextElement } from "./components-form.js";
 import { genericAvatarElement, genericButtonElement, genericCardElement, genericChoiceGroupElement, genericColumnElement, genericDividerElement, genericElapsedTextElement, genericListElement, genericListRowElement, genericRichTextElement, genericRowElement, genericSelectElement, genericSuggestElement, genericTextAreaElement, genericTextElement } from "./components-generic.js";
 import { homeCloneProgressElement, homeEntryElement, homeEntryHintElement, homeEntryValueElement, homeFootCapElement, homeFootElement, homeFootKeyElement, homeFootLabelElement, homeGroupTitleElement, homeListElement, homeNoResultsElement, homeRowActionsElement, homeRowMetaElement, homeRowMetaLineElement, homeRowMissingElement, homeRowPathElement, homeRowPinElement, homeRowRemoveElement } from "./components-home.js";
 import { noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSourceElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastTextElement, toastTitleElement } from "./components-notice.js";
@@ -32,6 +32,10 @@ export const generatedSpecKinds = () => ({
   "controlsSectionTitle": (doc, n, children, ctx) => controlsSectionTitleElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "controlsSectionDescription": (doc, n, children, ctx) => controlsSectionDescriptionElement(doc, { text: specText(n, "text") }),
   "controlsRowDescription": (doc, n, children, ctx) => controlsRowDescriptionElement(doc, { text: specText(n, "text") }),
+  "toastUndo": (doc, n, children, ctx) => specParent(toastUndoElement(specRoot(doc, n)), children),
+  "toastUndoText": (doc, n, children, ctx) => toastUndoTextElement(doc, { text: specText(n, "text") }),
+  "controlsCaption": (doc, n, children, ctx) => formCaption(doc, { text: specText(n, "text"), help: specFlag(n, "help"), regular: specFlag(n, "regular") }),
+  "controlsPath": (doc, n, children, ctx) => formPath(doc, { text: specText(n, "text"), elide: specFlag(n, "elide") }),
   "debugCaption": (doc, n, children, ctx) => debugCaptionElement(doc, { text: specText(n, "text") }),
   "debugNote": (doc, n, children, ctx) => debugNoteElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "debugPath": (doc, n, children, ctx) => debugPathElement(doc, { text: specText(n, "text") }),

@@ -2098,9 +2098,9 @@
     },
     {
       "name": "toastUndo",
-      "family": "toast",
+      "family": "controls",
       "summary": "undo toast of the settings tab foot: text and ghost sm button 되돌리기",
-      "spec": null,
+      "spec": "toastUndo",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2120,35 +2120,27 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formToast"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "toast"
-        },
-        {
-          "file": "packages/workbench/settings-toast.js",
-          "symbol": "undoElement"
+          "symbol": "toastUndoElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsToast"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "toastUndo"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "toast"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ToastUndo"
         }
       ]
     },
     {
       "name": "toastUndoText",
-      "family": "toast",
+      "family": "controls",
       "summary": "text of the undo toast",
-      "spec": null,
+      "spec": "toastUndoText",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2160,18 +2152,22 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-toast__text"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "toastUndoTextElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsToast"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "toastUndoText"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "toast"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ToastUndoText"
         }
       ]
     },
@@ -6424,7 +6420,7 @@
       "name": "controlsCaption",
       "family": "controls",
       "summary": "One line of muted help text; help form at set-text-help (the description of a row or set card)",
-      "spec": null,
+      "spec": "controlsCaption",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6452,24 +6448,24 @@
           "symbol": ".set-caption--help"
         },
         {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formCaption"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-caption--regular"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "caption"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formCaption"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsCaption"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Caption"
+          "symbol": "ControlsCaption"
         }
       ]
     },
@@ -6578,7 +6574,7 @@
       "name": "controlsPath",
       "family": "controls",
       "summary": "A file path in small mono muted text; elide form keeps the end of the path on one line",
-      "spec": null,
+      "spec": "controlsPath",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6613,30 +6609,18 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formPath"
-        },
-        {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "folderPath"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsPath"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsPath"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_head"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "status"
-        },
-        {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Folder"
+          "symbol": "ControlsPath"
         }
       ]
     },

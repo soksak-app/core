@@ -256,10 +256,17 @@ export function formChip(doc, { text, missing = null, remove = null }) {
   return { el, x };
 }
 
-/** Caption: one line of muted help text, with the class of the place that shows it. */
-export function formCaption(doc, text, className = null) {
-  return part(doc, "p", className === null ? "set-caption" : `set-caption ${className}`, text);
+// generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates one line of muted help text that wraps anywhere in the document doc, showing text; the kit binds its element name and its command. */
+export function formCaption(doc, { text, help = false, regular = false }) {
+  const el = doc.createElement("p");
+  el.className = "set-caption";
+  el.classList.toggle("set-caption--help", help);
+  el.classList.toggle("set-caption--regular", regular);
+  el.textContent = text;
+  return el;
 }
+// generated:end controlsCaption
 
 /**
  * Row: the label with its description (a text or an element) under it, and the control in the control column; wide takes the whole row.
@@ -273,6 +280,7 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   head.append(part(doc, "span", "set-row__name", label), ...badges);
   // A text description is the paragraph controlsRowDescription of the spec; an element stands as it is.
   if (description) head.append(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
+  if (description) head.append(typeof description === "string" ? formCaption(doc, { text: description, help: true }) : description);
   if (meta) head.append(part(doc, "p", "set-plugin-meta", meta));
   if (lead === null) el.append(head);
   else {
@@ -289,11 +297,29 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   return el;
 }
 
-/** Toast: the status line with its text and its actions after it. */
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the undo toast of the foot of a settings tab: its text and its undo button and returns root. */
+export function toastUndoElement(root) {
+  root.className = "set-toast";
+  root.setAttribute("role", "status");
+  return root;
+}
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the text of the undo toast, on one line that ends in an ellipsis in the document doc, showing text. */
+export function toastUndoTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-toast__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end toastUndoText
+
+/** Toast: the status line with its text and its actions after it, the parts toastUndo and toastUndoText of the spec. */
 export function formToast(doc, { text, actions = [] }) {
-  const el = part(doc, "div", "set-toast");
-  el.setAttribute("role", "status");
-  el.append(part(doc, "span", "set-toast__text", text), ...actions);
+  const el = toastUndoElement(doc.createElement("div"));
+  el.append(toastUndoTextElement(doc, { text }), ...actions);
   return el;
 }
 
@@ -319,7 +345,7 @@ export function formChoice(doc, { text, current, label, description = null }) {
   el.dataset.current = String(current);
   const body = part(doc, "div", "set-choice__body");
   body.append(part(doc, "span", "set-choice__text", text));
-  if (description !== null) body.append(formCaption(doc, description, "set-caption--help"));
+  if (description !== null) body.append(formCaption(doc, { text: description, help: true }));
   const button = formButton(doc, { label, variant: current ? "primary" : "secondary", size: "sm" });
   el.append(body, button);
   return { el, button };
@@ -337,15 +363,20 @@ export function formValue(doc, { text, mono = false }) {
 }
 // generated:end controlsValue
 
-/** Path: a path in one line that elides its front, so the end of the path stays; the whole path is its title. */
-export function formPath(doc, text) {
-  const el = part(doc, "span", "set-path set-path--elide");
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line in the document doc, showing text; the kit binds its element name and its command. */
+export function formPath(doc, { text, elide = false }) {
+  const el = doc.createElement("span");
+  el.className = "set-path";
+  el.classList.toggle("set-path--elide", elide);
   el.title = text;
-  const run = part(doc, "bdi", "", text);
+  const run = doc.createElement("bdi");
   run.dir = "ltr";
+  run.textContent = text;
   el.append(run);
   return el;
 }
+// generated:end controlsPath
 
 /**
  * The field of Text: one line (an input) or several lines (a textarea of rows lines), with no command. A secret is one masked line.

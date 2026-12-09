@@ -40,6 +40,18 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsRowDescription"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsRowDescription(c, specText(n, "text"))
 	}
+	kinds["toastUndo"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastUndo(c, n.Expose, specText(n, "text"), children)
+	}
+	kinds["toastUndoText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastUndoText(c, specText(n, "text"))
+	}
+	kinds["controlsCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsCaption(c, specText(n, "text"), specFlag(n, "help"), specFlag(n, "regular"))
+	}
+	kinds["controlsPath"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsPath(c, specText(n, "text"), specFlag(n, "elide"))
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
@@ -426,6 +438,10 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["controlsSectionTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsSectionDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsRowDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["toastUndo"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["toastUndoText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

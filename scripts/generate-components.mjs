@@ -1730,9 +1730,17 @@ export function readSpec(spec, declaration) {
         if (!(childrenOf(component) ?? []).some((child) => child.kind === "svg")) refuse(name, `${where} slot needs an svg child`);
         if (param.kind !== "flag") refuse(name, `${where} slot needs a flag`);
       }
+      // A flag modifier of a text may cut it to one line at its end or at its start, over a look that wraps (F1987-9.25).
+      if (modifier.look.wrap !== undefined) {
+        if (kind !== "text") refuse(name, `${where} wrap needs a text part`);
+        if (!ELIDES.includes(modifier.look.wrap)) refuse(name, `${where} wrap ${modifier.look.wrap} is no wrap that cuts a text to one line`);
+        if (param.kind !== "flag") refuse(name, `${where} wrap needs a flag`);
+        if (ELIDES.includes(component.look.wrap)) refuse(name, `${where} wrap needs a look that wraps`);
+        if (isBox(component.look)) refuse(name, `${where} wrap needs a text of no box`);
+      }
       for (const key of Object.keys(modifier.look)) {
         // A modifier of a field may color the ring of its focus, as the invalid field rings in no (F1987-6.38).
-        if (key === "slot" || (key === "ring" && kind === "field")) continue;
+        if (key === "slot" || key === "wrap" || (key === "ring" && kind === "field")) continue;
         if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && !FONT_KEYS.includes(key) && key !== "alignSelf") {
           refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, ...FONT_KEYS, "alignSelf"].join(", ").replace(/, (\w+)$/, " and $1")}`);
         }
@@ -1740,7 +1748,7 @@ export function readSpec(spec, declaration) {
       // A modifier aligns the part itself, as the room ends the bubble of its owner (F1987-6.84); a row draws no modifier.
       selfAlign(where, modifier.look);
       // The width fill is the width of the container, which a modifier takes beside the width steps.
-      const { background, border, size, height, square, slot, ring, alignSelf, ...rest } = modifier.look;
+      const { background, border, size, height, square, slot, ring, alignSelf, wrap, ...rest } = modifier.look;
       if (ring !== undefined) {
         color(`${where} ring`, ring);
         if (component.look.border === undefined) refuse(name, `${where} ring needs a field of a border, which draws its focus`);
@@ -1767,7 +1775,8 @@ export function readSpec(spec, declaration) {
         if (typeof size !== "string") refuse(name, `${where} size ${size} is no step size- of the scale and no chrome metric`);
         metric(name, "size", size, where);
         // The line of the part follows the size of the modifier, so it is a multiple of the size and no step of its own.
-        if (component.look.size === undefined) refuse(name, `${where} size needs a size in the look`);
+        // A look of a scale size takes the size of a modifier in place of its scale (F1987-9.23).
+        if (component.look.size === undefined && component.look.scale === undefined) refuse(name, `${where} size needs a size in the look`);
         if (isStep(component.look.line)) refuse(name, `${where} size needs a line of the look that is a multiple of the size`);
       }
       if (height !== undefined) {
@@ -3935,8 +3944,8 @@ function pageTextFactory(component, kit = false) {
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.
   const title = titleOf(component);
   if (title !== undefined) lines.push(`  el.title = ${component.name}Title(${[...title.texts, ...(title.flag === undefined ? [] : [title.flag])].join(", ")});`);
-  if (component.look.wrap === "elide-start") {
-    // A text cut at its start runs left to right in a run of its own inside the box that runs right to left, so the box cuts the start
+  if (component.look.wrap === "elide-start" || (component.modifiers ?? []).some((each) => each.look.wrap === "elide-start")) {
+    // A text cut at its start, by its look or by a modifier (F1987-9.25), runs left to right in a run of its own inside the box that runs right to left, so the box cuts the start
     // of the text and keeps its order; the whole text is the title (F1987-6.7).
     lines.push(`  el.title = ${text.name};`, `  const run = doc.createElement("bdi");`, `  run.dir = "ltr";`, `  run.textContent = ${text.name};`, "  el.append(run);");
   } else if (childrenOf(component) !== undefined) {
@@ -4564,6 +4573,9 @@ function pageTextRules(component) {
     if (look.height !== undefined) out.push(pageHeight(look.height));
     out.push(...pageStructure(look));
     if (look.square === true) out.push("aspect-ratio:1");
+    // A wrap of a modifier cuts the text to one line, at its start in a box that runs right to left (F1987-9.25).
+    if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
+    if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
     return out;
   };
   // The rule of the class of a flag modifier of a text is that class alone, as .set-value--mono, which draws over the rule of the text,
@@ -4644,6 +4656,16 @@ const goLength = (value, frame = false) => {
   return isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`;
 };
 
+/** The builder calls of a wrap of a text in mygo, which goText draws for its look and a modifier of a wrap for itself (F1987-9.25). */
+function goWrap(wrap) {
+  if (wrap === "wrap") return ".Wrap()";
+  // A text anywhere shrinks to any width, and its lines break a word that no line holds, as overflow-wrap anywhere.
+  if (wrap === "anywhere") return ".Wrap().MinWidth(0).Shrink(1)";
+  if (wrap === "ellipsis") return '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
+  if (wrap === "elide-start") return '.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)';
+  return "";
+}
+
 /** The builder chain of a text of a look in mygo, after ui.Text. */
 function goText(component, look, weight = undefined, size = undefined, font = undefined, frame = false) {
   let chain = "";
@@ -4664,7 +4686,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   else if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   // A modifier of the size gives the text size in the variable size, and the line follows it.
   if (look.size !== undefined) chain += `.FontSize(${size ?? length(look.size)})`;
-  if (look.scale !== undefined) chain += `.FontSize(${scaled(`s.text${goName(scaleStep(look.scale), true)}()`)})`;
+  // A modifier of the size gives the size of a scale look in the variable size too (F1987-9.23).
+  if (look.scale !== undefined) chain += `.FontSize(${size ?? scaled(`s.text${goName(scaleStep(look.scale), true)}()`)})`;
   // The line of a box of a height is the height, which the method holds in height (F1987-6.23).
   if (look.height !== undefined && isBox(look)) chain += ".FixedLineHeight(height)";
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${length(look.line)})`;
@@ -4693,18 +4716,18 @@ const goWidth = (look, key, frame) => {
   return `.${call}(${goLength(look[key], frame)})`;
 };
 
-// A row draws its own border around its padding, so boxed is false for a row: only a box of a text draws its padding in its method
-// (F1987-8.12).
-function goStructure(look, frame = false, depth = "depth", boxed = isBox(look)) {
+// The padding of a box is drawn by its box (a text or a button of a box), and a field or a row draws its own padding inside its border, so a
+// caller names box (F1987-9.02).
+function goStructure(look, frame = false, depth = "depth", box = false) {
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
   const sides = look.padding === undefined ? [] : paddingSides(look.padding).map(length);
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
-  if (look.padding !== undefined && !boxed) chain += `.Padding(${sides.join(", ")})`;
+  if (look.padding !== undefined && !box) chain += `.Padding(${sides.join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
-  if (!boxed) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
+  if (!box) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
   return chain;
 }
 
@@ -5475,7 +5498,7 @@ function goTextMethod(component) {
   // The font of a modifier of mono replaces that of the look, so the label reads it from the variable font.
   const fonted = modifies(component, "mono") || modifies(component, "font");
   if (fonted) declared.push("font"), bases.push(look.mono === true ? 's.fontStack("mono-system")' : `s.options.Declared.ChromeValue(${JSON.stringify(look.font)})`);
-  if (sized) declared.push("size"), bases.push(length(look.size));
+  if (sized) declared.push("size"), bases.push(look.size !== undefined ? length(look.size) : scaled(`s.text${goName(scaleStep(look.scale), true)}()`));
   if (padded) declared.push("pad"), bases.push(pads(look.padding ?? ["u-0"]));
   if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
   // Each modifier, then each state of a flag before the hover, sets the variables while the caller chooses it.
@@ -5535,7 +5558,7 @@ function goTextMethod(component) {
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`])));
   // A text that keeps its breaks is one paragraph, which holds no blank line (F1987-7.29).
   const shown = look.breaks === "keep" ? `keptLines(${text.name})` : text.name;
-  const textLine = (at) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, textLook, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
     // (F1987-6.26).
@@ -5557,7 +5580,7 @@ function goTextMethod(component) {
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
     if (look.size !== undefined) font += `.FontSize(${sized ? "size" : length(look.size)})`;
-    if (look.scale !== undefined) font += `.FontSize(${scaled(`s.text${goName(scaleStep(look.scale), true)}()`)})`;
+    if (look.scale !== undefined) font += `.FontSize(${sized ? "size" : scaled(`s.text${goName(scaleStep(look.scale), true)}()`)})`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
     const marked = flagged.map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
@@ -5673,8 +5696,17 @@ function goTextMethod(component) {
     // A modifier of a self alignment aligns the element while the caller chooses it (F1987-6.84).
     const aligned = overs.filter((each) => each.state === undefined && each.look.alignSelf !== undefined);
     const alignLines = (local) => aligned.flatMap((each) => [`\tif ${each.go} {`, `\t\t${local}${goSelf(each.look)}`, "\t}"]);
-    if (!isBox(look) && aligned.length === 0) lines.push(`\t${textLine(at)}${tip}${goSelf(look)}`);
-    else if (!isBox(look)) lines.push(`\tline := ${textLine(at)}${tip}${goSelf(look)}`, ...alignLines("line"));
+    // A modifier of a wrap cuts the text while the caller chooses it, and the text wraps by its look otherwise (F1987-9.25).
+    const wraps = overs.filter((each) => each.state === undefined && each.look.wrap !== undefined);
+    const wrapLines = (local) => {
+      if (wraps.length === 0) return [];
+      const out = wraps.flatMap((each, at) => [`\t${at === 0 ? "" : "} else "}if ${each.go} {`, `\t\t${local}${goWrap(each.look.wrap)}`]);
+      return goWrap(look.wrap) === "" ? [...out, "\t}"] : [...out, "\t} else {", `\t\t${local}${goWrap(look.wrap)}`, "\t}"];
+    };
+    if (!isBox(look) && aligned.length === 0 && wraps.length === 0) lines.push(`\t${textLine(at)}${tip}${goSelf(look)}`);
+    else if (!isBox(look)) {
+      lines.push(`\tline := ${textLine(at, wraps.length === 0 ? look : { ...look, wrap: undefined })}${tip}${goSelf(look)}`, ...alignLines("line"), ...wrapLines("line"));
+    }
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
       // with the token of its value. A box of the frame reads each length at the frame factor, and its height is the line of its text, and
@@ -6113,7 +6145,8 @@ function rustFieldComponent(component) {
     const step = (value) => `self.look.step(${JSON.stringify(value)})`;
     lines.push(`            .h(${step(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : ` + ${step(look.height.space)} * 2.`})`);
   }
-  const { color: _color, ...text } = look;
+  // The frame of the field draws its height, background, border and radius below, and its text look the rest.
+  const { color: _color, height: _height, background: _background, border: _border, radius: _radius, ...text } = look;
   lines.push(...rustLook(component, text, "            "));
   if (look.background !== undefined) lines.push(`            .bg(${paint(look.background)})`);
   if (look.border !== undefined) lines.push("            .border(self.look.palette.bw)", `            .border_color(${paint(look.border)})`);
@@ -7876,15 +7909,21 @@ function rustTextComponent(component) {
     const args = `${condition}, |${local}| ${inner[0].trim()}`;
     return inner.length === 1 && args.length <= 60 ? [`            .when(${args})`] : [`            .when(${condition}, |${local}| {`, ...inner, "            })"];
   };
-  if (hover !== undefined) lines.push(...hoverOf(off === undefined ? undefined : `!${off}`, baseHover));
-  for (const { state, id } of overHover) {
-    const calls = overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => state.look[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${id}_hover_${key})`);
-    lines.push(...hoverOf(off === undefined ? `self.${id}` : `self.${id} && !${off}`, calls));
-  }
-  for (const each of hovers) {
-    const calls = overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => each.hover[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${each.id}_hover_${key})`);
-    lines.push(...hoverOf(off === undefined ? each.rust : `${each.rust} && !${off}`, calls));
-  }
+  // GPUI sets the hover style of an element once and asserts it (gpui-pre 0.3.15 src/elements/div.rs:867), so each hover draws while its
+  // own condition holds and no later one does: the hover of the part, then each state over the hover, then each modifier of a hover, the
+  // later in the place of the earlier, as the later rule of the page wins (F1987-9.03).
+  const rustNot = (condition) => (/^self\.\w+$/.test(condition) ? `!${condition}`
+    : /^&\*self\.\w+ == "[^"]*"$/.test(condition) ? condition.replace(" == ", " != ") : `!(${condition})`);
+  const hoverings = [...(hover === undefined ? [] : [{ condition: undefined, calls: baseHover }]),
+    ...overHover.map(({ state, id }) => ({ condition: `self.${id}`,
+      calls: overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => state.look[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${id}_hover_${key})`) })),
+    ...hovers.map((each) => ({ condition: each.rust,
+      calls: overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => each.hover[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${each.id}_hover_${key})`) }))];
+  hoverings.forEach(({ condition, calls }, at) => {
+    const holds = [...(condition === undefined ? [] : [condition]), ...hoverings.slice(at + 1).map((later) => rustNot(later.condition)),
+      ...(off === undefined ? [] : [`!${off}`])];
+    lines.push(...hoverOf(holds.length === 0 ? undefined : holds.join(" && "), calls));
+  });
   // Each modifier, then each state of a flag, draws over the look while the caller chooses it.
   for (const each of overLooks(component)) {
     const calls = [];
@@ -7893,6 +7932,10 @@ function rustTextComponent(component) {
     if (each.look.border !== undefined) calls.push(`.border_color(${rustColor(component, each.look.border)})`);
     if (each.look.weight !== undefined) {
       calls.push(`.font_weight(${rustWeight(each.look.weight)})`);
+    }
+    // A wrap of a modifier cuts the text to one line at its end or at its start (F1987-9.25).
+    if (ELIDES.includes(each.look.wrap)) {
+      calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", each.look.wrap === "elide-start" ? ".text_ellipsis_start()" : ".text_ellipsis()");
     }
     // The sizes of a modifier, each a step of the frame look: the text size and the line that follows it, the height, every side of the
     // padding, u-0 as no length, the width and a square box.
@@ -8097,7 +8140,8 @@ function everyElementHas(name) {
 function pluginParams(component) {
   const color = component.params.find((param) => param.kind === "color");
   if (color !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no color parameter ${color.name} yet`);
-  const taken = component.params.find((param) => everyElementHas(param.name));
+  // The children of a row stand in the slot of its element, so the children parameter is no attribute and its name no member (F1987-9.21).
+  const taken = component.params.find((param) => param.kind !== "children" && everyElementHas(param.name));
   if (taken !== undefined) {
     throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
   }

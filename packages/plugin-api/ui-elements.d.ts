@@ -159,3 +159,55 @@ declare global {
   }
 }
 // generated:end controlsRowDescription
+
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo>: the undo toast of the foot of a settings tab: its text and its undo button. */
+export interface SokToastUndoElement extends HTMLElement {
+  name: string | null;
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-toast-undo": SokToastUndoElement;
+  }
+}
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo-text>: the text of the undo toast, on one line that ends in an ellipsis. */
+export interface SokToastUndoTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-toast-undo-text": SokToastUndoTextElement;
+  }
+}
+// generated:end toastUndoText
+
+// generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-caption>: one line of muted help text that wraps anywhere. */
+export interface SokControlsCaptionElement extends HTMLElement {
+  text: string;
+  help: boolean;
+  regular: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-caption": SokControlsCaptionElement;
+  }
+}
+// generated:end controlsCaption
+
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-path>: a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line. */
+export interface SokControlsPathElement extends HTMLElement {
+  text: string;
+  elide: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-path": SokControlsPathElement;
+  }
+}
+// generated:end controlsPath

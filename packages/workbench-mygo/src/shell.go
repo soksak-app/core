@@ -157,6 +157,8 @@ type metrics struct {
 	// padding, the gap before the label and the icon of a segment. The close control of the settings chip (.tchip-x) reads the radius
 	// and the icon size too.
 	setSegPad, fieldH, setR, setRIn, setSegBPad, setSegBGap, setMenuIcon float32
+	// The undo toast of the settings foot (toastUndo of the spec): its height and its start padding.
+	setToastH, setToastPadL float32
 	// The lengths of the Select of the component set, which the generated controlsSelect reads (docs/spec/components/controls.json): the
 	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
 	// its list, the gap, the radius, the start padding and the hint gap of an option, and the width of the ring of the open box.
@@ -372,6 +374,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-seg-pad", &m.setSegPad)
 	read("field-h", &m.fieldH)
 	read("set-r", &m.setR)
+	read("set-toast-h", &m.setToastH)
+	read("set-toast-pad-l", &m.setToastPadL)
 	read("set-r-in", &m.setRIn)
 	read("set-seg-b-pad", &m.setSegBPad)
 	read("set-seg-b-gap", &m.setSegBGap)

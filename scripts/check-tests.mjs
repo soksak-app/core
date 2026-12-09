@@ -738,7 +738,7 @@ const FEATURE_LINKS = [
     id: "F1987-6.68",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function pageStructure(look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\", boxed = isBox(look)) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\", box = false) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustStructure(" },
     ],
     tests: [
@@ -23960,7 +23960,7 @@ const FEATURE_LINKS = [
     id: "F1865-4",
     implementation: [
       { file: "packages/workbench/components-form.js", symbol: "export function setFormFolded(section, folded) {" },
-      { file: "packages/workbench/components-form.js", symbol: "export function formPath(doc, text) {" },
+      { file: "packages/workbench/components-form.js", symbol: "export function formPath(doc, { text, elide = false }) {" },
       { file: "packages/workbench/settings.css", symbol: ".set-group[data-folded=\"true\"] > .set-box {" },
     ],
     tests: [
