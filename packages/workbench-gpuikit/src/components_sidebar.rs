@@ -193,6 +193,7 @@ pub fn card_surface(
             .flex_col()
             .children(children),
     )
+    .item(id.to_string())
     .report(id.to_string(), serde_json::Value::Null)
 }
 

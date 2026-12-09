@@ -1202,6 +1202,7 @@ pub fn notice_ring(binder: &Rc<Binder>, look: &Look, id: &str) -> impl IntoEleme
         "core.notices.ring",
         div().flex_none().child(ring),
     )
+    .item(id.to_string())
     .role("img")
 }
 

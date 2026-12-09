@@ -1741,54 +1741,52 @@ impl RenderOnce for GenericSuggest {
             self.hover.clone(),
             self.named.clone(),
         );
-        let rows = self
-            .rows
-            .into_iter()
-            .enumerate()
-            .map(move |(index, (key, content))| {
-                let marked = mark.as_ref() == Some(&key);
-                let (pick, hover, hovered) = (pick.clone(), hover.clone(), key.clone());
-                let (pressed, picked) = (pick.clone(), key.clone());
-                let row = div()
-                    .id(ElementId::Name(format!("{id}/row/{index}").into()))
-                    .flex()
-                    .items_center()
-                    .gap(d.length("set-btn-gap"))
-                    .pt(self.look.step("u-2"))
-                    .pr(d.length("set-input-pad"))
-                    .pb(self.look.step("u-2"))
-                    .pl(d.length("set-input-pad"))
-                    .rounded(d.length("set-r-chip"))
-                    .text_color(p.fg)
-                    .whitespace_nowrap()
-                    .cursor_pointer()
-                    .when(marked, |row| row.bg(p.acc_soft))
-                    .on_mouse_move(move |_, window, cx| {
-                        if let Some(hover) = hover.as_ref().filter(|_| !marked) {
-                            hover(&hovered, window, cx);
-                        }
-                    })
-                    .on_click(move |_, window, cx| {
-                        if let Some(pick) = pick.as_ref() {
-                            pick(&key, window, cx);
-                        }
-                    })
-                    .child(content);
-                // Each row is the element name of the list, the item of its row key, which a press of the element picks (F2117).
-                match &named {
-                    Some((binder, name)) if !name.is_empty() => {
-                        Bound::new(binder.clone(), name.clone(), row)
-                            .role("option")
-                            .on_press(Rc::new(move |window: &mut Window, cx: &mut App| {
-                                if let Some(pick) = pressed.as_ref() {
-                                    pick(&picked, window, cx);
-                                }
-                            }))
-                            .into_any_element()
+        let rows = self.rows.into_iter().map(move |(key, content)| {
+            let marked = mark.as_ref() == Some(&key);
+            let (pick, hover, hovered) = (pick.clone(), hover.clone(), key.clone());
+            let (pressed, picked) = (pick.clone(), key.clone());
+            let row = div()
+                .id(ElementId::Name(format!("{id}/row/{key}").into()))
+                .flex()
+                .items_center()
+                .gap(d.length("set-btn-gap"))
+                .pt(self.look.step("u-2"))
+                .pr(d.length("set-input-pad"))
+                .pb(self.look.step("u-2"))
+                .pl(d.length("set-input-pad"))
+                .rounded(d.length("set-r-chip"))
+                .text_color(p.fg)
+                .whitespace_nowrap()
+                .cursor_pointer()
+                .when(marked, |row| row.bg(p.acc_soft))
+                .on_mouse_move(move |_, window, cx| {
+                    if let Some(hover) = hover.as_ref().filter(|_| !marked) {
+                        hover(&hovered, window, cx);
                     }
-                    _ => row.into_any_element(),
+                })
+                .on_click(move |_, window, cx| {
+                    if let Some(pick) = pick.as_ref() {
+                        pick(&key, window, cx);
+                    }
+                })
+                .child(content);
+            // Each row is the element name of the list, the item of its row key, which a press of the element picks; the row key, not its
+            // index, identifies the row, so a changed list keeps each row its own element (F2117).
+            match &named {
+                Some((binder, name)) if !name.is_empty() => {
+                    Bound::new(binder.clone(), name.clone(), row)
+                        .item(picked.clone())
+                        .role("option")
+                        .on_press(Rc::new(move |window: &mut Window, cx: &mut App| {
+                            if let Some(pick) = pressed.as_ref() {
+                                pick(&picked, window, cx);
+                            }
+                        }))
+                        .into_any_element()
                 }
-            });
+                _ => row.into_any_element(),
+            }
+        });
         let pop = div()
             .id(ElementId::Name(format!("{}/list", self.id).into()))
             .min_w(self.anchor.size.width)

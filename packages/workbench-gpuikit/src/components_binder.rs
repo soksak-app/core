@@ -149,6 +149,7 @@ impl Element for Root {
 pub struct Bound {
     binder: Rc<Binder>,
     name: SharedString,
+    item: SharedString,
     role: Option<&'static str>,
     command: Option<SharedString>,
     press: Option<Press>,
@@ -174,6 +175,7 @@ impl Bound {
         Self {
             binder,
             name: declared(name.into()),
+            item: SharedString::default(),
             role: None,
             command: None,
             press: None,
@@ -193,6 +195,7 @@ impl Bound {
         Self {
             binder,
             name: declared(name.into()),
+            item: SharedString::default(),
             role: None,
             command: None,
             press: None,
@@ -205,6 +208,13 @@ impl Bound {
             facts: Facts::default(),
             style: StyleRefinement::default(),
         }
+    }
+
+    /// item sets the item of the element, the key of the row of a keyed list that it draws, which the element records: the same row has
+    /// the same item on every host whatever its index, as mygo keys the element Exposed{Name, Item} and the page sets data-key (F2117).
+    pub fn item(mut self, item: impl Into<SharedString>) -> Self {
+        self.item = item.into();
+        self
     }
 
     /// role sets the ARIA role that the component of the element reports.
@@ -339,6 +349,7 @@ impl Bound {
     fn record(&mut self, bounds: Option<Bounds<Pixels>>, window: &Window) {
         self.binder.record(
             self.name.clone(),
+            self.item.clone(),
             bounds,
             self.role,
             self.command.clone(),

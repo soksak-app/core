@@ -615,7 +615,7 @@ pub fn debug_file_row(
             .w_full()
             .gap(style.row_gap)
             .min_h(style.row_h)
-            .child(DebugPath::new(file, style.look.unframed()))
+            .child(DebugPath::new(file.clone(), style.look.unframed()))
             .child(DebugNote::new(facts, style.look.unframed()))
             .child(
                 div()
@@ -631,6 +631,7 @@ pub fn debug_file_row(
                     .child(debug_button(binder, style, save, width)),
             ),
     )
+    .item(file)
     .role("row")
 }
 

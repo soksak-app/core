@@ -489,6 +489,7 @@ impl RenderOnce for CardHead {
                 .shown(tools_fit != ToolsFit::Bar),
             );
         Bound::new(binder, "core.card.header", row)
+            .item(key.clone())
             .role("group")
             .report(key, Value::Object(acts))
     }
@@ -1286,6 +1287,7 @@ impl RenderOnce for GroupHead {
                 })
             });
         Bound::new(self.binder, "core.group.header", row)
+            .item(self.key.clone())
             .role("group")
             .report(self.key, Value::Object(acts))
     }
@@ -1432,6 +1434,7 @@ pub fn card_place(
                     .on_click(move |_, window, cx| click(window, cx))
                     .child(card),
             )
+            .item(key.clone())
             .role("group")
             .on_press(press)
             .report(key, json!({ "ring": ring, "mark": mark })),

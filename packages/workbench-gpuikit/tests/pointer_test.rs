@@ -28,6 +28,7 @@ fn element(name: &str, index: usize, (x, y, w, h): (f32, f32, f32, f32), inert: 
     Element {
         name: name.to_string().into(),
         index,
+        item: "".into(),
         bounds: Some(Bounds::new(point(px(x), px(y)), size(px(w), px(h)))),
         role: None,
         command: None,

@@ -2933,7 +2933,9 @@ fn plugin_row_lines(
                 ),
         );
     let mut lines = vec![match element {
-        Some(element) => Bound::new(binder.clone(), element, line).into_any_element(),
+        Some(element) => Bound::new(binder.clone(), element, line)
+            .item(key.clone())
+            .into_any_element(),
         None => line.into_any_element(),
     }];
     lines.extend(notices.into_iter().map(|notice| {
