@@ -950,6 +950,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.60",
+    implementation: [
+      { file: "packages/workbench/settings-components.js", symbol: "export function settingsFootLineElement(root) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-settings-foot.test.mjs", id: "the line of saving, its ok mark and its text are settingsFootLine, settingsFootOk and settingsFootSaved in every host" },
+    ],
+    expected: "The line of saving of the settings foot, its ok mark and its text are components of the spec in every host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.59",
     implementation: [
       { file: "packages/workbench-gpuikit/src/toasts.rs", symbol: "pub fn sync_toast_deadlines(&mut self, now: Instant) {" },

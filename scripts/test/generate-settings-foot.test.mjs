@@ -59,3 +59,21 @@ test("settingsFoot of the spec is the foot in every host, at least set-foot-h hi
   assert.ok(rust.includes("SettingsFoot::new("), "gpuikit does not draw SettingsFoot");
   assert.ok(!rust.includes(".h(pane.foot_h)"), "gpuikit still fixes the foot height");
 });
+
+// F1987-7.60: the line of saving of the foot is settingsFootLine, its ok mark settingsFootOk and its text settingsFootSaved of the spec in
+// every host; no host draws the line, the mark or the text by hand.
+test("the line of saving, its ok mark and its text are settingsFootLine, settingsFootOk and settingsFootSaved in every host", () => {
+  const names = JSON.parse(read("docs/spec/components/settings.json")).components.map((component) => component.name);
+  for (const name of ["settingsFootLine", "settingsFootOk", "settingsFootSaved"]) assert.ok(names.includes(name), `the spec has no ${name}`);
+  const page = read("packages/workbench/settings-components.js");
+  assert.ok(page.includes("settingsFootLineElement(element(") && page.includes("settingsFootOkElement(document")
+    && page.includes("settingsFootSavedElement(document"), "the page foot does not compose the line of the spec");
+  assert.ok(!/^\.set-foot__(line|ok) \{/m.test(read("packages/workbench/settings.css")), "settings.css keeps a hand rule of the line of saving");
+  const mygo = read("packages/workbench-mygo/src/components_settings.go");
+  assert.ok(!mygo.includes('s.designIcon("badge-ok")'), "mygo draws the ok mark by hand");
+  assert.ok(mygo.includes('s.settingsFootOk(c, "badge-ok")'), "mygo does not draw settingsFootOk");
+  const gpuikit = read("packages/workbench-gpuikit/src/components_settings.rs");
+  assert.ok(gpuikit.includes("SettingsFootLine::new(") && gpuikit.includes("SettingsFootOk::new(") && gpuikit.includes("SettingsFootSaved::new("),
+    "gpuikit does not compose the line of the spec");
+  assert.ok(!gpuikit.includes(".text_color(pane.ok)"), "gpuikit draws the ok mark by hand");
+});
