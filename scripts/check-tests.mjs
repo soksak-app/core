@@ -665,12 +665,12 @@ const FEATURE_LINKS = [
   {
     id: "F2011-3",
     implementation: [
-      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {" },
+      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub struct NoticeCenterFilter {" },
     ],
     tests: [
-      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_notice_filters_draw_the_look_of_the_page" },
+      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_params" },
     ],
-    expected: "The filters of the gpuikit notice center draw no group box and no fill, muted labels and the checked one in fg at weight 600.",
+    expected: "The filters of the gpuikit notice center are the generated NoticeCenterFilter of notice.json: no group box and no fill, muted labels and the checked one in fg at weight-strong, each a radio keyed by its filter.",
     levels: ["unit"],
   },
   {

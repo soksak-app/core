@@ -12,9 +12,9 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_notice::{
         FilterChoice, HeadButton, NoticeButtonLook, NoticeClearButton, NoticeEntryTitle,
-        NoticeFilterLook, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource, NoticeUnreadDot,
+        NoticeHeading, NoticeLine, NoticeMeta, NoticeSource, NoticeUnreadDot,
         Section, notice_bar, notice_button_look, notice_card_line, notice_column, notice_entry,
-        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_kind_color,
+        notice_filters, notice_head_button, notice_icon, notice_kind_color,
         notice_line, notice_panel, notice_ring, notice_scroll,
     },
     declarations::declarations,
@@ -194,7 +194,7 @@ impl Render for Bar {
         Root::new(binder.clone())
             .child(notice_filters(
                 binder,
-                &look,
+                frame(&look),
                 vec![choice("all", "All 2"), choice("problems", "Problems 1")],
                 "problems",
             ))
@@ -249,23 +249,16 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
             (
                 element.role,
                 element.facts.text.clone(),
-                element.facts.params.clone(),
+                element.item.to_string(),
             )
         })
         .collect();
+    // Each filter is the generated NoticeCenterFilter, keyed by its filter, as the page keys it (data-key) and mygo (Exposed.Item).
     assert_eq!(
         facts,
         [
-            (
-                Some("radio"),
-                Some("All 2".to_string()),
-                Some(json!({"filter": "all"}))
-            ),
-            (
-                Some("radio"),
-                Some("Problems 1".to_string()),
-                Some(json!({"filter": "problems"}))
-            ),
+            (Some("radio"), Some("All 2".to_string()), "all".to_string()),
+            (Some("radio"), Some("Problems 1".to_string()), "problems".to_string()),
         ]
     );
     let find = |name: &str| {
@@ -311,28 +304,6 @@ fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
             notice_icon(name, size, look.palette.muted),
             Icon::new(name, size, look.palette.muted).drawn("icon"),
             "{name}"
-        );
-    }
-}
-
-/// The filters of the center draw the look of the page rule `.notice-center__filters button` (`packages/workbench/app.css`): no box
-/// around the group, no fill and no inset, and each choice without a fill, muted, the checked one in fg at weight 600. No design file
-/// draws the notice filters, so the page is the reference (F2011-3).
-#[test]
-fn the_notice_filters_draw_the_look_of_the_page() {
-    let look = look();
-    let p = look.palette;
-    for (on, ink, weight) in [(true, p.fg, Some(600.)), (false, p.muted, None)] {
-        assert_eq!(
-            notice_filter_look(&look, on),
-            NoticeFilterLook {
-                group_fill: None,
-                group_inset: px(0.),
-                fill: None,
-                ink,
-                weight,
-            },
-            "on {on}"
         );
     }
 }

@@ -10,7 +10,7 @@ use gpui_kit::{
     Animation, AnimationExt, AnyElement, App, Axis, BoxShadow, Edges, ElementId, FontWeight,
     InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
     StatefulInteractiveElement, Styled, Transformation, Window,
-    base::{Button, Radio, RadioGroup},
+    base::{Button, RadioGroup},
     div, percentage, point,
     prelude::FluentBuilder,
     px, relative, rgba, svg,
@@ -1830,83 +1830,26 @@ pub struct FilterChoice {
     pub press: Press,
 }
 
-/// NoticeFilterLook is the look of the filter segment of the center: the fill of the group and its inset, and for one choice its fill,
-/// the color of its label and its weight, or none for the regular weight.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct NoticeFilterLook {
-    pub group_fill: Option<Rgba>,
-    pub group_inset: Pixels,
-    pub fill: Option<Rgba>,
-    pub ink: Rgba,
-    pub weight: Option<f32>,
-}
-
-/// notice_filter_look returns the look of the filter segment in look for a choice that is checked when on, the look of
-/// `.notice-center__filters button` of the page: no group fill and no inset, no fill of a choice, the checked choice in fg at weight
-/// 600 and the others in muted.
-pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {
-    let p = &look.palette;
-    NoticeFilterLook {
-        group_fill: None,
-        group_inset: px(0.),
-        fill: None,
-        ink: if on { p.fg } else { p.muted },
-        weight: on.then_some(600.),
-    }
-}
-
-/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high in the look of `notice_filter_look`: each
-/// choice is a radio named `core.notices.filter` with the parameter `filter` and the side padding `notice-filter-pad` in the caption
-/// size, which runs its press when a person or the binder presses it.
+/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high: each choice is the generated
+/// NoticeCenterFilter, a radio named `core.notices.filter` keyed by its filter, which runs its press when a person or the binder
+/// presses it, checked while it is the filter now of the center.
 pub fn notice_filters(
     binder: &Rc<Binder>,
-    look: &Look,
+    frame: FrameLook,
     choices: Vec<FilterChoice>,
     now: &str,
 ) -> impl IntoElement {
-    let declared = declarations();
-    let count = choices.len();
-    let pad = edges("notice-filter-pad");
-    let outer = notice_filter_look(look, false);
     let mut group = RadioGroup::new("notice-filters")
         .axis(Axis::Horizontal)
         .flex()
         .flex_none()
         .items_center()
-        .h(declared.length("notice-seg-h"))
-        .p(outer.group_inset)
-        .when_some(outer.group_fill, |segment, fill| segment.bg(fill))
+        .h(declarations().length("notice-seg-h"))
         .aria_label(SharedString::from("알림 필터"));
-    for (index, choice) in choices.into_iter().enumerate() {
+    for choice in choices {
         let on = choice.filter.as_ref() == now;
-        let drawn = notice_filter_look(look, on);
-        let click = choice.press.clone();
-        let segment = Radio::new(ElementId::Name(
-            format!("core.notices.filter/{index}").into(),
-        ))
-        .checked(on)
-        .set_position(index + 1, count)
-        .accessibility_label(choice.text.clone())
-        .h_full()
-        .flex()
-        .items_center()
-        .pl(pad.left)
-        .pr(pad.right)
-        .whitespace_nowrap()
-        .cursor_pointer()
-        .text_size(look.text("text-caption-at-base"))
-        .text_color(drawn.ink)
-        .when_some(drawn.weight, |segment, weight| {
-            segment.font_weight(FontWeight(weight))
-        })
-        .when_some(drawn.fill, |segment, fill| segment.bg(fill))
-        .on_change(move |_, _, window, cx| click(window, cx))
-        .child(choice.text.clone());
         group = group.child(
-            Bound::new(binder.clone(), "core.notices.filter", segment)
-                .role("radio")
-                .text(choice.text.to_string())
-                .params(serde_json::json!({"filter": choice.filter.to_string()}))
+            NoticeCenterFilter::new(binder, "core.notices.filter", choice.text, choice.filter, on, frame)
                 .on_press(choice.press),
         );
     }
