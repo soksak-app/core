@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -1027,6 +1027,97 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-title.test.mjs", id: "the toggle of a tab overlay is controlsOverlayToggle of the spec, which every host draws in the card head and the layer head" },
     ],
     expected: "A button of children takes a title of the component and of one state of a flag, the colors of its box at rest and an item, and the toggle of a tab overlay is that button in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.26",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-toast-more.test.mjs", id: "the reader takes a button of a box and a tone of a fill and a color, and refuses them elsewhere" },
+      { file: "scripts/test/generate-toast-more.test.mjs", id: "a button of a box of the page draws the fill and the color of its tone in place of no background" },
+      { file: "scripts/test/generate-toast-more.test.mjs", id: "a button of a box of mygo is a pressed element of the padding, the radius and the fill of its tone" },
+      { file: "scripts/test/generate-toast-more.test.mjs", id: "a button of a box of gpuikit is a div of the padding, the radius and the fill of its tone" },
+      { file: "scripts/test/generate-toast-more.test.mjs", id: "the count of the other toasts is the button toastMore of the spec, which every host draws" },
+    ],
+    expected: "A button part may take a box of a fill, a padding and a radius, a tone of that box may set its fill and its text color together, and the count of the other toasts is that button in every host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.52",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "fn drive_toasts(&mut self, cx: &mut Context<Self>) {" },
+    ],
+    tests: [
+      { file: "scripts/test/toast-focus-hold.test.mjs", id: "the gpuikit shell holds a toast while the pointer is on it or it holds the keyboard focus" },
+      { file: "scripts/test/toast-focus-hold.test.mjs", id: "each gpuikit toast tracks its focus handle and reports the pointer to the shell" },
+    ],
+    expected: "The gpuikit shell holds a toast while the pointer is on it or it holds the keyboard focus, as the page and mygo hold it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.51",
+    implementation: [
+      { file: "packages/workbench/theme-tokens.js", symbol: "export function tokensOf({ theme, mode, radius, gap, font, size }) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-toast-line-close.test.mjs", id: "every theme declares fg2-inv in both modes, bg moved toward fg by the lightness that fg2 moves fg toward bg" },
+      { file: "scripts/test/generate-toast-line-close.test.mjs", id: "the close control of the line is toastLineClose, the close control of a toast in the inverted foregrounds" },
+      { file: "scripts/test/generate-toast-line-close.test.mjs", id: "the page, mygo and gpuikit draw the close control of the line from toastLineClose" },
+    ],
+    expected: "On an inverted surface every foreground token is inverted too: the theme token fg2-inv relates to bg as fg2 relates to fg, and the close control of the line form of a toast is toastLineClose in fg2-inv in every host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.50",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-toast-box.test.mjs", id: "the reader takes a row that grows, casts a declared shadow, clips and is placed, and refuses the rest" },
+      { file: "scripts/test/generate-toast-box.test.mjs", id: "the page grows the row, casts the shadow, clips and takes the height of its chrome metric" },
+      { file: "scripts/test/generate-toast-box.test.mjs", id: "mygo returns the placed row, which grows, casts the shadow, clips and takes its height" },
+      { file: "scripts/test/generate-toast-box.test.mjs", id: "gpuikit grows the row, clips it, takes its height and its chrome radius and casts the shadow" },
+      { file: "scripts/test/generate-toast-box.test.mjs", id: "the box, the line, the body and the action row of a toast are components of toast.json, and the line is inverted" },
+      { file: "scripts/test/generate-toast-box.test.mjs", id: "the page, mygo and gpuikit draw the box, the line, the body and the action row of a toast by the spec" },
+    ],
+    expected: "A row may grow, cast a declared shadow, clip its absolute part, take the height of a chrome metric and return its element to the caller that places it; the box, the inverted line, the body and the action row of a toast are components of the spec in every host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.34",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-toast-bar.test.mjs", id: "the reader takes a countdown of a fraction left, a number of time and a flag of hold, and refuses the rest" },
+      { file: "scripts/test/generate-toast-bar.test.mjs", id: "a countdown of the page is a div that an animation shrinks from the share left over the time left, and reduced motion hides" },
+      { file: "scripts/test/generate-toast-bar.test.mjs", id: "a countdown of mygo draws the share left now and keeps frames coming while it runs, and nothing while the motion is reduced" },
+      { file: "scripts/test/generate-toast-bar.test.mjs", id: "a countdown of gpuikit draws the share left now and asks for frames while it runs, and nothing while the motion is reduced" },
+      { file: "scripts/test/generate-toast-bar.test.mjs", id: "a turning mark of gpuikit stands still while the motion of its window is reduced" },
+      { file: "scripts/test/generate-toast-bar.test.mjs", id: "a row may align its items at the start: flex-start on the page, ui.Start in mygo and items_start in gpuikit" },
+      { file: "scripts/test/generate-toast-bar.test.mjs", id: "the bar and the head of a toast are the components toastBar and toastHead of toast.json" },
+      { file: "scripts/test/generate-toast-bar.test.mjs", id: "the page, mygo and gpuikit draw the bar and the head of a toast by the spec, and gpuikit keeps the deadline of each toast" },
+    ],
+    expected: "A countdown part draws the share left of a timer as a bar that stands while held and that no host draws under reduced motion, a row may align at the start, the bar and the head of a toast are components of the spec in every host, and gpuikit keeps the deadline of each toast.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.33",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-toast-parts.test.mjs", id: "the reader takes a mark of a declared icon in a token or a tone that turns by a flag, and refuses the rest" },
+      { file: "scripts/test/generate-toast-parts.test.mjs", id: "a mark of the page is a span of the declared icon, a rule per value of its tone and a turn that reduced motion stops" },
+      { file: "scripts/test/generate-toast-parts.test.mjs", id: "a mark of mygo is the icon of the color of its tone, which turns with the Loop of its element unless the motion is reduced" },
+      { file: "scripts/test/generate-toast-parts.test.mjs", id: "a mark of gpuikit is the Icon of the color of its tone, and the svg of its path turns in spinner-turn while its flag is set" },
+      { file: "scripts/test/generate-toast-parts.test.mjs", id: "a button of an icon takes an item: mygo binds it, gpuikit keys the element and its hover by it, and the page takes none" },
+      { file: "scripts/test/generate-toast-parts.test.mjs", id: "the mark, the title, the text, the action and the close control of a toast are components of toast.json" },
+      { file: "scripts/test/generate-toast-parts.test.mjs", id: "the page, mygo and gpuikit draw the parts of a toast by the components of the spec and keep no hand part" },
+    ],
+    expected: "A mark part draws a declared icon in a tone and turns by a flag, a button of an icon takes an item, and the mark, title, text, action and close control of a toast are components of the spec in every host.",
     levels: ["unit"],
   },
   {

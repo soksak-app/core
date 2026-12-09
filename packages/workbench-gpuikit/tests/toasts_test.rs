@@ -1,6 +1,7 @@
 //! The toasts of a window ([toasts](../../../docs/spec/notifications.md#toasts)): `core.toasts` reports the shown error notices newest
 //! first with the title of their error line, the card form shows three toasts and counts the rest, the deck shows every toast, and the
-//! line form shows one toast whose count opens the list of the others through `core.toasts.list`.
+//! line form shows one toast whose count opens the list of the others through `core.toasts.list`; a toast that holds the keyboard
+//! focus is held, as a toast under the pointer is.
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
@@ -148,6 +149,33 @@ fn the_count_of_the_line_form_opens_and_closes_the_list_of_the_other_toasts(
     redraw(cx);
     assert_eq!(toasts(&shell, cx)["listOpen"], false);
     assert_eq!(count(&binder, "core.notices.close"), 1);
+}
+
+#[gpui_kit::test]
+fn a_toast_that_holds_the_keyboard_focus_is_held(app: &mut TestAppContext) {
+    let (shell, _, cx) = open(app, "card", &ERRORS[..1]);
+    let id: String = cx.update(|_, cx| shell.read(cx).model().failures[0].notice.clone());
+    let held =
+        |cx: &mut VisualTestContext| cx.update(|_, cx| shell.read(cx).model().toast_held(&id));
+    assert!(
+        !held(cx),
+        "a toast without the pointer and the focus is not held"
+    );
+    // The focus in the toast holds it at the next frame, as the pointer on it does
+    // ([toasts](../../../docs/spec/notifications.md#toasts)).
+    cx.update(|window, cx| {
+        let handle = shell
+            .read(cx)
+            .toast_focus(&id)
+            .expect("the focus handle of the shown toast")
+            .clone();
+        window.focus(&handle, cx);
+    });
+    redraw(cx);
+    assert!(
+        held(cx),
+        "the toast that holds the keyboard focus is not held"
+    );
 }
 
 #[test]

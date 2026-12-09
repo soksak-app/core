@@ -5,33 +5,46 @@ import "github.com/egoist/mygo/ui"
 // The components of the toast stack (F1290-15): each one draws one object of a toast, and drawErrorToasts composes them. The
 // metrics and colors of the shell are read here, so the composition passes only the values that differ per toast.
 
-// drawToastBox draws the box of a toast row with its size, its padding and its card.
-func drawToastBox(c *ui.Context, s *Shell, row toastRow) ui.Element {
-	m := s.metrics
-	return ui.Row(c).Size(row.width, row.height).Shrink(0).AlignItems(ui.Start).Gap(m.toastGap).Padding(m.toastPadTop, m.toastPadRight, m.toastPadBottom, m.toastPadX).
-		Background(s.palette.Card).Radius(s.radiusMiddle())
+// The box, the line, the body and the action row of a toast are components of docs/spec/components/toast.json.
+
+// generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastBox draws the box of a toast in the card and the deck forms: its body, its close control and its bar: a row of no element name, and
+// children draws its items. It returns the row, which its caller places.
+func (s *Shell) toastBox(c *ui.Context, children func()) ui.Element {
+	return ui.Row(c).Padding(s.metrics.toastPadTop, s.metrics.toastPadRight, s.metrics.toastPadBottom, s.metrics.toastPadX).AlignItems(ui.Start).Gap(s.metrics.toastGap).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-1")).Shadow(0, s.metrics.toastShadowY, s.metrics.toastShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("toast-shadow-opacity", "")))).Clip().Children(children)
 }
 
-// drawToastBody draws the column of a toast that holds its title, its body and its actions.
-func drawToastBody(c *ui.Context, s *Shell, textWidth float32, children func()) {
-	ui.Column(c).Width(textWidth).Shrink(0).Gap(s.metrics.toastGap).Children(children)
+// generated:end toastBox
+
+// generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastLine draws the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar: a
+// row of no element name, and children draws its items. It returns the row, which its caller places.
+func (s *Shell) toastLine(c *ui.Context, children func()) ui.Element {
+	return ui.Row(c).Height(s.metrics.toastLineH).Padding(0, s.metrics.toastPadRight, 0, s.metrics.toastPadX).AlignItems(ui.Center).Gap(s.metrics.toastGap).Background(s.palette.Fg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Fg).Radius(s.metrics.toastLineH).Shadow(0, s.metrics.toastShadowY, s.metrics.toastShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("toast-shadow-opacity", "")))).Clip().Children(children)
 }
 
-// drawToastText draws the body text of a toast in fg, as the design's .c-toast draws its text (docs/design/settings-projects-plugins.html, line 324).
-func drawToastText(c *ui.Context, s *Shell, text string, textWidth float32) {
-	ui.Text(c, text).Wrap().TextColor(s.palette.Fg).Label(text).Width(textWidth).Shrink(0).LineHeight(s.metrics.lineHeight).KeepAll()
+// generated:end toastLine
+
+// generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastBody draws the body of a toast, which grows: its head, its text and the row of its actions: a row of no element name, and children
+// draws its items.
+func (s *Shell) toastBody(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(children)
 }
 
-// drawToastActionRow draws the row of the actions of a toast.
-func drawToastActionRow(c *ui.Context, s *Shell, children func()) {
-	ui.Row(c).Gap(s.metrics.toastGap).Children(children)
+// generated:end toastBody
+
+// generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastActionRow draws the row of the actions of a toast, below its text: a row of no element name, and children draws its items.
+func (s *Shell) toastActionRow(c *ui.Context, children func()) {
+	ui.Row(c).Padding(s.metrics.toastGap, 0, 0, 0).Gap(s.metrics.toastGap).Children(children)
 }
 
-// drawToastCloseMark draws the close mark of a toast that stays: the icon of the ghost close button of the design, in the color of
-// toastCloseColor for the hovered state of its control.
-func drawToastCloseMark(c *ui.Context, s *Shell, hovered bool) {
-	ui.Icon(c, s.designIcon("settings-close")).Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).Shrink(0).TextColor(s.toastCloseColor(hovered))
-}
+// generated:end toastActionRow
 
 // toastCloseColor is the color of the close mark of a toast that stays: fg2 at rest and fg when its control is hovered, as the design's
 // ghost close button draws it (docs/design/settings-projects-plugins.html, .c-btn.ghost on line 180 and .c-btn.ghost:hover on line 181).
@@ -47,19 +60,160 @@ func drawToastPopup(c *ui.Context, top, left, width, height float32) ui.Element 
 	return ui.Box(c).Absolute().Top(top).Left(left).Size(width, height)
 }
 
-// drawToastCount draws the count of the toasts that the stack does not show.
-func drawToastCount(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().TextColor(s.palette.Muted)
+// generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastHead draws the head of a toast: the mark of its kind and its title, at the first line of the title: a row of no element name, and
+// children draws its items.
+func (s *Shell) toastHead(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Start).Gap(s.metrics.toastGap).Children(children)
 }
+
+// generated:end toastHead
+
+// generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastMark draws the mark of the kind of a toast before its title, drawing the declared icon icon in the tone of kind, which turns while
+// turning is set and the motion is not reduced, and returns it.
+func (s *Shell) toastMark(c *ui.Context, icon, kind string, turning bool) ui.Element {
+	color := s.palette.Focus
+	switch kind {
+	case "success":
+		color = s.palette.Ok
+	case "warning":
+		color = s.palette.Warn
+	case "error":
+		color = s.palette.No
+	}
+	size := s.metrics.noticeGlyph
+	mark := ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).Shrink(0).TextColor(color)
+	if turning && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {
+		mark.Rotate(mark.Loop("toastMark-turn", s.metrics.spinnerTurn, ui.Linear) * 360)
+	}
+	return mark
+}
+
+// generated:end toastMark
+
+// generated:begin toastTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastTitle draws the title of a toast, which wraps, showing text in the color color. It is no element.
+func (s *Shell) toastTitle(c *ui.Context, text string, color ui.Color) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(color)
+}
+
+// generated:end toastTitle
+
+// generated:begin toastText by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastText draws the text of a toast, which wraps, showing text in the color fg2. It is no element.
+func (s *Shell) toastText(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Fg2)
+}
+
+// generated:end toastText
+
+// generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastAction draws an action of a toast, whose press runs its command and closes the toast, showing text in the color focus. It presses
+// the command command with params under the element name name.
+func (s *Shell) toastAction(c *ui.Context, name, command, text, item string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textSmall()).FontWeight(s.weight("weight-strong"))
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Focus)
+	})
+}
+
+// generated:end toastAction
+
+// generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastClose draws the close control of a toast, which runs core.notices.close: the declared icon icon at the named stroke design in the
+// color fg2, and text is its name and its tooltip. It presses the command command with params under the element name name.
+func (s *Shell) toastClose(c *ui.Context, name, command, text, icon, item string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), s.metrics.noticeRadiusSm)
+	button.Size(s.metrics.noticeIconBox, s.metrics.noticeIconBox).Shrink(0).Center().Radius(s.metrics.noticeRadiusSm)
+	color := s.palette.Fg2
+	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html:181
+	// .c-btn.ghost:hover).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	button.Children(func() {
+		size := s.metrics.noticeGlyph
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end toastClose
+
+// generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastLineClose draws the close control of a toast in the line form, in the inverted foregrounds of the line, which runs
+// core.notices.close: the declared icon icon at the named stroke design in the color fg2-inv, and text is its name and its tooltip. It
+// presses the command command with params under the element name name.
+func (s *Shell) toastLineClose(c *ui.Context, name, command, text, icon, item string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), s.metrics.noticeRadiusSm)
+	button.Size(s.metrics.noticeIconBox, s.metrics.noticeIconBox).Shrink(0).Center().Radius(s.metrics.noticeRadiusSm)
+	color := s.palette.Fg2Inv
+	// The hover draws the icon in the token bg and the background in bg at inset-mix (docs/design/settings-projects-plugins.html:181
+	// .c-btn.ghost:hover).
+	if button.Hovered() {
+		color = s.palette.Bg
+		button.Background(faded(s.palette.Bg, s.chromePercent("inset-mix")))
+	}
+	button.Children(func() {
+		size := s.metrics.noticeGlyph
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end toastLineClose
+
+// generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastMore draws the count of the toasts that the stack does not show, showing text in the color tone, in the tone of tone. It presses the
+// command command with params under the element name name.
+func (s *Shell) toastMore(c *ui.Context, name, command, text, tone string, params any) {
+	fill, color := s.palette.Card, s.palette.Muted
+	switch tone {
+	case "error":
+		fill, color = s.palette.No, s.palette.Bg
+	}
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).Radius(s.metrics.toastLineH)
+	s.partFocus(button, button.FocusVisible(), s.metrics.toastLineH)
+	button.Padding(0, s.metrics.toastMorePadX, 0, s.metrics.toastMorePadX).Background(fill)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(color)
+	})
+}
+
+// generated:end toastMore
+
+// generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastBar draws the bar of the remaining time of a toast that closes by itself, along its bottom edge, from the share left of its full
+// width to none in time milliseconds, which stands while held is set, or no bar while left is nil or the motion is reduced; while it runs
+// it asks for the next frame.
+func (s *Shell) toastBar(c *ui.Context, left *float64, time float64, held bool, color ui.Color) {
+	if left == nil || effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {
+		return
+	}
+	share := float32(min(max(*left, 0), 1))
+	ui.Box(c).Absolute().Left(0).Bottom(0).WidthPercent(share * 100).Height(s.metrics.toastBar).Background(color).Opacity(float32(s.options.Declared.ChromeNumber("toast-bar-opacity", "")))
+	if !held && time > 0 {
+		c.AnimationFrame()
+	}
+}
+
+// generated:end toastBar
 
 // drawToastScroll draws the scroll area of a toast stack that is taller than its popup.
 func drawToastScroll(c *ui.Context, s *Shell, children func()) {
 	ui.Scroll(c).Fill().Column().AlignItems(ui.End).Gap(s.metrics.toastGap).Children(children)
-}
-
-// drawErrorText draws the title of a toast, the one element that takes the error color.
-func drawErrorText(c *ui.Context, text string) ui.Element {
-	return ui.Text(c, text).Wrap().TextColor(c.Theme().Danger).Role(ui.RoleStatus).Label(text)
 }
 
 // toastMeasure measures the text of the toasts in the font of the theme at the line height of the workbench, in the locale and the
@@ -75,11 +229,6 @@ func newToastMeasure(c *ui.Context, lineHeight float32) toastMeasure {
 	return toastMeasure{c: c, font: ui.Font{Family: theme.Font, Size: theme.FontSize, Lang: c.Locale(), LineHeight: lineHeight}}
 }
 
-// line is the width and the height of text on one line.
-func (t toastMeasure) line(text string) (float32, float32) {
-	return ui.ShapeText(text, t.font, 0).Size()
-}
-
 // lineAt is the width and the height of text on one line at the font size size.
 func (t toastMeasure) lineAt(text string, size float32) (float32, float32) {
 	font := t.font
@@ -87,16 +236,13 @@ func (t toastMeasure) lineAt(text string, size float32) (float32, float32) {
 	return ui.ShapeText(text, font, 0).Size()
 }
 
-// block is the height of text that wraps at width, keeping the words of Korean text whole.
-func (t toastMeasure) block(text string, width float32) float32 {
-	_, height := ui.ShapeRichTextWith([]ui.Span{{Text: text}}, t.font, ui.TextShape{Direction: t.c.Direction(), KeepAll: true, Width: width}).Size()
+// blockAt is the height of text that wraps anywhere at width at the font size size, as toastTitle and toastText of the spec wrap: a word
+// breaks where the line ends, as the page breaks it by overflow-wrap anywhere, so the words of Korean text are not kept whole.
+func (t toastMeasure) blockAt(text string, width, size float32) float32 {
+	font := t.font
+	font.Size = size
+	_, height := ui.ShapeRichTextWith([]ui.Span{{Text: text}}, font, ui.TextShape{Direction: t.c.Direction(), Width: width}).Size()
 	return height
-}
-
-// toastCloseButton dresses the close control of a toast: width by height with padX at each side, its mark centred, the pointer cursor and
-// its name Close.
-func toastCloseButton(close ui.Element, width, height, padX float32) {
-	close.Size(width, height).Shrink(0).PaddingX(padX).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer)
 }
 
 // toastStack lays out the toasts in popup as a column gap apart, which passes the pointer through outside the toasts: at the end of the

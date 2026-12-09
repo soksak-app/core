@@ -73,7 +73,8 @@ const places = [
   { place: "a tool of a card head", markup: () => `<button class="chrome__act">${iconMarkup("card-split-x")}</button>`, width: (1.3 * 14) / 16 },
   { place: "the hide button of a sidebar head", markup: () => sidebarFold({ side: "left", title: "hide", iconName: "card-close" }), width: (1.3 * 14) / 16 },
   { place: "an activity, per em of its name", markup: () => `<span class="activity">${iconMarkup("activity-running")}</span>`, size: 1.2, width: (1.6 * 1.2) / 16 },
-  { place: "the mark of a notice", markup: () => `<span class="toast__mark">${iconMarkup("notice-info")}</span>`, size: 12, width: (1.3 * 12) / 24 },
+  // The mark of a toast is toastMark of the spec, which draws the declared icon at the stroke icon (F1987-6.33).
+  { place: "the mark of a notice", markup: () => `<span class="toast__mark">${designIcon("notice-info", "icon")}</span>`, size: 12, width: (1.3 * 12) / 24 },
   { place: "the bell of the notices", markup: `<button class="notice-bell">${icon("bell")}</button>`, width: (1.3 * 16) / 24 },
   { place: "a row of the project home", markup: `<div class="home-row"><button class="home-row__pin">${homeIcon("pin")}</button></div>`, width: (1.6 * 16) / 16 },
   { place: "a design icon of the settings", markup: `<span>${designIcon("settings-look")}</span>`, width: (1.6 * 16) / 16 },

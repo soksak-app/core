@@ -10,9 +10,12 @@ test("the icon table declares the progress ring as a drawn path", () => {
   assert.match(icon("notice-progress"), /<path d="M12 4a8 8 0 1 1-8 8"\/>/);
 });
 
+// The mark of a toast is toastMark of the spec, which turns while data-turning marks it (F1987-6.33).
 test("the stylesheet turns the progress ring and stops the turn under reduced motion", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  assert.match(css, /\.toast\[data-kind="progress"\] \.toast__mark svg[^{]*\{[^}]*animation: surface-status-spin/);
+  assert.match(css, /\.toast__mark\[data-turning\] > svg\{animation:surface-status-spin var\(--spinner-turn\) linear infinite\}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\{:root:not\(\[data-reduce-motion\]\) \.toast__mark\[data-turning\] > svg\{animation:none\}\}/);
+  assert.match(css, /\.notice-center__entry\[data-kind="progress"\] \.notice-center__mark svg \{ animation: surface-status-spin/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\[data-kind="progress"\][^}]*animation: none/);
 });
 

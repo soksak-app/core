@@ -28,6 +28,7 @@
         "bg2": "#171923",
         "line": "#232534",
         "fg2": "#afb1bb",
+        "fg2-inv": "#444650",
         "fg3": "#888a96",
         "acc-soft": "#7b82ff2b",
         "bg0": "#0b0b0f"
@@ -51,6 +52,7 @@
         "bg2": "#f6f7f8",
         "line": "#e0e0e6",
         "fg2": "#494c5a",
+        "fg2-inv": "#c7c9d1",
         "fg3": "#636574",
         "acc-soft": "#4a50d02b",
         "bg0": "#dddee4"
@@ -84,6 +86,7 @@
         "bg2": "#191c22",
         "line": "#242a32",
         "fg2": "#afb4bb",
+        "fg2-inv": "#444951",
         "fg3": "#888d96",
         "acc-soft": "#88c0d02b",
         "bg0": "#0b0c0e"
@@ -107,6 +110,7 @@
         "bg2": "#f7f7f8",
         "line": "#e0e2e6",
         "fg2": "#49505a",
+        "fg2-inv": "#c7cbd1",
         "fg3": "#636974",
         "acc-soft": "#2d6b862b",
         "bg0": "#dde0e3"
@@ -140,6 +144,7 @@
         "bg2": "#0c282e",
         "line": "#123a44",
         "fg2": "#afb9bb",
+        "fg2-inv": "#444e50",
         "fg3": "#889396",
         "acc-soft": "#e8742c2b",
         "bg0": "#071013"
@@ -163,6 +168,7 @@
         "bg2": "#f5f9fa",
         "line": "#d9e9ed",
         "fg2": "#49565a",
+        "fg2-inv": "#c7cfd1",
         "fg3": "#637074",
         "acc-soft": "#ad4d182b",
         "bg0": "#d6e7eb"
@@ -196,6 +202,7 @@
         "bg2": "#18231c",
         "line": "#24332a",
         "fg2": "#afbbb4",
+        "fg2-inv": "#445149",
         "fg3": "#88968e",
         "acc-soft": "#d8a6402b",
         "bg0": "#0b0f0c"
@@ -219,6 +226,7 @@
         "bg2": "#f7f8f7",
         "line": "#e0e6e2",
         "fg2": "#495a50",
+        "fg2-inv": "#c7d1cb",
         "fg3": "#63746a",
         "acc-soft": "#7f5c0e2b",
         "bg0": "#dde4e0"
@@ -252,6 +260,7 @@
         "bg2": "#261a15",
         "line": "#38261e",
         "fg2": "#bbb3af",
+        "fg2-inv": "#504844",
         "fg3": "#968c88",
         "acc-soft": "#f08c422b",
         "bg0": "#100c0a"
@@ -275,6 +284,7 @@
         "bg2": "#f9f7f6",
         "line": "#e8e1de",
         "fg2": "#5a4e49",
+        "fg2-inv": "#d1cac7",
         "fg3": "#746863",
         "acc-soft": "#a94c162b",
         "bg0": "#e6dedb"
@@ -308,6 +318,7 @@
         "bg2": "#1c1d1e",
         "line": "#2a2b2d",
         "fg2": "#afb3bb",
+        "fg2-inv": "#444850",
         "fg3": "#888d96",
         "acc-soft": "#c9ced62b",
         "bg0": "#0c0d0d"
@@ -331,6 +342,7 @@
         "bg2": "#f7f7f7",
         "line": "#e2e3e3",
         "fg2": "#494f5a",
+        "fg2-inv": "#c7cad1",
         "fg3": "#636874",
         "acc-soft": "#3b414b2b",
         "bg0": "#e0e0e1"
@@ -364,6 +376,7 @@
         "bg2": "#171e24",
         "line": "#222d35",
         "fg2": "#afb6bb",
+        "fg2-inv": "#444c51",
         "fg3": "#889096",
         "acc-soft": "#7cc0ea2b",
         "bg0": "#0b0d0f"
@@ -387,6 +400,7 @@
         "bg2": "#f6f8f8",
         "line": "#dfe4e7",
         "fg2": "#49535a",
+        "fg2-inv": "#c7cdd1",
         "fg3": "#636d74",
         "acc-soft": "#1f6c992b",
         "bg0": "#dce1e4"
@@ -420,6 +434,7 @@
         "bg2": "#211724",
         "line": "#302235",
         "fg2": "#b8afbb",
+        "fg2-inv": "#4e4451",
         "fg3": "#928896",
         "acc-soft": "#da7bd32b",
         "bg0": "#0e0b0f"
@@ -443,6 +458,7 @@
         "bg2": "#f8f6f8",
         "line": "#e5dfe7",
         "fg2": "#56495a",
+        "fg2-inv": "#cfc7d1",
         "fg3": "#6f6374",
         "acc-soft": "#8e3d882b",
         "bg0": "#e2dce4"
@@ -476,6 +492,7 @@
         "bg2": "#241f17",
         "line": "#352f22",
         "fg2": "#bbb7af",
+        "fg2-inv": "#514d44",
         "fg3": "#969188",
         "acc-soft": "#e4b24f2b",
         "bg0": "#0f0d0b"
@@ -499,6 +516,7 @@
         "bg2": "#f8f8f6",
         "line": "#e7e4df",
         "fg2": "#5a5449",
+        "fg2-inv": "#d1cec7",
         "fg3": "#746e63",
         "acc-soft": "#7d5a0f2b",
         "bg0": "#e4e2dc"
@@ -532,6 +550,7 @@
         "bg2": "#1d1d1d",
         "line": "#2b2b2b",
         "fg2": "#bbafaf",
+        "fg2-inv": "#514444",
         "fg3": "#968888",
         "acc-soft": "#ededed2b",
         "bg0": "#0d0d0d"
@@ -555,6 +574,7 @@
         "bg2": "#f7f7f7",
         "line": "#e3e3e3",
         "fg2": "#5a4949",
+        "fg2-inv": "#d1c7c7",
         "fg3": "#746363",
         "acc-soft": "#1a1a1a2b",
         "bg0": "#e0e0e0"
@@ -912,6 +932,7 @@
     "--fg2",
     "--fg3",
     "--acc-soft",
+    "--fg2-inv",
     "--r",
     "--half-gap",
     "--bw",
@@ -1361,7 +1382,9 @@
     "toast-line-bottom": "12px",
     "toast-right": "12px",
     "toast-bar": "2px",
-    "toast-shadow": "0 10px 28px rgba(0,0,0,.28)",
+    "toast-shadow-y": "10px",
+    "toast-shadow-blur": "28px",
+    "toast-shadow-opacity": ".28",
     "toast-line-h": "36px",
     "toast-more-pad-x": "10px",
     "notice-center-w": "380px",

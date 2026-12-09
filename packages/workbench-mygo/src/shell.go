@@ -168,14 +168,17 @@ type metrics struct {
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
+	// The declared shadow of a toast (toast-shadow-y and toast-shadow-blur; toast-shadow-opacity is a chrome number).
+	toastShadowY, toastShadowBlur float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
-	// noticeRadius, noticeIconBox, noticeSegH, noticeDotTop and noticeDotLeft are the panel radius, the box of an icon button, the height of
-	// the filter segment and the place of the unread dot (notice-radius, notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
-	noticeRadius, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
+	// noticeRadius, noticeRadiusSm, noticeIconBox, noticeSegH, noticeDotTop and noticeDotLeft are the panel radius, the radius of an icon
+	// button, the box of an icon button, the height of the filter segment and the place of the unread dot (notice-radius, notice-radius-sm,
+	// notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
+	noticeRadius, noticeRadiusSm, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
 	// The paddings of the sections of the center, top, right, bottom and left (notice-head-pad, notice-bar-pad, notice-group-pad,
 	// notice-item-pad, notice-foot-pad, notice-empty-pad and notice-filter-pad).
 	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad, noticeFilterPad [4]float32
@@ -427,6 +430,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("toast-deck-lift", &m.toastDeckLift)
 	read("toast-deck-scale", &m.toastDeckScale)
 	read("toast-bar", &m.toastBar)
+	read("toast-shadow-y", &m.toastShadowY)
+	read("toast-shadow-blur", &m.toastShadowBlur)
 	read("toast-more-pad-x", &m.toastMorePadX)
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
@@ -443,6 +448,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-line-h", &m.noticeLineH)
 	read("notice-line-gap", &m.noticeLineGap)
 	read("notice-radius", &m.noticeRadius)
+	read("notice-radius-sm", &m.noticeRadiusSm)
 	read("notice-icon-box", &m.noticeIconBox)
 	read("notice-seg-h", &m.noticeSegH)
 	read("notice-dot-top", &m.noticeDotTop)

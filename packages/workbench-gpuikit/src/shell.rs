@@ -14,11 +14,12 @@ use std::{
         Arc, Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
+    time::Instant,
 };
 
 use gpui_kit::{
-    App, Bounds, Context, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point, Render,
-    ScrollHandle, SharedString, Size, Task, WeakEntity, Window, px,
+    App, Bounds, Context, ElementId, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point,
+    Render, ScrollHandle, SharedString, Size, Task, WeakEntity, Window, px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -34,7 +35,10 @@ use crate::{
     cards,
     chrome::{self, chrome_bar},
     commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
-    components::{FontStack, FrameLook, Look, Palette, accent_foreground_text, read_font_families},
+    components::{
+        FontStack, FrameLook, Look, Palette, accent_foreground_text, part_focus_handle,
+        read_font_families,
+    },
     components_binder::Root,
     components_cards::StageDrag,
     components_chrome::{WindowRoot, chrome_height},
@@ -530,6 +534,9 @@ pub struct Model {
     /// toast_list is whether the line form of the toasts shows the list of its other toasts
     /// ([toasts](../../../docs/spec/notifications.md#toasts)).
     pub toast_list: bool,
+    /// toast_deadlines holds the deadline of each toast that closes by itself and the toasts that the pointer holds
+    /// ([toasts](../../../docs/spec/notifications.md#toasts)).
+    pub toast_deadlines: crate::toasts::Deadlines,
     /// random is the source of the random bytes of new ids: the random source of the system, or the source that a test gives.
     pub random: Random,
     /// events holds the events of the workbench that the window has not sent to the writer of the host
@@ -717,6 +724,7 @@ impl Model {
             diagnostics: crate::diagnostics::Diagnostics::default(),
             window_sidebars: crate::window_sidebars::WindowSidebars::default(),
             toast_list: false,
+            toast_deadlines: Default::default(),
             random: Random(system_random),
             events: Vec::new(),
             next_failure: 0,
@@ -2343,6 +2351,15 @@ pub struct Shell {
     /// tab_state_delay holds the delay before the next write of the tab state store while a changed entry waits for it
     /// ([store_tab_states](Shell::store_tab_states)).
     tab_state_delay: Option<Task<()>>,
+    /// toast_expiry holds the timer of the first deadline of a toast that runs, with the instant it ends
+    /// ([drive_toasts](Shell::drive_toasts)).
+    toast_expiry: Option<(Instant, Task<()>)>,
+    /// toast_pointer holds the ids of the shown toasts under the pointer, apart from their hold: a toast is held while the pointer is
+    /// on it or the keyboard focus is in it ([hold_toasts](Shell::hold_toasts)).
+    toast_pointer: Vec<String>,
+    /// toast_focus holds the focus handle of each shown toast by its id, which the element of the toast tracks, so the focus of its
+    /// close control or of its action is in it.
+    toast_focus: HashMap<String, FocusHandle>,
     /// logins holds the task of each running login of an account by its run, which runs beside the ordered calls until its program
     /// exits or a cancel ends it.
     logins: HashMap<u64, Task<()>>,
@@ -2455,6 +2472,9 @@ impl Shell {
             calls,
             orders: HashMap::new(),
             tab_state_delay: None,
+            toast_expiry: None,
+            toast_pointer: Vec::new(),
+            toast_focus: HashMap::new(),
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
             statuses: Statuses::default(),
@@ -4727,6 +4747,79 @@ impl Shell {
                 // default: an update fails only for a shell that ended, whose window closed before the delay ended.
                 .unwrap_or_default();
         }));
+    }
+
+    /// drive_toasts gives the shown toasts their deadlines and runs a timer to the first deadline that ends, which closes its toast and
+    /// draws the window again; the timer is kept while that end does not move. The deadline is a timer, because the passing of time has
+    /// no event source ([toasts](../../../docs/spec/notifications.md#toasts)).
+    fn drive_toasts(&mut self, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        self.model.sync_toast_deadlines(now);
+        let Some(wait) = self.model.next_toast_expiry(now) else {
+            self.toast_expiry = None;
+            return;
+        };
+        let end = now + wait;
+        if self.toast_expiry.as_ref().is_some_and(|(at, _)| {
+            at.duration_since(end).as_millis() == 0 && end.duration_since(*at).as_millis() == 0
+        }) {
+            return;
+        }
+        let task = cx.spawn(async move |shell, cx| {
+            cx.background_executor().timer(wait).await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.toast_expiry = None;
+                    if shell.model.expire_toasts(Instant::now()) {
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the deadline ended.
+                .unwrap_or_default();
+        });
+        self.toast_expiry = Some((end, task));
+    }
+
+    /// point_toast records that the pointer is on the toast id while on holds and that it left the toast otherwise, and draws the
+    /// window again, whose frame holds the toast ([hold_toasts](Shell::hold_toasts)).
+    pub fn point_toast(&mut self, id: &str, on: bool, cx: &mut Context<Self>) {
+        if self.toast_pointer.iter().any(|item| item == id) == on {
+            return;
+        }
+        match on {
+            true => self.toast_pointer.push(id.to_string()),
+            false => self.toast_pointer.retain(|item| item != id),
+        }
+        cx.notify();
+    }
+
+    /// hold_toasts gives each shown toast its focus handle and stands the deadline of a toast while the pointer is on it or the
+    /// keyboard focus is in it, and runs it on when both left, as the page holds a toast by `:hover` and `:focus-within` and mygo by
+    /// `Hovered() || FocusWithin()` ([toasts](../../../docs/spec/notifications.md#toasts)). The focus of the last frame tells whether
+    /// the focus is in a toast, as the element of the toast tracked its handle there.
+    fn hold_toasts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        let shown: Vec<String> = self
+            .model
+            .toasts()
+            .iter()
+            .map(|toast| toast.id.clone())
+            .collect();
+        self.toast_pointer.retain(|id| shown.contains(id));
+        let mut focus = HashMap::with_capacity(shown.len());
+        for id in shown {
+            let name = ElementId::Name(format!("toast-focus/{id}").into());
+            let handle = part_focus_handle(name, false, window, cx);
+            let held = self.toast_pointer.contains(&id) || handle.contains_focused(window, cx);
+            self.model.hold_toast(&id, held, now);
+            focus.insert(id, handle);
+        }
+        self.toast_focus = focus;
+    }
+
+    /// toast_focus returns the focus handle of the shown toast id, which its element tracks.
+    pub fn toast_focus(&self, id: &str) -> Option<&FocusHandle> {
+        self.toast_focus.get(id)
     }
 
     /// flush_tab_states writes each entry of the tab state store that changed at once, in the order of the writes of the store,
@@ -7884,6 +7977,8 @@ impl Render for Shell {
             }
             _ => self.model.folders_hidden(),
         }
+        self.hold_toasts(window, cx);
+        self.drive_toasts(cx);
         let model = &self.model;
         // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
         // nothing, as the page applies no theme before the appearance read.
@@ -8010,7 +8105,13 @@ impl Render for Shell {
         let root = root.part(chrome::status_bar(&draw, width, bar));
         let root = match model.toasts().is_empty() {
             true => root,
-            false => root.part(screens::error_toasts(&draw, width, top, height - bar)),
+            false => root.part(screens::error_toasts(
+                &draw,
+                &self.toast_focus,
+                width,
+                top,
+                height - bar,
+            )),
         };
         let root = match model.notices.open {
             true => root.part(screens::notice_center(&draw, top, height - top)),

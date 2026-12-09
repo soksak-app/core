@@ -51,13 +51,13 @@ test("the list shows the other toasts of the line form as a column, newest first
   store.show({ kind: "error", title: "second" });
   store.show({ kind: "error", title: "third" });
   assert.equal(store.toastStatus().listOpen, false);
-  assert.equal(document.querySelectorAll("#toasts .toast").length, 1, "the line shows one toast");
+  assert.equal(document.querySelectorAll("#toasts .toast, #toasts .toast-line").length, 1, "the line shows one toast");
   store.setList(true);
   assert.equal(store.toastStatus().listOpen, true);
-  const titles = [...document.querySelectorAll("#toasts .toast .toast__title")].map((node) => node.textContent);
+  const titles = [...document.querySelectorAll("#toasts .toast .toast__title, #toasts .toast-line .toast__title")].map((node) => node.textContent);
   assert.deepEqual(titles, ["third", "second", "first"]);
   store.setList(false);
-  assert.equal(document.querySelectorAll("#toasts .toast").length, 1);
+  assert.equal(document.querySelectorAll("#toasts .toast, #toasts .toast-line").length, 1);
 });
 
 test("the counter of the line form runs core.toasts.list with the opposite of the list state", (t) => {

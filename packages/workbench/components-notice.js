@@ -1,7 +1,7 @@
 // The components of the notice view (F1290-13): each one builds or fills one object of the center, the toasts or the bell. notice-view.js
 // composes them and sets their state, so the view creates no element of its own.
 import { bind } from "./commands.js";
-import { icon } from "./icons.js";
+import { designIcon, icon } from "./icons.js";
 
 /** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
 export function noticeLine(document, notice) {
@@ -61,66 +61,92 @@ export function noticeToasts(document) {
   return node;
 }
 
-/** One toast: its body, its close control and its bar of remaining time (docs/spec/notifications.md#toasts). */
-export function noticeToast(document) {
-  const node = document.createElement("div");
-  node.className = "toast";
-  return node;
+// The box of a toast in the card and the deck forms, the line of the line form, the body of a toast and the row of its actions:
+// docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
+// generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the box of a toast in the card and the deck forms: its body, its close control and its bar and returns root. */
+export function toastBoxElement(root) {
+  root.className = "toast";
+  return root;
 }
+// generated:end toastBox
 
-/** The body of a toast: its head, its text and its actions. */
-export function noticeToastBody(document) {
-  const node = document.createElement("div");
-  node.className = "toast__body";
-  return node;
+// generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar and returns root. */
+export function toastLineElement(root) {
+  root.className = "toast-line";
+  return root;
 }
+// generated:end toastLine
 
-/** The head of a toast: its kind mark and its title. */
-export function noticeToastHead(document) {
-  const node = document.createElement("div");
-  node.className = "toast__head";
-  return node;
+// generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the body of a toast, which grows: its head, its text and the row of its actions and returns root. */
+export function toastBodyElement(root) {
+  root.className = "toast__body";
+  return root;
 }
+// generated:end toastBody
 
-/** The kind mark of a toast, which carries the icon of its kind. */
-export function noticeToastMark(document) {
-  const node = document.createElement("span");
-  node.className = "toast__mark";
-  return node;
+// generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the row of the actions of a toast, below its text and returns root. */
+export function toastActionRowElement(root) {
+  root.className = "toast__actions";
+  return root;
 }
+// generated:end toastActionRow
 
-/** The title of a toast. */
-export function noticeToastTitle(document) {
-  const node = document.createElement("span");
-  node.className = "toast__title";
-  return node;
+// generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the head of a toast: the mark of its kind and its title, at the first line of the title and returns root. */
+export function toastHeadElement(root) {
+  root.className = "toast__head";
+  return root;
 }
+// generated:end toastHead
 
-/** The text of a toast, hidden when the notice has none. */
-export function noticeToastText(document) {
-  const node = document.createElement("div");
-  node.className = "toast__text";
-  return node;
+// generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the mark of the kind of a toast before its title in the document doc, drawing the declared icon icon in the tone of kind, which turns while turning is set. */
+export function toastMarkElement(doc, { icon, kind = null, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "toast__mark";
+  if (kind !== null) el.dataset.kind = kind;
+  if (turning) el.dataset.turning = "";
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
 }
+// generated:end toastMark
 
-/** The actions of a toast. */
-export function noticeToastActions(document) {
-  const node = document.createElement("div");
-  node.className = "toast__actions";
-  return node;
+// generated:begin toastTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the title of a toast, which wraps in the document doc, showing text. */
+export function toastTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "toast__title";
+  el.textContent = text;
+  return el;
 }
+// generated:end toastTitle
 
-/** The bar of a toast, which shows the remaining time of its notice. */
-export function noticeToastBar(document) {
-  const node = document.createElement("div");
-  node.className = "toast__bar";
-  return node;
+// generated:begin toastText by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the text of a toast, which wraps in the document doc, showing text. */
+export function toastTextElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "toast__text";
+  el.textContent = text;
+  return el;
 }
+// generated:end toastText
 
-/** Runs the bar of a toast for its remaining time in milliseconds, from the full bar to none (docs/spec/notifications.md#toasts). */
-export function runToastBar(bar, remaining) {
-  bar.style.animationDuration = `${remaining}ms`;
+// generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the bar of the remaining time of a toast that closes by itself, along its bottom edge in the document doc, from the share left of its full width to none in time milliseconds, which stands while held is set, or no bar while left is null or the motion is reduced. */
+export function toastBarElement(doc, { left, time, held = false } = {}) {
+  const el = doc.createElement("div");
+  el.className = "toast__bar";
+  if (left === null) el.hidden = true;
+  else el.style.setProperty("--countdown-left", String(Math.min(Math.max(left, 0), 1)));
+  el.style.animationDuration = `${time}ms`;
+  if (held) el.dataset.held = "";
+  return el;
 }
+// generated:end toastBar
 
 /** The column of the other toasts above the line form while its list is open. */
 export function noticeToastList(document) {
@@ -376,6 +402,59 @@ export function noticeButton(document, className, label, name, command, params) 
   bind(node, command, params);
   return node;
 }
+
+// generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates an action of a toast, whose press runs its command and closes the toast in the document doc, showing text, exposed as the element name. */
+export function toastActionElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast__action";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end toastAction
+
+// generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the close control of a toast, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function toastCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end toastClose
+
+// generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the close control of a toast in the line form, in the inverted foregrounds of the line, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function toastLineCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast-line__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end toastLineClose
+
+// generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the count of the toasts that the stack does not show in the document doc, showing text, in the tone of tone, exposed as the element name. */
+export function toastMoreElement(doc, { name, text, tone = null } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast__more";
+  el.type = "button";
+  if (tone !== null) el.dataset.tone = tone;
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end toastMore
 
 /** Fills a node with the icon of a name. */
 export function setIcon(node, name) {

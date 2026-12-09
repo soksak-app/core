@@ -2,9 +2,14 @@
 //! ([notice center](../../../docs/spec/notifications.md#notice-center)) and the debug view ([debug view](../../../docs/spec/debug.md)).
 //! The shell draws each of them only while it has something to show.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
 
-use gpui_kit::{App, Bounds, IntoElement, Pixels, Point, SharedString, Size, Window, px};
+use std::time::Instant;
+
+use gpui_kit::{
+    App, Bounds, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Point, SharedString, Size, StatefulInteractiveElement, Styled, Window, div, px,
+};
 use jiff::ZonedDateTime;
 use serde_json::json;
 
@@ -18,8 +23,9 @@ use crate::{
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
-        Align, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind, toast_line,
-        toast_more, toast_popup, toast_stack, toast_text, toast_title,
+        Align, ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
+        ToastLine, ToastLineClose, ToastMark, ToastMore, ToastText, ToastTitle, toast_close,
+        toast_deck_behind, toast_popup, toast_stack,
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
@@ -45,60 +51,148 @@ use crate::{
 /// others in the error color, which shows them as the card column above the line while `core.toasts.list` holds the list open. Each
 /// count runs `core.toasts.list` with the opposite of the list state. A toast holds the title of its notice in the color of its kind
 /// with its count, its text, the action Go to card of a card notice, which runs `core.card.focus {card}`, and its close control.
-pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> impl IntoElement {
+pub fn error_toasts(
+    draw: &Draw,
+    focus: &HashMap<String, FocusHandle>,
+    width: Pixels,
+    top: Pixels,
+    bottom: Pixels,
+) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
     let model = draw.model;
     let toast_width = d.length("toast-width");
     let toasts = model.toasts();
+    // The close control is ToastClose of the spec, keyed by the notice of its toast (docs/spec/components/toast.json).
     let close = |toast: &Toast| {
-        toast_close(
+        ToastClose::new(
             draw.binder,
-            &draw.look,
-            toast.id.clone(),
+            "core.notices.close",
             "닫기",
-            draw.press("core.notices.close", json!({"id": toast.id})),
+            "settings-close",
+            toast.id.clone(),
+            draw.look.unframed(),
         )
+        .on_press(draw.press("core.notices.close", json!({"id": toast.id})))
         .into_any_element()
     };
-    // The title and the text of a toast, and the action of a card notice.
-    let parts = |toast: &Toast| {
-        let tone = match toast.kind.as_str() {
-            "warning" => p.warn,
-            _ => p.no,
-        };
+    // The close control of the line is ToastLineClose of the spec, the close control in the inverted foregrounds of the line.
+    let line_close = |toast: &Toast| {
+        ToastLineClose::new(
+            draw.binder,
+            "core.notices.close",
+            "닫기",
+            "settings-close",
+            toast.id.clone(),
+            draw.look.unframed(),
+        )
+        .on_press(draw.press("core.notices.close", json!({"id": toast.id})))
+        .into_any_element()
+    };
+    // The head of a toast, the mark of its kind and its title in the color of the toast, its text, which the line form and a notice
+    // without a text do not show, and the action of a card notice: ToastMark, ToastTitle, ToastText and ToastAction of the spec.
+    let parts = |toast: &Toast, line: bool| {
         let title = match toast.count {
             1 => toast.title.clone(),
             count => format!("{} ×{count}", toast.title),
         };
+        let mark = ToastMark::new(
+            format!("notice-{}", toast.kind),
+            toast.kind.clone(),
+            toast.kind == "progress",
+            draw.look.unframed(),
+        );
+        // The head is ToastHead of the spec, the row of the mark and the title.
         let mut parts = vec![
-            toast_title(tone, title).into_any_element(),
-            toast_text(&draw.look, toast.text.clone()).into_any_element(),
+            ToastHead::new(draw.look.unframed())
+                .part(mark)
+                // The title is in the color of the text of its box: fg on the card, bg on the inverted line.
+                .part(ToastTitle::new(
+                    title,
+                    if line { p.bg } else { p.fg },
+                    draw.look.unframed(),
+                ))
+                .into_any_element(),
         ];
+        if !line && !toast.text.is_empty() {
+            parts.push(ToastText::new(toast.text.clone(), draw.look.unframed()).into_any_element());
+        }
+        // The card and the deck forms hold the action in ToastActionRow of the spec, below the text; the line holds it on its line.
         parts.extend(toast.card.as_ref().map(|card| {
-            toast_action_row(notice_action(
+            let action = ToastAction::new(
                 draw.binder,
-                &draw.look,
-                NoticeButton::Action,
-                toast.id.clone(),
+                "core.notices.action",
                 "카드로 가기",
-                draw.press("core.card.focus", json!({"card": card})),
-            ))
-            .into_any_element()
+                format!("{}:카드로 가기", toast.id),
+                draw.look.unframed(),
+            )
+            .on_press(draw.press("core.card.focus", json!({"card": card})));
+            match line {
+                true => action.into_any_element(),
+                false => ToastActionRow::new(draw.look.unframed())
+                    .part(action)
+                    .into_any_element(),
+            }
         }));
         parts
     };
-    let card = |toast: &Toast| {
-        toast_box(
-            &draw.look,
-            p.r,
-            toast_width,
-            vec![
-                toast_body(notice_column(parts(toast))).into_any_element(),
-                close(toast),
-            ],
+    // The bar of the remaining time is ToastBar of the spec, which stands while the toast is held; the pointer on a toast holds its
+    // deadline ([toasts](../../../docs/spec/notifications.md#toasts)).
+    let now = Instant::now();
+    let bar = |toast: &Toast, color| {
+        let (left, time) = match model.toast_bar(&toast.id, now) {
+            Some((left, time)) => (Some(left), time),
+            None => (None, 0.),
+        };
+        ToastBar::new(
+            left,
+            time,
+            model.toast_held(&toast.id),
+            color,
+            draw.look.unframed(),
         )
         .into_any_element()
+    };
+    let hold = |toast: &Toast| {
+        let (shell, id) = (draw.shell.clone(), toast.id.clone());
+        move |hovered: &bool, _: &mut Window, cx: &mut App| {
+            shell
+                .update(cx, |shell, cx| shell.point_toast(&id, *hovered, cx))
+                // default: an update fails only for a shell that ended, whose window closed with its toasts.
+                .unwrap_or_default();
+        }
+    };
+    // The element that holds a toast reports the pointer on it to the shell and tracks the focus handle of the toast, so the focus of
+    // its close control or of its action is in it: the shell holds a toast while the pointer is on it or the focus is in it.
+    let holder = |toast: &Toast| {
+        let held = div()
+            .id(ElementId::Name(format!("toast/{}", toast.id).into()))
+            .on_hover(hold(toast));
+        match focus.get(&toast.id) {
+            Some(handle) => held.track_focus(handle),
+            None => held,
+        }
+    };
+    // A toast of the card and the deck forms is ToastBox of the spec, the body of its head, its text and its actions (ToastBody), its
+    // close control and its bar, toast-width wide in the element that holds it while the pointer is on it.
+    let card = |toast: &Toast| {
+        let body = parts(toast, false)
+            .into_iter()
+            .fold(ToastBody::new(draw.look.unframed()), |body, part| {
+                body.part(part)
+            });
+        holder(toast)
+            .w(toast_width)
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .child(
+                ToastBox::new(draw.look.unframed())
+                    .part(body)
+                    .part(close(toast))
+                    .part(bar(toast, p.fg)),
+            )
+            .into_any_element()
     };
     let style = model.applied("toastStyle").0;
     let shown = match style.as_str() {
@@ -107,14 +201,16 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         _ => toasts.len(),
     };
     let rest = toasts.len() - shown;
-    let more = |text: String, tone| {
-        toast_more(
+    // The count is ToastMore of the spec, in the tone error in the line form (docs/spec/notifications.md#toasts).
+    let more = |text: String, tone: &str| {
+        ToastMore::new(
             draw.binder,
-            &draw.look,
+            "core.toasts.more",
             text,
-            tone,
-            draw.press("core.toasts.list", json!({"open": !model.toast_list})),
+            tone.to_string(),
+            draw.look.unframed(),
         )
+        .on_press(draw.press("core.toasts.list", json!({"open": !model.toast_list})))
         .into_any_element()
     };
     // The stack lists the oldest shown toast first, so the newest is the lowest.
@@ -125,15 +221,33 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             column.extend(toasts.iter().skip(1).rev().map(card));
         }
         // default: no toast draws no parts.
-        let mut parts = toasts.first().map(parts).unwrap_or_default();
+        let mut parts = toasts
+            .first()
+            .map(|toast| parts(toast, true))
+            .unwrap_or_default();
         if rest > 0 {
-            parts.push(more(rest.to_string(), p.no));
+            parts.push(more(rest.to_string(), "error"));
         }
-        parts.extend(toasts.first().map(close));
-        column.push(toast_line(&draw.look, parts).into_any_element());
+        parts.extend(toasts.first().map(line_close));
+        parts.extend(toasts.first().map(|toast| bar(toast, p.bg)));
+        // The line form is ToastLine of the spec, one line of inverted colors at most toast-width wide.
+        let line = parts
+            .into_iter()
+            .fold(ToastLine::new(draw.look.unframed()), |line, part| {
+                line.part(part)
+            });
+        column.push(match toasts.first() {
+            Some(toast) => holder(toast)
+                .flex_none()
+                .max_w(toast_width)
+                .flex()
+                .child(line)
+                .into_any_element(),
+            None => line.into_any_element(),
+        });
     } else {
         if rest > 0 && style.as_str() == Some("card") {
-            column.push(more(format!("+{rest}개 더"), p.muted));
+            column.push(more(format!("+{rest}개 더"), ""));
         }
         let front = toasts[..shown].iter().rev().map(card);
         match style.as_str() {

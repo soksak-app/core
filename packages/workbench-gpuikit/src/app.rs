@@ -196,6 +196,11 @@ impl App {
                 shell.appearance(payload, cx);
                 Ok(())
             }
+            // The reduced motion override of the window, which the turning mark and the remaining-time bar of a toast read.
+            "motion" => {
+                crate::components::set_reduce_motion(gpui_window, payload, cx);
+                Ok(())
+            }
             "project-clone" => {
                 shell.clone_line(payload, cx);
                 Ok(())
