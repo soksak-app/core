@@ -59,8 +59,6 @@ type settingsPane struct {
 	// the small and the extra small text sizes.
 	sliderGap, rangeMinW, rangeH, rangeR, thumb, thumbRing float32
 	textSm, textXs                                         float32
-	// The Status (.set-status): the badge column, and the vertical and the side padding of a row.
-	statusBadgeW, statusPadY, statusPadX float32
 	// orderSelectW is the width of the set select of a side list row (the fourth column of .set-side-row).
 	orderSelectW float32
 	// accountKindW is the width of the kind select of the new account (.set-account__kind), the token set-account-kind-w.
@@ -132,7 +130,6 @@ func (s *Shell) readSettingsPane() settingsPane {
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
 		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), knobInset: metric("set-knob-inset"), knob: metric("set-knob"),
-		statusBadgeW: metric("set-status-badge-w"), statusPadY: metric("set-status-pad-y"), statusPadX: metric("set-input-pad"),
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
 		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"),
 		textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),

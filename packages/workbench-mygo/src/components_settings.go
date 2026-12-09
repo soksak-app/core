@@ -1099,12 +1099,6 @@ func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane s
 	})
 }
 
-// settingsPath gives a text the look of a path of the design (.ln-path, .integ-p, .set-path): the UI mono font at set-text-xs in the
-// muted color.
-func (s *Shell) settingsPath(text ui.Element) ui.Element {
-	return text.Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
-}
-
 // drawSettingsMenu draws the menu at the left of the tab as the menu of the settings design: the search field on top, the group of
 // the core pages, the group of the plugin list pages, and the group of the plugins with settings (docs/spec/settings.md#menu).
 func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane settingsPane) {
@@ -2210,13 +2204,8 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 		s.settingsStatusList(c, row.name, func() {
 			for _, control := range row.controls {
 				line := control.status
-				s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().AlignItems(ui.Center).Gap(pane.sliderGap).
-					Padding(pane.statusPadY, pane.statusPadX, pane.statusPadY, pane.statusPadX).Background(s.palette.Bg).Role(ui.RoleListItem).Label(control.Label).Children(func() {
-					ui.Row(c).Width(pane.statusBadgeW).Shrink(0).Children(func() { s.drawControl(c, line.badge, pane) })
-					ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
-						ui.Text(c, line.label).SingleLine().Ellipsis("…").MinWidth(0).Font(s.settingsFont()).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
-						s.settingsPath(ui.Text(c, line.path).SingleLine().Ellipsis("…").MinWidth(0).Tooltip(line.path))
-					})
+				// The row is settingsStatusRow of the spec: the badge column, the label over the path, its tooltip, and the action (F1987-31.01).
+				s.settingsStatusRow(c, control.Name, control.item(), line.label, line.path, func() { s.drawControl(c, line.badge, pane) }, func() {
 					if line.action != nil {
 						s.drawControl(c, line.action, pane)
 					}
@@ -2405,6 +2394,25 @@ func (s *Shell) settingsStatusList(c *ui.Context, label string, children func())
 }
 
 // generated:end settingsStatusList
+// generated:begin settingsStatusRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsStatusRow draws one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono
+// font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the
+// tooltip of the row as the element name labelled by title of the item item: a row, and each nested part draws its items.
+func (s *Shell) settingsStatusRow(c *ui.Context, name, item, title, path string, badge, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Padding(float32(s.options.Declared.ChromeNumber("set-status-pad-y", "px")), s.metrics.setInputPad, float32(s.options.Declared.ChromeNumber("set-status-pad-y", "px")), s.metrics.setInputPad).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-slider-gap", "px"))).Background(s.palette.Bg).Role(ui.RoleListItem).Label(title).Tooltip(path).Children(func() {
+		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-status-badge-w", "px"))).Shrink(0).Children(func() {
+			badge()
+		})
+		ui.Column(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(func() {
+			ui.Text(c, title).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).TextColor(s.palette.Fg)
+			ui.Text(c, path).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+		})
+		children()
+	})
+}
+
+// generated:end settingsStatusRow
 // generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsFold draws the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and

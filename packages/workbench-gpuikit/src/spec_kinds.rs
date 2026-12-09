@@ -201,6 +201,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsPluginWarnMark".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginWarnMark::new(spec_text(n, "icon"), look).into_any_element()) as SpecDrawer });
     kinds.insert("settingsPluginWarnText".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginWarnText::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("settingsPageHead".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPageHead::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("settingsStatusRow".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsStatusRow::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "title"), spec_text(n, "path"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("sidebarHead".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarHead::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("sidebarHeadOrder".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarHeadOrder::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("sidebarHeadTitle".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_sidebar::SidebarHeadTitle::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
@@ -343,6 +344,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsBrowseTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginWarnMark", vec![SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("settingsPluginWarnText", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsStatusRow", vec![SpecProp { name: "title", kind: "text", required: true }, SpecProp { name: "path", kind: "text", required: true }]);
     props.insert("sidebarHead", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("sidebarSectionHeader", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("sidebarStatus", vec![SpecProp { name: "label", kind: "text", required: true }]);

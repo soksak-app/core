@@ -9868,7 +9868,7 @@
       "name": "settingsStatusRow",
       "family": "settings",
       "summary": "Status: one row, its state badge, its label over its path, and an action button",
-      "spec": null,
+      "spec": "settingsStatusRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9893,35 +9893,27 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-status__l"
+          "symbol": ".set-status__row__title"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-status__p"
+          "symbol": ".set-status__row__path"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "status"
-        },
-        {
-          "file": "packages/workbench/settings-declared.js",
-          "symbol": "pluginStatusRow"
+          "symbol": "settingsStatusRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawStatusList"
+          "symbol": "settingsStatusRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "StatusLine"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "status"
+          "symbol": "SettingsStatusRow"
         }
       ]
     },

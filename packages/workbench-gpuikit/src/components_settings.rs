@@ -3388,69 +3388,41 @@ pub fn status(
     label: impl Into<SharedString>,
     lines: Vec<StatusLine>,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
     let empty = lines.is_empty();
+    // Each row is settingsStatusRow of the spec: the badge column, the label over the path, its tooltip, and the action (F1987-31.01).
     let rows = lines.into_iter().enumerate().map(|(index, line)| {
-        let row = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .gap(d.length("set-slider-gap"))
-            .py(d.length("set-status-pad-y"))
-            .px(d.length("set-input-pad"))
-            .bg(p.bg)
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .w(d.length("set-status-badge-w"))
-                    .flex_shrink_0()
-                    .child(
-                        controls::Badge::new(line.state, line.tone, *look)
-                            .named(binder, "core.settings-tab.badge"),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_grow(1.)
-                    .flex_basis(px(0.))
-                    .min_w(px(0.))
-                    .child(special_text(
-                        div().font_weight(FontWeight(550.)),
-                        line.label,
-                        d.length("set-text"),
-                        p.fg,
-                    ))
-                    .child(special_text(
-                        div().stack_font(&mono_font()),
-                        line.path,
-                        d.length("set-text-xs"),
-                        p.muted,
-                    )),
-            )
-            .when_some(line.action, |row, (label, press)| {
-                row.child(
-                    controls::ControlsButton::new(
-                        binder,
-                        "core.settings-tab.button",
-                        label,
-                        SharedString::from(index.to_string()),
-                        None,
-                        false,
-                        false,
-                        false,
-                        "secondary",
-                        "sm",
-                        look.unframed(),
-                    )
-                    .on_press(press),
+        let key = SharedString::from(index.to_string());
+        let row = SettingsStatusRow::new(
+            binder,
+            "core.settings-tab.status-row",
+            key.clone(),
+            line.label,
+            line.path,
+            look.unframed(),
+        )
+        .badge(
+            controls::Badge::new(line.state, line.tone, *look)
+                .named(binder, "core.settings-tab.badge"),
+        );
+        match line.action {
+            Some((label, press)) => row.part(
+                controls::ControlsButton::new(
+                    binder,
+                    "core.settings-tab.button",
+                    label,
+                    key,
+                    None,
+                    false,
+                    false,
+                    false,
+                    "secondary",
+                    "sm",
+                    look.unframed(),
                 )
-            });
-        Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("listitem")
+                .on_press(press),
+            ),
+            None => row,
+        }
     });
     div().w_full().when(!empty, |list| {
         list.child(SettingsStatusList::new(label, look.unframed()).children(rows))
@@ -6469,6 +6441,132 @@ impl RenderOnce for SettingsStatusList {
 }
 
 // generated:end settingsStatusList
+// generated:begin settingsStatusRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsStatusRow is one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono
+/// font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the
+/// tooltip of the row: a row in bg, recorded as the element of its name keyed by its item with the role listitem and the label title. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsStatusRow {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    title: SharedString,
+    path: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    badge: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsStatusRow {
+    /// new returns one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the tooltip of the row of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        path: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            title: title.into(),
+            path: path.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            badge: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// badge adds part as the next part of the badge of the row.
+    pub fn badge(mut self, part: impl IntoElement) -> Self {
+        self.badge.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsStatusRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsStatusRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "listitem", self.title.clone())
+            .flex()
+            .items_center()
+            .gap(self.look.length("set-slider-gap"))
+            .pt(self.look.length("set-status-pad-y"))
+            .pr(self.look.length("set-input-pad"))
+            .pb(self.look.length("set-status-pad-y"))
+            .pl(self.look.length("set-input-pad"))
+            .w_full()
+            .bg(p.bg)
+            .when(!self.path.is_empty(), |row| {
+                row.tipped(self.path.clone(), self.look.look())
+            })
+            .child(
+                div()
+                    .flex()
+                    .w(self.look.length("set-status-badge-w"))
+                    .flex_none()
+                    .children(self.badge),
+            )
+            .child(
+                div()
+                    .flex()
+                    .min_w_0()
+                    .flex_col()
+                    .flex_grow(1.)
+                    .flex_basis(gpui_kit::px(0.))
+                    .min_w_0()
+                    .min_h_0()
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_size(declarations().length("set-text"))
+                            .font_weight(FontWeight(declarations().number("set-row-name-weight")))
+                            .text_color(self.look.palette.fg)
+                            .child(self.title.clone()),
+                    )
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_size(declarations().length("set-text-xs"))
+                            .text_color(self.look.palette.muted)
+                            .child(self.path.clone()),
+                    ),
+            )
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("listitem")
+            .text(self.title)
+    }
+}
+
+// generated:end settingsStatusRow
 // generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsFold is the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and

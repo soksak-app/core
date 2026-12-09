@@ -1974,6 +1974,117 @@
           "class": "set-head"
         }
       }
+    },
+    {
+      "name": "settingsStatusRow",
+      "family": "settings",
+      "summary": "one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the tooltip of the row",
+      "element": "name",
+      "role": "listitem",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "title",
+          "kind": "text"
+        },
+        {
+          "name": "path",
+          "kind": "text",
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "badge",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "title",
+        "children": [
+          {
+            "kind": "row",
+            "key": "badge",
+            "look": {
+              "width": "set-status-badge-w",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "badge"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "body",
+            "look": {
+              "direction": "column",
+              "grow": true,
+              "shrink": "width"
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "title",
+                "look": {
+                  "font": "ui-font",
+                  "size": "set-text",
+                  "weight": "set-row-name-weight",
+                  "color": "fg",
+                  "wrap": "ellipsis"
+                }
+              },
+              {
+                "kind": "text",
+                "text": "path",
+                "look": {
+                  "font": "ui-mono-font",
+                  "size": "set-text-xs",
+                  "color": "muted",
+                  "wrap": "ellipsis"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-slider-gap",
+        "padding": [
+          "set-status-pad-y",
+          "set-input-pad",
+          "set-status-pad-y",
+          "set-input-pad"
+        ],
+        "background": "bg",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-status__row"
+        }
+      }
     }
   ]
 }

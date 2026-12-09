@@ -1229,33 +1229,13 @@ input.set-search-input:focus{outline:none}
 .set-status{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;position:relative;overflow:hidden;width:var(--fill);border:var(--bw) solid var(--rule);border-radius:var(--set-status-r)}
 .set-status>*+*{border-top:var(--bw) solid var(--rule)}
 /* generated:end settingsStatusList */
-
-.set-status__row {
-  display: grid;
-  grid-template-columns: var(--set-status-badge-w) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--set-slider-gap);
-  padding-top: var(--set-status-pad-y);
-  padding-right: var(--set-input-pad);
-  padding-bottom: var(--set-status-pad-y);
-  padding-left: var(--set-input-pad);
-  background: var(--bg);
-}
-
-.set-status__l {
-  font-family: var(--ui-font);
-  font-size: var(--set-text);
-  font-weight: 550;
-}
-
-.set-status__p {
-  overflow: hidden;
-  color: var(--muted);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* generated:begin settingsStatusRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-status__row{display:flex;align-items:center;gap:var(--set-slider-gap);padding:var(--set-status-pad-y) var(--set-input-pad) var(--set-status-pad-y) var(--set-input-pad);width:var(--fill);background:var(--bg)}
+.set-status__row__badge{display:flex;width:var(--set-status-badge-w);flex:0 0 auto}
+.set-status__row__body{display:flex;flex-direction:column;min-width:0;flex:1 1 0;min-width:0;min-height:0}
+.set-status__row__title{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-row-name-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-status__row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+/* generated:end settingsStatusRow */
 
 /* generated:begin settingsBrowseCategory by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-cats{display:flex;flex-wrap:wrap;gap:var(--set-browse-cats-gap);box-sizing:border-box}

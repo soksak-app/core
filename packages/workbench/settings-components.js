@@ -779,6 +779,31 @@ export function settingsStatusListElement(root, { label = "" } = {}) {
   return root;
 }
 // generated:end settingsStatusList
+// generated:begin settingsStatusRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the tooltip of the row, a group labelled by title and returns root. */
+export function settingsStatusRowElement(root, { badge = [], children = [], name, title = "", path = "" } = {}) {
+  root.className = "set-status__row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  root.setAttribute("aria-label", title);
+  if (path !== "") root.title = path;
+  const doc = root.ownerDocument;
+  const badgeEl = doc.createElement("div");
+  badgeEl.className = "set-status__row__badge";
+  badgeEl.append(...badge);
+  const bodyEl = doc.createElement("div");
+  bodyEl.className = "set-status__row__body";
+  const titleEl = doc.createElement("span");
+  titleEl.className = "set-status__row__title";
+  titleEl.textContent = title;
+  const pathEl = doc.createElement("span");
+  pathEl.className = "set-status__row__path";
+  pathEl.textContent = path;
+  bodyEl.append(titleEl, pathEl);
+  root.append(badgeEl, bodyEl, ...children);
+  return root;
+}
+// generated:end settingsStatusRow
 
 /**
  * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status), in a list
@@ -789,19 +814,15 @@ export function status({ rows, label = "" }) {
   // the element core.settings-tab.status-row (F1987-8.83).
   const list = settingsStatusListElement(document.createElement("div"), { label });
   for (const part of rows) {
-    const row = element("div", "set-status__row");
-    row.setAttribute("role", "listitem");
-    row.dataset.expose = "core.settings-tab.status-row";
-    row.dataset.key = part.key;
-    const body = element("div", "");
-    const path = element("div", "set-status__p", part.path);
-    path.title = part.path;
-    body.append(element("div", "set-status__l", part.title), path);
-    row.append(badge(part.badge), body);
+    // The row is settingsStatusRow of the spec: the badge column, the title over the path, which is its tooltip, and the action (F1987-31.01).
+    const action = [];
     if (part.action) {
       const { label, command, params = {}, expose: actionExpose, variant = "secondary" } = part.action;
-      row.append(button({ label, variant, size: "sm", command, params, expose: actionExpose, key: part.key }));
+      action.push(button({ label, variant, size: "sm", command, params, expose: actionExpose, key: part.key }));
     }
+    const row = settingsStatusRowElement(document.createElement("div"), { name: "core.settings-tab.status-row", title: part.title, path: part.path,
+      badge: [badge(part.badge)], children: action });
+    row.dataset.key = part.key;
     list.append(row);
   }
   return list;
