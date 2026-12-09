@@ -1280,3 +1280,15 @@ test("a mygo press with no command runs no command", () => {
   assert.match(press, /if command != "" \{\n\t\t\tb\.run\(command, params\)\n\t\t\}/);
   assert.doesNotMatch(press, /^\t\tb\.run\(command, params\)$/m);
 });
+
+// The controls button draws its selected state as the chip fill of a chosen button on every host, from the flag selected of its spec,
+// so mygo no longer draws a chosen button by hand in drawButton (F1987-7.123).
+test("controlsButton takes the selected flag on every host", () => {
+  const block = (path, name) => {
+    const text = read(path);
+    return text.slice(text.indexOf(`generated:begin ${name}`), text.indexOf(`generated:end ${name}`));
+  };
+  assert.match(block("packages/workbench/components-form.js", "controlsButton"), /export function controlsButtonElement\(doc, \{[^}]*\bselected = false/);
+  assert.match(block("packages/workbench-gpuikit/src/components_controls.rs", "controlsButton"), /^    selected: bool,$/m);
+  assert.match(block("packages/workbench-mygo/src/components_controls.go", "controlsButton"), /func \(s \*Shell\) controlsButton\(c \*ui\.Context, [^)]*\bselected\b/);
+});
