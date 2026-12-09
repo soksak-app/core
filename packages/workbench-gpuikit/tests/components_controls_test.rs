@@ -20,7 +20,7 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_cards::CardButton,
     components_controls::{
-        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented,
+        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsButton, ControlsSegmented,
         ControlsSelect, Number, Search, SelectOption, Slider, Text, ControlsToggle, Tone, Variant,
         button_look, choosing,
     },
@@ -156,12 +156,21 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
                 .small()
                 .on_press(presses[1].clone())
                 .into_any_element(),
-            Button::new(binder, "core.settings-tab.button", "찾기", look())
-                .icon("search")
-                .icon_only()
-                .small()
-                .on_press(presses[2].clone())
-                .into_any_element(),
+            ControlsButton::new(
+                binder,
+                "core.settings-tab.button",
+                "찾기",
+                "",
+                Some("search".into()),
+                true,
+                false,
+                false,
+                "secondary",
+                "sm",
+                look().unframed(),
+            )
+            .on_press(presses[2].clone())
+            .into_any_element(),
             Button::new(binder, "core.settings-tab.button", "꺼짐", look())
                 .disabled(true)
                 .on_press(presses[3].clone())

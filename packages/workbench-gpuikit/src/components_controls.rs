@@ -141,7 +141,6 @@ pub struct Button {
     variant: Variant,
     small: bool,
     icon: Option<SharedString>,
-    icon_only: bool,
     disabled: bool,
     title: Option<SharedString>,
     press: Option<Press>,
@@ -164,7 +163,6 @@ impl Button {
             variant: Variant::default(),
             small: false,
             icon: None,
-            icon_only: false,
             disabled: false,
             title: None,
             press: None,
@@ -194,12 +192,6 @@ impl Button {
         self
     }
 
-    /// icon_only makes the button the square icon button, which draws its icon and no visible label.
-    pub fn icon_only(mut self) -> Self {
-        self.icon_only = true;
-        self
-    }
-
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
@@ -220,19 +212,11 @@ impl Button {
 
 impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        if self.icon_only && self.icon.is_none() {
-            panic!("the icon-only button {} names no icon", self.label);
-        }
         let d = declarations();
         let look = button_look(&self.look, self.variant, self.small);
         let press = self.press.filter(|_| !self.disabled);
         let icon_size = d.length("set-menu-icon");
         let hover = (look.hover, look.hover_ink);
-        let text = if self.icon_only {
-            SharedString::default()
-        } else {
-            self.label.clone()
-        };
         let base = ButtonBase::new(element_id(&self.name, &self.key))
             .accessibility_label(self.label.clone())
             .disabled(self.disabled)
@@ -251,24 +235,18 @@ impl RenderOnce for Button {
             .when(self.disabled, |button| {
                 button.opacity(d.number("set-disabled-opacity"))
             })
-            .map(|button| {
-                if self.icon_only {
-                    button.w(px(look.height)).px_0()
-                } else {
-                    button.px(px(look.padding_x))
-                }
-            })
+            .px(px(look.padding_x))
             .when_some(self.icon, |button, icon| {
                 button.child(Icon::new(icon, icon_size, look.ink))
             })
-            .when(!self.icon_only, |button| button.child(self.label.clone()))
+            .child(self.label.clone())
             .when_some(self.title, |button, title| button.tipped(title, self.look))
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             });
         Bound::new(self.binder, self.name, base)
             .role("button")
-            .text(text)
+            .text(self.label)
             .map_press(press)
     }
 }
@@ -4801,9 +4779,9 @@ impl ControlsButton {
                     .text_size(declarations().length("set-text-sm"))
                     .h(declarations().length("button-sm-h"))
                     .pt(gpui_kit::px(0.))
-                    .pr(self.look.step("set-btn-sm-pad"))
+                    .pr(declarations().length("set-btn-sm-pad"))
                     .pb(gpui_kit::px(0.))
-                    .pl(self.look.step("set-btn-sm-pad"))
+                    .pl(declarations().length("set-btn-sm-pad"))
             })
             .when(self.icon_only, |button| {
                 button
@@ -4818,7 +4796,7 @@ impl ControlsButton {
             })
             .when(self.disabled, |button| {
                 button
-                    .opacity(self.look.opacity("set-disabled-opacity"))
+                    .opacity(declarations().number("set-disabled-opacity"))
                     .cursor(gpui_kit::CursorStyle::Arrow)
             })
             .focus_visible(move |style| style.shadow(ring))
@@ -4856,7 +4834,7 @@ impl ControlsButton {
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
-            .text(self.label)
+            .text(if self.icon_only { SharedString::default() } else { self.label.clone() })
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
