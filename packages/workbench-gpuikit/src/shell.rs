@@ -685,6 +685,7 @@ impl Model {
             next_failure: 0,
         };
         model.show_missing();
+        model.show_rule_errors();
         Ok(model)
     }
 
@@ -1462,6 +1463,7 @@ impl Model {
             settings.remove(key);
         }
         self.show_missing();
+        self.show_rule_errors();
         if let Some(before) = before {
             self.show_undo(before);
         }
@@ -2009,6 +2011,8 @@ impl Model {
                     }
                 }
                 self.settings.scope = scope;
+                // The rules judge the values of the shown scope.
+                self.show_rule_errors();
             }
             ModelCommand::SettingsTabEdit => self.edit_set(params)?,
             ModelCommand::SettingsTabFind => self.settings.find = text("query")?,

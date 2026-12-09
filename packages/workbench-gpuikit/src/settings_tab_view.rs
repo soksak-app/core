@@ -642,12 +642,33 @@ fn page_section(
         })
         // default: a section without items draws no row.
         .unwrap_or_default();
+    // A violated rule with a fix shows the button 범위 안으로 맞추기 after the box, which writes the value cut to the range in the
+    // common scope; its line is an error of the tab ([layout values](../../../docs/spec/settings.md#layout-values)).
+    let fix = draw
+        .model
+        .rule_failure(declared, prefix)
+        .and_then(|failure| failure.fix)
+        .map(|(key, value)| {
+            Button::new(
+                draw.binder,
+                "core.settings-tab.fix",
+                "범위 안으로 맞추기",
+                draw.look,
+            )
+            .key(key.clone())
+            .variant(Variant::Secondary)
+            .small()
+            .on_press(draw.press(
+                "core.settings.change",
+                json!({"key": key, "value": value, "scope": "common"}),
+            ))
+        });
     section(
         look,
         text(&declared["label"]),
         text(&declared["description"]),
         rows,
-        None::<Caption>,
+        fix,
         last,
     )
     .into_any_element()

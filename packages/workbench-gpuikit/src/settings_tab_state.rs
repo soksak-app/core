@@ -627,3 +627,141 @@ impl Model {
         Value::Object(status)
     }
 }
+
+/// RuleFailure is the first violated rule of a declared section over the values that the tab shows: the place `settings <section id>`
+/// of its error, the line of the rule, and the key and the value of the fix button of an `inRange` rule with `fix`
+/// ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct RuleFailure {
+    pub place: String,
+    pub message: String,
+    pub fix: Option<(String, Value)>,
+}
+
+/// rule_place returns the place of the error of the rules of the declared section section.
+pub fn rule_place(section: &Value) -> String {
+    format!("settings {}", section["id"].as_str().unwrap_or_default())
+}
+
+/// number_value returns a number as a setting stores it: an integer for a whole number, so the fix writes what a Slider writes.
+fn number_value(number: f64) -> Value {
+    match number.fract() == 0.0 && number.abs() < i64::MAX as f64 {
+        true => json!(number as i64),
+        false => json!(number),
+    }
+}
+
+impl Model {
+    /// rule_failure returns the first violated rule of the declared section section whose keys take prefix, over the values that
+    /// the tab shows in its scope: `minBelowMax` for a minimum that is not below its maximum, `<min label>(<lo><unit>)이 <max
+    /// label>(<hi><unit>)보다 작아야 한다.`, and `inRange` for a value outside a non-empty range, `<label> <value><unit>가 범위
+    /// <lo>–<hi><unit> 밖이다.`, whose fix is the value cut to the range; None while every rule holds
+    /// ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
+    pub fn rule_failure(&self, section: &Value, prefix: &str) -> Option<RuleFailure> {
+        let slider = |key: &str| {
+            section["items"].as_array().and_then(|items| {
+                items
+                    .iter()
+                    .find(|item| item["key"] == key && item["component"] == "Slider")
+            })
+        };
+        let value = |key: &str| self.shown_setting(&format!("{prefix}{key}")).as_f64();
+        let words = |item: &Value| {
+            (
+                item["label"].as_str().unwrap_or_default().to_string(),
+                item["unit"].as_str().unwrap_or_default().to_string(),
+            )
+        };
+        let rules = section["rules"].as_array()?;
+        rules.iter().find_map(|rule| {
+            let (min, max) = (rule["min"].as_str()?, rule["max"].as_str()?);
+            let (lo, hi) = (value(min)?, value(max)?);
+            match rule["rule"].as_str()? {
+                "minBelowMax" => {
+                    if lo < hi {
+                        return None;
+                    }
+                    let ((min_label, min_unit), (max_label, max_unit)) =
+                        (words(slider(min)?), words(slider(max)?));
+                    Some(RuleFailure {
+                        place: rule_place(section),
+                        message: format!(
+                            "{min_label}({lo}{min_unit})이 {max_label}({hi}{max_unit})보다 작아야 한다."
+                        ),
+                        fix: None,
+                    })
+                }
+                "inRange" => {
+                    let key = rule["key"].as_str()?;
+                    let now = value(key)?;
+                    if lo >= hi || (lo..=hi).contains(&now) {
+                        return None;
+                    }
+                    let (label, unit) = words(slider(key)?);
+                    let fix = (rule["fix"] == true)
+                        .then(|| (format!("{prefix}{key}"), number_value(now.clamp(lo, hi))));
+                    Some(RuleFailure {
+                        place: rule_place(section),
+                        message: format!("{label} {now}{unit}가 범위 {lo}–{hi}{unit} 밖이다."),
+                        fix,
+                    })
+                }
+                _ => None,
+            }
+        })
+    }
+
+    /// ruled_sections returns each declared section with rules and the prefix of its keys: the sections of the core pages, and the
+    /// sections of the settings pages of the loaded plugins, whose keys take `<plugin>.`.
+    fn ruled_sections(&self) -> Vec<(Value, String)> {
+        let sections = |page: &Value, prefix: &str| -> Vec<(Value, String)> {
+            page["sections"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|section| section.get("rules").is_some())
+                .map(|section| (section.clone(), prefix.to_string()))
+                .collect()
+        };
+        let mut ruled: Vec<(Value, String)> = declarations()
+            .settings_pages()
+            .iter()
+            .flat_map(|page| sections(page, ""))
+            .collect();
+        for plugin in &self.plugin_pages {
+            let prefix = format!("{}.", plugin.id);
+            ruled.extend(plugin.pages.iter().flat_map(|page| sections(page, &prefix)));
+        }
+        ruled
+    }
+
+    /// show_rule_errors shows the line of the first violated rule of each declared section as an error of the tab at its place, keeps
+    /// a line that shows already, and withdraws the line of a section whose rules hold, as the page shows them through the error
+    /// display ([layout values](../../../docs/spec/settings.md#layout-values)).
+    pub(crate) fn show_rule_errors(&mut self) {
+        let ruled = self.ruled_sections();
+        let places: Vec<String> = ruled
+            .iter()
+            .map(|(section, _)| rule_place(section))
+            .collect();
+        let failed: Vec<RuleFailure> = ruled
+            .iter()
+            .filter_map(|(section, prefix)| self.rule_failure(section, prefix))
+            .collect();
+        self.withdraw(|failure| {
+            places.contains(&failure.place)
+                && !failed
+                    .iter()
+                    .any(|rule| rule.place == failure.place && rule.message == failure.text)
+        });
+        for rule in failed {
+            if !self
+                .failures
+                .iter()
+                .any(|failure| failure.place == rule.place && failure.text == rule.message)
+            {
+                self.fail(&rule.place, rule.message);
+            }
+        }
+    }
+}
