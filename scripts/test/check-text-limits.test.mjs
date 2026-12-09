@@ -54,10 +54,23 @@ test("a text limit stated in another word than characters fails the inventory", 
   ]);
 });
 
+// A limit that a plugin holds names the repository of that plugin, which replays it; the coverage of core leaves it out.
+const TITLE = { spec: "a.md", where: "A name has", number: 40, class: "plugin", repository: "soksak-app/plugin-probe" };
+
+test("a plugin limit names the repository of its plugin and leaves the coverage of core", (t) => {
+  const root = repository(t, { "docs/spec/a.md": SPEC, "docs/spec/text-limits.json": { replays: REPLAYS, limits: [TITLE, PATH] }, "docs/spec/cases/text-lengths.json": CASES });
+  assert.deepEqual(inventoryProblems(root), []);
+  assert.deepEqual(coverageProblems(root), []);
+  const without = repository(t, { "docs/spec/a.md": SPEC, "docs/spec/text-limits.json": { limits: [{ ...TITLE, repository: undefined }, PATH] } });
+  assert.deepEqual(inventoryProblems(without), ["entry 0 (a.md: A name has) of the class plugin names no repository"]);
+  const coded = repository(t, { "docs/spec/a.md": "A name has 1 to 40 code points.\n", "docs/spec/text-limits.json": { limits: [TITLE] } });
+  assert.deepEqual(inventoryProblems(coded), ["a.md:1 states the text limit 40 in code points, not in characters"]);
+});
+
 test("an entry of an unknown class or a platform entry without a unit fails the inventory", (t) => {
   const root = repository(t, { "docs/spec/a.md": SPEC, "docs/spec/text-limits.json": { limits: [{ ...NAME, class: "other" }, { ...PATH, unit: undefined }] } });
   assert.deepEqual(inventoryProblems(root), [
-    "entry 0 (a.md: A name has) has the class other, not one of observed, ascii, platform, text",
+    "entry 0 (a.md: A name has) has the class other, not one of observed, ascii, platform, text, plugin",
     "entry 1 (a.md: A path of) of the class platform names no unit",
     "a.md:2 states the platform limit 260 without its unit undefined",
   ]);
