@@ -12,7 +12,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emitDomReference } from '../packages/soksak/scripts/emit-dom-reference.mjs';
 import { viewUiFindings } from './generate-view-ui.mjs';
-import { componentFindings } from './generate-components.mjs';
+import { componentFindings, typescriptCompiler } from './generate-components.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -45,12 +45,6 @@ export function copyFindings(root, pairs = SOK_COPIES) {
   return findings;
 }
 
-/** The tsc of the dependencies of packages/soksak, the TypeScript that the repository builds with. */
-function tscOf(root) {
-  const tscPackage = createRequire(join(root, 'packages/soksak/package.json')).resolve('typescript/package.json');
-  return join(tscPackage, '..', JSON.parse(readFileSync(tscPackage, 'utf8')).bin.tsc);
-}
-
 // The declarations of the custom elements of the plugin binding, which a view of TypeScript reads.
 const ELEMENT_DECLARATIONS = 'packages/plugin-api/ui-elements.d.ts';
 
@@ -63,7 +57,7 @@ export function declarationFindings(root, files) {
   const folder = mkdtempSync(join(tmpdir(), 'soksak-declarations-'));
   try {
     for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
-    execFileSync(process.execPath, [tscOf(root), '--noEmit', '--strict', '--target', 'ES2022', '--lib', 'ES2022,DOM', '--module', 'nodenext',
+    execFileSync(process.execPath, [typescriptCompiler(root), '--noEmit', '--strict', '--target', 'ES2022', '--lib', 'ES2022,DOM', '--module', 'nodenext',
       '--moduleResolution', 'nodenext', ...Object.keys(files)], { cwd: folder, stdio: 'pipe' });
     return [];
   } catch (error) {
@@ -82,7 +76,7 @@ export function declarationFindings(root, files) {
  */
 export function distFindings(root) {
   const pkg = join(root, 'packages/soksak');
-  const tsc = tscOf(root);
+  const tsc = typescriptCompiler(root);
   const out = mkdtempSync(join(tmpdir(), 'soksak-dist-check-'));
   try {
     execFileSync(process.execPath, [tsc, '-p', join(pkg, "tsconfig.json"), '--outDir', out], { stdio: 'pipe' });

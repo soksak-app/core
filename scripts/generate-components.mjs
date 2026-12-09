@@ -17,9 +17,11 @@
 // fails on a difference, a missing block and a block that no component of the spec names.
 //
 //   node scripts/generate-components.mjs     writes every block
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
 
@@ -1129,23 +1131,65 @@ const elementTag = (component) => `sok-${kebab(component.name)}`;
 const elementType = (component) => `Sok${rustType(component.name)}`;
 const pressed = (component) => component.parts.kind === "button" && component.behaviors.includes("press");
 
+/** The tsc of the dependencies of packages/soksak under root, the TypeScript that the repository builds with. */
+export function typescriptCompiler(root = ROOT) {
+  const tscPackage = createRequire(join(root, "packages/soksak/package.json")).resolve("typescript/package.json");
+  return join(tscPackage, "..", JSON.parse(readFileSync(tscPackage, "utf8")).bin.tsc);
+}
+
 /**
- * The members that every custom element of the binding has: the properties of HTMLElement and of the prototypes above it, read from the
- * HTMLElement of jsdom (a dependency of @soksak/plugin-api), and the members of the base class that ui-elements.js gives each element.
- * A parameter of such a name would change how the element acts, so the writers refuse it. Read once, when a writer first needs it.
+ * The names of the members of an interface of a declaration file of TypeScript and of the interfaces that it extends, through every
+ * declaration of each: a member is a line of the body at one indent that starts with its name, after readonly, get or set.
+ */
+export function interfaceMembers(text, name) {
+  const interfaces = new Map();
+  for (const [, own, bases = "", body] of text.matchAll(/^interface (\w+)(?:<[^>{]*>)? (?:extends ([^{]+) )?\{\n([\s\S]*?)^\}/gm)) {
+    const entry = interfaces.get(own) ?? { bases: [], members: [] };
+    entry.bases.push(...bases.replace(/<[^<>]*>/g, "").split(",").map((base) => base.trim()).filter((base) => base !== ""));
+    for (const line of body.split("\n")) {
+      const member = /^ {4}(?:readonly )?(?:get |set )?([A-Za-z_$][\w$]*)\??\s*[(<:]/.exec(line);
+      if (member !== null) entry.members.push(member[1]);
+    }
+    interfaces.set(own, entry);
+  }
+  if (!interfaces.has(name)) throw new Error(`the declarations declare no interface ${name}`);
+  const members = new Set();
+  const seen = new Set();
+  const visit = (each) => {
+    if (seen.has(each) || !interfaces.has(each)) return;
+    seen.add(each);
+    for (const member of interfaces.get(each).members) members.add(member);
+    for (const base of interfaces.get(each).bases) visit(base);
+  };
+  visit(name);
+  return members;
+}
+
+/** The text of lib.dom.d.ts, as the tsc of the repository lists it for the library DOM. */
+function domLibrary(root) {
+  const folder = mkdtempSync(join(tmpdir(), "soksak-dom-library-"));
+  try {
+    writeFileSync(join(folder, "empty.ts"), "export {};\n");
+    const listed = execFileSync(process.execPath, [typescriptCompiler(root), "--noEmit", "--lib", "DOM", "--listFilesOnly", "empty.ts"],
+      { cwd: folder, encoding: "utf8" });
+    const path = listed.split("\n").map((line) => line.trim()).find((line) => basename(line) === "lib.dom.d.ts");
+    if (path === undefined) throw new Error("the tsc of packages/soksak lists no lib.dom.d.ts for the library DOM");
+    return readFileSync(path, "utf8");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The members that every custom element of the binding has: the members of HTMLElement and of the interfaces that it extends (Element,
+ * Node, EventTarget and their mixins) in lib.dom.d.ts of the TypeScript of the repository, and the members of the base class that
+ * ui-elements.js gives each element. A parameter of such a name would change how the element acts, so the writers refuse it. Read once,
+ * when a writer first needs it.
  */
 const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "draw"]);
 let elementMembers = null;
 function everyElementHas(name) {
-  if (elementMembers === null) {
-    const { JSDOM } = createRequire(join(ROOT, "packages/plugin-api/package.json"))("jsdom");
-    const { window } = new JSDOM("");
-    elementMembers = new Set(ELEMENT_RUNTIME);
-    for (let proto = window.HTMLElement.prototype; proto !== null && proto !== window.Object.prototype; proto = Object.getPrototypeOf(proto)) {
-      for (const member of Object.getOwnPropertyNames(proto)) elementMembers.add(member);
-    }
-    window.close();
-  }
+  elementMembers ??= new Set([...interfaceMembers(domLibrary(ROOT), "HTMLElement"), ...ELEMENT_RUNTIME]);
   return elementMembers.has(name);
 }
 
