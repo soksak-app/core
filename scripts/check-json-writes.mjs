@@ -45,8 +45,8 @@ const FLOAT_TYPE = /^&?(?:mut\s+)?(?:Option<\s*)?f(?:32|64)\s*>?$/;
 /** A float named by its type inside a member: a conversion to f32 or f64, a cast to them, or a float duration. */
 const FLOAT_NAMED = /\b(?:f32|f64)\b|\.as_secs_f(?:32|64)\s*\(/;
 
-/** A call whose text holds no float of the built value: json_number(...), which refuses the number with its path. */
-const SETTLED = [/\bjson_number\s*\(/g];
+/** A call whose text holds no float of the built value: json_number(...) and Finite::at(...), which refuse the number with its path. */
+const SETTLED = [/\bjson_number\s*\(/g, /\bFinite::at\s*\(/g];
 
 /** The text of source from the `(` at open to its matching `)`, or to the end. */
 function balanced(source, open) {
@@ -105,7 +105,8 @@ function bindingsAt(source, offset) {
   const bindings = new Map();
   for (const declared of scope.matchAll(/\b(\w+)\s*:\s*(&?\s*(?:mut\s+)?[\w:]+(?:<[^<>]*>)?)/g)) bindings.set(declared[1], declared[2].trim());
   for (const bound of scope.matchAll(/\blet\s+(?:mut\s+)?(\w+)\s*=\s*([^;]*);/g)) {
-    const floats = FLOAT_NAMED.test(bound[2]) || [...bound[2].matchAll(/(?<![\w.])([a-z_]\w*)(?![\w.(!:])/g)].some((name) => FLOAT_TYPE.test(bindings.get(name[1]) ?? ""));
+    const value = unsettled(bound[2]);
+    const floats = FLOAT_NAMED.test(value) || [...value.matchAll(/(?<![\w.])([a-z_]\w*)(?![\w.(!:])/g)].some((name) => FLOAT_TYPE.test(bindings.get(name[1]) ?? ""));
     if (floats) bindings.set(bound[1], "f64");
     else bindings.delete(bound[1]);
   }
