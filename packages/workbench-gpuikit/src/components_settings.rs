@@ -3118,6 +3118,7 @@ pub fn order(
     rows: Vec<OrderItem>,
 ) -> impl IntoElement {
     let key: SharedString = key.into();
+    let list_key = key.clone();
     // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
     let rows = rows.into_iter().enumerate().map(|(index, row)| {
         let key = SharedString::from(format!("{key}:{index}"));
@@ -3145,7 +3146,7 @@ pub fn order(
         ))
     });
     SettingsOrderList::new("순서", look.unframed())
-        .keyed(key)
+        .keyed(list_key)
         .children(rows)
 }
 
