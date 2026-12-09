@@ -74,11 +74,9 @@ pub struct SidebarLook {
     pub section_head_weight: f32,
     /// section_tab_text is the label color of an unselected chip.
     pub section_tab_text: Hsla,
-    /// The status line of a card sidebar: its height (`foot-h`), its gap and side padding (`sidebar-status-gap`), the width of its
-    /// top line and its text size.
-    pub foot_h: f32,
+    /// The sidebar notice in the status line of a card sidebar: its gap (`sidebar-status-gap`), the width of the top line and its text
+    /// size; the status line itself is the generated sidebarStatus.
     pub status_gap: f32,
-    pub status_pad: f32,
     pub border_width: f32,
     pub status_text: f32,
     /// fold_button and fold_icon are the sizes of the fold control of a head and of its icon (`fold-button`), fold_radius its corner
@@ -140,9 +138,7 @@ impl SidebarLook {
             section_head_line: declared.number("line-height"),
             section_head_weight: declared.number("section-head-weight"),
             section_tab_text: palette.fg2.into(),
-            foot_h: length("foot-h"),
             status_gap: length("sidebar-status-gap"),
-            status_pad: length("u-4"),
             border_width: f32::from(palette.bw),
             status_text: text("text-caption-at-base"),
             fold_button: length("fold-button"),
@@ -583,31 +579,6 @@ pub fn set_tab_label(
 /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
 pub const CARD_STATUS_NAME: &str = "core.card.sidebar.status";
 
-/// sidebar_status_row draws the status line of a card sidebar under its top line (element `core.card.sidebar.status`).
-pub fn sidebar_status_row(
-    binder: &Rc<Binder>,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        CARD_STATUS_NAME,
-        div()
-            .flex()
-            .flex_row()
-            .w_full()
-            .h(px(look.foot_h))
-            .flex_shrink_0()
-            .items_center()
-            .gap(px(look.status_gap))
-            .px(px(look.status_pad))
-            .border_t(px(look.border_width))
-            .border_color(look.edge)
-            .children(children),
-    )
-    .role("status")
-}
-
 /// status_text draws the text of a status line in color, on one line that the room cuts.
 pub fn status_text(
     text: impl Into<SharedString>,
@@ -980,6 +951,81 @@ pub fn sidebar_section_header_height(look: &FrameLook) -> Pixels {
 }
 
 // generated:end sidebarSectionHeader
+
+// generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarStatus is the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top line
+/// that holds the status text of the sidebar or, in place of it, the sidebar notice: a row whose top line has the width top_line, recorded
+/// as the element of its name keyed by its item with the role status and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarStatus {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    top_line: Pixels,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarStatus {
+    /// new returns the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top line that holds the status text of the sidebar or, in place of it, the sidebar notice of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        top_line: Pixels,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            top_line,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarStatus {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarStatus {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "status", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .px(self.look.step("u-4"))
+            .gap(self.look.step("u-3"))
+            .w_full()
+            .h(d.length("foot-h"))
+            .border_t(self.top_line)
+            .border_color(p.edge)
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("status")
+            .text(self.label)
+    }
+}
+
+// generated:end sidebarStatus
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 

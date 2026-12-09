@@ -900,9 +900,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:end sidebarSectionName */
 .sidebar-head > .sidebar-head__fold{margin-left:0}
 .sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
-.card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;
-  padding:0 var(--u-4);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);
-  white-space:nowrap;overflow:hidden}
+/* generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.card-sidebar__status{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--foot-h);padding:0 var(--u-4);width:var(--fill);border-top:var(--bw) solid var(--edge);color:var(--muted)}
+/* generated:end sidebarStatus */
 /* The head has the height of the card head, so the bottom line of the first sidebar head and the bottom line of the neighboring card head lie in one line. */
 .set__tab{display:flex;align-items:center;gap:var(--section-head-gap);height:var(--head-h);flex:0 0 var(--head-h);box-sizing:border-box;padding:0 var(--section-head-pad);
   border:0;background:color-mix(in srgb,var(--fg) var(--section-head-mix),var(--card));color:var(--fg);

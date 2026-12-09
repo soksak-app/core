@@ -240,6 +240,63 @@
           "class": "set__name"
         }
       }
+    },
+    {
+      "name": "sidebarStatus",
+      "family": "sidebar",
+      "summary": "the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top line that holds the status text of the sidebar or, in place of it, the sidebar notice",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "topLine",
+          "kind": "length",
+          "default": "bw"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "height": "foot-h",
+        "padX": "u-4",
+        "gap": "u-3",
+        "align": "center",
+        "fixed": true,
+        "width": "fill",
+        "borderTop": {
+          "width": "topLine",
+          "color": "edge"
+        },
+        "text": {
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card-sidebar__status"
+        }
+      }
     }
   ]
 }

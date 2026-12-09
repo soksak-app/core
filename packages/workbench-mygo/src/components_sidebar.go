@@ -211,17 +211,6 @@ func setTabLabel(c *ui.Context, name string, color ui.Color, weight int, metrics
 		FontWeight(weight).TextColor(color)
 }
 
-// sidebarStatusRow draws the status line of a sidebar with its label, above the border color.
-func sidebarStatusRow(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, border ui.Color, label string, children func()) {
-	ui.Row(binder.Name(c, cardStatusName, frame.Sidebar)).FillWidth().Height(metrics.FootH).AlignItems(ui.Center).Gap(metrics.StatusGap).PaddingX(metrics.StatusPad).
-		BorderWidth(metrics.BorderWidth, 0, 0, 0).BorderColor(border).Role(ui.RoleStatus).Label(label).Children(children)
-}
-
-// statusText draws the text of the status line in color.
-func statusText(c *ui.Context, text string, metrics SidebarMetrics, color ui.Color) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(color)
-}
-
 // setHeader draws the head row of a window sidebar, the design .sb-h, as the element core.sidebar.head of the sidebar.
 func setHeader(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, children func()) {
 	// A window sidebar is a card, so the row is the head of a card, head-h high, and the set that follows starts below it. It draws no line
@@ -295,6 +284,17 @@ func (s *Shell) sidebarSectionHeaderHeight() float32 {
 }
 
 // generated:end sidebarSectionHeader
+
+// generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarStatus draws the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top
+// line that holds the status text of the sidebar or, in place of it, the sidebar notice as the element name labelled by label of the item
+// item: a row whose top line has the width topLine, and children draws its items.
+func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine float32, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().Height(s.metrics.footH).AlignItems(ui.Center).Gap(s.step("u-3")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleStatus).Label(label).Children(children)
+}
+
+// generated:end sidebarStatus
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 

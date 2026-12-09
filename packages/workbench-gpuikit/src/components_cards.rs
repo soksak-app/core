@@ -21,6 +21,7 @@ use crate::{
     components_binder::Bound,
     components_controls::{Badge, ControlsOverlayToggle, Tone, WorkbenchButton},
     components_rename::RenameField,
+    components_sidebar::SidebarStatus,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
     plane_drag::HeaderDrag,
@@ -1814,34 +1815,23 @@ impl SideColumn {
         }
     }
 
-    /// status_line draws the status line that ends an open side: the text of its side and its set in the caption size, muted, one line
-    /// of `foot-h` with a rule above it.
+    /// status_line draws the status line that ends an open side, the generated sidebarStatus of the side `<card>:<side>` that holds the
+    /// text of its side and its set as the generated cardStatusText in the muted colour.
     fn status_line(&self) -> impl IntoElement {
-        let d = declarations();
         let p = &self.look.palette;
-        Bound::new(
-            self.binder.clone(),
+        SidebarStatus::new(
+            &self.binder,
             "core.card.sidebar.status",
-            div()
-                .w_full()
-                .h(d.length("foot-h"))
-                .flex_shrink_0()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(d.length("sidebar-status-gap"))
-                .px(d.length("u-4"))
-                .overflow_hidden()
-                .border_t(p.bw)
-                .border_color(p.edge)
-                .child(CardStatusText::new(
-                    self.status.clone(),
-                    p.muted,
-                    self.look.unframed(),
-                )),
+            self.status.clone(),
+            format!("{}:{}", self.card, self.side),
+            p.bw,
+            self.look.unframed(),
         )
-        .role("status")
-        .text(self.status.to_string())
+        .part(CardStatusText::new(
+            self.status.clone(),
+            p.muted,
+            self.look.unframed(),
+        ))
     }
 
     /// grip draws the grip of the side on its inner edge, `divider` thick: a press folds or opens the side, a drag sizes it, and a

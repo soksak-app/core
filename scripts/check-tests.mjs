@@ -1096,6 +1096,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.52",
+    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const status = sidebarStatusElement(document.createElement(\"footer\"));" }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the status line of a card sidebar is the generated sidebarStatus in the three workbenches" },
+      { file: "packages/workbench-gpuikit/tests/components_sidebar_test.rs", id: "the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_its_controls" },
+    ],
+    expected: "The status line of a card sidebar is the generated sidebarStatus in the page, mygo and gpuikit: a status of its sidebar labelled by what it shows, foot-h high under its top line, holding the generated cardStatusText or the sidebar notice.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.51",
     implementation: [{ file: "packages/workbench/scale.js", symbol: "return Math.round(icon + 2 * steps[space]);" }],
     tests: [

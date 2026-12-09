@@ -14,6 +14,7 @@ import { hideSectionSurface, showSectionSurface, sectionSurfaceId } from "./sect
 import { mountSurface } from "./surface-modules.js";
 import { notificationStore, onTabReports } from "./tab-reports.js";
 import * as parts from "./components-sidebar.js";
+import * as cardParts from "./components-card.js";
 
 /* Selected tab, collapsed sections and dragged section heights for each sidebar id. */
 const choices = new Map();
@@ -401,12 +402,15 @@ function paintStatus(container, footer, sidebar, text) {
 function paintFooter(footer, sidebar, text) {
   const notice = notificationStore().sidebarLineOf(sidebar);
   footer.replaceChildren();
+  // The status line is labelled by what it shows: the status text, or the title of the notice in place of it.
   if (notice === null) {
     footer.title = text;
-    footer.textContent = text;
+    footer.setAttribute("aria-label", text);
+    footer.append(cardParts.cardStatusTextElement(document, { text }));
     return;
   }
   footer.removeAttribute("title");
+  footer.setAttribute("aria-label", notice.base);
   footer.append(cardNoticeLine(document, notificationStore(), notice));
 }
 
