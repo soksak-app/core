@@ -197,7 +197,7 @@ export function mountNoticeView(document, store) {
     center.dataset.expose = "core.notices.panel";
     center.setAttribute("aria-label", "알림");
     const head = noticeCenterHead(document);
-    head.append(noticeHeadingElement(document, "알림"));
+    head.append(noticeHeadingElement(document, { text: "알림" }));
     // The read-all control is an icon button of the head, named by its label.
     const readAll = noticeButton(document, "notice-center__read act", "", "core.notices.read-all", "core.notices.read-all", {});
     readAll.title = "모두 읽음으로";
@@ -235,7 +235,7 @@ export function mountNoticeView(document, store) {
     quietButton.setAttribute("role", "switch");
     quietButton.setAttribute("aria-checked", String(quiet));
     quietButton.setAttribute("aria-label", "조용히");
-    filters.append(noticeQuietLabelElement(document, "조용히"), quietButton);
+    filters.append(noticeQuietLabelElement(document, { text: "조용히" }), quietButton);
     const groups = noticeCenterGroups(document);
     const shownEntries = entries.filter((e) => status.filter === "all" || (status.filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress"));
     const order = ["progress", ...new Set(shownEntries.map((e) => e.group).filter((g) => g !== "progress"))];
@@ -245,21 +245,21 @@ export function mountNoticeView(document, store) {
       const section = noticeCenterGroup(document);
       const label = noticeCenterLabel(document);
       // default: an earlier day has no label, so its group id, the day, is its label.
-      label.append(noticeGroupNameElement(document, GROUP_LABEL[group] ?? group));
+      label.append(noticeGroupNameElement(document, { text: GROUP_LABEL[group] ?? group }));
       if (group !== "progress") label.append(noticeButton(document, "notice-center__clear", "지우기", "core.notices.clear", "core.notices.clear", { group }));
       section.append(label);
       for (const entry of entries) section.append(entryNode(entry));
       groups.append(section);
     }
     const foot = noticeCenterFoot(document);
-    foot.append(noticeFootTextElement(document, "오류는 지울 때까지, 나머지는 7일 동안 남는다"));
+    foot.append(noticeFootTextElement(document, { text: "오류는 지울 때까지, 나머지는 7일 동안 남는다" }));
     foot.append(noticeButton(document, "notice-center__clear-all", "모두 지우기", "core.notices.clear-all", "core.notices.clear-all", {}));
     if (groups.childElementCount === 0) {
       // The empty state of the list: the bell and the text of the filter.
       const empty = noticeCenterEmpty(document);
       const mark = noticeCenterEmptyMark(document);
       setIcon(mark, "bell");
-      empty.append(mark, noticeEmptyTextElement(document, status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다"));
+      empty.append(mark, noticeEmptyTextElement(document, { text: status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다" }));
       groups.append(empty);
     }
     center.replaceChildren(head, filters, groups, foot);
@@ -276,8 +276,8 @@ export function mountNoticeView(document, store) {
     // The ring of a progress entry is the element that the check of the turning ring samples (docs/spec/notifications.md#notice-center).
     if (entry.kind === "progress") mark.dataset.expose = "core.notices.ring";
     const body = noticeCenterBody(document);
-    body.append(noticeEntryTitleElement(document, entry.title));
-    if (entry.text) body.append(noticeEntryTextElement(document, entry.text));
+    body.append(noticeEntryTitleElement(document, { text: entry.title }));
+    if (entry.text) body.append(noticeEntryTextElement(document, { text: entry.text }));
     if (entry.kind === "progress") {
       const bar = noticeCenterProgress(document);
       bar.max = 1;
@@ -285,7 +285,7 @@ export function mountNoticeView(document, store) {
       body.append(bar);
     }
     const meta = noticeCenterMeta(document);
-    meta.append(noticeSourceElement(document, sourceChip(entry.source)));
+    meta.append(noticeSourceElement(document, { text: sourceChip(entry.source) }));
     body.append(meta);
     const actions = noticeCenterActions(document);
     // default: an action without parameters runs its command with none.
@@ -293,7 +293,7 @@ export function mountNoticeView(document, store) {
     body.append(actions);
     // The side column holds the time and, except for a progress entry, the close control of the entry.
     const side = noticeCenterSide(document);
-    side.append(noticeTimeElement(document, new Date(entry.at).toTimeString().slice(0, 5)));
+    side.append(noticeTimeElement(document, { text: new Date(entry.at).toTimeString().slice(0, 5) }));
     if (entry.kind !== "progress") {
       const remove = noticeButton(document, "notice-center__remove", "", "core.notices.close", "core.notices.close", { id: entry.id });
       remove.setAttribute("aria-label", `${entry.title} 지우기`);

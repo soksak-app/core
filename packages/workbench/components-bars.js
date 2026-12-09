@@ -11,7 +11,7 @@ export function statusBarElement(root) {
 
 // generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates one text item of a status bar in one line of the size statusbar-text in the document doc, showing text, exposed when name is a string. */
-export function statusTextElement(doc, text = "", name = null) {
+export function statusTextElement(doc, { name = null, text = "" } = {}) {
   const el = doc.createElement("span");
   el.className = "statusbar__item";
   if (name !== null) el.dataset.expose = name;
@@ -22,7 +22,7 @@ export function statusTextElement(doc, text = "", name = null) {
 
 // generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates a button item of a status bar: its label in one line of the size statusbar-text in the document doc, showing label, exposed as the element name. */
-export function statusButtonElement(doc, label, name) {
+export function statusButtonElement(doc, { name, label } = {}) {
   const el = doc.createElement("button");
   el.className = "statusbar__item";
   el.type = "button";

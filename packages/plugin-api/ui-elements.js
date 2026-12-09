@@ -70,7 +70,12 @@ function baseElement(view) {
 
       /** Makes a press of the drawn element the event press of the element, which leaves the shadow root, and returns el. */
       pressOn(el) {
-        el.addEventListener("click", () => this.dispatchEvent(new view.CustomEvent("press", { bubbles: true, composed: true, detail: null })));
+        // The press of a link is the press of the element too, so its anchor does not navigate the document: the plugin opens the
+        // address with core.url.open.
+        el.addEventListener("click", (event) => {
+          event.preventDefault();
+          this.dispatchEvent(new view.CustomEvent("press", { bubbles: true, composed: true, detail: null }));
+        });
         return el;
       }
     });
@@ -79,6 +84,44 @@ function baseElement(view) {
 }
 
 // The generated blocks of the components follow, one for each component of controls and room.
+
+// generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-link>: the link of a web address. */
+ELEMENTS.set("sok-controls-link", (Base) => class extends Base {
+  static observedAttributes = ["name", "text", "url"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get url() { return this.getAttribute("url") ?? ""; }
+  set url(value) { this.setAttribute("url", value); }
+  draw(doc) {
+    const el = shapes.formLink(doc, { text: this.text, url: this.url });
+    if (this.name !== null) el.dataset.expose = this.name;
+    return this.pressOn(el);
+  }
+});
+// generated:end controlsLink
+
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-value>: a read-only value of a row. */
+ELEMENTS.set("sok-controls-value", (Base) => class extends Base {
+  static observedAttributes = ["name", "text", "mono"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get mono() { return this.hasAttribute("mono"); }
+  set mono(value) { this.toggleAttribute("mono", Boolean(value)); }
+  draw(doc) {
+    const el = shapes.formValue(doc, { text: this.text, mono: this.mono });
+    if (this.name !== null) el.dataset.expose = this.name;
+    return el;
+  }
+});
+// generated:end controlsValue
 
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {

@@ -89,9 +89,9 @@ test("the page factories of statusText and statusButton draw the elements that t
   const { statusTextElement, statusButtonElement } = await import("../../packages/workbench/components-bars.js");
   const doc = fakeDocument();
   // The elements of the hand-written factories of components-bars.js before F1987, for the calls of statusbar.js.
-  assert.equal(String(statusTextElement(doc, "", "core.statusbar.project")), '<span class="statusbar__item" data-expose="core.statusbar.project"></span>');
+  assert.equal(String(statusTextElement(doc, { text: "", name: "core.statusbar.project" })), '<span class="statusbar__item" data-expose="core.statusbar.project"></span>');
   assert.equal(String(statusTextElement(doc)), '<span class="statusbar__item"></span>');
-  assert.equal(String(statusButtonElement(doc, "+ 새 창", "core.home.status.new")),
+  assert.equal(String(statusButtonElement(doc, { label: "+ 새 창", name: "core.home.status.new" })),
     '<button class="statusbar__item" type="button" data-expose="core.home.status.new">+ 새 창</button>');
 });
 
@@ -534,8 +534,8 @@ test("the page factories of the notice pieces draw the tags of the hand-written 
   for (const [name, tag, className] of NOTICE_PIECES) {
     const factory = factories[`${name}Element`];
     assert.equal(typeof factory, "function", `components-notice.js has no factory ${name}Element`);
-    assert.equal(String(factory(doc, "text")), `<${tag} class="${className}">text</${tag}>`);
-    assert.equal(String(factory(doc, "text", "core.sample")), `<${tag} class="${className}" data-expose="core.sample">text</${tag}>`);
+    assert.equal(String(factory(doc, { text: "text" })), `<${tag} class="${className}">text</${tag}>`);
+    assert.equal(String(factory(doc, { text: "text", name: "core.sample" })), `<${tag} class="${className}" data-expose="core.sample">text</${tag}>`);
   }
 });
 
@@ -948,7 +948,7 @@ const bareText = (look = { scale: "caption", color: "muted" }) => ({ ...noticeLi
 test("a text may have no element name, and the page factory then creates the text without data-expose", async () => {
   const [text] = readSpec({ components: [bareText()] }, DECLARATION);
   const { sampleNoteElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(text))}`);
-  assert.equal(String(sampleNoteElement(fakeDocument(), "최근")), '<span class="sample-note">최근</span>');
+  assert.equal(String(sampleNoteElement(fakeDocument(), { text: "최근" })), '<span class="sample-note">최근</span>');
   assert.throws(() => readSpec({ components: [{ ...bareText(), role: "button" }] }, DECLARATION), /a text without an element has no role/);
 });
 
@@ -1019,7 +1019,7 @@ test("a text of no element name may be a paragraph, which the page and mygo draw
   const [paragraph] = readSpec({ components: [{ ...bareText(), role: "paragraph" }] }, DECLARATION);
   assert.equal(paragraph.role, "paragraph");
   const { sampleNoteElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(paragraph))}`);
-  assert.equal(String(sampleNoteElement(fakeDocument(), "설명")), '<p class="sample-note">설명</p>');
+  assert.equal(String(sampleNoteElement(fakeDocument(), { text: "설명" })), '<p class="sample-note">설명</p>');
   assert.deepEqual(goStatements(writerOf("mygo")(paragraph)), goStatements(`func (s *Shell) sampleNote(c *ui.Context, text string) {
 	ui.Text(c, text).FontSize(s.textCaption()).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }`));

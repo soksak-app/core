@@ -79,9 +79,9 @@ test("the writers draw the padding of four sides from the space steps", () => {
   assert.match(rust(label), /\.pt\(self\.look\.step\("u-6"\)\)\s*\.pr\(self\.look\.step\("u-6"\)\)\s*\.pb\(self\.look\.step\("u-2"\)\)\s*\.pl\(self\.look\.step\("u-6"\)\)/);
 });
 
-test("a padding that is no space step is outside the scale", () => {
-  assert.deepEqual(outsideScale([{ ...row({ padding: ["u-6", "set-row-pad-x"] }), family: "settings" }]),
-    ["settings sampleRow: the look padding set-row-pad-x"]);
+test("a padding that is no space step and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([{ ...row({ padding: ["u-6", "set-row-pad-x", "u-6", "no-such-pad"] }), family: "settings" }]),
+    ["settings sampleRow: the look padding no-such-pad"]);
   assert.deepEqual(outsideScale([text({ padding: ["u-0", "u-4"] })]), []);
 });
 
@@ -122,9 +122,9 @@ test("the writers lay the items of a row in the tracks of its columns", () => {
   assert.match(drawn, /\.children\(self\.children\.into_iter\(\)\.enumerate\(\)\.map\(/);
 });
 
-test("a track that is no width of the scale is outside the scale", () => {
-  assert.deepEqual(outsideScale([row({ columns: ["fr", "set-control-w", "auto", "w-control"] })]),
-    ["settings sampleRow: the look columns set-control-w"]);
+test("a track that is no width of the scale and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ columns: ["fr", "set-control-w", "auto", "w-control", "no-such-w"] })]),
+    ["settings sampleRow: the look columns no-such-w"]);
 });
 
 // ---- border and radius ---------------------------------------------------------------------------------------------------------------
@@ -158,9 +158,10 @@ test("the writers draw the border of the named sides at the line width of the th
   assert.match(rust(card), /\.border_dashed\(\)/);
 });
 
-test("a radius of a row that is no radius step is outside the scale", () => {
-  assert.deepEqual(outsideScale([row({ radius: "set-box-r", border: { sides: ["top"], color: "rule" } })]),
-    ["settings sampleRow: the look radius set-box-r"]);
+test("a radius of a row that is no radius step and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ radius: "set-box-r", border: { sides: ["top"], color: "rule" } })]), []);
+  assert.deepEqual(outsideScale([row({ radius: "no-such-r", border: { sides: ["top"], color: "rule" } })]),
+    ["settings sampleRow: the look radius no-such-r"]);
 });
 
 // ---- widths of a role ----------------------------------------------------------------------------------------------------------------
@@ -188,8 +189,9 @@ test("the writers draw each width from its step", () => {
   assert.match(rust(reading), /\.max_w\(self\.look\.step\("w-reading"\)\)/);
 });
 
-test("a width that is no width step is outside the scale", () => {
-  assert.deepEqual(outsideScale([text({ width: "set-label-w", maxWidth: "w-reading" })]), ["settings sampleText: the look width set-label-w"]);
+test("a width that is no width step and no chrome metric is outside the scale", () => {
+  assert.deepEqual(outsideScale([text({ width: "set-label-w", minWidth: "no-such-w", maxWidth: "w-reading" })]),
+    ["settings sampleText: the look minWidth no-such-w"]);
 });
 
 // ---- the padding of a box ------------------------------------------------------------------------------------------------------------
@@ -214,7 +216,7 @@ test("the writers draw the padding of a box by its sides, and u-0 as no space", 
   assert.doesNotMatch(rust(chip), /\.pt\(|let \[top, right, bottom, left\]/, "a side of u-0 draws no padding call");
 });
 
-test("a side of the padding of a box that is no space step is outside the scale", () => {
+test("a side of the padding of a box that is no space step and no chrome metric is outside the scale", () => {
   assert.deepEqual(outsideScale([text({ fill: "bg4", padding: ["u-0", "notice-chip-pad"], radius: "r-0" })]),
     ["settings sampleText: the look padding notice-chip-pad"]);
 });
@@ -292,7 +294,7 @@ test("the page marks the element by its flag and draws each state by that mark",
     highlighted: ['el.toggleAttribute("data-highlighted", highlighted);', "button.sample-button[data-highlighted]{color:var(--fg)}"] };
   for (const [state, [mark, rule]] of Object.entries(marks)) {
     const component = read(flagged(state));
-    assert.ok(page(component).includes(`export function sampleButtonElement(doc, label, name, ${state}) {`), page(component));
+    assert.ok(page(component).includes(`export function sampleButtonElement(doc, { name, label, ${state} = false } = {}) {`), page(component));
     assert.ok(page(component).includes(mark), page(component));
     assert.ok(css(component).split("\n").includes(rule), css(component));
   }
@@ -464,7 +466,7 @@ test("a modifier reads a flag or a value of a choice parameter and draws color, 
   refused(modified([{ ...PRIMARY, value: "loud" }], [VARIANT]), /the modifier variant has the value loud, which is none of its values/);
   refused(modified([{ modifier: "sm", value: "on", look: { color: "fg" } }], [SMALL]), /the modifier sm of a flag takes no value/);
   refused(modified([{ modifier: "variant", look: { color: "fg" } }], [VARIANT]), /the modifier variant of a choice needs a value/);
-  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width and square/);
+  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width, square, font and mono/);
   refused(modified([PRIMARY], [{ ...VARIANT, default: "nope" }]), /the choice parameter variant defaults to nope, which is none of its values/);
   refused(modified([PRIMARY], [{ ...VARIANT, values: [] }]), /the choice parameter variant has no values/);
   refused(modified([], [VARIANT]), /the choice parameter variant is read by no modifier/);
@@ -476,7 +478,7 @@ test("a modifier reads a flag or a value of a choice parameter and draws color, 
 
 test("the page marks the element by the class of a flag modifier and the data of a choice, and draws each modifier before the states", () => {
   const factory = page(both());
-  assert.ok(factory.includes('export function sampleButtonElement(doc, label, name, sm, variant = "plain") {'), factory);
+  assert.ok(factory.includes('export function sampleButtonElement(doc, { name, label, sm = false, variant = "plain" } = {}) {'), factory);
   assert.ok(factory.includes('  el.classList.toggle("sample-button--sm", sm);'), factory);
   assert.ok(factory.includes("  el.dataset.variant = variant;"), factory);
   const rules = css(both()).split("\n");
@@ -522,10 +524,11 @@ const sized = (modifiers = [SIZED, ICON, GHOST], look = {}) => read({
   states: [{ state: "hover", look: { color: "fg" } }],
 });
 
-test("the sizes of a modifier are steps of the scale, and a length that is no step is refused", () => {
+// The text size of a modifier is that of the look, a step or a chrome metric; its box is steps of the scale only.
+test("the sizes of a modifier are steps of the scale or a chrome text size, and another length is refused", () => {
   assert.deepEqual(sized().modifiers.map((each) => each.modifier), ["sm", "icon", "variant"]);
-  refused({ ...modified([{ modifier: "sm", look: { size: "12px" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size 12px is no step size- of the scale/);
-  refused({ ...modified([{ modifier: "sm", look: { size: "set-text-sm" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size set-text-sm is no step size- of the scale/);
+  refused({ ...modified([{ modifier: "sm", look: { size: "12px" } }], [SMALL]), look: { size: "size-base" } }, /look size names 12px, which is no chrome metric/);
+  assert.doesNotThrow(() => readSpec({ components: [{ ...modified([{ modifier: "sm", look: { size: "set-text-sm" } }], [SMALL]), look: { size: "size-base" } }] }, DECLARATION));
   refused(modified([{ modifier: "sm", look: { height: "button-sm-h" } }], [SMALL]), /the modifier sm height is no text step and space step of the scale/);
   refused(modified([{ modifier: "sm", look: { padding: ["8px"] } }], [SMALL]), /the modifier sm padding 8px is no step u- of the scale/);
   refused(modified([{ modifier: "sm", look: { square: false } }], [SMALL]), /the modifier sm square is not true/);

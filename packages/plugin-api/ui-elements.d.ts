@@ -8,3 +8,37 @@ export declare const ELEMENTS: Map<string, (base: typeof HTMLElement) => CustomE
 export declare function defineElements(view?: Window & typeof globalThis, elements?: typeof ELEMENTS): void;
 
 // The generated blocks of the components follow, one for each component of controls and room.
+
+// generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-link>: the link of a web address. */
+export interface SokControlsLinkElement extends HTMLElement {
+  name: string | null;
+  text: string;
+  url: string;
+  addEventListener<K extends keyof SokControlsLinkEventMap>(type: K, listener: (this: SokControlsLinkElement, event: SokControlsLinkEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-link>: press, when the person presses it. */
+export interface SokControlsLinkEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-link": SokControlsLinkElement;
+  }
+}
+// generated:end controlsLink
+
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-value>: a read-only value of a row. */
+export interface SokControlsValueElement extends HTMLElement {
+  name: string | null;
+  text: string;
+  mono: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-value": SokControlsValueElement;
+  }
+}
+// generated:end controlsValue

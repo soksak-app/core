@@ -103,6 +103,9 @@ const RULES = [
   { css: '.set-button--nav[data-on="true"]', design: ".c-nav-i.on" },
   { css: ".set-head", design: ".c-head" },
   { css: ".set-link", design: ".vs-link" },
+  // The link is a generated part, whose focus is the one focus of a part (docs/spec/cases/part-focus.json): the line of the link of the
+  // design and the ring of a field of the design (.c-input:focus), so the line is compared with the link.
+  { css: ".set-link:focus-visible", design: ".vs-link:focus-visible", only: ["outline"] },
   { css: ".set-back", design: ".vs-link" },
   { css: ".set-back:focus-visible", design: ".vs-link:focus-visible" },
   { css: ".set-head__desc", design: ".c-head p" },

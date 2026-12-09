@@ -1,0 +1,101 @@
+{
+  "family": "controls",
+  "components": [
+    {
+      "name": "controlsLink",
+      "family": "controls",
+      "summary": "the link of a web address",
+      "element": "name",
+      "role": "link",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "url",
+          "kind": "text",
+          "into": [
+            "href",
+            "title"
+          ]
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "color": "rail",
+        "underline": true,
+        "wrap": "anywhere"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-link",
+          "tag": "a",
+          "kit": "formLink"
+        }
+      }
+    },
+    {
+      "name": "controlsValue",
+      "family": "controls",
+      "summary": "a read-only value of a row",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "mono",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "wrap": "ellipsis",
+        "color": "fg"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "mono",
+          "look": {
+            "font": "ui-mono-font",
+            "size": "set-text-sm"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-value",
+          "kit": "formValue"
+        }
+      }
+    }
+  ]
+}

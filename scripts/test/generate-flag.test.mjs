@@ -1,0 +1,70 @@
+// A flag that names the state it sets (F1987, docs/spec/host-parity.md#components-from-one-spec): the kit names the flag of the state
+// checked of a toggle now, so a flag parameter may name its state in the field state. Each writer reads the flag by its own name.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
+import { readSpec } from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
+
+/** A radio whose flag now sets its state checked, as the kit names the state of a toggle. */
+const radio = (change = {}) => ({
+  name: "sampleRadio",
+  family: "controls",
+  summary: "a sample radio",
+  element: "name",
+  role: "radio",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "now", kind: "flag", state: "checked" }],
+  parts: { kind: "button", text: "label" },
+  look: { size: "size-caption", wrap: "none", color: "muted" },
+  states: [{ state: "checked", look: { color: "fg", weight: "weight-strong" } }],
+  behaviors: ["press"],
+  targets: { page: { class: "sample-radio" } },
+  ...change,
+});
+
+test("the reader takes a flag that names a state that a flag sets, once for each state", () => {
+  const read = (component) => readSpec({ components: [component] }, DECLARATION);
+  assert.doesNotThrow(() => read(radio()));
+  const flags = (...extra) => [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, ...extra];
+  for (const [component, refusal] of [
+    [radio({ params: flags({ name: "now", kind: "flag", state: "pressed" }) }), /the flag parameter now names the state pressed, which no flag sets/],
+    [radio({ params: flags({ name: "now", kind: "flag", state: "checked" }, { name: "checked", kind: "flag" }) }), /the state checked has the two flag parameters now and checked/],
+  ]) {
+    assert.throws(() => read(component), refusal);
+  }
+});
+
+test("the page draws the state of a flag by the name of the flag", () => {
+  const [component] = readSpec({ components: [radio()] }, DECLARATION);
+  const factory = writerOf("page")(component);
+  assert.ok(factory.includes("export function sampleRadioElement(doc, { name, label, now = false } = {}) {\n"), factory);
+  assert.ok(factory.includes('  el.setAttribute("aria-checked", String(now));\n'), factory);
+  const [kit] = readSpec({ components: [radio({ targets: { page: { class: "sample-radio", kit: "formSample" } } })] }, DECLARATION);
+  assert.ok(writerOf("page")(kit).includes("export function formSample(doc, { label, now = false }) {\n"), writerOf("page")(kit));
+});
+
+test("mygo and gpuikit draw the state of a flag by the name of the flag", () => {
+  const [component] = readSpec({ components: [radio()] }, DECLARATION);
+  const go = writerOf("mygo")(component);
+  assert.ok(go.includes("label string, now bool) {"), go);
+  assert.ok(go.includes("\tif now {\n"), go);
+  assert.ok(go.includes(".Checked(now)"), go);
+  assert.ok(!/\bchecked\b/.test(go.replace(/\.Checked\(/g, "")), go);
+  const rust = writerOf("gpuikit")(component);
+  assert.ok(rust.includes(".when(self.now, |"), rust);
+  assert.ok(rust.includes(".checked(self.now)"), rust);
+  assert.ok(!rust.includes("self.checked"), rust);
+});
+
+test("the element of the plugin binding takes the flag by its name", () => {
+  const [component] = readSpec({ components: [radio()] }, DECLARATION);
+  const element = generator.TARGETS.filter((entry) => entry.target === "plugin")[0].write(component);
+  assert.ok(element.includes('  get now() { return this.hasAttribute("now"); }\n'), element);
+  assert.ok(element.includes("shapes.sampleRadioElement(doc, { name: this.name, label: this.label, now: this.now })"), element);
+});
