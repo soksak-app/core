@@ -1,0 +1,41 @@
+{
+  "description": "The rows of the verification status core.verify on layouts that a client of the endpoint builds (docs/spec/surface-composition.md#failure-behavior). Each case runs its steps in order on one window: fixture starts a fresh project whose space holds one empty card, run builds the layout with core.layout.open and core.group.create of the fixture plugin viewprobe, and until watches core.verify until it holds the row of the case. The mygo and gpuikit workbenches verify at each read of core.verify, which the read of until makes.",
+  "cases": [
+    {
+      "name": "verify.t5.passes-the-one-empty-card-of-a-space",
+      "steps": [
+        { "fixture": {} },
+        { "until": "core.verify", "value": { "rows": ["$some", { "name": "T5 빈 카드 0", "ok": true }] } }
+      ]
+    },
+    {
+      "name": "verify.t5.fails-an-empty-card-beside-a-card-with-a-tab",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.open", "params": { "card": "current", "side": "right", "plugin": "viewprobe" }, "result": { "card": "$any", "tab": "$any" } },
+        { "until": "core.verify", "value": { "rows": ["$some", { "name": "T5 빈 카드 0", "ok": false }] } }
+      ]
+    },
+    {
+      "name": "verify.v1.parts-the-edges-by-frames-and-heads",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.open", "params": { "card": "current", "plugin": "viewprobe" }, "as": "a" },
+        { "run": "core.layout.open", "params": { "card": "$a.card", "side": "right", "plugin": "viewprobe" }, "as": "r" },
+        { "run": "core.layout.open", "params": { "card": "$a.card", "side": "bottom", "plugin": "viewprobe" } },
+        { "run": "core.group.create", "params": { "card": "$r.card", "side": "bottom", "plugin": "viewprobe" } },
+        { "until": "core.verify", "value": { "rows": ["$some", { "name": "V1 공유 경계 편차 == 0", "ok": true }] } }
+      ]
+    },
+    {
+      "name": "verify.v7.applied-is-the-declared-request-fitted-inward",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.open", "params": { "card": "current", "plugin": "viewprobe" }, "as": "a" },
+        { "run": "core.layout.open", "params": { "card": "$a.card", "side": "right", "plugin": "viewprobe" }, "as": "b" },
+        { "run": "core.layout.open", "params": { "card": "$b.card", "side": "right", "plugin": "viewprobe" } },
+        { "until": "core.verify", "value": { "rows": ["$some", { "name": "V7a element − declared == 0", "ok": true }, { "name": "V7b applied == declared", "ok": true }] } }
+      ]
+    }
+  ]
+}
