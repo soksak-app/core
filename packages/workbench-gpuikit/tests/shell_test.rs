@@ -1739,7 +1739,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
             .unwrap_or(Value::Null)
     };
     assert!(entry(&groups[0], "status", "core.grid")["value"]["cards"].is_array());
-    assert_eq!(entry(&groups[0], "status", "core.tab.memory"), Value::Null);
+    assert!(entry(&groups[0], "status", "core.tab.memory").is_object());
     assert!(entry(&groups[0], "commands", "core.card.focus").is_object());
     assert_eq!(
         entry(&groups[0], "commands", "core.window.new"),
@@ -4118,6 +4118,7 @@ fn tab(id: &str, active: bool) -> Value {
     json!({
         "tab": id, "plugin": "notes", "title": format!("tab {id}"), "active": active, "params": null,
         "label": null, "footer": null, "modified": false, "error": null, "program": null, "overlays": [],
+        "layer": false, "visible": active,
     })
 }
 
@@ -4251,10 +4252,7 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
     );
     assert_eq!(
         refused("status.watch", json!({"name": "core.tab.memory"})),
-        Err((
-            UNREGISTERED,
-            "status core.tab.memory is not registered".into()
-        ))
+        Ok(Value::Null)
     );
     assert_eq!(
         refused("status.get", json!({"name": "core.grid", "surface": "t1"})),
