@@ -762,6 +762,18 @@ fn unresolved(stack: &str, generic: &str) -> String {
     )
 }
 
+/// Parts adds the items of a list to a component of the set as its next children, as part adds one item: a page composes a component
+/// of many items through it, because a page names no trait of GPUI that adds a child to an element (F1987-37.12).
+pub trait Parts: ParentElement + Sized {
+    /// parts adds each of parts, in its order, as the next child.
+    fn parts<E: IntoElement>(mut self, parts: impl IntoIterator<Item = E>) -> Self {
+        self.extend(parts.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+}
+
+impl<T: ParentElement> Parts for T {}
+
 /// StackFont gives an element the family and the fallbacks of a font stack.
 pub trait StackFont: Styled + Sized {
     /// stack_font sets the family and the fallbacks that stack takes over the font families of the text system of this thread
