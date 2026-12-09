@@ -1794,10 +1794,14 @@ function fitGroupHead(head) {
   // The icon of an activity stands before the name, so the name takes its width and the gap of the header with it.
   const icon = head.querySelector(":scope > .activity");
   const lead = icon ? icon.getBoundingClientRect().width + edges.gap : 0;
+  // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the elements
+  // that lead it do (docs/spec/groups.md#owned-groups).
+  const choices = head.querySelector(':scope > [data-expose="core.group.choices"]');
+  const offered = choices ? choices.getBoundingClientRect().width + edges.gap : 0;
   // The padding of the header is card-head-pad plus the theme border width on each side, the rule of .group__head; both are read from the
   // declared metrics, so the fold reads no computed style (docs/spec/groups.md#headers).
   const padding = parseFloat(CHROME["card-head-pad"]) + borderWidth();
-  foldHead(head, { ...edges, lead: 0, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  foldHead(head, { ...edges, lead: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
 }
 
 /**
