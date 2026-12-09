@@ -47,10 +47,25 @@ func drawToastPopup(c *ui.Context, top, left, width, height float32) ui.Element 
 	return ui.Box(c).Absolute().Top(top).Left(left).Size(width, height)
 }
 
-// drawToastCount draws the count of the toasts that the stack does not show.
-func drawToastCount(c *ui.Context, s *Shell, text string) {
-	ui.Text(c, text).SingleLine().TextColor(s.palette.Muted)
+// generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastMore draws the count of the toasts that the stack does not show, showing text in the color tone, in the tone of tone. It presses the
+// command command with params under the element name name.
+func (s *Shell) toastMore(c *ui.Context, name, command, text, tone string, params any) {
+	fill, color := s.palette.Card, s.palette.Muted
+	switch tone {
+	case "error":
+		fill, color = s.palette.No, s.palette.Bg
+	}
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).Radius(s.metrics.toastLineH)
+	s.partFocus(button, button.FocusVisible(), s.metrics.toastLineH)
+	button.Padding(0, s.metrics.toastMorePadX, 0, s.metrics.toastMorePadX).Background(fill)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(color)
+	})
 }
+
+// generated:end toastMore
 
 // drawToastScroll draws the scroll area of a toast stack that is taller than its popup.
 func drawToastScroll(c *ui.Context, s *Shell, children func()) {

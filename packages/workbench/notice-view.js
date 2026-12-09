@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement } from "./components-shell.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, noticeUnreadDotElement, runToastBar, setIcon } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, noticeUnreadDotElement, runToastBar, setIcon, toastMoreElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -177,7 +177,8 @@ export function mountNoticeView(document, store) {
     column.hidden = listed.length === 0;
     column.replaceChildren(...listed);
     // default: the toast counter is created when the first toast needs it.
-    counter ??= noticeButton(document, "toast__more", "", "core.toasts.more", "core.toasts.list", { open: true });
+    // The count is toastMore of the spec, whose tone error draws the line form (docs/spec/notifications.md#toasts).
+    counter ??= toastMoreElement(document, { name: "core.toasts.more", text: "" });
     bind(counter, "core.toasts.list", { open: !store.toastStatus().listOpen });
     counter.hidden = rest === 0;
     counter.textContent = style === "line" ? String(rest) : `+${rest}개 더`;

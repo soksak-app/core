@@ -649,16 +649,23 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	if rest > 0 {
 		// The count runs core.toasts.list with the opposite of the list state, so a second press hides the list (docs/spec/notifications.md#toasts).
 		// It lies above the stack of the card and the deck forms, and right of the line of the line form.
+		// The count is toastMore of the spec: a pill of its caption text and the side padding toast-more-pad-x, in the tone error in the
+		// line form, which an absolute box places.
 		text := counterText(style, rest)
-		countWidth, countHeight := measure.line(text)
-		more := s.binder.Press(c, "core.toasts.more", "core.toasts.list", "", map[string]any{"open": !s.errors.toastListOpen}).Absolute()
+		tone := ""
+		if style == "line" {
+			tone = "error"
+		}
+		countWidth, countHeight := measure.lineAt(text, s.textCaption())
+		countWidth += 2 * m.toastMorePadX
+		more := ui.Box(c).Absolute()
 		if style == "line" {
 			more = more.Top(height - bottom - (m.toastLineH+countHeight)/2).Left(left + maxWidth + m.toastGap)
 		} else {
 			more = more.Top(top - m.toastGap - countHeight).Left(width - m.toastRight - countWidth)
 		}
 		more.Children(func() {
-			drawToastCount(c, s, text)
+			s.toastMore(c, "core.toasts.more", "core.toasts.list", text, tone, map[string]any{"open": !s.errors.toastListOpen})
 		})
 	}
 	if stackHeight > visibleHeight {

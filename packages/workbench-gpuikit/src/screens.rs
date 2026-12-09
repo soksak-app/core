@@ -18,8 +18,8 @@ use crate::{
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
-        Align, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind, toast_line,
-        toast_more, toast_popup, toast_stack, toast_text, toast_title,
+        Align, ToastMore, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind,
+        toast_line, toast_popup, toast_stack, toast_text, toast_title,
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
@@ -107,14 +107,16 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         _ => toasts.len(),
     };
     let rest = toasts.len() - shown;
-    let more = |text: String, tone| {
-        toast_more(
+    // The count is ToastMore of the spec, in the tone error in the line form (docs/spec/notifications.md#toasts).
+    let more = |text: String, tone: &str| {
+        ToastMore::new(
             draw.binder,
-            &draw.look,
+            "core.toasts.more",
             text,
-            tone,
-            draw.press("core.toasts.list", json!({"open": !model.toast_list})),
+            tone.to_string(),
+            draw.look.unframed(),
         )
+        .on_press(draw.press("core.toasts.list", json!({"open": !model.toast_list})))
         .into_any_element()
     };
     // The stack lists the oldest shown toast first, so the newest is the lowest.
@@ -127,13 +129,13 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         // default: no toast draws no parts.
         let mut parts = toasts.first().map(parts).unwrap_or_default();
         if rest > 0 {
-            parts.push(more(rest.to_string(), p.no));
+            parts.push(more(rest.to_string(), "error"));
         }
         parts.extend(toasts.first().map(close));
         column.push(toast_line(&draw.look, parts).into_any_element());
     } else {
         if rest > 0 && style.as_str() == Some("card") {
-            column.push(more(format!("+{rest}개 더"), p.muted));
+            column.push(more(format!("+{rest}개 더"), ""));
         }
         let front = toasts[..shown].iter().rev().map(card);
         match style.as_str() {

@@ -1573,6 +1573,15 @@ function pageRowFactory(component) {
 /** The tone parameter that fills a dot, or undefined when a token or a color parameter fills it. */
 const toneOf = (component) => paramsOf(component, "tone").find((param) => param.name === component.look.fill);
 
+/**
+ * The token of a field of a value of a tone: a tone of tokens fills by its token, and a tone of objects names a token for each field of
+ * the look that reads it, fill or color (F1987-6.26).
+ */
+const toneToken = (token, field) => (typeof token === "object" ? token[field] : field === "fill" ? token : undefined);
+
+/** Whether the look color of component names its tone, a tone of objects that sets the color of the text with the fill (F1987-6.26). */
+const toneColored = (component) => toneOf(component) !== undefined && component.look.color === toneOf(component).name;
+
 /** The words of the fill of a dot in a comment: the tone that fills it, or nothing for a token. */
 const toneWords = (component) => (toneOf(component) === undefined ? "" : `, in the tone of ${toneOf(component).name}`);
 
@@ -1882,7 +1891,7 @@ function pageBox(component, look) {
   const tone = toneOf(component);
   const height = look.height === undefined ? [] : ["display:inline-block", `height:var(--${look.height})`, `line-height:var(--${look.height})`];
   return [...height, ...(look.align === "center" ? ["text-align:center"] : []), `border-radius:var(--${look.radius})`,
-    `background:${tone === undefined ? cssColor(look.fill) : cssColor(tone.default)}`];
+    `background:${tone === undefined ? cssColor(look.fill) : cssColor(toneToken(tone.default, "fill"))}`];
 }
 
 /**
@@ -1906,6 +1915,9 @@ function colorWords(value) {
 function pageColor(component, value) {
   if (value === undefined) return null;
   if (typeof value === "object") return cssColor(value);
+  // A color of a tone is the color of its default, and a rule of each value of the tone gives its own (F1987-6.26).
+  const tone = component.params.find((item) => item.name === value && item.kind === "tone");
+  if (tone !== undefined) return cssColor(toneToken(tone.default, "color"));
   const param = component.params.find((item) => item.name === value && item.kind === "color");
   if (param === undefined) return `var(--${value})`;
   return param.default === undefined ? null : `var(--${param.default})`;
@@ -2208,11 +2220,13 @@ function pageTextRules(component) {
   // A button of children may fill and frame its box at rest, as the toggle of a tab overlay does.
   const rest = children === undefined ? {} : component.look;
   if (component.parts.kind === "button") {
+    // A button of a box draws its fill and its corner by pageBox, in place of no background (F1987-6.26).
+    const fill = component.look.fill !== undefined;
     declarations.push(edged ? `border:var(--bw) solid ${rest.border === undefined ? "transparent" : cssColor(rest.border)}` : "border:0",
-      `background:${rest.background === undefined ? "none" : cssColor(rest.background)}`, ...(component.look.padding === undefined ? ["padding:0"] : []));
+      ...(fill ? [] : [`background:${rest.background === undefined ? "none" : cssColor(rest.background)}`]), ...(component.look.padding === undefined ? ["padding:0"] : []));
   }
   // A button part takes the corner of its look, a radius step or a chrome metric.
-  if (component.parts.kind === "button" && component.look.radius !== undefined) declarations.push(`border-radius:${pageLength(component.look.radius)}`);
+  if (component.parts.kind === "button" && component.look.radius !== undefined && component.look.fill === undefined) declarations.push(`border-radius:${pageLength(component.look.radius)}`);
   // The height of a button of children counts its border and its padding, as the height of a modifier does.
   const height = children === undefined ? undefined : component.look.height;
   if (typeof height === "string") declarations.push(`height:var(--${height})`);
@@ -2227,7 +2241,11 @@ function pageTextRules(component) {
   // A rule fills the box for each value of its tone.
   const tone = toneOf(component);
   if (tone !== undefined) {
-    for (const [value, token] of Object.entries(tone.tones)) rules.push(`${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
+    // A tone of objects sets the color of the text with the fill (F1987-6.26).
+    for (const [value, token] of Object.entries(tone.tones)) {
+      const color = toneToken(token, "color");
+      rules.push(`${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(toneToken(token, "fill"))}${color === undefined ? "" : `;color:${cssColor(color)}`}}`);
+    }
   }
   // Each child draws its text in its own look, its color or that of the button, and a child placed at the end takes the free space before it.
   for (const child of children ?? []) {
@@ -2313,6 +2331,8 @@ function goColor(component, value) {
   }
   // The theme color inset is fg at inset-mix over the background, as the hover of the head buttons draws it.
   if (value === "inset") return "faded(s.palette.Fg, s.metrics.insetMix)";
+  // A color of a tone is the variable color, which the switch on the tone sets (F1987-6.26).
+  if (component.params.some((param) => param.name === value && param.kind === "tone")) return "color";
   return component.params.some((param) => param.name === value && param.kind === "color") ? value : `s.palette.${goName(value, true)}`;
 }
 
@@ -2969,6 +2989,16 @@ function goTextMethod(component) {
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`)));
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
+    // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
+    // (F1987-6.26).
+    const tone = toneOf(component);
+    if (tone !== undefined) {
+      const names = toneColored(component) ? "fill, color" : "fill";
+      const values = (token) => [goColor(component, toneToken(token, "fill")), ...(toneColored(component) ? [goColor(component, toneToken(token, "color"))] : [])].join(", ");
+      lines.push(`\t${names} := ${values(tone.default)}`, `\tswitch ${tone.name} {`);
+      for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\t${names} = ${values(token)}`);
+      lines.push("\t}");
+    }
     // A clickable element of mygo without a cursor of its own shows the default cursor (ui/runtime.go:1638 and :1655 of the mygo fork),
     // so the pressed element sets the pointer, as the page draws cursor:pointer (F1987-6.16).
     const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${text.name})${tip}.Cursor(ui.CursorPointer)`;
@@ -3014,7 +3044,10 @@ function goTextMethod(component) {
       if (each.look.square === true) calls.push(".AspectRatio(1)");
       if (calls.length > 0) lines.push(`\tif ${each.go} {`, `\t\t${local}${calls.join("")}`, "\t}");
     }
-    const box = [...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
+    // The box of a button: the padding of its look and its fill on the pressed element, which its radius rounds (F1987-6.26).
+    const fillBox = look.fill === undefined ? [] : [`.Padding(${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : length(side))).join(", ")})`,
+      `.Background(${tone === undefined ? goColor(component, look.fill) : "fill"})`];
+    const box = [...fillBox, ...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
     const boxLine = box.length > 0 ? [`\t${local}${box.join("")}`] : [];
     const hovers = modifierHovers(component);
     if (hover === undefined && hovers.length === 0) {
@@ -3174,6 +3207,8 @@ function rustColor(component, value, palette = "self.look.palette") {
         : `crate::components::mix(${rustColor(component, value.of, palette)}, declarations().share(${JSON.stringify(value.alpha)}), crate::components::transparent())`;
   }
   if (component.params.some((param) => param.name === value && param.kind === "color")) return `self.${value}`;
+  // A color of a tone is the local color, which the match on the tone sets (F1987-6.26).
+  if (component.params.some((param) => param.name === value && param.kind === "tone")) return "color";
   if (value === "inset") return `crate::components::mix(${palette}.fg, declarations().share("inset-mix"), crate::components::transparent())`;
   return `${palette}.${rustField(value)}`;
 }
@@ -4655,12 +4690,15 @@ function rustTextComponent(component) {
   if (lets.some((line) => line.includes(" p.") || line.includes("(p."))) lines.push("        let p = self.look.palette;");
   lines.push(...lets);
   const local = href !== undefined ? "link" : press ? "button" : "text";
-  // A tone fills the box with the token of its value (F1987-6.23).
+  // A tone fills the box with the token of its value (F1987-6.23), and a tone of objects sets the color of the text too (F1987-6.26).
   const tone = toneOf(component);
   if (tone !== undefined) {
-    lines.push(`        let fill = match self.${tone.name}.as_ref() {`);
-    for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${rustColor(component, token)},`);
-    lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
+    const colored = toneColored(component);
+    const value = (token) => (colored ? `(${rustColor(component, toneToken(token, "fill"))}, ${rustColor(component, toneToken(token, "color"))})`
+      : rustColor(component, toneToken(token, "fill")));
+    lines.push(`        let ${colored ? "(fill, color)" : "fill"} = match self.${tone.name}.as_ref() {`);
+    for (const [name, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(name)} => ${value(token)},`);
+    lines.push(`            _ => ${value(tone.default)},`, "        };");
   }
   // A text of no element name is its div, which the render returns as it is.
   // The stack of the mono font of a modifier, which its when draws, as a value that fits a call of the chain.

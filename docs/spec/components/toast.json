@@ -1,0 +1,60 @@
+{
+  "family": "toast",
+  "components": [
+    {
+      "name": "toastMore",
+      "family": "toast",
+      "summary": "the count of the toasts that the stack does not show",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "tone",
+          "kind": "tone",
+          "tones": {
+            "error": {
+              "fill": "no",
+              "color": "bg"
+            }
+          },
+          "default": {
+            "fill": "card",
+            "color": "muted"
+          }
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "none",
+        "color": "tone",
+        "fill": "tone",
+        "padding": [
+          "u-0",
+          "toast-more-pad-x"
+        ],
+        "radius": "toast-line-h"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "toast__more"
+        }
+      }
+    }
+  ]
+}

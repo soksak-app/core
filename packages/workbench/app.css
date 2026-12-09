@@ -719,7 +719,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 #toasts[data-style="deck"] .toast:first-child { z-index: 1; }
 #toasts[data-style="deck"] .toast:not(:first-child) { margin-bottom: var(--toast-deck-lift); transform: scale(var(--toast-deck-scale)); }
 #toasts[data-style="deck"]:hover .toast:not(:first-child) { transform: none; margin-bottom: var(--toast-gap); }
-#toasts[data-style="card"] .toast__more, #toasts[data-style="deck"] .toast__more { display: none; }
 [data-native-modal="dialog"] > #toasts { position: absolute; }
 .toast { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--toast-gap); align-items: start; box-sizing: border-box;
   align-self: stretch; padding: var(--toast-pad-top) var(--toast-pad-right) var(--toast-pad-bottom) var(--toast-pad-x); overflow: hidden; pointer-events: auto;
@@ -744,8 +743,12 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .toast__actions[hidden], .toast__text[hidden] { display: none; }
 .toast__action { border: 0; background: none; padding: 0; color: var(--focus); font: inherit; font-size: var(--text-small); font-weight: 600; cursor: pointer; }
 .toast__close { border: 0; background: none; color: var(--muted); padding: 0; width: var(--notice-glyph); height: var(--notice-glyph); cursor: pointer; }
-.toast__more { border: 0; background: var(--card); color: var(--muted); border-radius: var(--toast-line-h); padding: 0 var(--toast-more-pad-x); font-size: var(--text-caption); cursor: pointer; }
-.toast__more[hidden] { display: none; }
+/* The count of the toasts that the stack does not show: toastMore of docs/spec/components/toast.json (docs/spec/notifications.md#toasts). */
+/* generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+button.toast__more{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);border-radius:var(--toast-line-h);background:var(--card);border:0;color:var(--muted);cursor:pointer}
+button.toast__more[data-tone="error"]{background:var(--no);color:var(--bg)}
+button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end toastMore */
 .toast__bar { position: absolute; left: 0; bottom: 0; align-self: stretch; height: var(--toast-bar); background: currentColor; opacity: var(--toast-bar-opacity); transform-origin: left;
   animation: toast-bar linear forwards; animation-duration: inherit; }
 .toast__bar[hidden] { display: none; }
@@ -917,6 +920,5 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 
 /* A section whose plugin is not loaded keeps its tab in a tab layout, dimmed and struck through (docs/spec/plugins.md#missing-plugins). */
 .set__tab--missing { opacity: var(--sidebar-tab-miss-opacity); text-decoration: line-through; }
-/* The line form shows its one toast in inverted colors, and its count of the other notices in the error tone (docs/spec/notifications.md#toasts). */
+/* The line form shows its one toast in inverted colors; its count of the other notices takes the tone error of toastMore (docs/spec/notifications.md#toasts). */
 #toasts[data-style="line"] .toast { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-#toasts .toast__more[data-tone="error"] { background: var(--no); color: var(--bg); }

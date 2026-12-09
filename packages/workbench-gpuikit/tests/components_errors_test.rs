@@ -13,8 +13,7 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::{Bound, Root},
     components_errors::{
-        Align, toast_body, toast_box, toast_close, toast_more, toast_popup, toast_stack,
-        toast_title,
+        Align, ToastMore, toast_body, toast_box, toast_close, toast_popup, toast_stack, toast_title,
     },
     declarations::declarations,
 };
@@ -50,7 +49,8 @@ impl Render for Toasts {
             toast_stack(
                 Align::End,
                 [
-                    toast_more(binder, &look, "+2", look.palette.muted, self.press("more"))
+                    ToastMore::new(binder, "core.toasts.more", "+2", "", look.unframed())
+                        .on_press(self.press("more"))
                         .into_any_element(),
                     toast_box(
                         &look,

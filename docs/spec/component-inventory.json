@@ -1963,28 +1963,28 @@
       "name": "toastMore",
       "family": "toast",
       "summary": "count of the toasts not shown (+n개 더, or n in the line form), toggles the list",
-      "spec": null,
+      "spec": "toastMore",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".toast__more"
+          "symbol": "button.toast__more"
         },
         {
-          "file": "packages/workbench/notice-view.js",
-          "symbol": "mountNoticeView"
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "toastMoreElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_errors.go",
-          "symbol": "drawToastCount"
+          "symbol": "toastMore"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
-          "symbol": "toast_more"
+          "symbol": "ToastMore"
         }
       ]
     },

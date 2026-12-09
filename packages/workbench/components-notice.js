@@ -377,6 +377,19 @@ export function noticeButton(document, className, label, name, command, params) 
   return node;
 }
 
+// generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the count of the toasts that the stack does not show in the document doc, showing text, in the tone of tone, exposed as the element name. */
+export function toastMoreElement(doc, { name, text, tone = null } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast__more";
+  el.type = "button";
+  if (tone !== null) el.dataset.tone = tone;
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end toastMore
+
 /** Fills a node with the icon of a name. */
 export function setIcon(node, name) {
   node.innerHTML = icon(name);

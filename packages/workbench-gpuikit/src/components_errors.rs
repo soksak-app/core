@@ -7,13 +7,14 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, Bounds, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, base::Button, div, px, relative,
+    AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
+    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Window, base::Button, div,
+    prelude::FluentBuilder, px, relative,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, mix, transparent},
+    components::{FrameLook, Icon, Look, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -171,40 +172,82 @@ pub fn toast_scroll(toasts: impl IntoElement) -> impl IntoElement {
         .child(toasts)
 }
 
-/// toast_more draws the count of the toasts that the stack does not show, `.toast__more` of the page: a button named
-/// `core.toasts.more` with the role `button` on the card fill, rounded at `toast-line-h`, with the side padding `toast-more-pad-x` and
-/// its text at the caption size in tone, muted for the card form and the error color for the line form, which runs press when a person
-/// or the binder presses it.
-pub fn toast_more(
-    binder: &Rc<Binder>,
-    look: &Look,
-    text: impl Into<SharedString>,
-    tone: Rgba,
-    press: Press,
-) -> impl IntoElement {
-    let declared = declarations();
-    let click = press.clone();
-    let text: SharedString = text.into();
-    Bound::new(
-        binder.clone(),
-        "core.toasts.more",
-        Button::new("core.toasts.more")
-            .flex_none()
-            .px(declared.length("toast-more-pad-x"))
-            .bg(look.palette.card)
-            .rounded(declared.length("toast-line-h"))
-            .text_size(look.text("text-caption-at-base"))
-            .text_color(tone)
-            .whitespace_nowrap()
-            .cursor_pointer()
-            .on_click(move |_, window, cx| click(window, cx))
-            .child(text.clone()),
-    )
-    .role("button")
-    .text(text)
-    .disabled(false)
-    .on_press(press)
+// generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastMore is the count of the toasts that the stack does not show, showing text in the color tone, in the tone of tone. It is the
+/// element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ToastMore {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    tone: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
 }
+
+impl ToastMore {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            tone: tone.into(),
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ToastMore {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (fill, color) = match self.tone.as_ref() {
+            "error" => (self.look.palette.no, self.look.palette.bg),
+            _ => (self.look.palette.card, self.look.palette.muted),
+        };
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(color)
+            .pr(declarations().length("toast-more-pad-x"))
+            .pl(declarations().length("toast-more-pad-x"))
+            .rounded(declarations().length("toast-line-h"))
+            .bg(fill)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end toastMore
 
 /// toast_line draws the box of a toast of the line form, `.toast` of the page under `data-style="line"`: as wide as its parts up to
 /// `toast-width`, `toast-line-h` high and rounded at that height, with the side padding of a toast and its parts centred on one line.
