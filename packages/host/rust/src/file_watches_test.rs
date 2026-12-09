@@ -117,8 +117,8 @@ fn a_file_watch_answers_after_the_system_holds_the_paths_and_posts_each_change()
 #[test]
 fn the_file_change_event_names_only_the_watch() {
     assert_eq!(
-        change_message(7).to_string(),
-        r#"{"data":{"watch":7},"event":"files.changed","sok":1}"#
+        change_message(7),
+        serde_json::json!({"data": {"watch": 7}, "event": "files.changed", "sok": 1})
     );
 }
 

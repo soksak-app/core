@@ -245,7 +245,8 @@ fn the_only_window_is_used_and_parameters_are_sent() {
             method,
             "{args:?}"
         );
-        assert_eq!(player.last().to_string(), params, "{args:?}");
+        // The requests are compared as JSON: the order of their members is not part of the protocol.
+        assert_eq!(player.last(), json_of(params), "{args:?}");
     }
 }
 
@@ -467,8 +468,8 @@ fn a_host_command_is_checked_against_the_host_entries_without_the_page() {
     let (code, _, stderr) = run(&["host.quit", "--config-dir", &dir]);
     assert_eq!(code, 0, "{stderr}");
     assert_eq!(
-        player.last().to_string(),
-        r#"{"name":"host.quit","params":{},"window":"main"}"#
+        player.last(),
+        json_of(r#"{"name":"host.quit","params":{},"window":"main"}"#)
     );
 }
 
@@ -499,11 +500,13 @@ fn declared_command_flags_follow_the_schema() {
     ]);
     assert_eq!(code, 0, "{stderr}");
     assert_eq!(
-        player.last().to_string(),
-        r#"{"name":"fixture.do","params":{"choice":"two","count":1.5,"flag":true,"list":[1],"maybe":null,"object":{"a":1},"text":"--x","whole":3},"surface":"tab-1","window":"main"}"#
+        player.last(),
+        json_of(
+            r#"{"name":"fixture.do","params":{"choice":"two","count":1.5,"flag":true,"list":[1],"maybe":null,"object":{"a":1},"text":"--x","whole":3},"surface":"tab-1","window":"main"}"#
+        )
     );
     assert!(
-        stdout.starts_with("{\n  \"name\": \"fixture.do\""),
+        stdout.starts_with("{\n  \"") && json_of(&stdout)["name"] == "fixture.do",
         "{stdout}"
     );
     let (code, _, stderr) = run(&[
@@ -689,18 +692,26 @@ fn a_gesture_sends_one_press_on_one_connection() {
     ]);
     assert_eq!((code, stdout.as_str()), (0, ""), "{stderr}");
     let requests = player.frames();
-    let steps: Vec<String> = requests
+    let steps: Vec<serde_json::Value> = requests
         .iter()
         .filter(|request| request["method"] == "input.pointer")
-        .map(|request| request["params"].to_string())
+        .map(|request| request["params"].clone())
         .collect();
     assert_eq!(
         steps,
         [
-            r#"{"button":"right","phase":"down","pointer":"second","window":"main","x":1,"y":2}"#,
-            r#"{"button":"right","phase":"drag","pointer":"second","window":"main","x":3.5,"y":4}"#,
-            r#"{"button":"right","phase":"drag","pointer":"second","window":"main","x":5,"y":6}"#,
-            r#"{"button":"right","phase":"up","pointer":"second","window":"main","x":5,"y":6}"#,
+            json_of(
+                r#"{"button":"right","phase":"down","pointer":"second","window":"main","x":1,"y":2}"#
+            ),
+            json_of(
+                r#"{"button":"right","phase":"drag","pointer":"second","window":"main","x":3.5,"y":4}"#
+            ),
+            json_of(
+                r#"{"button":"right","phase":"drag","pointer":"second","window":"main","x":5,"y":6}"#
+            ),
+            json_of(
+                r#"{"button":"right","phase":"up","pointer":"second","window":"main","x":5,"y":6}"#
+            ),
         ]
     );
     // windows.list chose the window on the same connection, so every step has the id that follows the one before.
@@ -893,4 +904,10 @@ fn case_player_plays_the_frames_that_the_client_wrote_before_it_closed_the_conne
     player.wait_for_held_frame();
     // Dropping the player closes it, and the close reports every step that was not played.
     drop(player);
+}
+
+/// json_of reads text as JSON, so that a test compares a request or an answer as JSON: the order of the members of an object is not
+/// part of the protocol, and the build of serde_json keeps it (preserve_order) when a workspace build carries the gpuikit workbench.
+fn json_of(text: &str) -> serde_json::Value {
+    serde_json::from_str(text).expect("the text is JSON")
 }
