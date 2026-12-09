@@ -17,7 +17,7 @@
     {"spec": "cli.md", "where": "that is not 1 to 40 characters (`group name must be 1 to", "number": 40, "class": "text", "case": "group.name", "of": {"spec": "groups.md", "case": "group.name"}, "hosts": ["page", "mygo", "gpuikit"]},
     {"spec": "cli.md", "where": "the name of its folder, and a `description` of at most", "number": 1024, "class": "text"},
     {"spec": "exposure.md", "where": "| `null`. `pointer` names the pointer of the input, 1 to", "number": 32, "class": "ascii"},
-    {"spec": "exposure.md", "where": "expression) joined into one space and cut to its first", "number": 120, "class": "text"},
+    {"spec": "exposure.md", "where": "expression) joined into one space and cut to its first", "number": 120, "class": "text", "case": "elementTexts", "hosts": ["page", "mygo", "gpuikit"]},
     {"spec": "groups.md", "where": "| `request` is a string of fewer than 1 or more than", "number": 128, "class": "text", "case": "group.request", "hosts": ["page", "mygo", "gpuikit"]},
     {"spec": "groups.md", "where": "| `core.group.create: request must be a string of 1 to", "number": 128, "class": "text", "case": "group.request", "hosts": ["page", "mygo", "gpuikit"]},
     {"spec": "groups.md", "where": "| the name has fewer than 1 or more than", "number": 40, "class": "text", "case": "group.name", "hosts": ["page", "mygo", "gpuikit"]},
