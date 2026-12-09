@@ -1,0 +1,435 @@
+//! The dialogs of the views of the gpuikit workbench ([dialogs](../../../docs/spec/plugins.md#dialogs)): `runtime.dialog.open
+//! {name, params}` adds the dialog surface `dialog/<window>/<plugin>/<name>` of a dialog that the plugin of the view declares, whose
+//! seat is the content of the window below the title bar in the layer 30
+//! ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)), and `runtime.dialog.close {result}` of the dialog view
+//! removes it and answers the open call with result. Every other end of the open call removes the dialog: its cancel, the end of
+//! the opener view, the close of the opener surface and the stop of the dialog view, whose reason the open call fails with. The
+//! page and the mygo workbench serve them the same way (packages/workbench/dialogs.js, packages/workbench-mygo/src/dialog_surface.go).
+
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
+
+use std::{
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    host_calls::Calls,
+    registry::Changed,
+    shell::{Model, Project, Shell},
+};
+
+/// Record holds the host calls of the window, each with its argument.
+type Record = Arc<Mutex<Vec<(String, Value)>>>;
+
+/// DIALOG is the surface id of the dialog edit of notes in the window main.
+const DIALOG: &str = "dialog/main/notes/edit";
+
+/// tab returns the stored tab id of notes.
+fn tab(id: &str) -> Value {
+    json!({"id": id, "plugin": "notes", "title": id, "role": null, "origin": {"directory": "/work"}})
+}
+
+/// model returns the window main that shows the project p, whose card a holds the tabs a1 and b1 of notes, a plugin that declares
+/// the dialog edit.
+fn model() -> Model {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let manifests = vec![json!({
+        "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}},
+        "dialogs": {"edit": {"page": "ui/edit.html"}},
+    })];
+    let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
+    model.projects = vec![Project {
+        id: "p".into(),
+        title: "project p".into(),
+        root: "/projects/p".into(),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({
+            "activeSpaceId": "s1",
+            "spaces": [{"id": "s1", "title": "space 1", "layout": {
+                "state": {"root": {"card": "a", "data": {"activeId": "a1", "tabs": [tab("a1"), tab("b1")]}}},
+                "leader": "a", "lastCard": 1, "focusedId": "a",
+            }}],
+        }),
+    }];
+    model.open = vec!["p".into()];
+    model.shown = Some("p".into());
+    model
+}
+
+/// open opens a window of 1200 by 800 whose shell shows model, records each host call into the returned record, and draws frames
+/// until its calls have run.
+fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext, Record) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let record: Record = Arc::default();
+    let into = record.clone();
+    let calls: Calls = Arc::new(move |name, argument| {
+        into.lock()
+            .expect("the record of the calls")
+            .push((name.to_string(), argument.clone()));
+        match name {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            "viewSourceOrigins" => Ok(json!({"views": {"a1": 2}})),
+            _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
+        }
+    });
+    let model = model();
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    settle(cx);
+    (shell, cx, record)
+}
+
+/// settle draws frames until the calls of the window have run.
+fn settle(cx: &mut VisualTestContext) {
+    for _ in 0..4 {
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx)
+        });
+    }
+    cx.run_until_parked();
+}
+
+/// send delivers the event `view-call` of the view of surface of generation 2 with the id id, the command and the params.
+fn send(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    (surface, id): (&str, u64),
+    command: &str,
+    params: Value,
+) {
+    let call = json!({"surface": surface, "plugin": "notes", "generation": 2, "id": id, "command": command, "params": params});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+    settle(cx);
+}
+
+/// cancel delivers the cancel of the call id of the view of surface.
+fn cancel(shell: &Entity<Shell>, cx: &mut VisualTestContext, surface: &str, id: u64) {
+    let call =
+        json!({"surface": surface, "plugin": "notes", "generation": 2, "id": id, "cancel": true});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+    settle(cx);
+}
+
+/// reply returns the result or the error message of the reply to the call id of the view of surface, or None while it has none.
+fn reply(record: &Record, surface: &str, id: u64) -> Option<Result<Value, String>> {
+    let reply = record
+        .lock()
+        .expect("the record of the calls")
+        .iter()
+        .rev()
+        .find(|(name, argument)| {
+            name == "viewReply" && argument["surface"] == surface && argument["id"] == json!(id)
+        })
+        .map(|(_, argument)| argument.clone())?;
+    Some(match reply.get("error") {
+        Some(error) => Err(error["message"].as_str().expect("a message").to_string()),
+        None => Ok(reply["result"].clone()),
+    })
+}
+
+/// call sends the call and returns its reply, which it requires.
+fn call(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    record: &Record,
+    (surface, id): (&str, u64),
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    send(shell, cx, (surface, id), command, params);
+    reply(record, surface, id).unwrap_or_else(|| panic!("no reply to the view call {surface} {id}"))
+}
+
+/// placed returns the request of the last `syncSurfaces` of the window.
+fn placed(record: &Record) -> Value {
+    record
+        .lock()
+        .expect("the record of the calls")
+        .iter()
+        .rev()
+        .find(|(name, _)| name == "syncSurfaces")
+        .map(|(_, argument)| argument.clone())
+        .expect("a placement")
+}
+
+/// dialog_entry returns the entry of the dialog surface in the last placement, or None.
+fn dialog_entry(record: &Record) -> Option<Value> {
+    placed(record)["surfaces"]
+        .as_array()
+        .expect("the surfaces of the placement")
+        .iter()
+        .find(|entry| entry["id"] == DIALOG)
+        .cloned()
+}
+
+/// status returns the value of the status name of the window.
+fn status(shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": name}), &changed)
+        })
+    })
+    .unwrap_or_else(|refusal| panic!("the status {name}: {refusal:?}"))
+}
+
+/// A view opens a declared dialog of its plugin: the placement holds the dialog surface over the content of the window below the
+/// title bar in the layer 30 with the start values of a dialog, `core.modal` and `core.surfaces` report it, a second open is
+/// refused, a close of another view is refused, and the close of the dialog view removes it and answers the open call with its result.
+#[test]
+fn a_view_opens_a_declared_dialog_and_its_close_answers_the_open() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    let open = "runtime.dialog.open";
+    send(
+        &shell,
+        cx,
+        ("a1", 1),
+        open,
+        json!({"name": "edit", "params": {"x": 1}}),
+    );
+    assert_eq!(
+        reply(&record, "a1", 1),
+        None,
+        "the open waits for the close"
+    );
+    let request = placed(&record);
+    let top = request["titlebar"].as_f64().expect("the title bar");
+    let viewport = &request["viewport"];
+    let entry = dialog_entry(&record).expect("the dialog surface in the placement");
+    assert_eq!(
+        [
+            &entry["layer"],
+            &entry["x"],
+            &entry["y"],
+            &entry["w"],
+            &entry["h"]
+        ],
+        [
+            &json!(30),
+            &json!(0.),
+            &json!(top),
+            &viewport["width"],
+            &json!(viewport["height"].as_f64().expect("the height") - top),
+        ]
+    );
+    assert_eq!(
+        [
+            &entry["visible"],
+            &entry["dim"],
+            &entry["plugin"],
+            &entry["composition"]
+        ],
+        [
+            &json!(true),
+            &json!(false),
+            &json!("notes"),
+            &json!({"kind": "view", "page": "ui/edit.html"}),
+        ]
+    );
+    let start = &entry["start"];
+    for (member, value) in [
+        ("params", json!({"x": 1})),
+        ("origin", json!({"directory": null})),
+        ("project", json!({"id": "p", "root": "/projects/p"})),
+        ("section", Value::Null),
+        ("dialog", json!({"name": "edit", "opener": "a1"})),
+        ("icon", Value::Null),
+        ("diagnostics", Value::Null),
+    ] {
+        assert_eq!(start[member], value, "start {member}");
+    }
+    assert_eq!(
+        status(&shell, cx, "core.modal"),
+        json!({"id": DIALOG, "mode": "dialog", "document": null, "plugin": "notes"})
+    );
+    let surfaces = status(&shell, cx, "core.surfaces");
+    let listed = |id: &str| {
+        surfaces
+            .as_array()
+            .expect("the surfaces")
+            .iter()
+            .find(|surface| surface["surface"] == id)
+            .cloned()
+            .unwrap_or_else(|| panic!("core.surfaces lists {id}"))
+    };
+    assert_eq!(
+        [&listed(DIALOG)["kind"], &listed(DIALOG)["dialog"]],
+        [&json!("dialog"), &json!({"name": "edit", "opener": "a1"})]
+    );
+    assert_eq!(listed("a1")["dialog"], Value::Null);
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            ("b1", 2),
+            open,
+            json!({"name": "edit"})
+        ),
+        Err("view call runtime.dialog.open: the window shows the dialog edit of notes".to_string())
+    );
+    let close = "runtime.dialog.close";
+    assert_eq!(
+        call(&shell, cx, &record, ("a1", 3), close, json!({"result": 1})),
+        Err("view call runtime.dialog.close is served only to a dialog".to_string())
+    );
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            (DIALOG, 1),
+            close,
+            json!({"result": {"ok": true}})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(reply(&record, "a1", 1), Some(Ok(json!({"ok": true}))));
+    assert_eq!(
+        dialog_entry(&record),
+        None,
+        "the close removes the dialog surface"
+    );
+    assert_eq!(status(&shell, cx, "core.modal"), Value::Null);
+}
+
+/// An open names a dialog that the plugin of the view declares with an object `{name, params?}`, and a close takes an object
+/// `{result?}`; a close without result answers null.
+#[test]
+fn a_dialog_call_of_another_form_or_name_is_refused() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    let open = "runtime.dialog.open";
+    for (id, (params, refusal)) in (1..).zip([
+        (
+            json!("edit"),
+            "view call runtime.dialog.open requires an object",
+        ),
+        (
+            json!({"name": ""}),
+            "view call runtime.dialog.open requires a non-empty name",
+        ),
+        (
+            json!({"name": "edit", "other": 1}),
+            "view call runtime.dialog.open takes only name and params",
+        ),
+        (
+            json!({"name": "other"}),
+            "view call runtime.dialog.open other is not a dialog of notes",
+        ),
+    ]) {
+        assert_eq!(
+            call(&shell, cx, &record, ("a1", id), open, params),
+            Err(refusal.to_string())
+        );
+    }
+    assert_eq!(dialog_entry(&record), None);
+    send(&shell, cx, ("a1", 9), open, json!({"name": "edit"}));
+    let entry = dialog_entry(&record).expect("the dialog surface");
+    assert_eq!(
+        entry["start"]["params"],
+        Value::Null,
+        "an open without params"
+    );
+    let close = "runtime.dialog.close";
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            (DIALOG, 1),
+            close,
+            json!({"result": 1, "other": 2})
+        ),
+        Err("view call runtime.dialog.close takes only result".to_string())
+    );
+    assert_eq!(
+        call(&shell, cx, &record, (DIALOG, 2), close, json!({})),
+        Ok(Value::Null)
+    );
+    assert_eq!(reply(&record, "a1", 9), Some(Ok(Value::Null)));
+}
+
+/// Every end of the open call other than its reply removes the dialog: the cancel of the call, which answers cancelled, the end of
+/// the opener view, the close of the opener surface, and the stop of the dialog view, whose reason the open call fails with and the
+/// error display shows at `dialog <plugin> <name>`.
+#[test]
+fn every_end_of_the_open_call_removes_the_dialog() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    let open = "runtime.dialog.open";
+    let opened = |shell: &Entity<Shell>, cx: &mut VisualTestContext, id: u64| {
+        send(shell, cx, ("a1", id), open, json!({"name": "edit"}));
+        assert!(dialog_entry(&record).is_some(), "open {id}");
+    };
+    opened(&shell, cx, 1);
+    cancel(&shell, cx, "a1", 1);
+    assert_eq!(reply(&record, "a1", 1), Some(Err("cancelled".to_string())));
+    assert_eq!(dialog_entry(&record), None, "a cancel removes the dialog");
+
+    opened(&shell, cx, 2);
+    let ended = json!({"surface": "a1", "generation": 2});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_ended(&ended, cx)));
+    settle(cx);
+    assert_eq!(
+        dialog_entry(&record),
+        None,
+        "the end of the opener removes the dialog"
+    );
+
+    opened(&shell, cx, 3);
+    let reason = "the view failed 4 times within 300 seconds and is created again when its dialog is opened again";
+    let stopped = json!({"surface": DIALOG, "plugin": "notes", "reason": reason});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_stopped(&stopped, cx)));
+    settle(cx);
+    assert_eq!(reply(&record, "a1", 3), Some(Err(reason.to_string())));
+    assert_eq!(
+        dialog_entry(&record),
+        None,
+        "a stopped dialog view is removed"
+    );
+    let shown = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .failures
+            .iter()
+            .any(|failure| failure.place == "dialog notes edit" && failure.text == reason)
+    });
+    assert!(shown, "the error display shows the stop of the dialog");
+
+    opened(&shell, cx, 4);
+    let closed = call(
+        &shell,
+        cx,
+        &record,
+        ("b1", 5),
+        "core.layout.close",
+        json!({"tab": "a1"}),
+    );
+    assert!(closed.is_ok(), "{closed:?}");
+    settle(cx);
+    assert_eq!(
+        dialog_entry(&record),
+        None,
+        "the close of the opener surface removes the dialog"
+    );
+}
