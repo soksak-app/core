@@ -307,7 +307,7 @@ pub struct StatusButton {
     color: Rgba,
     look: FrameLook,
     press: Option<Press>,
-    command: Option<crate::settings_controls::Command>,
+    commands: crate::settings_controls::Gestures,
 }
 
 impl StatusButton {
@@ -325,7 +325,7 @@ impl StatusButton {
             color,
             look: look.unframed(),
             press: None,
-            command: None,
+            commands: crate::settings_controls::Gestures::default(),
         }
     }
 
@@ -335,15 +335,15 @@ impl StatusButton {
     }
 
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.command = Some(command);
+        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
 }
@@ -351,7 +351,10 @@ impl StatusButton {
 impl StatusButton {
     fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
-            self.press = self.command.as_ref().and_then(|command| self.binder.press(command));
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
         }
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
@@ -1160,10 +1163,10 @@ test("every gpuikit press part holds its command, lists its controls and makes i
     const rust = writerOf("gpuikit")(component);
     if (!rust.includes("    pub fn on_press(mut self, press: Press) -> Self {")) continue;
     for (const line of [
-      "    command: Option<crate::settings_controls::Command>,",
+      "    commands: crate::settings_controls::Gestures,",
       "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
       "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {",
-      "        control.command = self.command.clone();",
+      "        control.command = self.commands.press().cloned();",
       "        if self.press.is_none() {",
     ]) {
       if (!rust.includes(line)) missing.push(`${component.name}: ${line.trim()}`);
@@ -1179,11 +1182,11 @@ test("StatusButton lists the control of its name and label with its command, dis
   assert.equal(rustTokens(controls), rustTokens(`    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
             crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
-        control.command = self.command.clone();
-        control.disabled = self.press.is_none() && self.command.is_none();
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }`));
-  assert.ok(rustTokens(rust).includes("ifself.press.is_none(){self.press=self.command.as_ref().and_then(|command|self.binder.press(command));}"));
+  assert.ok(rustTokens(rust).includes("ifself.press.is_none(){self.press=self.commands.press().and_then(|command|self.binder.press(command));}"));
 });
 
 // F2083: the status walk lists every named element of a settings page, so a named text part of gpuikit lists its control too: its element

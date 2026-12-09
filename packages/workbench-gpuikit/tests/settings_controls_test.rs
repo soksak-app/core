@@ -79,3 +79,25 @@ fn a_control_reports_its_value_and_its_options() {
     assert_eq!(reported[0]["value"], json!("global"));
     assert_eq!(reported[0]["options"], json!(["global", "project"]));
 }
+
+/// The commands of a part are a list of named gestures: each gesture holds one command, a later command of a gesture replaces the
+/// earlier one, and press is the command that the control of the part reports.
+#[test]
+fn the_commands_of_a_part_are_one_command_per_named_gesture() {
+    use soksak_workbench_gpuikit::settings_controls::{Gesture, Gestures};
+    let rename = Command::new("core.rename.begin", json!({"kind": "group"}));
+    let commands = Gestures::default()
+        .on(Gesture::Press, Command::new("core.card.focus", json!({})))
+        .on(Gesture::DoublePress, rename.clone())
+        .on(Gesture::Press, Command::new("core.card.focus", json!({"card": "a"})));
+    assert_eq!(
+        commands.press(),
+        Some(&Command::new("core.card.focus", json!({"card": "a"})))
+    );
+    assert_eq!(commands.get(Gesture::DoublePress), Some(&rename));
+    assert_eq!(commands.get(Gesture::Drag), None);
+    assert_eq!(
+        [Gesture::Press, Gesture::DoublePress, Gesture::Drag].map(Gesture::name),
+        ["press", "doublePress", "drag"]
+    );
+}
