@@ -1776,3 +1776,41 @@ mod binary {
         close_document(document).expect("the region was not closed");
     }
 }
+
+mod covered {
+    use super::super::scheme::environment_options;
+    #[cfg(feature = "diagnostics")]
+    use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+
+    /// The browser arguments of the region environments: a diagnostic build turns off the native window occlusion of Chromium, a
+    /// build without diagnostics passes none.
+    // contract: platform.windows.document.covered-drawing-turns-off-the-occlusion
+    #[test]
+    fn the_region_environments_turn_off_the_occlusion_only_in_a_diagnostic_build() {
+        let options = environment_options();
+        let arguments = unsafe { options.additional_browser_arguments() }.to_string();
+        if cfg!(feature = "diagnostics") {
+            assert_eq!(arguments, "--disable-features=CalculateNativeWinOcclusion");
+        } else {
+            assert_eq!(arguments, "");
+        }
+    }
+
+    /// The covered drawing answers a window in both states and refuses a handle that names no window.
+    // contract: platform.windows.document.covered-drawing-turns-off-the-occlusion
+    #[cfg(feature = "diagnostics")]
+    #[test]
+    fn the_covered_drawing_answers_a_window_and_refuses_no_window() {
+        use super::super::draw_documents_covered;
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        assert_eq!(draw_documents_covered(window.handle(), true), Ok(()));
+        assert_eq!(draw_documents_covered(window.handle(), false), Ok(()));
+        let handle = window.handle();
+        drop(window);
+        assert_eq!(
+            draw_documents_covered(handle, true),
+            Err("the covered drawing names no window".to_string())
+        );
+    }
+}
