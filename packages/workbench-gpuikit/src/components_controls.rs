@@ -4725,9 +4725,9 @@ impl ControlsButton {
                     .text_size(declarations().length("set-text-sm"))
                     .h(declarations().length("button-sm-h"))
                     .pt(gpui_kit::px(0.))
-                    .pr(self.look.step("set-btn-sm-pad"))
+                    .pr(declarations().length("set-btn-sm-pad"))
                     .pb(gpui_kit::px(0.))
-                    .pl(self.look.step("set-btn-sm-pad"))
+                    .pl(declarations().length("set-btn-sm-pad"))
             })
             .when(self.icon_only, |button| {
                 button

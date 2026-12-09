@@ -11680,7 +11680,8 @@ function rustTextComponent(component) {
     if (typeof height === "string") calls.push(`.h(${metric(height)})`);
     else if (height !== undefined) calls.push(`.h(${step(`line-${height.text}`)}${height.space === "u-0" ? "" : ` + ${step(height.space)} * 2.`})`);
     if (each.look.padding !== undefined) {
-      paddingSides(each.look.padding).forEach((side, at) => calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${side === "u-0" ? "gpui_kit::px(0.)" : step(side)})`));
+      // A padding that is a chrome metric reads its length, as the height does, and a step of the scale reads its step.
+      paddingSides(each.look.padding).forEach((side, at) => calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${side === "u-0" ? "gpui_kit::px(0.)" : isStep(side) ? step(side) : metric(side)})`));
     }
     if (each.look.width === "fill") calls.push(".w_full()");
     else if (each.look.width !== undefined) calls.push(`.w(${step(each.look.width)})`);
