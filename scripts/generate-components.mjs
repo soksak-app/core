@@ -907,7 +907,12 @@ export function readSpec(spec, declaration) {
       // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
       // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
       onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll"]);
-      if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+      // A row holds a children parameter, or a list of nested parts whose slots draw each children parameter (F1987-18.00).
+      const list = rowChildren(component);
+      if (list === undefined && params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+      for (const param of list === undefined ? [] : paramsOf(component, "children")) {
+        if (eachChild(list).filter((child) => child.kind === "slot" && child.children === param.name).length !== 1) refuse(name, `the children parameter ${param.name} is drawn by no part`);
+      }
       if (component.parts.rows !== undefined && (typeof component.parts.rows !== "string" || component.kind !== "List")) refuse(name, "only the row of a List has a row box of its rows");
       // The scroll box of a List is the column of a scroll parameter that its host draws its rows in (F2117).
       if (component.parts.scroll !== undefined && (typeof component.parts.scroll !== "string" || component.kind !== "List")) refuse(name, "only the row of a List has a scroll box");
@@ -1477,9 +1482,123 @@ export function readSpec(spec, declaration) {
       const { place, stage, level, ...rest } = component.look;
       component = { ...component, look: rest };
     }
+    // A child may carry an element name of its own, which the layer of the part reads, bound apart by the item of the button (F1987-6.35).
+    const childName = (where, child) => {
+      if (child.name !== undefined && !/^[a-z]+(\.[a-z][a-z0-9-]*)+$/.test(child.name)) refuse(name, `${where} name ${child.name} is no element name`);
+    };
+    const checkChildren = (list, holder) => {
+      if (!Array.isArray(list) || list.length === 0) refuse(name, `the children of a ${holder} hold no part`);
+      for (const child of list) {
+        // A row holds text, icon, nested row and slot children; an svg child draws in the color of its button, which a row has not
+        // (F1987-18.00).
+        if (holder === "row" && !["text", "icon", "svg", "row", "slot"].includes(child.kind)) refuse(name, "a child of a row is a text, icon, svg, row or slot part");
+        // A nested row lays its own children by its look, a direction, a gap, an alignment, a wrap, a grow and a fixed size, which every
+        // host draws alike; it may carry an element name of the declaration and a role, and its key names its class on the page.
+        if (child.kind === "row") {
+          const where = `the nested row ${child.key}`;
+          onlyKeys(name, where, child, ["kind", "key", "look", "name", "role", "label", "children"]);
+          if (typeof child.key !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(child.key)) refuse(name, `${where} key is no camel name`);
+          for (const key of Object.keys(child.look ?? {})) {
+            if (!NESTED_ROW_LOOK_KEYS.includes(key)) refuse(name, `${where} look has the field ${key}`);
+          }
+          const nested = child.look ?? {};
+          if (nested.direction !== undefined && nested.direction !== "column") refuse(name, `${where} look direction ${nested.direction} is not column`);
+          if (nested.gap !== undefined && !(steps.has(nested.gap) && nested.gap.startsWith("u-"))) refuse(name, `${where} look gap ${nested.gap} is no step u- of the scale`);
+          if (nested.align !== undefined && !["start", "center", "end"].includes(nested.align)) refuse(name, `${where} look align ${nested.align} is not start, center or end`);
+          for (const key of ["wrap", "grow", "fixed"]) if (nested[key] !== undefined && nested[key] !== true) refuse(name, `${where} look ${key} is not true`);
+          childName(where, child);
+          // gpuikit binds a named part through the binder of its row, which a row of no element name does not keep.
+          if (child.name !== undefined && component.element === null) refuse(name, `${where} name needs a row of an element name`);
+          if (child.label !== undefined && params.get(child.label)?.kind !== "text") refuse(name, `${where} label ${child.label} is no text parameter`);
+          if (child.role !== undefined) {
+            if (!NESTED_ROW_ROLES.includes(child.role)) refuse(name, `${where} role ${child.role} is not ${NESTED_ROW_ROLES.join(", ")}`);
+            if (["group", "list"].includes(child.role) && child.label === undefined) refuse(name, `${where} of the role ${child.role} needs a label`);
+            if (["listitem", "status"].includes(child.role) && child.name === undefined) refuse(name, `${where} of the role ${child.role} needs a name`);
+          }
+          if (child.label !== undefined && child.role === undefined) refuse(name, `${where} label needs a role`);
+          checkChildren(child.children, "row");
+          continue;
+        }
+        // An svg child draws the SVG elements of an svg parameter in the view box of a text parameter, 0 0 16 16 when it names none, at a
+        // size and a named stroke, in the color of the button.
+        if (child.kind === "svg") {
+          const where = `the svg child ${child.svg}`;
+          onlyKeys(name, where, child, ["kind", "svg", "box", "name", "look"]);
+          if (params.get(child.svg)?.kind !== "svg") refuse(name, `its svg child draws ${child.svg}, which is no svg parameter`);
+          if (child.box !== undefined && params.get(child.box)?.kind !== "text") refuse(name, `${where} box ${child.box} is no text parameter`);
+          childName(where, child);
+          onlyKeys(name, where, child.look ?? {}, ["size", "stroke"]);
+          if (child.look?.size === undefined) refuse(name, `${where} needs a size`);
+          metric(name, "size", child.look.size, where);
+          if (!Object.hasOwn(declaration.iconStrokes ?? {}, child.look.stroke ?? "")) refuse(name, `${where} stroke ${child.look.stroke} is no named stroke of iconStrokes`);
+          continue;
+        }
+        // An icon child draws the declared icon of an icon parameter at a size and a named stroke, in the color of the button.
+        if (child.kind === "icon") {
+          const where = `the icon child ${child.icon}`;
+          onlyKeys(name, where, child, ["kind", "icon", "look"]);
+          if (params.get(child.icon)?.kind !== "icon") refuse(name, `its icon child draws ${child.icon}, which is no icon parameter`);
+          onlyKeys(name, where, child.look ?? {}, holder === "row" ? ["size", "stroke", "color"] : ["size", "stroke", "color", "turn"]);
+          if (child.look?.size === undefined) refuse(name, `${where} needs a size`);
+          metric(name, "size", child.look.size, where);
+          if (!Object.hasOwn(declaration.iconStrokes ?? {}, child.look.stroke ?? "")) refuse(name, `${where} stroke ${child.look.stroke} is no named stroke of iconStrokes`);
+          // An icon child may have a color of its own, and turn by an angle while a flag state is set, over a duration (F1987-8.84).
+          if (child.look.color !== undefined) color(where, child.look.color);
+          const { turn } = child.look;
+          if (turn !== undefined) {
+            onlyKeys(name, `${where} turn`, turn, ["state", "angle", "duration"]);
+            if (!flagStates(component).some((state) => state.state === turn.state) || flagOf(component, turn.state) === undefined) {
+              refuse(name, `${where} turn state ${turn.state} is no state of a flag`);
+            }
+            if (!Number.isInteger(turn.angle) || turn.angle === 0 || Math.abs(turn.angle) > 360) refuse(name, `${where} turn angle ${turn.angle} is no whole number of degrees`);
+            if (turn.duration !== undefined && !/^\d*\.?\d+s$/.test(chrome[turn.duration] ?? "")) refuse(name, `${where} turn duration ${turn.duration} is no chrome metric of seconds`);
+          }
+          continue;
+        }
+        // A slot child holds the parts of a children parameter after the text, the end of a menu item, which takes the free space before it
+        // (.c-nav-i .end of the design, F1987-7.38).
+        if (child.kind === "slot") {
+          // The slot of a row is no box: the parts of the caller are items of the row itself, so it has no look and no lead.
+          onlyKeys(name, `the slot child ${child.children}`, child, holder === "row" ? ["kind", "children"] : ["kind", "children", "look", "lead"]);
+          if (params.get(child.children)?.kind !== "children") refuse(name, `its slot child holds ${child.children}, which is no children parameter`);
+          if (child !== list.at(-1)) refuse(name, "the slot child is the last child");
+          // A slot may lay its parts a gap apart and not shrink, and lead with a text that it hides while a flag state is set or while
+          // the text is empty, as the summary of a folded section (F1987-8.84).
+          onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["gap", "fixed"]);
+          if (child.look?.gap !== undefined && !(steps.has(child.look.gap) && child.look.gap.startsWith("u-"))) refuse(name, `the slot child gap ${child.look.gap} is no step u- of the scale`);
+          if (child.look?.fixed !== undefined && child.look.fixed !== true) refuse(name, "the slot child fixed is not true");
+          if (child.lead !== undefined) {
+            const where = `the lead ${child.lead.text}`;
+            onlyKeys(name, where, child.lead, ["text", "unless", "look"]);
+            if (params.get(child.lead.text)?.kind !== "text") refuse(name, `${where} is no text parameter`);
+            if (!flagStates(component).some((state) => state.state === child.lead.unless) || flagOf(component, child.lead.unless) === undefined) {
+              refuse(name, `${where} unless ${child.lead.unless} is no state of a flag`);
+            }
+            look(where, child.lead.look ?? {});
+          }
+          continue;
+        }
+        if (child.kind !== "text") refuse(name, "a child of a button is a text part");
+        const where = `the child ${child.text}`;
+        onlyKeys(name, where, child, ["kind", "text", "look", "place", "name"]);
+        if (params.get(child.text)?.kind !== "text") refuse(name, `its child shows ${child.text}, which is no text parameter`);
+        childName(where, child);
+        if (child.look.wrap === "elide-start") refuse(name, `${where} wrap elide-start is no wrap of a child`);
+        look(where, child.look);
+        if (child.place !== undefined && child.place !== "end") refuse(name, `${where} place ${child.place} is not end`);
+      }
+    };
     if (kind === "row" || kind === "radios") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
+      if (rowChildren(component) !== undefined) {
+        checkChildren(rowChildren(component), "row");
+        // Every host gives a row the parts of its caller (the page factory and the plugin slot, the func of mygo, ParentElement and the
+        // spec node of gpuikit), which gpuikit keeps in children; so a row of nested parts ends in the slot of that parameter, which draws
+        // them, and no path drops them (F1987-18.04).
+        const last = rowChildren(component).at(-1);
+        if (last?.kind !== "slot" || last.children !== "children") refuse(name, "a row of nested parts ends in the slot of its children parameter children");
+      }
       // A row of the width fill fills the width of its container, as the caption of a section fills the width of its set (F1987-6.46).
       structure("the look", value.width === "fill" && kind === "row" ? { ...value, width: undefined } : value);
       if (kind === "radios" && value.alignSelf !== undefined) refuse(name, "the look alignSelf needs a text, a button or a row part; the writers of a radios do not draw it yet");
@@ -2034,78 +2153,7 @@ export function readSpec(spec, declaration) {
       if (value.background !== undefined) color("the look background", value.background);
       if (value.border !== undefined) color("the look border", value.border);
       if (value.border !== undefined && value.edge !== true) refuse(name, "the look border needs the edge");
-      // A child may carry an element name of its own, which the layer of the part reads, bound apart by the item of the button (F1987-6.35).
-      const childName = (where, child) => {
-        if (child.name !== undefined && !/^[a-z]+(\.[a-z][a-z0-9-]*)+$/.test(child.name)) refuse(name, `${where} name ${child.name} is no element name`);
-      };
-      for (const child of childrenOf(component)) {
-        // An svg child draws the SVG elements of an svg parameter in the view box of a text parameter, 0 0 16 16 when it names none, at a
-        // size and a named stroke, in the color of the button.
-        if (child.kind === "svg") {
-          const where = `the svg child ${child.svg}`;
-          onlyKeys(name, where, child, ["kind", "svg", "box", "name", "look"]);
-          if (params.get(child.svg)?.kind !== "svg") refuse(name, `its svg child draws ${child.svg}, which is no svg parameter`);
-          if (child.box !== undefined && params.get(child.box)?.kind !== "text") refuse(name, `${where} box ${child.box} is no text parameter`);
-          childName(where, child);
-          onlyKeys(name, where, child.look ?? {}, ["size", "stroke"]);
-          if (child.look?.size === undefined) refuse(name, `${where} needs a size`);
-          metric(name, "size", child.look.size, where);
-          if (!Object.hasOwn(declaration.iconStrokes ?? {}, child.look.stroke ?? "")) refuse(name, `${where} stroke ${child.look.stroke} is no named stroke of iconStrokes`);
-          continue;
-        }
-        // An icon child draws the declared icon of an icon parameter at a size and a named stroke, in the color of the button.
-        if (child.kind === "icon") {
-          const where = `the icon child ${child.icon}`;
-          onlyKeys(name, where, child, ["kind", "icon", "look"]);
-          if (params.get(child.icon)?.kind !== "icon") refuse(name, `its icon child draws ${child.icon}, which is no icon parameter`);
-          onlyKeys(name, where, child.look ?? {}, ["size", "stroke", "color", "turn"]);
-          if (child.look?.size === undefined) refuse(name, `${where} needs a size`);
-          metric(name, "size", child.look.size, where);
-          if (!Object.hasOwn(declaration.iconStrokes ?? {}, child.look.stroke ?? "")) refuse(name, `${where} stroke ${child.look.stroke} is no named stroke of iconStrokes`);
-          // An icon child may have a color of its own, and turn by an angle while a flag state is set, over a duration (F1987-8.84).
-          if (child.look.color !== undefined) color(where, child.look.color);
-          const { turn } = child.look;
-          if (turn !== undefined) {
-            onlyKeys(name, `${where} turn`, turn, ["state", "angle", "duration"]);
-            if (!flagStates(component).some((state) => state.state === turn.state) || flagOf(component, turn.state) === undefined) {
-              refuse(name, `${where} turn state ${turn.state} is no state of a flag`);
-            }
-            if (!Number.isInteger(turn.angle) || turn.angle === 0 || Math.abs(turn.angle) > 360) refuse(name, `${where} turn angle ${turn.angle} is no whole number of degrees`);
-            if (turn.duration !== undefined && !/^\d*\.?\d+s$/.test(chrome[turn.duration] ?? "")) refuse(name, `${where} turn duration ${turn.duration} is no chrome metric of seconds`);
-          }
-          continue;
-        }
-        // A slot child holds the parts of a children parameter after the text, the end of a menu item, which takes the free space before it
-        // (.c-nav-i .end of the design, F1987-7.38).
-        if (child.kind === "slot") {
-          onlyKeys(name, `the slot child ${child.children}`, child, ["kind", "children", "look", "lead"]);
-          if (params.get(child.children)?.kind !== "children") refuse(name, `its slot child holds ${child.children}, which is no children parameter`);
-          if (child !== childrenOf(component).at(-1)) refuse(name, "the slot child is the last child");
-          // A slot may lay its parts a gap apart and not shrink, and lead with a text that it hides while a flag state is set or while
-          // the text is empty, as the summary of a folded section (F1987-8.84).
-          onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["gap", "fixed"]);
-          if (child.look?.gap !== undefined && !(steps.has(child.look.gap) && child.look.gap.startsWith("u-"))) refuse(name, `the slot child gap ${child.look.gap} is no step u- of the scale`);
-          if (child.look?.fixed !== undefined && child.look.fixed !== true) refuse(name, "the slot child fixed is not true");
-          if (child.lead !== undefined) {
-            const where = `the lead ${child.lead.text}`;
-            onlyKeys(name, where, child.lead, ["text", "unless", "look"]);
-            if (params.get(child.lead.text)?.kind !== "text") refuse(name, `${where} is no text parameter`);
-            if (!flagStates(component).some((state) => state.state === child.lead.unless) || flagOf(component, child.lead.unless) === undefined) {
-              refuse(name, `${where} unless ${child.lead.unless} is no state of a flag`);
-            }
-            look(where, child.lead.look ?? {});
-          }
-          continue;
-        }
-        if (child.kind !== "text") refuse(name, "a child of a button is a text part");
-        const where = `the child ${child.text}`;
-        onlyKeys(name, where, child, ["kind", "text", "look", "place", "name"]);
-        if (params.get(child.text)?.kind !== "text") refuse(name, `its child shows ${child.text}, which is no text parameter`);
-        childName(where, child);
-        if (child.look.wrap === "elide-start") refuse(name, `${where} wrap elide-start is no wrap of a child`);
-        look(where, child.look);
-        if (child.place !== undefined && child.place !== "end") refuse(name, `${where} place ${child.place} is not end`);
-      }
+      checkChildren(childrenOf(component), "button");
       if (!childrenOf(component).some((child) => child.text === component.parts.text)) refuse(name, `its text ${component.parts.text} is shown by no child`);
       // mygo lays the press of a button of named children over its row, which takes no modifier of the pressed element, so a modifier of
       // such a button draws only the slot of its svg child, which mygo draws in the row (F1987-6.35).
@@ -2143,11 +2191,11 @@ export function readSpec(spec, declaration) {
     } else look("the look", component.look, kind === "text", kind === "text");
     // An svg parameter is drawn by an svg child.
     for (const param of paramsOf(component, "svg")) {
-      if (!(childrenOf(component) ?? []).some((child) => child.kind === "svg" && child.svg === param.name)) refuse(name, `the svg parameter ${param.name} is drawn by no part`);
+      if (!partChildren(component).some((child) => child.kind === "svg" && child.svg === param.name)) refuse(name, `the svg parameter ${param.name} is drawn by no part`);
     }
     // An icon parameter names a declared icon and is drawn by the icon of a button part.
     for (const param of paramsOf(component, "icon")) {
-      if (component.parts.icon !== param.name && !(childrenOf(component) ?? []).some((child) => child.kind === "icon" && child.icon === param.name)) {
+      if (component.parts.icon !== param.name && !partChildren(component).some((child) => child.kind === "icon" && child.icon === param.name)) {
         refuse(name, `the icon parameter ${param.name} is drawn by no part`);
       }
       if (param.default !== undefined && !Object.hasOwn(declaration.icons ?? {}, param.default)) refuse(name, `the icon parameter ${param.name} defaults to ${param.default}, which is no declared icon`);
@@ -2799,10 +2847,23 @@ function rustBars(component) {
 }
 
 /** The class of the page of a child of a button: the class of the button, two underscores and the kebab name of its text. */
-const childClass = (component, child) => `${component.targets.page.class}__${(child.text ?? child.children).replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
+const childClass = (component, child) => `${component.targets.page.class}__${(child.key ?? child.text ?? child.children).replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
 
 /** The text children of a button part, or undefined for a part of one label. */
 const childrenOf = (component) => (component.parts.kind === "button" ? component.parts.children : undefined);
+
+/** The nested parts of a row, or undefined for a row of a children parameter (F1987-18.00). */
+const rowChildren = (component) => (component.parts.kind === "row" && Array.isArray(component.parts.children) ? component.parts.children : undefined);
+
+/** Every child of a list at every depth: each nested row is followed by its own children. */
+const eachChild = (list) => (list ?? []).flatMap((child) => [child, ...(child.kind === "row" ? eachChild(child.children) : [])]);
+
+/** Every nested part of a button or a row at every depth. */
+const partChildren = (component) => eachChild(childrenOf(component) ?? rowChildren(component));
+
+// The look of a nested row: the fields that every host draws alike (F1987-18.00); its roles and their names.
+const NESTED_ROW_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "wrap", "grow", "fixed"]);
+const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
 // after is the space below the button in its column, a chrome metric, as the back link of a plugin page keeps set-back-space under it.
@@ -3304,7 +3365,11 @@ function pageRowFactory(component) {
   // A named row of a label other than a listbox is a group of that accessible name (F1987-7.83).
   const labelled = component.element !== null && !listbox && label !== undefined;
   const choices = rowChoices(component);
-  const options = [...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...flags.map((flag) => `${flag.name} = false`),
+  // A row of nested parts takes the texts, the icons and the children of its parts, the parts of the caller none by default (F1987-18.00).
+  const list = rowChildren(component);
+  const shown = list === undefined ? [] : component.params.filter((param) => (param.kind === "text" && param.name !== label) || ["icon", "svg", "children"].includes(param.kind))
+    .map((param) => (param.kind === "children" ? `${param.name} = []` : param.name));
+  const options = [...shown, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
   const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
@@ -3329,6 +3394,7 @@ function pageRowFactory(component) {
     ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
     ...flagModifiers.map((flag) => `  root.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${kebab(flag.name)}`)}, ${flag.name});`),
     ...choices.map((param) => `  root.dataset.${param.name} = ${param.name};`),
+    ...(list === undefined ? [] : ["  const doc = root.ownerDocument;", ...pageChildNodes(component, list, "root", true)]),
     "  return root;",
     "}",
   ].join("\n") + pageBars(component);
@@ -5605,38 +5671,7 @@ function pageTextFactory(component, kit = false) {
     // declared icon at its named stroke, which designIcon of icons.js draws into the button in its place.
     // An svg child is an svg of the view box of its box, 0 0 16 16 when it names none, that holds the elements of its parameter; a named
     // child carries its element name.
-    const icons = childrenOf(component).some((child) => child.kind === "icon");
-    const node = (child) => `${child.svg ?? child.text ?? child.children}El`;
-    for (const child of childrenOf(component)) {
-      if (child.kind === "icon") {
-        lines.push(`  el.insertAdjacentHTML("beforeend", designIcon(${child.icon}, ${JSON.stringify(child.look.stroke)}));`);
-        continue;
-      }
-      // A slot child is a span of the class <class>__<children> that holds the parts of its children parameter.
-      if (child.kind === "slot") {
-        lines.push(`  const ${node(child)} = doc.createElement("span");`, `  ${node(child)}.className = ${JSON.stringify(childClass(component, child))};`);
-        // The lead of a slot is a span of the class <class>__<text> before its parts, which the rules hide while it is empty or while
-        // its flag state is set.
-        const { lead } = child;
-        if (lead !== undefined) {
-          lines.push(`  const ${lead.text}El = doc.createElement("span");`, `  ${lead.text}El.className = ${JSON.stringify(childClass(component, lead))};`,
-            `  ${lead.text}El.textContent = ${lead.text};`);
-        }
-        lines.push(`  ${node(child)}.append(${lead === undefined ? "" : `${lead.text}El, `}...${child.children});`);
-        if (icons) lines.push(`  el.append(${node(child)});`);
-        continue;
-      }
-      if (child.kind === "svg") {
-        lines.push(`  const ${node(child)} = doc.createElementNS("http://www.w3.org/2000/svg", "svg");`,
-          `  ${node(child)}.setAttribute("viewBox", ${child.box ?? '"0 0 16 16"'});`, `  ${node(child)}.setAttribute("aria-hidden", "true");`);
-      } else lines.push(`  const ${node(child)} = doc.createElement("span");`, `  ${node(child)}.className = ${JSON.stringify(childClass(component, child))};`);
-      if (child.name !== undefined) lines.push(`  ${node(child)}.dataset.expose = ${JSON.stringify(child.name)};`);
-      // A named part of an item is keyed by the item, as mygo keys it Exposed{Name, Item} and gpuikit records it in its Bound (F2117).
-      if (child.name !== undefined && !kit) for (const param of paramsOf(component, "item")) lines.push(`  ${node(child)}.dataset.key = ${param.name};`);
-      lines.push(child.kind === "svg" ? `  ${node(child)}.innerHTML = ${child.svg};` : `  ${node(child)}.textContent = ${child.text};`);
-      if (icons) lines.push(`  el.append(${node(child)});`);
-    }
-    if (!icons) lines.push(`  el.append(${childrenOf(component).map(node).join(", ")});`);
+    lines.push(...pageChildNodes(component, childrenOf(component), "el", false, kit));
   } else if (component.look.breaks === "keep") {
     // A text that keeps its breaks is one paragraph, which holds no blank line: each line without the space at its ends and with one
     // space between words, and no empty line (F1987-7.29).
@@ -5647,6 +5682,64 @@ function pageTextFactory(component, kit = false) {
   } else lines.push(`  el.textContent = ${text.name};`);
   lines.push("  return el;", "}");
   return lines.join("\n");
+}
+
+/**
+ * The statements that create the nodes of a list of nested parts in the document doc and add them to the holder, in the order of the spec
+ * (F1987-18.00): a text child is a span of the class <class>__<text>, an icon child the declared icon at its named stroke, which
+ * designIcon of icons.js draws into the holder in its place, an svg child an svg of the view box of its box, 0 0 16 16 when it names none,
+ * that holds the elements of its parameter, and a nested row a div of the class <class>__<key> that holds its own list. A slot child of a
+ * button is a span of the class <class>__<children> that holds the parts of its children parameter; a slot of a row is no box, so the
+ * parts of its children parameter are items of the row itself. A named child carries its element name.
+ */
+function pageChildNodes(component, list, holder, row, kit = false) {
+  const lines = [];
+  const icons = list.some((child) => child.kind === "icon");
+  const node = (child) => (child.kind === "slot" && row ? `...${child.children}` : `${child.kind === "row" ? child.key : child.svg ?? child.text ?? child.children}El`);
+  for (const child of list) {
+    if (child.kind === "icon") {
+      lines.push(`  ${holder}.insertAdjacentHTML("beforeend", designIcon(${child.icon}, ${JSON.stringify(child.look.stroke)}));`);
+      continue;
+    }
+    if (child.kind === "slot" && row) {
+      if (icons) lines.push(`  ${holder}.append(${node(child)});`);
+      continue;
+    }
+    if (child.kind === "slot") {
+      lines.push(`  const ${node(child)} = doc.createElement("span");`, `  ${node(child)}.className = ${JSON.stringify(childClass(component, child))};`);
+      // The lead of a slot is a span of the class <class>__<text> before its parts, which the rules hide while it is empty or while
+      // its flag state is set.
+      const { lead } = child;
+      if (lead !== undefined) {
+        lines.push(`  const ${lead.text}El = doc.createElement("span");`, `  ${lead.text}El.className = ${JSON.stringify(childClass(component, lead))};`,
+          `  ${lead.text}El.textContent = ${lead.text};`);
+      }
+      lines.push(`  ${node(child)}.append(${lead === undefined ? "" : `${lead.text}El, `}...${child.children});`);
+      if (icons) lines.push(`  ${holder}.append(${node(child)});`);
+      continue;
+    }
+    if (child.kind === "row") {
+      // A nested row states its role and its accessible name, its label, as a named row of the page does.
+      lines.push(`  const ${node(child)} = doc.createElement("div");`, `  ${node(child)}.className = ${JSON.stringify(childClass(component, child))};`);
+      if (child.name !== undefined) lines.push(`  ${node(child)}.dataset.expose = ${JSON.stringify(child.name)};`);
+      if (child.role !== undefined) lines.push(`  ${node(child)}.setAttribute("role", ${JSON.stringify(child.role)});`);
+      if (child.label !== undefined) lines.push(`  ${node(child)}.setAttribute("aria-label", ${child.label});`);
+      lines.push(...pageChildNodes(component, child.children, node(child), true, kit));
+      if (icons) lines.push(`  ${holder}.append(${node(child)});`);
+      continue;
+    }
+    if (child.kind === "svg") {
+      lines.push(`  const ${node(child)} = doc.createElementNS("http://www.w3.org/2000/svg", "svg");`,
+        `  ${node(child)}.setAttribute("viewBox", ${child.box ?? '"0 0 16 16"'});`, `  ${node(child)}.setAttribute("aria-hidden", "true");`);
+    } else lines.push(`  const ${node(child)} = doc.createElement("span");`, `  ${node(child)}.className = ${JSON.stringify(childClass(component, child))};`);
+    if (child.name !== undefined) lines.push(`  ${node(child)}.dataset.expose = ${JSON.stringify(child.name)};`);
+    // A named part of an item is keyed by the item, as mygo keys it Exposed{Name, Item} and gpuikit records it in its Bound (F2117).
+    if (child.name !== undefined && !kit) for (const param of paramsOf(component, "item")) lines.push(`  ${node(child)}.dataset.key = ${param.name};`);
+    lines.push(child.kind === "svg" ? `  ${node(child)}.innerHTML = ${child.svg};` : `  ${node(child)}.textContent = ${child.text};`);
+    if (icons) lines.push(`  ${holder}.append(${node(child)});`);
+  }
+  if (!icons) lines.push(`  ${holder}.append(${list.map(node).join(", ")});`);
+  return lines;
 }
 
 /**
@@ -6246,7 +6339,8 @@ function pagePartRules(component) {
     const hover = rowHover === undefined ? [] : [`${selector}:hover${disabled}{border-color:${cssColor(rowHover.look.border)}}`];
     // Each item of a row that wraps at a basis starts at the basis and grows into the rest of its line (F1987-7.15).
     const items = look.wrap?.basis === undefined ? [] : [`${selector} > *{flex:1 1 ${pageLength(look.wrap.basis)};min-width:0}`];
-    return [...root, `${selector}{${out.join(";")}}`, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified].join("\n");
+    return [...root, `${selector}{${out.join(";")}}`, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
+      ...pageChildRules(component, rowChildren(component) ?? [], selector, true)].join("\n");
   }
   return pageTextRules(component);
 }
@@ -6279,6 +6373,61 @@ function pagePlace(look) {
  */
 const pageFocus = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) solid var(--${FOCUS.edge});outline-offset:0;`
   + `box-shadow:0 0 0 calc(var(--${FOCUS.edgeWidth}) + var(--${FOCUS.width})) var(--${FOCUS.ring})}`;
+
+/**
+ * The rules of a list of nested parts under the selector of their holder: each child draws in its own look, a text or an icon in its color,
+ * else that of the button, or fg in a row, which has no color (F1987-18.00); a nested row lays its own list by its look.
+ */
+function pageChildRules(component, list, selector, row) {
+  const rules = [];
+  const tint = (value) => pageColor(component, value) ?? (row ? "var(--fg)" : null);
+  for (const child of list) {
+    // The slot of a row is no box: the parts of the caller are items of the row.
+    if (child.kind === "slot" && row) continue;
+    // A nested row lays its list as the row of a component does, in a div of the class <class>__<key>.
+    if (child.kind === "row") {
+      const look = child.look ?? {};
+      const out = ["display:flex", ...(look.direction === "column" ? ["flex-direction:column"] : []),
+        ...(look.align === undefined ? [] : [`align-items:${{ start: "flex-start", center: "center", end: "flex-end" }[look.align]}`]),
+        ...(look.gap === undefined ? [] : [`gap:${pageLength(look.gap)}`]), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
+        ...(look.grow === true ? ["flex:1 1 0", "min-width:0", "min-height:0"] : []), ...(look.wrap === true ? ["flex-wrap:wrap"] : [])];
+      rules.push(`.${childClass(component, child)}{${out.join(";")}}`, ...pageChildRules(component, child.children, `.${childClass(component, child)}`, true));
+      continue;
+    }
+    // An icon child is the svg of the button at the size of its look, which keeps its size in the row.
+    if (child.kind === "icon") {
+      // An icon of a color of its own draws in it, and an icon that turns turns over the duration of its turn while its state is set.
+      const { turn } = child.look;
+      rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none${
+        tint(child.look.color) === null ? "" : `;color:${tint(child.look.color)}`}${turn?.duration === undefined ? "" : `;transition:transform var(--${turn.duration})`}}`);
+      if (turn !== undefined) rules.push(`${selector}${FLAG_STATES[turn.state].selector} > svg{transform:rotate(${turn.angle}deg)}`);
+      continue;
+    }
+    // A slot child lays its parts in a row at its center at the end of the button (.c-nav-i .end of the design), a gap apart; its lead
+    // hides while it is empty and while its state is set.
+    if (child.kind === "slot") {
+      rules.push(`.${childClass(component, child)}{display:flex;align-items:center;margin-inline-start:auto${child.look?.fixed === true ? ";flex:none" : ""}${
+        child.look?.gap === undefined ? "" : `;gap:var(--${child.look.gap})`}}`);
+      const { lead } = child;
+      if (lead !== undefined) {
+        const own = [...pageDeclarations(component, lead.look ?? {}), ...(pageColor(component, lead.look?.color) === null ? [] : [`color:${pageColor(component, lead.look.color)}`])];
+        if (own.length > 0) rules.push(`.${childClass(component, lead)}{${own.join(";")}}`);
+        rules.push(`.${childClass(component, lead)}:empty{display:none}`, `${selector}${FLAG_STATES[lead.unless].selector} .${childClass(component, lead)}{display:none}`);
+      }
+      continue;
+    }
+    // An svg child draws the lines of its elements in the color of the button at its named stroke.
+    if (child.kind === "svg") {
+      rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none;fill:none;stroke:currentColor;`
+        + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round${row ? ";color:var(--fg)" : ""}}`);
+      continue;
+    }
+    const own = [...pageDeclarations(component, child.look), ...(tint(child.look.color) === null ? [] : [`color:${tint(child.look.color)}`]),
+      ...(child.place === "end" ? ["margin-inline-start:auto"] : [])];
+    if (own.length > 0) rules.push(`.${childClass(component, child)}{${own.join(";")}}`);
+  }
+  return rules;
+}
 
 /** The rules of a text or a button on the page. */
 function pageTextRules(component) {
@@ -6330,39 +6479,7 @@ function pageTextRules(component) {
     }
   }
   // Each child draws its text in its own look, its color or that of the button, and a child placed at the end takes the free space before it.
-  for (const child of children ?? []) {
-    // An icon child is the svg of the button at the size of its look, which keeps its size in the row.
-    if (child.kind === "icon") {
-      // An icon of a color of its own draws in it, and an icon that turns turns over the duration of its turn while its state is set.
-      const { turn } = child.look;
-      rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none${
-        child.look.color === undefined ? "" : `;color:${pageColor(component, child.look.color)}`}${turn?.duration === undefined ? "" : `;transition:transform var(--${turn.duration})`}}`);
-      if (turn !== undefined) rules.push(`${selector}${FLAG_STATES[turn.state].selector} > svg{transform:rotate(${turn.angle}deg)}`);
-      continue;
-    }
-    // A slot child lays its parts in a row at its center at the end of the button (.c-nav-i .end of the design), a gap apart; its lead
-    // hides while it is empty and while its state is set.
-    if (child.kind === "slot") {
-      rules.push(`.${childClass(component, child)}{display:flex;align-items:center;margin-inline-start:auto${child.look?.fixed === true ? ";flex:none" : ""}${
-        child.look?.gap === undefined ? "" : `;gap:var(--${child.look.gap})`}}`);
-      const { lead } = child;
-      if (lead !== undefined) {
-        const own = [...pageDeclarations(component, lead.look ?? {}), ...(pageColor(component, lead.look?.color) === null ? [] : [`color:${pageColor(component, lead.look.color)}`])];
-        if (own.length > 0) rules.push(`.${childClass(component, lead)}{${own.join(";")}}`);
-        rules.push(`.${childClass(component, lead)}:empty{display:none}`, `${selector}${FLAG_STATES[lead.unless].selector} .${childClass(component, lead)}{display:none}`);
-      }
-      continue;
-    }
-    // An svg child draws the lines of its elements in the color of the button at its named stroke.
-    if (child.kind === "svg") {
-      rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none;fill:none;stroke:currentColor;`
-        + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round}`);
-      continue;
-    }
-    const own = [...pageDeclarations(component, child.look), ...(pageColor(component, child.look.color) === null ? [] : [`color:${pageColor(component, child.look.color)}`]),
-      ...(child.place === "end" ? ["margin-inline-start:auto"] : [])];
-    if (own.length > 0) rules.push(`.${childClass(component, child)}{${own.join(";")}}`);
-  }
+  rules.push(...pageChildRules(component, children ?? [], selector, false));
   const over = (look) => pageOver(component, look);
   // The modifiers draw before the states, so a state draws over a modifier.
   // The sizes of a modifier: the text size, the height of a text step and a space step, the padding, the width and a square box.
@@ -7303,11 +7420,16 @@ function goRow(component) {
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
   if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.Opacity(0)\n\t}`;
-  if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${children})`;
-  else if (placed && focused) chain += `\n\treturn row.Children(${children})`;
-  else chain = `${end}${chain}.Children(${children})`;
-  const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
-    : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${component.parts.children} draws its items.`)
+  // A row of nested parts draws them in the order of the spec, each text and icon in the color fg, as a row has no color (F1987-18.00).
+  const list = rowChildren(component);
+  const items = list === undefined ? children
+    : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item })).join("\n")}\n\t}`;
+  if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
+  else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
+  else chain = `${end}${chain}.Children(${items})`;
+  const drawer = list === undefined ? component.parts.children : "each nested part";
+  const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${drawer} draws its items.`
+    : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${drawer} draws its items.`)
     + (placed ? " It returns the row, which its caller places." : "");
   const height = padded === undefined ? [] : ["",
     ...commentLines("//", `${component.name}Height is the height of ${component.summary}: ${look.height.line === undefined ? `the line of the text step ${look.height.text}` : `the line ${look.height.line}`} between the top and the bottom side of its padding, which a layout reads.`),
@@ -7328,6 +7450,48 @@ function goRow(component) {
     ...height,
     ...blur,
   ].join("\n") + goBars(component);
+}
+
+/** The context of a mygo child under its element name: c, or the binder name of a named child, bound apart by the item of its holder. */
+const goChildAt = (child, item) => (child.name === undefined ? "c" : `s.binder.Name(c, ${JSON.stringify(child.name)}, ${item === undefined ? '""' : item.name})`);
+
+/**
+ * The mygo lines of a text, an icon, a nested row or a slot of a row, shared by a button and a row (F1987-18.00). The context gives the
+ * color and the weight that a child without its own takes, whether the holder reads lengths at the frame factor, and the item that binds a
+ * named child: a text is a ui.Text in its own look, an icon a ui.Icon of the declared icon at its named stroke and size, which turns by its
+ * angle while its flag is set; a nested row is a ui.Row or a ui.Column of its look, of its element name and role, that draws its own
+ * list, and a slot of a row draws the parts of the caller in the row.
+ */
+function goChildLines(component, child, indent, context) {
+  const { colorValue, weightValue, framed, item } = context;
+  const length = (value) => goLength(value, framed);
+  const tint = (value) => (value === undefined ? colorValue : goColor(component, value));
+  // An svg child is a box of its size, which holds the icon of its elements in its box at its named stroke while it has elements; a named
+  // box is a group labelled by the label of the context, as the element tree records a box of a role.
+  if (child.kind === "svg") {
+    const size = length(child.look.size);
+    return [`${indent}ui.Box(${goChildAt(child, item)}).Size(${context.svgWidth ?? size}, ${size})${child.name === undefined ? "" : `.Role(ui.RoleGroup).Label(${context.svgLabel ?? JSON.stringify(child.name)})`}.Center().Children(func() {`,
+      `${indent}\tif svg := s.svgIcon(${child.svg}, ${child.box ?? '"0 0 16 16"'}, ${JSON.stringify(child.look.stroke)}); svg != nil {`,
+      `${indent}\t\tui.Icon(c, svg).Size(${size}, ${size}).TextColor(${colorValue})`, `${indent}\t}`, `${indent}})`];
+  }
+  if (child.kind === "icon") {
+    const drawn = `ui.Icon(c, s.declaredIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})).Size(${length(child.look.size)}, ${length(child.look.size)}).TextColor(${tint(child.look.color)})`;
+    const { turn } = child.look;
+    if (turn === undefined) return [`${indent}${drawn}`];
+    return [`${indent}${child.icon}Icon := ${drawn}\n${indent}if ${flagOf(component, turn.state).name} {\n${indent}\t${child.icon}Icon.Rotate(${turn.angle})\n${indent}}`];
+  }
+  if (child.kind === "slot") return [`${indent}${child.children}()`];
+  if (child.kind === "row") {
+    const look = child.look ?? {};
+    const role = child.role === undefined ? "" : `.Role(ui.Role${{ group: "Group", list: "List", listitem: "ListItem", status: "Status" }[child.role]}).Label(${child.label ?? JSON.stringify(child.name)})`;
+    const head = `${indent}ui.${look.direction === "column" ? "Column" : "Row"}(${goChildAt(child, item)})${look.fixed === true ? ".Shrink(0)" : ""}`
+      + `${look.grow === true ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : ""}${look.align === undefined ? "" : `.AlignItems(ui.${{ start: "Start", center: "Center", end: "End" }[look.align]})`}`
+      + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${role}.Children(func() {`;
+    return [head, ...child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context)), `${indent}})`];
+  }
+  return [`${indent}ui.Text(${goChildAt(child, item)}, ${child.text})`
+    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, child.look.weight === undefined ? weightValue : undefined, undefined, undefined, framed)}`
+    + `.TextColor(${tint(child.look.color)})`];
 }
 
 /**
@@ -7594,22 +7758,14 @@ function goTextMethod(component) {
   // when it names none; a child at the end takes the free space before it.
   // An icon child is a ui.Icon of the declared icon at its named stroke and size, in the color of the button.
   // An icon of a color of its own draws in it, and an icon that turns turns by its angle while its flag is set; mygo turns it at once.
-  const iconLine = (child, indent = "\t\t") => {
-    const drawn = `ui.Icon(c, s.declaredIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})).Size(${length(child.look.size)}, ${length(child.look.size)}).TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`;
-    const { turn } = child.look;
-    if (turn === undefined) return `${indent}${drawn}`;
-    return `${indent}${child.icon}Icon := ${drawn}\n${indent}if ${flagOf(component, turn.state).name} {\n${indent}\t${child.icon}Icon.Rotate(${turn.angle})\n${indent}}`;
-  };
+  // The svg child of a button is as wide as the slot of a modifier, and a named one is labelled by the text of the button.
+  const context = { colorValue, weightValue, framed, item, svgWidth: slotted.length > 0 ? "slot" : undefined, svgLabel: text.name };
+  const iconLine = (child, indent = "\t\t") => goChildLines(component, child, indent, context)[0];
   // A named child is drawn under its element name, bound apart by the item of the button (F1987-6.35).
-  const childAt = (child) => (child.name === undefined ? "c" : `s.binder.Name(c, ${JSON.stringify(child.name)}, ${item === undefined ? '""' : item.name})`);
+  const childAt = (child) => goChildAt(child, item);
   // An svg child is a box of its size, which holds the icon of its elements in its box at its named stroke while it has elements; a named
   // box is a group labelled by the text of the button, as the element tree records a box of a role.
-  const svgLines = (child, indent) => {
-    const size = length(child.look.size);
-    return [`${indent}ui.Box(${childAt(child)}).Size(${slotted.length > 0 ? "slot" : size}, ${size})${child.name === undefined ? "" : `.Role(ui.RoleGroup).Label(${text.name})`}.Center().Children(func() {`,
-      `${indent}\tif svg := s.svgIcon(${child.svg}, ${child.box ?? '"0 0 16 16"'}, ${JSON.stringify(child.look.stroke)}); svg != nil {`,
-      `${indent}\t\tui.Icon(c, svg).Size(${size}, ${size}).TextColor(${colorValue})`, `${indent}\t}`, `${indent}})`];
-  };
+  const svgLines = (child, indent) => goChildLines(component, child, indent, context);
   // A slot child is a row at the end that holds the parts of its children parameter; a text child takes the weight of a state of a flag.
   // A slot of a lead draws the lead first while it is not empty and its flag is not set, then the parts of the caller.
   const slotLine = (child, indent) => {
@@ -7623,9 +7779,7 @@ function goTextMethod(component) {
   };
   // The lines of one child of a button of children.
   const childLines = (child, indent = "\t\t") => (child.kind === "icon" ? [iconLine(child, indent)] : child.kind === "slot" ? [slotLine(child, indent)]
-    : child.kind === "svg" ? svgLines(child, indent) : [`${indent}ui.Text(${childAt(child)}, ${child.text})`
-    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, child.look.weight === undefined ? weightValue : undefined, undefined, undefined, framed)}`
-    + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`]);
+    : child.kind === "svg" ? svgLines(child, indent) : goChildLines(component, child, indent, context));
   const bodyLines = (indent = "\t\t") => (childrenOf(component) === undefined ? [`${indent}${textLine("c")}`] : childrenOf(component).flatMap((child) => childLines(child, indent)));
   // A text that keeps its breaks is one paragraph, which holds no blank line (F1987-7.29).
   // A text of a path draws the zero-width space after each separator (F1987-8.18); the binder keeps the text.
@@ -9663,6 +9817,104 @@ function rustBoundRow(component, element, label) {
 }
 
 /**
+ * The lines of a chain of calls on a head in gpuikit, as rustfmt lays it out: on one line while the chain is at most 60 columns and its
+ * line at most 100 at the indent, and else the head on its line and each call on a line of its own, four columns in.
+ */
+function rustChain(head, calls, indent) {
+  const one = `${head}${calls.join("")}`;
+  if (!calls.some((call) => call.includes("\n")) && (calls.length < 2 || one.length <= 60) && indent + one.length <= 100) return [one];
+  return [head, ...calls.flatMap((call) => call.split("\n").map((line) => `    ${line}`))];
+}
+
+/**
+ * The calls of a text child in gpuikit, shared by a button and a row (F1987-18.00): its place at the end, its own look and its text; a
+ * text of a row takes fg when it names no color, as a row has none.
+ */
+const rustTextCalls = (component, child, fill) => [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""),
+  ...(fill !== undefined && child.look.color === undefined ? [`.text_color(${fill})`] : []), `.child(self.${child.text}.clone())`];
+
+/**
+ * The expression of a nested part of a row in gpuikit as lines of an indent of its own, ended by the calls of tail (F1987-18.00): a text is
+ * a div of its look, an icon the Icon of the declared icon, an svg a box of its size that draws the asset of its elements while it has one,
+ * a nested row a div of its look that holds its own list and the parts of its slot; each draws in fg when it names no color. A named part
+ * is bound by its name through the binder of the row; a nested row of a role is accessible of an id of its own, its name or its key under
+ * the id of the row, with its role and its label, as a named row is (F1987-18.04).
+ */
+function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) {
+  const fill = rustColor(component, "fg");
+  const bound = (expr, calls) => {
+    if (child.name === undefined) return [...expr, ...calls];
+    const head = ["Bound::new(", "    self.binder.clone(),", `    ${JSON.stringify(child.name)},`, ...expr.map((line, at) => `    ${line}${at === expr.length - 1 ? "," : ""}`), ")"];
+    return [...head, ...calls];
+  };
+  if (child.kind === "icon") {
+    const size = rustLength(child.look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
+    const tint = child.look.color === undefined ? fill : rustColor(component, child.look.color);
+    const args = [`self.${child.icon}.clone()`, size, tint];
+    const icon = `crate::components::Icon::new(${args.join(", ")})`;
+    const calls = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...tail];
+    if (indent + `${icon}${calls.join("")}`.length <= 100 && (calls.length < 2 || `${icon}${calls.join("")}`.length <= 60)) return [`${icon}${calls.join("")}`];
+    if (indent + icon.length <= 100) return [icon, ...calls.map((call) => `    ${call}`)];
+    return ["crate::components::Icon::new(", ...args.map((arg) => `    ${arg},`), ")", ...calls];
+  }
+  if (child.kind === "svg") {
+    const size = rustLength(child.look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
+    const draw = ["svg()", ".path(path)", `.w(${size})`, `.h(${size})`, `.text_color(${fill})`];
+    const inner = indent + 8;
+    const drawn = draw.join("").length <= 60 && inner + `slot.child(${draw.join("")})`.length <= 100 ? [`slot.child(${draw.join("")})`]
+      : ["slot.child(", `    ${draw[0]}`, ...draw.slice(1).map((call, at) => `        ${call}${at === draw.length - 2 ? "," : ""}`), ")"];
+    const expr = ["div()", ...[`.w(${size})`, `.h(${size})`, ".flex_shrink_0()", ".flex()", ".items_center()", ".justify_center()"].map((call) => `    ${call}`),
+      `    .when_some(self.${rustSnake(child.svg)}.clone(), |slot, path| {`, ...drawn.map((line) => `        ${line}`), "    })"];
+    return child.name === undefined ? [...expr, ...tail.map((call) => `    ${call}`)] : bound(expr, tail);
+  }
+  if (child.kind === "row") {
+    const look = child.look ?? {};
+    const calls = [".flex()", ...(look.direction === "column" ? [".flex_col()"] : []), ...(look.fixed === true ? [".flex_none()"] : []),
+      ...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
+      ...(look.align === undefined ? [] : [`.items_${look.align}()`]), ...(look.wrap === true ? [".flex_wrap()"] : []),
+      ...(look.gap === undefined ? [] : [`.gap(${rowLength(look.gap)})`])];
+    const named = child.name !== undefined;
+    const inner = indent + (named ? 4 : 0);
+    const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner + 4, rowLength, ids));
+    const body = [...calls, ...items].flatMap((call) => call.split("\n"));
+    let expr;
+    let lead = "    ";
+    if (child.role === undefined) expr = ["div()", ...body.map((line) => `    ${line}`)];
+    else {
+      // The id of the nested row is the id of the row, its element name with its item or its name, and its key after a slash, one in its
+      // row; the render binds it before the row, as a statement of its own, as the row reads its own id.
+      const item = paramsOf(component, "item")[0]?.name;
+      const base = component.element === null ? JSON.stringify(component.name) : `self.${component.element}`;
+      const made = item === undefined ? `format!("{}/{}", ${base}, ${JSON.stringify(child.key)})` : `format!("{}/{}/{}", ${base}, self.${rustSnake(item)}, ${JSON.stringify(child.key)})`;
+      ids.push(`        let ${rustSnake(child.key)}_id = ElementId::Name(${made}.into());`);
+      const id = [`div().id(${rustSnake(child.key)}_id)`];
+      const label = child.label === undefined ? JSON.stringify(child.name) : `self.${rustSnake(child.label)}.clone()`;
+      const args = [id, [JSON.stringify(boundRole(child.role))], [label]];
+      const one = `crate::components::accessible(${args.map((arg) => arg.join("")).join(", ")})`;
+      const head = id.length === 1 && inner + one.length <= 100 && args.map((arg) => arg.join("")).join(", ").length <= 60 ? [one]
+        : ["crate::components::accessible(", ...args.flatMap((arg) => arg.map((line, index) => `    ${line}${index === arg.length - 1 ? "," : ""}`)), ")"];
+      // rustfmt lays the calls after a call of broken arguments at its indent, and after a call of one line four columns in.
+      lead = head.length === 1 ? "    " : "";
+      expr = [...head, ...body.map((line) => `${lead}${line}`)];
+    }
+    if (!named) return [...expr, ...tail.map((call) => `${lead}${call}`)];
+    const role = child.role === undefined ? [] : [`.role(${JSON.stringify(boundRole(child.role))})`, ...(child.label === undefined ? [] : [`.text(self.${rustSnake(child.label)}.clone())`])];
+    return bound(expr, [...role, ...tail]);
+  }
+  const calls = rustTextCalls(component, child, fill);
+  if (child.name !== undefined) return bound(["div()", ...calls.map((call) => `    ${call}`)], [`.text(self.${child.text}.clone())`, ...tail]);
+  return rustChain("div()", [...calls, ...tail], indent + 7);
+}
+
+/** The call that adds a nested part to its row in gpuikit: .children of the parts of a slot, else .child of its expression. */
+function rustRowChildCall(component, child, indent, rowLength, ids = []) {
+  if (child.kind === "slot") return [`.children(self.${rustSnake(child.children)})`];
+  const expr = rustRowChild(component, child, indent + 4, rowLength, [], ids);
+  if (expr.length === 1 && indent + `.child(${expr[0]})`.length <= 100) return [`.child(${expr[0]})`];
+  return [".child(", ...expr.map((line, at) => `    ${line}${at === expr.length - 1 ? "," : ""}`), ")"];
+}
+
+/**
  * The component of a row: a struct with the binder, the element name, the size that the caller gives, the length parameters, the frame
  * look and its children, which a page adds through part, as a page names no trait that adds a child to an element.
  */
@@ -9689,20 +9941,28 @@ function rustRow(component) {
   const bareLabel = bare && label !== undefined ? rustSnake(label) : null;
   const labelled = (items) => (bareLabel === null ? [] : items);
   const item = paramsOf(component, "item")[0]?.name;
-  const strings = component.params.filter((param) => (param.kind === "text" && param.name === label) || param.kind === "item").map((param) => rustSnake(param.name));
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`),
+  // A row of nested parts keeps their texts and icons, and a list of the parts of each slot of the caller but children, which its children
+  // field keeps (F1987-18.00).
+  const list = rowChildren(component);
+  // The view box of an svg child is the asset path of the shell, which gpuikit does not read, as a button of an svg child does not.
+  const boxes = eachChild(list).filter((child) => child.kind === "svg" && child.box !== undefined).map((child) => child.box);
+  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || (list !== undefined && !boxes.includes(param.name)))) || param.kind === "item"
+    || (param.kind === "icon" && list !== undefined)).map((param) => rustSnake(param.name));
+  const svgs = list === undefined ? [] : paramsOf(component, "svg").map((param) => rustSnake(param.name));
+  const slots = list === undefined ? [] : paramsOf(component, "children").map((param) => rustSnake(param.name)).filter((name) => name !== "children");
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
-    "children: Vec<gpui_kit::AnyElement>",
+    "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
     // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
     // sections without a title are (F1987-7.39).
     ...labelled(["key: Option<SharedString>"])];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`),
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`),
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
     ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
-    "children: Vec::new()", ...labelled(["key: None"])];
+    "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...labelled(["key: None"])];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
   // The id of a named row: its element name, and its item after a slash when it has one.
@@ -9895,19 +10155,35 @@ function rustRow(component) {
   }
   // gpuikit lays a grid of one auto-fill track with AutoFillGrid, which takes its count of columns from its width.
   const fill = fillTrackOf(look);
+  // A grid or a row of lines between its items that holds nested parts gathers them and the parts of its caller in a list of items, which
+  // the grid or the cells take in the order of the spec (F1987-18.04).
+  const gathered = list !== undefined && (look.between !== undefined || look.columns !== undefined);
+  // The ids of the nested rows of a role, which the render binds first (F1987-18.04).
+  const ids = [];
+  const source = gathered ? "items" : "self.children";
+  const prelude = !gathered ? [] : ["        let mut items: Vec<gpui_kit::AnyElement> = Vec::new();", ...list.flatMap((child) => {
+    if (child.kind === "slot") return [`        items.extend(self.${rustSnake(child.children)});`];
+    const expr = rustRowChild(component, child, 19, rowLength, [".into_any_element()"], ids);
+    if (expr.length === 1 && `        items.push(${expr[0]});`.length <= 100) return [`        items.push(${expr[0]});`];
+    return ["        items.push(", ...expr.map((line, at) => `            ${line}${at === expr.length - 1 ? "," : ""}`), "        );"];
+  })];
   // Each item of a row that wraps at a basis is a div that starts at the basis and grows into the rest of its line (F1987-7.15).
   if (look.wrap?.basis !== undefined) {
-    calls.push(".children(self.children.into_iter().map(|child| {", "    div()", "        .flex_basis(basis)", "        .flex_grow()", "        .flex_shrink()",
+    calls.push(`.children(${source}.into_iter().map(|child| {`, "    div()", "        .flex_basis(basis)", "        .flex_grow()", "        .flex_shrink()",
       "        .min_w_0()", "        .child(child)", "}));");
   } else if (fill !== undefined) {
-    const args = ["self.children", rowLength(fill), look.gap === undefined ? "px(0.)" : rowLength(look.gap)];
+    const args = [source, rowLength(fill), look.gap === undefined ? "px(0.)" : rowLength(look.gap)];
     const one = `.child(crate::components::AutoFillGrid::new(${args.join(", ")}));`;
     calls.push(...(`            ${one}`.length <= 100 ? [one] : [".child(crate::components::AutoFillGrid::new(", ...args.map((arg) => `    ${arg},`), "));"]));
   } else if (look.between !== undefined) {
     // gpuikit draws the line between two items on the top of a cell around each item after the first, a column that stretches its item.
-    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    div()", "        .flex()", "        .flex_col()",
+    calls.push(`.children(${source}.into_iter().enumerate().map(|(at, child)| {`, "    div()", "        .flex()", "        .flex_col()",
       `        .when(at > 0, |cell| cell.border_t(p.bw).border_color(${rustColor(component, look.between, "p")}))`, "        .child(child)", "}));");
-  } else calls.push(".children(self.children);");
+  } else if (list !== undefined && look.columns === undefined) {
+    // A row of nested parts adds each in the order of the spec; the slot of the caller adds its parts (F1987-18.00).
+    calls.push(...list.flatMap((child) => rustRowChildCall(component, child, 12, rowLength, ids)));
+    calls.push(`${calls.pop()};`);
+  } else calls.push(`.children(${source});`);
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare && bareLabel === null) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
@@ -9939,10 +10215,12 @@ function rustRow(component) {
         `            ElementId::Name(format!("${item === undefined ? "{}" : "{}/{}"}/hover", self.${element}${item === undefined ? "" : `, self.${rustSnake(item)}`}).into()),`,
         "            window,", "            cx,", "        );", hoverOff === undefined ? "        let hover = hovered;" : `        let hover = hovered && !self.${rustSnake(hoverOff)};`]),
       // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
-      ...([...calls, ...outer, ...tracks].some((call) => /\bd\./.test(call)) ? ["        let d = declarations();"] : []),
-      ...(calls.some((call) => /\bp\./.test(call)) ? ["        let p = self.look.palette;"] : []),
+      ...([...calls, ...outer, ...tracks, ...prelude].some((call) => /\bd\./.test(call)) ? ["        let d = declarations();"] : []),
+      ...([...calls, ...prelude].some((call) => /\bp\./.test(call)) ? ["        let p = self.look.palette;"] : []),
       ...(look.wrap?.basis === undefined ? [] : [`        let basis = ${rowLength(look.wrap.basis)};`]),
       ...tracks,
+      ...ids,
+      ...prelude,
       // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
       ...rustLayer(look, rustOuter(outer, bareLabel !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
         ...rustAccessibleLines(component, "row", `self.${bareLabel}.clone()`, calls.map((call) => `            ${call}`))
@@ -9984,6 +10262,8 @@ function rustRow(component) {
     "        self.children.push(part.into_any_element());",
     "        self",
     "    }",
+    ...slots.flatMap((slot) => ["", `    /// ${slot} adds part as the next part of the ${slot} of the row.`, `    pub fn ${slot}(mut self, part: impl IntoElement) -> Self {`,
+      `        self.${slot}.push(part.into_any_element());`, "        self", "    }"]),
     ...labelled(["", `    /// keyed keys the row by key in place of its ${bareLabel}, so two rows of one ${bareLabel} are two elements.`,
       "    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {", "        self.key = Some(key.into());", "        self", "    }"]),
     "}",
@@ -10841,7 +11121,7 @@ function rustTextComponent(component) {
         else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
         return;
       }
-      const calls = [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""), `.child(self.${child.text}.clone())`];
+      const calls = rustTextCalls(component, child, undefined);
       if (child.name !== undefined) {
         // A named text child is bound by its name with its text.
         lines.push("            .child(", "                Bound::new(", "                    self.binder.clone(),", `                    ${JSON.stringify(child.name)},`,
@@ -11043,6 +11323,7 @@ function pluginDraw(component) {
   }
   // A range draws the page factory of its options, as a field does.
   if (component.parts.kind === "field" || component.parts.kind === "range") return pluginFieldDraw(component);
+  if (component.parts.kind === "row" && rowChildren(component) !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no row of nested parts yet`);
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot; its flags and its label are the options of the page factory, a row of a
     // label and no element name names its group by the attribute of the label, and a row of an element is named by its element (F1987-7.83).
