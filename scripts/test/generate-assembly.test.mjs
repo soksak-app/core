@@ -56,7 +56,7 @@ test("the kinds hold the pieces of a stepper and of the box of a slider", () => 
 test("the page draws the number of a box at the end of its line, bare in its row, which draws the focus", () => {
   const pieces = read();
   const rules = css(pieces.sampleNumber);
-  assert.ok(rules[0].startsWith("input.sample-number{box-sizing:border-box;font-family:var(--font-mono);font-size:var(--size-control);padding:0 var(--u-1);")
+  assert.ok(rules[0].startsWith("input.sample-number{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--font-mono);font-size:var(--size-control);padding:0 var(--u-1);")
     && rules[0].includes(";text-align:right;border:0;background:none;color:var(--fg)}"), rules.join("\n"));
   assert.ok(rules.includes("input.sample-number:focus{outline:none}") && !rules.some((rule) => rule.includes("box-shadow")), rules.join("\n"));
   assert.ok(css(pieces.sampleBox).some((rule) => rule.startsWith(".sample-box:focus-within{")), css(pieces.sampleBox).join("\n"));

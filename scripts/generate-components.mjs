@@ -2170,7 +2170,10 @@ function pageFieldRules(component) {
   const several = component.parts.lines;
   const selector = several === undefined ? `input.${component.targets.page.class}` : `.${component.targets.page.class}`;
   const look = lookOf(component, "page");
-  const declarations = ["box-sizing:border-box", ...(look.height === undefined ? [] : [pageHeight(look.height)]), ...pageDeclarations(component, look)];
+  // An input of the page keeps the font of the browser unless a rule says otherwise, so the field takes the font of its place first and
+  // then its own (F1987-7.75).
+  const declarations = ["box-sizing:border-box", "font:inherit", "letter-spacing:inherit", ...(look.height === undefined ? [] : [pageHeight(look.height)]),
+    ...pageDeclarations(component, look)];
   if (look.align === "end") declarations.push("text-align:right");
   // An input that fills a row keeps its own width unless its minimum width is 0 (F1987-7.73).
   if (look.width === "fill") declarations.push("min-width:0");

@@ -935,7 +935,7 @@ test("the page draws a field as an input of its type with its placeholder, its m
 
 test("the page draws the look of a field, its placeholder, its hover under its modifiers and its states, and the focus of a part", () => {
   assert.deepEqual(css(read(field())).split("\n"), [
-    "input.sample-field{box-sizing:border-box;height:calc(var(--line-base) + var(--u-2) + var(--u-2));font-size:var(--size-control);padding:0 var(--u-4);"
+    "input.sample-field{box-sizing:border-box;font:inherit;letter-spacing:inherit;height:calc(var(--line-base) + var(--u-2) + var(--u-2));font-size:var(--size-control);padding:0 var(--u-4);"
       + "color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}",
     "input.sample-field::placeholder{color:var(--muted)}",
     "input.sample-field:hover:not(:focus):not(.sample-field--invalid):not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--mix-3), var(--edge))}",

@@ -937,7 +937,6 @@
 .set-toggle,
 .set-segmented__b,
 .set-chip__x,
-.set-input,
 .set-select {
   font: inherit;
   letter-spacing: inherit;
@@ -1202,7 +1201,7 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 
 /* .c-input, .c-help, .c-select and .c-pop of the settings design. */
 /* generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-.set-input{box-sizing:border-box;height:var(--field-h);font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);width:var(--fill);min-width:0;color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
+.set-input{box-sizing:border-box;font:inherit;letter-spacing:inherit;height:var(--field-h);font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);width:var(--fill);min-width:0;color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
 .set-input::placeholder{color:var(--muted)}
 textarea.set-input{display:block;height:auto;padding-top:var(--u-2);padding-bottom:var(--u-2);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}
 .set-input:hover:not(:focus):not(.set-input--invalid):not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))}
