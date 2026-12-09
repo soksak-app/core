@@ -16,7 +16,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Text},
-    components::{FrameLook, Look, Palette},
+    components::{FontStack, FrameLook, Look, Palette},
     components_binder::Bound,
     components_cards::CardButton,
     components_controls::{ControlsTextInput, FieldState, field_events},
@@ -1069,7 +1069,7 @@ impl DebugFileText {
         let text = div()
             .min_w_0()
             .text_size(self.look.text("text-small-at-base"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg)

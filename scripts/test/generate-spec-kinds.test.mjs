@@ -46,8 +46,7 @@ test("a drawer of gpuikit builds the component with the binder, the props, the p
   assert.match(rust, /NoticeHeading::new\(spec_text\(n, "text"\), look\)/);
   assert.match(rust, /\.named\(&binder, n\.expose\.clone\(\)\)/);
   assert.match(rust, /StatusBar::new\(\s*&binder,\s*n\.expose\.clone\(\),\s*spec_size\(n, "size"\),\s*spec_length_or\(n, "topLine", look\.palette\.bw\),\s*look,?\s*\)\s*\.children\(children\)/);
-  // The choose handler is wrapped by choosing, the type that on_choose takes (fix batch2-c5-settings).
-  assert.match(rust, /\.on_choose\(crate::components_controls::choosing\(spec_choose\(&press, n\)\)\)/);
+  assert.match(rust, /\.on_choose\(spec_choose\(&press, n\)\)/);
   // A children param that a builder takes as one element gets the children of the node in a box.
   assert.match(rust, /ChromeBell::new\([^\n]*\.count\(gpui_kit::div\(\)\.children\(children\)\)/);
 });

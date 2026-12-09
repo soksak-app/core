@@ -501,7 +501,7 @@ impl NoticeTime {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-src-size"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg3)
@@ -567,7 +567,7 @@ impl NoticeSource {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-src-size"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg2)

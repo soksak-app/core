@@ -1222,7 +1222,7 @@ test("each host draws the font and the text size of a modifier of a field", () =
     assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
   }
   const rendered = rust(mono).split("\n");
-  for (const line of ['        let mono_stack = crate::components::FontStack::declared(declarations().token("ui-mono-font"));', "            .when(self.mono, |field| {",
+  for (const line of ['        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));', "            .when(self.mono, |field| {",
     "                field", "                    .stack_font(&mono_stack)", '                    .text_size(declarations().length("set-text-sm"))']) {
     assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
   }

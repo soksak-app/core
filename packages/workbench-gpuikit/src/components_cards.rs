@@ -1695,7 +1695,7 @@ impl RenderOnce for CardTab {
                 TAB_CLOSE_TIP,
                 TAB_CLOSE_TIP,
                 color,
-                self.look.clone(),
+                self.look.unframed(),
             )
             .on_press(close)
         });

@@ -69,7 +69,7 @@ test("gpuikit draws the mono font and the size of a modifier of a text in when",
   const at = rust.indexOf(".when(self.mono, |");
   assert.ok(at >= 0, rust);
   const when = rust.slice(at, rust.indexOf("\n            })", at));
-  assert.ok(rust.includes('        let mono_stack = crate::components::FontStack::declared(declarations().font_stack("mono-system"));\n'), rust);
+  assert.ok(rust.includes('        let mono_stack = FontStack::declared(declarations().font_stack("mono-system"));\n'), rust);
   assert.ok(when.includes(".stack_font(&mono_stack)"), when);
   assert.ok(when.includes('.text_size(self.look.step("size-control"))'), when);
 });
@@ -105,7 +105,7 @@ test("gpuikit draws the chrome font of the look and of a modifier as the declare
   assert.doesNotThrow(() => { rust = writerOf("gpuikit")(component); });
   assert.ok(rust.includes('declarations().token("ui-font")'), rust);
   assert.ok(rust.includes('.text_size(declarations().length("set-text"))'), rust);
-  assert.ok(rust.includes('        let mono_stack = crate::components::FontStack::declared(declarations().token("ui-mono-font"));\n'), rust);
+  assert.ok(rust.includes('        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));\n'), rust);
   const at = rust.indexOf(".when(self.mono, |");
   const when = rust.slice(at, rust.indexOf("\n            })", at));
   assert.ok(when.includes(".stack_font(&mono_stack)"), when);

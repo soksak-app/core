@@ -8694,8 +8694,8 @@ function rustFieldComponent(component) {
   const type = rustType(component.name);
   const element = component.params.find((param) => param.name === component.element);
   const colors = paramsOf(component, "color").map((param) => param.name);
-  const flags = paramsOf(component, "flag").map((param) => param.name);
-  const choices = paramsOf(component, "choice").map((param) => param.name);
+  const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
+  const choices = paramsOf(component, "choice").map((param) => rustSnake(param.name));
   const look = lookOf(component, "gpuikit");
   const hover = component.states.find((state) => state.state === "hover");
   const overs = overLooks(component);
@@ -9833,7 +9833,7 @@ function rustComponent(component) {
 }
 
 /**
- * The text of a gpuikit component with the names it uses made reachable inside its own block: FontStack is named by its path, and the
+ * The text of a gpuikit component with the names it uses made reachable inside its own block: the
  * traits of its methods (StackFont, TestTextExt, MapPress, ElementExt) are imported as `_` at the head of the block, so a file that
  * holds several blocks needs no import of its own for them (the same as the `use` of AnimationExt in a block).
  */
@@ -9843,9 +9843,9 @@ function rustNamedUses(text) {
     [/\.test_text\(/, "use gpui_kit::base::TestTextExt as _;"],
     [/\.map_press\(/, "use crate::components_controls::MapPress as _;"],
     [/\.on_prepaint\(/, "use gpui_kit::base::ElementExt as _;"],
-  ].filter(([pattern]) => pattern.test(text)).map(([, line]) => line);
-  const named = text.replace(/(?<![\w:])FontStack::/g, "crate::components::FontStack::");
-  return uses.length === 0 ? named : `${uses.join("\n")}\n${named}`;
+  ].filter(([pattern]) => pattern.test(text)).map(([, line]) => line).sort();
+  // FontStack keeps its short name, which the import of each file names, so the lines keep the widths that the writer measured.
+  return uses.length === 0 ? text : `${uses.join("\n")}\n${text}`;
 }
 
 /**
@@ -11077,8 +11077,8 @@ function rustTextComponent(component) {
   const kept = paramsOf(component, "item")[0];
   const itemCall = kept === undefined ? [] : [`.item(self.${rustSnake(kept.name)}.clone())`];
   const colors = paramsOf(component, "color").map((param) => param.name);
-  const flags = paramsOf(component, "flag").map((param) => param.name);
-  const choices = paramsOf(component, "choice").map((param) => param.name);
+  const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
+  const choices = paramsOf(component, "choice").map((param) => rustSnake(param.name));
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   // An svg is the asset path of the SVG elements, which the shell writes, or none for an empty slot (F1987-6.35).
   const svgs = paramsOf(component, "svg").map((param) => param.name);
@@ -12242,8 +12242,12 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "part") return null;
   if (method === "named") return { call: ".named(&binder, n.expose.clone())" };
   if (method === "on_press") return { call: `.on_press(spec_press(&press, n, ${JSON.stringify(specEvent(component))}))` };
-  // spec_choose returns the change handler of a value; on_choose takes the press of a value, which choosing gives.
-  if (method === "on_choose") return { call: ".on_choose(crate::components_controls::choosing(spec_choose(&press, n)))" };
+  // spec_choose returns the press of a value (spec_surface.rs), which on_choose takes.
+  if (method === "on_choose") return { call: ".on_choose(spec_choose(&press, n))" };
+  // A switch of a spec node presses its element at each change, as mygo presses it by its name; the surface reads the new state.
+  if (method === "on_change" && type === "Change<bool>") {
+    return { call: `.on_change({ let pressed = spec_press(&press, n, ${JSON.stringify(specEvent(component))}); Rc::new(move |_: bool, window: &mut Window, cx: &mut App| pressed(window, cx)) })` };
+  }
   // A command is data that a host model gives (F2083); a spec node runs its press through on_press.
   if (method === "command") return null;
   // The focus handle of a part is the keyboard focus of a host list; a spec node shows its highlight by its flag.
@@ -12256,7 +12260,8 @@ function rustSpecBuilder(component, method, name, type) {
   const param = component.params.find((each) => each.name === rustCamel(name)) ?? component.params.find((each) => each.kind === "children" && rustSnake(each.name) === method);
   // A slot of children takes the children of the node in one box, as the count of the bell.
   if (param?.kind === "children") return { call: `.${method}(gpui_kit::div().children(children))` };
-  if (param?.kind === "value") return { optional: `spec_now(n, ${JSON.stringify(param.name)})` };
+  // A value of a builder of a flag, as the disabled of a toggle, is the flag of the node.
+  if (param?.kind === "value" && type !== "bool") return { optional: `spec_now(n, ${JSON.stringify(param.name)})` };
   if (type === "impl Into<SharedString>" || type === "bool") return { call: `.${method}(${rustSpecArg(component, name, type)})` };
   // A slot of a button of children takes the children of the node one by one (F1987-7.38).
   if (type === "impl IntoElement" && specParam(component, rustCamel(method))?.kind === "children") return { each: method };
@@ -12281,7 +12286,7 @@ function rustSpecCall(component) {
   const calls = [];
   const optional = [];
   const each = [];
-  for (const [, method, name, kind] of text.matchAll(/^ {4}pub fn (\w+)\(mut self, (\w+): ([^)]*\)?[^)]*)\) -> Self/gm)) {
+  for (const [, method, name, kind] of text.matchAll(/^ {4}pub fn (\w+)\(mut self, (\w+): ([^)\n]*\)?[^)\n]*)\) -> Self/gm)) {
     const builder = rustSpecBuilder(component, method, name, kind.trim());
     if (builder === null) continue;
     if (builder.each !== undefined) each.push(builder.each);

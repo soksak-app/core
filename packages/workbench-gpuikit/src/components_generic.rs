@@ -38,9 +38,9 @@ pub struct GenericText {
     text: SharedString,
     mono: bool,
     accented: bool,
-    textSize: SharedString,
+    text_size: SharedString,
     tone: SharedString,
-    textWeight: SharedString,
+    text_weight: SharedString,
     look: FrameLook,
 }
 
@@ -49,9 +49,9 @@ impl GenericText {
         text: impl Into<SharedString>,
         mono: bool,
         accented: bool,
-        textSize: impl Into<SharedString>,
+        text_size: impl Into<SharedString>,
         tone: impl Into<SharedString>,
-        textWeight: impl Into<SharedString>,
+        text_weight: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -59,9 +59,9 @@ impl GenericText {
             text: text.into(),
             mono,
             accented,
-            textSize: textSize.into(),
+            text_size: text_size.into(),
             tone: tone.into(),
-            textWeight: textWeight.into(),
+            text_weight: text_weight.into(),
             look: look.unframed(),
         }
     }
@@ -84,9 +84,9 @@ impl GenericText {
 
 impl GenericText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mono_stack = crate::components::FontStack::declared(declarations().token("ui-mono-font"));
+        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
         let text = div()
-            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -223,7 +223,7 @@ impl GenericElapsedText {
 impl GenericElapsedText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
-            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -511,8 +511,8 @@ impl RenderOnce for GenericButton {
 // generated:begin genericChoiceGroup by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 use crate::components::StackFont as _;
-use gpui_kit::base::TestTextExt as _;
 use crate::components_controls::MapPress as _;
+use gpui_kit::base::TestTextExt as _;
 /// GenericChoiceGroup draws a row of buttons of a spec surface, one per option, which runs its select with the pressed option: the box of
 /// the role radiogroup under the element name name and a radio under the element name choice per choice of options, the one of now checked;
 /// item tells the radios of one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose
@@ -687,7 +687,7 @@ impl RenderOnce for GenericChoiceGroup {
                 .gap(d.length("set-seg-b-gap"))
                 .px(d.length("set-seg-b-pad"))
                 .rounded(d.length("set-r-in"))
-                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
@@ -970,7 +970,7 @@ impl RenderOnce for GenericSelect {
             .rounded(d.length("set-r"))
             .bg(p.bg)
             .text_color(p.fg)
-            .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+            .stack_font(&FontStack::declared(d.token("ui-font")))
             .text_size(d.length("set-text"))
             .when(open, |face| {
                 face.shadow(vec![BoxShadow {
@@ -1095,7 +1095,7 @@ impl RenderOnce for GenericSelect {
                                 .ml_auto()
                                 .pl(d.length("set-opt-hint-gap"))
                                 .text_color(p.muted)
-                                .stack_font(&crate::components::FontStack::declared(d.token("ui-mono-font")))
+                                .stack_font(&FontStack::declared(d.token("ui-mono-font")))
                                 .text_size(d.length("set-text-xs"))
                                 .child(hint),
                         )
@@ -1126,7 +1126,7 @@ impl RenderOnce for GenericSelect {
                     spread_radius: px(0.),
                     inset: false,
                 }])
-                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text"))
                 .on_mouse_down_out({
                     let set_open = set_open.clone();
@@ -1241,7 +1241,7 @@ impl RenderOnce for GenericTextArea {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
@@ -1701,7 +1701,7 @@ impl RenderOnce for GenericRichText {
         let gap = self.look.step("u-2");
         let strong = self.look.weight("weight-strong");
         let heavy = self.look.weight("weight-strong");
-        let mono = crate::components::FontStack::declared(declarations().token("ui-mono-font"));
+        let mono = FontStack::declared(declarations().token("ui-mono-font"));
         let id = self.id.clone();
         let boxes = self
             .blocks
@@ -2080,7 +2080,7 @@ impl RenderOnce for GenericSuggest {
                 spread_radius: px(0.),
                 inset: false,
             }])
-            .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+            .stack_font(&FontStack::declared(d.token("ui-font")))
             .text_size(d.length("set-text"))
             .children(rows);
         deferred(
