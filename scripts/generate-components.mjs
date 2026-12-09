@@ -468,8 +468,13 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
       // A state draws a background and a border color over the look of a button part, which the look itself does not take.
-      const { background, border, ...rest } = state.look;
+      const { background, border, opacity, ...rest } = state.look;
       look(`the state ${state.state}`, rest);
+      // A state of a field may draw it at an alpha step, as a disabled field is drawn at half its opacity.
+      if (opacity !== undefined) {
+        if (!(steps.has(opacity) && opacity.startsWith("alpha-"))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
+        if (kind !== "field") refuse(name, `the state ${state.state} draws an opacity only on a field`);
+      }
       if (background !== undefined) color(`the state ${state.state} background`, background);
       if (border !== undefined) color(`the state ${state.state} border`, border);
       // The input of gpuikit draws its text with no underline (gpui-base 0.12.0 src/input/base/element.rs:3972), so a field draws none.
@@ -491,7 +496,7 @@ export function readSpec(spec, declaration) {
       if (setters.length > 1) refuse(name, `the state ${state.state} has the two flag parameters ${setters.map((param) => param.name).join(" and ")}`);
       if (FLAG_STATES[state.state].button && kind !== "button" && !(kind === "field" && FLAG_STATES[state.state].field)) refuse(name, `the state ${state.state} needs a button part`);
       for (const key of Object.keys(state.look)) {
-        if (!OVER_KEYS.includes(key)) refuse(name, `the state ${state.state} draws only color, weight, background and border`);
+        if (!OVER_KEYS.includes(key) && key !== "opacity") refuse(name, `the state ${state.state} draws only color, weight, background and border`);
       }
     }
     // A modifier draws its look while the caller sets its flag or gives its choice the value of the modifier.
