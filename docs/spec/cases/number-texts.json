@@ -1,5 +1,5 @@
 {
-  "description": "The text of a number that the settings tab shows or keys a control by (docs/spec/settings.md#controls): each case names the JSON text of a number and the text that String gives the number that JSON.parse reads from it, the text of JavaScript. The settings tab of the page and the settings tab of the mygo workbench write each number with this text.",
+  "description": "The text of a number that the settings tab shows or keys a control by (docs/spec/settings.md#controls): each case names the JSON text of a number and the text that String gives the number that JSON.parse reads from it, the text of JavaScript. The settings tabs of the page, of the mygo workbench and of the gpuikit workbench write each number with this text.",
   "cases": [
     {
       "sent": "1.50",

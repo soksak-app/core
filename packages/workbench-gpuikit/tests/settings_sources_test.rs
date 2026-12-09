@@ -413,8 +413,12 @@ fn a_status_draws_its_rows_and_the_fix_of_a_row_runs_its_command() {
         badges.ends_with(&["설치됨".to_string(), "없음".to_string()]),
         "the badges {badges:?}"
     );
-    assert_eq!(window.texts("core.settings-tab.button"), ["고치기"]);
-    window.act("core.settings-tab.button", 0);
+    let buttons = window.texts("core.settings-tab.button");
+    let fixes: Vec<usize> = (0..buttons.len())
+        .filter(|index| buttons[*index] == "고치기")
+        .collect();
+    assert_eq!(fixes.len(), 1, "the buttons {buttons:?}");
+    window.act("core.settings-tab.button", fixes[0]);
     assert_eq!(
         window.forwards(),
         [json!({"name": "notes.fix", "params": {"id": "b"}})]

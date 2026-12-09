@@ -13,19 +13,19 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, ControlsSegmented, ControlsSelect, Folder, Number, Search,
-        SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
+        Badge, Button, Caption, Chip, ChipRemove, Choice, ControlsSegmented, ControlsSelect,
+        Folder, Number, Search, SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
         Account, BackLink, BrowseCategory, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount,
         OrderItem, PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone,
-        ScopeMark, SetCard, SetEditor, SettingsPane, SetupHandlers, ThemeSwatch, account_list,
-        account_new, browse_card, browse_head, browse_more, contribution_line, field_error,
-        find_card, foot, key_line, list_section, look_preview, main_column, menu, order_row,
-        page_column, page_head, pane, plugin_list, plugin_tool, result_row, scope_mark,
+        ScopeMark, SetCard, SetEditor, SettingsPane, SetupHandlers, StatusLine, ThemeSwatch,
+        account_list, account_new, browse_card, browse_head, browse_more, contribution_line,
+        field_error, find_card, foot, key_line, list_section, look_preview, main_column, menu,
+        order_row, page_column, page_head, pane, plugin_list, plugin_tool, result_row, scope_mark,
         secret_control, section, set_editor, set_list, settings_row, settings_tab as tab,
-        setup_status_rows, side_list, theme_swatches, toast, value_chips, wide_row,
+        setup_status_rows, side_list, status, theme_swatches, toast, value_chips, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -36,6 +36,7 @@ use crate::{
     settings_pages,
     settings_plugins::is_address,
     settings_search::SearchResults,
+    settings_sources::{DATA_COMPONENTS, Entries, status_badge},
     settings_tab_state::BROWSE_PAGE,
     shell::{Confirm, Draw, InstalledPlugin, Model},
     shortcuts::{key_text, shortcut_row},
@@ -1141,7 +1142,8 @@ pub fn category_choices(
 
 /// item_row draws the row of item, an item of a declared section whose stored key is prefix and its key: a row for an item of a
 /// setting that a plain control of the component set shows, a Toggle, a Segmented, a Select, a Folder, a Text, a Number or a
-/// Slider, the row of the theme swatches and the row of the diagnostic switch, or None for an item that no row shows.
+/// Slider, the row of a data component that reads a source, the row of the theme swatches and the row of the diagnostic switch, or
+/// None for an item that no row shows.
 fn item_row(
     draw: &Draw,
     look: &SettingsPane,
@@ -1195,6 +1197,13 @@ fn item_row(
         return Some(
             settings_row(look, name, description, search, None::<Caption>).into_any_element(),
         );
+    }
+    // A Badge, a Chip with source and a Status draw the value of their source
+    // ([declarations](../../../docs/spec/settings.md#declarations)).
+    if let Some(source) = item["source"].as_str()
+        && DATA_COMPONENTS.contains(&text(&item["component"]))
+    {
+        return Some(source_row(draw, look, item, source).into_any_element());
     }
     if key.is_empty() {
         return None;
@@ -1481,6 +1490,95 @@ fn item_row(
         _ => description,
     };
     Some(settings_row(look, name, description, control, marks).into_any_element())
+}
+
+/// source_row draws the row of a data item of a plugin page that reads the status source: a Badge draws one badge
+/// core.settings-tab.badge of each {label, tone}; a Chip draws one chip core.settings-tab.value-chip of each {value, label}, whose ×
+/// core.settings-tab.row-act of a removable Chip runs the item command with `{value}` as the source sent it; a Status draws one row
+/// core.settings-tab.status-row of each {id, label, path, state} with the badge of its state, and the button 고치기 of a row whose state
+/// is not ok runs the first item command with `{id}`. While the source has no value, or a value outside the form, the row draws its
+/// label alone ([declarations](../../../docs/spec/settings.md#declarations)).
+fn source_row(draw: &Draw, look: &SettingsPane, item: &Value, source: &str) -> impl IntoElement {
+    let component = text(&item["component"]);
+    let (name, description) = (text(&item["label"]), text(&item["description"]));
+    let entries = draw.model.source_entries(component, source);
+    let control = match entries {
+        Some(Entries::Badges(badges)) => div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .justify_end()
+            .gap(draw.look.unframed().step("u-2"))
+            .children(badges.into_iter().map(|(label, tone)| {
+                // default: the form of a Badge admits only the named tones.
+                Badge::new(
+                    label,
+                    Tone::named(&tone).unwrap_or(Tone::Neutral),
+                    draw.look,
+                )
+                .named(draw.binder, "core.settings-tab.badge")
+            }))
+            .into_any_element(),
+        Some(Entries::Chips(chips)) => {
+            let command = item["command"].as_str().filter(|_| item["remove"] == true);
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .justify_end()
+                .gap(draw.look.unframed().step("u-2"))
+                .children(chips.into_iter().map(|chip| {
+                    let drawn = Chip::new(
+                        draw.binder,
+                        "core.settings-tab.value-chip",
+                        chip.label.clone(),
+                        draw.look,
+                    )
+                    .key(chip.key.clone());
+                    match command {
+                        Some(command) => drawn.remove(ChipRemove {
+                            name: "core.settings-tab.row-act".into(),
+                            label: format!("{} 빼기", chip.label).into(),
+                            press: draw.press(command, json!({"value": chip.value})),
+                        }),
+                        None => drawn,
+                    }
+                }))
+                .into_any_element()
+        }
+        Some(Entries::Statuses(rows)) => {
+            let command = text(&item["commands"][0]);
+            let lines = rows
+                .into_iter()
+                .map(|row| {
+                    let (state, tone) = status_badge(&row.state);
+                    StatusLine {
+                        state: state.into(),
+                        // default: the badges of the states have only named tones.
+                        tone: Tone::named(tone).unwrap_or(Tone::Neutral),
+                        label: row.label.into(),
+                        path: row.path.into(),
+                        action: (row.state != "ok").then(|| {
+                            (
+                                SharedString::from("고치기"),
+                                draw.press(command, json!({"id": row.id})),
+                            )
+                        }),
+                    }
+                })
+                .collect();
+            return wide_row(
+                look,
+                name,
+                description,
+                status(draw.binder, &draw.look, lines),
+                None::<Caption>,
+            )
+            .into_any_element();
+        }
+        None => div().into_any_element(),
+    };
+    settings_row(look, name, description, control, None::<Caption>).into_any_element()
 }
 
 /// search_column draws the result of a search in the main column: the heading Search “<query>” over the line of the counts, the scope

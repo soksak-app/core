@@ -431,6 +431,9 @@ pub struct Model {
     /// plugin_pages are the plugin pages of the settings tab of the loaded plugins
     /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     pub plugin_pages: Vec<PluginPage>,
+    /// settings_sources holds the last value of each status that a data component of the shown plugin page reads, as the surface
+    /// chosen for it sent it ([declarations](../../../docs/spec/settings.md#declarations)).
+    pub settings_sources: BTreeMap<String, Value>,
     /// secrets holds the stored state of the secret settings that the window found
     /// ([secret settings](../../../docs/spec/settings.md#secret-settings)).
     pub secrets: Secrets,
@@ -754,6 +757,7 @@ impl Model {
             plugins,
             plugin_settings,
             plugin_pages,
+            settings_sources: BTreeMap::new(),
             secrets: Secrets::default(),
             setup: crate::setup::Setup::default(),
             defaults,
@@ -7554,7 +7558,11 @@ impl Shell {
     /// differ, and each held value that a newer value replaces is recorded as `workbench.view.event.cancel`
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     fn follow_statuses(&mut self, cx: &mut Context<Self>) {
-        if self.status_watches.views.is_empty() && self.status_watches.followed.is_empty() {
+        let sources = self.model.shown_sources();
+        if self.status_watches.views.is_empty()
+            && self.status_watches.followed.is_empty()
+            && sources.is_empty()
+        {
             return;
         }
         let run = self.model.dragging.is_some() || self.run != Run::Idle;
@@ -7618,6 +7626,27 @@ impl Shell {
                         watch.failed = Some(error);
                     }
                 }
+            }
+        }
+        // A data component of the shown plugin page reads its source on the surface that the window chooses for the name, as for a
+        // request without surface, and draws no value while no surface registers it
+        // ([declarations](../../../docs/spec/settings.md#declarations)).
+        for source in &sources {
+            let request = json!({"name": source.name});
+            let value = match self
+                .model
+                .forward_target("status.watch", &request, &visible)
+            {
+                Ok(Some(surface)) => {
+                    let value = self.status_watches.value(&surface, &source.name).cloned();
+                    wanted.insert((surface, source.name.clone()));
+                    value
+                }
+                // silent: a source that no surface registers, or whose surface the window refuses, has no value to draw.
+                Ok(None) | Err(_) => None,
+            };
+            if self.model.take_source(source, value) {
+                cx.notify();
             }
         }
         let started: Vec<(String, String)> = wanted
