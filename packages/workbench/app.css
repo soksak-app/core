@@ -82,7 +82,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* Frame text scale (docs/spec/text-size.md). The first row never becomes smaller than --chrome-h, and when the enlarged tab row
    is higher, the row follows that height. The column of the project tabs zooms too, so its width grows with its text. */
 :root[data-frame-text] .chrome-bar > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
-:root[data-frame-text] .workarea > .tabs--project,:root[data-frame-text] .workarea > .project-column{zoom:var(--frame-text)}
+:root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}
 /* The first row takes its scaled height in whole pixels, which is the title bar height that the page gives the host
    (chromeRow of frame-text.js, docs/spec/native-surfaces.md#title-bar-height). The rows above and left of the plane need no
    such rounding for the plane: the stage puts the plane on the device pixel grid (alignPlane of device-grid.js). */
@@ -124,7 +124,7 @@ button.settings-chip__open[data-active]{color:var(--fg)}
 button.settings-chip__open:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeSettingsChipOpen */
 /* generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
-button.settings-chip__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px);height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px);padding:0;border:0;border-radius:var(--set-r-in);background:none;color:var(--fg3);cursor:pointer}
+button.settings-chip__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), var(--pixel));height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), var(--pixel));padding:0;border:0;border-radius:var(--set-r-in);background:none;color:var(--fg3);cursor:pointer}
 button.settings-chip__close > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
 button.settings-chip__close:hover{color:var(--fg);background:var(--line2)}
 button.settings-chip__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -203,8 +203,6 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
 .workarea{display:flex;flex:1 1 auto;min-height:0}
 .work{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0}
-.project-column{display:flex;flex-direction:column;gap:var(--project-column-gap);width:var(--project-column-w);flex:0 0 auto;
-  padding:var(--project-column-pad);background:var(--card);border-right:var(--bw) solid var(--edge)}
 .project-column .bar-tab{position:relative;width:var(--fill);height:var(--project-tab-h);justify-content:center;padding:0 var(--project-tab-pad)}
 .project-column .bar-tab__name{max-width:var(--fill);text-align:center}
 .project-column .bar-tab__root{width:var(--fill)}
@@ -213,11 +211,7 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 .project-column .bar-tab__x{position:absolute;top:var(--project-tab-x-inset);right:var(--project-tab-x-inset);opacity:0}
 .project-column .bar-tab:hover .bar-tab__x,
 .project-column .bar-tab:focus-within .bar-tab__x{opacity:var(--opaque)}
-/* The right column stands after the work area, so its border is on its left line (settings projectTabs = right). */
-.project-column--right{border-right:0;border-left:var(--bw) solid var(--edge)}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
-.tabs--bottom{align-self:stretch;flex:0 0 auto;padding:var(--project-column-pad);border-top:var(--bw) solid var(--edge)}
-.tabs--bottom[hidden]{display:none}
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
 .closed-hint{position:absolute;right:var(--u-8);bottom:var(--u-8);z-index:3}
@@ -278,7 +272,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    different colors. The rail has z 3 in .rail. */
 .card[data-focused=true]{z-index:4}
 /* generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
-.group{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden}
+.group{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden;background:var(--group-body)}
 .group::after{content:"";position:absolute;inset:0;border:var(--bw) solid var(--edge);border-radius:inherit;pointer-events:none}
 .group[hidden]{display:none}
 :root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after{border-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
@@ -576,9 +570,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-scope-tabs button:hover{color:var(--fg)}
 .set-scope-tabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--rail)}
-.set-setup{display:flex;flex-direction:column;gap:var(--set-caption-gap);min-width:0}
-.set-setup > .set-caption{margin:0;overflow-wrap:anywhere}
-.set-setup__state{font-size:var(--text-control)}
 
 /* The layer of the debug view covers the whole plane and holds the card. While the view is open, the layer blocks the divider drag
    behind it. It paints no dim: native surfaces are composited above this document, so only part of the screen would be darkened, and
@@ -679,7 +670,7 @@ button.ui-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* The stack of the toasts above the status bar in the form of the setting toastStyle: toastStack of docs/spec/components/toast.json
    (docs/spec/notifications.md#toasts). */
 /* generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
-.toasts{position:fixed;bottom:calc(var(--statusbar-h) + var(--toast-bottom) - var(--toast-shadow-blur));right:calc(var(--toast-right) - var(--toast-shadow-blur));z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--toast-gap);width:calc(var(--toast-width) + 2 * var(--toast-shadow-blur));max-width:calc(var(--fill) - 2 * var(--toast-right) + 2 * var(--toast-shadow-blur));max-height:calc(100vh * var(--toast-stack-share) + 2 * var(--toast-shadow-blur));padding:var(--toast-shadow-blur);overflow-y:auto;pointer-events:none}
+.toasts{position:fixed;bottom:calc(var(--statusbar-h) + var(--toast-bottom) - var(--toast-shadow-blur));right:calc(var(--toast-right) - var(--toast-shadow-blur));z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--toast-gap);width:calc(var(--toast-width) + var(--toast-shadow-blur) + var(--toast-shadow-blur));max-width:calc(var(--fill) - var(--toast-right) - var(--toast-right) + var(--toast-shadow-blur) + var(--toast-shadow-blur));max-height:calc(var(--viewport-h) * var(--toast-stack-share) + var(--toast-shadow-blur) + var(--toast-shadow-blur));padding:var(--toast-shadow-blur);overflow-y:auto;pointer-events:none}
 .toasts[data-form="line"]{bottom:calc(var(--statusbar-h) + var(--toast-line-bottom) - var(--toast-shadow-blur));right:auto;left:var(--center);transform:translateX(calc(0% - var(--center)));align-items:center}
 .toasts > *{flex:none;pointer-events:auto}
 .toasts > .toast{align-self:stretch}
@@ -774,8 +765,11 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .notice-center__settings svg { width: var(--act-icon); height: var(--act-icon); }
 .notice-center__read:disabled { opacity: var(--button-disabled-opacity); cursor: not-allowed; }
 .notice-center__filters { display: flex; align-items: center; gap: var(--toast-gap); height: var(--notice-seg-h); padding: var(--notice-bar-pad); border-bottom: var(--bw) solid var(--rule); }
-.notice-center__filters button { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0 var(--notice-filter-pad); height: var(--notice-seg-h); }
-.notice-center__filters button[aria-checked="true"] { color: var(--fg); font-weight: 600; }
+/* generated:begin noticeCenterFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+button.notice-center__filter{font-size:var(--text-caption);flex:none;white-space:nowrap;height:var(--notice-seg-h);padding:var(--notice-filter-pad);border:0;background:none;color:var(--muted);cursor:pointer}
+button.notice-center__filter[aria-checked="true"]{color:var(--fg);font-weight:var(--weight-strong)}
+button.notice-center__filter:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end noticeCenterFilter */
 .notice-center__spacer { flex: 1; }
 /* generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__quiet-label{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--fg2)}
@@ -853,7 +847,6 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 .set-reset { font-size: var(--text-caption); }
 .set-row:has(.set-reset) { flex-wrap: wrap; }
 /* The mark of the common tab that the project value of a setting applies stands where the project tab has its reset (docs/spec/settings.md#scope-of-a-control). */
-.set-applied { font-size: var(--text-caption); color: var(--focus); white-space: nowrap; }
 
 /* The text scale of card content is the product of the frame scale and the card scale (docs/spec/text-size.md). The plane uses data-text-zoom and --text-zoom only when that value is not
    1. WebKit does not enlarge the percentage size of a zoom element, so the host
@@ -892,7 +885,7 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 .sidebar-none{font-family:var(--font-mono);font-size:var(--size-small);padding:var(--u-3) var(--u-4);color:var(--fg3)}
 /* generated:end sidebarNoSet */
 /* generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
-:root{--sidebar-section-header-height:calc(round(up, calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base) * var(--sidebar-section-line)), 1px) + var(--sidebar-section-mt) + var(--sidebar-section-mb))}
+:root{--sidebar-section-header-height:calc(round(up, calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base) * var(--sidebar-section-line)), var(--pixel)) + var(--sidebar-section-mt) + var(--sidebar-section-mb))}
 .set__head{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--sidebar-section-header-height);box-sizing:border-box;padding:var(--sidebar-section-mt) var(--u-4) var(--sidebar-section-mb) var(--u-4);width:var(--fill)}
 /* generated:end sidebarSectionHeader */
 /* generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
@@ -1013,7 +1006,7 @@ button.spec-button:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .spec-textarea{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
 .spec-textarea::placeholder{color:var(--muted)}
 textarea.spec-textarea{display:block;height:auto;padding-top:var(--u-3);padding-bottom:var(--u-3);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}
-textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 1lh + var(--u-3) * 2 + var(--bw) * 2)}
+textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * var(--line-box) + var(--u-3) + var(--u-3) + var(--bw) + var(--bw))}
 .spec-textarea:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
 .spec-textarea:disabled{opacity:var(--alpha-4)}
 /* generated:end genericTextArea */
@@ -1088,6 +1081,14 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 /* generated:begin genericListScroll by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-list__scroll{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;overflow:auto}
 /* generated:end genericListScroll */
+/* generated:begin genericListSpace by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-list__space{display:flex;flex:0 0 auto}
+/* generated:end genericListSpace */
+/* generated:begin genericCaretMirror by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-caret-mirror{position:fixed;display:flex;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;height:auto;display:block}
+.spec-caret-mirror__text{color:var(--fg)}
+.spec-caret-mirror__mark{color:var(--fg)}
+/* generated:end genericCaretMirror */
 
 /* generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-suggest{position:fixed;z-index:1000;box-sizing:border-box;max-height:var(--set-pop-max-h);overflow:auto;padding:var(--u-2);border:var(--bw) solid var(--edge);border-radius:var(--set-pop-r);background:var(--card);box-shadow:0 var(--set-pop-shadow-y) var(--set-pop-shadow-blur) rgb(0 0 0 / var(--set-pop-shadow-opacity));font-family:var(--ui-font);font-size:var(--set-text)}
@@ -1115,7 +1116,7 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 /* generated:end planeRule */
 
 /* generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
-.group__head{display:flex;align-items:center;gap:var(--card-head-gap);flex:0 0 auto;position:relative;overflow:hidden;padding:0 calc(var(--card-head-pad) + var(--bw));border-bottom:var(--bw) solid}
+.group__head{display:flex;align-items:center;gap:var(--card-head-gap);flex:0 0 auto;position:relative;overflow:hidden;padding:0 calc(var(--card-head-pad) + var(--bw));border-bottom:var(--bw) solid var(--group__head-line);background:var(--group__head-head)}
 :root[data-seam=line] .group__head{padding:0 var(--card-head-pad)}
 /* generated:end groupHead */
 /* generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
@@ -1180,3 +1181,26 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 /* generated:begin workEmptyState by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .work-empty{display:flex;flex-direction:column-reverse;align-content:flex-start;justify-content:center;gap:var(--placeholder-gap);flex-wrap:wrap;position:relative;overflow:hidden;color:var(--muted)}
 /* generated:end workEmptyState */
+
+/* generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.card__line-hold{display:flex;flex:0 0 auto;width:var(--fill)}
+/* generated:end cardLineHold */
+
+/* generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar__line-hold{display:flex;flex:1 1 0;min-width:0;min-height:0}
+/* generated:end sidebarLineHold */
+/* generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.top-layer__copy{position:absolute;box-sizing:border-box;margin:0}
+/* generated:end topLayerCopy */
+/* generated:begin topLayerSheet by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+
+/* generated:end topLayerSheet */
+/* generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.spec-surface{display:flex;flex-direction:column}
+/* generated:end cardSpecSurface */
+/* generated:begin genericSuggestAnchor by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-suggest-anchor{position:fixed;display:flex}
+/* generated:end genericSuggestAnchor */
+/* generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-tabs-box{display:flex;flex-direction:column}
+/* generated:end sidebarTabsBox */

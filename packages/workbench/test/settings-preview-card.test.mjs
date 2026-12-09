@@ -54,7 +54,8 @@ test("the preview container is 128 px high with a 10 px radius, and 22 px below,
   assert.match(box, /height:\s*var\(--set-preview-height\)/, "the container height is the declared preview height");
   assert.match(box, /border-radius:\s*var\(--set-preview-radius\)/, "the container radius is the declared preview radius");
   assert.doesNotMatch(box, /margin/, "the container takes no margin: the gap below it is the margin of its group");
-  assert.match(declarationsOf(".set-group"), /margin-bottom:\s*var\(--set-grp-gap\)/, "the group of the container ends with the group gap, as the mygo group draws it");
+  // The group is settingsSection of the spec, whose generated rule ends it with the group gap, as the mygo group draws it.
+  assert.match(css, /^\.set-group\{[^}]*margin:0 0 var\(--set-grp-gap\) 0[^}]*\}$/m, "the group of the container ends with the group gap");
   assert.match(box, /background:\s*var\(--bg0\)/, "the container background is bg0");
   assert.match(box, /border:\s*var\(--bw\) solid var\(--rule\)/, "the container border is the rule token");
 });

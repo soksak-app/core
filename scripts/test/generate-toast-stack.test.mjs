@@ -76,16 +76,21 @@ test("the reader takes a stack of a form, a spread and children, and refuses the
 test("a stack of the page is a fixed reversed column above the status bar that scrolls inside its share of the window", () => {
   const component = readFirst(sampleStack());
   holds(written("page", component), [
-    "export function sampleStackElement(root, { form = \"card\", spread = false } = {}) {",
-    '  root.className = "sample-stack";',
-    "  root.dataset.form = form;",
-    '  if (spread) root.dataset.spread = "";',
-    "  else delete root.dataset.spread;",
-    "  return root;",
+    "export function sampleStackElement(doc, { form = \"card\", spread = false } = {}) {",
+    '  return sampleStackUpdate(doc.createElement("div"), { form, spread });',
+    "}",
+  ], "the page factory");
+  holds(written("page", component), [
+    "export function sampleStackUpdate(el, { form = \"card\", spread = false } = {}) {",
+    '  el.className = "sample-stack";',
+    "  el.dataset.form = form;",
+    '  if (spread) el.dataset.spread = "";',
+    "  else delete el.dataset.spread;",
+    "  return el;",
     "}",
   ], "the page factory");
   assert.equal(written("page", component, 1), [
-    ".sample-stack{position:fixed;bottom:calc(var(--statusbar-h) + var(--toast-bottom) - var(--toast-shadow-blur));right:calc(var(--toast-right) - var(--toast-shadow-blur));z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--toast-gap);width:calc(var(--toast-width) + 2 * var(--toast-shadow-blur));max-width:calc(var(--fill) - 2 * var(--toast-right) + 2 * var(--toast-shadow-blur));max-height:calc(100vh * var(--toast-stack-share) + 2 * var(--toast-shadow-blur));padding:var(--toast-shadow-blur);overflow-y:auto;pointer-events:none}",
+    ".sample-stack{position:fixed;bottom:calc(var(--statusbar-h) + var(--toast-bottom) - var(--toast-shadow-blur));right:calc(var(--toast-right) - var(--toast-shadow-blur));z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--toast-gap);width:calc(var(--toast-width) + var(--toast-shadow-blur) + var(--toast-shadow-blur));max-width:calc(var(--fill) - var(--toast-right) - var(--toast-right) + var(--toast-shadow-blur) + var(--toast-shadow-blur));max-height:calc(var(--viewport-h) * var(--toast-stack-share) + var(--toast-shadow-blur) + var(--toast-shadow-blur));padding:var(--toast-shadow-blur);overflow-y:auto;pointer-events:none}",
     '.sample-stack[data-form="line"]{bottom:calc(var(--statusbar-h) + var(--toast-line-bottom) - var(--toast-shadow-blur));right:auto;left:var(--center);transform:translateX(calc(0% - var(--center)));align-items:center}',
     ".sample-stack > *{flex:none;pointer-events:auto}",
     ".sample-stack > .toast{align-self:stretch}",
@@ -172,7 +177,9 @@ test("toastStack of the spec places the toasts in every host, and no host draws 
   const notice = read("packages/workbench/components-notice.js");
   assert.ok(!notice.includes("export function noticeToasts(") && !notice.includes("export function noticeToastList("), "components-notice.js still makes the stack by hand");
   const view = read("packages/workbench/notice-view.js");
-  assert.ok(view.includes("toastStackElement("), "notice-view.js does not draw toastStack");
+  assert.ok(view.includes("toastStackElement(document)"), "notice-view.js does not create toastStack once");
+  assert.ok(view.includes("toastStackUpdate(holder, { form: style })"), "notice-view.js does not update the kept toastStack");
+  assert.ok(!view.includes("toastStackElement(document.createElement("), "notice-view.js creates the holder of toastStack by hand");
   assert.ok(/node\.replaceChildren\(head, \.\.\.actions\.children, \.\.\.counted, lineClose, bar\)/.test(view), "the page line does not hold the count before its close control");
   const mygo = read("packages/workbench-mygo/src/errors_screen.go");
   assert.ok(mygo.includes("s.toastStack(c, style, stackHeight, &s.toastScroll, drawRows)"), "mygo does not draw toastStack");

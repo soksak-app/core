@@ -294,7 +294,9 @@ test("a field of the role spinbutton steps on Up and Down in each host", () => {
     && drawn.includes("\treturn field, step"), drawn);
   const native = rust(field);
   assert.ok(native.includes('.role("spinbutton")') && !native.includes('.role("textbox")') && native.includes("gpui_kit::base::NumberInput::new(&self.state)")
-    && native.includes(".stepper(false)") && native.includes("    pub fn on_step(mut self, step: crate::components::Step) -> Self {"), native);
+    && native.includes(".stepper(false)") && native.includes("    pub fn on_step(mut self, step: crate::components::Step) -> Self {")
+    // Step is a type of the component set that runs its hook, so the component file exports no alias of a GPUI type (F1987-37.06).
+    && native.includes("number.on_step(move |action, window, cx| step.run(action, window, cx))"), native);
   assert.ok(!go(readSpec({ components: [number] }, DECLARATION)[0]).includes("RoleStepper"));
   assert.throws(() => readSpec({ components: [{ ...spin, parts: { ...spin.parts, type: "text" } }] }, DECLARATION), /spinbutton/);
 });

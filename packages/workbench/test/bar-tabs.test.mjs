@@ -194,7 +194,7 @@ test("the right position puts the project column after the work area and the oth
   tabs.draw("right");
   const column = workarea.querySelector(".project-column");
   assert.equal(column, workarea.lastElementChild, "the right column does not stand after the work area");
-  assert.ok(column.classList.contains("project-column--right"), "the right column has no right modifier");
+  assert.equal(column.dataset.place, "right", "the right column has no right place");
   assert.deepEqual(texts(column), ["first✕", "second✕", "+"]);
   assert.deepEqual(texts(projectBar), [], "the right position left the top strip filled");
   assert.deepEqual(texts(projectRow), [], "the right position drew the bottom row");

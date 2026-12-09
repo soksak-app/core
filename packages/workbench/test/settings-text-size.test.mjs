@@ -7,7 +7,9 @@ import test from "node:test";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const CASE = JSON.parse(read("../../../docs/spec/cases/settings-text-size.json"));
-const chrome = JSON.parse(read("../workbench.json")).chrome;
+const declaration = JSON.parse(read("../workbench.json"));
+const chrome = declaration.chrome;
+const SCALE_TEXT = new Set(Object.keys(declaration.scale.text.steps).map((step) => `size-${step}`));
 const sheets = { "app.css": read("../app.css"), "settings.css": read("../settings.css"), "home.css": read("../home.css") };
 const settingsSheets = [sheets["settings.css"], sheets["home.css"]];
 
@@ -57,6 +59,9 @@ test("every text size of the settings tab and of the project home is a metric of
       const value = body.match(/font-size\s*:\s*([^;]+)/)[1].trim();
       const named = value.match(/^var\(--([a-z0-9-]+)\)$/);
       if (named && named[1] === "size") continue; // the body of a preview card, the size setting itself (docs/spec/settings.md#look)
+      // A text step of the scale, size-caption to size-heading, is the size setting times its ratio, which no text size factor scales
+      // either (docs/spec/host-parity.md, the scale): the generated look of a part names it.
+      if (named && SCALE_TEXT.has(named[1])) continue;
       const name = named ? named[1] : value.match(/var\(--([a-z0-9-]+-at-base)\)/)?.[1];
       assert.ok(name, `${selector}: the font size ${value} names no metric`);
       const metric = metrics.has(name) ? name : `${name}-at-base`;

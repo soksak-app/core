@@ -7,7 +7,8 @@ import * as set from "./settings-components.js";
 import { badge, button as componentButton, toggle } from "./settings-components.js";
 import { TONES } from "./components-form.js";
 import { editable, row, scopeMarks } from "./settings-controls.js";
-import { lookPreviewBox, setupActions, setupControl, themeGridOf } from "./components-pages.js";
+import { setupControlElement, setupFileElement } from "./components-home.js";
+import { lookPreviewBox, setupActions, themeGridOf } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { folderControl } from "./settings-pages.js";
@@ -184,7 +185,8 @@ function setupRow(part, { install, change }) {
       expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "secondary", size: "sm",
     }));
   }
-  const control = setupControl([state, set.caption(part.file)]);
+  const control = setupControlElement(document);
+  control.append(state, setupFileElement(document, { text: part.file }));
   const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
   el.dataset.expose = "core.settings-tab.status-row";
   return el;
@@ -314,7 +316,7 @@ const COMPONENTS = {
     const status = sourceOf(item);
     // default: a status that is not loaded yet lists no plugin.
     const rows = (status?.plugins ?? []).map((entry) => accountPluginRow(entry.plugin, entry.accounts, item.commands));
-    const list = set.settingsAccountListElement(document.createElement("div"));
+    const list = set.settingsAccountListElement(document);
     list.append(...rows);
     return { control: list, wide: true };
   },
@@ -359,6 +361,9 @@ function itemRows(item) {
  * The parts of one item: the rows that stand in the box of its section, and the parts that a component draws before and after the box,
  * as the tool row and the browse card of Installed (docs/spec/settings.md#installed).
  */
+/** Whether el is the line of a sub row, settingsRowBranch of the spec, which holds the grid row. */
+const indent = (el) => el.classList.contains("set-row-branch");
+
 function itemParts(item) {
   const draw = COMPONENTS[item.component];
   if (!draw) throw new Error(`component ${item.component} is not in the component set`);
@@ -388,7 +393,8 @@ function itemParts(item) {
     label: item.label, description, control, key, wide, indent: depends !== null,
     extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit) : []), ...marks],
   });
-  el.dataset.component = item.component;
+  // The component names the grid row, also inside the line of a sub row, as its key does.
+  (indent(el) ? el.firstElementChild : el).dataset.component = item.component;
   return { before: [], rows: [el], after: [] };
 }
 

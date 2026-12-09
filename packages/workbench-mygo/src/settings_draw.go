@@ -14,9 +14,9 @@ type settingsPane struct {
 	// The menu takes the lengths of the menu of the settings design (docs/spec/settings.md#menu).
 	menuW, menuGap, menuPadY, menuPadX, menuItemH, menuItemPadStart float32
 	menuIcon                                                        float32
-	// backPadY, backGap and backSpace are the padding, the gap and the space below of the back link (.vs-link.bl-back).
-	backPadY, backGap, backSpace float32
-	kbdR, kbdPadX                float32
+	// backPadY and backSpace are the padding and the space below of the back link (.vs-link.bl-back).
+	backPadY, backSpace float32
+	kbdR, kbdPadX       float32
 	// keysGapY and keysGapX are the gaps of the shortcut line of the workspace sidebar group, and keysTop its space under the box.
 	keysGapY, keysGapX, keysTop float32
 	// inputR, focusRing and hoverEdgeMix are the corner, the focus ring and the hover edge share of .set-input.
@@ -59,8 +59,6 @@ type settingsPane struct {
 	// the small and the extra small text sizes.
 	sliderGap, rangeMinW, rangeH, rangeR, thumb, thumbRing float32
 	textSm, textXs                                         float32
-	// The Status (.set-status): the badge column, and the vertical and the side padding of a row.
-	statusBadgeW, statusPadY, statusPadX float32
 	// orderSelectW is the width of the set select of a side list row (the fourth column of .set-side-row).
 	orderSelectW float32
 	// accountKindW is the width of the kind select of the new account (.set-account__kind), the token set-account-kind-w.
@@ -74,9 +72,6 @@ type settingsPane struct {
 	// rowPadY and rowPadX are the padding of a row of a section box and of the card of a side list, the design's .c-row and .c-row.wide, and
 	// orderRowH the height of a row of the side list.
 	rowPadY, rowPadX, orderRowH float32
-	// subPad is the start padding of the sub row of a dependent item, the design's .c-row.sub, and subBranchX, subBranchW and subBranchR the
-	// start, the width and the corner radius of its branch line (docs/spec/settings.md#dependency-and-validation-rules).
-	subPad, subBranchX, subBranchW, subBranchR float32
 	// pluginRowPadY, pluginRowPadX and pluginRowGap are the padding and the column gap of a row of Installed (.set-plugin-row).
 	pluginRowPadY, pluginRowPadX, pluginRowGap float32
 	// pluginLeadGap is the gap of the mark and the head of a row of Installed, and pluginLabGap and pluginLabMinH the gap and the least
@@ -117,7 +112,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 	}
 	return settingsPane{
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
-		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"), backPadY: metric("set-back-pad-y"), backGap: metric("set-back-gap"), backSpace: metric("set-back-space"),
+		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"), backPadY: metric("set-back-pad-y"), backSpace: metric("set-back-space"),
 		inputR: metric("set-r"), inputPadX: metric("set-input-pad"), themePairGap: metric("theme-pair-gap"), themeSwatchR: metric("theme-swatch-r"), themeBoxR: metric("theme-box-r"), themeCardR: metric("theme-card-r"), chipH: metric("set-chip-h"), chipGap: metric("set-chip-gap"), chipR: metric("set-r-chip"), chipX: metric("set-chip-x"), chipRmPad: metric("set-chip-rm-pad"), rIn: metric("set-r-in"), badgeH: metric("set-badge-h"), badgePadX: metric("set-badge-pad"), badgeGap: metric("u-2"), badgeR: metric("set-r-pill"), badgeMix: share("set-badge-mix"), focusRing: metric("set-focus-ring"), hoverEdgeMix: share("set-hover-edge-mix"),
 		kbdR: metric("set-r-in"), kbdPadX: metric("u-2"),
 		keysGapY: metric("set-keys-gap-y"), keysGapX: metric("set-keys-gap-x"), keysTop: metric("u-4"),
@@ -132,14 +127,12 @@ func (s *Shell) readSettingsPane() settingsPane {
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
 		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), knobInset: metric("set-knob-inset"), knob: metric("set-knob"),
-		statusBadgeW: metric("set-status-badge-w"), statusPadY: metric("set-status-pad-y"), statusPadX: metric("set-input-pad"),
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
 		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"),
 		textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
 		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), browseSortW: metric("set-browse-sort-w"),
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),
-		subPad: metric("set-row-sub-pad"), subBranchX: metric("set-row-sub-branch-x"), subBranchW: metric("set-row-sub-branch-w"), subBranchR: metric("set-row-sub-branch-r"),
 		pluginRowPadY: metric("set-plugin-row-pad-y"), pluginRowPadX: metric("set-plugin-row-pad-x"), pluginRowGap: metric("set-plugin-row-gap"), pluginLeadGap: metric("set-plugin-lead-gap"), pluginLabGap: metric("set-plugin-lab-gap"), pluginLabMinH: metric("set-plugin-lab-min-h"), orderRowH: metric("set-order-row-h"),
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"),
 		sideN: metric("set-side-n"), sideNameW: metric("set-side-name-w"), sideRowMinH: metric("set-side-row-min-h"), sidePadY: metric("set-side-pad-y"),

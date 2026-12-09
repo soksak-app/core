@@ -4,9 +4,14 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div, px};
+use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div};
 
-use crate::{binder::Binder, components_binder::Bound, components_settings::SettingsPane};
+use crate::{
+    binder::Binder,
+    components_binder::Bound,
+    components_home::{SetupControl, SetupFile},
+    components_settings::SettingsPane,
+};
 
 /// SetupPart is a setup part as the host call `setupState()` reports it: its kind (`path`, `skill`, `mcp` or `hook`), its file, its
 /// state (`ok`, `missing` or `error`), the reason of a missing part, the saved preference of the path part and the error text of a
@@ -200,19 +205,9 @@ pub fn setup_row(
                     .gap(pane.row_gap)
                     .items_center()
                     .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .flex_grow_1()
-                            .flex_basis(px(0.))
-                            .gap(pane.caption_gap)
+                        SetupControl::new(pane.parts)
                             .children(badge)
-                            .child(
-                                div()
-                                    .text_size(pane.text_small)
-                                    .text_color(pane.muted)
-                                    .child(file.into()),
-                            ),
+                            .child(SetupFile::new(file.into(), pane.parts)),
                     )
                     .children(action),
             ),

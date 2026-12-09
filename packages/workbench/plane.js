@@ -44,7 +44,7 @@ import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceh
 import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
-import { layerSeat, pickerLayerElement } from "./components-shell.js";
+import { layerSeat, pickerLayerApply, pickerLayerElement } from "./components-shell.js";
 import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
@@ -392,7 +392,7 @@ function updateCard(el, card, rect) {
   }
   let strip = chrome.querySelector(".chrome__tabs");
   if (!strip) {
-    strip = parts.cardTabStripElement(document.createElement("div"));
+    strip = parts.cardTabStripApply(document.createElement("div"));
     ham.after(strip);                                 // Arranged in the order ≡, tab list, tools
   }
   let acts = chrome.querySelector(".chrome__acts");
@@ -1074,7 +1074,7 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   closePicker("replaced");
   // The card is pickerLayer of docs/spec/components/menu.json: its label is the window name when the host draws this layer as a window,
   // the same value as the visible question, and a list with group titles has many items, so it is grouped, wider and taller.
-  pickerLayerElement(pickerEl, { name: "core.picker.layer", label: ask, grouped: groups.some((group) => group.heading) });
+  pickerLayerApply(pickerEl, { name: "core.picker.layer", label: ask, grouped: groups.some((group) => group.heading) });
   const keys = fillPicker(pickerEl, ask, groups, (b, index) => {
     mark(b, "core.picker.pick", { index });
   });

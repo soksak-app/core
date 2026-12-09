@@ -901,6 +901,7 @@ export function createRegistry({ call = null, report = null } = {}) {
       if (served !== undefined && options.surfacePlugin(served) !== plugin) {
         throw new Error(`view call registered status ${name} surface ${served} is not a spec surface of ${plugin}`);
       }
+      // default: a surface not served by another surface owns itself.
       const owner = served ?? surface;
       if (served !== undefined) {
         if (servedBy.get(served)?.service !== surface) servedBy.set(served, { service: surface, keys: new Set() });

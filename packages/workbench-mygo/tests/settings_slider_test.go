@@ -1,6 +1,7 @@
 package workbench_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -55,7 +56,9 @@ func TestASliderIsTheSliderOfTheComponentSet(t *testing.T) {
 	// .set-num-box, controlsSliderValue).
 	v := field.Bounds
 	valueEnd := v.X + v.W - step("u-3")
-	if got := f.inkEnd(v, valueEnd+1); got < valueEnd-1.5 || got > valueEnd+.5 {
+	// inkEnd reads whole pixel columns, so an end within a column reads as the end of that column (the field is 54.17 wide, its value
+	// ends at x 1134.17, and the column 1134 that holds that end reads 1135).
+	if got := f.inkEnd(v, valueEnd+1); got < valueEnd-1.5 || got > float32(math.Ceil(float64(valueEnd)))+.5 {
 		t.Errorf("the value in the box ends at %v, want the end padding at %v", got, valueEnd)
 	}
 	palette := f.palette()

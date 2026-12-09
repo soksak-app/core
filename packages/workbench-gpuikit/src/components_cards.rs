@@ -2905,6 +2905,7 @@ impl ParentElement for CardToolPair {
 impl RenderOnce for CardToolPair {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
@@ -4114,3 +4115,99 @@ impl RenderOnce for CardTabClose {
 }
 
 // generated:end cardTabClose
+
+// generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardLineHold is the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds: a
+/// row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardLineHold {
+    children: Vec<gpui_kit::AnyElement>,
+    hold: Option<crate::components::Hold>,
+}
+
+impl CardLineHold {
+    /// new returns the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+            hold: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardLineHold {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl CardLineHold {
+    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {
+        div().flex().flex_none().w_full().children(self.children)
+    }
+}
+
+impl CardLineHold {
+    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.
+    pub fn hold(mut self, hold: crate::components::Hold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
+}
+
+impl RenderOnce for CardLineHold {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let hold = self.hold.take();
+        let object = self.object(window, cx);
+        crate::components::Hold::on(hold, object)
+    }
+}
+
+// generated:end cardLineHold
+
+// generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardSpecSurface is the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardSpecSurface {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardSpecSurface {
+    /// new returns the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardSpecSurface {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardSpecSurface {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_col().children(self.children)
+    }
+}
+
+// generated:end cardSpecSurface

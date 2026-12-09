@@ -13,12 +13,12 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardBody, CardButton, CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupChoices,
-        GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider,
-        PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule, PlaneStage,
-        SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame, card_place,
-        card_status, dragged, group_card, group_focus_color, head_dot_look, sided,
-        space_row_height,
+        CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
+        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool,
+        OverlayToggle, PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail,
+        PlaneRule, PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST,
+        card_frame, card_place, card_status, dragged, group_card,
+        group_focus_color, head_dot_look, sided, space_row_height,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
@@ -474,7 +474,7 @@ fn section_set(
     sidebar: &DrawnSidebar,
     area: (f32, f32),
 ) -> Option<impl IntoElement> {
-    let seat = |surface: &str| draw.seat(surface);
+    let seat = |surface: &str| draw.seat(surface).into_any_element();
     let select = |section: &str| {
         draw.press(
             "core.sidebar.section.select",
@@ -1024,6 +1024,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             NoticeCardAction::new(
                 draw.binder,
                 "core.notices.action",
+                // default: a notice action without a label shows an empty button text, as on the other hosts.
                 action["label"].as_str().unwrap_or_default().to_string(),
                 entry.id.clone(),
                 draw.frame,
@@ -1056,10 +1057,9 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         tail,
     );
     // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
-    draw.line_holder(&entry.id)
-        .w_full()
-        .flex_shrink_0()
-        .child(line)
+    CardLineHold::new(draw.frame)
+        .hold(draw.line_hold(&entry.id))
+        .part(line)
 }
 
 /// status_text returns the text that the status line of a card with data shows: the footer text that its active tab reported, empty
@@ -1858,6 +1858,7 @@ fn card(
                             // default: check_action_form requires a text label of each action.
                             action["label"]
                                 .as_str()
+                                // default: a notice action without a label shows an empty button text, as on the other hosts.
                                 .unwrap_or_default()
                                 .to_string()
                                 .into(),
@@ -1874,11 +1875,9 @@ fn card(
                 // The line holds its notice while the pointer is on it or the keyboard focus is in it, as a card status line does.
                 (
                     SharedString::from(entry.title.clone()),
-                    draw.line_holder(&entry.id)
-                        .flex()
-                        .flex_grow_1()
-                        .min_w_0()
-                        .child(sidebar_notice_line(
+                    crate::components_sidebar::SidebarLineHold::new(draw.frame)
+                        .hold(draw.line_hold(&entry.id))
+                        .part(sidebar_notice_line(
                             draw.binder,
                             &notice,
                             key.clone(),
@@ -1920,7 +1919,7 @@ fn card(
                 .any(|loaded| loaded.surface && Some(loaded.id.as_str()) == plugin)
                 && draw.model.stored_params_problem(tab).is_none()
         })
-        .map(|tab| draw.seat(&draw.model.seat_of(tab)));
+        .map(|tab| draw.seat(&draw.model.seat_of(tab)).into_any_element());
     // The active tab of a plugin that the window did not load shows the placeholder of its reason, with the action button of the
     // reason when it has one. The reasons `unread` and `params` state a failure, so their card shows the state label (FAILED_PLACEHOLDER) without
     // an action, and the error display shows their line ([Model::show_placeholder_errors],

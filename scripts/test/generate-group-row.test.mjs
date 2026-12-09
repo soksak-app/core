@@ -36,7 +36,7 @@ test("a group row of no element name is a labelled group in each host", () => {
   const [component] = readOne(sampleGroup());
   const page = writerOf("page")(component);
   // An empty label names no group, as a section of no title names no box.
-  assert.match(page, /export function sampleGroupElement\(root, \{ label = "" \} = \{\}\) \{/);
+  assert.match(page, /export function sampleGroupApply\(root, \{ label = "" \} = \{\}\) \{/);
   assert.match(page, /if \(label !== ""\) \{\n {4}root\.setAttribute\("role", "group"\);\n {4}root\.setAttribute\("aria-label", label\);\n {2}\}/);
   const mygo = writerOf("mygo")(component);
   assert.match(mygo, /func \(s \*Shell\) sampleGroup\(c \*ui\.Context, label string, children func\(\)\) \{/);

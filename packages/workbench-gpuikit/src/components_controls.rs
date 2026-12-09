@@ -19,21 +19,16 @@ use gpui_kit::{
         Select as SelectBase, Switch, TestTextExt,
         actions::{SelectDown, SelectUp},
         input::{Escape as InputEscape, InputEvent, InputState},
-        slider::{
-            Slider as SliderBase, SliderEvent, SliderIndicator, SliderState, SliderThumb,
-            SliderTrack,
-        },
+        slider::SliderState,
     },
     deferred, div, point,
     prelude::FluentBuilder,
-    px, relative,
+    px,
 };
 
 use crate::{
     binder::{Binder, Press, Value},
-    components::{
-        FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, mono_font, transparent,
-    },
+    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -68,67 +63,8 @@ impl Variant {
     }
 }
 
-/// ButtonLook is the colors and the measures of a Button in its variant and size (`.set-btn` of the page workbench).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ButtonLook {
-    pub height: f32,
-    pub padding_x: f32,
-    pub text: f32,
-    pub edge: Rgba,
-    pub fill: Rgba,
-    pub ink: Rgba,
-    /// hover is the fill under the pointer, and hover_ink the color of the label under the pointer.
-    pub hover: Rgba,
-    pub hover_ink: Rgba,
-}
-
-/// button_look returns the look of a Button of the variant variant, small when small is true.
-pub fn button_look(look: &Look, variant: Variant, small: bool) -> ButtonLook {
-    let d = declarations();
-    let p = &look.palette;
-    let (height, padding_x, text) = if small {
-        ("button-sm-h", "set-btn-sm-pad", "set-text-sm")
-    } else {
-        ("field-h", "set-btn-pad", "set-text")
-    };
-    let base = ButtonLook {
-        height: d.number(height),
-        padding_x: d.number(padding_x),
-        text: d.number(text),
-        edge: p.edge,
-        fill: p.card,
-        ink: p.fg,
-        hover: p.bg4,
-        hover_ink: p.fg,
-    };
-    match variant {
-        Variant::Secondary => base,
-        Variant::Primary => ButtonLook {
-            edge: p.rail,
-            fill: p.rail,
-            ink: p.acc_fg,
-            hover: p.rail,
-            hover_ink: p.acc_fg,
-            ..base
-        },
-        Variant::Ghost => ButtonLook {
-            edge: transparent(),
-            fill: transparent(),
-            ink: p.fg2,
-            ..base
-        },
-        Variant::Danger => ButtonLook {
-            edge: mix(p.no, d.share("set-danger-edge-mix"), p.edge),
-            ink: p.no,
-            hover: mix(p.no, d.share("set-danger-hover-mix"), transparent()),
-            hover_ink: p.no,
-            ..base
-        },
-    }
-}
-
-/// Button is the Button of the component set: a label in the variant and the size of the button, an optional declared icon before
-/// the label, and the square icon form that draws only the icon and keeps the label as its name. Its press runs its handler; a
+/// Button is the Button of the component set, drawn by ControlsButton of the spec: a label in the variant and the size of the button,
+/// an optional declared icon before the label, and the square icon form that draws only the icon and keeps the label as its name. Its press runs its handler; a
 /// disabled button takes no press and dims at the chrome opacity set-disabled-opacity. A title shows as its Tooltip, also while the
 /// button is disabled, as the page shows the `title` of a button.
 #[derive(IntoElement)]
@@ -141,7 +77,6 @@ pub struct Button {
     variant: Variant,
     small: bool,
     icon: Option<SharedString>,
-    icon_only: bool,
     disabled: bool,
     title: Option<SharedString>,
     press: Option<Press>,
@@ -164,7 +99,6 @@ impl Button {
             variant: Variant::default(),
             small: false,
             icon: None,
-            icon_only: false,
             disabled: false,
             title: None,
             press: None,
@@ -194,12 +128,6 @@ impl Button {
         self
     }
 
-    /// icon_only makes the button the square icon button, which draws its icon and no visible label.
-    pub fn icon_only(mut self) -> Self {
-        self.icon_only = true;
-        self
-    }
-
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
@@ -220,56 +148,27 @@ impl Button {
 
 impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        if self.icon_only && self.icon.is_none() {
-            panic!("the icon-only button {} names no icon", self.label);
+        // The button is ControlsButton of the spec (docs/spec/components/controls.json), its title its tip; an icon-only button is the
+        // IconButton of the spec.
+        let tip = self.title.unwrap_or_default();
+        let button = ControlsButton::new(
+            &self.binder,
+            self.name,
+            self.label,
+            self.key,
+            tip,
+            self.icon,
+            false,
+            self.disabled,
+            false,
+            self.variant.name(),
+            if self.small { "sm" } else { "md" },
+            self.look.unframed(),
+        );
+        match self.press {
+            Some(press) => button.on_press(press),
+            None => button,
         }
-        let d = declarations();
-        let look = button_look(&self.look, self.variant, self.small);
-        let press = self.press.filter(|_| !self.disabled);
-        let icon_size = d.length("set-menu-icon");
-        let hover = (look.hover, look.hover_ink);
-        let text = if self.icon_only {
-            SharedString::default()
-        } else {
-            self.label.clone()
-        };
-        let base = ButtonBase::new(element_id(&self.name, &self.key))
-            .accessibility_label(self.label.clone())
-            .disabled(self.disabled)
-            .flex_none()
-            .gap(d.length("set-btn-gap"))
-            .h(px(look.height))
-            .border(self.look.palette.bw)
-            .border_color(look.edge)
-            .rounded(d.length("set-r"))
-            .bg(look.fill)
-            .text_color(look.ink)
-            .text_size(px(look.text))
-            .font_weight(FontWeight(d.number("set-btn-weight")))
-            .whitespace_nowrap()
-            .hover(move |style| style.bg(hover.0).text_color(hover.1))
-            .when(self.disabled, |button| {
-                button.opacity(d.number("set-disabled-opacity"))
-            })
-            .map(|button| {
-                if self.icon_only {
-                    button.w(px(look.height)).px_0()
-                } else {
-                    button.px(px(look.padding_x))
-                }
-            })
-            .when_some(self.icon, |button, icon| {
-                button.child(Icon::new(icon, icon_size, look.ink))
-            })
-            .when(!self.icon_only, |button| button.child(self.label.clone()))
-            .when_some(self.title, |button, title| button.tipped(title, self.look))
-            .when_some(press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
-            });
-        Bound::new(self.binder, self.name, base)
-            .role("button")
-            .text(text)
-            .map_press(press)
     }
 }
 
@@ -356,10 +255,9 @@ impl Tone {
     }
 }
 
-/// Badge is a text in the color of its tone on a pill of that color at the chrome share set-badge-mix, with an optional declared icon
-/// before the text. A badge inside a Chip takes the smaller measures of the chip badge. A badge without a name is no element. A named
-/// badge with a press is a button whose press runs its handler, such as the chip of a project value that opens the project scope
-/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+/// Badge builds the generated ControlsBadge: a text in the color of its tone on a pill of that color at the chrome share set-badge-mix,
+/// with an optional declared icon before the text. A badge inside a Chip takes the smaller measures of the chip badge. A badge without
+/// a name is no element.
 #[derive(IntoElement)]
 pub struct Badge {
     binder: Option<(Rc<Binder>, SharedString)>,
@@ -368,7 +266,6 @@ pub struct Badge {
     tone: Tone,
     icon: Option<SharedString>,
     in_chip: bool,
-    press: Option<Press>,
     tip: Option<SharedString>,
 }
 
@@ -382,12 +279,11 @@ impl Badge {
             tone,
             icon: None,
             in_chip: false,
-            press: None,
             tip: None,
         }
     }
 
-    /// tip shows text in a tooltip while the pointer is over a badge without a press, as the title of the badge.
+    /// tip shows text in a tooltip while the pointer is over the badge, as the title of the badge.
     pub fn tip(mut self, text: impl Into<SharedString>) -> Self {
         self.tip = Some(text.into());
         self
@@ -409,91 +305,29 @@ impl Badge {
         self.in_chip = true;
         self
     }
-
-    /// on_press makes the named badge a button whose press runs press.
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
 }
 
 impl RenderOnce for Badge {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let color = self.tone.color(&self.look);
-        let (height, pad, text) = if self.in_chip {
-            (
-                "set-chip-badge-h",
-                "set-chip-badge-pad",
-                "set-text-chip-badge",
-            )
-        } else {
-            ("set-badge-h", "set-badge-pad", "set-text-xs")
-        };
-        /// pill draws the pill of the badge on badge, a box or a button, at the measures of its form.
-        fn pill<E: Styled + ParentElement + FluentBuilder>(
-            badge: E,
-            (height, pad, text): (&str, &str, &str),
-            color: Rgba,
-            icon: Option<SharedString>,
-            label: SharedString,
-        ) -> E {
-            let d = declarations();
-            badge
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(d.length("u-2"))
-                .h(d.length(height))
-                .px(d.length(pad))
-                .rounded(d.length("set-r-pill"))
-                .bg(mix(color, d.share("set-badge-mix"), transparent()))
-                .text_color(color)
-                .text_size(d.length(text))
-                .font_weight(FontWeight::SEMIBOLD)
-                .whitespace_nowrap()
-                .when_some(icon, |badge, icon| {
-                    badge.child(Icon::new(icon, d.length("set-menu-icon"), color))
-                })
-                .child(div().child(label.clone()).test_text(label))
-        }
-        let measures = (height, pad, text);
-        let label = self.text.clone();
-        // A badge with a tip is a box with an id, which its tooltip needs.
-        if let (None, Some(tip)) = (&self.press, self.tip) {
-            // A badge without an element name has no command, so its label alone names the box of its tooltip.
-            let id = match &self.binder {
-                Some((_, name)) => element_id(name, &label),
-                None => ElementId::Name(label.clone()),
-            };
-            let pill = pill(div().id(id), measures, color, self.icon, label).tipped(tip, self.look);
-            return match self.binder {
-                Some((binder, name)) => Bound::new(binder, name, pill).into_any_element(),
-                None => pill.into_any_element(),
-            };
-        }
-        match (self.binder, self.press) {
-            (Some((binder, name)), Some(press)) => {
-                let clicked = press.clone();
-                let button = ButtonBase::new(element_id(&name, &label))
-                    .accessibility_label(label.clone())
-                    .on_click(move |_, window, cx| clicked(window, cx));
-                let button = pill(button, measures, color, self.icon, label.clone());
-                Bound::new(binder, name, button)
-                    .role("button")
-                    .text(label)
-                    .disabled(false)
-                    .on_press(press)
-                    .into_any_element()
-            }
-            (Some((binder, name)), None) => Bound::new(
-                binder,
-                name,
-                pill(div(), measures, color, self.icon, label.clone()),
-            )
-            .text(label)
-            .into_any_element(),
-            (None, Some(_)) => panic!("the badge {label} takes a press without a name"),
-            (None, None) => pill(div(), measures, color, self.icon, label).into_any_element(),
+        // The badge is ControlsBadge of the spec (docs/spec/components/controls.json); a badge without a name is no element, and a
+        // badge without a tip shows no tooltip.
+        let tone = Tone::NAMED
+            .iter()
+            .find(|(_, tone)| *tone == self.tone)
+            .map(|(name, _)| *name)
+            .unwrap_or("neutral");
+        let badge = ControlsBadge::new(
+            "",
+            self.text,
+            tone,
+            self.tip.unwrap_or_default(),
+            self.icon,
+            self.in_chip,
+            self.look.unframed(),
+        );
+        match self.binder {
+            Some((binder, name)) => badge.named(&binder, name).into_any_element(),
+            None => badge.into_any_element(),
         }
     }
 }
@@ -540,87 +374,6 @@ impl RenderOnce for Caption {
                 .into_any_element(),
             None => line.into_any_element(),
         }
-    }
-}
-
-/// Folder is the Folder of the component set: the path of a folder setting in the UI mono font at set-text-xs in the muted color,
-/// cut at the end of the control column, and after it the small button Browse of the button name, whose press runs the handler that
-/// chooses a folder ([controls](../../../docs/spec/settings.md#controls)). A disabled folder dims its button, which takes no press.
-#[derive(IntoElement)]
-pub struct Folder {
-    binder: Rc<Binder>,
-    name: SharedString,
-    key: SharedString,
-    path: SharedString,
-    look: Look,
-    disabled: bool,
-    press: Option<Press>,
-}
-
-impl Folder {
-    /// new returns the folder of path whose button has the element name name.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        path: impl Into<SharedString>,
-        look: Look,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            key: SharedString::default(),
-            path: path.into(),
-            look,
-            disabled: false,
-            press: None,
-        }
-    }
-
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = key.into();
-        self
-    }
-
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    /// on_press sets the handler that a press of the button runs.
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for Folder {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let button = ControlsButton::new(
-            &self.binder,
-            self.name,
-            "찾아보기",
-            self.key,
-            None,
-            false,
-            self.disabled,
-            false,
-            "secondary",
-            "sm",
-            self.look.unframed(),
-        );
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .min_w(px(0.))
-            .gap(d.length("u-4"))
-            // ControlsPath of the spec, which wraps anywhere as the folder path of the page does (F1987-9.26).
-            .child(ControlsPath::new(self.path, false, self.look.unframed()))
-            .child(match self.press {
-                Some(press) => button.on_press(press),
-                None => button,
-            })
     }
 }
 
@@ -711,6 +464,7 @@ impl RenderOnce for Chip {
             self.name,
             self.key,
             self.text.clone(),
+            // default: a chip that misses nothing shows no tip, the empty text.
             self.missing.unwrap_or_default(),
             missing,
             remove.is_some(),
@@ -719,17 +473,6 @@ impl RenderOnce for Chip {
         .part(ControlsChipText::new(self.text, look))
         .children(self.badges)
         .children(remove)
-    }
-}
-
-/// ring_shadow returns the ring of a focused field: a shadow of the color color that spreads width around the box.
-fn ring_shadow(color: Rgba, width: Pixels) -> BoxShadow {
-    BoxShadow {
-        color: color.into(),
-        offset: point(px(0.), px(0.)),
-        blur_radius: px(0.),
-        spread_radius: width,
-        inset: false,
     }
 }
 
@@ -870,6 +613,7 @@ pub struct Text {
     validate: Option<Validate>,
     submit: Option<Change<SharedString>>,
     change: Option<Change<SharedString>>,
+    label: Option<SharedString>,
 }
 
 /// Validate is the function of a Text that gives the message of a typed text that the field does not submit, or none.
@@ -899,7 +643,14 @@ impl Text {
             validate: None,
             submit: None,
             change: None,
+            label: None,
         }
+    }
+
+    /// label sets the accessible name of the field, the label of its text (controlsTextBox).
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
     }
 
     /// max_length sets the most characters, Unicode scalar values, that the field holds; a composed text is cut when its composition
@@ -1039,13 +790,15 @@ impl RenderOnce for Text {
             disabled,
             self.look.unframed(),
         )
-        .key(self.key.clone())
+        .key(self.key.clone());
+        let field = match self.label.clone() {
+            Some(label) => field.label(label),
+            None => field,
+        }
         .on_value(set_text(&self.state, &sent, submit));
-        div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .child(field)
+        // The box of the field and its error line is the generated controlsTextBox of no element name, as the page draws it.
+        ControlsTextBox::new(&self.binder, "", "", self.look.unframed())
+            .part(field)
             .children(message.map(|message| {
                 crate::components_settings::field_error(
                     &self.binder,
@@ -1357,7 +1110,7 @@ impl RenderOnce for Number {
         };
         let down = step("−", "down", lower.clone(), value <= self.min);
         let up = step("+", "up", higher.clone(), value >= self.max);
-        let on_step: crate::components::Step = Rc::new(move |action, window, cx| {
+        let on_step = crate::components::Step::new(move |action, window, cx| {
             let press = match action {
                 gpui_kit::base::StepAction::Decrement => &lower,
                 gpui_kit::base::StepAction::Increment => &higher,
@@ -1388,14 +1141,6 @@ impl RenderOnce for Number {
         )
         .part(up)
     }
-}
-
-/// SliderEvents is the subscription of a Slider to the events of its range, kept in the element state of the Slider: dragged holds
-/// the value of a drag that has not ended, and release the handler of the last frame that drew the Slider.
-struct SliderEvents {
-    dragged: Rc<Cell<Option<i64>>>,
-    release: Slot<SharedString>,
-    _subscription: Subscription,
 }
 
 /// Slider is the slider of the component set: the range and, after it, an editable box of the value with the unit inside it. A
@@ -1486,8 +1231,6 @@ impl Slider {
 
 impl RenderOnce for Slider {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
         let (value, disabled) = (self.value, self.disabled);
         let change = self.change.filter(|_| !disabled);
         let range_key: SharedString =
@@ -1500,61 +1243,17 @@ impl RenderOnce for Slider {
                 .step(step)
                 .default_value(value as f32)
         });
-        let focus = window.use_keyed_state(
-            element_id(&self.name, &format!("{range_key}/focus").into()),
-            cx,
-            |_, cx| cx.focus_handle(),
-        );
-        let focus = focus.read(cx).clone();
-        let input = self.input.clone();
-        let events = window.use_keyed_state(
-            element_id(&self.name, &format!("{range_key}/events").into()),
-            cx,
-            {
-                let range = range.clone();
-                move |window, cx| {
-                    let dragged: Rc<Cell<Option<i64>>> = Rc::default();
-                    let release: Slot<SharedString> = Rc::default();
-                    let subscription = cx.subscribe_in(&range, window, {
-                        let (dragged, release) = (dragged.clone(), release.clone());
-                        move |_, _, event: &SliderEvent, window, cx| match event {
-                            SliderEvent::Change(moved) => {
-                                let moved = moved.end().round() as i64;
-                                dragged.set(Some(moved));
-                                input.update(cx, |input, cx| {
-                                    input.set_value(moved.to_string(), window, cx)
-                                });
-                            }
-                            SliderEvent::Release(released) => {
-                                dragged.set(None);
-                                let released = released.end().round() as i64;
-                                if let Some(handler) = release.borrow().clone() {
-                                    handler(released.to_string().into(), window, cx);
-                                }
-                            }
-                        }
-                    });
-                    SliderEvents {
-                        dragged,
-                        release,
-                        _subscription: subscription,
-                    }
-                }
-            },
-        );
-        // The release runs the change only for a value that differs from the value that the Slider shows.
-        *events.read(cx).release.borrow_mut() =
-            change.clone().map(|change| -> Change<SharedString> {
-                Rc::new(
-                    move |text: SharedString, window: &mut Window, cx: &mut App| {
-                        if text.as_ref() != value.to_string() {
-                            change(text, window, cx);
-                        }
-                    },
-                )
-            });
-        let dragged = events.read(cx).dragged.get();
-        if dragged.is_none() && range.read(cx).value().end() != value as f32 {
+        // The value of a drag that has not ended, which the box shows; the range keeps it per key and range.
+        let dragged = window
+            .use_keyed_state(
+                element_id(&self.name, &format!("{range_key}/dragged").into()),
+                cx,
+                |_, _| Rc::new(Cell::new(None::<i64>)),
+            )
+            .read(cx)
+            .clone();
+        let shown = dragged.get();
+        if shown.is_none() && range.read(cx).value().end() != value as f32 {
             range.update(cx, |range, cx| range.set_value(value as f32, window, cx));
         }
         let field = field_events(
@@ -1568,82 +1267,49 @@ impl RenderOnce for Slider {
             &self.input,
             &field,
             // default: the field shows the dragged value while a drag runs and the value otherwise.
-            &dragged.unwrap_or(value).to_string(),
+            &shown.unwrap_or(value).to_string(),
             window,
             cx,
         );
-        let share = range.read(cx).percentage().end;
-        let thumb = d.length("set-range-thumb");
-        let range_h = d.length("set-range-h");
-        let range_r = d.length("set-range-r");
-        // The thumb moves inside the track as the thumb of a range input does: its center runs from half its width after the start
-        // to half its width before the end, and the indicator between those centers maps the pointer to the value.
-        let slider = SliderBase::new(&range)
-            .disabled(disabled)
-            .when(!disabled, |slider| slider.track_focus(&focus))
-            .accessibility_label(self.key.clone())
-            .flex_1()
-            .min_w(d.length("set-range-min-w"))
-            .h(range_h)
-            .when(disabled, |slider| {
-                slider.opacity(d.number("set-disabled-opacity"))
-            })
-            .child(
-                SliderTrack::new(&range)
-                    .disabled(disabled)
-                    .relative()
-                    .size_full()
-                    .px(thumb / 2.)
-                    .rounded(range_r)
-                    .bg(p.edge)
-                    .child(
-                        div()
-                            .absolute()
-                            .left_0()
-                            .top_0()
-                            .h_full()
-                            .w(relative(share))
-                            .rounded(range_r)
-                            .bg(p.rail),
-                    )
-                    .child(
-                        SliderIndicator::new(&range).relative().size_full().child(
-                            SliderThumb::new(&range)
-                                .disabled(disabled)
-                                .absolute()
-                                .left(relative(share))
-                                .ml(-thumb / 2.)
-                                .top((range_h - thumb) / 2.)
-                                .size(thumb)
-                                .rounded_full()
-                                .border(d.length("set-range-thumb-ring"))
-                                .border_color(p.bg1)
-                                .bg(p.rail)
-                                .shadow(vec![ring_shadow(p.rail, p.bw)]),
-                        ),
-                    ),
-            );
         let enter = set_text(&self.input, &field.read(cx).sent.clone(), change.clone());
-        let slide = Bound::new(self.binder.clone(), self.name, slider)
-            .role("slider")
-            .focus(&focus)
-            .disabled(disabled);
-        let slide = match change.clone() {
-            Some(change) => slide.on_value(Rc::new(
-                move |text: &str, window: &mut Window, cx: &mut App| {
-                    change(text.to_string().into(), window, cx)
+        // The range is ControlsSliderRange of the spec; its change shows a move in the box and runs the change of the Slider once, at
+        // the release, with a value that differs from the one that the Slider shows.
+        let look = self.look.unframed();
+        let moved: crate::components::RangeChange = {
+            let (dragged, input, change) = (dragged.clone(), self.input.clone(), change.clone());
+            Rc::new(
+                move |moved: f32, done: bool, window: &mut Window, cx: &mut App| {
+                    let moved = moved.round() as i64;
+                    if !done {
+                        dragged.set(Some(moved));
+                        input.update(cx, |input, cx| {
+                            input.set_value(moved.to_string(), window, cx)
+                        });
+                        return;
+                    }
+                    dragged.set(None);
+                    if let Some(change) = change.as_ref().filter(|_| moved != value) {
+                        change(moved.to_string().into(), window, cx);
+                    }
                 },
-            )),
-            None => slide,
+            )
         };
+        let slide = ControlsSliderRange::new(
+            &self.binder,
+            self.name,
+            &range,
+            self.key.clone(),
+            disabled,
+            look,
+        )
+        .on_change(moved);
         // The parts of the box are the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
         // docs/spec/components/controls.json; Slider only composes them and runs the change. The keys Up and Down of the value run the
         // value one step away inside the range, as the arrows of an input of the type number on the page do.
-        let look = self.look.unframed();
-        let stepped = dragged.unwrap_or(value);
+        let stepped = shown.unwrap_or(value);
         let on_step: crate::components::Step = {
             let (enter, step, min, max) = (enter.clone(), self.step, self.min, self.max);
-            Rc::new(move |action, window, cx| {
+            crate::components::Step::new(move |action, window, cx| {
                 let next = match action {
                     gpui_kit::base::StepAction::Decrement => (stepped - step).max(min),
                     gpui_kit::base::StepAction::Increment => (stepped + step).min(max),
@@ -1666,20 +1332,16 @@ impl RenderOnce for Slider {
             &self.binder,
             self.box_name,
             self.key,
-            self.label,
+            self.label.clone(),
             disabled,
             look,
         )
         .part(number)
         .part(ControlsSliderUnit::new(self.unit, look));
-        div()
-            .flex()
-            .items_center()
-            .gap(d.length("set-slider-gap"))
-            .w_full()
-            .min_w_0()
-            .child(slide)
-            .child(number_box)
+        // The row is ControlsSlider of the spec, the range and the box after it.
+        ControlsSlider::new(self.label, look)
+            .part(slide)
+            .part(number_box)
     }
 }
 
@@ -2361,6 +2023,7 @@ impl RenderOnce for ControlsSelect {
         let shown: SharedString = if failed {
             SharedString::default()
         } else {
+            // default: an absent value shows the text of the first choice, as the comment above states.
             self.options[checked.unwrap_or_default()].text.clone()
         };
         let id = format!("{}/{}", self.name, self.item);
@@ -2386,6 +2049,7 @@ impl RenderOnce for ControlsSelect {
             move |open, _, cx| {
                 state.update(cx, |state, cx| {
                     state.open = open;
+                    // default: the list opens on the first option when no option is checked.
                     state.at = checked.unwrap_or_default();
                     cx.notify();
                 })
@@ -2929,6 +2593,7 @@ impl ParentElement for ControlsBox {
 impl RenderOnce for ControlsBox {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
@@ -3168,6 +2833,7 @@ pub struct ControlsTextInput {
     look: FrameLook,
     key: SharedString,
     value: Option<crate::binder::Value>,
+    label: Option<SharedString>,
 }
 
 impl ControlsTextInput {
@@ -3193,6 +2859,7 @@ impl ControlsTextInput {
             look,
             key: SharedString::default(),
             value: None,
+            label: None,
         }
     }
 
@@ -3205,6 +2872,12 @@ impl ControlsTextInput {
     /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
     pub fn on_value(mut self, value: crate::binder::Value) -> Self {
         self.value = Some(value);
+        self
+    }
+
+    /// label sets the accessible name of the input, which the field of a text takes from its label (controlsTextBox).
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
         self
     }
 }
@@ -3291,7 +2964,12 @@ impl RenderOnce for ControlsTextInput {
             })
             .when(focused, |field| field.shadow(ring))
             .on_hover(on_hover)
-            .child(gpui_kit::base::input::Input::new(&self.state));
+            .child(
+                gpui_kit::base::input::Input::new(&self.state)
+                    .when_some(self.label.clone(), |input, label| {
+                        input.accessibility_label(label)
+                    }),
+            );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus)
@@ -3569,6 +3247,678 @@ impl RenderOnce for ControlsChipRemove {
 }
 
 // generated:end controlsChipRemove
+// generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsKeyText is the label after the key of a shortcut line, in the help size in muted, showing text in the color muted. It is no
+/// element.
+#[derive(IntoElement)]
+pub struct ControlsKeyText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsKeyText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsKeyText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsKeyText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsKeyText
+// generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsKeyItem is one key of a shortcut line: the key box and its label, in a row: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct ControlsKeyItem {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsKeyItem {
+    /// new returns one key of a shortcut line: the key box and its label, in a row.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsKeyItem {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsKeyItem {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().items_center().children(self.children)
+    }
+}
+
+// generated:end controlsKeyItem
+// generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsKeyLine is a wrapping line of key items, each key box followed by its label, then the controls: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct ControlsKeyLine {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsKeyLine {
+    /// new returns a wrapping line of key items, each key box followed by its label, then the controls.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsKeyLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsKeyLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_wrap()
+            .gap_x(self.look.length("set-keys-gap-x"))
+            .gap_y(self.look.length("set-keys-gap-y"))
+            .mt(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end controlsKeyLine
+// generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsChoiceText is the text of a choice, in the row label weight, which wraps between words and inside a long word, showing text in
+/// the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsChoiceText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsChoiceText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsChoiceText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .min_w_0()
+            .text_size(declarations().length("set-text"))
+            .font_weight(self.look.weight("weight-medium"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsChoiceText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsChoiceText
+// generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsChoiceBody is the body of a choice: its text and the help caption under it, in a column that takes the rest of the row: a row of
+/// no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsChoiceBody {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsChoiceBody {
+    /// new returns the body of a choice: its text and the help caption under it, in a column that takes the rest of the row.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsChoiceBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsChoiceBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end controlsChoiceBody
+// generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsChoiceRow is one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the
+/// end, primary for the current choice: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsChoiceRow {
+    top_line: Pixels,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsChoiceRow {
+    /// new returns one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice.
+    pub fn new(top_line: Pixels, look: FrameLook) -> Self {
+        Self {
+            top_line,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsChoiceRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsChoiceRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .min_h(self.look.length("set-row-h"))
+            .gap(self.look.length("set-row-gap"))
+            .pt(self.look.length("set-row-pad-y"))
+            .pr(self.look.length("set-row-pad-x"))
+            .pb(self.look.length("set-row-pad-y"))
+            .pl(self.look.length("set-row-pad-x"))
+            .w_full()
+            .border_t(self.top_line)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end controlsChoiceRow
+// generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsFolder is the folder control: the folder path, which wraps, and the small Browse button after it: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct ControlsFolder {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl ControlsFolder {
+    /// new returns the folder control: the folder path, which wraps, and the small Browse button after it.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for ControlsFolder {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsFolder {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // default: a row without its own key is keyed by its label, unique in its group.
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .flex_wrap()
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsBadge is Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err,
+/// neutral; smaller inside a chip, showing text in the color tone, in the tone of tone. A named item is the element of its name, whose text
+/// the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct ControlsBadge {
+    named: Option<(Rc<Binder>, SharedString)>,
+    item: SharedString,
+    text: SharedString,
+    tone: SharedString,
+    tip: SharedString,
+    icon: Option<SharedString>,
+    chip: bool,
+    look: FrameLook,
+}
+
+impl ControlsBadge {
+    pub fn new(
+        item: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
+        icon: Option<SharedString>,
+        chip: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            named: None,
+            item: item.into(),
+            text: text.into(),
+            tone: tone.into(),
+            tip: tip.into(),
+            icon,
+            chip,
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
+    }
+}
+
+impl ControlsBadge {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (fill, color) = match self.tone.as_ref() {
+            "ok" => (
+                crate::components::mix(
+                    self.look.palette.ok,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.ok,
+            ),
+            "acc" => (
+                crate::components::mix(
+                    self.look.palette.rail,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.rail,
+            ),
+            "warn" => (
+                crate::components::mix(
+                    self.look.palette.warn,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.warn,
+            ),
+            "err" => (
+                crate::components::mix(
+                    self.look.palette.no,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.no,
+            ),
+            "neutral" => (
+                crate::components::mix(
+                    self.look.palette.fg2,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.fg2,
+            ),
+            _ => (
+                crate::components::mix(
+                    self.look.palette.fg2,
+                    declarations().share("set-badge-mix"),
+                    crate::components::transparent(),
+                ),
+                self.look.palette.fg2,
+            ),
+        };
+        let mut text_size = declarations().length("set-text-xs");
+        if self.chip {
+            text_size = declarations().length("set-text-chip-badge");
+        }
+        let text = div()
+            .id(ElementId::Name(self.named.as_ref().map_or_else(
+                || self.text.clone(),
+                |(_, name)| format!("{name}/{}", self.item).into(),
+            )))
+            .when(!self.tip.is_empty(), |text| {
+                text.tipped(self.tip.clone(), self.look.look())
+            })
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-2"))
+            .text_color(color)
+            .pr(declarations().length("set-badge-pad"))
+            .pl(declarations().length("set-badge-pad"))
+            .h(declarations().length("set-badge-h"))
+            .line_height(declarations().length("set-badge-h"))
+            .rounded(declarations().length("set-r-pill"))
+            .bg(fill)
+            .justify_center()
+            .h(declarations().length("set-badge-h"))
+            .when(self.chip, |text| {
+                text.text_size(declarations().length("set-text-chip-badge"))
+                    .h(declarations().length("set-chip-badge-h"))
+                    .pt(gpui_kit::px(0.))
+                    .pr(declarations().length("set-chip-badge-pad"))
+                    .pb(gpui_kit::px(0.))
+                    .pl(declarations().length("set-chip-badge-pad"))
+            })
+            .when_some(self.icon.clone(), |button, icon| {
+                button.child(
+                    crate::components::Icon::new(
+                        icon,
+                        declarations().length("set-menu-icon"),
+                        color,
+                    )
+                    .drawn("design"),
+                )
+            })
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(text_size)
+                    .font_weight(self.look.weight("weight-strong"))
+                    .text_color(color)
+                    .child(self.text.clone()),
+            );
+        match self.named {
+            Some((binder, name)) => {
+                let text = crate::components::accessible(text, "group", self.text.clone());
+                Bound::new(binder, name, text)
+                    .item(self.item.clone())
+                    .role("group")
+                    .text(self.text)
+                    .into_any_element()
+            }
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsBadge {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsAppliedMark is the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens
+/// the project scope, showing label in the color warn. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ControlsAppliedMark {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl ControlsAppliedMark {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl ControlsAppliedMark {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .flex_none()
+            .text_color(self.look.palette.warn)
+            .pr(declarations().length("set-badge-pad"))
+            .pl(declarations().length("set-badge-pad"))
+            .rounded(declarations().length("set-r-pill"))
+            .h(declarations().length("set-badge-h"))
+            .bg(crate::components::mix(
+                self.look.palette.warn,
+                declarations().share("set-badge-mix"),
+                crate::components::transparent(),
+            ))
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text-xs"))
+                    .font_weight(self.look.weight("weight-strong"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for ControlsAppliedMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsAppliedMark
+// generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsKeyBox is the key of a shortcut line: its text in the mono font in a small edged box, in fg2, showing text in the color fg2. It
+/// is no element.
+#[derive(IntoElement)]
+pub struct ControlsKeyBox {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsKeyBox {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsKeyBox {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-kbd"))
+            .text_color(self.look.palette.fg2)
+            .pr(self.look.step("u-2"))
+            .pl(self.look.step("u-2"))
+            .rounded(declarations().length("set-r-in"))
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsKeyBox {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsKeyBox
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
@@ -3849,6 +4199,7 @@ pub struct ControlsStepValue {
     key: SharedString,
     value: Option<crate::binder::Value>,
     step: Option<crate::components::Step>,
+    label: Option<SharedString>,
 }
 
 impl ControlsStepValue {
@@ -3868,6 +4219,7 @@ impl ControlsStepValue {
             key: SharedString::default(),
             value: None,
             step: None,
+            label: None,
         }
     }
 
@@ -3880,6 +4232,12 @@ impl ControlsStepValue {
     /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
     pub fn on_value(mut self, value: crate::binder::Value) -> Self {
         self.value = Some(value);
+        self
+    }
+
+    /// label sets the accessible name of the input, which the field of a text takes from its label (controlsTextBox).
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
         self
     }
 
@@ -3921,7 +4279,7 @@ impl RenderOnce for ControlsStepValue {
                     .disabled(disabled)
                     .size_full()
                     .when_some(self.step, |number, step| {
-                        number.on_step(move |action, window, cx| step(action, window, cx))
+                        number.on_step(move |action, window, cx| step.run(action, window, cx))
                     })
                     .input(gpui_kit::base::input::Input::new(&self.state)),
             );
@@ -4147,6 +4505,7 @@ pub struct ControlsSliderValue {
     key: SharedString,
     value: Option<crate::binder::Value>,
     step: Option<crate::components::Step>,
+    label: Option<SharedString>,
 }
 
 impl ControlsSliderValue {
@@ -4166,6 +4525,7 @@ impl ControlsSliderValue {
             key: SharedString::default(),
             value: None,
             step: None,
+            label: None,
         }
     }
 
@@ -4178,6 +4538,12 @@ impl ControlsSliderValue {
     /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
     pub fn on_value(mut self, value: crate::binder::Value) -> Self {
         self.value = Some(value);
+        self
+    }
+
+    /// label sets the accessible name of the input, which the field of a text takes from its label (controlsTextBox).
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
         self
     }
 
@@ -4220,7 +4586,7 @@ impl RenderOnce for ControlsSliderValue {
                     .disabled(disabled)
                     .size_full()
                     .when_some(self.step, |number, step| {
-                        number.on_step(move |action, window, cx| step(action, window, cx))
+                        number.on_step(move |action, window, cx| step.run(action, window, cx))
                     })
                     .input(gpui_kit::base::input::Input::new(&self.state)),
             );
@@ -4413,6 +4779,7 @@ pub struct ControlsSearchField {
     look: FrameLook,
     key: SharedString,
     value: Option<crate::binder::Value>,
+    label: Option<SharedString>,
 }
 
 impl ControlsSearchField {
@@ -4429,6 +4796,7 @@ impl ControlsSearchField {
             look,
             key: SharedString::default(),
             value: None,
+            label: None,
         }
     }
 
@@ -4441,6 +4809,12 @@ impl ControlsSearchField {
     /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
     pub fn on_value(mut self, value: crate::binder::Value) -> Self {
         self.value = Some(value);
+        self
+    }
+
+    /// label sets the accessible name of the input, which the field of a text takes from its label (controlsTextBox).
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
         self
     }
 }
@@ -4465,7 +4839,12 @@ impl RenderOnce for ControlsSearchField {
             .text_size(declarations().length("set-text"))
             .w_full()
             .min_w_0()
-            .child(gpui_kit::base::input::Input::new(&self.state));
+            .child(
+                gpui_kit::base::input::Input::new(&self.state)
+                    .when_some(self.label.clone(), |input, label| {
+                        input.accessibility_label(label)
+                    }),
+            );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus);
@@ -4583,6 +4962,7 @@ pub struct ControlsButton {
     name: SharedString,
     label: SharedString,
     item: SharedString,
+    tip: SharedString,
     icon: Option<SharedString>,
     icon_only: bool,
     disabled: bool,
@@ -4601,6 +4981,7 @@ impl ControlsButton {
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         item: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
         icon: Option<SharedString>,
         icon_only: bool,
         disabled: bool,
@@ -4614,6 +4995,7 @@ impl ControlsButton {
             name: name.into(),
             label: label.into(),
             item: item.into(),
+            tip: tip.into(),
             icon,
             icon_only,
             disabled,
@@ -4692,6 +5074,9 @@ impl ControlsButton {
             .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
+            .when(!self.tip.is_empty(), |button| {
+                button.tipped(self.tip.clone(), self.look.look())
+            })
             .flex()
             .items_center()
             .flex_none()
@@ -4765,7 +5150,7 @@ impl ControlsButton {
             })
             .when(self.disabled, |button| {
                 button
-                    .opacity(self.look.opacity("set-disabled-opacity"))
+                    .opacity(declarations().number("set-disabled-opacity"))
                     .cursor(gpui_kit::CursorStyle::Arrow)
             })
             .focus_visible(move |style| style.shadow(ring))
@@ -4803,7 +5188,11 @@ impl ControlsButton {
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
-            .text(self.label)
+            .text(if self.icon_only {
+                SharedString::default()
+            } else {
+                self.label.clone()
+            })
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -4927,3 +5316,398 @@ impl RenderOnce for ControlsToggle {
 }
 
 // generated:end controlsToggle
+
+// generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsTextBox is Text: the field and its error line under it, in one column of the width of the field: a row, recorded as the element
+/// of its name with the role group and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsTextBox {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsTextBox {
+    /// new returns Text: the field and its error line under it, in one column of the width of the field of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        _look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsTextBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsTextBox {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .w_full()
+            .children(self.children);
+        if self.name.is_empty() {
+            return row.into_any_element();
+        }
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+            .into_any_element()
+    }
+}
+
+// generated:end controlsTextBox
+
+// generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsHelpLine is the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message
+/// is shown: a row, recorded as the element of its name keyed by its item with the role status. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsHelpLine {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    shown: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsHelpLine {
+    /// new returns the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message is shown of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        shown: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            shown,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsHelpLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsHelpLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "status", self.name.clone())
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-2"))
+            .mt(self.look.step("u-2"))
+            .when(!(self.shown), |row| row.hidden())
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("status")
+    }
+}
+
+// generated:end controlsHelpLine
+
+// generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsHelpIcon is the warn icon at the start of a help line, drawing the declared icon icon in the tone of tone.
+#[derive(IntoElement)]
+pub struct ControlsHelpIcon {
+    icon: SharedString,
+    tone: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsHelpIcon {
+    pub fn new(
+        icon: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            icon: icon.into(),
+            tone: tone.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsHelpIcon {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let color = match self.tone.as_ref() {
+            "warn" => self.look.palette.warn,
+            _ => self.look.palette.no,
+        };
+        let size = declarations().length("set-menu-icon");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("design");
+        div().flex_none().child(icon)
+    }
+}
+
+// generated:end controlsHelpIcon
+
+// generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsHelpText is the message of a help line, in the error or the warn color, showing text in the color no. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsHelpText {
+    text: SharedString,
+    warn: bool,
+    look: FrameLook,
+}
+
+impl ControlsHelpText {
+    pub fn new(text: impl Into<SharedString>, warn: bool, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            warn,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsHelpText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_color(self.look.palette.no)
+            .when(self.warn, |text| text.text_color(self.look.palette.warn))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsHelpText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsHelpText
+
+// generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSlider is Slider: the range filled in rail up to the value with a round thumb, followed by the value box: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsSlider {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl ControlsSlider {
+    /// new returns Slider: the range filled in rail up to the value with a round thumb, followed by the value box.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for ControlsSlider {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsSlider {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // default: a row without its own key is keyed by its label, unique in its group.
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .gap(self.look.length("set-slider-gap"))
+            .w_full()
+            .min_w_0()
+            .children(self.children)
+    }
+}
+
+// generated:end controlsSlider
+
+// generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSliderRange is the range of a Slider: a track in edge filled in rail up to the value, with a round thumb, a range of the state
+/// that the caller keeps, which holds the bounds, the step and the value, on a track in edge filled in rail up to the value, with a thumb
+/// in rail. It is the element of its name with the role slider.
+#[derive(IntoElement)]
+pub struct ControlsSliderRange {
+    binder: Rc<Binder>,
+    name: SharedString,
+    state: gpui_kit::Entity<gpui_kit::base::slider::SliderState>,
+    label: SharedString,
+    disabled: bool,
+    look: FrameLook,
+    change: Option<crate::components::RangeChange>,
+}
+
+impl ControlsSliderRange {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &gpui_kit::Entity<gpui_kit::base::slider::SliderState>,
+        label: impl Into<SharedString>,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            state: state.clone(),
+            label: label.into(),
+            disabled,
+            look,
+            change: None,
+        }
+    }
+
+    /// on_change runs change with the value at each move of the range and with done at its release.
+    pub fn on_change(mut self, change: crate::components::RangeChange) -> Self {
+        self.change = Some(change);
+        self
+    }
+}
+
+impl RenderOnce for ControlsSliderRange {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if let Some(change) = self.change.clone() {
+            crate::components::range_change(&self.state, change, window, cx);
+        }
+        let id = gpui_kit::ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id, !self.disabled, window, cx);
+        let ringed = focus.is_focused(window) && window.last_input_was_keyboard();
+        let ring = crate::components::part_focus(&self.look);
+        let share = self.state.read(cx).percentage().end;
+        let height = self.look.length("set-range-h");
+        let radius = self.look.length("set-range-r");
+        let thumb = self.look.length("set-range-thumb");
+        // The thumb moves inside the track: its center runs from half its diameter after the start to half its diameter before the end.
+        let range = gpui_kit::base::slider::Slider::new(&self.state)
+            .disabled(self.disabled)
+            .when(!self.disabled, |range| range.track_focus(&focus))
+            .accessibility_label(self.label.clone())
+            .flex_1()
+            .min_w(self.look.length("set-range-min-w"))
+            .h(height)
+            .rounded(radius)
+            .cursor_pointer()
+            .when(self.disabled, |range| {
+                range
+                    .opacity(self.look.opacity("alpha-4"))
+                    .cursor_not_allowed()
+            })
+            .when(ringed, |range| range.shadow(ring))
+            .child(
+                gpui_kit::base::slider::SliderTrack::new(&self.state)
+                    .disabled(self.disabled)
+                    .relative()
+                    .size_full()
+                    .px(thumb / 2.)
+                    .rounded(radius)
+                    .bg(self.look.palette.edge)
+                    .child(
+                        div()
+                            .absolute()
+                            .left_0()
+                            .top_0()
+                            .h_full()
+                            .w(gpui_kit::relative(share))
+                            .rounded(radius)
+                            .bg(self.look.palette.rail),
+                    )
+                    .child(
+                        gpui_kit::base::slider::SliderIndicator::new(&self.state)
+                            .relative()
+                            .size_full()
+                            .child(
+                                gpui_kit::base::slider::SliderThumb::new(&self.state)
+                                    .disabled(self.disabled)
+                                    .absolute()
+                                    .left(gpui_kit::relative(share))
+                                    .ml(-thumb / 2.)
+                                    .top((height - thumb) / 2.)
+                                    .size(thumb)
+                                    .rounded_full()
+                                    .border(self.look.length("set-range-thumb-ring"))
+                                    .border_color(self.look.palette.bg1)
+                                    .bg(self.look.palette.rail)
+                                    .shadow(crate::components::edge_ring(
+                                        self.look.palette.rail,
+                                        self.look.palette.bw,
+                                    )),
+                            ),
+                    ),
+            );
+        let bound = Bound::new(self.binder, self.name, range)
+            .role("slider")
+            .focus(&focus)
+            .disabled(self.disabled);
+        match self.change {
+            Some(change) => bound.on_value(Rc::new(
+                move |text: &str, window: &mut Window, cx: &mut App| {
+                    if let Ok(value) = text.parse::<f32>() {
+                        change(value, true, window, cx);
+                    }
+                },
+            )),
+            None => bound,
+        }
+    }
+}
+
+// generated:end controlsSliderRange

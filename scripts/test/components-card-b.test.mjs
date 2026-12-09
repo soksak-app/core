@@ -26,7 +26,7 @@ test("the frame of the group split buttons is the generated cardToolPair in the 
   assert.equal(component.role, "group");
   assert.equal(component.parts.label, "label");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
-  assert.match(read("packages/workbench/card-tools.js"), /cardToolPairElement\(toolbar\.ownerDocument\.createElement\("span"\)/);
+  assert.match(read("packages/workbench/card-tools.js"), /cardToolPairElement\(toolbar\.ownerDocument, /);
   assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardToolPair\(c, names\["group-x"\]\+", "\+names\["group-y"\]/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardToolPair::new\(pair_label\(\)/);
   assert.doesNotMatch(read("packages/workbench/components-bars.js"), /cardFramePairElement/);
@@ -41,7 +41,7 @@ test("the row of the overlay toggles of a card head is the generated cardOverlay
   assert.match(read("packages/workbench/app.css"), /\.chrome__overlays\{[^}]*margin-inline-start:auto/);
   assert.match(read("packages/workbench-mygo/src/components_cards.go"), /\.Margin\(0, 0, 0, ui\.Auto\)\.AlignItems/);
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
-  assert.match(read("packages/workbench/components-card.js"), /cardOverlayRowElement\(document\.createElement\("div"\)\)/);
+  assert.match(read("packages/workbench/components-card.js"), /cardOverlayRowElement\(document\)/);
   assert.match(read("packages/workbench-mygo/src/tab_overlays.go"), /s\.cardOverlayRow\(c, func\(\) \{/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardOverlayRow::new\(head_dot_look\(look\)\)\.children\(toggles\)/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) overlayToggleRow/);
@@ -268,7 +268,7 @@ test("the framed row of the tools of a head is the generated cardToolRow in the 
     border: { sides: ["top", "right", "bottom", "left"], color: "edge" }, fixed: true, push: "end" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/app.css"), /\n\.chrome__acts\{margin-left:auto;display:flex/);
-  assert.match(read("packages/workbench/components-bars.js"), /cardToolRowElement\(doc\.createElement\("span"\)\)/);
+  assert.match(read("packages/workbench/components-bars.js"), /cardToolRowElement\(doc\)/);
   assert.equal(read("packages/workbench-mygo/src/cards.go").match(/s\.cardToolRow\(c, func\(\) \{/g)?.length, 1);
   assert.match(read("packages/workbench-mygo/src/group_cards.go"), /s\.cardToolRow\(c, func\(\) \{/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) headToolsRow/);
@@ -352,7 +352,7 @@ test("the header of a group card is the generated groupHead in the three workben
   assert.deepEqual(component.look.padX, { metric: "card-head-pad", border: "card" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function drawGroupHead\(/);
-  assert.match(read("packages/workbench/components-cards.js"), /groupHeadElement\(document\.createElement\("header"\)\)/);
+  assert.match(read("packages/workbench/components-cards.js"), /groupHeadApply\(document\.createElement\("header"\)\)/);
   const css = read("packages/workbench/app.css");
   assert.equal(css.match(/^\.group__head\{/gm).length, 1, "the one rule of the header is the generated one");
   assert.doesNotMatch(css, /\.group__head\[data-(measure|fit=ham)\]/);
@@ -460,7 +460,7 @@ test("the frame and the body of a group card are the generated groupCard with it
   assert.equal(component.parts.kind, "group");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench-mygo/src/group_cards.go"), /^func \(s \*Shell\) drawGroupCard\(/m);
-  assert.match(read("packages/workbench/components-cards.js"), /groupCardFrame\(document\.createElement\("section"\)\)/);
+  assert.match(read("packages/workbench/components-cards.js"), /groupCardApply\(document\.createElement\("section"\)\)/);
 });
 
 test("the head row of a content card is the generated cardHead with its line and its fold stages in the three workbenches", async () => {

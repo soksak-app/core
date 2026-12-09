@@ -3,6 +3,7 @@ import { keepChildren } from "./keep-children.js";
 import { drawActivity } from "./activity.js";
 import * as parts from "./components-bar.js";
 import { chromeBarAddElement } from "./components-shell.js";
+import { projectColumnElement } from "./components-home.js";
 import { spaceTabCloseElement, spaceTabElement, tabRenameFieldElement } from "./components-card.js";
 
 /** The places of the project tabs (settings projectTabs). */
@@ -16,6 +17,9 @@ const PLACES = ["top", "bottom", "left", "right"];
  * the plane that shows the rename field in the header of the group card.
  */
 export function createBarTabs({ projects, projectBar, projectRow, spaceBar, workarea, bind, run, redraw, keyboardOwed, changed, activities, groups }) {
+  // The bottom row stands in its holder only in the bottom mode, so it leaves the holder until a draw in that mode puts it back.
+  const rowHolder = projectRow?.parentElement;
+  projectRow?.remove();
   /**
    * Creates one tab. A click switches, a double click renames, and ✕ closes. All three are commands.
    *
@@ -151,13 +155,12 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
        to the right. */
     const sided = place === "left" || place === "right";
     let column = workarea.querySelector(".project-column");
-    if (column && (!sided || !column.classList.contains(`project-column--${place}`))) {
+    if (column && (!sided || column.dataset.place !== place)) {
       column.remove();
       column = null;
     }
     if (sided && !column) {
-      column = parts.projectColumn(place);
-      column.dataset.expose = "core.projects.column";
+      column = projectColumnElement(document, { name: "core.projects.column", label: "프로젝트 탭", place });
       // The left column stands before the work area and the right column after it, so the column is the outer edge of the window.
       if (place === "left") workarea.prepend(column);
       else workarea.append(column);
@@ -198,7 +201,9 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     // The strips that the position does not use hold no project tab.
     if (into !== projectBar) keepChildren(projectBar, []);
     if (into !== projectRow) keepChildren(projectRow, []);
-    projectRow.hidden = place !== "bottom";
+    // The bottom row stands in the work screen only in the bottom mode; it is removed, not hidden, as the column is.
+    if (place === "bottom" && !projectRow.isConnected) rowHolder?.append(projectRow);
+    else if (place !== "bottom") projectRow.remove();
 
     const spaces = here?.spaces ?? []; // default: a window with no project has no space tabs.
     const spaceTabs = spaces.map((sp) => ({

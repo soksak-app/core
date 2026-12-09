@@ -32,22 +32,6 @@ func noticeFilterRow(c *ui.Context, s *Shell, children func()) {
 		BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Role(ui.RoleRadioGroup).Label("거르기").Children(children)
 }
 
-// noticeFilterChoice draws a filter of the center as the page draws .notice-center__filters button: no fill and no ring, notice-seg-h
-// high, its label at the caption size with notice-filter-pad at each side, muted, and the chosen filter in fg at weight 600.
-func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {
-	m := s.metrics
-	pad := m.noticeFilterPad
-	color, weight := s.palette.Muted, 400
-	if on {
-		color, weight = s.palette.Fg, 600
-	}
-	// The button holds the size and the weight of its label, because the element tree folds the label into it.
-	button.Row().Height(m.noticeSegH).Padding(pad[0], pad[1], pad[2], pad[3]).AlignItems(ui.Center).Label(label).FontSize(s.textCaption()).
-		FontWeight(weight).Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(s.textCaption()).FontWeight(weight).TextColor(color)
-	})
-}
-
 // noticeFootRow draws the foot of the center: a row with the padding notice-foot-pad below a line of the border width in rule
 // (.notice-center__foot), which holds children.
 func noticeFootRow(c *ui.Context, s *Shell, children func()) {
@@ -187,6 +171,25 @@ func (s *Shell) noticeClearAllButton(c *ui.Context, name, command, text string, 
 
 // generated:end noticeClearAllButton
 
+// generated:begin noticeCenterFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCenterFilter draws one filter choice of the notice center (전체 n, 오류·경고 n, 진행 중 n), a text radio whose chosen one is fg at the
+// strong weight, showing text in the color muted. It presses the command command with params under the element name name.
+func (s *Shell) noticeCenterFilter(c *ui.Context, name, command, text, item string, params any, checked bool) ui.Element {
+	color, weight := s.palette.Muted, s.weight("weight-regular")
+	if checked {
+		color, weight = s.palette.Fg, s.weight("weight-strong")
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleRadio).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).FontWeight(weight).Checked(checked)
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Height(s.metrics.noticeSegH).AlignItems(ui.Center)
+	button.Children(func() {
+		ui.Text(c, text).Padding(s.metrics.noticeFilterPad[0], s.metrics.noticeFilterPad[1], s.metrics.noticeFilterPad[2], s.metrics.noticeFilterPad[3]).SingleLine().FontSize(s.textCaption()).FontWeight(weight).TextColor(color)
+	})
+	return button
+}
+
+// generated:end noticeCenterFilter
 // generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeClearButton draws the clear control of a group of the notice center, which runs core.notices.clear with its group in one line,

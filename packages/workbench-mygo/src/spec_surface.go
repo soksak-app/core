@@ -563,6 +563,7 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 	}
 	if node.Kind == "Each" {
 		// Each draws its item once per element of its array, with the element as the row item: (docs/spec/spec-renderer.md#generic-kinds).
+		// default: items that are no array draw no element, as on the page.
 		elements, _ := s.value(node.Props["items"], row, at+"/props/items", path).([]any)
 		if node.Item == nil {
 			return nil
@@ -713,6 +714,7 @@ func (s *SpecSurface) test(test map[string]any, row any, at, path string) bool {
 	for op, operand := range test {
 		switch op {
 		case "not":
+			// default: checkSpecTest accepted the test, so not holds an object.
 			inner, _ := operand.(map[string]any)
 			return !s.test(inner, row, at+"/not", path)
 		case "empty":
@@ -728,12 +730,14 @@ func (s *SpecSurface) test(test map[string]any, row any, at, path string) bool {
 			}
 			return false
 		case "eq", "ne", "in":
+			// default: an operand that is no pair fails the test below.
 			pair, _ := operand.([]any)
 			if len(pair) != 2 {
 				return false
 			}
 			a, b := s.value(pair[0], row, at+"/"+op+"/0", path), s.value(pair[1], row, at+"/"+op+"/1", path)
 			if op == "in" {
+				// default: in against a value that is no array holds for no choice.
 				choices, _ := b.([]any)
 				return slices.ContainsFunc(choices, func(choice any) bool { return specEqual(a, choice) })
 			}
@@ -747,6 +751,7 @@ func (s *SpecSurface) test(test map[string]any, row any, at, path string) bool {
 // members compare.
 func specEqual(a, b any) bool {
 	left, _ := json.Marshal(a) // silent: a value read from JSON encodes.
+	// silent: a value read from JSON always encodes.
 	right, _ := json.Marshal(b)
 	return string(left) == string(right)
 }
@@ -821,6 +826,7 @@ func specNames(object map[string]any) []string {
 // checkSpecNode refuses a node at the pointer at with a member that a node does not have, a when that is not one test, or a format
 // that names no value or has a lone brace, and checks the nodes inside it.
 func checkSpecNode(surface string, node any, at string) error {
+	// default: a node that is no object has no member and is refused by kind.
 	object, _ := node.(map[string]any)
 	for _, name := range specNames(object) {
 		if !specMembers[name] {
@@ -833,6 +839,7 @@ func checkSpecNode(surface string, node any, at string) error {
 		}
 	}
 	values := map[string]any{}
+	// default: a node without props has no prop values to check.
 	props, _ := object["props"].(map[string]any)
 	for name, value := range props {
 		values[at+"/props/"+specToken(name)] = value
@@ -841,7 +848,9 @@ func checkSpecNode(surface string, node any, at string) error {
 		values[at+"/on"] = on
 	}
 	for _, slot := range []string{"press", "select", "commit"} {
+		// default: a node without this event slot has no params to check.
 		event, _ := object[slot].(map[string]any)
+		// default: an event without params has no param values to check.
 		params, _ := event["params"].(map[string]any)
 		for name, value := range params {
 			values[at+"/"+slot+"/params/"+specToken(name)] = value
@@ -855,6 +864,7 @@ func checkSpecNode(surface string, node any, at string) error {
 	if err := checkSpecProps(surface, object, at); err != nil {
 		return err
 	}
+	// default: a node without children nests no child node.
 	children, _ := object["children"].([]any)
 	nested := map[string]any{}
 	for i, child := range children {
@@ -863,6 +873,7 @@ func checkSpecNode(surface string, node any, at string) error {
 	if item, ok := object["item"]; ok {
 		nested[at+"/item"] = item
 	}
+	// default: a node without cases nests no case node.
 	cases, _ := object["cases"].(map[string]any)
 	for name, each := range cases {
 		nested[at+"/cases/"+specToken(name)] = each
@@ -881,7 +892,9 @@ func checkSpecNode(surface string, node any, at string) error {
 // checkSpecProps refuses a node at the pointer at of a generated kind that misses a required prop, or whose color prop is a literal that
 // names no theme token. A color read from the state or a row is checked when the tree builds.
 func checkSpecProps(surface string, object map[string]any, at string) error {
+	// default: a node without a kind has no generated kind and no required prop.
 	kind, _ := object["kind"].(string)
+	// default: a node without props misses every required prop, refused below.
 	props, _ := object["props"].(map[string]any)
 	for _, prop := range specKindProps[kind] {
 		value, held := props[prop.Name]
@@ -902,6 +915,7 @@ func checkSpecProps(surface string, object map[string]any, at string) error {
 // checkSpecTest refuses a when test of the node at node that is not exactly one of eq, ne, in, empty and not.
 func checkSpecTest(surface string, test any, node, at string) error {
 	refused := fmt.Errorf("ui %s: when at %s must be one of eq, ne, in, empty, not", surface, node)
+	// default: a test that is no object has no member and is refused below.
 	object, _ := test.(map[string]any)
 	if len(object) != 1 {
 		return refused
@@ -930,6 +944,7 @@ func checkSpecTest(surface string, test any, node, at string) error {
 
 // checkSpecValue refuses a format at the pointer at whose template has a lone brace or names no value of its values.
 func checkSpecValue(surface string, value any, at string) error {
+	// default: a value that is no object is no format and has nothing to check.
 	object, _ := value.(map[string]any)
 	template, isFormat := object["format"].(string)
 	values, ok := object["values"].(map[string]any)
@@ -1072,6 +1087,7 @@ func (s *SpecSurface) Suggestions(expose, item string, caret int) SpecSuggestion
 	var rows []sok.UIRow
 	var keys []string
 	for _, row := range s.held(suggest.list).Rows {
+		// default: a row value that is no object has no name and suggests nothing.
 		object, _ := row.Value.(map[string]any)
 		name, _ := specWord(object["name"]) // silent: a name of no text is the empty text, as the page reads it.
 		if strings.HasPrefix(strings.ToLower(name), prefix) {
@@ -1136,6 +1152,7 @@ func (s *SpecSurface) SuggestKey(expose, item, key string, caret int) (SpecCall,
 	name := ""
 	for _, row := range s.held(drawn.suggest.list).Rows {
 		if row.Key == shown.Rows[at].Key {
+			// default: a row value that is no object has no name, the empty text.
 			object, _ := row.Value.(map[string]any)
 			// A name of no text is the empty text, as the page reads it.
 			if word, ok := specWord(object["name"]); ok {
@@ -1170,6 +1187,7 @@ func (s *SpecSurface) SuggestMark(expose, item, key string, caret int) bool {
 // Suggested applies the answer {text, caret} of the command of a suggestion: the text becomes the draft of the text widget expose in the
 // row item, and the caret, in code points, is returned for the host to place; false for an answer of no text, which changes nothing.
 func (s *SpecSurface) Suggested(expose, item string, answer any) (int, bool) {
+	// default: an answer that is no object has no text and changes nothing.
 	object, _ := answer.(map[string]any)
 	text, ok := object["text"].(string)
 	if !ok {
@@ -1531,6 +1549,7 @@ func (d *SpecDispatcher) Draw(s *Shell, c *ui.Context, surface string, nodes []S
 
 // specText is the text of the prop of n: a string, or the JSON text of a number or a boolean.
 func specText(n SpecDrawn, prop string) string {
+	// default: a missing text prop is the empty text, as the page reads it.
 	text, _ := specWord(n.Props[prop])
 	return text
 }
@@ -1545,6 +1564,7 @@ func specName(n SpecDrawn, prop string) string {
 
 // specFlag is the boolean prop of n.
 func specFlag(n SpecDrawn, prop string) bool {
+	// default: a missing flag prop is false, as the page reads it.
 	flag, _ := n.Props[prop].(bool)
 	return flag
 }
@@ -1564,24 +1584,32 @@ func specNumber(value any) (float64, bool) {
 
 // specChoices is the options prop of n: each option an object {value, text, icon, hint}, or a word that is its value and its text.
 func specChoices(n SpecDrawn, prop string) []RadioChoice {
+	// default: a missing options prop holds no choice, as the page reads it.
 	options, _ := n.Props[prop].([]any)
 	choices := make([]RadioChoice, 0, len(options))
 	for _, option := range options {
 		if object, ok := option.(map[string]any); ok {
+			// default: an option without a value has the empty value.
 			value, _ := specWord(object["value"])
 			// A Select names the text of an option its label (docs/spec/spec-renderer.md#generic-kinds).
 			shown, held := object["text"]
 			if !held {
 				shown = object["label"]
 			}
+			// default: an option without a text shows the empty text.
 			text, _ := specWord(shown)
+			// default: an option without an icon shows no icon.
 			icon, _ := specWord(object["icon"])
+			// default: an option without a hint shows no hint.
 			hint, _ := specWord(object["hint"])
+			// default: an option without a count shows the count 0.
 			count, _ := object["count"].(float64)
+			// default: an option without disabled is enabled.
 			disabled, _ := object["disabled"].(bool)
 			choices = append(choices, RadioChoice{Value: value, Text: text, Icon: icon, Hint: hint, Count: int(count), Disabled: disabled})
 			continue
 		}
+		// default: an option word of no text is the empty value.
 		word, _ := specWord(option)
 		choices = append(choices, RadioChoice{Value: word, Text: word})
 	}
@@ -1594,6 +1622,7 @@ func specNow(n SpecDrawn, prop string) *string {
 	if !ok || value == nil {
 		return nil
 	}
+	// default: a value of no text reads as the empty text.
 	text, _ := specWord(value)
 	return &text
 }
@@ -1618,6 +1647,7 @@ func specCount(n SpecDrawn, prop string) int {
 
 // specLength is the required length prop of n in pixels; the mount refuses a node without it, so the reader never stands a length in.
 func specLength(n SpecDrawn, prop string) float32 {
+	// default: the mount refuses a node without its required length.
 	length, _ := specNumber(n.Props[prop])
 	return float32(length)
 }
@@ -1642,12 +1672,14 @@ func specTextOr(n SpecDrawn, prop, fallback string) string {
 
 // specDepth is the depth prop of n, a count of levels; a missing or negative one is 0.
 func specDepth(n SpecDrawn, prop string) int {
+	// default: a missing depth is level 0, as documented above.
 	depth, _ := specNumber(n.Props[prop])
 	return max(int(depth), 0)
 }
 
 // specInt is the whole number prop of n; a missing or negative one is 0, which a component reads as an absent optional number.
 func specInt(n SpecDrawn, prop string) int {
+	// default: a missing number is 0, an absent optional number.
 	number, _ := specNumber(n.Props[prop])
 	return max(int(number), 0)
 }
@@ -1660,23 +1692,25 @@ func specHighlight(n SpecDrawn, prop string) func(ui.Element) bool {
 
 // specAxis is the axis 0 (width) or 1 (height) of the size prop of n, an array [width, height].
 func specAxis(n SpecDrawn, prop string, axis int) float32 {
+	// default: a missing size has no axis and reads 0 below.
 	size, _ := n.Props[prop].([]any)
 	if axis >= len(size) {
 		return 0
 	}
+	// default: an axis that is no number is the length 0.
 	length, _ := specNumber(size[axis])
 	return float32(length)
 }
 
 // specColor is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token and
 // the apply a token of the state that names none, so the reader never stands a color in.
-func specColor(s *Shell, n SpecDrawn, prop string) ui.Color {
+func specColor(s *Shell, n SpecDrawn, prop string) PaletteColor {
 	return specPaletteColors(s.palette)[specText(n, prop)]
 }
 
 // specColorOr is the color of the theme token that the color prop of n names; a missing color prop names fallback, the default token of
 // its spec param.
-func specColorOr(s *Shell, n SpecDrawn, prop, fallback string) ui.Color {
+func specColorOr(s *Shell, n SpecDrawn, prop, fallback string) PaletteColor {
 	return specPaletteColors(s.palette)[specTextOr(n, prop, fallback)]
 }
 

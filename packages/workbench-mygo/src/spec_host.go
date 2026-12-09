@@ -463,7 +463,7 @@ func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest 
 		_, end := field.TextSelection()
 		return end
 	}
-	field.OnTextKey(func(k ui.TextKey) bool {
+	field.OnTextKey(func(k SpecTextKey) bool {
 		if name := specSuggestKeys[k.Key]; suggesting && name != "" && k.Mods == 0 {
 			// The key sees the text as typed, ahead of the bound draft.
 			surface.SetDraft(expose, item, k.Text())
@@ -523,9 +523,7 @@ func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest 
 	anchor := field
 	if caret, drawn := field.CaretBounds(); drawn {
 		at := specSuggestAnchor(field.Bounds(), caret, drawn)
-		ui.Overlay(c, func() {
-			anchor = ui.Box(c).Absolute().Left(at.X).Top(at.Y).Size(at.W, at.H)
-		})
+		anchor = s.genericSuggestAnchor(c, at.X, at.Y, at.W, at.H, func() {})
 	}
 	suggest(c, anchor, specSuggestName(expose), keys, shown.Mark, func(index int) {
 		s.spec.dispatcher.Draw(s, c, id, shown.Rows[index].Nodes)
@@ -804,9 +802,9 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 	kept.before, kept.after = placed.Before, placed.After
 	// The rows scroll in the generated scroll box of the list, which keeps its position in the scroll of the list.
 	s.genericListScroll(c, func() {
-		ui.Box(c).Height(kept.before).Shrink(0)
+		s.genericListSpace(c, kept.before, func() {})
 		box(rows)
-		ui.Box(c).Height(kept.after).Shrink(0)
+		s.genericListSpace(c, kept.after, func() {})
 	}, &kept.scroll)
 	// The view of the last frame, from the scroll that the container wrote and the heights that its rows measured; a list of no last
 	// frame has no bounds and shows its drawn rows.

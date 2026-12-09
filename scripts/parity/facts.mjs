@@ -4,8 +4,9 @@
 // their order follow from the package layout of the language, so a rerun on the same tree gives byte-identical facts.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { javascriptRawFacts } from "./facts-js.mjs";
 
 export const FACTS_SCHEMA = 1;
@@ -96,9 +97,23 @@ export function rawFacts(language, sources, run = runTool) {
 
 const ROOT_OF_TOOLS = new URL("../../", import.meta.url);
 
-/** Runs a tool of the repository at the root of the repository with input on its standard input and returns its standard output. */
+/**
+ * Runs a tool of the repository at the root of the repository with input on its standard input and returns its standard output. The
+ * input is a file under target/parity-input that the tool reads to its end: a pipe that node writes during spawnSync can stall on
+ * macOS while the tool waits for the rest, which held go run scripts/parity-go.go with the build lock for 38 minutes.
+ */
 export function runTool(command, args, input) {
-  return execFileSync(command, args, { cwd: ROOT_OF_TOOLS, input, encoding: "utf8", maxBuffer: 1 << 29, stdio: ["pipe", "pipe", "inherit"] });
+  const folder = fileURLToPath(new URL("target/parity-input/", ROOT_OF_TOOLS));
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, `${process.pid}-${createHash("sha256").update(input).digest("hex").slice(0, 16)}.json`);
+  writeFileSync(file, input);
+  const stdin = openSync(file, "r");
+  try {
+    return execFileSync(command, args, { cwd: ROOT_OF_TOOLS, encoding: "utf8", maxBuffer: 1 << 29, stdio: [stdin, "pipe", "inherit"] });
+  } finally {
+    closeSync(stdin);
+    rmSync(file, { force: true });
+  }
 }
 
 /** The generated block that holds each line of a text: a line with `generated:begin <name>` opens a block and `generated:end` ends it. */

@@ -2,7 +2,7 @@
 import { mark } from "./commands.js";
 import { hideError, showError } from "./shown-errors.js";
 import { onTabsClosed } from "./closed-tabs.js";
-import { cardButtonElement, cardStatusTextElement, cardSurfaceMarkElement, cardSurfaceStatusElement } from "./components-card.js";
+import { cardButtonElement, cardStatusTextElement, cardSurfaceMarkElement, cardSurfaceStatusApply } from "./components-card.js";
 
 // The place of the shown error of each stopped surface by its tab id, which the close of the tab withdraws.
 const surfaceErrorPlaces = new Map();
@@ -18,7 +18,7 @@ export function setSurfaceStatus(status, surface, state) {
   if (typeof surface !== "string" || surface === "") throw new TypeError(`a surface status needs a surface id, not ${surface}`);
   let indicator = status.querySelector("[data-surface-status]");
   if (!indicator) {
-    indicator = cardSurfaceStatusElement(document.createElement("span"));
+    indicator = cardSurfaceStatusApply(document.createElement("span"));
     indicator.setAttribute("aria-live", "polite");
     status.prepend(indicator);
   }

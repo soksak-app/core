@@ -24,7 +24,7 @@ export function drawDialogSeat(container, top) {
     backdrop?.remove();
     return;
   }
-  if (backdrop === null) container.append(dialogBackdropElement(container.ownerDocument.createElement("div")));
+  if (backdrop === null) container.append(dialogBackdropElement(container.ownerDocument));
   const entry = open;
   entry.slot.style.top = `${top}px`;
   if (entry.slot.parentElement !== container) container.append(entry.slot);

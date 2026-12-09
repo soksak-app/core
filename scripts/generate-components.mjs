@@ -347,7 +347,7 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href, and pre holds the text of a file (F1987-7.18).
 // A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66).
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre"]);
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "section", "style"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -395,7 +395,9 @@ const DIALOG_ROW_KEYS = Object.freeze(["layer", "cover", "blur", "dim", "maxHeig
 const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
-const ROW_LOOK_KEYS = Object.freeze(["span", "branch", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
+// cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
+// row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
+const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
   "sticky", "hidden", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
@@ -413,7 +415,9 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // (F1987-6.98);
 // flow wrap lays a column out as lines of its items that wrap, as the layout grid of a List takes them.
 // A flag modifier may also bound the size of the row, ROW_BOUND_KEYS (F1987-8.67).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "opacity", "strike", "padEnd", "flow", ...ROW_BOUND_KEYS]);
+// sides names the sides of the border of the look that the row draws under the modifier in place of the sides of the look, as the
+// column of the project tabs at the right draws its line on its left edge (F1987-34.16).
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "flow", ...ROW_BOUND_KEYS]);
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
 const DIVIDER_LOOK_KEYS = Object.freeze(["scale", "color", "fill", "gap"]);
@@ -422,7 +426,7 @@ const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
 const RULE_LOOK_KEYS = Object.freeze(["length", "inset", "fill", "frame"]);
 // The look of a mark: the size and the named stroke of its icon and its color, a theme token, a color parameter or a tone (F1987-6.33).
-const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color"]);
+const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color", "image"]);
 // The look of a paragraph of runs: its text scale and color, and the looks of a mention, a code and a link run (F1987-6.95).
 const RICH_LOOK_KEYS = Object.freeze(["scale", "color", "mention", "code", "link", "gap"]);
 // The look of a countdown: the height of its bar (a chrome metric), its color (a theme token or a color parameter) and its opacity (a
@@ -566,7 +570,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title", "bars", "kind", "provides", "holders", "files"]);
+  "targets", "title", "bars", "kind", "provides", "holders", "files", "follow", "place"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -719,7 +723,8 @@ export function readSpec(spec, declaration) {
     // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds);
     // the suggestion list is a part of the TextArea and the row box and the scroll box parts of the List, which draw them, and no kinds of
     // their own.
-    if ((component.kind !== undefined) !== (component.family === "generic" && component.parts?.kind !== "suggest" && !rowBoxes.has(name))) {
+    // A part that its caller places is a part of the kind that holds it, as the space of a List and the caret mirror of a TextArea.
+    if ((component.kind !== undefined) !== (component.family === "generic" && component.parts?.kind !== "suggest" && !rowBoxes.has(name) && component.place === undefined)) {
       refuse(name, "names a kind exactly when its family is generic");
     }
     if (component.kind !== undefined) {
@@ -727,12 +732,13 @@ export function readSpec(spec, declaration) {
       if (kinds.has(component.kind)) refuse(name, `draws the kind ${component.kind}, which another component draws`);
       kinds.add(component.kind);
     }
-    // A held object of the top layer reports the pointer on it and keeps the focus handle of its holder, as a toast that the pointer or
-    // the focus holds (F1987-25.28): gpuikit gives its Hold the div of the object, and the page and mygo read the element of the part.
+    // A held row reports the pointer on it and keeps the focus handle of its holder, as a toast that the pointer or the focus holds
+    // (F1987-25.28), in the top layer or in the base layer as a notice line (F1987-37.02): gpuikit gives its Hold the div of the row,
+    // and the page and mygo read the element of the part.
     // The reader keeps it as the field hold of the component, out of the look.
     if (component.look?.hold !== undefined) {
       if (component.look.hold !== true) refuse(name, "the look hold is not true");
-      if (component.look.topItem !== true || component.parts?.kind !== "row") refuse(name, "the look hold needs topItem on a row");
+      if (component.parts?.kind !== "row") refuse(name, "the look hold needs a row");
       const { hold, ...look } = component.look;
       component = { ...component, look, hold };
     }
@@ -857,7 +863,11 @@ export function readSpec(spec, declaration) {
     const itemPart = pressedButton || namedRow || (!component.behaviors.includes("press") && ["text", "row"].includes(component.parts.kind))
       // A seam is keyed by its stretch, as two stretches of one line are two seams (F1987-8.32).
       || component.parts.kind === "seam" || component.parts.kind === "handle";
-    if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !itemPart)) {
+    // A text of an optional element name keys its element by the item while the name is given (F1987-30.06).
+    const optionalText = component.parts.kind === "text" && params.get(component.element)?.optional === true;
+    // A bare row of reveal focus keys its focus handle by its item (F1987-34.27).
+    const focusKey = component.parts.kind === "row" && component.element === null && component.look?.reveal?.focus !== undefined;
+    if (items.length === 1 && !focusKey && (component.element === null || (params.get(component.element)?.optional && !optionalText) || !itemPart)) {
       refuse(name, "an item needs an element name and a press, a text or a row");
     }
     const kind = component.parts.kind;
@@ -906,9 +916,27 @@ export function readSpec(spec, declaration) {
     }
     if (kind === "rule" && component.role !== null) refuse(name, "a rule has no role");
     if (kind === "rule" && component.params.length > 0) refuse(name, "a rule has no parameter");
+    // follow: the flag of a selectable text that, while it is set, shows the end of the text in its scroller in this frame, as the tail
+    // view of a shown file follows its end; the component scrolls, so no host code calls a scroll of its own (F1987-36.02).
+    if (component.follow !== undefined) {
+      const flag = params.get(component.follow);
+      if (kind !== "text" || component.look?.selectable !== true) refuse(name, "only a selectable text follows its end");
+      if (flag?.kind !== "flag") refuse(name, `the follow ${component.follow} is no flag of the component`);
+    }
+    if (component.place !== undefined) {
+      // A suggestion list is placed at the caret by the page; mygo and gpuikit place their list at the caret of their own field.
+      if (kind !== "row" && kind !== "suggest") refuse(name, "only a row or a suggestion list is placed by its caller");
+      onlyKeys(name, "the place", component.place, ["position", ...Object.keys(PLACE_LENGTHS), "anchor", "measure", "over"]);
+      // over window: the row stands in the top layer of the window, an overlay of mygo, and returns its element for its caller to anchor to.
+      if (component.place.over !== undefined && (component.place.over !== "window" || component.parts.placed !== true)) refuse(name, "the place over is window, of a row that returns its element");
+      if (component.place.measure !== undefined && component.place.measure !== true) refuse(name, "the place measure is not true");
+      if (component.place.position !== undefined && !["absolute", "fixed"].includes(component.place.position)) refuse(name, `the place position ${component.place.position} is not absolute or fixed`);
+      if (component.place.anchor !== undefined && component.place.anchor !== true) refuse(name, "the place anchor is not true");
+      for (const key of placeLengths(component)) if (params.get(component.place[key])?.kind !== "length") refuse(name, `the place ${key} ${component.place[key]} is no length parameter`);
+    }
     if (kind === "text" || kind === "button") {
       // A button may hold text children in place of one label, or an icon; the text of the button names it, and a child shows it.
-      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon", "badge", "command"] : ["kind", "text"]);
+      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon", "badge", "command"] : ["kind", "text", "children"]);
       // command: the command that the button runs, which gpuikit records on its bound element while its caller passes the press, as
       // the Press of mygo records the command (F1987-25.14).
       if (component.parts.command !== undefined && (typeof component.parts.command !== "string" || !/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(component.parts.command))) {
@@ -961,7 +989,12 @@ export function readSpec(spec, declaration) {
       if (placeholder !== undefined && params.get(placeholder)?.kind !== "text") refuse(name, `its field placeholder ${placeholder} is no text parameter`);
     } else if (kind === "range") {
       // A range shows a number value between the number bounds min and max, at the number step when it names one, and has a text label.
-      onlyKeys(name, "the part", component.parts, ["kind", "value", "min", "max", "step", "label"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "value", "min", "max", "step", "label", "change"]);
+      // The change of a range names the callback of the host that runs with the value at each move and once more, done, at the release
+      // or a change of the keys (F1987-30.12).
+      if (component.parts.change !== undefined && (typeof component.parts.change !== "string" || !/^[a-z][A-Za-z]*$/.test(component.parts.change) || params.has(component.parts.change))) {
+        refuse(name, `its range change ${component.parts.change} is no free name of a callback`);
+      }
       for (const key of ["value", "min", "max", "step"]) {
         const param = component.parts[key];
         if ((key !== "step" || param !== undefined) && params.get(param)?.kind !== "number") refuse(name, `its range ${key} ${param} is no number parameter`);
@@ -1031,7 +1064,12 @@ export function readSpec(spec, declaration) {
       // Stepper by the label of its setting (F1987-7.83).
       // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
       // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll", "markup", "classes"]);
+      // markup and classes: a copy of a part of the page, whose markup and classes are texts of its caller, as the top layer of the page
+      // hosts draws a part of the main page at its box; mygo and gpuikit draw their top layer from their own tree (F1987-36.10).
+      for (const key of ["markup", "classes"]) {
+        if (component.parts[key] !== undefined && params.get(component.parts[key])?.kind !== "text") refuse(name, `the ${key} ${component.parts[key]} is no text parameter`);
+      }
       // A row holds a children parameter, or a list of nested parts whose slots draw each children parameter (F1987-18.00).
       const list = rowChildren(component);
       if (list === undefined && params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
@@ -1084,11 +1122,16 @@ export function readSpec(spec, declaration) {
     } else if (kind === "mark") {
       // A mark draws the declared icon of an icon parameter, and may turn while a flag parameter is set, as the mark of a progress notice
       // turns while the work runs (F1987-6.33).
-      onlyKeys(name, "the part", component.parts, ["kind", "icon", "turn"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "icon", "turn", "label"]);
       if (params.get(component.parts.icon)?.kind !== "icon") refuse(name, `its mark draws ${component.parts.icon}, which is no icon parameter`);
       const turn = component.parts.turn;
       if (turn !== undefined && (params.get(turn)?.kind !== "flag" || params.get(turn).state !== undefined)) refuse(name, `its mark turns by ${turn}, which is no flag parameter`);
-      if (component.role !== null) refuse(name, "a mark has no role");
+      // A mark of an image may be an image of the role image named by its label, as the logo of the home is soksak (F1987-34.07).
+      const { label } = component.parts;
+      if (label !== undefined || component.role !== null) {
+        if (component.role !== "image" || component.look.image !== true) refuse(name, "only a mark of an image has a role, image");
+        if (params.get(label)?.kind !== "text" || params.get(label).optional === true) refuse(name, `its image is named by ${label}, which is no text parameter that is always given`);
+      }
     } else if (kind === "divider") {
       // A divider draws the text of its label between two lines; a divider of an empty label draws one line (F1987-6.98).
       onlyKeys(name, "the part", component.parts, ["kind", "label"]);
@@ -1129,7 +1172,8 @@ export function readSpec(spec, declaration) {
       if (item === null || typeof item !== "object") refuse(name, "its suggestion list has no item");
       onlyKeys(name, "the item", item, ["look", "states", "design"]);
       if (component.element !== null) refuse(name, "a suggestion list has no element name");
-      if (component.params.length > 0) refuse(name, "a suggestion list takes no parameter");
+      // The lengths of its place are the only parameters of a suggestion list, which the page reads in Place (F1987-36.09).
+      if (component.params.some((param) => !placeLengths(component).some((key) => component.place[key] === param.name))) refuse(name, "a suggestion list takes no parameter but the lengths of its place");
       if (component.role !== null) refuse(name, "a suggestion list has no role");
     } else if (kind === "icon") {
       // The icon of an icon part is fixed by its look, so it takes no parameter; or a table of the spec chooses it by the value of its one
@@ -1250,7 +1294,7 @@ export function readSpec(spec, declaration) {
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "separator" && kind !== "divider" && kind !== "seam") refuse(name, "the role separator needs a divider or a seam part");
     if (kind !== "image" && component.params.some((param) => param.kind === "image")) refuse(name, "an image parameter needs an image part");
-    if (component.role === "image" && kind !== "dot" && kind !== "image") refuse(name, "the role image needs a dot or an image part");
+    if (component.role === "image" && kind !== "dot" && kind !== "image" && !(kind === "mark" && component.look.image === true)) refuse(name, "the role image needs a dot, an image part or a mark of an image");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "tab" && kind !== "button") refuse(name, "a tab part needs the part button");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
@@ -1263,7 +1307,9 @@ export function readSpec(spec, declaration) {
     if (component.role === "link" && kind !== "text") refuse(name, "a link needs a text part");
     if ((component.role === "link") !== (href !== undefined)) refuse(name, "a link needs a parameter into href, and a parameter into href the role link");
     if ((component.targets?.page?.tag === "a") !== (href !== undefined)) refuse(name, "the page tag a needs a parameter into href, and a parameter into href the page tag a");
-    if ((href !== undefined || title !== undefined) && (component.element === null || params.get(component.element)?.optional)) {
+    // A title of a text of an optional element name is the tooltip of its box, named or not (F1987-30.06).
+    const titledText = href === undefined && kind === "text" && childrenOf(component) !== undefined && component.element !== null;
+    if ((href !== undefined || title !== undefined) && (component.element === null || (params.get(component.element)?.optional && !titledText))) {
       refuse(name, `a parameter into ${href !== undefined ? "href" : "title"} needs an element name`);
     }
     // An accessible name of its own, and a title that may be absent, stand on a pressed element of an element name.
@@ -1272,7 +1318,7 @@ export function readSpec(spec, declaration) {
     if (spoken !== undefined && !pressPart) refuse(name, "a parameter into label needs a button part of an element name and a press");
     // A named row takes a title that may be absent too, as a chip of a missing plugin names the plugin in its tooltip (F1987-25.32).
     const namedRowPart = kind === "row" && component.element !== null && !params.get(component.element)?.optional;
-    if (title?.optional && !pressPart && !namedRowPart) refuse(name, "an optional parameter into title needs a button part of an element name and a press, or a named row");
+    if (title?.optional && !pressPart && !namedRowPart && !titledText) refuse(name, "an optional parameter into title needs a button part of an element name and a press, or a named row");
     if (title !== undefined && component.look.wrap === "elide-start") refuse(name, "a text cut at its start has its text as its title");
     // A title of the component is the tooltip of a pressed element, a template whose {<param>} names a text parameter that is always
     // given; one state of a flag may hold its own title, which the element shows while its flag is set, as the toggle of a tab overlay
@@ -1319,7 +1365,7 @@ export function readSpec(spec, declaration) {
     // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
     if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
     if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress"
-      && !(kind === "row" && ["group", "list"].includes(component.role) && component.parts.label !== undefined)) {
+      && !(kind === "row" && ["group", "list"].includes(component.role) && component.parts.label !== undefined) && !(kind === "mark" && component.role === "image")) {
       refuse(name, `a ${kind} without an element has no role`);
     }
     if (kind === "row" && !bare && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
@@ -1337,6 +1383,20 @@ export function readSpec(spec, declaration) {
       if (value !== null && typeof value === "object") {
         // A mode color is the color of an icon of a scale only, which the button of the icon reads before its look (F1987-6.24).
         if (value.mode !== undefined) refuse(name, `${where} color mode ${value.mode} needs an icon of a scale`);
+        // A chrome color is a declared color of the chrome, the same in every theme, as the letter of a mark is mark-fg (F1987-34.05).
+        if (value.chrome !== undefined) {
+          onlyKeys(name, `${where} color`, value, ["chrome"]);
+          if (!/^#[0-9a-f]{6}$/i.test(String(chrome[value.chrome]))) refuse(name, `${where} color chrome ${value.chrome} is no chrome color`);
+          return;
+        }
+        // A hue color is the hue of the hash of a text parameter at a chrome share of saturation and of lightness, as the mark of a
+        // project draws the hue of its id (F1987-34.05).
+        if (value.hue !== undefined) {
+          onlyKeys(name, `${where} color`, value, ["hue", "saturation", "lightness"]);
+          if (params.get(value.hue)?.kind !== "text" || params.get(value.hue).optional === true) refuse(name, `${where} color hue ${value.hue} is no text parameter that is always given`);
+          for (const key of ["saturation", "lightness"]) if (!/%$/.test(chrome[value[key]] ?? "")) refuse(name, `${where} color ${key} ${value[key]} is no chrome share`);
+          return;
+        }
         const kind = value.mix !== undefined ? "mix" : value.alpha !== undefined ? "alpha" : null;
         if (kind === null) refuse(name, `${where} color names no mix and no alpha`);
         onlyKeys(name, `${where} color`, value, kind === "mix" ? ["mix", "of", "with"] : ["alpha", "of"]);
@@ -1392,7 +1452,8 @@ export function readSpec(spec, declaration) {
         // The width fill is as wide as the holder, which each host draws itself (F1987-6.68, F1987-7.38).
         const fill = key === "width" && value[key] === "fill";
         // The width of a row may be a chrome metric, as the action column of a plugin row is set-control-w wide (F1987-8.04).
-        const rowMetric = key === "width" && component.parts.kind === "row" && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
+        // The maxWidth of a row may be a chrome metric too, as the launcher column of the home is at most home-w wide (F1987-34.09).
+        const rowMetric = (key === "width" || key === "maxWidth") && component.parts.kind === "row" && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         if (value[key] !== undefined && !boxMetric && !fill && !rowMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
           refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${isBox(value) ? " and no chrome metric" : ""}${key === "width" ? " and not fill" : ""}`);
         }
@@ -1429,12 +1490,15 @@ export function readSpec(spec, declaration) {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
       onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, "border", ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame", "grow", "alignSelf"] : []),
-        ...(part && kind === "button" ? ["align"] : [])]);
+        ...(part && kind === "button" ? ["align", "height"] : [])]);
       // A text that grows takes the rest of its row from no width, as CSS flex 1, and gives it back first (F1987-7.08).
       if (value.grow !== undefined && value.grow !== 1) refuse(name, `${where} grow ${value.grow} is not 1`);
       if (value.grow === 1 && value.wrap === "none") refuse(name, `${where}: a text that grows is no line that does not shrink`);
       structure(where, value);
       selfAlign(where, value);
+      // The row gap gapY is the second gap of a row of a gap: the column gap is gap (F1987-25.35).
+      if (value.gapY !== undefined && (kind !== "row" || value.gap === undefined)) refuse(name, `${where} gapY needs a row with a gap`);
+      if (value.gapY !== undefined) metric(name, "gapY", value.gapY, where);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
       if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
@@ -1475,7 +1539,8 @@ export function readSpec(spec, declaration) {
       }
       // The height, the alignment and the frame of a box (F1987-6.23).
       // A button part of no box centers its label in its width and its height, as a step of the Stepper (.c-step, F1987-7.81).
-      const centered = (key) => key === "align" && kind === "button" && where === "the look";
+      // A button part of no box may also take a height, a chrome metric or a step, with its label centered across (F1987-27.54).
+      const centered = (key) => ["align", "height"].includes(key) && kind === "button" && where === "the look";
       for (const key of ["height", "align"]) if (value[key] !== undefined && !isBox(value) && !centered(key)) refuse(name, `${where} ${key} needs a box`);
       if (value.height !== undefined && !(steps.has(value.height) && value.height.startsWith("u-")) && !Object.hasOwn(chrome, value.height)) {
         refuse(name, `${where} height ${value.height} is no step u- of the scale and no chrome metric`);
@@ -1738,7 +1803,8 @@ export function readSpec(spec, declaration) {
           // The slot of a row is no box: the parts of the caller are items of the row itself, so it has no look and no lead.
           onlyKeys(name, `the slot child ${child.children}`, child, holder === "row" ? ["kind", "children"] : ["kind", "children", "look", "lead"]);
           if (params.get(child.children)?.kind !== "children") refuse(name, `its slot child holds ${child.children}, which is no children parameter`);
-          if (child !== list.at(-1)) refuse(name, "the slot child is the last child");
+          // A button that stacks its children in a column may hold its slot before its text, as a swatch holds its preview over its name.
+          if (child !== list.at(-1) && !(holder === "button" && component.look.direction === "column")) refuse(name, "the slot child is the last child");
           // A slot may lay its parts a gap apart and not shrink, and lead with a text that it hides while a flag state is set or while
           // the text is empty, as the summary of a folded section (F1987-8.84).
           onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["gap", "fixed"]);
@@ -1826,7 +1892,9 @@ export function readSpec(spec, declaration) {
         }
       }
       if (value.border !== undefined) {
-        onlyKeys(name, "the look border", value.border, ["sides", "color", "style", "seam"]);
+        onlyKeys(name, "the look border", value.border, ["sides", "color", "style", "width", "seam"]);
+        // A border may be a chrome metric wide in place of the theme width bw, as the edge of a theme preview is theme-box-border.
+        if (value.border.width !== undefined && !(typeof value.border.width === "string" && /px$/.test(chrome[value.border.width] ?? ""))) refuse(name, `the look border width ${value.border.width} is no chrome metric`);
         // A border of a seam color takes that theme color while the cards share one line, as the line above the foot of a card is rule at
         // the seam (F1987-32.10).
         if (value.border.seam !== undefined) color("the look border seam", value.border.seam);
@@ -1845,6 +1913,9 @@ export function readSpec(spec, declaration) {
         if (!chromeRatio(value.radius.ratio)) refuse(name, `the look radius ratio ${value.radius.ratio} is no chrome ratio`);
       } else if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-")) && !Object.hasOwn(chrome, value.radius)) {
         refuse(name, `the look radius ${value.radius} is no step r- of the scale and no chrome metric`);
+      } else if (typeof value.radius === "string" && /%$/.test(chrome[value.radius] ?? "")) {
+        // A radius of a chrome share rounds a row by that share of its side, which a row of one chrome width and height states.
+        if (!(typeof value.width === "string" && value.width === value.height && /px$/.test(chrome[value.width] ?? ""))) refuse(name, `the look radius ${value.radius} is a share, which needs one chrome width and height`);
       }
       if (value.layer !== undefined) {
         if (!(chromeRatio(value.layer) && /^\d+$/.test(chrome[value.layer]))) refuse(name, `the look layer ${value.layer} is no chrome z-index`);
@@ -1962,7 +2033,8 @@ export function readSpec(spec, declaration) {
         if (value.text?.color !== undefined) refuse(name, "the look has both color and text color");
       }
       if (value.borderTop !== undefined) {
-        onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color"]);
+        onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color", "skipFirst"]);
+        if (value.borderTop.skipFirst !== undefined && value.borderTop.skipFirst !== true) refuse(name, "the look borderTop skipFirst is not true");
         if (params.get(value.borderTop.width)?.kind !== "length") refuse(name, `the top line width ${value.borderTop.width} is no length parameter`);
         color("the look borderTop", value.borderTop.color);
       }
@@ -2021,19 +2093,31 @@ export function readSpec(spec, declaration) {
       if (value.focusWithin !== undefined && value.focusWithin !== true && value.focusWithin !== "field") refuse(name, "the look focusWithin is not true or field");
       if (value.focusWithin === "field" && value.border === undefined) refuse(name, "a row of the focusWithin field has no border");
       if (value.focusWithin !== undefined && bare) refuse(name, "a row of no element name takes no focus");
+      if (value.cursor !== undefined && value.cursor !== "pointer") refuse(name, `the look cursor ${value.cursor} is not pointer`);
+      if (value.group !== undefined) {
+        if (typeof value.group !== "string" || !/^[a-z][a-z0-9-]*$/.test(value.group)) refuse(name, `the look group ${value.group} is no group name`);
+        if (component.targets?.page?.class !== value.group) refuse(name, "the look group is the page class of the row, which the hover of its reveal rows reads");
+        if (component.parts.children === undefined || rowChildren(component) !== undefined) refuse(name, "a row of a group gives its children parameter the hover");
+      }
       // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
       // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
       if (value.reveal !== undefined) {
-        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover", "leave"]);
+        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover", "leave", "focus"]);
+        // focus: the row shows while the keyboard focus is inside it, as the close mark of a tab of the project column (F1987-34.27);
+        // gpuikit keeps the focus handle of the row by its item, so each row of a list holds its own.
+        if (value.reveal.focus !== undefined && value.reveal.focus !== true) refuse(name, "the look reveal focus is not true");
+        if (value.reveal.focus === true && !component.params.some((param) => param.kind === "item")) refuse(name, "a row of reveal focus is keyed by an item parameter");
         // leave: the row takes no place until it shows, as the fold of a sidebar head outside a hovered card (F1987-25.12).
         if (value.reveal.leave !== undefined && value.reveal.leave !== true) refuse(name, "the look reveal leave is not true");
         if (value.reveal.leave === true && value.columns !== undefined) refuse(name, "a row of reveal that leaves is a flex row, not a grid");
-        if (!Array.isArray(value.reveal.flags) || value.reveal.flags.length === 0 || value.reveal.hover === undefined) refuse(name, "the look reveal needs flags and hover");
+        // A reveal without a hover shows the row by its flags alone (F1987-30.14); a hover or the focus may show a row of no flag.
+        if (!Array.isArray(value.reveal.flags)) refuse(name, "the look reveal needs flags");
+        if (value.reveal.flags.length === 0 && value.reveal.hover === undefined && value.reveal.focus !== true) refuse(name, "the look reveal needs flags, a hover or the focus");
         for (const [at, flag] of value.reveal.flags.entries()) {
           if (params.get(flag)?.kind !== "flag") refuse(name, `the look reveal flag ${flag} is no flag parameter`);
           if (value.reveal.flags.indexOf(flag) !== at) refuse(name, `the look reveal names the flag ${flag} twice`);
         }
-        if (typeof value.reveal.hover !== "string" || !/^[a-z][a-z0-9-]*$/.test(value.reveal.hover)) refuse(name, `the look reveal hover ${value.reveal.hover} is no group name`);
+        if (value.reveal.hover !== undefined && (typeof value.reveal.hover !== "string" || !/^[a-z][a-z0-9-]*$/.test(value.reveal.hover))) refuse(name, `the look reveal hover ${value.reveal.hover} is no group name`);
         if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of its group");
       }
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
@@ -2099,11 +2183,24 @@ export function readSpec(spec, declaration) {
       const { size, stroke, color: ink } = component.look;
       if (size === undefined) refuse(name, "the look of a mark needs a size");
       metric(name, "size", size);
-      if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
-      const tone = params.get(ink);
-      if (tone?.kind === "tone") {
-        if (typeof tone.default === "object") refuse(name, `the look color ${ink} is a tone of objects, which only the box of a button reads`);
-      } else color("the look", ink);
+      // A mark of an image draws a declared icon of its own colors at the height size, its current color the chrome color of the mode,
+      // as the logo of the home draws brand-text (F1987-34.07).
+      if (component.look.image !== undefined) {
+        if (component.look.image !== true) refuse(name, "the look image is not true");
+        if (stroke !== undefined) refuse(name, "a mark of an image has no stroke");
+        const mode = ink?.mode;
+        if (typeof chrome[`${mode}-dark`] !== "string" || typeof chrome[`${mode}-light`] !== "string") refuse(name, "a mark of an image needs a color mode of a chrome color on dark and on light");
+        onlyKeys(name, "the look color", ink, ["mode"]);
+        if (component.states.length > 0) refuse(name, "a mark has no state");
+        if ((component.modifiers ?? []).length > 0) refuse(name, "a mark has no modifier");
+        if (component.parts.turn !== undefined) refuse(name, "a mark of an image does not turn");
+      } else {
+        if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
+        const tone = params.get(ink);
+        if (tone?.kind === "tone") {
+          if (typeof tone.default === "object") refuse(name, `the look color ${ink} is a tone of objects, which only the box of a button reads`);
+        } else color("the look", ink);
+      }
       if (component.states.length > 0) refuse(name, "a mark has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a mark has no modifier");
     } else if (kind === "divider") {
@@ -2471,9 +2568,13 @@ export function readSpec(spec, declaration) {
       // radius and the color that a child without one takes.
       const value = component.look;
       for (const key of Object.keys(value)) if (!CHILDREN_LOOK_KEYS.includes(key)) refuse(name, `the look of a button of children has the field ${key}`);
+      // The reset of a button is the font of its place, which the button of the page takes before its own font (F1987-30.10).
+      if (value.reset !== undefined && value.reset !== "font") refuse(name, `the look reset ${value.reset} is not font`);
       if (value.opacity !== undefined && !/^\d*\.?\d+$/.test(chrome[value.opacity] ?? "")) refuse(name, `the look opacity ${value.opacity} is no chrome ratio`);
       structure("the look", value);
-      if (value.gap !== undefined && !(steps.has(value.gap) && value.gap.startsWith("u-"))) refuse(name, `the look gap ${value.gap} is no step u- of the scale`);
+      if (value.gap !== undefined && !(steps.has(value.gap) && value.gap.startsWith("u-")) && !(!steps.has(value.gap) && /px$/.test(chrome[value.gap] ?? ""))) refuse(name, `the look gap ${value.gap} is no step u- of the scale and no chrome metric`);
+      // A button of children may stack them in a column, as a swatch stacks its preview over its name.
+      if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.color !== undefined) color("the look", value.color);
@@ -2551,7 +2652,9 @@ export function readSpec(spec, declaration) {
     // An item may also be a pill of its own: its height, an edge of the width bw in the color border and its background, which the
     // states hover and checked recolor by border (F1987-17.01).
     if (kind === "radios") {
-      const { gap, radius, height, border, background, ...text } = component.parts.item.look ?? {};
+      // The reset of an item is the font of its place, which the button of the page takes before its own font (F1987-30.10).
+      const { gap, radius, height, border, background, reset, ...text } = component.parts.item.look ?? {};
+      if (reset !== undefined && reset !== "font") refuse(name, `the item look reset ${reset} is not font`);
       look("the item look", text);
       if (gap !== undefined) metric(name, "gap", gap, "the item look");
       if (radius !== undefined) metric(name, "radius", radius, "the item look");
@@ -2638,8 +2741,12 @@ export function readSpec(spec, declaration) {
       // The hover of a framed row draws the border of the frame, as the box of the value of a Slider draws the hover of a field
       // (.c-input:hover of the design around .c-num-w, F1987-7.84); a row of no element name keeps no hover.
       const rowHover = kind === "row" && state.state === "hover";
-      if (rowHover && (component.element === null || component.look.border === undefined || Object.keys(state.look).some((key) => key !== "border"))) {
-        refuse(name, "the state hover of a row draws only the border of a framed row of an element name");
+      // The hover of a row may also draw its background, which a modifier of a background draws over while its flag is set, as the row of
+      // the launcher is on bg4 under the pointer unless it is selected (.ln-row:hover:not(.hi), F1987-34.21).
+      const hoverFill = rowHover && Object.keys(state.look).length === 1 && state.look.background !== undefined;
+      if (hoverFill) color("the state hover background", state.look.background);
+      if (rowHover && !hoverFill && (component.element === null || component.look.border === undefined || Object.keys(state.look).some((key) => key !== "border"))) {
+        refuse(name, "the state hover of a row draws only the border of a framed row of an element name, or its background");
       }
       if (rowDim && Object.keys(state.look).some((key) => key !== "opacity")) refuse(name, "the state disabled of a row draws only opacity");
       if (rowFlag && !rowDim && Object.keys(state.look).some((key) => !["background", "border"].includes(key))) refuse(name, `the state ${state.state} of a row draws only background and border`);
@@ -2729,11 +2836,20 @@ export function readSpec(spec, declaration) {
         if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
         // The colors of a modifier of a row are theme tokens; the color and the style of the border recolor the border of the look.
-        for (const key of ["background", "border"]) {
-          if (modifier.look[key] !== undefined && !tokens.has(modifier.look[key])) refuse(name, `${where} ${key} ${modifier.look[key]} is no theme token`);
-        }
+        if (modifier.look.background !== undefined) color(`${where} background`, modifier.look.background);
+        if (modifier.look.border !== undefined && !tokens.has(modifier.look.border)) refuse(name, `${where} border ${modifier.look.border} is no theme token`);
         for (const key of ["border", "dashed"]) {
-          if (modifier.look[key] !== undefined && component.look.border === undefined) refuse(name, `${where} ${key} needs a border of the look`);
+          if (modifier.look[key] !== undefined && component.look.border === undefined && modifier.look.sides === undefined) refuse(name, `${where} ${key} needs a border of the look`);
+        }
+        // sides draws the line of the look on its sides, or on a row of no border the line of its own border color (F1987-34.21).
+        if (modifier.look.sides !== undefined && component.look.border === undefined && modifier.look.border === undefined) refuse(name, `${where} sides needs a border of the look or of the modifier`);
+        if (modifier.look.sides !== undefined) {
+          const { sides } = modifier.look;
+          if (!Array.isArray(sides) || sides.length === 0) refuse(name, `${where} sides names no side`);
+          for (const [at, side] of sides.entries()) {
+            if (!BORDER_SIDES.includes(side)) refuse(name, `${where} side ${side} is not top, right, bottom or left`);
+            if (sides.indexOf(side) !== at) refuse(name, `${where} names the side ${side} twice`);
+          }
         }
         if (modifier.look.dashed !== undefined && modifier.look.dashed !== true) refuse(name, `${where} dashed is not true`);
         // opacity, a chrome ratio, fades the row; strike strikes its text through in a color; padEnd, a chrome metric, is its end padding,
@@ -2816,7 +2932,7 @@ export function readSpec(spec, declaration) {
       }
       // A modifier draws the font and the text size of the look with the fields and the meaning of the look; the box of a modifier, a
       // height of a text step and a space step, the space steps of the padding and a width step, stays on a button part.
-      if (BOX_SIZE_KEYS.some((key) => modifier.look[key] !== undefined) && kind !== "button") refuse(name, `${where} draws a box only on a button part`);
+      if (BOX_SIZE_KEYS.some((key) => modifier.look[key] !== undefined) && kind !== "button" && childrenOf(component) === undefined) refuse(name, `${where} draws a box only on a button part`);
       const fonts = FONT_KEYS.filter((key) => modifier.look[key] !== undefined);
       if ((fonts.length > 0 || size !== undefined) && kind !== "text" && kind !== "button" && kind !== "field") refuse(name, `${where} draws a font only on a text or a button part`);
       for (const key of fonts) {
@@ -2863,7 +2979,7 @@ export function readSpec(spec, declaration) {
       if (secret && (stated || modified(param))) refuse(name, `the flag parameter ${param.name} masks the field and is read by no state and no modifier`);
       if (!stated && !modified(param) && !revealed && !secret && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "chip" && component.parts.on === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
         && !(kind === "stack" && component.parts.spread === param.name) && !(kind === "seam" && [component.parts.grip, component.parts.held].includes(param.name))
-        && !(kind === "handle" && [component.parts.lead, component.parts.fold].includes(param.name))) {
+        && !(kind === "handle" && [component.parts.lead, component.parts.fold].includes(param.name)) && component.follow !== param.name) {
         refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
       }
     }
@@ -3069,7 +3185,7 @@ function pageBars(component) {
       " */",
       `export function create${type}(root, { values, bind }) {`,
       "  const doc = root.ownerDocument;",
-      `  ${component.name}Element(root);`,
+      `  ${component.name}Apply(root);`,
       "  const slots = [",
     ];
     const drawn = [];
@@ -3223,10 +3339,14 @@ function rustBars(component) {
 const childClass = (component, child) => `${component.targets.page.class}__${(child.key ?? child.text ?? child.children).replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
 
 /** The text children of a button part, or undefined for a part of one label. */
-const childrenOf = (component) => (component.parts.kind === "button" ? component.parts.children : undefined);
+const childrenOf = (component) => (component.parts.kind === "button" || (component.parts.kind === "text" && Array.isArray(component.parts.children)) ? component.parts.children : undefined);
 
 /** The nested parts of a row, or undefined for a row of a children parameter (F1987-18.00). */
 const rowChildren = (component) => (component.parts.kind === "row" && Array.isArray(component.parts.children) ? component.parts.children : undefined);
+// A spec node gives its children as one list, which a row of nested parts lays in its trailing slot, the children parameter children;
+// another slot of such a row, as the badge column of a Status row, takes no part of a spec node (F1987-31.01).
+const specSlotless = (component, name) => rowChildren(component) !== undefined && name !== "children"
+  && component.params.some((param) => param.name === name && param.kind === "children");
 
 /** Every child of a list at every depth: each nested row is followed by its own children. */
 const eachChild = (list) => (list ?? []).flatMap((child) => [child, ...(child.kind === "row" ? eachChild(child.children) : [])]);
@@ -3241,7 +3361,7 @@ const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
 // after is the space below the button in its column, a chrome metric, as the back link of a plugin page keeps set-back-space under it.
 // A button of children of fixed keeps its size in a column that is too short, as an item of the menu does (F1987-7.38).
-const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
+const CHILDREN_LOOK_KEYS = Object.freeze(["alignSelf", "direction", "reset", "padding", "fill", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
@@ -3439,7 +3559,7 @@ function pageRadiosRules(component) {
     ...(look.background === undefined ? [] : [`background:${cssColor(look.background)}`])];
   const { item } = component.parts;
   const button = `.${itemClass(component)}`;
-  const text = ["display:inline-flex", "align-items:center", ...(item.look.gap === undefined ? [] : [`gap:${pageLength(item.look.gap)}`]),
+  const text = [...(item.look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:inline-flex", "align-items:center", ...(item.look.gap === undefined ? [] : [`gap:${pageLength(item.look.gap)}`]),
     ...(item.look.height === undefined ? [] : ["box-sizing:border-box", `height:${pageLength(item.look.height)}`]),
     ...longPadding(item.look.padding ?? ["u-0"]), item.look.border === undefined ? "border:0" : `border:var(--bw) solid ${cssColor(item.look.border)}`,
     ...(item.look.radius === undefined ? [] : [`border-radius:${pageLength(item.look.radius)}`]),
@@ -3652,7 +3772,7 @@ function pageSuggestFactory(component) {
     "  }",
     "  return list;",
     "}",
-  ].join("\n");
+  ].join("\n") + (component.place === undefined ? "" : pagePlaceFunction(component));
 }
 
 /** The rules of a suggestion list on the page: the list box of the top layer, as the list of a select, and its rows. */
@@ -3756,6 +3876,35 @@ const rowModifiers = (component) => (component.parts.kind !== "row" ? [] : (comp
 /** The choice parameters of a row that a modifier reads. */
 const rowChoices = (component) => paramsOf(component, "choice").filter((param) => (component.modifiers ?? []).some((each) => each.modifier === param.name));
 
+// place: a row that its caller places at lengths it measures (F1987-36.09): position absolute or fixed, or in the flow when it names none, and the sides and sizes that
+// name its length parameters, which mygo and gpuikit read on the row and the page sets by Place on the element; anchor true makes the page
+// copy the box and the font of an element of its caller, as a mirror that measures the caret of a field does.
+const PLACE_LENGTHS = Object.freeze({ left: ["left", "Left", "left"], top: ["top", "Top", "top"], width: ["width", "Width", "w"],
+  height: ["height", "Height", "h"], minWidth: ["minWidth", "MinWidth", "min_w"] });
+const PLACE_ANCHOR_STYLES = Object.freeze(["boxSizing", "width", "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
+  "textTransform", "wordSpacing", "tabSize", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth",
+  "borderBottomWidth", "borderLeftWidth", "borderStyle"]);
+const placeLengths = (component) => Object.keys(PLACE_LENGTHS).filter((key) => component.place?.[key] !== undefined);
+
+/** The page function Place of a placed row: it sets the lengths of its place on el in px, and copies the box of anchor when it has one. */
+function pagePlaceFunction(component) {
+  const keys = placeLengths(component);
+  const names = keys.map((key) => component.place[key]);
+  const anchor = component.place.anchor === true;
+  return [
+    "",
+    `/** Places el, an element of ${component.name}, at the lengths ${names.join(", ")} in px${anchor ? ", in the box and the font of anchor" : ""}, and returns el. */`,
+    `export function ${component.name}Place(el, { ${[...names, ...(anchor ? ["anchor = null"] : [])].join(", ")} } = {}) {`,
+    ...(anchor ? ["  if (anchor !== null) {", "    const style = anchor.ownerDocument.defaultView.getComputedStyle(anchor);",
+      `    for (const name of ${JSON.stringify(PLACE_ANCHOR_STYLES)}) el.style[name] = style[name];`, "  }"] : []),
+    ...keys.map((key) => `  el.style.${PLACE_LENGTHS[key][0]} = \`\${${component.place[key]}}px\`;`),
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+const goPlaceCalls = (component) => (component.place === undefined ? "" : (component.place.position === undefined ? "" : ".Absolute()") + placeLengths(component).map((key) => `.${PLACE_LENGTHS[key][1]}(${component.place[key]})`).join(""));
+const rustPlaceCalls = (component) => (component.place === undefined ? [] : [...(component.place.position === undefined ? [] : [".absolute()"]), ...placeLengths(component).map((key) => `.${PLACE_LENGTHS[key][2]}(self.${rustSnake(component.place[key])})`)]);
+
 // A row is no form control, so a disabled row is marked aria-disabled, which its rule reads (F1987-7.81).
 const ROW_DISABLED = Object.freeze({ mark: (flag) => `el.setAttribute("aria-disabled", String(${flag}));`, selector: '[aria-disabled="true"]' });
 const rowMark = (state) => (state === "disabled" ? ROW_DISABLED.mark : FLAG_STATES[state].mark);
@@ -3777,24 +3926,32 @@ function pageRowFactory(component) {
   const choices = rowChoices(component);
   // A row of nested parts takes the texts, the icons and the children of its parts, the parts of the caller none by default (F1987-18.00).
   const list = rowChildren(component);
-  const shown = list === undefined ? [] : component.params.filter((param) => (param.kind === "text" && param.name !== label) || ["icon", "svg", "children"].includes(param.kind))
-    .map((param) => (param.kind === "children" ? `${param.name} = []` : param.name));
   const rowTitle = component.element === null ? undefined : intoOf(component, "title");
-  const options = [...shown, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
-    ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
+  // A text that a text child draws and that is also the tooltip of the row is one option, empty by default (F1987-31.01).
+  const shown = list === undefined ? [] : component.params.filter((param) => ((param.kind === "text" && param.name !== label) || ["icon", "svg", "children"].includes(param.kind))
+    && param.name !== rowTitle?.name).map((param) => (param.kind === "children" ? `${param.name} = []` : param.name));
+  const copied = ["markup", "classes"].filter((key) => component.parts[key] !== undefined).map((key) => `${component.parts[key]} = ""`);
+  const options = [...shown, ...copied, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
+    ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`),
+    ...rowColors(component).map((param) => `${param.name} = ""`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
   const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
-  // A row whose page target names a tag creates its element from the document doc, so a caller draws no element of its own; a row without
-  // a tag takes root, which the caller creates and places (docs/spec/notifications.md#toasts).
-  const tag = component.targets.page.tag;
-  const arg = tag === undefined ? "root" : "doc";
+  // A row creates its element from the document doc, of the tag of its page target or a div, so a caller draws no element of its own; Apply
+  // sets the same classes and attributes on an element that the caller already holds, as a template of a card names its rows (F1987-36.08).
+  const tag = component.targets.page.tag ?? "div";
+  const optionList = options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`;
+  const passed = options.length === 0 ? "" : `, { ${options.map((option) => option.split(" = ")[0]).join(", ")} }`;
   return [
-    tag === undefined
-      ? `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""}${named ? `, a ${component.role} named ${label},` : ""}${labelled ? `, a group labelled by ${label}` : ""} and returns root. */`
-      : `/** Creates the ${tag} of ${component.summary} in the document doc, sets its class and returns it. */`,
-    `export function ${component.name}Element(${arg}${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
-    ...(tag === undefined ? [] : [`  const root = doc.createElement(${JSON.stringify(tag)});`]),
-    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    `/** Creates the ${tag} of ${component.summary}${listbox ? ", the list box of the element name and the label" : ""}${named ? `, a ${component.role} named ${label},` : ""}${labelled ? `, a group labelled by ${label}` : ""} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc${optionList}) {`,
+    `  return ${component.name}Apply(doc.createElement(${JSON.stringify(tag)})${passed});`,
+    "}",
+    "",
+    `/** Sets the class and the attributes of ${component.name} on root, an element that the caller holds, and returns root. */`,
+    `export function ${component.name}Apply(root${optionList}) {`,
+    component.parts.classes === undefined ? `  root.className = ${JSON.stringify(component.targets.page.class)};`
+      : `  root.className = ${component.parts.classes} === "" ? ${JSON.stringify(component.targets.page.class)} : \`${component.targets.page.class} \${${component.parts.classes}}\`;`,
+    ...(component.parts.markup === undefined ? [] : [`  root.innerHTML = ${component.parts.markup};`]),
     // A named row of a label is a group of that accessible name, as the box of a Stepper (F1987-7.83); the element name that its caller
     // gives is its exposure, as a tab of the debug view is the element of its name (F1987-8.46).
     // A row of an empty label names no accessible name, as the named row below does: aria-label="" is no name and is not written.
@@ -3802,6 +3959,8 @@ function pageRowFactory(component) {
     // The optional title of a named row is its tooltip while it is given (F1987-25.32).
     ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
+    // A color of the caller is the custom property of its parameter, which the rules of the row read (F1987-40.01).
+    ...rowColors(component).map((param) => `  if (${param.name} !== "") root.style.setProperty(${JSON.stringify(rowColorProperty(component, param))}, ${param.name});`),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${label});`] : []),
     // A dialog card is modal (F1987-8.64).
     ...(component.role === "dialog" ? ['  root.setAttribute("aria-modal", "true");'] : []),
@@ -3819,7 +3978,7 @@ function pageRowFactory(component) {
     ...(list === undefined ? [] : ["  const doc = root.ownerDocument;", ...pageChildNodes(component, list, "root", true)]),
     "  return root;",
     "}",
-  ].join("\n") + pageBars(component);
+  ].join("\n") + (component.place === undefined ? "" : pagePlaceFunction(component)) + pageBars(component);
 }
 
 /** Whether a value of a tone is a ring {ring: token}, which a dot draws as an inset ring of the width bw and no fill (F1987-6.81). */
@@ -4093,7 +4252,7 @@ function pageImageFactory(component) {
     `  const el = doc.createElement("img");`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     `  el.dataset.expose = ${component.element};`,
-    `  el.alt = ${label} ?? "";`,
+    `  el.alt = ${label} ?? ""; // default: an image without a label is decorative, so its alt text is empty.`,
     "  return el;",
     "}",
   ].join("\n");
@@ -4125,6 +4284,7 @@ const markToneOf = (component) => paramsOf(component, "tone").find((param) => pa
 const markWords = (component, none) => {
   const tone = markToneOf(component);
   const { icon, turn } = component.parts;
+  if (component.look.image === true) return `, drawing the declared image icon ${icon} in the chrome color ${component.look.color.mode} of the mode`;
   return `, drawing the declared icon ${icon}${tone === undefined ? ` in ${colorWords(component.look.color)}` : ` in the tone of ${tone.name}`}`
     + `${turn === undefined ? "" : `, which turns while ${turn} is set${none}`}`;
 };
@@ -4144,7 +4304,8 @@ function pageMarkFactory(component) {
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     ...(tone === undefined ? [] : [`  if (${tone.name} !== null) el.dataset.${tone.name} = ${tone.name};`]),
     ...(turn === undefined ? [] : [`  if (${turn}) el.dataset.turning = "";`]),
-    `  el.innerHTML = designIcon(${icon}, ${JSON.stringify(component.look.stroke)});`,
+    ...(component.parts.label === undefined ? [] : ['  el.setAttribute("role", "img");', `  el.setAttribute("aria-label", ${component.parts.label});`]),
+    component.look.image === true ? `  el.innerHTML = iconMarkup(${icon});` : `  el.innerHTML = designIcon(${icon}, ${JSON.stringify(component.look.stroke)});`,
     "  return el;",
     "}",
   ].join("\n");
@@ -4167,6 +4328,11 @@ function pageRuleRules(component) {
  */
 function pageMarkRules(component) {
   const selector = `.${component.targets.page.class}`;
+  if (component.look.image === true) {
+    const { size, color: { mode } } = component.look;
+    return [`${selector}{display:inline-grid;place-items:center;flex:none;height:${pageLength(size)};color:var(--${mode}-dark)}`,
+      `:root[data-mode=light] ${selector}{color:var(--${mode}-light)}`, `${selector} > svg{display:block;height:${pageLength(size)};width:auto}`].join("\n");
+  }
   const tone = markToneOf(component);
   const { size, color } = component.look;
   const base = tone === undefined ? pageColor(component, color) : cssColor(tone.default);
@@ -4195,6 +4361,11 @@ function goMark(component) {
     ...commentLines("//", `${component.name} draws ${component.summary}${markWords(component, " and the motion is not reduced")}, and returns it.`),
     `func (s *Shell) ${component.name}(${params}) ui.Element {`,
   ];
+  if (component.look.image === true) {
+    const named = component.parts.label === undefined ? "" : `.Role(ui.RoleImage).Label(${component.parts.label})`;
+    lines.push(`\treturn ui.Box(c).Shrink(0)${named}.Children(func() {`, `\t\ts.drawImageIcon(c, ${icon}, s.modeValue(${JSON.stringify(color.mode)}), ${goLength(size)})`, "\t})", "}");
+    return lines.join("\n");
+  }
   if (tone === undefined) lines.push(`\tcolor := ${goColor(component, color)}`);
   else {
     lines.push(`\tcolor := ${goColor(component, tone.default)}`, `\tswitch ${tone.name} {`);
@@ -4242,6 +4413,15 @@ function rustMark(component) {
     // A mark that turns reads the reduced motion of its window (F1987-6.34).
     `    fn render(self, ${turn === undefined ? "_" : "window"}: &mut Window, ${turn === undefined ? "_" : "cx"}: &mut App) -> impl IntoElement {`,
   ];
+  if (component.look.image === true) {
+    // An image icon that its declaration cannot draw draws nothing; the declaration is checked when it is read.
+    lines.push(`        let size = ${rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`)};`,
+      `        let icon = crate::components::ImageIcon::new(self.${icon}.clone(), format!("${color.mode}-{}", self.look.palette.mode), size).ok();`,
+      component.parts.label === undefined ? "        div().flex_none().children(icon)"
+        : `        crate::components::accessible(div().id(gpui_kit::ElementId::Name(self.${component.parts.label}.clone())), "img", self.${component.parts.label}.clone()).flex_none().children(icon)`,
+      "    }", "}");
+    return lines.join("\n");
+  }
   if (tone === undefined) lines.push(`        let color = ${rustColor(component, color)};`);
   else {
     lines.push(`        let color = match self.${tone.name}.as_ref() {`);
@@ -4414,6 +4594,7 @@ function pageRichFactory(component) {
     '    if (block.block === "code") {',
     '      const pre = doc.createElement("pre");',
     `      pre.className = ${JSON.stringify(`${cls}-pre`)};`,
+    '      // default: a run without its text shows the empty text.',
     '      pre.textContent = runsOf(block).map((run) => String(run.text ?? "")).join("");',
     "      el.append(pre);",
     "      continue;",
@@ -4425,6 +4606,7 @@ function pageRichFactory(component) {
     '      const span = doc.createElement(href !== null ? "a" : run.code ? "code" : "span");',
     ...RICH_RUN_CLASSES.map(([field, suffix]) => `      if (${field === "href" ? "href !== null" : `run.${field}`}) span.classList.add(${JSON.stringify(`${cls}-${suffix}`)});`),
     "      if (href !== null) span.href = href;",
+    '      // default: a run without its text shows the empty text.',
     '      span.textContent = String(run.text ?? "");',
     "      p.append(span);",
     "    }",
@@ -4509,23 +4691,23 @@ function goRich(component) {
     "",
     ...commentLines("//", `${component.name}Blocks reads the blocks of ${component.summary} from a value of a spec, a list of {block, runs}; a block or a run that is no object is left out.`),
     `func ${component.name}Blocks(value any) []${block} {`,
-    "	list, _ := value.([]any)",
+    "	list, _ := value.([]any) // default: a value that is no list holds no blocks.",
     `	read := make([]${block}, 0, len(list))`,
     "	for _, each := range list {",
     "		fields, ok := each.(map[string]any)",
     "		if !ok {",
     "			continue",
     "		}",
-    "		kind, _ := fields[\"block\"].(string)",
-    "		runs, _ := fields[\"runs\"].([]any)",
+    "		kind, _ := fields[\"block\"].(string) // default: a block without its kind is a paragraph, the empty kind.",
+    "		runs, _ := fields[\"runs\"].([]any)   // default: a block without a list of runs shows no text.",
     `		one := ${block}{Block: kind}`,
     "		for _, piece := range runs {",
     "			field, ok := piece.(map[string]any)",
     "			if !ok {",
     "				continue",
     "			}",
-    "			text, _ := field[\"text\"].(string)",
-    "			href, _ := field[\"href\"].(string)",
+    "			text, _ := field[\"text\"].(string) // default: a run without its text shows the empty text.",
+    "			href, _ := field[\"href\"].(string) // default: a run without its address is no link.",
     `			one.Runs = append(one.Runs, ${run}{Text: text, Bold: field["bold"] == true, Italic: field["italic"] == true, Code: field["code"] == true,`,
     '				Mention: field["mention"] == true, Href: href})',
     "		}",
@@ -4661,10 +4843,11 @@ function rustRich(component) {
     "    let list = value",
     "        .and_then(|value| value.as_array())",
     "        .cloned()",
-    "        .unwrap_or_default();",
+    "        .unwrap_or_default(); // default: a value that is no list holds no blocks.",
     "    list.iter()",
     "        .filter_map(|each| each.as_object())",
     `        .map(|fields| ${block} {`,
+    "            // default: a block without its kind is a paragraph, the empty kind.",
     "            block: text(fields.get(\"block\")).unwrap_or_default().into(),",
     "            runs: fields",
     "                .get(\"runs\")",
@@ -4673,6 +4856,7 @@ function rustRich(component) {
     "                    runs.iter()",
     "                        .filter_map(|run| run.as_object())",
     `                        .map(|field| ${run} {`,
+    "                            // default: a run without its text shows the empty text.",
     "                            text: text(field.get(\"text\")).unwrap_or_default().into(),",
     "                            bold: flag(field.get(\"bold\")),",
     "                            italic: flag(field.get(\"italic\")),",
@@ -4682,6 +4866,7 @@ function rustRich(component) {
     "                        })",
     "                        .collect()",
     "                })",
+    "                // default: a block without a list of runs shows no text.",
     "                .unwrap_or_default(),",
     "        })",
     "        .collect()",
@@ -4917,6 +5102,7 @@ function rustProgress(component) {
     `            .bg(${rustColor(component, track)})`,
     "            .child(",
     "                div()",
+    "                    // default: a bar without a known share is empty, its fill at no width.",
     "                    .w(relative(share.unwrap_or(0.)))",
     "                    .h_full()",
     "                    .rounded(radius)",
@@ -5069,14 +5255,22 @@ const stackWords = (component) => {
 function pageStackFactory(component) {
   const { form, spread } = component.parts;
   const fallback = component.params.find((param) => param.name === form).default;
+  const options = `{ ${form} = ${JSON.stringify(fallback)}, ${spread} = false } = {}`;
+  // The caller keeps the stack it creates once, so the toasts in it keep their identity, and updates its form and spread on each draw
+  // (F1987-36.03).
   return [
-    `/** Sets the class of root to ${component.summary}${stackWords(component)}, and returns root. */`,
-    `export function ${component.name}Element(root, { ${form} = ${JSON.stringify(fallback)}, ${spread} = false } = {}) {`,
-    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
-    `  root.dataset.form = ${form};`,
-    `  if (${spread}) root.dataset.spread = "";`,
-    "  else delete root.dataset.spread;",
-    "  return root;",
+    `/** Creates ${component.summary}${stackWords(component)} in the document doc. */`,
+    `export function ${component.name}Element(doc, ${options}) {`,
+    `  return ${component.name}Update(doc.createElement("div"), { ${form}, ${spread} });`,
+    "}",
+    "",
+    `/** Sets the class of el to the stack ${component.name}, its form ${form} and its spread ${spread}, and returns el. */`,
+    `export function ${component.name}Update(el, ${options}) {`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.dataset.form = ${form};`,
+    `  if (${spread}) el.dataset.spread = "";`,
+    "  else delete el.dataset.spread;",
+    "  return el;",
     "}",
   ].join("\n");
 }
@@ -5281,7 +5475,7 @@ function rustBody(component) {
 function pageHeadFactory(component) {
   return [
     `/** Sets the class of root to ${component.summary}, puts the dot ${component.parts.dot} first in it, and returns root; its caller names it. */`,
-    `export function ${component.name}Element(root) {`,
+    `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     `  root.append(${component.parts.dot}Element(root.ownerDocument));`,
     "  return root;",
@@ -5374,14 +5568,15 @@ function pageGroupFactory(component) {
     "}",
     "",
     `/** Sets the class of root to ${component.summary}, and returns root; its caller binds it and adds its header. */`,
-    `export function ${component.name}Frame(root) {`,
+    `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(page.class)};`,
     "  return root;",
     "}",
     "",
-    "/** Places the group card el at its rectangle rect in the plane with the fill background, the body color of groupLook. */",
+    `/** Places the group card el at its rectangle rect in the plane with the fill background, the body color of groupLook, as --${page.class}-body. */`,
     "export function placeGroupCard(el, rect, background) {",
-    "  Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, background });",
+    "  Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });",
+    `  if (el.style.getPropertyValue("--${page.class}-body") !== background) el.style.setProperty("--${page.class}-body", background);`,
     "}",
     "",
     `/** Sets the share of the focus fade of a group card, ${look.focusFade} to the power of the levels up to the focused card, or removes it for null. */`,
@@ -5402,7 +5597,7 @@ function pageGroupRules(component) {
   const g = `.${page.class}`;
   const mark = `color-mix(in srgb,${cssColor(look.focus)} var(--${page.focus}),${cssColor(look.frame)})`;
   return [
-    `${g}{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden}`,
+    `${g}{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden;background:var(--${page.class}-body)}`,
     `${g}::after{content:"";position:absolute;inset:0;border:var(--bw) solid ${cssColor(look.frame)};border-radius:inherit;pointer-events:none}`,
     `${g}[hidden]{display:none}`,
     `:root[data-focus-ind=border] ${g}[data-focus]:not([data-owned=true])::after{border-color:${mark}}`,
@@ -5438,7 +5633,7 @@ function goGroup(component) {
     ...commentLines("//", `frameColor is the color of the frame line of the group card id: ${look.owned} for an owned group, which the mark of the focus does not color; otherwise ${look.focus} mixed into ${look.frame} by ${look.focusFade} to the power of the levels up to the focused card while id holds it and focusInd is border, and the frame of GroupLook otherwise (docs/spec/groups.md#focus).`),
     "func (s *Shell) frameColor(id string) ui.Color {",
     "\towned := s.groupOwned(id)",
-    `\tframe := s.palette.GroupLook(s.planes.Level(id)+1, ${goLength(look.body.fade)}, owned).Frame`,
+    `\tframe := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.${goName(look.body.fade)}, owned).Frame`,
     "\td := s.groupFocus(id)",
     "\tif owned || d == nil || s.settings.Value(\"focusInd\") == \"corner\" {",
     "\t\treturn frame",
@@ -5476,7 +5671,7 @@ function goGroup(component) {
     "\tcard := s.binder.Press(c, \"core.group\", \"core.card.focus\", id, focusParam{})",
     "\ts.anchored(\"core.group/\"+id, card)",
     "\tgroupBody(card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).",
-    `\t\tSize(float32(rect.W), float32(rect.H)), groupBodyLook(s.palette, s.planes.Level(id)+1, ${goLength(look.body.fade)})).PassThrough()`,
+    `\t\tSize(float32(rect.W), float32(rect.H)), groupBodyLook(s.palette, s.planes.Level(id)+1, s.metrics.${goName(look.body.fade)})).PassThrough()`,
     "\ts.groupHeadBox(c, head, inset, func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })",
     "\ts.groupFrame(c, id, rect, inset)",
     `\tif s.palette.Seam() && s.frameColor(id) != ${color(look.frame)} {`,
@@ -6032,7 +6227,7 @@ function rustTab(component) {
 function pageFrameFactory(component) {
   return [
     `/** Sets the class of root to ${component.summary}, and returns root; its caller sets data-${component.targets.page.focused} while the card has the focus. */`,
-    `export function ${component.name}Element(root) {`,
+    `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     "  return root;",
     "}",
@@ -7291,7 +7486,7 @@ function pageStackRules(component) {
   const v = (key) => `var(--${component.look[key]})`;
   const bleed = v("bleed");
   return [
-    `${selector}{position:fixed;bottom:calc(var(--statusbar-h) + ${v("bottom")} - ${bleed});right:calc(${v("side")} - ${bleed});z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:${v("gap")};width:calc(${v("width")} + 2 * ${bleed});max-width:calc(var(--fill) - 2 * ${v("side")} + 2 * ${bleed});max-height:calc(100vh * ${v("share")} + 2 * ${bleed});padding:${bleed};overflow-y:auto;pointer-events:none}`,
+    `${selector}{position:fixed;bottom:calc(var(--statusbar-h) + ${v("bottom")} - ${bleed});right:calc(${v("side")} - ${bleed});z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:${v("gap")};width:calc(${v("width")} + ${bleed} + ${bleed});max-width:calc(var(--fill) - ${v("side")} - ${v("side")} + ${bleed} + ${bleed});max-height:calc(var(--viewport-h) * ${v("share")} + ${bleed} + ${bleed});padding:${bleed};overflow-y:auto;pointer-events:none}`,
     `${selector}[data-form="${center}"]{bottom:calc(var(--statusbar-h) + ${v("centerBottom")} - ${bleed});right:auto;left:var(--center);transform:translateX(calc(0% - var(--center)));align-items:center}`,
     `${selector} > *{flex:none;pointer-events:auto}`,
     ...(component.targets.page.stretch === undefined ? [] : [`${selector} > .${component.targets.page.stretch}{align-self:stretch}`]),
@@ -7311,7 +7506,8 @@ function pageStackRules(component) {
 function goStack(component) {
   const { form, center, spread, children } = component.parts;
   const { width, side, bottom, centerBottom, gap, lift, scale, share } = component.look;
-  const number = (key) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(key)}, ""))`;
+  // A chrome metric that is a length is declared with its unit, px, which ChromeNumber strips (34px reads as 34).
+  const number = (key) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(key)}, ${JSON.stringify(String(CHROME_METRICS[key] ?? "").endsWith("px") ? "px" : "")}))`;
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}${stackWords(component)}; content is the height of its items, scroll keeps the offset of the stack that scrolls, which starts at the end, the newest item, and follows it while the person has not scrolled away (F1987-7.54), and ${children} draws them from the top, the newest last.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${form} string, content float32, scroll *ui.ScrollState, ${children} func()) {`,
@@ -7598,6 +7794,8 @@ function pageTextFactory(component, kit = false) {
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
   );
   if (tag === "button") lines.push(`  el.type = "button";`);
+  // A followed text shows its end once the caller has placed it, while its flag is set.
+  if (component.follow !== undefined) lines.push("  // silent: a DOM without scrollIntoView only skips the scroll to the tail.", `  if (${component.follow}) queueMicrotask(() => el.scrollIntoView?.({ block: "end" }));`);
   if (component.role === "radio" || component.role === "tab") lines.push(`  el.setAttribute("role", ${JSON.stringify(component.role)});`);
   lines.push(...pageMarks(component));
   // The tone of a box is its data attribute, which a rule of each value of the tone fills (F1987-6.23).
@@ -7642,6 +7840,12 @@ function pageTextFactory(component, kit = false) {
     // A text of a path breaks after each space, hyphen, slash and backslash, a wbr after each of them (F1987-8.18).
     lines.push(`  el.replaceChildren(...${text.name}.split(/(?<=[ \\-/\\\\])/).flatMap((part, index) => (index === 0 ? [part] : [doc.createElement("wbr"), part])));`);
   } else lines.push(`  el.textContent = ${text.name};`);
+  // A fill of a hue is the hue of the hash of its text parameter, which folds the first UTF-16 code unit of each code point with the
+  // multiplier 31 modulo 360, as the design (pIcon) reads a string (F1987-34.05).
+  const hue = typeof component.look.fill === "object" ? component.look.fill.hue : undefined;
+  if (hue !== undefined) {
+    lines.push("  let hue = 0;", `  for (const ch of ${hue}) hue = (hue * 31 + ch.charCodeAt(0)) % 360;`, '  el.style.setProperty("--hue", String(hue));');
+  }
   lines.push("  return el;", "}");
   return lines.join("\n");
 }
@@ -7708,6 +7912,10 @@ function pageChildNodes(component, list, holder, row, kit = false) {
   return lines;
 }
 
+/** Whether look is the look of a text button of no box and no children that names its own height (F1987-27.54). */
+const textButtonHeight = (component, look) => look.height === component.look?.height && component.parts?.kind === "button" && childrenOf(component) === undefined
+  && !isBox(look) && typeof look.height === "string";
+
 /**
  * The CSS declarations of a look on the page. A color parameter draws its default token, or the color of the bar when it has none. The
  * font mono is --font-mono, the stack of mono-system; a scale is the text size --text-<scale>; a text that wraps needs no declaration.
@@ -7732,6 +7940,8 @@ function pageDeclarations(component, look) {
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
   if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
   if (look.align === "center" && look.fill === undefined) out.push("text-align:center");
+  // The height of a text button of no box: a button centers its label across its height (F1987-27.54).
+  if (textButtonHeight(component, look)) out.push(`height:${pageLength(look.height)}`);
   out.push(...pageStructure(look));
   return out;
 }
@@ -7773,7 +7983,8 @@ function pageLength(value) {
 function pageBox(component, look) {
   if (!isBox(look)) return [];
   const tone = toneOf(component);
-  const height = look.height === undefined ? [] : ["display:inline-block", `height:var(--${look.height})`, `line-height:var(--${look.height})`];
+  // A text of children lays them in its row, whose height the rule of the text writes (F1987-30.06).
+  const height = look.height === undefined || childrenOf(component) !== undefined ? [] : ["display:inline-block", `height:var(--${look.height})`, `line-height:var(--${look.height})`];
   return [...height, ...(look.align === "center" ? ["text-align:center"] : []), `border-radius:var(--${look.radius})`,
     ...(look.fill === undefined ? [] : [`background:${tone === undefined ? cssColor(look.fill) : cssColor(toneToken(tone.default, "fill"))}`]),
     ...(look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(tone !== undefined && look.border === tone.name ? toneToken(tone.default, "border") : look.border)}`])];
@@ -7786,6 +7997,9 @@ function pageBox(component, look) {
 function cssColor(value) {
   if (value === "none") return "transparent";
   if (typeof value === "string") return `var(--${value})`;
+  if (value.chrome !== undefined) return `var(--${value.chrome})`;
+  // The factory sets --hue on the element from the hash of its text parameter (F1987-34.05).
+  if (value.hue !== undefined) return `hsl(var(--hue) var(--${value.saturation}) var(--${value.lightness}))`;
   if (value.mix !== undefined) return `color-mix(in srgb, var(--${value.of}) var(--${value.mix}), var(--${value.with}))`;
   // An alpha step and a chrome share are both a percentage on the page (scaleProperties writes alpha-k as a percentage).
   return `color-mix(in srgb, var(--${value.of}) var(--${value.alpha}), transparent)`;
@@ -7794,8 +8008,25 @@ function cssColor(value) {
 /** The words of a color in a comment: its token, or the mix or the alpha step and its theme colors. */
 function colorWords(value) {
   if (value === undefined || typeof value === "string") return `${value}`;
+  if (value.chrome !== undefined) return `the chrome color ${value.chrome}`;
+  if (value.hue !== undefined) return `the hue of ${value.hue}`;
   return value.mix !== undefined ? `${value.of} mixed with ${value.with} at ${value.mix}` : `${value.of} at ${value.alpha}`;
 }
+
+/**
+ * The CSS color of a color parameter of a row without a default, which the caller gives per instance and the factory sets on the element
+ * as the custom property --<class>-<param>, as a theme swatch draws the colors of its theme; null for any other value (F1987-40.01).
+ */
+function rowColorParam(component, value) {
+  if (component.parts.kind !== "row") return null;
+  const param = component.params.find((item) => item.name === value && item.kind === "color" && item.default === undefined);
+  return param === undefined ? null : `var(${rowColorProperty(component, param)})`;
+}
+/** The percent of a radius of a chrome share, as circle is 50, which rounds a row of one chrome width and height; undefined for another radius. */
+const radiusShare = (look) => (typeof look.radius === "string" ? /^(\d*\.?\d+)%$/.exec(CHROME_METRICS[look.radius] ?? "")?.[1] : undefined);
+const rowColorProperty = (component, param) => `--${component.targets.page.class}-${kebab(param.name)}`;
+/** The color parameters of a row that its caller gives per instance. */
+const rowColors = (component) => (component.parts.kind !== "row" ? [] : component.params.filter((param) => param.kind === "color" && param.default === undefined));
 
 /** The CSS color of a look on the page, or null when the element takes the color of its bar. */
 function pageColor(component, value) {
@@ -7903,9 +8134,11 @@ function pageRangeFactory(component) {
   const { value, min, max, step, label } = component.parts;
   const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.kind === "flag" ? `${param.name} = false` : param.name);
   const numbers = [["min", min], ["max", max], ...(step === undefined ? [] : [["step", step]]), ["value", value]];
+  const { change } = component.parts;
+  const options = [...pageOptions(component).map(arg), ...(change === undefined ? [] : [`${change} = null`])];
   return [
-    `/** Creates ${component.summary} in the document doc, showing ${value} from ${min} to ${max}, exposed as the element ${element.name}. */`,
-    `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
+    `/** Creates ${component.summary} in the document doc, showing ${value} from ${min} to ${max}, exposed as the element ${element.name}${change === undefined ? "" : `; ${change} runs with the value and whether it is done at each input and at the change`}. */`,
+    `export function ${component.name}Element(doc, { ${options.join(", ")} } = {}) {`,
     '  const el = doc.createElement("input");',
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     '  el.type = "range";',
@@ -7918,6 +8151,8 @@ function pageRangeFactory(component) {
     `  const fill = () => el.style.setProperty("--fill-to", \`\${((Number(el.value) - ${min}) / (${max} - ${min})) * 100}%\`);`,
     "  fill();",
     '  el.addEventListener("input", fill);',
+    ...(change === undefined ? [] : [`  if (${change} !== null) {`, `    el.addEventListener("input", () => ${change}(Number(el.value), false));`,
+      `    el.addEventListener("change", () => ${change}(Number(el.value), true));`, "  }"]),
     "  return el;",
     "}",
   ].join("\n");
@@ -8029,7 +8264,7 @@ function pageFieldRules(component) {
     rules.push(`textarea.${component.targets.page.class}{display:block;height:auto;padding-top:var(--${several.padding});padding-bottom:var(--${several.padding});`
       + "line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}");
     if (several.maxRows !== undefined) {
-      rules.push(`textarea.${component.targets.page.class}[style*="--rows-most"]{max-height:calc(var(--rows-most) * 1lh + var(--${several.padding}) * 2 + var(--bw) * 2)}`);
+      rules.push(`textarea.${component.targets.page.class}[style*="--rows-most"]{max-height:calc(var(--rows-most) * var(--line-box) + var(--${several.padding}) + var(--${several.padding}) + var(--bw) + var(--bw))}`);
     }
   }
   const overs = overLooks(component);
@@ -8060,8 +8295,8 @@ function pageIconRules(component) {
   // A mode color is the chrome value of the dark mode, and a rule of the light mode gives the other one (F1987-6.24).
   const mode = color?.mode;
   // A square icon box is the size of its text step and the space step taken twice on the whole pixel, a half up (iconBoxOf of scale.js).
-  const side = icon.square === undefined ? undefined : icon.square.space === "u-0" ? `round(nearest, var(--size-${icon.square.text}), 1px)`
-    : `round(nearest, calc(var(--size-${icon.square.text}) + var(--${icon.square.space}) + var(--${icon.square.space})), 1px)`;
+  const side = icon.square === undefined ? undefined : icon.square.space === "u-0" ? `round(nearest, var(--size-${icon.square.text}), var(--pixel))`
+    : `round(nearest, calc(var(--size-${icon.square.text}) + var(--${icon.square.space}) + var(--${icon.square.space})), var(--pixel))`;
   const box = side !== undefined ? [`width:${side}`, `height:${side}`] : icon.width === undefined ? [] : [`width:${pageLength(icon.width)}`, `height:${pageLength(icon.height)}`];
   const base = ["display:inline-flex", "align-items:center", "justify-content:center", "flex:none", ...box, "padding:0", "border:0",
     ...(radius === undefined ? [] : [`border-radius:var(--${radius})`]), "background:none",
@@ -8161,7 +8396,22 @@ function carryFrame(rule) {
 
 /** The rules of a component on the page with the placement of a placed part, before a carried frame multiplies their lengths. */
 function pageRulesOf(component) {
-  const rules = pagePartRules(component);
+  // A style sheet draws nothing, so it has no rule; a copy of a part takes the display of the classes of the part, in its own box
+  // (F1987-36.10).
+  if (component.targets.page.tag === "style") return "";
+  const own = pagePartRules(component);
+  const rules = component.parts.markup === undefined ? own : own.replace(/(^|;|\{)display:flex(?=;|\})/, "$1box-sizing:border-box;margin:0");
+  // A row that its caller places stands at the position of its place, which Place sets the lengths of (F1987-36.09).
+  if (component.place?.position !== undefined) {
+    const cls = component.targets.page.class;
+    const head = new RegExp(`^(\\.${cls.replace(/-/g, "\\-")})\\{([^\\n]*)\\}$`, "m");
+    // A box that measures stays out of sight and wraps its text as a field does; its anchor gives it the box and the font of the field.
+    // A box that measures lays its text out in lines, as the field does, so it is a block and no flex row.
+    const measure = component.place.measure === true ? ["visibility:hidden", "white-space:pre-wrap", "overflow-wrap:break-word", "overflow:hidden", "height:auto"] : [];
+    const decl = (body) => [...(/(^|;)position:/.test(body) ? [] : [`position:${component.place.position}`]), ...(body === "" ? [] : [body]), ...measure,
+      ...(measure.length > 0 ? ["display:block"] : [])].join(";");
+    return head.test(rules) ? rules.replace(head, (_, selector, body) => `${selector}{${decl(body)}}`) : [`.${cls}{${decl("")}}`, rules].filter((text) => text !== "").join("\n");
+  }
   if (!placedPart(component)) return rules;
   // A placed text or button takes the declarations of its placement on the rule of its class.
   const look = component.look;
@@ -8173,6 +8423,13 @@ function pageRulesOf(component) {
 }
 
 /** The rules of a component on the page by its part. */
+// The gaps of a row: one gap on both axes, or the column gap gap and the row gap gapY of the look (F1987-25.35).
+const pageGaps = (look) => (look.gap === undefined ? [] : look.gapY === undefined ? [`gap:${pageLength(look.gap)}`]
+  : [`column-gap:${pageLength(look.gap)}`, `row-gap:${pageLength(look.gapY)}`]);
+const goGapChain = (look, length) => (look.gapY === undefined ? `.Gap(${length(look.gap)})` : `.GapX(${length(look.gap)}).GapY(${length(look.gapY)})`);
+const rustGapCalls = (look, rowLength) => (look.gapY === undefined ? [`.gap(${rowLength(look.gap)})`]
+  : [`.gap_x(${rowLength(look.gap)})`, `.gap_y(${rowLength(look.gapY)})`]);
+
 function pagePartRules(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
@@ -8227,7 +8484,7 @@ function pagePartRules(component) {
     if (look.align === "stretch") out.push("align-items:stretch");
     if (look.justify === "between") out.push("justify-content:space-between");
     if (look.justify === "center") out.push("justify-content:center");
-    if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
+    out.push(...pageGaps(look));
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.grow === true) out.push(look.basis === undefined ? "flex:1 1 0" : `flex:1 1 var(--${look.basis})`, "min-width:0", "min-height:0");
     if (look.push === "end") out.push("margin-inline-start:auto");
@@ -8260,9 +8517,7 @@ function pagePartRules(component) {
       out.push(`border-top:var(--${width.default}) solid ${cssColor(look.borderTop.color)}`);
     }
     if (look.border !== undefined) {
-      // A color parameter of no default is the color that the caller sets on the element, so the rule draws the line in no color of its own.
-      const ink = component.params.some((each) => each.name === look.border.color && each.kind === "color") ? pageColor(component, look.border.color) : cssColor(look.border.color);
-      const line = `var(--bw) ${look.border.style ?? "solid"}${ink === null ? "" : ` ${ink}`}`;
+      const line = `${look.border.width === undefined ? "var(--bw)" : `var(--${look.border.width})`} ${look.border.style ?? "solid"} ${rowColorParam(component, look.border.color) ?? (component.params.some((each) => each.name === look.border.color && each.kind === "color") ? pageColor(component, look.border.color) : cssColor(look.border.color))}`;
       if (look.border.sides.length === BORDER_SIDES.length) out.push(`border:${line}`);
       else for (const side of BORDER_SIDES.filter((each) => look.border.sides.includes(each))) out.push(`border-${side}:${line}`);
       if (look.border.seam !== undefined) seamRules.push(`border-color:${cssColor(look.border.seam)}`);
@@ -8270,9 +8525,7 @@ function pagePartRules(component) {
     // The radius of a ratio is the theme radius at the chrome ratio, rounded to the pixel, as --r-sm of app.css.
     if (typeof look.radius === "object") out.push(`border-radius:round(calc(var(--r) * var(--${look.radius.ratio})),var(--pixel))`);
     else if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
-    // A background of a color parameter of no default is the color that the caller sets on the element (F1987-32.07).
-    const fill = look.background === undefined ? null : component.params.some((each) => each.name === look.background && each.kind === "color") ? pageColor(component, look.background) : cssColor(look.background);
-    if (fill !== null) out.push(`background:${fill}`);
+    if (look.background !== undefined) out.push(`background:${rowColorParam(component, look.background) ?? cssColor(look.background)}`);
     // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it with the inset as its
     // padding toward the edge; it lets the pointer through where it has no item, and lies over the items of its holder (F1987-6.90).
     let overlay = [];
@@ -8294,6 +8547,7 @@ function pagePartRules(component) {
     if (look.color !== undefined) out.push(`color:${cssColor(look.color)}`);
     if (look.container === true) out.push("container-type:inline-size");
     if (look.fillHeight === true) out.push("height:var(--fill)");
+    if (look.cursor === "pointer") out.push("cursor:pointer");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
     // A row of scroll x scrolls along its line and shows no bar (F1987-32.00).
     if (look.scroll === "x") out.push("overflow-x:auto", "overflow-y:hidden", "scrollbar-width:none");
@@ -8335,15 +8589,18 @@ function pagePartRules(component) {
     // A row of reveal that leaves takes no place until it shows (F1987-25.12).
     if (reveal !== undefined) out.push(reveal.leave === true ? "display:none" : "opacity:0");
     const shown = reveal === undefined ? []
-      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:1"}}`];
+      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), ...(reveal.hover === undefined ? [] : [`.${reveal.hover}:hover ${selector}`]), ...(reveal.focus === true ? [`${selector}:focus-within`] : [])].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
-    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), 1px)`)).join(" + ")})}`];
+    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
     const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
       scroll: { y: "overflow-y:auto;min-height:0" }, flow: { wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } };
     // Its colors draw the background and the color and the style of the border of the look (F1987-6.98).
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`, border: () => `border-color:${cssColor(value)}`,
-      dashed: () => "border-style:dashed", opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
+      dashed: () => "border-style:dashed",
+      // The sides of a modifier draw the line of the look on those sides alone.
+      sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
+      opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
@@ -8351,18 +8608,22 @@ function pagePartRules(component) {
     // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
     const rowHover = component.states.find((state) => state.state === "hover");
     const disabled = flagStates(component).some((state) => state.state === "disabled") ? `:not(${ROW_DISABLED.selector})` : "";
-    const hover = rowHover === undefined ? [] : [`${selector}:hover${disabled}{border-color:${cssColor(rowHover.look.border)}}`];
+    // The hover of a row of a background fills it before the modifiers, whose backgrounds draw over it (F1987-34.21).
+    const hover = rowHover === undefined ? [] : rowHover.look.background !== undefined ? [`${selector}:hover${disabled}{background:${cssColor(rowHover.look.background)}}`]
+      : [`${selector}:hover${disabled}{border-color:${cssColor(rowHover.look.border)}}`];
     // Each item of a row that wraps at a basis starts at the basis and grows into the rest of its line (F1987-7.15).
     const items = look.wrap?.basis === undefined ? [] : [`${selector} > *{flex:1 1 ${pageLength(look.wrap.basis)};min-width:0}`];
     const { branch } = look;
     const branchRule = branch === undefined ? [] : [`${selector}::before{content:"";position:absolute;left:var(--${branch.x});top:calc(0px - var(--bw));height:calc(var(--center) + var(--bw));width:var(--${branch.width});border-left:var(--bw) solid ${cssColor(branch.color)};border-bottom:var(--bw) solid ${cssColor(branch.color)};border-bottom-left-radius:var(--${branch.radius});pointer-events:none}`];
+    // skipFirst: the first child of the holder draws no top line, as the first row of a box of the design (F1987-25.36).
+    const firstTop = component.look.borderTop?.skipFirst === true ? [`${selector}:first-child{border-top-style:none}`] : [];
     const noBar = look.scroll === "x" ? [`${selector}::-webkit-scrollbar{display:none}`] : [];
     // At the seam a card has no border, so a padding of the border of a card is its metric alone (F1987-32.07).
     const seam = seamRules.length === 0 ? [] : [`:root[data-seam=line] ${selector}{${seamRules.join(";")}}`];
     // A row of the look hidden keeps its hidden attribute over its display, as the surface state of a card once its surface is ready
     // (F1987-32.17); mygo and gpuikit draw no row that the caller hides.
     const hiddenRule = look.hidden === true ? [`${selector}[hidden]{display:none}`] : [];
-    return [...root, `${selector}{${out.join(";")}}`, ...hiddenRule, ...seam, ...noBar, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
+    return [...root, `${selector}{${out.join(";")}}`, ...firstTop, ...hiddenRule, ...seam, ...noBar, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true)].join("\n");
   }
   return pageTextRules(component);
@@ -8403,7 +8664,9 @@ const pageFocus = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) s
  */
 function pageChildRules(component, list, selector, row) {
   const rules = [];
-  const tint = (value) => pageColor(component, value) ?? (row ? "var(--fg)" : null);
+  // A child in the color of the tone inherits it from the part, whose rule of each value of the tone sets it (F1987-30.06).
+  const toned = (value) => component.params.some((item) => item.name === value && item.kind === "tone");
+  const tint = (value) => (toned(value) ? null : pageColor(component, value) ?? (row ? "var(--fg)" : null));
   for (const child of list) {
     // The slot of a row is no box: the parts of the caller are items of the row.
     if (child.kind === "slot" && row) continue;
@@ -8412,7 +8675,7 @@ function pageChildRules(component, list, selector, row) {
       const look = child.look ?? {};
       const out = ["display:flex", ...(look.direction === "column" ? ["flex-direction:column"] : []), ...pageStructure(look),
         ...(look.align === undefined ? [] : [`align-items:${{ start: "flex-start", center: "center", end: "flex-end" }[look.align]}`]),
-        ...(look.gap === undefined ? [] : [`gap:${pageLength(look.gap)}`]), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
+        ...pageGaps(look), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
         ...(look.grow === true ? ["flex:1 1 0", "min-width:0", "min-height:0"] : []), ...(look.wrap === true ? ["flex-wrap:wrap"] : [])];
       rules.push(`.${childClass(component, child)}{${out.join(";")}}`, ...pageChildRules(component, child.children, `.${childClass(component, child)}`, true));
       continue;
@@ -8428,6 +8691,11 @@ function pageChildRules(component, list, selector, row) {
     }
     // A slot child lays its parts in a row at its center at the end of the button (.c-nav-i .end of the design), a gap apart; its lead
     // hides while it is empty and while its state is set.
+    // The slot of a column stands across the width of the button, a column of its parts (F1987-40.01).
+    if (child.kind === "slot" && component.look.direction === "column") {
+      rules.push(`.${childClass(component, child)}{display:flex;flex-direction:column;align-self:stretch}`);
+      continue;
+    }
     if (child.kind === "slot") {
       rules.push(`.${childClass(component, child)}{display:flex;align-items:center;margin-inline-start:auto${child.look?.fixed === true ? ";flex:none" : ""}${
         child.look?.gap === undefined ? "" : `;gap:var(--${child.look.gap})`}}`);
@@ -8458,7 +8726,7 @@ function pageTextRules(component) {
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
   // A button of children lays them in a row at its center, its gap apart.
   const children = childrenOf(component);
-  const row = children === undefined ? [] : ["display:flex", "align-items:center", ...(component.look.fixed === true ? ["flex:0 0 auto"] : []),
+  const row = children === undefined ? [] : [...(component.look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:flex", ...(component.look.direction === "column" ? ["flex-direction:column"] : []), "align-items:center", ...(component.look.fixed === true ? ["flex:0 0 auto"] : []),
     ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`]),
     ...(component.look.after === undefined ? [] : [`margin:0 0 ${pageLength(component.look.after)}`])];
   const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
@@ -8585,6 +8853,8 @@ function commentLines(prefix, text) {
 /** The Go color of a look: a color parameter by its name, a theme token from the palette of the shell. */
 function goColor(component, value) {
   if (typeof value === "object") {
+    if (value.chrome !== undefined) return `ui.Hex(s.options.Declared.ChromeValue(${JSON.stringify(value.chrome)}))`;
+    if (value.hue !== undefined) return `hueColor(${value.hue}, s.chromePercent(${JSON.stringify(value.saturation)}), s.chromePercent(${JSON.stringify(value.lightness)}))`;
     // A mix of a chrome share mixes at the percentage of the metric (F1987-6.20).
     if (value.mix !== undefined && !isStep(value.mix)) return `mixed(${goColor(component, value.of)}, ${goColor(component, value.with)}, s.chromePercent(${JSON.stringify(value.mix)}))`;
     return value.mix !== undefined ? `s.mix(${goColor(component, value.of)}, ${JSON.stringify(value.mix)}, ${goColor(component, value.with)})`
@@ -8604,6 +8874,8 @@ function goColor(component, value) {
  * The fields of the metrics struct of the mygo shell (packages/workbench-mygo/src/shell.go), which the shell fills by hand: a chrome
  * metric that it lacks is read by its declared number in pixels (F1987-27).
  */
+// The metrics of the shell of four sides ([4]float32), a padding of one chrome metric of several values (notice-filter-pad 0 9px).
+const GO_METRIC_SIDES = new Set();
 const GO_METRIC_FIELDS = (() => {
   let text;
   try {
@@ -8613,10 +8885,17 @@ const GO_METRIC_FIELDS = (() => {
   }
   const body = /\ntype metrics struct \{\n([\s\S]*?)\n\}/.exec(text)?.[1] ?? "";
   const fields = new Set();
+  // A field is a length only when its group is of the type float32: the names of a group run over lines up to the line of its type.
+  let group = [];
   for (const line of body.split("\n")) {
     const code = line.replace(/\/\/.*$/, "").trim();
     if (code === "") continue;
-    for (const name of code.replace(/\s+(float32|string|int|bool|[*\w.\[\]]+)$/, "").split(",")) if (/^\w+$/.test(name.trim())) fields.add(name.trim());
+    const typed = /^(.*?)\s+(float32|string|int|bool|[*\w.\[\]]+)$/.exec(code);
+    group.push(...(typed === null ? code : typed[1]).split(",").map((name) => name.trim()).filter((name) => /^\w+$/.test(name)));
+    if (typed === null) continue;
+    if (typed[2] === "float32") for (const name of group) fields.add(name);
+    if (typed[2] === "[4]float32") for (const name of group) GO_METRIC_SIDES.add(name);
+    group = [];
   }
   return fields;
 })();
@@ -8703,7 +8982,10 @@ const goWidth = (look, key, frame) => {
 function goStructure(look, frame = false, depth = "depth", box = false) {
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
-  const sides = look.padding === undefined ? [] : paddingSides(look.padding).map(length);
+  const whole = Array.isArray(look.padding) && look.padding.length === 1 && GO_METRIC_SIDES.has(goName(look.padding[0])) ? goName(look.padding[0]) : null;
+  const sides = look.padding === undefined ? [] : whole !== null
+    ? [0, 1, 2, 3].map((side) => (frame ? `s.frameLength(s.metrics.${whole}[${side}])` : `s.metrics.${whole}[${side}]`))
+    : paddingSides(look.padding).map(length);
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
@@ -8914,7 +9196,9 @@ function goRange(component) {
   const numbers = component.params.filter((param) => param.kind === "number" && param.name !== value).map((param) => param.name);
   const flag = flagOf(component, "disabled");
   const disabled = flagStates(component).find((state) => state.state === "disabled");
-  const params = [`${element.name} string`, `${value} *float64`, `${numbers.join(", ")} float64`, `${label} string`, ...(flag === undefined ? [] : [`${flag.name} bool`])];
+  const { change } = component.parts;
+  const params = [`${element.name} string`, `${value} *float64`, `${numbers.join(", ")} float64`, `${label} string`, ...(flag === undefined ? [] : [`${flag.name} bool`]),
+    ...(change === undefined ? [] : [`${change} func(value float64, done bool)`])];
   let chain = `s.binder.Bound(ui.SliderBase(c, ${value}, ${min}, ${max}), ${element.name})${step === undefined ? "" : `.Step(${step})`}.Label(${label}).Grow(1)`;
   if (minWidth !== undefined) chain += `.MinWidth(${goLength(minWidth)})`;
   chain += ".Height(height).HitOutset(reach).PaddingX(thumb / 2)";
@@ -8945,7 +9229,16 @@ function goRange(component) {
   // The state disabled draws its opacity and its cursor while its flag is set.
   const over = `${disabled?.look.opacity === undefined ? "" : `.Opacity(${goLength(disabled.look.opacity)})`}${disabled?.look.cursor === undefined ? "" : `.Cursor(${goCursor(disabled.look.cursor)})`}`;
   if (over !== "") lines.push(`\tif ${flag.name} {`, `\t\tslider${over}`, "\t}");
-  lines.push("\ts.partFocus(slider, slider.FocusVisible(), radius)", "\treturn slider", "}");
+  lines.push("\ts.partFocus(slider, slider.FocusVisible(), radius)");
+  // The change runs with the value at each move of a press, done at its release unless the press is canceled, and done at a change of
+  // the keys; the range keeps whether it was pressed on its element (F1987-30.12).
+  if (change !== undefined) {
+    lines.push(`\tif ${change} != nil {`, '\t\tpressed := ui.Local(slider, "pressed", func() bool { return false })', "\t\tswitch {",
+      "\t\tcase slider.Pressed():", "\t\t\t*pressed = true", "\t\t\tif slider.Changed() {", `\t\t\t\t${change}(*${value}, false)`, "\t\t\t}",
+      "\t\tcase *pressed:", "\t\t\t*pressed = false", "\t\t\tif !slider.PressCanceled() {", `\t\t\t\t${change}(*${value}, true)`, "\t\t\t}",
+      "\t\tcase slider.Changed():", `\t\t\t${change}(*${value}, true)`, "\t\t}", "\t}");
+  }
+  lines.push("\treturn slider", "}");
   return lines.join("\n");
 }
 
@@ -9295,9 +9588,12 @@ function goRow(component) {
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "color") params.push([param.name, "ui.Color"]);
     else if (param.kind === "item") params.push([param.name, "string"]);
-    else if (param.kind === "children") params.push([param.name, component.look.wrap?.basis === undefined ? "func()" : "...func()"]);
+    // The children of a row of a group draw with the hover of the row, which a row of reveal of the group reads (F1987-34.21).
+    else if (param.kind === "children") params.push([param.name, component.look.group !== undefined ? "func(hovered bool)" : component.look.wrap?.basis === undefined ? "func()" : "...func()"]);
     else if (param.kind === "text") params.push([param.name, "string"]);
     else if (param.kind === "scroll") params.push([param.name, "*ui.ScrollState"]);
+    // A color of the caller, which the row draws per instance, as a swatch draws the colors of its theme (F1987-40.01).
+    else if (param.kind === "color" && param.default === undefined) params.push([param.name, "ui.Color"]);
   }
   // The flags of a row follow its children, and a row of reveal takes the hover of its group last (F1987-6.67).
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
@@ -9307,7 +9603,7 @@ function goRow(component) {
   const depth = paramsOf(component, "depth")[0]?.name;
   if (depth !== undefined) params.push([depth, "int"]);
   const { reveal } = look;
-  if (reveal !== undefined) params.push(["hovered", "bool"]);
+  if (reveal?.hover !== undefined) params.push(["hovered", "bool"]);
   const bare = component.element === null;
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
@@ -9315,7 +9611,10 @@ function goRow(component) {
   const kindOf = look.columns !== undefined ? "Grid" : look.scroll === true ? "Scroll" : look.direction === "column" ? "Column" : "Row";
   // A named row of an item binds its element with the item (F1987-6.45).
   const item = paramsOf(component, "item")[0];
-  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
+  // A row of an optional element name is an element only when its caller names it, as the box of a page field (F1987-30.17).
+  const optional = !bare && component.params.find((param) => param.name === component.element)?.optional === true;
+  const prelude = optional ? `at := c\n\tif ${component.element} != "" {\n\t\tat = s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})\n\t}\n\t` : "";
+  let chain = `ui.${kindOf}(${bare ? "c" : optional ? "at" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
   // A layer is an overlay root, whose presses the binder gives to the pointer sequence of the window, over the whole window (F1987-8.64).
   if (look.layer !== undefined) chain = `s.binder.Watched(${chain}).Absolute().Left(0).Top(0).Right(0).Bottom(0)`;
   const track = (value) => (isShrinkTrack(value) ? `ui.Fixed(${length(value.shrink)}).Shrink()` : isFillTrack(value) ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
@@ -9352,6 +9651,7 @@ function goRow(component) {
   // A row pushed to the end takes the free room of its line before it (margin-inline-start:auto of the page).
   if (look.push === "end") chain += ".Margin(0, 0, 0, ui.Auto)";
   if (look.fillHeight === true) chain += ".FillHeight()";
+  if (look.cursor === "pointer") chain += ".Cursor(ui.CursorPointer)";
   // mygo stretches the lines of a row of wrap to its height, as WebKit does (align-content: normal), so its items stand in the middle.
   if (look.reverse === true) chain += ".Reverse()";
   if (look.wrap !== undefined) chain += look.reverse === true ? ".Wrap().AlignContent(ui.Start)" : ".Wrap().AlignContent(ui.Stretch)";
@@ -9384,7 +9684,7 @@ function goRow(component) {
   if (look.align === "stretch") chain += ".AlignItems(ui.Stretch)";
   if (look.justify === "between") chain += ".Justify(ui.SpaceBetween)";
   if (look.justify === "center") chain += ".Justify(ui.Center)";
-  if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
+  if (look.gap !== undefined) chain += goGapChain(look, length);
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   // A layer dims what lies under it in black at its chrome alpha.
   if (look.dim !== undefined) chain += `.Background(ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.dim)}, ""))))`;
@@ -9392,14 +9692,15 @@ function goRow(component) {
   if (look.color !== undefined) chain += `.TextColor(${goColor(component, look.color)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
-    const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? "s.palette.BorderWidth" : "0"));
+    const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? (look.border.width === undefined ? "s.palette.BorderWidth" : length(look.border.width)) : "0"));
     const line = look.border.seam === undefined ? goColor(component, look.border.color)
       : `s.palette.SeamColor(${goColor(component, look.border.color)}, ${goColor(component, look.border.seam)})`;
     chain += `.BorderWidth(${widths.join(", ")}).BorderColor(${line})`;
     if (look.border.style === "dashed") chain += ".BorderStyle(ui.BorderDashed)";
   }
   // The radius of a ratio is the theme radius at the chrome ratio, rounded to the whole point.
-  const radius = typeof look.radius === "object" ? `s.radiusRatio(${JSON.stringify(look.radius.ratio)})` : look.radius === undefined ? undefined : length(look.radius);
+  const radius = typeof look.radius === "object" ? `s.radiusRatio(${JSON.stringify(look.radius.ratio)})` : look.radius === undefined ? undefined
+    : radiusShare(look) !== undefined ? `${length(look.width)} * ${radiusShare(look)} / 100` : length(look.radius);
   if (radius !== undefined) chain += `.Radius(${radius})`;
   // The declared shadow, black at its opacity, as the list of a select casts it.
   if (typeof look.shadow === "object") {
@@ -9409,7 +9710,7 @@ function goRow(component) {
   }
   // A row that clips holds an absolute part inside its box, as the box of a toast holds its bar.
   if (look.clip === true) chain += ".Clip()";
-  chain += goPlace(look, length);
+  chain += goPlace(look, length) + goPlaceCalls(component);
   if (look.level !== undefined) chain += `.ZIndex(${LAYERS[look.level]})`;
   // mygo draws the line between two items in a gap as wide as the line, which the line covers.
   if (look.between !== undefined) chain += `.Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, ${goColor(component, look.between)})`;
@@ -9449,6 +9750,7 @@ function goRow(component) {
         // Its colors draw over the background and the border of the look (F1987-6.98).
         ...(each.look.background === undefined ? [] : [`.Background(${goColor(component, each.look.background)})`]),
         ...(each.look.border === undefined ? [] : [`.BorderColor(${goColor(component, each.look.border)})`]), ...(each.look.dashed === true ? [".BorderStyle(ui.BorderDashed)"] : []),
+        ...(each.look.sides === undefined ? [] : [`.BorderWidth(${BORDER_SIDES.map((side) => (each.look.sides.includes(side) ? "s.palette.BorderWidth" : "0")).join(", ")})`]),
         ...(each.look.opacity === undefined ? [] : [`.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.opacity)}, "")))`]),
         ...(each.look.strike === undefined ? [] : [`.Strikethrough().DecorationColor(${goColor(component, each.look.strike)})`]),
         ...(each.look.padEnd === undefined ? [] : [`.PaddingEnd(${goLength(each.look.padEnd, look.frame === true)})`])];
@@ -9459,11 +9761,15 @@ function goRow(component) {
   const rowHover = component.states.find((state) => state.state === "hover");
   // A flag modifier of a bound bounds the row while its flag is set; the window less a margin is the height of the window of c (F1987-8.67).
   const bounded = (component.modifiers ?? []).filter((modifier) => ROW_BOUND_KEYS.some((key) => modifier.look[key] !== undefined));
-  if ((focused || framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || rowHover !== undefined || bounded.length > 0) && modified.length === 0) chain = `row := ${chain}`;
+  const grouped = look.group !== undefined;
+  if ((focused || framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || rowHover !== undefined || bounded.length > 0 || grouped) && modified.length === 0) chain = `row := ${chain}`;
   const rowRadius = radius ?? "0";
   if (rowHover !== undefined) {
     const off = flagStates(component).some((state) => state.state === "disabled") ? ` && !${flagOf(component, "disabled").name}` : "";
-    chain += `\n\tif row.Hovered()${off} {\n\t\trow.BorderColor(${goColor(component, rowHover.look.border)})\n\t}`;
+    // A hover of a background draws while no modifier of a background is set, as the modifier draws over it (F1987-34.21).
+    const filled = modified.filter((each) => each.look.background !== undefined).map((each) => ` && !(${each.go})`).join("");
+    chain += rowHover.look.background !== undefined ? `\n\tif row.Hovered()${off}${filled} {\n\t\trow.Background(${goColor(component, rowHover.look.background)})\n\t}`
+      : `\n\tif row.Hovered()${off} {\n\t\trow.BorderColor(${goColor(component, rowHover.look.border)})\n\t}`;
   }
   // The focus of a field draws the edge of the focus as the border of the row and its ring outside it (F1987-7.80).
   if (look.focusWithin === "field") {
@@ -9502,13 +9808,14 @@ function goRow(component) {
   // Each item of a row that wraps at a basis is a box that starts at the basis and grows into the rest of its line (F1987-7.15).
   const branchLine = look.branch === undefined ? undefined
     : `ui.Box(c).Absolute().Left(${goLength(look.branch.x)}).Top(-s.palette.BorderWidth).BottomPercent(50).Width(${goLength(look.branch.width)}).BorderWidth(0, 0, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(${goColor(component, look.branch.color)}).Radius(0, 0, 0, ${goLength(look.branch.radius)})`;
-  const children = branchLine !== undefined ? `func() {\n\t\t${branchLine}\n\t\t${component.parts.children}()\n\t}` : look.wrap?.basis === undefined ? component.parts.children
+  const children = grouped ? `func() {\n\t\t${component.parts.children}(row.Hovered())\n\t}`
+    : branchLine !== undefined ? `func() {\n\t\t${branchLine}\n\t\t${component.parts.children}()\n\t}` : look.wrap?.basis === undefined ? component.parts.children
     : `func() {\n\t\tbasis := ${length(look.wrap.basis)}\n\t\tfor _, item := range ${component.parts.children} {\n\t\t\tui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0).Children(item)\n\t\t}\n\t}`;
   // A row that its caller places returns its element, which the caller sizes, reads the hover of and moves.
   const placed = component.parts.placed === true;
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
-  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
+  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, ...(reveal.hover === undefined ? [] : ["hovered"]), ...(reveal.focus === true ? ["row.FocusWithin()"] : [])].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
   // A row of nested parts draws them in the order of the spec, each text and icon in the color fg, as a row has no color (F1987-18.00).
   const list = rowChildren(component);
   // A row that wraps at a basis puts each nested part and each part of the slot in a box of the basis (F1987-27).
@@ -9518,10 +9825,12 @@ function goRow(component) {
       ? [`\t\tfor _, item := range ${child.children} {`, `\t\t\t${basisBox}.Children(item)`, "\t\t}"]
       : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item }), "\t\t})"])).join("\n")}\n\t}`
     : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item })).join("\n")}\n\t}`;
-  if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
+  if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || grouped || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
   else if (scrollX) chain = `${end}${scroller}.Children(func() {\n\t\t${chain}.FillHeight().Children(${items})\n\t})`;
   else chain = `${end}${chain}.Children(${items})`;
+  // A row over the window stands in an overlay of mygo, the top layer of the window, and returns its element (F1987-36.11).
+  if (component.place?.over === "window") chain = `var row ui.Element\n\tui.Overlay(c, func() {\n\t\trow = ${chain.replace(/^return /, "")}\n\t})\n\treturn row`;
   const drawer = list === undefined ? component.parts.children : "each nested part";
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${drawer} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${drawer} draws its items.`)
@@ -9540,7 +9849,7 @@ function goRow(component) {
   return [
     ...commentLines("//", comment),
     `func (s *Shell) ${component.name}(${goParams(params)})${placed ? " ui.Element" : ""} {`,
-    `	${goSpaced(chain)}`,
+    `	${prelude}${goSpaced(chain)}`,
     "}",
     ...height,
     ...blur,
@@ -9581,7 +9890,7 @@ function goChildLines(component, child, indent, context) {
     const role = child.role === undefined ? "" : `.Role(ui.Role${{ group: "Group", list: "List", listitem: "ListItem", status: "Status" }[child.role]}).Label(${child.label ?? JSON.stringify(child.name)})`;
     const head = `${indent}ui.${look.direction === "column" ? "Column" : "Row"}(${goChildAt(child, item)})${goStructure(look, framed)}${look.fixed === true ? ".Shrink(0)" : ""}`
       + `${look.grow === true ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : ""}${look.align === undefined ? "" : `.AlignItems(ui.${{ start: "Start", center: "Center", end: "End" }[look.align]})`}`
-      + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${role}.Children(func() {`;
+      + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.gap === undefined ? "" : goGapChain(look, length)}${role}.Children(func() {`;
     return [head, ...child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context)), `${indent}})`];
   }
   return [`${indent}ui.Text(${goChildAt(child, item)}, ${child.text})`
@@ -9734,7 +10043,8 @@ function goTextMethod(component) {
   const title = intoOf(component, "title");
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.
   const titled = titleOf(component);
-  const tip = title !== undefined ? (title.optional ? "" : `.Tooltip(${title.name})`)
+  // mygo shows no tooltip for an empty text, so an optional title of a text of children is its tooltip as it is (F1987-30.06).
+  const tip = title !== undefined ? (title.optional && childrenOf(component) === undefined ? "" : `.Tooltip(${title.name})`)
     : titled === undefined ? "" : `.Tooltip(${component.name}Title(${[...titled.texts, ...(titled.flag === undefined ? [] : [titled.flag])].join(", ")}))`;
   // A text of no element name takes no element name.
   const strings = [...(element === undefined ? [] : [element.name]), ...(press && href === undefined ? ["command"] : []),
@@ -9866,6 +10176,8 @@ function goTextMethod(component) {
   // A slot child is a row at the end that holds the parts of its children parameter; a text child takes the weight of a state of a flag.
   // A slot of a lead draws the lead first while it is not empty and its flag is not set, then the parts of the caller.
   const slotLine = (child, indent) => {
+    // The slot of a column stands across the width of the button, a column of its parts (F1987-40.01).
+    if (look.direction === "column") return `${indent}ui.Column(c).FillWidth().Children(${child.children})`;
     const row = `ui.Row(c).Margin(0, 0, 0, ui.Auto)${child.look?.fixed === true ? ".Shrink(0)" : ""}.AlignItems(ui.Center)${child.look?.gap === undefined ? "" : `.Gap(${length(child.look.gap)})`}`;
     const { lead } = child;
     if (lead === undefined) return `${indent}${row}.Children(${child.children})`;
@@ -9921,7 +10233,7 @@ function goTextMethod(component) {
     const children = childrenOf(component);
     // The parts of a slot child are elements of the button, which the element tree reports only when the button asks for its children.
     const row = children === undefined ? ""
-      : `${children.some((child) => child.kind === "slot") ? ".ShowChildren()" : ""}${look.fixed === true ? ".Shrink(0)" : ""}.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure(padded ? { ...look, padding: undefined } : look, framed, depths[0])}${padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : ""}${look.after === undefined ? "" : `.Margin(0, 0, ${length(look.after)}, 0)`}`;
+      : `${children.some((child) => child.kind === "slot") ? ".ShowChildren()" : ""}${look.direction === "column" ? ".Column()" : ""}${look.fixed === true ? ".Shrink(0)" : ""}.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure(padded ? { ...look, padding: undefined } : look, framed, depths[0])}${padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : ""}${look.after === undefined ? "" : `.Margin(0, 0, ${length(look.after)}, 0)`}`;
     // The corner of the look rounds the pressed element and its focus.
     const corner = look.radius === undefined ? "0" : length(look.radius);
     const rounded = look.radius === undefined ? "" : `.Radius(${corner})`;
@@ -9963,8 +10275,9 @@ function goTextMethod(component) {
     // A button of the behavior focus draws the highlighted state in place of it and hands its pressed element to focus.
     lines.push(...(focus ? [`\t${local}.FocusRing(false)`, `\thighlighted := focus(${local})`] : [`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`]));
     // The height of a button of children, the line of a text step and twice a space step or a chrome metric, on the pressed element.
-    const height = children === undefined ? undefined : look.height;
-    if (typeof height === "string") lines.push(`\t${local}.Height(${length(height)})`);
+    // A text button of no box takes the height of its look with its label centered across (F1987-27.54).
+    const height = children === undefined ? (isBox(look) ? undefined : look.height) : look.height;
+    if (typeof height === "string") lines.push(`\t${local}.Height(${length(height)})${children === undefined ? ".AlignItems(ui.Center)" : ""}`);
     else if (height !== undefined) lines.push(`\t${local}.Height(${scaled(`s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`}`)})`);
     // A state of a flag draws its opacity and its cursor on the pressed element while its flag is set.
     for (const each of overs.filter((item) => item.state !== undefined)) {
@@ -10029,7 +10342,7 @@ function goTextMethod(component) {
     // A named text of an item binds its element with the item, as a pressed element does (F1987-6.45).
     let at = element === undefined ? "c" : `s.binder.Name(c, ${element.name}, ${item === undefined ? '""' : item.name})`;
     if (element?.optional) {
-      lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
+      lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, ${item === undefined ? '""' : item.name})`, "\t}");
       at = "at";
     }
     // A modifier of a self alignment aligns the element while the caller chooses it (F1987-6.84).
@@ -10044,10 +10357,13 @@ function goTextMethod(component) {
     };
     // A selectable text is a container of mygo whose accessible name is its text, as the page names the pre by its text (F1987-8.61).
     const named = selectable ? `.Label(${text.name})` : "";
-    if (!isBox(look) && aligned.length === 0 && wraps.length === 0) lines.push(`\t${selectable ? "return " : ""}${textLine(at)}${tip}${goSelf(look)}${named}`);
+    // A followed text shows its end while its flag is set, which the framework resolves against the layout of this frame.
+    const follow = component.follow === undefined ? [] : [`\tif ${component.follow} {`, "\t\tline.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})", "\t}"];
+    if (!isBox(look) && aligned.length === 0 && wraps.length === 0 && follow.length > 0) lines.push(`\tline := ${textLine(at)}${tip}${goSelf(look)}${named}`, ...follow, "\treturn line");
+    else if (!isBox(look) && aligned.length === 0 && wraps.length === 0) lines.push(`\t${selectable ? "return " : ""}${textLine(at)}${tip}${goSelf(look)}${named}`);
     else if (!isBox(look)) {
       lines.push(`\tline := ${textLine(at, wraps.length === 0 ? look : { ...look, wrap: undefined })}${tip}${goSelf(look)}${named}`, ...alignLines("line"), ...wrapLines("line"),
-        ...(selectable ? ["\treturn line"] : []));
+        ...follow, ...(selectable ? ["\treturn line"] : []));
     }
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
@@ -10067,16 +10383,25 @@ function goTextMethod(component) {
         }
       }
       if (look.height !== undefined) lines.push(`\theight := ${goLength(look.height, frame)}`);
-      lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side, frame))).join(", ")}}`);
-      const shrink = look.wrap === "none" ? ".Shrink(0)" : "";
+      // A text of children takes the height of a modifier while the caller chooses it, as its padding and its text size (F1987-30.06).
+      if (look.height !== undefined && childrenOf(component) !== undefined) {
+        for (const each of overs.filter((over) => over.state === undefined && over.look.height !== undefined)) lines.push(`\tif ${each.go} {`, `\t\theight = ${goLength(each.look.height, frame)}`, "\t}");
+      }
+      if (!padded) lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side, frame))).join(", ")}}`);
+      const shrink = look.wrap === "none" || look.fixed === true ? ".Shrink(0)" : "";
       const sized = [...(look.height === undefined ? [] : [".Height(height)"]),
         ...WIDTH_KEYS.filter((key) => look[key] !== undefined).map((key) => goWidth(look, key, frame)),
         ...(look.align === "center" ? [".Center()"] : [])].join("");
       // A border draws the line of the theme width on every side, in place of the fill or with it (F1987-6.66).
       const fill = look.fill === undefined ? "" : `.Background(${tone === undefined ? goColor(component, look.fill) : "fill"})`;
       const edge = look.border === undefined ? "" : `.Border(s.palette.BorderWidth, ${goColor(component, look.border)})`;
-      const box = `ui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)})${fill}${edge}${sized}${tip}${goSelf(look)}`;
-      if (aligned.length === 0) lines.push(`\t${box}.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
+      // A box of the role group is a group named by its text, as the badge of a settings row (F1987-30.19).
+      const grouped = component.role === "group" ? `.Role(ui.RoleGroup).Label(${text.name})` : "";
+      const box = `ui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)})${fill}${edge}${sized}${tip}${goSelf(look)}${grouped}`;
+      // A text of children lays them in a row of the box at the center across, with the gap of the look, as a button of children does
+      // (F1987-30.06).
+      if (childrenOf(component) !== undefined) lines.push(`\t${box}.Row().AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}.Children(func() {`, ...bodyLinesPlain(), "\t})");
+      else if (aligned.length === 0) lines.push(`\t${box}.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
       else lines.push(`\tbox := ${box}`, ...alignLines("box"), "\tbox.Children(func() {", `\t\t${textLine("c")}`, "\t})");
     }
   }
@@ -10207,6 +10532,8 @@ const rustSnake = (name) => name.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}
 /** The Rust value of a color of a look: a color parameter by its field, a theme token from the palette of the frame look. */
 function rustColor(component, value, palette = "self.look.palette") {
   if (typeof value === "object") {
+    if (value.chrome !== undefined) return `crate::components::chrome_color(${JSON.stringify(value.chrome)})`;
+    if (value.hue !== undefined) return `crate::components::hue_color(&self.${value.hue}, declarations().share(${JSON.stringify(value.saturation)}), declarations().share(${JSON.stringify(value.lightness)}))`;
     // A mix of a chrome share mixes at the share of the metric (F1987-6.20).
     if (value.mix !== undefined && !isStep(value.mix)) {
       return `crate::components::mix(${rustColor(component, value.of, palette)}, declarations().share(${JSON.stringify(value.mix)}), ${rustColor(component, value.with, palette)})`;
@@ -10381,6 +10708,8 @@ function rustLook(component, look, indent) {
     if (look.height !== undefined) calls.push(`.h(${length(look.height)})`, `.line_height(${length(look.height)})`);
     if (look.align === "center") calls.push(".flex()", ".justify_center()");
   } else if (look.align === "center") calls.push(".flex()", ".items_center()", ".justify_center()");
+  // The height of a text button of no box, with its label centered across (F1987-27.54).
+  if (textButtonHeight(component, look)) calls.push(`.h(${length(look.height)})`, ...(look.align === "center" ? [] : [".flex()", ".items_center()"]));
   if (look.radius !== undefined) calls.push(`.rounded(${length(look.radius)})`);
   if (look.fill !== undefined) calls.push(`.bg(${toneOf(component) === undefined ? rustColor(component, look.fill) : "fill"})`);
   // A border draws the line of the theme width on every side (F1987-6.66).
@@ -10406,6 +10735,9 @@ function rustRowBlock(over) {
     return [`        .${nested[1]}(${nested[2]}(`, ...nested[3].split(/, (?![^(]*\))/).map((arg) => `            ${arg},`), "        ))"];
   })];
 }
+
+/** The opacity of a look: a step of the scale reads the scale, and a chrome number such as set-disabled-opacity reads its number (F1987-29.05). */
+const rustOpacity = (name) => (isStep(name) ? `self.look.opacity(${JSON.stringify(name)})` : `declarations().number(${JSON.stringify(name)})`);
 
 function rustStructure(look, metric = (name) => `declarations().length(${JSON.stringify(name)})`, depth = "depth") {
   const calls = [];
@@ -10526,13 +10858,15 @@ function rustFieldComponent(component) {
     ...(component.modifiers ?? []).flatMap((modifier) => Object.values(modifier.look))].some((value) => value !== null && typeof value === "object");
   // A spin button keeps the hook of its steps, which the keys Up and Down run (F1987-7.83).
   const spin = component.role === "spinbutton";
+  // The label of a field is its accessible name: the input takes it through accessibility_label of gpui-base (controlsTextInput).
+  const labelled = component.parts.label !== undefined;
   const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: ${input}`, ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: SharedString`), "look: FrameLook", "key: SharedString", "value: Option<crate::binder::Value>",
-    ...(spin ? ["step: Option<crate::components::Step>"] : [])];
+    ...(spin ? ["step: Option<crate::components::Step>"] : []), ...(labelled ? ["label: Option<SharedString>"] : [])];
   const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &${input}`, ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: impl Into<SharedString>`), "look: FrameLook"];
   const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", ...colors, ...flags,
-    ...choices.map((name) => `${name}: ${name}.into()`), "look", "key: SharedString::default()", "value: None", ...(spin ? ["step: None"] : [])];
+    ...choices.map((name) => `${name}: ${name}.into()`), "look", "key: SharedString::default()", "value: None", ...(spin ? ["step: None"] : []), ...(labelled ? ["label: None"] : [])];
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}, a text input of the state that the caller keeps, which holds the typed text and the placeholder, in the color ${colorWords(look.color)}. It is the element of its ${element.name} with the role ${component.role}${spin ? ", whose steps the keys Up and Down run" : ""}.`),
     "#[derive(IntoElement)]",
@@ -10553,6 +10887,8 @@ function rustFieldComponent(component) {
     "",
     ...rustDoc("    ", "on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled."),
     "    pub fn on_value(mut self, value: crate::binder::Value) -> Self {", "        self.value = Some(value);", "        self", "    }",
+    ...(labelled ? ["", ...rustDoc("    ", "label sets the accessible name of the input, which the field of a text takes from its label (controlsTextBox)."),
+      "    pub fn label(mut self, label: impl Into<SharedString>) -> Self {", "        self.label = Some(label.into());", "        self", "    }"] : []),
     ...(spin ? ["", ...rustDoc("    ", "on_step sets the hook that the keys Up and Down run with the direction of the step, while the field is not disabled."),
       "    pub fn on_step(mut self, step: crate::components::Step) -> Self {", "        self.step = Some(step);", "        self", "    }"] : []),
     "}",
@@ -10635,7 +10971,7 @@ function rustFieldComponent(component) {
     // The input reads the font and the text size from the text style of the frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
     if (each.id !== undefined && rustStack(each.look) !== undefined) calls.push(`.stack_font(&${each.id}_stack)`);
     if (each.look.size !== undefined) calls.push(`.text_size(${isStep(each.look.size) ? `self.look.step(${JSON.stringify(each.look.size)})` : `declarations().length(${JSON.stringify(each.look.size)})`})`);
-    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
+    if (each.look.opacity !== undefined) calls.push(`.opacity(${rustOpacity(each.look.opacity)})`);
     // The input sets no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));
@@ -10649,11 +10985,19 @@ function rustFieldComponent(component) {
       ...(disabled === undefined ? [] : ["                    .disabled(disabled)"]),
       "                    .size_full()",
       "                    .when_some(self.step, |number, step| {",
-      "                        number.on_step(move |action, window, cx| step(action, window, cx))",
+      "                        number.on_step(move |action, window, cx| step.run(action, window, cx))",
       "                    })",
       "                    .input(gpui_kit::base::input::Input::new(&self.state)),",
       "            );",
-    ] : ["            .child(gpui_kit::base::input::Input::new(&self.state));"]),
+    ] : (labelled ? [
+      // The accessible name of the input is its label when the caller gives one (gpui-base Input::accessibility_label).
+      "            .child(",
+      "                gpui_kit::base::input::Input::new(&self.state)",
+      "                    .when_some(self.label.clone(), |input, label| {",
+      "                        input.accessibility_label(label)",
+      "                    }),",
+      "            );",
+    ] : ["            .child(gpui_kit::base::input::Input::new(&self.state));"])),
     `        let bound = Bound::new(self.binder, self.${element.name}, field)`, `            .role(${JSON.stringify(component.role)})`, `            .focus(&focus)${disabled === undefined ? ";" : ""}`,
     ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name});`]),
     "        match self.value {", `            Some(value)${disabled === undefined ? "" : " if !disabled"} => bound.on_value(value),`, "            _ => bound,", "        }", "    }", "}");
@@ -10674,12 +11018,14 @@ function rustRange(component) {
   const disabled = flagStates(component).find((state) => state.state === "disabled");
   const slider = "gpui_kit::base::slider";
   const off = flag === undefined ? null : `self.${flag.name}`;
+  const { change } = component.parts;
+  const changeField = change === undefined ? undefined : rustSnake(change);
   const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: gpui_kit::Entity<${slider}::SliderState>`, `${label}: SharedString`,
-    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook"];
+    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook", ...(change === undefined ? [] : [`${changeField}: Option<crate::components::RangeChange>`])];
   const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &gpui_kit::Entity<${slider}::SliderState>`, `${label}: impl Into<SharedString>`,
     ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook"];
   const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", `${label}: ${label}.into()`,
-    ...(flag === undefined ? [] : [flag.name]), "look"];
+    ...(flag === undefined ? [] : [flag.name]), "look", ...(change === undefined ? [] : [`${changeField}: None`])];
   const color = (value) => rustColor(component, value);
   // A length is a step of the frame look or a chrome metric by length of the frame look, at the frame factor as a step (F1987-6.13).
   const length = (value) => rustLength(value, (metric) => `self.look.length(${JSON.stringify(metric)})`);
@@ -10693,7 +11039,7 @@ function rustRange(component) {
     return `${indent}${call}`.length <= 100 ? [`${indent}${call}`]
       : [`${indent}.shadow(crate::components::edge_ring(`, `${indent}    ${color(thumb.edge)},`, `${indent}    self.look.palette.bw,`, `${indent}))`];
   })();
-  const over = [...(disabled?.look.opacity === undefined ? [] : [`.opacity(self.look.opacity(${JSON.stringify(disabled.look.opacity)}))`]),
+  const over = [...(disabled?.look.opacity === undefined ? [] : [`.opacity(${rustOpacity(disabled.look.opacity)})`]),
     ...(disabled?.look.cursor === undefined ? [] : [rustCursor(disabled.look.cursor)])];
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}, a range of the state that the caller keeps, which holds the bounds, the step and the value, on a track in ${colorWords(track)} filled in ${colorWords(fill)} up to the value, with a thumb in ${colorWords(thumb.color)}. It is the element of its ${element.name} with the role slider.`),
@@ -10708,10 +11054,15 @@ function rustRange(component) {
     ...values.map((value) => `            ${value},`),
     "        }",
     "    }",
+    // The change of the range runs with the value at each move and with done at the release (F1987-30.12).
+    ...(change === undefined ? [] : ["", `    /// on_${changeField} runs ${changeField} with the value at each move of the range and with done at its release.`,
+      `    pub fn on_${changeField}(mut self, ${changeField}: crate::components::RangeChange) -> Self {`, `        self.${changeField} = Some(${changeField});`, "        self", "    }"]),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
     "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    ...(change === undefined ? [] : [`        if let Some(${changeField}) = self.${changeField}.clone() {`,
+      `            crate::components::range_change(&self.state, ${changeField}, window, cx);`, "        }"]),
     `        let id = gpui_kit::ElementId::Name(self.${element.name}.clone());`,
     `        let focus = crate::components::part_focus_handle(id, ${off === null ? "true" : `!${off}`}, window, cx);`,
     "        let ringed = focus.is_focused(window) && window.last_input_was_keyboard();",
@@ -10752,10 +11103,15 @@ function rustRange(component) {
     "                            ),",
     "                    ),",
     "            );",
-    `        Bound::new(self.binder, self.${element.name}, range)`,
+    ...(change === undefined ? [`        Bound::new(self.binder, self.${element.name}, range)`] : [`        let bound = Bound::new(self.binder, self.${element.name}, range)`]),
     '            .role("slider")',
     "            .focus(&focus)",
-    ...(off === null ? [] : [`            .disabled(${off})`]),
+    ...(off === null ? [] : [`            .disabled(${off})${change === undefined ? "" : ";"}`]),
+    // A value that the commands set runs the change done with its number (F1987-30.12).
+    ...(change === undefined ? [] : [`        match self.${changeField} {`, `            Some(${changeField}) => bound.on_value(Rc::new(`,
+      "                move |text: &str, window: &mut Window, cx: &mut App| {", "                    if let Ok(value) = text.parse::<f32>() {",
+      `                        ${changeField}(value, true, window, cx);`, "                    }", "                },", "            )),",
+      "            None => bound,", "        }"]),
     "    }",
     "}",
   ];
@@ -11161,6 +11517,7 @@ function rustSelect(component) {
     "        let shown: SharedString = if failed {",
     "            SharedString::default()",
     "        } else {",
+    "            // default: an absent value shows the text of the first choice, as the comment above states.",
     `            self.${options}[checked.unwrap_or_default()].text.clone()`,
     "        };",
     `        let id = format!("{}/{}", self.${component.element}, self.item);`,
@@ -11186,6 +11543,7 @@ function rustSelect(component) {
     "            move |open, _, cx| {",
     "                state.update(cx, |state, cx| {",
     "                    state.open = open;",
+    "                    // default: the list opens on the first option when no option is checked.",
     "                    state.at = checked.unwrap_or_default();",
     "                    cx.notify();",
     "                })",
@@ -11761,7 +12119,7 @@ function rustNamedUses(written) {
  * of every part. A placed text or button takes its own calls on the div it draws, a middle anchor its cell and a window level its
  * deferred element around the value of its render, and LEVEL names its order among its siblings; a row draws its placement itself.
  * An object of the top layer (topItem) then keeps the slots of the window and its item id, which top sets, and its render draws the
- * block inside crate::top_layer::TopShape, which records the bounds of the box with the radius of its look as the item of the top layer
+ * block inside crate::components_top::TopShape, which records the bounds of the box with the radius of its look as the item of the top layer
  * while it has slots ([top layer](docs/spec/native-surfaces.md#top-layer)). Without top it records nothing, as a part that stays in
  * the base layer.
  */
@@ -11785,7 +12143,7 @@ function rustPlacedTop(component, part) {
     lines = [...lines.slice(0, render + 1), ...rustLayer(look, rustOuter(outer, lines.slice(render + 1, close))), ...lines.slice(close)];
     block = lines.join("\n");
   }
-  if (component.topItem !== true) return block;
+  if (component.topItem !== true) return component.hold === true ? rustHeldBase(component, block) : block;
   const fail = (what) => refuse(component.name, `the gpuikit block of the top item has no ${what}`);
   const struct = `pub struct ${type} {\n`;
   const structAt = block.indexOf(struct);
@@ -11828,8 +12186,50 @@ function rustPlacedTop(component, part) {
     "        let top = self.top.take();",
     ...(held ? ["        let hold = self.hold.take();"] : []),
     `        let radius = ${radius};`,
-    ...(held ? ["        let object = self.object(window, cx);", "        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]
-      : ["        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))"]),
+    ...(held ? ["        let object = self.object(window, cx);", "        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]
+      : ["        crate::components_top::TopShape::of(top, radius, self.object(window, cx))"]),
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The gpuikit block of a held row of the base layer (F1987-37.02): it keeps the Hold that hold sets and its render gives the Hold the div
+ * of the row, which reports the pointer on it and keeps the focus handle of its holder, as a held object of the top layer does without
+ * TopShape.
+ */
+function rustHeldBase(component, block) {
+  const type = rustType(component.name);
+  const fail = (what) => refuse(component.name, `the gpuikit block of the held row has no ${what}`);
+  const struct = `pub struct ${type} {\n`;
+  const structAt = block.indexOf(struct);
+  if (structAt < 0) fail("struct");
+  const structEnd = block.indexOf("\n}\n", structAt);
+  let out = `${block.slice(0, structEnd)}\n    hold: Option<crate::components::Hold>,${block.slice(structEnd)}`;
+  const literalAt = out.indexOf("        Self {\n", out.indexOf(`impl ${type} {\n`));
+  if (literalAt < 0) fail("literal of new on its lines");
+  const literalEnd = out.indexOf("\n        }\n", literalAt);
+  out = `${out.slice(0, literalEnd)}\n            hold: None,${out.slice(literalEnd)}`;
+  const render = `impl RenderOnce for ${type} {\n    fn render(self, `;
+  if (!out.includes(render)) fail("render");
+  out = out.replace(render, `impl ${type} {\n    fn object(self, `);
+  out = out.replace(/(    fn object\(self, [^)]*\) -> )impl IntoElement \{/, "$1gpui_kit::Div {");
+  return [
+    out,
+    "",
+    `impl ${type} {`,
+    "    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.",
+    "    pub fn hold(mut self, hold: crate::components::Hold) -> Self {",
+    "        self.hold = Some(hold);",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        let hold = self.hold.take();",
+    "        let object = self.object(window, cx);",
+    "        crate::components::Hold::on(hold, object)",
     "    }",
     "}",
   ].join("\n");
@@ -12088,7 +12488,7 @@ function rustIconComponent(component) {
     "            .focus(&focus)",
     '            .role("button")',
     ...flagStates(component).filter((state) => state.state === "pressed").map((state) => `            .checked(self.${flagOf(component, state.state).name})`),
-    `            .text(self.${text.name})`,
+    `            .text(${iconOnlyText(component, text.name)})`,
     ...(component.parts.command === undefined ? [] : [`            .command(${JSON.stringify(component.parts.command)})`]),
     ...(off === undefined ? ["            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"]
       : [`            .disabled(self.${off.name} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${off.name} => bound.on_press(press),`,
@@ -12108,13 +12508,24 @@ function rustSteps(items) {
  * The lines that record a named row through Bound: its element name and its role, and its label as its text when it has one; the formatter
  * breaks the chain one call a line when it is wider than a line.
  */
+/** The text of a bound part: its label, which an icon-only part (a flag iconOnly) keeps out of the text it draws (F1987-29.06). */
+const iconOnlyText = (component, label) => (component.params.some((param) => param.name === "iconOnly" && param.kind === "flag")
+  ? `if self.${rustSnake("iconOnly")} { SharedString::default() } else { self.${rustSnake(label)}.clone() }` : `self.${rustSnake(label)}`);
+
 function rustBoundRow(component, element, label) {
   const head = `Bound::new(self.binder, self.${element}, row)`;
   // A row of an item records it, so a row of a keyed list has the same item on every host (F2117).
   const item = paramsOf(component, "item")[0];
-  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(self.${rustSnake(label)})`])];
+  const iconOnly = component.params.some((param) => param.name === "iconOnly" && param.kind === "flag");
+  const text = label === undefined ? "" : iconOnly ? `if self.${rustSnake("iconOnly")} { SharedString::default() } else { self.${rustSnake(label)}.clone() }` : `self.${rustSnake(label)}`;
+  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`])];
   const one = `        ${head}${calls.join("")}`;
   // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
+  // A row of an optional element name is its accessible div while its caller names none, and no Bound records it (F1987-30.17).
+  if (component.params.find((param) => param.name === element)?.optional === true) {
+    return [`        if self.${element}.is_empty() {`, "            return row.into_any_element();", "        }",
+      `        ${head}`, ...calls.map((call) => `            ${call}`), "            .into_any_element()"];
+  }
   const fits = one.length <= 100 && (calls.length < 2 || `${head}${calls.join("")}`.length <= 60);
   return fits ? [one] : [`        ${head}`, ...calls.map((call) => `            ${call}`)];
 }
@@ -12175,7 +12586,7 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
     const calls = [".flex()", ...rustStructure(look, (metric) => rowLength(metric)), ...(look.direction === "column" ? [".flex_col()"] : []), ...(look.fixed === true ? [".flex_none()"] : []),
       ...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
       ...(look.align === undefined ? [] : [`.items_${look.align}()`]), ...(look.wrap === true ? [".flex_wrap()"] : []),
-      ...(look.gap === undefined ? [] : [`.gap(${rowLength(look.gap)})`])];
+      ...(look.gap === undefined ? [] : rustGapCalls(look, rowLength))];
     const named = child.name !== undefined;
     const inner = indent + (named ? 4 : 0);
     const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner + 4, rowLength, ids));
@@ -12226,8 +12637,8 @@ function rustRow(component) {
   const look = component.look;
   const element = component.element;
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
-  // A color parameter is a color of the caller, which follows the lengths (F1987-32.07).
-  const colors = paramsOf(component, "color").map((param) => rustSnake(param.name));
+  // A color parameter of no default is a color of the caller, which the row draws per instance and which follows the lengths (F1987-32.07, F1987-40.01).
+  const colors = rowColors(component).map((param) => rustSnake(param.name));
   // A padding of the border of a card reads whether the card stands at the seam, which its caller tells, as a plate does.
   const seamed = look.padX?.border !== undefined || look.border?.seam !== undefined ? ["seam"] : [];
   const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
@@ -12287,7 +12698,9 @@ function rustRow(component) {
   // One rule lays the columns of a row: a list of explicit tracks is a grid of the track lists of gpui-pre (rustGridTracks), and a fill
   // track, which repeats, is an AutoFillGrid in a flex row, which takes its count of columns from its width (F1987-14.18, F1987-8.10).
   const grid = look.columns !== undefined && fillTrackOf(look) === undefined;
-  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []),
+  // A row of reveal focus tracks its own focus handle, which its item keys (F1987-34.27).
+  const revealFocus = look.reveal?.focus === true;
+  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ...(revealFocus && !focused ? [".track_focus(&focus)"] : []),
     ...(scrolled ? [bare ? `.id(${JSON.stringify(component.name)})` : `.id(${rowId})`] : []), grid ? ".grid()" : ".flex()"];
   // A layer fills its holder, which the Dialog of gpui_base places over the window and in which it keeps the focus and Escape; gpui
   // orders it by the priority of the Dialog, so it writes no z-index (F1987-8.64).
@@ -12313,6 +12726,9 @@ function rustRow(component) {
   if (look.push === "end") calls.push(".ml_auto()");
   // A row that clips holds an absolute part in its box.
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
+  if (look.cursor === "pointer") calls.push(".cursor_pointer()");
+  // A row of a group is the group of its name, whose hover shows the rows of reveal of that group inside it (F1987-34.21).
+  if (look.group !== undefined) calls.push(`.group(${JSON.stringify(look.group)})`);
   if (look.wrap !== undefined) calls.push(".flex_wrap()");
   // A column of scroll scrolls its items, which takes an id of its div, its name, when it has no element name.
   if (look.scroll === true && scrolls.length === 0) {
@@ -12343,7 +12759,7 @@ function rustRow(component) {
   if (look.padX?.border !== undefined) calls.push(`.px(${rowLength(look.padX.metric)} + if self.seam { px(0.) } else { p.bw })`);
   else if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   // The gap of a row of an auto-fill track is the gap of its AutoFillGrid.
-  if (look.gap !== undefined && fillTrackOf(look) === undefined) calls.push(`.gap(${rowLength(look.gap)})`);
+  if (look.gap !== undefined && fillTrackOf(look) === undefined) calls.push(...rustGapCalls(look, rowLength));
   // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it (the whole height of the
   // holder) with the inset as its padding toward the edge; a div of no handler lets the pointer through (F1987-6.90).
   if (look.overlay !== undefined) {
@@ -12353,6 +12769,7 @@ function rustRow(component) {
     calls.push(".absolute()", `.left(${inset})`, `.right(${inset})`,
       ...(place.outside ? [`.${other}(gpui_kit::relative(1.))`, `.p${other[0]}(${inset})`] : [`.${place.edge}(${inset})`]), `.justify_${place.along}()`);
   }
+  calls.push(...rustPlaceCalls(component));
   // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
   calls.push(...rustStructure(look, (name) => `self.look.length(${JSON.stringify(name)})`, depths[0]), ...rustSelf(look));
   const tracks = grid ? rustGridTracks(look, rowLength) : [];
@@ -12370,7 +12787,7 @@ function rustRow(component) {
   if (look.border !== undefined) {
     // The line of each named side has the width bw of the palette of the frame look.
     BORDER_SIDES.forEach((side, at) => {
-      if (look.border.sides.includes(side)) calls.push(`.${["border_t", "border_r", "border_b", "border_l"][at]}(p.bw)`);
+      if (look.border.sides.includes(side)) calls.push(`.${["border_t", "border_r", "border_b", "border_l"][at]}(${look.border.width === undefined ? "p.bw" : rowLength(look.border.width)})`);
     });
     calls.push(look.border.seam === undefined ? `.border_color(${rustColor(component, look.border.color, "p")})`
       : `.border_color(if self.seam { ${rustColor(component, look.border.seam, "p")} } else { ${rustColor(component, look.border.color, "p")} })`);
@@ -12378,6 +12795,7 @@ function rustRow(component) {
   }
   // The radius of a ratio is the theme radius at the chrome ratio, rounded to the whole point.
   if (typeof look.radius === "object") calls.push(`.rounded(self.look.radius_ratio(${JSON.stringify(look.radius.ratio)}))`);
+  else if (radiusShare(look) !== undefined) calls.push(`.rounded(${rowLength(look.width)} * ${Number(radiusShare(look)) / 100})`);
   else if (look.radius !== undefined) calls.push(`.rounded(${isStep(look.radius) ? `self.look.step(${JSON.stringify(look.radius)})` : rowLength(look.radius)})`);
   // A placed row stands over its parent: a corner or fill places the div itself, and a middle anchor stands in a cell over the whole
   // parent that centers it on its middle axis, as GPUI has no translation by a share of the own size (PLACE_ANCHORS).
@@ -12401,6 +12819,7 @@ function rustRow(component) {
   for (const each of modified) {
     const over = [...(each.look.background === undefined ? [] : [`.bg(${rustColor(component, each.look.background, "p")})`]),
       ...(each.look.border === undefined ? [] : [`.border_color(${rustColor(component, each.look.border, "p")})`]), ...(each.look.dashed === true ? [".border_dashed()"] : []),
+      ...(each.look.sides === undefined ? [] : BORDER_SIDES.map((side, at) => `.${["border_t", "border_r", "border_b", "border_l"][at]}(${each.look.sides.includes(side) ? "p.bw" : "gpui_kit::px(0.)"})`)),
       ...(each.look.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(each.look.opacity)}))`]),
       ...(each.look.strike === undefined ? [] : [".line_through()", `.text_decoration_color(${rustColor(component, each.look.strike, "p")})`]),
       ...(each.look.padEnd === undefined ? [] : [`.pr(${rowLength(each.look.padEnd)})`])];
@@ -12412,7 +12831,7 @@ function rustRow(component) {
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
   for (const state of flagStates(component).filter((each) => Object.keys(each.look).length > 0)) {
-    const framing = [...(state.look.opacity === undefined ? [] : [`.opacity(self.look.opacity(${JSON.stringify(state.look.opacity)}))`]),
+    const framing = [...(state.look.opacity === undefined ? [] : [`.opacity(${rustOpacity(state.look.opacity)})`]),
       ...(state.look.background === undefined ? [] : [`.bg(${rustColor(component, state.look.background, "p")})`]),
       ...(state.look.border === undefined ? [] : [".border(p.bw)", `.border_color(${rustColor(component, state.look.border, "p")})`])];
     const flag = `self.${rustSnake(flagOf(component, state.state).name)}`;
@@ -12421,7 +12840,14 @@ function rustRow(component) {
     else calls.push(`.when(${flag}, |row| {`, `    row${framing.join("")}`, "})");
   }
   // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
-  const rowHover = component.states.find((state) => state.state === "hover");
+  const hoverState = component.states.find((state) => state.state === "hover");
+  // A hover of a background is a hover style of the div, which draws while no modifier of a background is set (F1987-34.21).
+  if (hoverState?.look.background !== undefined) {
+    const filled = modified.filter((each) => each.look.background !== undefined).map((each) => `!(${each.rust})`);
+    const fill = `row.hover(move |style| style.bg(${rustColor(component, hoverState.look.background, "p")}))`;
+    calls.push(filled.length === 0 ? `.${fill.slice(4)}` : `.when(${filled.join(" && ")}, |row| {`, ...(filled.length === 0 ? [] : [`    ${fill}`, "})"]));
+  }
+  const rowHover = hoverState?.look.background !== undefined ? undefined : hoverState;
   const hoverOff = flagStates(component).some((state) => state.state === "disabled") ? flagOf(component, "disabled").name : undefined;
   if (rowHover !== undefined) {
     // The formatter breaks the arguments of a mixed color, as the call is wider than a line of the closure.
@@ -12456,10 +12882,12 @@ function rustRow(component) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
     // A row that leaves takes no place, display none, until the hover of its group shows it as a flex row (F1987-25.12).
     const leave = look.reveal.leave === true;
-    const hover = `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
+    const hover = look.reveal.hover === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
     const rest = leave ? "row.hidden()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
-    calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`, ...shown, "})");
+    // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
+    const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(look.reveal.focus === true ? ["within"] : [])];
+    calls.push(`.when(!(${terms.join(" || ")}), |row| {`, ...shown, "})");
   }
   // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of
   // the window keyed by its element name, how many breakpoints the width is below. It stores and notifies only when that count changes,
@@ -12532,7 +12960,7 @@ function rustRow(component) {
   // (F1987-8.64). The basis of a row that wraps at a basis reads the look in the render too (F1987-7.15).
   const render = [
       `impl RenderOnce for ${type} {`,
-      focused || breakpoints.length > 0 || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
+      focused || revealFocus || breakpoints.length > 0 || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
         // A dialog card reads the height of the window (F1987-8.66).
         : (look.maxHeight !== undefined && windowShare(look.maxHeight)) || (component.modifiers ?? []).some((modifier) => modifier.look.maxHeight?.margin !== undefined)
           ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
@@ -12544,6 +12972,8 @@ function rustRow(component) {
       // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
       ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
         "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
+      ...(revealFocus && !focused ? [`        let focus = crate::components::part_focus_handle(ElementId::Name(format!("${component.name}/{}", self.${rustSnake(item)}).into()), false, window, cx);`,
+        "        let within = focus.contains_focused(window, cx);"] : []),
       // The row keeps whether the pointer is over it under its element name and its item.
       ...(rowHover === undefined ? [] : ["        let (hovered, on_hover) = crate::components::hovered(",
         `            ElementId::Name(format!("${item === undefined ? "{}" : "{}/{}"}/hover", self.${element}${item === undefined ? "" : `, self.${rustSnake(item)}`}).into()),`,
@@ -12556,7 +12986,8 @@ function rustRow(component) {
       ...ids,
       ...prelude,
       // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
-      ...rustLayer(look, rustOuter(outer, bareLabel !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
+      ...rustLayer(look, rustOuter(outer, bareLabel !== null ? ["        // default: a row without its own key is keyed by its label, unique in its group.",
+        `        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
         ...rustAccessibleLines(component, "row", `self.${bareLabel}.clone()`, calls.map((call) => `            ${call}`))
           .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
         : bare && scrolls.length > 0 && !scrollX ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
@@ -13068,6 +13499,8 @@ function rustTextComponent(component) {
     ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${rustSnake(name)}: bool`),
+    // A followed text keeps the scroll handle of its scroller, which it scrolls to the end while its flag is set (F1987-36.12).
+    ...(component.follow === undefined ? [] : ["scroll: Option<gpui_kit::ScrollHandle>"]),
     ...choices.map((name) => `${name}: SharedString`),
     ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
@@ -13097,6 +13530,7 @@ function rustTextComponent(component) {
     ...svgs,
     ...colors,
     ...flags.map(rustSnake),
+    ...(component.follow === undefined ? [] : ["scroll: None"]),
     ...choices.map((name) => `${name}: ${name}.into()`),
     ...depths,
     rustLookValue(look),
@@ -13132,6 +13566,12 @@ function rustTextComponent(component) {
   }
   if (commanded) lines.push(...rustCommandMethods({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named, behaviors: component.behaviors }));
   else if (!bare) lines.push(...rustControlLines({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
+  // gpui scrolls through the scroll handle of the scroller that holds the text, which the caller gives the followed text; the text scrolls
+  // it to the end while its flag is set (F1987-36.02, F1987-36.12).
+  if (component.follow !== undefined) {
+    lines.push("", "    /// scrolled_by gives the text the scroll handle of the scroller that holds it, which it scrolls to its end while it follows.",
+      "    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {", "        self.scroll = Some(scroll.clone());", "        self", "    }");
+  }
   if (focus) lines.push("", "    pub fn focus(mut self, focus: FocusHandle) -> Self {", "        self.focus = Some(focus);", "        self", "    }");
   for (const slot of slots) {
     lines.push("", `    /// ${slot} adds part as the next part of the ${slot} of the item, after its text.`,
@@ -13164,7 +13604,8 @@ function rustTextComponent(component) {
     lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
       // A button of the behavior focus tracks the handle of its caller, else a handle of its own, and draws the highlighted state in
       // place of the focus of a part.
-      ...(focus ? ["        let focus = self", "            .focus", "            .clone()", `            .unwrap_or_else(|| ${own});`]
+      ...(focus ? ["        let focus = self", "            .focus", "            .clone()", "            // default: a button that its caller gives no focus handle tracks a handle of its own.",
+        `            .unwrap_or_else(|| ${own});`]
         : [`        let focus = ${own};`, "        let ring = crate::components::part_focus(&self.look);"]));
   }
   const hoverColor = hover?.look.color;
@@ -13271,6 +13712,8 @@ function rustTextComponent(component) {
   // A press part shows the pointer, as the page draws cursor:pointer, and the cursor of a state draws over it (F1987-6.16).
   if (press) lines.push(...(accessible ? [] : ["            .id(id)"]), "            .track_focus(&focus)", "            .cursor_pointer()");
   // A title is the tooltip of the element in the look of the frame; a tooltip needs an id, which a text takes from its element name.
+  // A text of an optional element name takes the id of its name while it has one, and of its text otherwise (F1987-30.06).
+  else if (title !== undefined && !accessible && element.optional) lines.push(`            .id(ElementId::Name(self.named.as_ref().map_or_else(|| self.${text.name}.clone(), |(_, name)| ${kept === undefined ? "name.clone()" : `format!("{name}/{}", self.${rustSnake(kept.name)}).into()`})))`);
   else if (title !== undefined && !accessible) lines.push(`            .id(ElementId::Name(self.${element.name}.clone()))`);
   if (title !== undefined && !title.optional) lines.push(`            .tipped(self.${title.name}.clone(), self.look.look())`);
   // An optional title is the tooltip of the element while it is given, as the page sets no title for an absent one.
@@ -13291,8 +13734,8 @@ function rustTextComponent(component) {
   if (press && hoverColor !== undefined && (childrenOf(component) ?? []).some((child) => child.kind === "icon" || child.kind === "svg")) lines.push("            .on_hover(on_hover)");
   // A button of children lays them in a row at its center, its gap apart.
   if (childrenOf(component) !== undefined) {
-    lines.push("            .flex()", "            .items_center()", ...(look.fixed === true ? ["            .flex_none()"] : []),
-      ...(look.gap === undefined ? [] : [`            .gap(self.look.step(${JSON.stringify(look.gap)}))`]));
+    lines.push("            .flex()", ...(look.direction === "column" ? ["            .flex_col()"] : []), "            .items_center()", ...(look.fixed === true ? ["            .flex_none()"] : []),
+      ...(look.gap === undefined ? [] : [`            .gap(${isStep(look.gap) ? `self.look.step(${JSON.stringify(look.gap)})` : `self.look.length(${JSON.stringify(look.gap)})`})`]));
     // A part whose hover colors an icon child is the group of that hover.
     if (hoverColor !== undefined && childrenOf(component).some((child) => child.kind === "icon")) lines.push(`            .group(${JSON.stringify(component.name)})`);
   }
@@ -13408,7 +13851,7 @@ function rustTextComponent(component) {
     if (each.look.width === "fill") calls.push(".w_full()");
     else if (each.look.width !== undefined) calls.push(`.w(${isStep(each.look.width) ? step(each.look.width) : metric(each.look.width)})`);
     if (each.look.square === true) calls.push(".aspect_square()");
-    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
+    if (each.look.opacity !== undefined) calls.push(`.opacity(${rustOpacity(each.look.opacity)})`);
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     calls.push(...rustSelf(each.look));
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
@@ -13488,7 +13931,8 @@ function rustTextComponent(component) {
         // The formatter keeps the chain on the line of the child while it fits in 60 columns.
         // A slot of a lead draws the lead first while it is not empty and its flag is not set (F1987-8.84).
         const gap = child.look?.gap === undefined ? [] : [`.gap(${rustLength(child.look.gap, (name) => `declarations().length(${JSON.stringify(name)})`)})`];
-        const head = [".ml_auto()", ...(child.look?.fixed === true ? [".flex_none()"] : []), ".flex()", ".items_center()", ...gap];
+        // The slot of a column stands across the width of the button, a column of its parts (F1987-40.01).
+        const head = look.direction === "column" ? [".w_full()", ".flex()", ".flex_col()"] : [".ml_auto()", ...(child.look?.fixed === true ? [".flex_none()"] : []), ".flex()", ".items_center()", ...gap];
         const { lead } = child;
         if (lead !== undefined) {
           const text = [...rustLook(component, lead.look ?? {}, ""), `.child(self.${rustSnake(lead.text)}.clone())`];
@@ -13539,25 +13983,31 @@ function rustTextComponent(component) {
   if (broken) lines.splice(chainStart, lines.length - chainStart, ...lines.slice(chainStart).map((line) => line.slice(4)));
   if (named && !press && component.role !== null) {
     // A named item of a role is accessible of the id of its name in the arm of its name, as GPUI gives a role only to an element of an id.
-    const args = [`${local}.id(ElementId::Name(name.clone()))`, JSON.stringify(boundRole(component.role)), `self.${text.name}.clone()`];
+    // An item of a keyed list takes an id of its name and its item, so the badges of one name keep ids of their own (F1987-30.19).
+    const idOf = kept === undefined ? "name.clone()" : `format!("{name}/{}", self.${rustSnake(kept.name)}).into()`;
+    // A text of a title already has the id of its tooltip, so the arm takes it as it is (F1987-30.19).
+    const stateful = title !== undefined && !accessible;
+    const args = [stateful ? local : `${local}.id(ElementId::Name(${idOf}))`, JSON.stringify(boundRole(component.role)), `self.${text.name}.clone()`];
     const one = `                let ${local} = crate::components::accessible(${args.join(", ")});`;
     lines.push("        match self.named {", "            Some((binder, name)) => {",
       ...(one.length <= 100 && args.join(", ").length <= 60 ? [one]
         : [`                let ${local} = crate::components::accessible(`, ...args.map((arg) => `                    ${arg},`), "                );"]),
       ...(component.role === "heading" ? [`                let ${local} = ${local}.aria_level(${component.level});`] : []),
-      `                Bound::new(binder, name, ${local})`, ...(press ? ["                    .focus(&focus)"] : []),
+      `                Bound::new(binder, name, ${local})`, ...itemCall.map((call) => `                    ${call}`), ...(press ? ["                    .focus(&focus)"] : []),
+      // A named group records its role, as a badge of the settings is a group of its text (F1987-30.19).
+      ...(component.role === "group" ? ['                    .role("group")'] : []),
       ...(component.role === "heading" ? ['                    .role("heading")', `                    .level(${component.level})`] : []),
       ...(component.role === "paragraph" ? ['                    .role("paragraph")'] : []), `                    .text(self.${text.name})`,
       "                    .into_any_element()", "            }", `            None => ${local}.into_any_element(),`, "        }");
   } else if (named) {
-    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, ...(press ? ["                .focus(&focus)"] : []),
+    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, ...itemCall.map((call) => `                ${call}`), ...(press ? ["                .focus(&focus)"] : []),
       `                .text(self.${text.name})`, "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
   } else if (!bare) {
     const bound = `Bound::new(self.binder, self.${element.name}, ${local})`;
     const calls = [...itemCall, ...(press ? [".focus(&focus)"] : []), ...(component.role !== null ? [`.role(${JSON.stringify(component.role)})`] : []),
       ...(component.parts.command === undefined ? [] : [`.command(${JSON.stringify(component.parts.command)})`]),
       ...(component.role === "heading" ? [`.level(${component.level})`] : []), ...(component.role === "radio" ? [`.checked(self.${flagName("checked")})`] : []),
-      ...(component.states.some((state) => state.state === "expanded") ? [`.expanded(self.${flagName("expanded")})`] : []), `.text(self.${text.name})`];
+      ...(component.states.some((state) => state.state === "expanded") ? [`.expanded(self.${flagName("expanded")})`] : []), `.text(${iconOnlyText(component, text.name)})`];
     // A text returns its Bound, whose chain the formatter keeps on one line while it fits in 60 columns; a press part keeps it to give it
     // the press.
     if (!press) lines.push(...rustChainLines(bound, calls, "        "));
@@ -13577,7 +14027,9 @@ function rustTextComponent(component) {
   const renderAt = lines.indexOf(`impl RenderOnce for ${type} {`);
   lines[renderAt] = `impl ${type} {`;
   lines[renderAt + 1] = lines[renderAt + 1].replace("    fn render(", "    fn drawn(");
-  lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+  const follow = component.follow === undefined ? [] : [`        if self.${rustSnake(component.follow)}`, "            && let Some(scroll) = &self.scroll", "        {",
+    "            scroll.scroll_to_bottom();", "        }"];
+  lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {", ...follow,
     `        let shown = self.${text.name}.clone();`, "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)", "    }", "}");
   return lines.join("\n");
 }
@@ -13662,7 +14114,7 @@ function pluginProperty(param) {
   const attr = JSON.stringify(kebab(param.name));
   // The options are a JSON list of {value, text, icon?} in their attribute, an empty list without it.
   if (param.kind === "options") {
-    return `  get ${param.name}() { return JSON.parse(this.getAttribute(${attr}) ?? "[]"); }\n`
+    return `  // default: an element without its options attribute has no options, the empty list.\n  get ${param.name}() { return JSON.parse(this.getAttribute(${attr}) ?? "[]"); }\n`
       + `  set ${param.name}(value) { this.setAttribute(${attr}, JSON.stringify(value)); }`;
   }
   if (param.kind === "flag") {
@@ -13683,7 +14135,7 @@ function pluginProperty(param) {
     return `  get ${param.name}() { return this.getAttribute(${attr}); }\n`
       + `  set ${param.name}(value) { if (value === null) this.removeAttribute(${attr}); else this.setAttribute(${attr}, value); }`;
   }
-  return `  get ${param.name}() { return this.getAttribute(${attr}) ?? ${JSON.stringify(param.default ?? "")}; }\n`
+  return `  // default: an element without its ${kebab(param.name)} attribute takes the declared default of the parameter.\n  get ${param.name}() { return this.getAttribute(${attr}) ?? ${JSON.stringify(param.default ?? "")}; }\n`
     + `  set ${param.name}(value) { this.setAttribute(${attr}, value); }`;
 }
 
@@ -13722,7 +14174,7 @@ function pluginDraw(component) {
     // A row holds the children of the element in its slot; its flags and its label are the options of the page factory, a row of a
     // label and no element name names its group by the attribute of the label, and a row of an element is named by its element (F1987-7.83).
     const options = [...paramsOf(component, "flag"), ...(component.parts.label === undefined ? [] : [{ name: component.parts.label }])].map((param) => `${param.name}: this.${param.name}`);
-    return [`    const root = ${factory}(doc.createElement("div")${options.length === 0 ? "" : `, { ${options.join(", ")} }`});`, `    root.append(doc.createElement("slot"));`, "    return root;"];
+    return [`    const root = ${factory}(doc${options.length === 0 ? "" : `, { ${options.join(", ")} }`});`, `    root.append(doc.createElement("slot"));`, "    return root;"];
   }
   const element = component.params.find((param) => param.name === component.element);
   const kit = component.targets.page.kit;
@@ -14037,7 +14489,7 @@ export function componentFindings(root = ROOT) {
 /** The files of the drawers of the spec kinds (docs/spec/spec-renderer.md), which the generator writes whole. */
 export const SPEC_KIND_FILES = Object.freeze({
   mygo: "packages/workbench-mygo/src/spec_kinds.go",
-  gpuikit: "packages/workbench-gpuikit/src/spec_kinds.rs",
+  gpuikit: "packages/workbench-gpuikit/src/components_spec_kinds.rs",
   page: "packages/workbench/spec-kinds.js",
   kit: "packages/plugin-api/ui-kinds.js",
 });
@@ -14137,10 +14589,15 @@ export function goSpecArg(component, name, type) {
   // The blocks of a text of runs are read from the value of the prop by the reader generated with the component (F1987-6.96).
   if (type === `[]${component.name}Block`) return `${component.name}Blocks(n.Props[${prop}])`;
   // A row that wraps at a basis takes each item apart; a spec node gives its children as one item.
+  if ((type === "func()" || type === "...func()") && specSlotless(component, name)) return "func() {}";
   if (type === "func()" || type === "...func()") return "children";
+  // The children of a spec node draw alike under the hover of the row of a group (F1987-34.21).
+  if (type === "func(hovered bool)") return "func(bool) { children() }";
   if (type === "[]RadioChoice") return `specChoices(n, ${prop})`;
   if (type === "*string") return `specNow(n, ${prop})`;
   if (type === "*float64") return `specFraction(n, ${prop})`;
+  // A spec node runs no callback of a range; its press reads the range (F1987-30.12).
+  if (type === "func(value float64, done bool)") return "nil";
   // A length parameter of the name width or height is its own prop, and only the size parameter gives the axes of size (F1987-32.07).
   if (type === "float32" && (name === "width" || name === "height") && specParam(component, name)?.kind !== "length") return `specAxis(n, "size", ${name === "width" ? 0 : 1})`;
   // A number of the spec (the time of a countdown) reads as a length does, 0 when the node gives none.
@@ -14195,7 +14652,7 @@ function goSpecCall(component) {
   if (component.parts.kind !== "field") return call;
   // A spin button also returns the step of its keys, which a spec node runs no command of, so the surface keeps its element only (F1987-7.83).
   // gofmt breaks the closure into its lines inside the drawer of the kind.
-  if (component.role === "spinbutton") return `s.specField(c, n, func() ui.Element {\n\t\t\tfield, _ := ${call}\n\t\t\treturn field\n\t\t}(), ${component.parts.suggest === undefined ? "nil" : `s.${component.parts.suggest}`})`;
+  if (component.role === "spinbutton") return `s.specField(c, n, func() ui.Element {\n\t\t\t// silent: a spec node runs no command of the step of the keys, so only the field is kept.\n\t\t\tfield, _ := ${call}\n\t\t\treturn field\n\t\t}(), ${component.parts.suggest === undefined ? "nil" : `s.${component.parts.suggest}`})`;
   return `s.specField(c, n, ${call}, ${component.parts.suggest === undefined ? "nil" : `s.${component.parts.suggest}`})`;
 }
 
@@ -14227,6 +14684,12 @@ export function rustSpecArg(component, name, type) {
   // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
   if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
     return `&spec_input(&press, n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
+  }
+  // The slider state of a range of a spec node, which the window keeps under the drawn path of the node and which reports the release of
+  // a drag to the press of the node with the value (F1987-6.10).
+  if (type === "&gpui_kit::Entity<gpui_kit::base::slider::SliderState>" && component.parts.kind === "range") {
+    const keys = [component.parts.min, component.parts.max, component.parts.step ?? null, component.parts.value].map((key) => (key === null ? '""' : JSON.stringify(specPropName(component, key))));
+    return `&spec_slider(&press, n, ${keys.join(", ")}, window, cx)`;
   }
   if (type === "Option<u32>" && specParam(component, rustCamel(name))?.kind === "number") return `spec_count(n, ${prop})`;
   if (type === "Vec<Choice>") return `spec_choices(n, ${prop})`;
@@ -14270,10 +14733,15 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "focus" && type === "FocusHandle") return null;
   // A spec node commits the draft of its field through its surface (spec_input), so it takes no value hook of the caller (F1987-7.76).
   if (method === "on_value") return null;
+  // spec_slider of a spec node subscribes to the events of its range itself, so its range takes no change (F1987-30.12).
+  if (method === "on_change" && type === "crate::components::RangeChange") return null;
   // A spin button of a spec node runs no step of its keys: a spec node has no command for it (F1987-7.83).
   if (method === "on_step") return null;
+  // A spec node holds no scroller of its own, so a followed text of a spec node takes no scroll handle (F1987-36.12).
+  if (method === "scrolled_by") return null;
   // A slot child names its builder after its children parameter, which takes one part (F1987-7.38).
   const param = component.params.find((each) => each.name === rustCamel(name)) ?? component.params.find((each) => each.kind === "children" && rustSnake(each.name) === method);
+  if (param?.kind === "children" && specSlotless(component, param.name)) return null;
   // A slot of children takes the children of the node in one box, as the count of the bell.
   if (param?.kind === "children") return { call: `.${method}(gpui_kit::div().children(children))` };
   // A value of a builder of a flag, as the disabled of a toggle, is the flag of the node.
@@ -14355,11 +14823,16 @@ const pageFactoryName = (component) => component.targets.page.kit ?? `${componen
 export function pageSpecArg(component, name) {
   const prop = JSON.stringify(specPropName(component, name));
   if (name === "doc") return "doc";
-  if (name === "root") return "specRoot(doc, n)";
+  // A part creates its own element from doc, so a kind passes no root (F1987-36.08).
+  if (name === "root") throw new Error(`${SPEC}: component ${component.name}: a spec kind passes no root`);
   if (name === "report") return "ctx.report";
   if (name === "choose") return "(value) => ctx.select(n, value)";
   const markup = /^iconMarkup(\d*)$/.exec(name);
-  if (markup !== null && component.files?.page !== undefined) return iconCalls(pageFactoryOfKind(component))[markup[1] === "" ? 0 : Number(markup[1]) - 1];
+  if (markup !== null && component.files?.page !== undefined) {
+    // The call names the icon by a parameter of the factory, which the drawn node reads as that parameter.
+    const call = iconCalls(pageFactoryOfKind(component))[markup[1] === "" ? 0 : Number(markup[1]) - 1];
+    return call.replace(/^designIcon\(([A-Za-z_$][\w$]*),/, (whole, icon) => (specParam(component, icon) === undefined ? whole : `designIcon(${pageSpecArg(component, icon)},`));
+  }
   const { parts } = component;
   if (parts.kind === "select") {
     if (name === "chevron") return `designIcon(${JSON.stringify(parts.chevron.icon)}, ${JSON.stringify(parts.chevron.stroke)})`;
@@ -14369,6 +14842,8 @@ export function pageSpecArg(component, name) {
   }
   // An icon part draws the declared icon of its look, which the spec fixes (F1987-7.87).
   if (parts.kind === "icon" && name === "icon") return `designIcon(${JSON.stringify(component.look.icon)}, ${JSON.stringify(component.look.stroke)})`;
+  // A spec node runs no callback of a range; its command reads the range (F1987-30.12).
+  if (component.parts.kind === "range" && name === component.parts.change) return "null";
   if (name === "item") return "n.item";
   if (component.parts.kind === "field" && name === component.parts.value) return "n.draft";
   const param = specParam(component, name);
@@ -14379,6 +14854,8 @@ export function pageSpecArg(component, name) {
   }
   if (param.kind === "item") return "n.item";
   // A slot of children takes the children of the node together, as the count of the bell.
+  // A row of nested parts appends the parts of its slots itself, the children of the node in its trailing slot (F1987-31.01).
+  if (param.kind === "children" && rowChildren(component) !== undefined) return specSlotless(component, name) ? "[]" : "children";
   if (param.kind === "children") return "specSlot(doc, children)";
   if (param.kind === "flag" && typeof param.context === "string") return `(specFlag(n, ${prop}) || specContext(n, ${JSON.stringify(param.context)}))`;
   if (param.kind === "flag") return `specFlag(n, ${prop})`;
@@ -14388,6 +14865,8 @@ export function pageSpecArg(component, name) {
   if (param.kind === "options") return `specChoices(n, ${prop})`;
   if (param.kind === "value") return `specChosen(n, ${prop})`;
   if (param.kind === "fraction") return `specFraction(n, ${prop})`;
+  // A color of the caller is the theme token that the node names, which the page draws as its custom property (F1987-34.25).
+  if (param.kind === "color") return `\`var(--\${${param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`}})\``;
   if (param.kind === "number") return `specCount(n, ${prop})`;
   if (param.kind === "choice") return param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
   // A text of the clock is the label that the renderer draws from its frame clock (F1987-6.98).
@@ -14420,9 +14899,10 @@ function pageSpecCall(component) {
   if (component.parts.kind === "select") return `specSelectBox(n, ${JSON.stringify(component.parts.value.element)}, ${call})`;
   // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
   if (component.parts.kind === "row" && component.parts.rows !== undefined) {
-    return `specList(ctx, n, ${call}, children, () => ${component.parts.rows}Element(specRoot(doc, n)))`;
+    return `specList(ctx, n, ${call}, children, () => ${component.parts.rows}Element(doc))`;
   }
-  if (component.parts.kind === "row") return `specParent(${call}, children)`;
+  if (component.parts.kind === "row" && rowChildren(component) === undefined) return `specParent(${call}, children)`;
+  if (component.parts.kind === "row") return call;
   // A field of a suggestion list shows the suggestions of its surface in it (docs/spec/spec-renderer.md#generic-kinds).
   if (component.parts.kind === "field" && component.parts.suggest !== undefined) {
     return `specSuggest(ctx, n, ${call}, (rows, mark, pick, hover) => ${component.parts.suggest}Element(doc, { name: specSuggestName(n), rows, mark, pick, hover }))`;
@@ -14553,7 +15033,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
   }
   goLines.push("\treturn props", "}", "",
     "// specPaletteColors is the color of each theme token that a color prop may name, in the palette p (docs/spec/settings.md#theme-tokens).",
-    "func specPaletteColors(p Palette) map[string]ui.Color {", "\treturn map[string]ui.Color{",
+    "func specPaletteColors(p Palette) map[string]PaletteColor {", "\treturn map[string]PaletteColor{",
     // gofmt aligns the values of the keys: one space after the colon of the longest key.
     ...tokens.map((token) => `\t\t${`${JSON.stringify(token)}:`.padEnd(Math.max(...tokens.map((each) => each.length)) + 4)}p.${goName(token, true)},`),
     "\t}", "}", "",
@@ -14588,7 +15068,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     const node = /\bn\b/.test(call) ? "n" : "_n";
     // A drawer of a field reads the window and the app, which keep the input state of the field.
     const [window, cx] = call.includes("window, cx") ? ["window", "cx"] : ["_window", "_cx"];
-    rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}Rc::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) as SpecDrawer });`);
+    rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}SpecDrawer::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) });`);
   }
   rustLines.push("    kinds", "}", "",
     "/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:",
@@ -14620,12 +15100,17 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "    }", "}", "",
     "/// spec_context reports whether a holder of the drawn node n provides the context name.",
     "pub fn spec_context(n: &SpecDrawn, name: &str) -> bool {", "    n.context.iter().any(|each| each == name)", "}", "");
+  // The values that a spec surface of mygo reads of the component set, a color of the theme and a key of a text field, are types of a
+  // component file, so a draw source names no ui item of its own (F1987-36.14).
+  const goTypes = [`// ${SPEC_KIND_HEADER}`, "", "package workbench", "", 'import "github.com/egoist/mygo/ui"', "",
+    "// PaletteColor is a color of the theme that a part of the set draws, as a color prop of a spec node names it.", "type PaletteColor = ui.Color", "",
+    "// SpecTextKey is a key that a text field of the set takes, which the suggestion list of a spec text area reads.", "type SpecTextKey = ui.TextKey", ""];
   return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
-    [SPEC_KIND_FILES.kit]: kitSpecKinds(components) };
+    [SPEC_KIND_FILES.kit]: kitSpecKinds(components), "packages/workbench-mygo/src/components_spec_types.go": goTypes.join("\n") };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */
-const SPEC_DRAWER_HOMES = Object.freeze(["spec_surface.go", "spec_kinds.go", "spec_surface.rs", "spec_kinds.rs"]);
+const SPEC_DRAWER_HOMES = Object.freeze(["spec_surface.go", "spec_kinds.go", "spec_surface.rs", "components_spec.rs", "components_spec_kinds.rs"]);
 
 /**
  * One finding per source of mygo or gpuikit under root, other than a test, the renderer and the generated kinds, that writes a

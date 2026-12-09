@@ -414,11 +414,11 @@ test("the page writes statusBar and statusSpacer with the rules that app.css hel
 });
 
 test("the page factories of statusBar and statusSpacer draw the elements that the hand-written factories drew", async () => {
-  const { statusBarElement, statusSpacerElement } = await import("../../packages/workbench/components-bars.js");
+  const { statusBarApply, statusSpacerElement } = await import("../../packages/workbench/components-bars.js");
   const doc = fakeDocument();
   const root = doc.createElement("div");
   root.dataset.expose = "core.statusbar";
-  assert.equal(statusBarElement(root), root);
+  assert.equal(statusBarApply(root), root);
   assert.equal(String(root), '<div class="statusbar" data-expose="core.statusbar"></div>');
   assert.equal(String(statusSpacerElement(doc)), '<span class="statusbar__spacer"></span>');
 });
@@ -969,7 +969,7 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   const [box] = readSpec({ components: [labelledBox()] }, DECLARATION);
   assert.match(writerOf("page", 1)(box), /container-type:inline-size/);
   const page = writerOf("page")(box);
-  assert.match(page, /export function sampleToolsElement\(root, \{ label = "" \} = \{\}\)/);
+  assert.match(page, /export function sampleToolsApply\(root, \{ label = "" \} = \{\}\)/);
   assert.match(page, /if \(label !== ""\) \{\n {4}root\.setAttribute\("role", "group"\);\n {4}root\.setAttribute\("aria-label", label\);/);
   assert.match(writerOf("mygo")(box), /func \(s \*Shell\) sampleTools\(c \*ui\.Context, label string, children func\(\)\) \{/);
   assert.match(writerOf("mygo")(box), /\.Radius\(s\.metrics\.setBoxR\)\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Children\(children\)/);
@@ -1252,9 +1252,9 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
   // the brand, the project tabs and the space tabs. The gap is the step u-1, 2px as the chrome metric title-bar-tools-gap was.
   assert.equal(writerOf("page", 1)(tools), [".chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}",
     ":root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}"].join("\n"));
-  const { chromeToolsElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
+  const { chromeToolsApply } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
   const root = fakeDocument().createElement("div");
-  assert.equal(String(chromeToolsElement(root)), '<div class="chrome-bar__acts"></div>');
+  assert.equal(String(chromeToolsApply(root)), '<div class="chrome-bar__acts"></div>');
   // The row of drawChrome in components_chrome.go before F1987-4.7, with the gap as the step u-1 at the frame factor and the tools
   // as the children.
   assert.deepEqual(goStatements(writerOf("mygo")(tools)), goStatements(`func (s *Shell) chromeTools(c *ui.Context, children func()) {
@@ -1646,7 +1646,7 @@ test("gpuikit marks a part of a disabled flag disabled in its accessibility tree
 });
 
 // A row may draw a branch line before its items: from the line above the row down to its middle, turning toward the row, as the sub row
-// of a box draws it (.set-box > .set-row--indent::before of settings.css, drawBoxRow of mygo; F1987-25.21).
+// of a box draws it (settingsRowBranch of the settings spec; F1987-25.21).
 test("a row draws a branch line before its items, on every host", () => {
   const branch = { x: "set-row-sub-branch-x", width: "set-row-sub-branch-w", radius: "set-row-sub-branch-r", color: "edge" };
   const [row] = readSpec({ components: [bareRow({ branch })] }, DECLARATION);
@@ -1654,7 +1654,7 @@ test("a row draws a branch line before its items, on every host", () => {
   assert.match(rules, /^\.sample-tools\{[^}]*position:relative[^}]*\}$/m);
   assert.match(rules, /^\.sample-tools::before\{content:"";position:absolute;left:var\(--set-row-sub-branch-x\);top:calc\(0px - var\(--bw\)\);height:calc\(var\(--center\) \+ var\(--bw\)\);width:var\(--set-row-sub-branch-w\);border-left:var\(--bw\) solid var\(--edge\);border-bottom:var\(--bw\) solid var\(--edge\);border-bottom-left-radius:var\(--set-row-sub-branch-r\);pointer-events:none\}$/m);
   const go = writerOf("mygo")(row);
-  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-x", "px"\)\)\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-w", "px"\)\)\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-r", "px"\)\)\)/);
+  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(s\.metrics\.setRowSubBranchX\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(s\.metrics\.setRowSubBranchW\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, s\.metrics\.setRowSubBranchR\)/);
   const rust = rustTokens(writerOf("gpuikit")(row));
   assert.match(rust, /\.relative\(\)\.child\(div\(\)\.absolute\(\)\.left\(self\.look\.length\("set-row-sub-branch-x"\)\)\.top\(-self\.look\.palette\.bw\)\.bottom\(gpui_kit::relative\(0\.5\)\)\.w\(self\.look\.length\("set-row-sub-branch-w"\)\)\.border_l\(self\.look\.palette\.bw\)\.border_b\(self\.look\.palette\.bw\)\.border_color\([^)]*\)\.rounded_bl\(self\.look\.length\("set-row-sub-branch-r"\)\)\)/);
   assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, x: "nowhere-x" } })] }, DECLARATION), /the look branch x nowhere-x is no chrome metric/);
@@ -1955,6 +1955,30 @@ test("mygo closes the select list on Tab, not when the focus leaves the box", ()
   assert.doesNotMatch(block, /trigger\.Focused\(\)/);
 });
 
+// The key line of the controls has a column gap, gap, and a row gap, gapY, which every host writes as its two gaps: CSS column-gap and
+// row-gap, Go GapX and GapY, Rust gap_x and gap_y (F1987-25.34).
+test("a row with a gapY writes its column gap and its row gap on every host", () => {
+  const [row] = readSpec({ components: [{ name: "sampleGapRow", family: "controls", summary: "a row with a column gap and a row gap",
+    element: null, role: null, params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+    look: { gap: "set-keys-gap-x", gapY: "set-keys-gap-y" }, states: [], behaviors: [], targets: { page: { class: "sample-gap-row" } } }] }, DECLARATION);
+  const css = writerOf("page", 1)(row);
+  assert.match(css, /column-gap:var\(--set-keys-gap-x\)/);
+  assert.match(css, /row-gap:var\(--set-keys-gap-y\)/);
+  assert.match(writerOf("mygo")(row), /\.GapX\(.*\)\.GapY\(/);
+  assert.match(writerOf("gpuikit")(row), /\.gap_x\(.*\)\s*\n?\s*\.gap_y\(/);
+});
+
+// The top line of a choice row is no line of the first row of its holder when skipFirst is set, as the box of the design draws its
+// rows, the first one without a top line (docs/spec/settings.md#controls); the page writes the rule of the first child (F1987-25.36).
+test("a top line with skipFirst is no line of the first child on the page", () => {
+  const [row] = readSpec({ components: [{ name: "sampleTopRow", family: "controls", summary: "a row with a top line but its first child",
+    element: null, role: null, params: [{ name: "topLine", kind: "length", default: "bw" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" }, look: { borderTop: { width: "topLine", color: "rule", skipFirst: true } },
+    states: [], behaviors: [], targets: { page: { class: "sample-top-row" } } }] }, DECLARATION);
+  const css = writerOf("page", 1)(row);
+  assert.match(css, /\.sample-top-row:first-child\{border-top-style:none\}/);
+});
+
 test("a row of scroll x scrolls its items along its line with no bar and keeps its position in a scroll parameter", () => {
   const strip = { ...bareRow({ align: "center", gap: "card-tabs-gap", grow: true, scroll: "x" }),
     params: [{ name: "children", kind: "children" }, { name: "strip", kind: "scroll" }] };
@@ -1980,9 +2004,9 @@ test("a row takes the colors of its caller and a padding of its metric and the b
     states: [], behaviors: [], targets: { page: { class: "sample-head" } } };
   const [head] = readSpec({ components: [spec] }, DECLARATION);
   const page = writerOf("page", 1)(head);
-  // The caller sets the colors on the element, so the rule draws the line in no color and names no background.
-  assert.match(page, /\.sample-head\{[^}]*padding:0 calc\(var\(--card-head-pad\) \+ var\(--bw\)\);border-bottom:var\(--bw\) solid\}/);
-  assert.doesNotMatch(page, /background|null/);
+  // The caller gives the colors per instance, which the rule reads from the custom properties of the row (F1987-40.02).
+  assert.match(page, /\.sample-head\{[^}]*padding:0 calc\(var\(--card-head-pad\) \+ var\(--bw\)\);border-bottom:var\(--bw\) solid var\(--sample-head-line\);background:var\(--sample-head-head\)\}/);
+  assert.doesNotMatch(page, /null/);
   assert.match(page, /:root\[data-seam=line\] \.sample-head\{padding:0 var\(--card-head-pad\)\}/);
   const go = writerOf("mygo")(head);
   assert.match(go, /func \(s \*Shell\) sampleHead\(c \*ui\.Context, name, item string, height float32, head, line ui\.Color, children func\(\)\)/);

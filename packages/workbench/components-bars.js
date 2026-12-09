@@ -4,8 +4,13 @@
 import { cardToolRowElement } from "./components-card.js";
 
 // generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
-/** Sets the class of root to the status bar of a window and returns root. */
-export function statusBarElement(root) {
+/** Creates the div of the status bar of a window in the document doc and returns it. */
+export function statusBarElement(doc) {
+  return statusBarApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of statusBar on root, an element that the caller holds, and returns root. */
+export function statusBarApply(root) {
   root.className = "statusbar";
   return root;
 }
@@ -16,7 +21,7 @@ export function statusBarElement(root) {
  */
 export function createWorkStatusBar(root, { values, bind }) {
   const doc = root.ownerDocument;
-  statusBarElement(root);
+  statusBarApply(root);
   const slots = [
     statusButtonElement(doc, { name: "core.statusbar.home", label: "홈" }),
     statusTextElement(doc, { name: "core.statusbar.project" }),
@@ -48,7 +53,7 @@ export function createWorkStatusBar(root, { values, bind }) {
  */
 export function createHomeStatusBar(root, { values, bind }) {
   const doc = root.ownerDocument;
-  statusBarElement(root);
+  statusBarApply(root);
   const slots = [
     statusTextElement(doc, { name: "core.home.status.projects" }),
     statusTextElement(doc, { text: "·" }),
@@ -121,7 +126,7 @@ export function statusDotElement(doc, { state = null } = {}) {
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */
 export function cardToolbarElement(doc) {
   // The row is cardToolRow of the spec: the tools inside its framed padding at the end of the head.
-  return cardToolRowElement(doc.createElement("span"));
+  return cardToolRowElement(doc);
 }
 
 

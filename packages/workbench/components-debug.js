@@ -14,7 +14,7 @@ export function debugButton(key, name, label, command, params, { fill = false } 
 
 /** The row of a file in the list. */
 export function debugRow() {
-  const el = debugFileRowElement(document.createElement("div"));
+  const el = debugFileRowElement(document);
   el.dataset.expose = "core.debug.file";
   return el;
 }
@@ -31,13 +31,13 @@ export function debugLine(expose) {
 /** The layer of the view over the window, which holds the card; name is the name of the view. The dialog document of the native modal
  * dims the window, so the layer draws no dim on the page (docs/spec/native-modals.md). */
 export function debugScrim(name) {
-  return debugScrimElement(document.createElement("div"), { name: "core.debug.scrim", label: name });
+  return debugScrimElement(document, { name: "core.debug.scrim", label: name });
 }
 
 /** The card of the view with its markup; name is its visible title and the name of its window. The native modal shows it as a dialog by
  * its id. */
 export function debugCard(name) {
-  const el = debugCardElement(document.createElement("div"), { name: "core.debug.card", label: name });
+  const el = debugCardElement(document, { name: "core.debug.card", label: name });
   el.id = "debug";
   el.dataset.nativeModal = "dialog";
   el.innerHTML =
@@ -64,14 +64,14 @@ export function debugCard(name) {
         '<div class="dbg-card__rows" data-rows="core.debug.timeline.rows"></div>' +
       '</div>' +
     '</div>';
-  debugHeadElement(el.querySelector(".set-card__head")).prepend(debugTitleElement(document, { text: name }));
-  debugActionsElement(el.querySelector(".dbg-card__actions"));
-  debugSaveRowElement(el.querySelector(".dbg-card__save"));
+  debugHeadApply(el.querySelector(".set-card__head")).prepend(debugTitleElement(document, { text: name }));
+  debugActionsApply(el.querySelector(".dbg-card__actions"));
+  debugSaveRowApply(el.querySelector(".dbg-card__save"));
   // Each group of lines is named and labelled as on mygo and gpuikit.
   for (const [name, label] of [["core.debug.state.differences", "차이"], ["core.debug.state.tree", "상태"], ["core.debug.timeline.rows", "타임라인"]]) {
     const rows = el.querySelector(`[data-rows="${name}"]`);
     rows.removeAttribute("data-rows");
-    debugRowsElement(rows, { name, label });
+    debugRowsApply(rows, { name, label });
   }
   el.querySelector(".dbg-card__pane").prepend(debugCaptionElement(document, { text: "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다." }));
   // The bar of a shown file and of a state file starts with the path of the file.
@@ -91,9 +91,9 @@ export function debugCard(name) {
   omitted.hidden = true;
   el.querySelector(".dbg-card__timeline .dbg-card__bar").append(omitted);
   el.querySelector(".dbg-card__save").append(debugNoteElement(document, { name: "core.debug.timeline.warning", text: "" }));
-  debugFilterRowElement(el.querySelector(".dbg-card__filters"));
-  for (const bar of el.querySelectorAll(".dbg-card__bar")) debugBarElement(bar);
-  debugChoiceRowElement(el.querySelector(".dbg-card__choice"));
+  debugFilterRowApply(el.querySelector(".dbg-card__filters"));
+  for (const bar of el.querySelectorAll(".dbg-card__bar")) debugBarApply(bar);
+  debugChoiceRowApply(el.querySelector(".dbg-card__choice"));
   return el;
 }
 
@@ -129,16 +129,26 @@ export function debugPathElement(doc, { text } = {}) {
 // generated:end debugPath
 
 // generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane and returns root. */
-export function debugBarElement(root) {
+/** Creates the div of the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane in the document doc and returns it. */
+export function debugBarElement(doc) {
+  return debugBarApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of debugBar on root, an element that the caller holds, and returns root. */
+export function debugBarApply(root) {
   root.className = "dbg-card__bar";
   return root;
 }
 // generated:end debugBar
 
 // generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the row of the choice of the compared state file, as wide as the view, u-6 above the differences and returns root. */
-export function debugChoiceRowElement(root) {
+/** Creates the div of the row of the choice of the compared state file, as wide as the view, u-6 above the differences in the document doc and returns it. */
+export function debugChoiceRowElement(doc) {
+  return debugChoiceRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of debugChoiceRow on root, an element that the caller holds, and returns root. */
+export function debugChoiceRowApply(root) {
   root.className = "dbg-card__choice";
   return root;
 }
@@ -150,15 +160,17 @@ export function debugImageElement(doc, { name, label } = {}) {
   const el = doc.createElement("img");
   el.className = "dbg-card__image";
   el.dataset.expose = name;
-  el.alt = label ?? "";
+  el.alt = label ?? ""; // default: an image without a label is decorative, so its alt text is empty.
   return el;
 }
 // generated:end debugImage
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Creates the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable in the document doc, showing text, exposed as the element name. */
-export function debugFileTextElement(doc, { name, text } = {}) {
+/** Creates the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while tail is set in the document doc, showing text, exposed as the element name. */
+export function debugFileTextElement(doc, { name, text, tail = false } = {}) {
   const el = doc.createElement("pre");
   el.className = "dbg-card__text";
+  // silent: a DOM without scrollIntoView only skips the scroll to the tail.
+  if (tail) queueMicrotask(() => el.scrollIntoView?.({ block: "end" }));
   el.dataset.expose = name;
   el.textContent = text;
   return el;
@@ -166,16 +178,26 @@ export function debugFileTextElement(doc, { name, text } = {}) {
 // generated:end debugFileText
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons and returns root. */
-export function debugTimelineRowElement(root) {
+/** Creates the div of a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons in the document doc and returns it. */
+export function debugTimelineRowElement(doc) {
+  return debugTimelineRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of debugTimelineRow on root, an element that the caller holds, and returns root. */
+export function debugTimelineRowApply(root) {
   root.className = "dbg-card__pick";
   return root;
 }
 // generated:end debugTimelineRow
 
 // generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the wrapping row of the controls of the timeline filter, whose items share its lines and returns root. */
-export function debugFilterRowElement(root) {
+/** Creates the div of the wrapping row of the controls of the timeline filter, whose items share its lines in the document doc and returns it. */
+export function debugFilterRowElement(doc) {
+  return debugFilterRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of debugFilterRow on root, an element that the caller holds, and returns root. */
+export function debugFilterRowApply(root) {
   root.className = "dbg-card__filters";
   return root;
 }
@@ -191,22 +213,37 @@ export function debugTitleElement(doc, { text } = {}) {
 }
 // generated:end debugTitle
 // generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit and returns root. */
-export function debugActionsElement(root) {
+/** Creates the div of the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit in the document doc and returns it. */
+export function debugActionsElement(doc) {
+  return debugActionsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of debugActions on root, an element that the caller holds, and returns root. */
+export function debugActionsApply(root) {
   root.className = "dbg-card__actions";
   return root;
 }
 // generated:end debugActions
 // generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the row of the save button of the selected timeline rows and its warning and returns root. */
-export function debugSaveRowElement(root) {
+/** Creates the div of the row of the save button of the selected timeline rows and its warning in the document doc and returns it. */
+export function debugSaveRowElement(doc) {
+  return debugSaveRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of debugSaveRow on root, an element that the caller holds, and returns root. */
+export function debugSaveRowApply(root) {
   root.className = "dbg-card__save";
   return root;
 }
 // generated:end debugSaveRow
 // generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline, a group labelled by label and returns root. */
-export function debugRowsElement(root, { name, label = "" } = {}) {
+/** Creates the div of a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline, a group labelled by label in the document doc and returns it. */
+export function debugRowsElement(doc, { name, label = "" } = {}) {
+  return debugRowsApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of debugRows on root, an element that the caller holds, and returns root. */
+export function debugRowsApply(root, { name, label = "" } = {}) {
   root.className = "dbg-card__rows";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
@@ -215,8 +252,13 @@ export function debugRowsElement(root, { name, label = "" } = {}) {
 }
 // generated:end debugRows
 // generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state file and returns root. */
-export function debugFileActionsElement(root) {
+/** Creates the span of the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state file in the document doc and returns it. */
+export function debugFileActionsElement(doc) {
+  return debugFileActionsApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of debugFileActions on root, an element that the caller holds, and returns root. */
+export function debugFileActionsApply(root) {
   root.className = "dbg-row__acts";
   return root;
 }
@@ -230,8 +272,13 @@ export function debugFileSpaceElement(doc) {
 }
 // generated:end debugFileSpace
 // generated:begin debugFileRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to a file of the list of the view: its name, its size and time and its three actions, one cell each, a group labelled by label and returns root. */
-export function debugFileRowElement(root, { name, label = "" } = {}) {
+/** Creates the div of a file of the list of the view: its name, its size and time and its three actions, one cell each, a group labelled by label in the document doc and returns it. */
+export function debugFileRowElement(doc, { name, label = "" } = {}) {
+  return debugFileRowApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of debugFileRow on root, an element that the caller holds, and returns root. */
+export function debugFileRowApply(root, { name, label = "" } = {}) {
   root.className = "dbg-row";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "row");
@@ -240,8 +287,13 @@ export function debugFileRowElement(root, { name, label = "" } = {}) {
 }
 // generated:end debugFileRow
 // generated:begin debugScrim by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the layer of the debug view over the window, which dims what lies under it, keeps the modal focus and holds the card set-card-top below its top in its middle, a group labelled by label and returns root. */
-export function debugScrimElement(root, { name, label = "" } = {}) {
+/** Creates the div of the layer of the debug view over the window, which dims what lies under it, keeps the modal focus and holds the card set-card-top below its top in its middle, a group labelled by label in the document doc and returns it. */
+export function debugScrimElement(doc, { name, label = "" } = {}) {
+  return debugScrimApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of debugScrim on root, an element that the caller holds, and returns root. */
+export function debugScrimApply(root, { name, label = "" } = {}) {
   root.className = "dbg-scrim";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
@@ -250,8 +302,13 @@ export function debugScrimElement(root, { name, label = "" } = {}) {
 }
 // generated:end debugScrim
 // generated:begin debugCard by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the dialog card of the debug view, its head over its scrolling pane, at most set-card-max-h of the window high, a group labelled by label and returns root. */
-export function debugCardElement(root, { name, label = "" } = {}) {
+/** Creates the div of the dialog card of the debug view, its head over its scrolling pane, at most set-card-max-h of the window high, a group labelled by label in the document doc and returns it. */
+export function debugCardElement(doc, { name, label = "" } = {}) {
+  return debugCardApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of debugCard on root, an element that the caller holds, and returns root. */
+export function debugCardApply(root, { name, label = "" } = {}) {
   root.className = "dbg-card";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "dialog");
@@ -261,8 +318,13 @@ export function debugCardElement(root, { name, label = "" } = {}) {
 }
 // generated:end debugCard
 // generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the head row of the debug card: its title and its close control over the edge line and returns root. */
-export function debugHeadElement(root) {
+/** Creates the div of the head row of the debug card: its title and its close control over the edge line in the document doc and returns it. */
+export function debugHeadElement(doc) {
+  return debugHeadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of debugHead on root, an element that the caller holds, and returns root. */
+export function debugHeadApply(root) {
   root.className = "set-card__head";
   return root;
 }

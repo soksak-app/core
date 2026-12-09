@@ -363,7 +363,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "chrome__acts"
+          "class": "chrome__acts",
+          "tag": "span"
         }
       }
     },
@@ -580,7 +581,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "chrome__pair"
+          "class": "chrome__pair",
+          "tag": "span"
         }
       }
     },
@@ -1020,6 +1022,62 @@
       "targets": {
         "page": {
           "class": "tab__x"
+        }
+      }
+    },
+    {
+      "name": "cardLineHold",
+      "family": "card",
+      "summary": "the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "fixed": true,
+        "width": "fill",
+        "hold": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card__line-hold"
+        }
+      }
+    },
+    {
+      "name": "cardSpecSurface",
+      "family": "card",
+      "summary": "the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-surface"
         }
       }
     },

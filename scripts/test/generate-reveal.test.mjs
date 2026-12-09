@@ -37,18 +37,18 @@ test("the reader takes a row shown by its flags and the hover of a group, and re
   refused(actions({ flags: ["chosen"] }), /the look reveal flag chosen is no flag parameter/);
   refused(actions({ flags: ["selected", "selected"] }), /the look reveal names the flag selected twice/);
   refused(actions({ hover: "Sample Row" }), /the look reveal hover Sample Row is no group name/);
-  refused(actions({ hover: undefined }), /the look reveal needs flags and hover/);
+  refused(actions({ flags: [], hover: undefined }), /the look reveal needs flags/);
   refused(actions({ shown: true }), /unknown field shown/);
 });
 
 test("the page marks the flags of the row and hides it at no opacity until a flag or the hover of its group shows it", () => {
   const factory = writerOf("page")(read(actions()));
-  assert.ok(factory.includes("export function sampleActionsElement(root, { selected = false, pinned = false } = {}) {"), factory);
+  assert.ok(factory.includes("export function sampleActionsApply(root, { selected = false, pinned = false } = {}) {"), factory);
   assert.ok(factory.includes("  root.dataset.selected = String(selected);"), factory);
   assert.ok(factory.includes("  root.dataset.pinned = String(pinned);"), factory);
   const rules = writerOf("page", 1)(read(actions()));
   assert.ok(rules.includes(".sample-actions{") && rules.includes("opacity:0"), rules);
-  assert.ok(rules.includes('.sample-actions[data-selected="true"],.sample-actions[data-pinned="true"],.sample-row:hover .sample-actions{opacity:1}'), rules);
+  assert.ok(rules.includes('.sample-actions[data-selected="true"],.sample-actions[data-pinned="true"],.sample-row:hover .sample-actions{opacity:var(--opaque)}'), rules);
 });
 
 test("mygo takes the hover of the group and draws the row at no opacity until a flag or the hover shows it", () => {
@@ -79,4 +79,23 @@ test("a row of reveal that leaves takes no place until a flag or the hover of it
   const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
   assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|\{row\.hidden\(\)\.group_hover\("sample-row",\|style\|style\.flex\(\)\)\}\)/);
   refused(actions({ leave: 1 }), /the look reveal leave is not true/);
+});
+
+// A row of reveal may name no group: it shows by its flags only, as the box of a folding section shows while the section is open
+// (settingsFoldBox, .set-group[data-folded="true"] > .set-box of the design; F1987-31.06).
+test("a row of reveal of no group shows by its flags only, on every host", () => {
+  const spec = actions({ leave: true });
+  delete spec.look.reveal.hover;
+  const row = read(spec);
+  assert.deepEqual(row.look.reveal, { flags: ["selected", "pinned"], leave: true });
+  const rules = writerOf("page", 1)(row);
+  assert.match(rules, /^\.sample-actions\{[^}]*display:none[^}]*\}$/m);
+  assert.match(rules, /^\.sample-actions\[data-selected="true"\],\.sample-actions\[data-pinned="true"\]\{display:flex\}$/m);
+  assert.doesNotMatch(rules, /:hover/);
+  const go = writerOf("mygo")(row);
+  assert.ok(go.includes("func (s *Shell) sampleActions(c *ui.Context, items func(), selected, pinned bool) {"), go);
+  assert.match(go, /\tif !\(selected \|\| pinned\) \{\n\t\trow\.Hidden\(true\)\n\t\}/);
+  const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
+  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|row\.hidden\(\)\)/);
+  assert.doesNotMatch(rust, /group_hover/);
 });

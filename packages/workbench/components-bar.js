@@ -1,5 +1,5 @@
 // The components of the project and space tab strips of the top bar: a tab, its name and its close control, the rename field that
-// takes the place of a tab, and the column of project tabs at a side of the work area (bar-tabs.js). Each
+// takes the place of a tab (bar-tabs.js); the column of project tabs is projectColumn of components-home.js. Each
 // object of these strips is drawn here once; the module bar-tabs.js sets the commands, the exposure and the state of each object.
 
 /** Tints a selected project tab with its project color, the background of the tab (app.css .bar-tab[data-tinted=true]). */
@@ -33,9 +33,9 @@ export function barTabClose() {
   return x;
 }
 
-/** The column of project tabs at the left or the right side of the work area. */
-export function projectColumn(place) {
-  const column = document.createElement("div");
-  column.className = `project-column project-column--${place}`;
-  return column;
+/** The input that replaces a tab while it is renamed. */
+export function barRenameField() {
+  const input = document.createElement("input");
+  input.className = "bar-tab__root";
+  return input;
 }

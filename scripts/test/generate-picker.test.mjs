@@ -47,7 +47,7 @@ test("the reader takes an indent on a row of a depth parameter and refuses one w
 test("the page row of an indent takes its depth, sets --depth on its root and grows its start side", () => {
   const component = readOk(heading());
   const factory = writerOf("page")(component);
-  assert.ok(factory.includes("export function sampleHeadingElement(root, { depth = 0 } = {}) {\n"), factory);
+  assert.ok(factory.includes("export function sampleHeadingApply(root, { depth = 0 } = {}) {\n"), factory);
   assert.ok(factory.includes('  root.style.setProperty("--depth", String(depth));\n'), factory);
   const rules = writerOf("page", 1)(component);
   assert.ok(rules.includes("padding:var(--u-3) var(--u-4) var(--u-2) var(--u-4);padding-inline-start:calc(var(--u-4) + var(--depth) * var(--u-6))"), rules);

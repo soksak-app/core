@@ -48,58 +48,83 @@ export function noticeSeparator(document) {
 
 // The stack of the toasts above the status bar: toastStack of docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
 // generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by toast-deck-lift at the scale toast-deck-scale until spread spreads them, and returns root. */
-export function toastStackElement(root, { form = "card", spread = false } = {}) {
-  root.className = "toasts";
-  root.dataset.form = form;
-  if (spread) root.dataset.spread = "";
-  else delete root.dataset.spread;
-  return root;
+/** Creates the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by toast-deck-lift at the scale toast-deck-scale until spread spreads them in the document doc. */
+export function toastStackElement(doc, { form = "card", spread = false } = {}) {
+  return toastStackUpdate(doc.createElement("div"), { form, spread });
+}
+
+/** Sets the class of el to the stack toastStack, its form form and its spread spread, and returns el. */
+export function toastStackUpdate(el, { form = "card", spread = false } = {}) {
+  el.className = "toasts";
+  el.dataset.form = form;
+  if (spread) el.dataset.spread = "";
+  else delete el.dataset.spread;
+  return el;
 }
 // generated:end toastStack
 
 // The box of a toast in the card and the deck forms, the line of the line form, the body of a toast and the row of its actions:
 // docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
 // generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Creates the div of the box of a toast in the card and the deck forms: its body, its close control and its bar in the document doc, sets its class and returns it. */
+/** Creates the div of the box of a toast in the card and the deck forms: its body, its close control and its bar in the document doc and returns it. */
 export function toastBoxElement(doc) {
-  const root = doc.createElement("div");
+  return toastBoxApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of toastBox on root, an element that the caller holds, and returns root. */
+export function toastBoxApply(root) {
   root.className = "toast";
   return root;
 }
 // generated:end toastBox
 
 // generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Creates the div of the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar in the document doc, sets its class and returns it. */
+/** Creates the div of the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar in the document doc and returns it. */
 export function toastLineElement(doc) {
-  const root = doc.createElement("div");
+  return toastLineApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of toastLine on root, an element that the caller holds, and returns root. */
+export function toastLineApply(root) {
   root.className = "toast-line";
   return root;
 }
 // generated:end toastLine
 
 // generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Creates the div of the body of a toast, which grows: its head, its text and the row of its actions in the document doc, sets its class and returns it. */
+/** Creates the div of the body of a toast, which grows: its head, its text and the row of its actions in the document doc and returns it. */
 export function toastBodyElement(doc) {
-  const root = doc.createElement("div");
+  return toastBodyApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of toastBody on root, an element that the caller holds, and returns root. */
+export function toastBodyApply(root) {
   root.className = "toast__body";
   return root;
 }
 // generated:end toastBody
 
 // generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Creates the div of the row of the actions of a toast, below its text in the document doc, sets its class and returns it. */
+/** Creates the div of the row of the actions of a toast, below its text in the document doc and returns it. */
 export function toastActionRowElement(doc) {
-  const root = doc.createElement("div");
+  return toastActionRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of toastActionRow on root, an element that the caller holds, and returns root. */
+export function toastActionRowApply(root) {
   root.className = "toast__actions";
   return root;
 }
 // generated:end toastActionRow
 
 // generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Creates the div of the head of a toast: the mark of its kind and its title, at the first line of the title in the document doc, sets its class and returns it. */
+/** Creates the div of the head of a toast: the mark of its kind and its title, at the first line of the title in the document doc and returns it. */
 export function toastHeadElement(doc) {
-  const root = doc.createElement("div");
+  return toastHeadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of toastHead on root, an element that the caller holds, and returns root. */
+export function toastHeadApply(root) {
   root.className = "toast__head";
   return root;
 }
@@ -381,6 +406,20 @@ export function noticeClearAllButtonElement(doc, { name, text } = {}) {
 }
 // generated:end noticeClearAllButton
 
+// generated:begin noticeCenterFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates one filter choice of the notice center (전체 n, 오류·경고 n, 진행 중 n), a text radio whose chosen one is fg at the strong weight in the document doc, showing text, exposed as the element name. */
+export function noticeCenterFilterElement(doc, { name, text, item = "", checked = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__filter";
+  el.type = "button";
+  el.setAttribute("role", "radio");
+  el.setAttribute("aria-checked", String(checked));
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCenterFilter
 // generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear control of a group of the notice center, which runs core.notices.clear with its group in one line in the document doc, showing text, exposed as the element name. */
 export function noticeClearButtonElement(doc, { name, text, item = "" } = {}) {
@@ -485,22 +524,37 @@ export function toastMoreElement(doc, { name, text, tone = null } = {}) {
 }
 // generated:end toastMore
 // generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Sets the class of root to meta row of an entry under its text: the source chip (gpuikit also the actions) and returns root. */
-export function noticeMetaElement(root) {
+/** Creates the div of meta row of an entry under its text: the source chip (gpuikit also the actions) in the document doc and returns it. */
+export function noticeMetaElement(doc) {
+  return noticeMetaApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeMeta on root, an element that the caller holds, and returns root. */
+export function noticeMetaApply(root) {
   root.className = "notice-center__meta";
   return root;
 }
 // generated:end noticeMeta
 // generated:begin noticeEntryActions by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Sets the class of root to row of the action buttons of an entry and returns root. */
-export function noticeEntryActionsElement(root) {
+/** Creates the div of row of the action buttons of an entry in the document doc and returns it. */
+export function noticeEntryActionsElement(doc) {
+  return noticeEntryActionsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeEntryActions on root, an element that the caller holds, and returns root. */
+export function noticeEntryActionsApply(root) {
   root.className = "notice-center__actions";
   return root;
 }
 // generated:end noticeEntryActions
 // generated:begin noticeSide by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Sets the class of root to side column of an entry: time above the close control and returns root. */
-export function noticeSideElement(root) {
+/** Creates the div of side column of an entry: time above the close control in the document doc and returns it. */
+export function noticeSideElement(doc) {
+  return noticeSideApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeSide on root, an element that the caller holds, and returns root. */
+export function noticeSideApply(root) {
   root.className = "notice-center__side";
   return root;
 }
