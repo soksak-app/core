@@ -76,18 +76,9 @@ export function formSection(doc, { label = null, titleName = null, description =
     if (box === null) throw new Error(`the folded Section ${label} has no box to fold`);
     if (typeof fold.folded !== "boolean") throw new Error(`the folded Section ${label} shows ${String(fold.folded)}, which is not a boolean`);
     const title = part(doc, "h3", "set-group__name set-group__name--fold");
-    head = part(doc, "button", "set-fold");
-    head.type = "button";
+    // The head is the generated settingsFold element that the caller passes (F1987-8.100); a caller without one draws it here.
+    head = fold.head ?? foldHead(doc, label, fold);
     head.setAttribute("aria-controls", fold.id);
-    head.insertAdjacentHTML("afterbegin", fold.chevron);
-    const end = part(doc, "span", "set-fold__end");
-    if (fold.summary !== null) {
-      const summary = part(doc, "span", "set-fold__summary");
-      summary.append(fold.summary);
-      end.append(summary);
-    }
-    end.append(...fold.end);
-    head.append(part(doc, "span", "set-fold__label", label), end);
     title.append(head);
     el.append(title);
   } else if (label !== null && label !== "") el.append(controlsSectionTitleElement(doc, { name: titleName, text: label }));
@@ -103,6 +94,22 @@ export function formSection(doc, { label = null, titleName = null, description =
   el.append(...after);
   if (fold !== null) setFormFolded(el, fold.folded);
   return { el, head };
+}
+
+/** The head of a folded Section drawn here, for a caller that passes no head: the button with its chevron, label and end. */
+function foldHead(doc, label, fold) {
+  const head = part(doc, "button", "set-fold");
+  head.type = "button";
+  head.insertAdjacentHTML("afterbegin", fold.chevron);
+  const end = part(doc, "span", "set-fold__end");
+  if (fold.summary !== null) {
+    const summary = part(doc, "span", "set-fold__summary");
+    summary.append(fold.summary);
+    end.append(summary);
+  }
+  end.append(...fold.end);
+  head.append(part(doc, "span", "set-fold__label", label), end);
+  return head;
 }
 
 /** Sets the fold of a folded Section: its state, the expanded state of its head and the hidden box (docs/spec/settings.md#controls). */

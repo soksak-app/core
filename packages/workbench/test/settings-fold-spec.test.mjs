@@ -23,3 +23,13 @@ test("the chevron of a fold is the design icon chevron-right at the stroke icon 
   assert.match(settings, /chevron: designIcon\("chevron-right", "icon"\)/);
   assert.match(kit, /chevron: designIcon\("chevron-right", "icon"\)/);
 });
+
+test("the chevron of a fold is the markup of its icon, the signature the section passes (F1987-8.100)", () => {
+  const start = settings.indexOf("generated:begin settingsFold ");
+  const end = settings.indexOf("generated:end settingsFold");
+  assert.ok(start >= 0 && end > start, "settings-components.js holds the generated block settingsFold");
+  const block = settings.slice(start, end);
+  assert.match(block, /settingsFoldElement\(doc, \{ name, label, chevron, expanded = false, summary, end = \[\] \} = \{\}\)/);
+  assert.match(block, /insertAdjacentHTML\("beforeend", chevron\)/);
+  assert.doesNotMatch(block, /designIcon\(chevron/);
+});
