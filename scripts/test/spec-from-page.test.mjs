@@ -3,10 +3,15 @@
 // reads. Its truth is the spec of five parts converted by hand (fixtures/spec-from-page/truth.json): the draft of each matches its
 // structure, its spacing, its color tokens, its sizes and its role, and names in its todo list what it did not convert.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { convertPart, matchRate } from "../spec-from-page.mjs";
 
+// The page as it drew the five parts by hand, before the generator wrote them (integrate/batch-2-F1987 at 8f202e6289): the converter reads
+// hand code, and the truth is the spec that was written from it.
+const HAND = "8f202e6289";
+const readHand = (path) => execFileSync("git", ["show", `${HAND}:${path}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const TRUTH = JSON.parse(readFileSync(new URL("./fixtures/spec-from-page/truth.json", import.meta.url), "utf8"));
 
 /**
@@ -24,7 +29,7 @@ const held = (component) => ({
 
 for (const { component: truth } of TRUTH.parts) {
   test(`the draft of ${truth.name} matches its committed spec`, () => {
-    const { component, todo } = convertPart(truth.name);
+    const { component, todo } = convertPart(truth.name, readHand);
     assert.equal(component.name, truth.name);
     assert.equal(component.family, truth.family);
     assert.deepEqual(held(component), held(truth));
@@ -45,3 +50,4 @@ test("the match rate counts the equal fields of the two components", () => {
 test("a part that the inventory does not list is refused", () => {
   assert.throws(() => convertPart("noSuchPart"), /noSuchPart/);
 });
+
