@@ -527,24 +527,46 @@ pub fn surface(phase: &str, surface: &str, placement: Option<([f64; 4], bool, Op
 }
 
 /// The event `surface` of a phase of the life of a surface. A placement adds the frame the host gave the native view,
-/// whether the view is visible, and for a visible view the backing scale whose device pixels the host fitted the frame to.
+/// whether the view is visible, and for a visible view the backing scale whose device pixels the host fitted the frame to. A
+/// placement with a number that JSON cannot carry has, in place of its frame and scale, the member `error` with the refusal that
+/// names the member.
 pub(crate) fn surface_record(
     phase: &str,
     surface: &str,
     placement: Option<([f64; 4], bool, Option<f64>)>,
 ) -> Value {
     let mut record = json!({"event": "surface", "phase": phase, "surface": surface});
-    if let Some(([x, y, w, h], visible, scale)) = placement {
-        record["x"] = json!(x);
-        record["y"] = json!(y);
-        record["w"] = json!(w);
-        record["h"] = json!(h);
-        record["visible"] = json!(visible);
-        if let Some(scale) = scale {
-            record["scale"] = json!(scale);
+    if let Some((frame, visible, scale)) = placement {
+        match placement_members(frame, scale) {
+            Ok(members) => {
+                for (name, value) in members {
+                    // The record keeps its order x, y, w, h, visible, scale.
+                    if name == "scale" {
+                        record["visible"] = json!(visible);
+                    }
+                    record[name] = value;
+                }
+            }
+            Err(refusal) => record["error"] = json!(refusal),
         }
+        record["visible"] = json!(visible);
     }
     record
+}
+
+/// The members x, y, w, h and, for a scale, scale of a placement, or the refusal of the first that JSON cannot carry.
+fn placement_members(
+    [x, y, w, h]: [f64; 4],
+    scale: Option<f64>,
+) -> Result<Vec<(&'static str, Value)>, String> {
+    let mut members = Vec::new();
+    for (name, value) in [("x", x), ("y", y), ("w", w), ("h", h)] {
+        members.push((name, crate::json_write::json_number(name, value)?));
+    }
+    if let Some(scale) = scale {
+        members.push(("scale", crate::json_write::json_number("scale", scale)?));
+    }
+    Ok(members)
 }
 
 /// Whether the sampler of the trace runs.
