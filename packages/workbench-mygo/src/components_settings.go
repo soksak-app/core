@@ -643,7 +643,7 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPageDescription
@@ -653,7 +653,7 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 // settingsSectionNote draws the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps
 // within the reading width, showing text in the color muted. It is no element.
 func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsSectionNote
@@ -723,7 +723,7 @@ func (s *Shell) settingsBrowseHead(c *ui.Context, lines func()) {
 // settingsHeadScope draws the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
 // start with no space between them: a row of no element name, and parts draws its items.
 func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
-	ui.Column(c).AlignItems(ui.Start).Children(parts)
+	ui.Column(c).MinWidth(0).AlignItems(ui.Start).Children(parts)
 }
 
 // generated:end settingsHeadScope
@@ -733,7 +733,7 @@ func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
 // set-text-xs in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element
 // name.
 func (s *Shell) settingsHeadFolder(c *ui.Context, name, text string) {
-	ui.Text(s.binder.Name(c, name, ""), pathBreaks(text)).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(s.binder.Name(c, name, ""), pathBreaks(text)).Label(text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsHeadFolder
@@ -782,7 +782,7 @@ func (s *Shell) settingsBrowseText(c *ui.Context, items func()) {
 // settingsPluginWarnText draws the text of the warning of the row 필요, at set-text-help in the warn color, which wraps, showing text in the
 // color warn. It is no element.
 func (s *Shell) settingsPluginWarnText(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Warn).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Warn).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPluginWarnText

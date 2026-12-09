@@ -87,7 +87,7 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 	link := s.binder.Press(c, name, "core.url.open", "", map[string]any{"url": url}).Role(ui.RoleLink).Label(text).Tooltip(url).Cursor(ui.CursorPointer)
 	s.partFocus(link, link.FocusVisible(), 0)
 	link.Children(func() {
-		ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Underline().TextColor(s.palette.Rail)
+		ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Underline().TextColor(s.palette.Rail)
 	})
 }
 
@@ -322,7 +322,7 @@ func (s *Shell) controlsSectionTitle(c *ui.Context, name, text string) {
 // controlsSectionDescription draws the description of a Section of the component set under its title, one paragraph that wraps within the
 // reading width, showing text in the color muted. It is no element.
 func (s *Shell) controlsSectionDescription(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(0, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(0, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end controlsSectionDescription
@@ -342,7 +342,7 @@ func (s *Shell) controlsRowName(c *ui.Context, text string) {
 // controlsRowDescription draws the description of a Row of the component set under its label, one paragraph of help text that wraps within
 // the label column, showing text in the color muted. It is no element.
 func (s *Shell) controlsRowDescription(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end controlsRowDescription
@@ -361,7 +361,7 @@ func (s *Shell) controlsBox(c *ui.Context, label string, rows func()) {
 // toastUndo draws the undo toast of the foot of a settings tab: its text and its undo button as the element name labelled by text: a row,
 // and children draws its items.
 func (s *Shell) toastUndo(c *ui.Context, name, text string, children func()) {
-	ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.setToastH).Padding(0, s.step("u-2"), 0, s.metrics.setToastPadL).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg4).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleStatus).Label(text).Role(ui.RoleGroup).Label(text).Children(children)
+	ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.setToastH).Padding(0, s.step("u-2"), 0, s.metrics.setToastPadL).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg4).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleStatus).Label(text).Children(children)
 }
 
 // generated:end toastUndo
@@ -386,7 +386,7 @@ func (s *Shell) controlsCaption(c *ui.Context, text string, help, regular bool) 
 	if regular {
 		weight = s.weight("weight-regular")
 	}
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(size).FontWeight(weight).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(size).FontWeight(weight).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end controlsCaption
@@ -514,7 +514,7 @@ func (s *Shell) controlsChipRemove(c *ui.Context, name, command, item, label, ic
 // controlsNumber draws the box of a number stepper: − [number unit] + in one field-high frame as the element name labelled by label of the
 // item item: a row, and children draws its items.
 func (s *Shell) controlsNumber(c *ui.Context, name, item string, children func(), label string, disabled bool) {
-	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).AlignItems(ui.Stretch).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Clip().Role(ui.RoleGroup).Label(label).Role(ui.RoleGroup).Label(label)
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).AlignItems(ui.Stretch).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Clip().Role(ui.RoleGroup).Label(label)
 	if row.FocusWithin() {
 		row.BorderColor(s.palette.Rail)
 	}
@@ -612,7 +612,7 @@ func (s *Shell) controlsStepUnitText(c *ui.Context, text string) {
 // controlsSliderValueBox draws the box of the value of a slider: the number and its unit in one field-high frame of the design width as the
 // element name labelled by label of the item item: a row, and children draws its items.
 func (s *Shell) controlsSliderValueBox(c *ui.Context, name, item string, children func(), label string, disabled bool) {
-	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).Padding(0, s.step("u-4"), 0, 0).Width(s.step("w-number-box")).AlignItems(ui.Center).Gap(s.step("u-1")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label).Role(ui.RoleGroup).Label(label)
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Shrink(0).Padding(0, s.step("u-4"), 0, 0).Width(s.step("w-number-box")).AlignItems(ui.Center).Gap(s.step("u-1")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
 	if row.Hovered() && !disabled {
 		row.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))
 	}
@@ -669,7 +669,7 @@ func (s *Shell) controlsSliderUnit(c *ui.Context, text string) {
 // controlsSearchBox draws the box of a search field: the search icon, the field and the key hint in one field-high frame as the element
 // name labelled by label of the item item: a row, and children draws its items.
 func (s *Shell) controlsSearchBox(c *ui.Context, name, item string, children func(), label string) {
-	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Padding(0, s.step("u-3"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label).Role(ui.RoleGroup).Label(label)
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Padding(0, s.step("u-3"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
 	if row.Hovered() {
 		row.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))
 	}
@@ -749,7 +749,7 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, tip, i
 	if selected {
 		background = s.alpha(s.palette.Fg, "alpha-2")
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(textSize).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
 	if tip != "" {
 		button.Tooltip(tip)
 	}

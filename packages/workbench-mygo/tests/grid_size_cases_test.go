@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // gridSizeCases is the file of the shared cases of core.grid.size (docs/spec/cases/grid-size.json,
@@ -38,7 +40,7 @@ func gridSizeNode(t *testing.T, node map[string]any) map[string]any {
 	return cardNode(id, tab("tab-"+strings.Repeat(id, 6), "plain"))
 }
 
-// storedSizes is the width and the height of each card of the stored layout of the active space, nil for a size that the card does not
+// storedSizes is the width and the height of each content card of the stored layout of the active space, nil for a size that the card does not
 // store.
 func (f *tabShell) storedSizes(t *testing.T) map[string]any {
 	t.Helper()
@@ -61,6 +63,10 @@ func (f *tabShell) storedSizes(t *testing.T) map[string]any {
 			for _, kid := range kids {
 				visit(kid.(map[string]any)["node"].(map[string]any))
 			}
+			return
+		}
+		// A place of a window sidebar is a card of the stored tree, which the cases of the content cards do not name.
+		if layout.IsWindowSide(node["card"].(string)) {
 			return
 		}
 		sizes[node["card"].(string)] = map[string]any{"width": node["width"], "height": node["height"]}

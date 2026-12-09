@@ -15,7 +15,7 @@ import (
 // set-card-top below its top in its middle as the element name labelled by label: a row, and card draws its items. It returns the row,
 // which its caller places.
 func (s *Shell) debugScrim(c *ui.Context, name, label string, card func()) ui.Element {
-	return s.binder.Watched(ui.Column(s.binder.Name(c, name, ""))).Absolute().Left(0).Top(0).Right(0).Bottom(0).Padding(s.metrics.setCardTop, 0, 0, 0).AlignItems(ui.Center).Background(ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("scrim-alpha", "")))).KeepAll().Modal().Role(ui.RoleGroup).Label(label).Role(ui.RoleGroup).Label(label).Children(card)
+	return s.binder.Watched(ui.Column(s.binder.Name(c, name, ""))).Absolute().Left(0).Top(0).Right(0).Bottom(0).Padding(s.metrics.setCardTop, 0, 0, 0).AlignItems(ui.Center).Background(ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("scrim-alpha", "")))).KeepAll().Modal().Role(ui.RoleGroup).Label(label).Children(card)
 }
 
 // generated:end debugScrim
@@ -25,7 +25,7 @@ func (s *Shell) debugScrim(c *ui.Context, name, label string, card func()) ui.El
 // debugCard draws the dialog card of the debug view, its head over its scrolling pane, at most set-card-max-h of the window high as the
 // element name labelled by label: a row, and parts draws its items.
 func (s *Shell) debugCard(c *ui.Context, name, label string, parts func()) {
-	ui.Column(s.binder.Name(c, name, "")).MaxHeight(s.windowShare(c, "set-card-max-h")).Width(s.step("w-debug-card")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.radiusRatio("r-sm-ratio")).Shadow(0, s.metrics.setCardShadowY, s.metrics.setCardShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-card-shadow-opacity", "")))).Clip().LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).Focusable().FocusRing(false).Role(ui.RoleDialog).Label(label).Role(ui.RoleGroup).Label(label).Children(parts)
+	ui.Column(s.binder.Name(c, name, "")).MaxHeight(s.windowShare(c, "set-card-max-h")).Width(s.step("w-debug-card")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.radiusRatio("r-sm-ratio")).Shadow(0, s.metrics.setCardShadowY, s.metrics.setCardShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-card-shadow-opacity", "")))).Clip().LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).Focusable().FocusRing(false).Role(ui.RoleDialog).Label(label).Children(parts)
 }
 
 // generated:end debugCard
@@ -119,7 +119,7 @@ func (s *Shell) debugSaveRow(c *ui.Context, items func()) {
 // debugRows draws a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline as
 // the element name labelled by label: a row, and lines draws its items.
 func (s *Shell) debugRows(c *ui.Context, name, label string, lines func()) {
-	ui.Column(s.binder.Name(c, name, "")).FillWidth().Role(ui.RoleGroup).Label(label).Role(ui.RoleGroup).Label(label).Children(lines)
+	ui.Column(s.binder.Name(c, name, "")).FillWidth().Role(ui.RoleGroup).Label(label).Children(lines)
 }
 
 // generated:end debugRows
@@ -145,7 +145,7 @@ func debugFileSpace(c *ui.Context) {
 // debugFileRow draws a file of the list of the view: its name, its size and time and its three actions, one cell each as the element name
 // labelled by label of the item item: a row, and cells draws its items.
 func (s *Shell) debugFileRow(c *ui.Context, name, item, label string, cells func()) {
-	ui.Grid(s.binder.Name(c, name, item)).ColumnTracks(ui.Fr(1), ui.FitContent(), ui.FitContent()).MinHeight(s.metrics.dbgRowH).FillWidth().AlignItems(ui.Center).Gap(s.metrics.dbgRowGap).Role(ui.RoleRow).Label(label).Role(ui.RoleGroup).Label(label).Children(cells)
+	ui.Grid(s.binder.Name(c, name, item)).ColumnTracks(ui.Fr(1), ui.FitContent(), ui.FitContent()).MinHeight(s.metrics.dbgRowH).FillWidth().AlignItems(ui.Center).Gap(s.metrics.dbgRowGap).Role(ui.RoleRow).Label(label).Children(cells)
 }
 
 // generated:end debugFileRow

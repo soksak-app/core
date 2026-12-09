@@ -67,7 +67,7 @@ func (s *Shell) drawHomeButtons(c *ui.Context) {
 // homeList draws the project list of the home, a list box whose options are the project rows, with the group titles and the lines that
 // stand in for the rows as the element name labelled by label: a row, and rows draws its items.
 func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {
-	ui.Column(s.binder.Name(c, name, "")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.homeListR).Clip().Role(ui.RoleListBox).Label(label).Role(ui.RoleGroup).Label(label).Children(rows)
+	ui.Column(s.binder.Name(c, name, "")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.homeListR).Clip().Role(ui.RoleListBox).Label(label).Children(rows)
 }
 
 // generated:end homeList
@@ -132,7 +132,7 @@ func (s *Shell) homeEntryHint(c *ui.Context, text string) {
 // homeEntryValue draws the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the
 // whole value stays readable, showing text in the color fg2. It is no element.
 func (s *Shell) homeEntryValue(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
 }
 
 // generated:end homeEntryValue
@@ -513,7 +513,7 @@ func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body func())
 // homeSearchBox draws the box of the project home search: the search icon, the field and the key hint in one frame of the launcher as the
 // element name labelled by label: a row, and children draws its items.
 func (s *Shell) homeSearchBox(c *ui.Context, name string, children func(), label string) {
-	row := ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.homeSearchH).Padding(0, s.metrics.homeSearchPadEnd, 0, s.metrics.homeSearchPadStart).FillWidth().AlignItems(ui.Center).Gap(s.metrics.homeSearchGap).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.homeSearchR).Role(ui.RoleGroup).Label(label).Role(ui.RoleGroup).Label(label)
+	row := ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.homeSearchH).Padding(0, s.metrics.homeSearchPadEnd, 0, s.metrics.homeSearchPadStart).FillWidth().AlignItems(ui.Center).Gap(s.metrics.homeSearchGap).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.homeSearchR).Role(ui.RoleGroup).Label(label)
 	if row.FocusWithin() {
 		row.BorderColor(s.palette.Rail)
 	}

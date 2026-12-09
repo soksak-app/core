@@ -252,7 +252,14 @@ func (f *tabShell) headerOverlaps(id string) ([]string, any) {
 		}
 	}
 	walk(tree)
-	return out, f.gridCards()[id]["acts"].(map[string]any)["tools"]
+	// A group card has no acts in core.grid, so the stage is read from the header: the menu stage draws the button 카드 도구 of the
+	// card, the bar stage draws the buttons in a row without it (docs/spec/groups.md#owned-groups).
+	for _, node := range exposedNodesOf(tree, "core.card.tools") {
+		if node.Key.(workbench.Exposed).Item == id && node.Bounds.W > 0 {
+			return out, "menu"
+		}
+	}
+	return out, "bar"
 }
 
 // contract: layout.group-choice.fold

@@ -277,7 +277,7 @@ func (s *Shell) sidebarNoSet(c *ui.Context, text string) {
 // margins of the caption, with no band and no rule as the element name labelled by label of the item item: a row, and children draws its
 // items.
 func (s *Shell) sidebarSectionHeader(c *ui.Context, name, label, item string, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(s.step("u-3"), s.step("u-4"), s.step("u-1"), s.step("u-4")).FillWidth().Height(s.sidebarSectionHeaderHeight()).AlignItems(ui.Center).Gap(s.step("u-3")).Role(ui.RoleListItem).Label(label).Role(ui.RoleGroup).Label(label).Children(children)
+	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(s.step("u-3"), s.step("u-4"), s.step("u-1"), s.step("u-4")).FillWidth().Height(s.sidebarSectionHeaderHeight()).AlignItems(ui.Center).Gap(s.step("u-3")).Role(ui.RoleListItem).Label(label).Children(children)
 }
 
 // sidebarSectionHeaderHeight is the height of the caption of a section in a list set, a list item named by its section: one line of its
@@ -295,7 +295,7 @@ func (s *Shell) sidebarSectionHeaderHeight() float32 {
 // line that holds the status text of the sidebar or, in place of it, the sidebar notice as the element name labelled by label of the item
 // item: a row whose top line has the width topLine, and children draws its items.
 func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine float32, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.footH).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleStatus).Label(label).Role(ui.RoleGroup).Label(label).Children(children)
+	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.footH).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleStatus).Label(label).Children(children)
 }
 
 // generated:end sidebarStatus
@@ -537,7 +537,7 @@ func gripCursor(side layout.Side, collapsed bool) ui.Cursor {
 // set and the fold control in one line that is cut at its end, named by its sidebar as the element name labelled by label of the item item:
 // a row, and children draws its items.
 func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.headH).Shrink(0).Padding(0, s.metrics.cardHeadPad, 0, s.metrics.cardHeadPad).FillWidth().AlignItems(ui.Center).Gap(s.metrics.sidebarHeadGap).Clip().Role(ui.RoleStatus).Label(label).Role(ui.RoleGroup).Label(label).Children(children)
+	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.headH).Shrink(0).Padding(0, s.metrics.cardHeadPad, 0, s.metrics.cardHeadPad).FillWidth().AlignItems(ui.Center).Gap(s.metrics.sidebarHeadGap).Clip().Role(ui.RoleStatus).Label(label).Children(children)
 }
 
 // generated:end sidebarHead

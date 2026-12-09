@@ -338,21 +338,22 @@ fn click(binder: &Rc<Binder>, cx: &mut VisualTestContext, name: &str, index: usi
 
 /// perform runs command with params as a press does and draws the next frame.
 fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
-    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.perform(command, &params, cx)));
-    redraw(cx);
-    // A refused command shows as an error toast named by its command, so a test does not go on from a refusal it cannot see.
-    let changed: registry::Changed = Rc::new(|_, _| {});
-    let toasts = cx
-        .update(|_, cx| {
+    // A refused command shows as an error toast, so a test does not go on from a refusal it cannot see: the toasts after the command
+    // are those before it.
+    let toasts = |cx: &mut VisualTestContext| {
+        let changed: registry::Changed = Rc::new(|_, _| {});
+        cx.update(|_, cx| {
             shell.update(cx, |shell, _| {
                 shell.status("status.get", &json!({"name": "core.toasts"}), &changed)
             })
         })
-        .unwrap_or_else(|refusal| panic!("the status core.toasts: {refusal:?}"));
-    assert!(
-        !toasts.to_string().contains(command),
-        "{command} {params} was refused: {toasts}"
-    );
+        .unwrap_or_else(|refusal| panic!("the status core.toasts: {refusal:?}"))
+    };
+    let before = toasts(cx);
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.perform(command, &params, cx)));
+    redraw(cx);
+    let after = toasts(cx);
+    assert_eq!(after, before, "{command} {params} was refused: {after}");
 }
 
 /// The page Sidebar sets draws a row for each set; New set stores a new set and opens its editor with the name field, a removal is

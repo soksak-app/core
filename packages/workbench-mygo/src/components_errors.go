@@ -139,7 +139,7 @@ func (s *Shell) toastMark(c *ui.Context, icon, kind string, turning bool) ui.Ele
 
 // toastTitle draws the title of a toast, which wraps, showing text in the color color. It is no element.
 func (s *Shell) toastTitle(c *ui.Context, text string, color ui.Color) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(color)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(color)
 }
 
 // generated:end toastTitle
@@ -148,7 +148,7 @@ func (s *Shell) toastTitle(c *ui.Context, text string, color ui.Color) {
 
 // toastText draws the text of a toast, which wraps, showing text in the color fg2. It is no element.
 func (s *Shell) toastText(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Fg2)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.textSmall()).TextColor(s.palette.Fg2)
 }
 
 // generated:end toastText

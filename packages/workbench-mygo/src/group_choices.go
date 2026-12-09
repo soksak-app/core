@@ -204,7 +204,7 @@ func (s *Shell) drawGroupChoices(c *ui.Context, id string) {
 }
 
 // groupChoicesWidth is the width of the choices that drawGroupChoices draws in the header of the group card id, 0 for a group that offers
-// none: the border and the padding of the box, each segment with its label, in the weight 600 for the stored choice, and its side
+// none: the border and the padding of the box, each segment with its label, in the weight weight-strong for the stored choice, and its side
 // padding, and the padding between the segments. The header fit counts it with the elements that lead the name
 // (docs/spec/groups.md#owned-groups).
 func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
@@ -212,13 +212,13 @@ func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
 	if choices == nil {
 		return 0
 	}
-	size, family := s.settingsText("set-text-sm"), s.settingsFont()
-	// The metrics are those that controlsSegmented draws the box and its segments with.
+	// The metrics, the font and the weights are those that controlsSegmented draws the box and its segments with.
+	size, family := s.metrics.setTextSm, s.options.Declared.ChromeValue("ui-font")
 	width := 2*s.palette.BorderWidth + 2*s.metrics.setSegPad + float32(len(choices)-1)*s.metrics.setSegPad
 	for _, choice := range choices {
 		span := ui.Span{Text: choice, Size: size, Font: family}
 		if choice == stored {
-			span.Weight = 600
+			span.Weight = s.weight("weight-strong")
 		}
 		width += spanWidth(c, span) + 2*s.metrics.setSegBPad
 	}
