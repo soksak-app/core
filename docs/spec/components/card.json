@@ -24,6 +24,43 @@
       }
     },
     {
+      "name": "cardBody",
+      "family": "card",
+      "summary": "the body of a content card, which holds the surface of its active tab",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "body",
+        "children": "children"
+      },
+      "look": {
+        "fill": "card",
+        "color": "fg",
+        "text": "text-small",
+        "padding": [
+          "surface-pad-y",
+          "surface-pad-x"
+        ],
+        "layer": "surface-z",
+        "dim": "dim-opacity"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "slot",
+          "surface": "surface",
+          "standIn": "standin"
+        }
+      }
+    },
+    {
       "name": "cardStatus",
       "family": "card",
       "summary": "the status line of a content card under its top line in edge, rule at the seam",

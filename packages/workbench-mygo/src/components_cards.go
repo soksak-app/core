@@ -115,11 +115,6 @@ func focusFrame(c *ui.Context, left, top, width, height, line float32, color ui.
 	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).Border(line, color).PassThrough()
 }
 
-// cardBody draws the body of a card, which holds the slot, the sides and the status line of the card.
-func cardBody(c *ui.Context, width, height float32, children func()) {
-	ui.Box(c).Size(width, height).Children(children)
-}
-
 // cardSlot draws the slot of a card, the place of its active tab, at the given position inside its body.
 func cardSlot(c *ui.Context, left, top, width, height float32, children func()) {
 	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).Children(children)
@@ -223,6 +218,15 @@ func (s *Shell) captionMuted(c *ui.Context, text string) {
 	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 }
 
+// generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardBody draws the body of a content card, which holds the surface of its active tab: a box of width by height whose children draw what
+// it holds.
+func (s *Shell) cardBody(c *ui.Context, width, height float32, children func()) {
+	ui.Box(c).Size(width, height).Children(children)
+}
+
+// generated:end cardBody
 // generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardStatus draws the status line of a content card under its top line in edge, rule at the seam as the element name, which is also its

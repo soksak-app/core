@@ -25,9 +25,9 @@ use soksak_workbench_gpuikit::{
     components_activity::activity_mark,
     components_binder::Root,
     components_cards::{
-        CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupColors, GroupHeader,
-        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneStage, card_body,
-        card_frame, card_place, group_focus_color, group_frame, stage,
+        CardBody, CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupColors, GroupHeader,
+        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneStage, card_frame,
+        card_place, group_focus_color, group_frame, stage,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
@@ -352,7 +352,7 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
                                     )
                                     .tabs(tabs)
                                     .into_any_element(),
-                                    card_body(None).into_any_element(),
+                                    CardBody::new().into_any_element(),
                                 ],
                             ),
                         ),

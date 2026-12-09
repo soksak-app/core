@@ -2613,7 +2613,7 @@
       "name": "cardBody",
       "family": "card",
       "summary": "the body (slot) of a content card where the surface of the active tab stands; placeholder/empty state: status family",
-      "spec": null,
+      "spec": "cardBody",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2633,39 +2633,35 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".standin"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".surface"
         },
         {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardSlot"
+          "file": "packages/workbench/app.css",
+          "symbol": ".standin"
         },
         {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "standInElement"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardBodyElement"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardBodySurfaceElement"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardBodyStandInElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "cardBody"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardSlot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_body"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "NativeView"
+          "symbol": "CardBody"
         }
       ]
     },

@@ -201,7 +201,12 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body"]);
+// A body is the slot of a card, the box of the surface of its active tab, which holds what its caller gives. The page has no native
+// surface: its target names the classes of the simulated surface and of the stand-in that keeps its picture while it is hidden, which
+// draw in the look of the body: a fill, a color, a text size, a padding, a chrome z-index and the opacity of a dimmed surface; mygo and
+// gpuikit show a native surface in the slot and read none of them (F1987-32.14).
+const BODY_LOOK_KEYS = Object.freeze(["fill", "color", "text", "padding", "layer", "dim"]);
 // An outline strokes a path that its caller gives, a line of the theme border width in a theme token over the layers of the plane at a
 // chrome z-index, as the rail outline that joins the focused card with its window sidebars (F1987-32.12).
 const OUTLINE_LOOK_KEYS = Object.freeze(["color", "layer"]);
@@ -860,12 +865,13 @@ export function readSpec(spec, declaration) {
     if (kind === "corners" && component.element !== null) refuse(name, "corners have no element name");
     // A border is no element: it is the edge of the box that holds it (F1987-8.35).
     if (kind === "border" && component.element !== null) refuse(name, "a border has no element name");
+    if (kind === "body" && (component.element !== null || component.role !== null)) refuse(name, "a body has no element name and no role");
     // An outline is no element: it draws a line over other elements and takes no pointer (F1987-32.12).
     if (kind === "outline" && (component.element !== null || component.role !== null)) refuse(name, "an outline has no element name and no role");
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1124,6 +1130,11 @@ export function readSpec(spec, declaration) {
           if (!param.values.includes(value)) refuse(name, `the icon table has the value ${value}, which is no value of ${choice}`);
           if (!Object.hasOwn(declaration.icons ?? {}, icon)) refuse(name, `the icon table names ${icon} for ${value}, which is no declared icon`);
         }
+      }
+    } else if (kind === "body") {
+      onlyKeys(name, "the part", component.parts, ["kind", "children"]);
+      if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
+        refuse(name, "a body takes one children parameter, which its part draws");
       }
     } else if (kind === "outline") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
@@ -2097,6 +2108,19 @@ export function readSpec(spec, declaration) {
       if (!Number.isFinite(Number(chrome[opacity]))) refuse(name, `the look opacity ${opacity} is no chrome number`);
       if (component.states.length > 0) refuse(name, "a countdown has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a countdown has no modifier");
+    } else if (kind === "body") {
+      onlyKeys(name, "the look", component.look, BODY_LOOK_KEYS);
+      if (BODY_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a body needs ${BODY_LOOK_KEYS.join(", ")}`);
+      for (const key of ["fill", "color"]) if (!tokens.has(component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no theme token`);
+      if (!/^text-/.test(component.look.text) || !SCALES.includes(`${component.look.text}-at-base`)) refuse(name, `the look text ${component.look.text} is no text size`);
+      if (!Array.isArray(component.look.padding) || component.look.padding.length !== 2 || component.look.padding.some((side) => !Object.hasOwn(chrome, side))) {
+        refuse(name, "the look padding of a body is two chrome metrics");
+      }
+      if (!/^\d+$/.test(chrome[component.look.layer] ?? "")) refuse(name, `the look layer ${component.look.layer} is no chrome z-index`);
+      if (!/^\d*\.?\d+$/.test(chrome[component.look.dim] ?? "")) refuse(name, `the look dim ${component.look.dim} is no chrome number`);
+      const page = component.targets?.page ?? {};
+      if (typeof page.surface !== "string" || typeof page.standIn !== "string") refuse(name, "the page target of a body names its surface and its standIn classes");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a body has no state and no modifier");
     } else if (kind === "outline") {
       onlyKeys(name, "the look", component.look, OUTLINE_LOOK_KEYS);
       if (!tokens.has(component.look.color)) refuse(name, `the look color ${component.look.color} is no theme token`);
@@ -2727,7 +2751,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -3161,6 +3185,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "suggest") return pageSuggestFactory(component);
   if (component.parts.kind === "corners") return pageCornersFactory(component);
   if (component.parts.kind === "outline") return pageOutlineFactory(component);
+  if (component.parts.kind === "body") return pageBodyFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
   if (component.parts.kind === "seam") return pageSeamFactory(component);
@@ -5018,6 +5043,102 @@ function rustCorners(component) {
   ].join("\n");
 }
 
+// ---- body (F1987-32.14) ---------------------------------------------------------------------------------------------------------------------
+
+/** The factories of a body on the page: the slot, the simulated surface of an id and the stand-in that shows the markup of a surface. */
+function pageBodyFactory(component) {
+  const { class: slot, surface, standIn } = component.targets.page;
+  return [
+    ...["/**", ...commentLines(" *", `Creates ${component.summary} in the document doc, the box of the surface of the active tab.`), " */"],
+    `export function ${component.name}Element(doc) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(slot)};`,
+    "  return el;",
+    "}",
+    "",
+    ...["/**", ...commentLines(" *", "Creates the simulated native surface of the surface id in the document doc, which the compositor places at its frame."), " */"],
+    `export function ${component.name}SurfaceElement(doc, { id }) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(surface)};`,
+    "  el.dataset.nativeSurfaceId = id;",
+    "  return el;",
+    "}",
+    "",
+    ...["/**", ...commentLines(" *", "Creates the stand-in of a surface in the document doc, which shows the markup html of the surface while it is hidden, in its look."), " */"],
+    `export function ${component.name}StandInElement(doc, { html }) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(standIn)};`,
+    "  el.innerHTML = html;",
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a body on the page: the slot holds what is placed in it; the surface and its stand-in draw in one look, so the screen does
+ * not change when the surface is hidden: the surface over the cards at its z-index, taking no pointer, hidden or dimmed by its data.
+ */
+function pageBodyRules(component) {
+  const { class: slot, surface, standIn } = component.targets.page;
+  const { fill, color, text, padding, layer, dim } = component.look;
+  const look = `background:${cssColor(fill)};color:${cssColor(color)};font-size:var(--${text});padding:var(--${padding[0]}) var(--${padding[1]});overflow:hidden`;
+  return [
+    `.${slot}{position:relative}`,
+    `.${surface}{position:absolute;z-index:var(--${layer});${look};pointer-events:none}`,
+    `.${surface}[data-hidden=true]{display:none}`,
+    `.${surface}[data-dim=true]{opacity:var(--${dim})}`,
+    `.${surface} b,.${standIn} b{color:${cssColor(color)}}`,
+    `.${standIn}{position:absolute;inset:0;${look}}`,
+  ].join("\n");
+}
+
+/** The draw method of a body on the Shell of mygo: the box of width by height that holds children; the native surface draws itself. */
+function goBody(component) {
+  const children = component.params[0].name;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}: a box of width by height whose ${children} draw what it holds.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, width, height float32, ${children} func()) {`,
+    `\tui.Box(c).Size(width, height).Children(${children})`,
+    "}",
+  ].join("\n");
+}
+
+/** The component of a body in gpuikit: a box that fills the width of its column and grows into its height; the native view draws itself. */
+function rustBody(component) {
+  const type = rustType(component.name);
+  return [
+    ...rustDoc("", `${type} is ${component.summary}: a box that fills the width of its column and grows into its height, which holds its children.`),
+    "#[derive(IntoElement, Default)]",
+    `pub struct ${type} {`,
+    "    children: Vec<gpui_kit::AnyElement>,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns ${component.summary} of no child.`),
+    "    pub fn new() -> Self {",
+    "        Self::default()",
+    "    }",
+    "}",
+    "",
+    `impl ParentElement for ${type} {`,
+    "    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {",
+    "        self.children.extend(elements);",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    "        div()",
+    "            .relative()",
+    "            .w_full()",
+    "            .flex_grow(1.)",
+    "            .min_h(px(0.))",
+    "            .children(self.children)",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 // ---- outline (F1987-32.12) ----------------------------------------------------------------------------------------------------------------
 
 /** Creates the svg of an outline in the document doc with its one path, whose d its caller sets, and returns the svg. */
@@ -6777,6 +6898,7 @@ function pagePartRules(component) {
   if (component.parts.kind === "suggest") return pageSuggestRules(component);
   if (component.parts.kind === "corners") return pageCornersRules(component);
   if (component.parts.kind === "outline") return pageOutlineRules(component);
+  if (component.parts.kind === "body") return pageBodyRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
   if (component.parts.kind === "seam") return pageSeamRules(component);
@@ -7828,6 +7950,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "suggest") return goSuggest(component);
   if (component.parts.kind === "corners") return goCorners(component);
   if (component.parts.kind === "outline") return goOutline(component);
+  if (component.parts.kind === "body") return goBody(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
   if (component.parts.kind === "seam") return goSeam(component);
@@ -10420,6 +10543,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "suggest") return rustSuggest(component);
   if (component.parts.kind === "corners") return rustCorners(component);
   if (component.parts.kind === "outline") return rustOutline(component);
+  if (component.parts.kind === "body") return rustBody(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
   if (component.parts.kind === "seam") return rustSeam(component);
@@ -13040,7 +13164,7 @@ function pageSpecKinds(components) {
 // An image shows the decoded picture that its host holds (F1987-8.62), which no prop of a spec node carries, so no spec surface draws it.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
-  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
+  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
   && !(component.family === "generic" && component.kind === undefined);
 

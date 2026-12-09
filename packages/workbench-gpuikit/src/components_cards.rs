@@ -669,6 +669,40 @@ impl RenderOnce for OverlayToggle {
     }
 }
 
+// generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardBody is the body of a content card, which holds the surface of its active tab: a box that fills the width of its column and grows
+/// into its height, which holds its children.
+#[derive(IntoElement, Default)]
+pub struct CardBody {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardBody {
+    /// new returns the body of a content card, which holds the surface of its active tab of no child.
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl ParentElement for CardBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardBody {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        div()
+            .relative()
+            .w_full()
+            .flex_grow(1.)
+            .min_h(px(0.))
+            .children(self.children)
+    }
+}
+
+// generated:end cardBody
 // generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// CardStatus is the status line of a content card under its top line in edge, rule at the seam: a row, recorded as the element of its name
@@ -1397,17 +1431,6 @@ pub fn card_place(
             .on_press(press)
             .report(key, json!({ "ring": ring, "mark": mark })),
         )
-}
-
-/// card_body draws the body of a content card below its header: the room that the header and the status line leave, where the view
-/// of its active tab or the empty state of an empty card stands, which content holds.
-pub fn card_body(content: Option<AnyElement>) -> impl IntoElement {
-    div()
-        .relative()
-        .w_full()
-        .flex_grow(1.)
-        .min_h(px(0.))
-        .children(content)
 }
 
 /// NativeView is the native view element of a surface: it fills the box that its parent gives it and records that box as the slot of

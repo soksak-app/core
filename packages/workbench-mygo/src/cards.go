@@ -229,7 +229,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 		// top and bottom sides and the status line under them. The sides follow the slot in the order of the page, top, bottom, left
 		// and right (SIDEBAR_SIDES of packages/workbench/plane.js), so the index of a side element names the same side on each host.
 		left, top, bottom := sides.extent("left"), sides.extent("top"), sides.extent("bottom")
-		cardBody(c, inner, body, func() {
+		// The body is cardBody of the spec.
+		s.cardBody(c, inner, body, func() {
 			cardSlot(c, left, top, width, slot, func() {
 				if active := data.ActiveTab(); active != nil {
 					box := layout.Rect{X: float64(x + left), Y: float64(y + top), W: float64(width), H: float64(slot)}

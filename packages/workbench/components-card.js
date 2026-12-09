@@ -42,7 +42,7 @@ export function cardArticle(place) {
   // The status line is cardStatus of the spec, named by its card.
   const status = cardStatusElement(element("footer"));
   status.dataset.expose = "core.card.status";
-  el.append(cardHead(), cardSlot(), status);
+  el.append(cardHead(), cardBodyElement(document), status);
   return el;
 }
 
@@ -66,10 +66,6 @@ export function cardHead() {
   return head;
 }
 
-/** The slot of a content card: the place of the surface of its active tab. */
-export function cardSlot() {
-  return element("div", "slot");
-}
 
 
 
@@ -252,6 +248,37 @@ export function cardHeadDotElement(doc) {
 }
 // generated:end cardHeadDot
 
+// generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the body of a content card, which holds the surface of its active tab in the document doc, the box of the surface of the active
+ * tab.
+ */
+export function cardBodyElement(doc) {
+  const el = doc.createElement("div");
+  el.className = "slot";
+  return el;
+}
+
+/**
+ * Creates the simulated native surface of the surface id in the document doc, which the compositor places at its frame.
+ */
+export function cardBodySurfaceElement(doc, { id }) {
+  const el = doc.createElement("div");
+  el.className = "surface";
+  el.dataset.nativeSurfaceId = id;
+  return el;
+}
+
+/**
+ * Creates the stand-in of a surface in the document doc, which shows the markup html of the surface while it is hidden, in its look.
+ */
+export function cardBodyStandInElement(doc, { html }) {
+  const el = doc.createElement("div");
+  el.className = "standin";
+  el.innerHTML = html;
+  return el;
+}
+// generated:end cardBody
 // generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Sets the class of root to the status line of a content card under its top line in edge, rule at the seam and returns root. */
 export function cardStatusElement(root) {
