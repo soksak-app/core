@@ -720,6 +720,31 @@ function holderOf(rule, base, kind, components, parts, owners = new Map(), self 
 const baseClassOf = (part) => (part.page ?? []).map((place) => /^(?:[a-z]+)?\.([\w-]+)$/.exec(place.symbol)?.[1]).find((name) => name !== undefined && !name.includes("--")) ?? null;
 
 /**
+ * The descendant selector of a part whose inventory places name no class of its own: the first CSS place of the form <holder> <last>,
+ * where holder is a class (after an optional tag) and last a tag or a class, as {selector, own, tag}; own is the kebab name of the part
+ * and tag the tag of last, or null. A place with a state or an attribute after last is a rule of the same element, read by ownSheets.
+ */
+function descendantOf(part) {
+  for (const place of part.page ?? []) {
+    if (!place.file.endsWith(".css")) continue;
+    const match = /^((?:[a-z]+)?\.[\w-]+) ([a-z]+|(?:[a-z]+)?\.[\w-]+)$/.exec(place.symbol);
+    if (match === null) continue;
+    const tag = /^[a-z]+/.exec(match[2])?.[0] ?? null;
+    return { selector: place.symbol, own: part.name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`), tag };
+  }
+  return null;
+}
+
+/** The stylesheets with each selector that starts with the descendant selector read as the own class of the part, its state kept. */
+function ownSheets(sheets, { selector, own }) {
+  const pattern = new RegExp(`^${escape(selector)}(?![\\w-])`);
+  return sheets.map(({ path, rules }) => ({
+    path,
+    rules: rules.map((rule) => ({ ...rule, selectors: rule.selectors.map((each) => each.replace(pattern, `.${own}`)) })),
+  }));
+}
+
+/**
  * The class of a part whose inventory places name no CSS class: the first class that a JS place of the part creates, {base}; or what the
  * part is instead: a pseudo element of a rule ({pseudo}), the placement of another part under a class of the caller ({placed, by}), or
  * a composition of the parts of other functions ({composed}).
@@ -785,10 +810,19 @@ export function convertPart(name, read = readRepo) {
  * uses?, companions?}. Each item class becomes a companion draft of its own, named by the class, whose todo names its part.
  */
 function draftOf(part, read, given, seen) {
-  const { listing, sheets, code } = pageSources(read);
+  const { listing, sheets: pageSheets, code } = pageSources(read);
+  let sheets = pageSheets;
   const { name } = part;
   const todo = [];
   let base = given ?? baseClassOf(part);
+  // A part that the page styles only through a descendant selector of its holder, as .notice-center__head button, takes a class of its
+  // own, the kebab name of the part: its rules are the rules of that selector, and the page gives the element the class.
+  const descendant = base === null ? descendantOf(part) : null;
+  if (descendant !== null) {
+    base = descendant.own;
+    sheets = ownSheets(pageSheets, descendant);
+    todo.push({ kind: "source", where: descendant.selector, what: "own class", why: `the page gives the element the class ${descendant.own}, which its rules name as ${descendant.selector}` });
+  }
   if (base === null) {
     const found = baseFromCode(part, code);
     base = found.base ?? null;
@@ -800,6 +834,7 @@ function draftOf(part, read, given, seen) {
   }
   const rules = rulesOf(base, sheets);
   const facts = pageFacts(base, part, code);
+  if (descendant !== null && descendant.tag !== null) facts.tag ??= descendant.tag;
   const own = rules.own.flatMap((rule) => rule.decls);
   const ownValues = Object.fromEntries(own);
   const where = rules.own.map((rule) => rule.where).join("; ") || `.${base}`;
@@ -856,6 +891,7 @@ function draftOf(part, read, given, seen) {
   const companions = [];
   for (const selector of inner) {
     if (selector === `.${base}` || selector.startsWith(`.${base}--`)) continue;
+    if (descendant !== null && selector === descendant.selector) continue;
     // A rule that names the class of the part in a context, a state or a holder is read by rulesOf with the rules of the class; a tag before
     // a plain class names that class.
     if (new RegExp(`\\.${escape(base)}(?![\\w-])`).test(selector)) continue;
