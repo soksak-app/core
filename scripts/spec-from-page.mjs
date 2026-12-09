@@ -8,12 +8,13 @@
 //   node scripts/spec-from-page.mjs <part>      the draft of one part as JSON
 //   node scripts/spec-from-page.mjs --all       the parts drawn by hand on the page, sorted into A (empty todo), B (gestures and states
 //                                               only) and C (a field the generator lacks first), as JSON; a dry run that writes nothing
-//   node scripts/spec-from-page.mjs --rates <file> the match rate of the draft of each component of a file of {parts: [{component}]}
-import { readFileSync } from "node:fs";
+//   node scripts/spec-from-page.mjs --rates <file> [rev]  the match rate of the draft of each component of a file of {parts: [{component}]}, on the page at rev
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coverage, INVENTORY } from "./component-coverage.mjs";
-import { DECLARATION, readSpec } from "./generate-components.mjs";
+import { DECLARATION, FAMILIES, readSpec, specFile } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const readRepo = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -76,7 +77,7 @@ function rulesOf(base, sheets) {
           conditional.push({ where, decls: rule.decls });
           continue;
         }
-        if (selector === `.${base}`) own.push({ where, decls: rule.decls });
+        if (selector === `.${base}` || new RegExp(`^[a-z]+\\.${b}$`).test(selector)) own.push({ where, decls: rule.decls });
         else if (new RegExp(`^\\.${b}--([\\w-]+)$`).test(selector)) {
           const name = new RegExp(`^\\.${b}--([\\w-]+)$`).exec(selector)[1];
           modifiers.set(name, [...(modifiers.get(name) ?? []), ...rule.decls]);
@@ -327,7 +328,7 @@ function creatorsOf(base, files) {
   const patterns = [
     // const v = part(doc, "tag", "base", text), element("tag", "base", text), or a return of one, whose class may be an expression that
     // holds the class
-    new RegExp(`(?:(?:const|let) (\\w+) = |return )(?:part|element)\\((?:doc, )?"(\\w+)", [^,]*?${classText}[^,]*?(?:, ([^)]+))?\\)`),
+    new RegExp(`(?:(?:const|let) (\\w+) = |return |\\b)(?:part|element)\\((?:doc, )?"(\\w+)", (?:"\\w+", )?[^,]*?${classText}[^,]*?(?:, ([^)]+))?\\)`),
     // v.className = "base"
     new RegExp(`(\\w+)\\.className = ${classText}`),
   ];
@@ -349,7 +350,15 @@ function creatorsOf(base, files) {
           textArg = new RegExp(`${escape(match[1])}\\.textContent = (\\w+)`).exec(body?.text ?? "")?.[1] ?? null;
         }
         const args = /\(([^)]*)\)/.exec(lines[fnStart])?.[1] ?? "";
-        found.push({ file, fn, variable: match[1], tag, text: textArg, args, body: body?.text ?? "" });
+        // An element made in the body of a loop is one of many items, which the enclosing lines of smaller indent show.
+        let inLoop = false;
+        for (let at = index - 1, indent = /^\s*/.exec(line)[0].length; at > fnStart && indent > 0; at -= 1) {
+          const own = /^\s*/.exec(lines[at])[0].length;
+          if (lines[at].trim() === "" || own >= indent) continue;
+          indent = own;
+          if (/\bfor \(|\.forEach\(|\.map\(/.test(lines[at])) inLoop = true;
+        }
+        found.push({ file, fn, variable: match[1], tag, text: textArg, args, body: body?.text ?? "", inLoop });
       }
     });
   }
@@ -414,7 +423,8 @@ function pageSources(read) {
   const listing = JSON.parse(read(INVENTORY));
   const paths = new Set();
   for (const part of listing.parts) for (const place of part.page ?? []) paths.add(place.file);
-  const known = ["app.css", "settings.css", "components-form.js", "components-cards.js", "components-bars.js", "settings-components.js"].map((name) => `${PAGE_DIR}/${name}`);
+  // Every page file of this checkout, so a part is found where the page builds it, also outside the places of the inventory.
+  const known = readdirSync(join(ROOT, PAGE_DIR)).filter((name) => name.endsWith(".js") || name.endsWith(".css")).map((name) => `${PAGE_DIR}/${name}`);
   for (const path of known) paths.add(path);
   const files = new Map();
   for (const path of paths) {
@@ -432,7 +442,58 @@ function pageSources(read) {
 }
 
 /** The base class of a part: the first page CSS symbol that is a plain class, else null. */
-const baseClassOf = (part) => (part.page ?? []).map((place) => /^\.([\w-]+)$/.exec(place.symbol)?.[1]).find((name) => name !== undefined && !name.includes("--")) ?? null;
+// A CSS place names the class alone or after its tag, as button.set-fold.
+const baseClassOf = (part) => (part.page ?? []).map((place) => /^(?:[a-z]+)?\.([\w-]+)$/.exec(place.symbol)?.[1]).find((name) => name !== undefined && !name.includes("--")) ?? null;
+
+/**
+ * The class of a part whose inventory places name no CSS class: the first class that a JS place of the part creates, {base}; or what the
+ * part is instead: a pseudo element of a rule ({pseudo}), the placement of another part under a class of the caller ({placed, by}), or
+ * a composition of the parts of other functions ({composed}).
+ */
+function baseFromCode(part, code) {
+  const pseudo = (part.page ?? []).find((place) => /::?(before|after)\b/.test(place.symbol));
+  if (pseudo) return { pseudo: pseudo.symbol };
+  // The first JS place is the builder of the part; the others are helpers it calls.
+  const calls = new Set();
+  for (const place of (part.page ?? []).filter((each) => each.file.endsWith(".js")).slice(0, 1)) {
+    const body = code.has(place.file) ? bodyOf(code.get(place.file), place.symbol) : null;
+    if (body === null) continue;
+    const created = /(?:part|element)\((?:doc, )?"\w+", (?:"\w+", )?"([\w-]+)"/.exec(body.text)?.[1] ?? /\.className = "([\w-]+)"/.exec(body.text)?.[1];
+    if (created) return { base: created };
+    const option = /place: "([\w-]+)"/.exec(body.text);
+    if (option) {
+      // The function whose call holds the option: the open parenthesis before it that is not closed.
+      let depth = 0;
+      for (let at = option.index; at >= 0; at -= 1) {
+        if (body.text[at] === ")") depth += 1;
+        else if (body.text[at] === "(" && depth-- === 0) return { placed: option[1], by: /(\w+)$/.exec(body.text.slice(0, at))?.[1] ?? "?" };
+      }
+    }
+    for (const match of body.text.matchAll(/(?:return |push\(|\[|, |\? |: )([a-z]\w*)\(/g)) if (builds(match[1], code)) calls.add(match[1]);
+  }
+  return calls.size > 0 ? { composed: [...calls] } : {};
+}
+
+/** Whether a function of the page code builds an element: it creates one, or calls a function that does (three calls deep). */
+const BUILDS = new WeakMap();
+function builds(fn, code, depth = 0) {
+  if (!BUILDS.has(code)) BUILDS.set(code, new Map());
+  const known = BUILDS.get(code);
+  if (known.has(fn)) return known.get(fn);
+  let result = false;
+  for (const text of code.values()) {
+    const body = bodyOf(text, fn);
+    if (body === null) continue;
+    if (/\b(part|element)\(|createElement\(/.test(body.text)) result = true;
+    else if (depth < 3) {
+      const called = new Set([...body.text.matchAll(/\b([a-z]\w*)\(/g)].map((match) => match[1]).filter((name) => name !== fn));
+      result = [...called].some((name) => builds(name, code, depth + 1));
+    }
+    break;
+  }
+  if (depth === 0 || result) known.set(fn, result);
+  return result;
+}
 
 /**
  * The spec draft of the part named name: {component, todo}. todo lists each thing the draft does not hold, by its kind: gesture, state,
@@ -443,10 +504,15 @@ export function convertPart(name, read = readRepo) {
   const part = listing.parts.find((each) => each.name === name);
   if (part === undefined) throw new Error(`${INVENTORY} lists no part ${name}`);
   const todo = [];
-  const base = baseClassOf(part);
+  let base = baseClassOf(part);
   if (base === null) {
-    todo.push({ kind: "source", where: INVENTORY, what: "page class", why: "the inventory names no CSS class of the part on the page" });
-    return { component: { name, family: part.family, summary: part.summary }, todo };
+    const found = baseFromCode(part, code);
+    base = found.base ?? null;
+    if (found.pseudo) todo.push({ kind: "generator", where: found.pseudo, what: "pseudo element", why: "a part drawn by a pseudo element of a rule, which no part kind draws" });
+    else if (found.placed) todo.push({ kind: "source", where: `${found.by}(…, { place: "${found.placed}" })`, what: "placement", why: `the part is ${found.by} placed under the class ${found.placed} of its caller; it is a use of that component` });
+    else if (found.composed) todo.push({ kind: "source", where: (part.page ?? []).map((place) => place.symbol).join(", "), what: "composition", why: `the page builds it of the parts ${found.composed.join(", ")}; its spec is a placement of them` });
+    else if (base === null) todo.push({ kind: "source", where: INVENTORY, what: "page class", why: "neither the inventory nor the page code names a class of the part" });
+    if (base === null) return { component: { name, family: part.family, summary: part.summary }, todo };
   }
   const rules = rulesOf(base, sheets);
   const facts = pageFacts(base, part, code);
@@ -477,16 +543,43 @@ export function convertPart(name, read = readRepo) {
     if (top && borderOf(top[1]) && first?.decls.some(([property, value]) => property === "border-top" && value === "0")) look.between = borderOf(top[1]);
   }
 
-  // The other CSS places of the part and the rules of its inner classes are parts of their own: the draft holds none of them.
-  const between = look.between === undefined ? new Set() : new Set(rules.children.filter((child) => child.decls.some(([property]) => property === "border-top")).map((child) => child.selector.replace(/:first-child$/, "")));
+  // The inner elements: the other CSS places of the part and the classes of its inner rules. A class that another part or a component owns
+  // is a use of that part; a plain class that nobody owns is a nested part of this one (F1987-11.05); a rule of a holder or a context is a
+  // conditional rule.
+  const owners = classOwners(listing, read);
   const inner = new Set([
     ...(part.page ?? []).filter((place) => place.file.endsWith(".css")).map((place) => place.symbol),
     ...rules.children.map((child) => child.selector.replace(/:(first|last)-child$/, "")),
   ]);
+  const nested = [];
+  const uses = [];
   for (const selector of inner) {
     if (selector === `.${base}` || selector.startsWith(`.${base}--`)) continue;
-    const drawn = between.has(selector) ? " (its line between the items is the look between)" : "";
-    todo.push({ kind: "source", where: selector, what: "inner part", why: `a class inside the part that the draft does not hold; it needs a component of its own${drawn}` });
+    const plain = /^\.([\w-]+)$/.exec(selector)?.[1];
+    if (plain === undefined) {
+      todo.push({ kind: "conditional", where: selector, what: "inner rule", why: "a rule of a holder or a context over an inner element" });
+      continue;
+    }
+    const owner = owners.get(plain);
+    if (owner !== undefined && owner !== name) {
+      uses.push({ class: plain, part: owner });
+      continue;
+    }
+    if (/--[\w-]+$/.test(plain) && inner.has(`.${plain.replace(/--[\w-]+$/, "")}`)) {
+      todo.push({ kind: "generator", part: `.${plain.replace(/--[\w-]+$/, "")}`, where: selector, what: "modifier of a nested part", why: "a nested part takes no modifier" });
+      continue;
+    }
+    // An element that the page code makes once per item is an item of the children of the caller, as the rows of a list, with the
+    // elements made in the same loop; it needs a component of its own.
+    // An element made in the same loop as the part itself belongs to each one of them.
+    const baseLoops = new Set(creatorsOf(base, code).filter((creator) => creator.inLoop).map((creator) => `${creator.file}:${creator.fn}`));
+    if (creatorsOf(plain, code).some((creator) => creator.inLoop && !baseLoops.has(`${creator.file}:${creator.fn}`))) {
+      todo.push({ kind: "source", where: selector, what: "inner part", why: "an item that the page code makes once per entry; it needs a component of its own and is a child of the caller" });
+      continue;
+    }
+    const child = innerPart(plain, sheets, code);
+    nested.push(child.part);
+    todo.push(...child.todo);
   }
 
   // The modifiers: a class base--name is a flag parameter of that name whose look draws over the look.
@@ -528,6 +621,14 @@ export function convertPart(name, read = readRepo) {
     params.push({ name: "text", kind: "text" });
     parts.text = "text";
   }
+  // The nested parts, in the child format of the generator: each text of its own text parameter, and the children of the caller in a
+  // slot after them. The generator nests parts in a button only, so a nested part of another kind is a todo of the generator.
+  if (nested.length > 0) {
+    for (const child of nested) if (child.text !== undefined && !params.some((param) => param.name === child.text)) params.push({ name: child.text, kind: "text" });
+    const slot = parts.children === "children" ? [{ kind: "slot", children: "children" }] : [];
+    parts.children = [...nested, ...slot];
+    if (kind !== "button") todo.push({ kind: "generator", where: `.${base}`, what: "nested parts", why: `the generator nests parts in a button only, not in a ${kind}` });
+  }
   for (const { modifier } of modifiers) params.push({ name: modifier, kind: "flag" });
 
   // A part that the page builds in components-form.js is copied into the plugin kit, which draws the families controls and room, so its
@@ -561,9 +662,56 @@ export function convertPart(name, read = readRepo) {
   try {
     readSpec({ components: [component] }, JSON.parse(read(DECLARATION)));
   } catch (error) {
-    todo.push({ kind: "generator", where: "scripts/generate-components.mjs", what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });
+    // The refusal of a row that holds nested parts is the todo of the nested parts above.
+    if (!(nested.length > 0 && /: its row holds /.test(error.message))) todo.push({ kind: "generator", where: "scripts/generate-components.mjs", what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });
   }
-  return { component, todo };
+  return { component, todo, ...(uses.length > 0 ? { uses } : {}) };
+}
+
+/** The owner of each page class: the part of the inventory whose first class it is, or the component of the spec that writes it. */
+function classOwners(listing, read) {
+  const owners = new Map();
+  for (const family of Object.keys(FAMILIES)) {
+    let spec;
+    try {
+      spec = JSON.parse(read(specFile(family)));
+    } catch {
+      continue;
+    }
+    for (const component of spec.components ?? []) if (component.targets?.page?.class) owners.set(component.targets.page.class, component.name);
+  }
+  for (const each of listing.parts) {
+    const base = baseClassOf(each);
+    if (base !== null && !owners.has(base)) owners.set(base, each.name);
+  }
+  return owners;
+}
+
+/** The text parameter that a text argument of the page code names: part.title and title name title; a literal names none. */
+const paramNameOf = (arg) => (arg === null || arg === undefined ? null : /(?:^|\.)([a-z][A-Za-z0-9]*)$/.exec(arg.trim())?.[1] ?? null);
+
+/**
+ * A nested part of the class cls: {part, todo}. The part is a text {kind, text, look} named after the text that the page code gives the
+ * element, or after the class; an element that holds others is a row, which the child format does not hold. Each todo names the part.
+ */
+function innerPart(cls, sheets, code) {
+  const rules = rulesOf(cls, sheets);
+  const own = rules.own.flatMap((rule) => rule.decls);
+  const values = Object.fromEntries(own);
+  const creators = creatorsOf(cls, code);
+  const textArg = creators.find((creator) => creator.text !== null)?.text ?? null;
+  const box = ["flex", "inline-flex", "grid"].includes(values.display) || (textArg === null && creators.some((creator) => new RegExp(`${escape(creator.variable ?? "\\0")}\\.append\\(`).test(creator.body)));
+  const kind = box ? "row" : "text";
+  const where = rules.own.map((rule) => rule.where).join("; ") || `.${cls}`;
+  const { look, todo } = lookOf(own, kind, where);
+  const text = paramNameOf(textArg) ?? camel(cls.replace(/^.*__/, ""));
+  const part = kind === "text" ? { kind, text, look } : { kind, look };
+  if (kind === "row") todo.push({ kind: "generator", where, what: "nested row", why: "the child format of the generator holds text, icon, svg and slot children" });
+  if (rules.own.length === 0) todo.push({ kind: "source", where: `.${cls}`, what: "CSS rule", why: "no stylesheet of the page has a rule of the class alone" });
+  for (const [modifier] of rules.modifiers) todo.push({ kind: "generator", where: `.${cls}--${modifier}`, what: "modifier of a nested part", why: "a nested part takes no modifier" });
+  for (const state of rules.states) todo.push({ kind: "state", where: state.where, what: state.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a state rule of a nested part" });
+  for (const each of rules.conditional) todo.push({ kind: "conditional", where: each.where, what: each.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule of a holder, a descendant or a media query" });
+  return { part, todo: todo.map((item) => ({ part: `.${cls}`, ...item })) };
 }
 
 // ---- the match rate --------------------------------------------------------------------------------------------------------------------
@@ -635,11 +783,14 @@ export function sortHandParts(read = readRepo) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [arg] = process.argv.slice(2);
   if (arg === undefined) {
-    console.error("usage: node scripts/spec-from-page.mjs <part> | --all | --rates <file>");
+    console.error("usage: node scripts/spec-from-page.mjs <part> | --all | --rates <file> [rev]");
     process.exit(2);
   }
   // --rates <file>: the match rate of the draft of each component of a file of {parts: [{component}]}, as the fixture of the test.
-  const rates = (path) => JSON.parse(readFileSync(path, "utf8")).parts.map(({ component }) => ({ name: component.name, ...matchRate(convertPart(component.name).component, component) }));
+  // An optional revision reads the page as it was there, as the test reads the hand code of its truth.
+  const at = process.argv[4];
+  const readAt = at === undefined ? readRepo : (path) => execFileSync("git", ["show", `${at}:${path}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+  const rates = (path) => JSON.parse(readFileSync(path, "utf8")).parts.map(({ component }) => ({ name: component.name, ...matchRate(convertPart(component.name, readAt).component, component) }));
   const output = arg === "--all" ? sortHandParts() : arg === "--rates" ? rates(process.argv[3]) : convertPart(arg);
   console.log(JSON.stringify(output, null, 2));
 }

@@ -6880,6 +6880,10 @@
         {
           "file": "packages/workbench/settings-ui.js",
           "symbol": "mountSettingsTab"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "workArea"
         }
       ],
       "mygo": [

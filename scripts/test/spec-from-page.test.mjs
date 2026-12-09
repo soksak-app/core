@@ -11,7 +11,7 @@ import { convertPart, matchRate } from "../spec-from-page.mjs";
 // The page as it drew the five parts by hand, before the generator wrote them (integrate/batch-2-F1987 at 8f202e6289): the converter reads
 // hand code, and the truth is the spec that was written from it.
 const HAND = "8f202e6289";
-const readHand = (path) => execFileSync("git", ["show", `${HAND}:${path}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const readHand = (path) => execFileSync("git", ["show", `${HAND}:${path}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
 const TRUTH = JSON.parse(readFileSync(new URL("./fixtures/spec-from-page/truth.json", import.meta.url), "utf8"));
 
 /**
