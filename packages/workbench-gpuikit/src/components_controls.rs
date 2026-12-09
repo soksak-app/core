@@ -2307,6 +2307,8 @@ impl RenderOnce for ControlsSegmented {
             .is_some_and(|now| self.options.iter().any(|option| option.value == *now));
         let error = if self.options.is_empty() {
             Some("controlsSegmented: the options are empty".to_string())
+        } else if self.now.is_none() {
+            Some("controlsSelect: now is absent, and no choice is checked".to_string())
         } else {
             self.now
                 .as_ref()
@@ -2526,6 +2528,8 @@ impl RenderOnce for ControlsSelect {
             .is_some_and(|now| self.options.iter().any(|option| option.value == *now));
         let error = if self.options.is_empty() {
             Some("controlsSelect: the options are empty".to_string())
+        } else if self.now.is_none() {
+            Some("controlsSelect: now is absent, and no choice is checked".to_string())
         } else {
             self.now
                 .as_ref()
@@ -2537,7 +2541,7 @@ impl RenderOnce for ControlsSelect {
             self.binder.fail("workbench", error);
         }
         let off = self.disabled || failed;
-        // The checked option is the one of now; an absent now shows the text of the first choice and checks no option.
+        // The checked option is the one of now. An absent now is an error, so a select that is not failed has a checked option.
         let checked = self
             .now
             .as_ref()
@@ -2546,7 +2550,8 @@ impl RenderOnce for ControlsSelect {
         let shown: SharedString = if failed {
             SharedString::default()
         } else {
-            self.options[checked.unwrap_or_default()].text.clone()
+            let index = checked.unwrap_or_else(|| panic!("controlsSelect: no choice is checked while the select is not failed"));
+            self.options[index].text.clone()
         };
         let id = format!("{}/{}", self.name, self.item);
         let state = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, cx| {
