@@ -189,7 +189,11 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "alignSelf", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
-  ...ROW_STRUCTURE_KEYS, "breakpoints"]);
+  ...ROW_STRUCTURE_KEYS, "breakpoints", "overlay"]);
+// The fields of an overlay row: the anchor on its holder (a top or bottom edge, at its start, center or end), whether it lies inside
+// the holder at that edge or outside it beyond the edge, and the inset, a space step from the edge and from both sides (F1987-6.90).
+const OVERLAY_KEYS = Object.freeze(["anchor", "over", "inset"]);
+const OVERLAY_ANCHORS = Object.freeze(["top-start", "top", "top-end", "bottom-start", "bottom", "bottom-end"]);
 // The fields of the look of a breakpoint of a row: below its container width, the row stacks its items or changes its gap (F1987-6.88).
 const BREAKPOINT_LOOK_KEYS = Object.freeze(["direction", "gap"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
@@ -840,6 +844,18 @@ export function readSpec(spec, declaration) {
           if (breakpoint.look.direction !== undefined && breakpoint.look.direction !== "column") refuse(name, `${where} direction ${breakpoint.look.direction} is not column`);
           if (breakpoint.look.gap !== undefined) metric(name, "gap", breakpoint.look.gap, where);
         }
+      }
+      // An overlay row lies over its holder at an anchor, out of the flow of its holder, and lays its items at the start, the center or
+      // the end of the anchor; it names no coordinate, only the anchor, the side of the edge and an inset step (F1987-6.90).
+      if (value.overlay !== undefined) {
+        if (kind !== "row") refuse(name, "the look overlay needs a row part");
+        onlyKeys(name, "the look overlay", value.overlay, OVERLAY_KEYS);
+        if (!OVERLAY_ANCHORS.includes(value.overlay.anchor)) refuse(name, `the look overlay anchor ${value.overlay.anchor} is none of ${OVERLAY_ANCHORS.join(", ")}`);
+        if (value.overlay.over !== "inside" && value.overlay.over !== "outside") refuse(name, `the look overlay over ${value.overlay.over} is neither inside nor outside`);
+        if (typeof value.overlay.inset !== "string" || !value.overlay.inset.startsWith("u-")) refuse(name, "the look overlay inset is no space step u-");
+        metric(name, "gap", value.overlay.inset, "the look overlay inset");
+        for (const key of ["columns", "breakpoints", "padX", "alignSelf", "fixed"]) if (value[key] !== undefined) refuse(name, `an overlay row takes no ${key}`);
+        if (value.direction === "column") refuse(name, "an overlay row lays its items in a row");
       }
       // The focus of a row is that of its element, so a row of no element name takes none.
       if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
@@ -2176,6 +2192,15 @@ function pageIconRules(component) {
   return rules.join("\n");
 }
 
+/**
+ * The placement of an overlay row (F1987-6.90): its edge (top or bottom), whether it lies outside its holder beyond that edge, and how it
+ * lays its items along the edge (start, center or end).
+ */
+function overlayPlace(overlay) {
+  const [edge, along = "center"] = overlay.anchor.split("-");
+  return { edge, outside: overlay.over === "outside", along };
+}
+
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {
   unwritten(component, "page");
@@ -2213,6 +2238,18 @@ function pageRules(component) {
     }
     if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
     if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
+    // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it with the inset as its
+    // padding toward the edge; it lets the pointer through where it has no item, and lies over the items of its holder (F1987-6.90).
+    let overlay = [];
+    if (look.overlay !== undefined) {
+      const place = overlayPlace(look.overlay);
+      const inset = `var(--${look.overlay.inset})`;
+      const other = place.edge === "top" ? "bottom" : "top";
+      out.push("position:absolute", `left:${inset}`, `right:${inset}`, ...(place.outside ? [`${other}:100%`, `padding-${other}:${inset}`] : [`${place.edge}:${inset}`]),
+        `justify-content:${{ start: "flex-start", center: "center", end: "flex-end" }[place.along]}`, "pointer-events:none", "z-index:1");
+      // The holder places it unless it is placed itself: a rule of no specificity, which a position of the holder overrides.
+      overlay = [`:where(:has(> ${selector})){position:relative}`, `${selector} > *{pointer-events:auto}`];
+    }
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -2231,7 +2268,7 @@ function pageRules(component) {
       ...look.breakpoints.map((breakpoint) => `@container (width < ${BREAKPOINT_WIDTHS[breakpoint.below]}px){${selector}{${[
         ...(breakpoint.look.direction === "column" ? ["flex-direction:column"] : []),
         ...(breakpoint.look.gap === undefined ? [] : [`gap:${pageLength(breakpoint.look.gap)}`])].join(";")}}}`)];
-    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...breakpoints].join("\n");
+    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...breakpoints, ...overlay].join("\n");
   }
   return pageTextRules(component);
 }
@@ -2859,6 +2896,16 @@ function goRow(component) {
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true) + goSelf(look);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
+  // An overlay row is out of the layout of its holder, from the inset of both sides, at its edge or beyond it (100% of the holder) with the
+  // inset as its padding toward the edge, and lets the pointer through (F1987-6.90).
+  if (look.overlay !== undefined) {
+    const place = overlayPlace(look.overlay);
+    const inset = length(look.overlay.inset);
+    const edge = place.edge === "top" ? "Top" : "Bottom";
+    const padding = place.edge === "top" ? `0, 0, ${inset}, 0` : `${inset}, 0, 0, 0`;
+    chain += `.Absolute().Left(${inset}).Right(${inset})${place.outside ? `.${edge === "Top" ? "Bottom" : "Top"}Percent(100).Padding(${padding})` : `.${edge}(${inset})`}`
+      + `.Justify(ui.${{ start: "Start", center: "Center", end: "End" }[place.along]}).PassThrough()`;
+  }
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
@@ -4481,6 +4528,15 @@ function rustRow(component) {
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
+  // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it (the whole height of the
+  // holder) with the inset as its padding toward the edge; a div of no handler lets the pointer through (F1987-6.90).
+  if (look.overlay !== undefined) {
+    const place = overlayPlace(look.overlay);
+    const inset = rowLength(look.overlay.inset);
+    const other = place.edge === "top" ? "bottom" : "top";
+    calls.push(".absolute()", `.left(${inset})`, `.right(${inset})`,
+      ...(place.outside ? [`.${other}(gpui_kit::relative(1.))`, `.p${other[0]}(${inset})`] : [`.${place.edge}(${inset})`]), `.justify_${place.along}()`);
+  }
   calls.push(...rustStructure(look), ...rustSelf(look));
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
