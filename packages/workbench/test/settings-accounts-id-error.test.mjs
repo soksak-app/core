@@ -58,7 +58,8 @@ test("the identifier field is the Text of the component set, and an identifier o
   // The field is the one-line field of the Text component in monospace, as every other text field of the tab (docs/spec/settings.md#controls).
   const field = document.querySelector('[data-expose="core.settings-tab.account-id"]');
   assert.ok(field?.matches("input.set-input.set-input--mono"), `the identifier field is not the Text of the component set: ${field?.className}`);
-  assert.deepEqual([...document.querySelectorAll("#settingsTab input:not(.set-input)")].map((el) => el.className), [], "the tab draws an input outside the Text");
+  // The search box of the tab is a component of the spec (components-form.js, input.set-search-input), so it is not an input drawn by hand.
+  assert.deepEqual([...document.querySelectorAll("#settingsTab input:not(.set-input):not(.set-search-input)")].map((el) => el.className), [], "the tab draws an input outside the Text");
   const error = () => document.querySelector('[data-expose="core.settings-tab.text-error"][data-key="account-id:agents"]');
   const add = () => document.querySelector('[data-expose="core.settings-tab.account-add"]');
   for (const [id, text] of [["Bad", "소문자, 숫자, _ - 만 쓸 수 있다."], ["work", "이미 있는 식별자다."]]) {
