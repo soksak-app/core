@@ -146,7 +146,7 @@ func (s *Shell) DrawDebugView(c *ui.Context, view DebugView, shown *ShownErrors)
 }
 
 func (s *Shell) drawDebugPane(c *ui.Context, st DebugStyle, view DebugView, shown *ShownErrors) {
-	s.drawDebugCaption(c, st, "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.")
+	s.debugCaption(c, "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.")
 	s.drawDebugActions(c, st, view)
 	if view.Failure != nil {
 		shown.Show(debugErrorPlace, *view.Failure, "")
@@ -189,7 +189,7 @@ func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, tex
 		s.drawDebugButton(c, st, "core.debug.list", "core.debug.list", "", "목록", nil)
 		s.drawDebugPath(c, st, file.Path+" · "+sizeText(file.Size))
 		if file.Truncated {
-			s.drawDebugNote(c, st, "앞부분 생략")
+			s.debugNote(c, "", "앞부분 생략")
 		}
 	})
 	if file.Kind == "image" {
@@ -246,7 +246,7 @@ func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTi
 		}
 		if timeline.Omitted > 0 {
 			line := fmt.Sprintf("앞쪽 %d행은 보관하지 않음", timeline.Omitted)
-			s.drawDebugNamedNote(s.binder.Name(c, "core.debug.timeline.omitted", ""), st, line)
+			s.debugNote(c, "core.debug.timeline.omitted", line)
 		}
 	})
 	s.drawTimelineFilters(c, st, timeline)

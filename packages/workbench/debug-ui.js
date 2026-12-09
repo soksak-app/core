@@ -8,7 +8,7 @@ import { debug, native, overlay } from "./host.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
-import { debugButton, debugCard, debugFilterInput, debugLine, debugOption, debugPick, debugRow, debugRowActions, debugRowCell, debugScrim, debugSelect, debugSpacer } from "./components-debug.js";
+import { debugButton, debugCard, debugFilterInput, debugLine, debugNoteElement, debugOption, debugPick, debugRow, debugRowActions, debugRowCell, debugScrim, debugSelect, debugSpacer } from "./components-debug.js";
 import { newestFirst } from "./debug-order.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
 import { compareStates, parseState, stateFiles, stateLines } from "./debug-state.js";
@@ -153,7 +153,7 @@ function draw() {
   for (const file of entries) {
     const row = debugRow();
     const path = debugRowCell("dbg-row__path", file.path);
-    const facts = debugRowCell("dbg-row__facts", `${sizeText(file.size)} · ${timeText(file.modified)}`);
+    const facts = debugNoteElement(document, { text: `${sizeText(file.size)} · ${timeText(file.modified)}` });
     const acts = debugRowActions();
     const isState = stateFiles([file]).length === 1;
     acts.append(isState ? debugButton(`state:${file.path}`, "core.debug.state", "상태", "core.debug.state", { path: file.path }) : debugSpacer());
@@ -170,7 +170,7 @@ function draw() {
   if (stateShown !== null) drawState();
   if (viewing !== null) {
     view.querySelector(".dbg-card__path").textContent = `${viewing.path} · ${sizeText(viewing.size)}`;
-    view.querySelector(".dbg-card__cut").hidden = !viewing.truncated;
+    view.querySelector(".dbg-card__bar .dbg-note").hidden = !viewing.truncated;
   }
   const problems = [...(failure === null ? [] : [failure]), ...(timeline === null ? [] : rejected.map((text) => `rejected: ${text}`))];
   if (problems.length === 0) hideError(document, "debug");
@@ -313,7 +313,7 @@ function makeCard() {
   mark(el.querySelector(".dbg-card__state select"), "core.debug.state.compare", {}, "with");
   el.querySelector(".dbg-card__state .dbg-card__bar").prepend(debugButton("state-list", "core.debug.state.list", "목록", "core.debug.list", {}));
   el.querySelector(".dbg-card__save").prepend(debugButton("timeline-save", "core.debug.timeline.save", "선택한 행 저장", "core.debug.timeline.save", {}));
-  el.querySelector(".dbg-card__warning").textContent = SELECTION_WARNING;
+  el.querySelector('[data-expose="core.debug.timeline.warning"]').textContent = SELECTION_WARNING;
   el.querySelector(".dbg-card__timeline .dbg-card__bar").prepend(
     debugButton("timeline-list", "core.debug.timeline.list", "목록", "core.debug.list", {}),
     debugButton("timeline-follow", "core.debug.timeline.follow", "따라가기 멈춤", "core.debug.timeline.follow", { on: false }),

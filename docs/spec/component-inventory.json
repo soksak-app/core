@@ -11128,24 +11128,28 @@
       "name": "debugCaption",
       "family": "debug",
       "summary": "muted caption that describes the list of diagnostic files",
-      "spec": null,
+      "spec": "debugCaption",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__caption"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugCaptionElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugCaption"
+          "symbol": "debugCaption"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_caption"
+          "symbol": "DebugCaption"
         }
       ]
     },
@@ -11339,37 +11343,25 @@
       "name": "debugNote",
       "family": "debug",
       "summary": "short muted note: file facts (size · time), the 'front cut' mark, omitted-rows note, selection warning",
-      "spec": null,
+      "spec": "debugNote",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".dbg-row__facts"
+          "symbol": ".dbg-note"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__cut"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__warning"
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugNoteElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugNote"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugNamedNote"
+          "symbol": "debugNote"
         }
       ],
       "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "note"
-        },
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
           "symbol": "DebugNote"

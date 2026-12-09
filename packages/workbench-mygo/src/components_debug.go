@@ -49,10 +49,14 @@ func (s *Shell) drawDebugBody(c *ui.Context, st DebugStyle, children func()) {
 	ui.Column(c).FillWidth().Padding(st.PaneTop, st.PanePadX, st.PaneBottom, st.PanePadX).Children(children)
 }
 
-// drawDebugCaption draws the caption that describes the list of files.
-func (s *Shell) drawDebugCaption(c *ui.Context, st DebugStyle, text string) {
-	ui.Text(c, text).Wrap().LineHeight(st.LineHeight).FontSize(st.TextSmall).TextColor(st.Muted).Margin(0, 0, st.CaptionGap, 0)
+// generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugCaption draws the caption that describes the list of the diagnostic files, showing text in the color muted. It is no element.
+func (s *Shell) debugCaption(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(0, 0, s.step("u-6"), 0).Wrap().FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).TextColor(s.palette.Muted)
 }
+
+// generated:end debugCaption
 
 // drawDebugButton draws a button of the view, the .ui-button of packages/workbench/app.css.
 func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, item, label string, params any) ui.Element {
@@ -77,15 +81,19 @@ func (s *Shell) drawDebugPath(c *ui.Context, st DebugStyle, text string) {
 	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").FontSize(st.TextControl).TextColor(st.Fg)
 }
 
-// drawDebugNote draws a short muted note.
-func (s *Shell) drawDebugNote(c *ui.Context, st DebugStyle, text string) {
-	ui.Text(c, text).FontSize(st.TextSmall).TextColor(st.Muted)
+// generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugNote draws a short muted note of the view: the facts of a file, the cut mark, the omitted rows or the warning of a selection,
+// showing text in the color muted. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) debugNote(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.step("size-small")).TextColor(s.palette.Muted)
 }
 
-// drawDebugNamedNote draws a short muted note whose text is its accessible label.
-func (s *Shell) drawDebugNamedNote(c *ui.Context, st DebugStyle, text string) {
-	ui.Text(c, text).Label(text).FontSize(st.TextSmall).TextColor(st.Muted)
-}
+// generated:end debugNote
 
 // drawDebugActionRow draws the row of the actions of the list.
 func (s *Shell) drawDebugActionRow(c *ui.Context, st DebugStyle, children func()) {
@@ -104,7 +112,7 @@ func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *Debug
 func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, hasState bool) {
 	ui.Row(s.binder.Name(c, "core.debug.file", file.Path)).FillWidth().Gap(st.RowGap).MinHeight(st.RowH).AlignItems(ui.Center).Role(ui.RoleRow).Label(file.Path).Children(func() {
 		s.drawDebugPath(c, st, file.Path)
-		s.drawDebugNote(c, st, sizeText(file.Size)+" · "+TimeText(file.Modified, c.Locale()))
+		s.debugNote(c, "", sizeText(file.Size)+" · "+TimeText(file.Modified, c.Locale()))
 		s.drawDebugFileActions(c, st, file.Path, hasState)
 	})
 }
@@ -171,7 +179,7 @@ func (s *Shell) drawDebugGroup(c *ui.Context, label string, children func()) {
 func (s *Shell) drawDebugSaveRow(c *ui.Context, st DebugStyle) {
 	ui.Row(c).FillWidth().Gap(st.Space2).AlignItems(ui.Center).Children(func() {
 		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", nil)
-		s.drawDebugNamedNote(s.binder.Name(c, "core.debug.timeline.warning", ""), st, selectionWarning)
+		s.debugNote(c, "core.debug.timeline.warning", selectionWarning)
 	})
 }
 
