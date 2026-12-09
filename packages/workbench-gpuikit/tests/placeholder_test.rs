@@ -15,6 +15,8 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    plugin_state::Release,
+    registry::Changed,
     shell::{Model, Project, Shell},
 };
 
@@ -76,6 +78,16 @@ fn state() -> Value {
 
 /// open opens a window of 1200 by 800 whose shell shows model, records each host call into the returned record and draws a frame.
 fn open(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext, Record) {
+    open_with(app, model(), Ok(state()))
+}
+
+/// open_with opens a window of 1200 by 800 whose shell shows shown and answers `pluginsState` with read, records each host call into
+/// the returned record and draws a frame.
+fn open_with(
+    app: &mut TestAppContext,
+    shown: Model,
+    read: Result<Value, String>,
+) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext, Record) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let record: Record = Arc::default();
@@ -89,15 +101,15 @@ fn open(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTest
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
             "projectOpen" => Ok(json!({"local": true, "staged": false})),
-            "pluginsState" => Ok(state()),
+            "pluginsState" => read.clone(),
             "sidecarsOutdated" => Ok(json!([])),
             "pluginsRun" => Ok(json!({"plugin": argument["plugin"]})),
             _ => Ok(Value::Null),
         }
     });
-    let shown = binder.clone();
+    let bound = binder.clone();
     let (shell, cx) =
-        app.add_window_view(move |window, cx| Shell::new(shown, model(), calls, window, cx));
+        app.add_window_view(move |window, cx| Shell::new(bound, shown, calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     for _ in 0..4 {
         window::redraw(cx);
@@ -172,5 +184,169 @@ fn a_placeholder_shows_its_reason_and_the_action_of_its_plugin() {
             json!({"action": "enable", "plugin": "gone"}),
             json!({"action": "install", "plugin": "absent"}),
         ]
+    );
+}
+
+/// texts returns the visible texts of the last frame, trimmed.
+fn texts(cx: &mut VisualTestContext) -> Vec<String> {
+    cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+            .into_iter()
+            .filter(|text| text.visible())
+            .map(|text| text.text().trim().to_string())
+            .collect()
+    })
+}
+
+/// toast_titles returns the titles of the shown toasts of `core.toasts`.
+fn toast_titles(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    let changed: Changed = Rc::new(|_, _| {});
+    let toasts = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.toasts"}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .expect("the status core.toasts");
+    toasts["toasts"]
+        .as_array()
+        .expect("the toasts of core.toasts")
+        .iter()
+        .map(|toast| {
+            toast["title"]
+                .as_str()
+                .expect("the title of a toast")
+                .to_string()
+        })
+        .collect()
+}
+
+/// close closes the tab through `core.layout.close` and draws the next frames.
+fn close(shell: &Entity<Shell>, cx: &mut VisualTestContext, tab: &str) {
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.answer("core.layout.close", &json!({"tab": tab}), cx)
+        })
+    })
+    .expect("the close of the tab");
+    cx.run_until_parked();
+    for _ in 0..4 {
+        window::redraw(cx);
+    }
+}
+
+/// params_model returns the window main with the plugin notes 1.0.0, which declares the tab params {path: string}, that shows the
+/// project p, whose active space holds the card a with the tab a1 of notes whose stored params {path: 5} do not match.
+fn params_model() -> Model {
+    let notes = json!({
+        "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {
+            "composition": {"kind": "view", "page": "index.html"},
+            "params": {"type": "object", "properties": {"path": {"type": "string"}}},
+        },
+    });
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    model.releases.insert(
+        "notes".into(),
+        Release {
+            package: "@x/notes".into(),
+            version: "1.0.0".into(),
+        },
+    );
+    let mut stored = card("a", "a1", "notes");
+    stored["data"]["tabs"][0]["params"] = json!({"path": 5});
+    let layout = json!({"state": {"root": stored}, "leader": "a", "lastCard": 1, "focusedId": "a"});
+    model.projects = vec![Project {
+        id: "p".into(),
+        title: "project p".into(),
+        root: "/projects/p".into(),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({
+            "identity": "1:1",
+            "activeSpaceId": "s1",
+            "spaces": [{"id": "s1", "title": "space 1", "layout": layout}],
+        }),
+    }];
+    model.open = vec!["p".into()];
+    model.shown = Some("p".into());
+    model
+}
+
+/// A stored tab whose params do not match the declaration of its loaded plugin opens as the placeholder `params`: the card shows
+/// 열 수 없음 without an action and no view of the tab, the error display shows the line of the plugin, its version and the mismatch
+/// once at `surface a1 placeholder`, and closing the tab withdraws it
+/// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+// contract: placeholder.params-is-an-error
+#[test]
+fn a_stored_tab_whose_params_do_not_match_its_plugin_is_an_error_placeholder() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx, record) = open_with(&mut app, params_model(), Ok(state()));
+    let title = "notes 1.0.0 탭의 인자가 선언과 맞지 않습니다";
+    assert_eq!(
+        toast_titles(&shell, cx),
+        [title],
+        "the error display shows the line once"
+    );
+    let shown = texts(cx);
+    assert!(
+        shown.iter().any(|text| text == "열 수 없음"),
+        "the card shows the state label: {shown:?}"
+    );
+    assert!(
+        window::named(&binder, "core.card.placeholder-action").is_empty(),
+        "the placeholder has no action"
+    );
+    assert!(
+        calls(&record, "syncSurfaces")
+            .iter()
+            .all(|placement| !placement.to_string().contains("\"a1\"")),
+        "no placement holds a view of the tab"
+    );
+    close(&shell, cx, "a1");
+    assert!(
+        toast_titles(&shell, cx).is_empty(),
+        "closing the tab withdraws the error"
+    );
+}
+
+/// While the plugin state cannot be read, the tab of a plugin that the window did not load opens as the placeholder `unread`: the
+/// card shows 열 수 없음 without an action, the error display shows its line once at `surface a1 placeholder`, and closing the tab
+/// withdraws it ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+// contract: placeholder.unread-is-an-error
+#[test]
+fn a_placeholder_whose_install_state_cannot_be_read_is_an_error() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx, _) = open_with(
+        &mut app,
+        model(),
+        Err("installed.json is not valid JSON".to_string()),
+    );
+    let line = "gone 플러그인의 설치 상태를 읽지 못했습니다.";
+    let titles = toast_titles(&shell, cx);
+    assert_eq!(
+        titles.iter().filter(|title| *title == line).count(),
+        1,
+        "the error display shows the line of the card a once: {titles:?}"
+    );
+    let shown = texts(cx);
+    assert!(
+        shown.iter().any(|text| text == "열 수 없음") && !shown.iter().any(|text| text == line),
+        "the card shows the state label in place of the line: {shown:?}"
+    );
+    assert!(
+        window::named(&binder, "core.card.placeholder-action").is_empty(),
+        "the placeholder has no action"
+    );
+    close(&shell, cx, "a1");
+    assert!(
+        !toast_titles(&shell, cx).iter().any(|title| title == line),
+        "closing the tab withdraws the error"
     );
 }

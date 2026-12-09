@@ -14,6 +14,7 @@ const missingId = "fixture-not-registered";
 
 // The error text is shown in a toast of the notification path, where its title holds the line (docs/spec/exposure.md#error-presentation).
 const toastsWith = (text) => [...document.querySelectorAll(".toast")].filter((node) => node.querySelector(".toast__title")?.textContent === text);
+// contract: placeholder.unread-is-an-error
 test("a placeholder whose install state cannot be read is an error shown once, and withdrawn when its surface leaves", { timeout: 5000 }, async () => {
   // The host calls of the page are answered by the page-wire case (docs/spec/cases/page-wire/README.md). The case is selected before the modules of the page
   // are imported, because host.js reads the host when it is imported. The host answers the read of the install state with the error of an installed.json that is not valid JSON.
@@ -81,6 +82,10 @@ test("a placeholder whose install state cannot be read is an error shown once, a
     assert.equal(plane.currentGrid().card("main").data.activeId, missingTab, "the placeholder tab is not the active tab");
     // The error of the placeholder is shown on its surface once, and the line is written to the application log once.
     assert.equal(toastsWith(text).length, 1, "the unread placeholder did not show exactly one error toast");
+    // The card shows the state label in place of the line, without an action.
+    const shown = document.querySelector(`[data-plugin-placeholder="unread"][data-plugin="${missingId}"]`);
+    assert.equal(shown?.querySelector("p")?.textContent, "열 수 없음", "the unread placeholder does not show its state label");
+    assert.equal(shown.querySelector("button"), null, "the unread placeholder has an action");
     await flushEvents();
     assert.deepEqual(reports(), [`error workbench ${where}: ${text}`], "the unread placeholder did not write its error to the application log");
     assert.equal(toastsWith(text).length, 1, "the unread placeholder is not shown on the screen");
