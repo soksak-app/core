@@ -35,7 +35,7 @@ renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mou
 
 ## Windowed list
 
-`id`가 있는 모든 `List`는 windowed다. 짧은 list와 긴 list에 mechanism은 하나다. surface state는 list마다 window `{length, from, rows}` 하나를 가지고, 각 row `{key, value}`는 list의 `item`으로 그려지며 그 key가 row key다. renderer는 보이는 row 둘레의 window를 그린다. host가 처음 보이는 row와 보이는 row 수를 알리면, window는 보이는 row와 양쪽에 한 화면씩의 overscan이며, 길이 안이고 최대 512 row다. 마지막 화면 너머의 처음 보이는 row는 마지막 화면의 첫 row로 본다. host가 보기를 알리기 전에는 renderer는 들고 있는 window를 그린다. surface state가 갖지 않은 window의 row는 추정 높이의 빈 row로 그리며 spinner도 timer도 없다. 들고 있는 row가 window를 덮지 않으면 renderer는 `ui.rows`로 service에 그 window를 한 번 요청하고, 그 list의 reply가 적용된 뒤에만 다시 요청한다.
+`id`가 있는 모든 `List`는 windowed다. 짧은 list와 긴 list에 mechanism은 하나다. surface state는 list마다 window `{length, from, rows}` 하나를 가지고, 각 row `{key, value}`는 list의 `item`으로 그려지며 그 key가 row key다. renderer는 보이는 row 둘레의 window를 그린다. host가 처음 보이는 row와 보이는 row 수를 알리면, window는 보이는 row와 양쪽에 한 화면씩의 overscan이며, 길이 안이고 최대 512 row다. 마지막 화면 너머의 처음 보이는 row는 마지막 화면의 첫 row로 본다. host가 보기를 알리기 전에는 renderer는 들고 있는 window를 그린다. surface state가 갖지 않은 window의 row는 추정 높이의 빈 row로 그리며 spinner도 timer도 없다. 들고 있는 row가 window를 덮지 않으면 renderer는 `ui.rows`로 service에 그 window를 한 번 요청하고, 그 list의 reply가 적용된 뒤에만 다시 요청한다. renderer는 list마다 최근 요청 하나만 유지하고, `from`과 row 수가 그것과 다른 reply는, list 끝의 더 짧은 꼬리를 빼고, reader에 주기 전에 `stale`로 답한다.
 
 ## 한도와 부하
 

@@ -315,6 +315,14 @@ fn a_spec_surface_windows_a_list_and_asks_for_the_window() {
         .map(|i| (b'A' + i) as char)
         .map(|id| entry(&id.to_string(), "kim", &format!("r{id}")))
         .collect();
+    let moved = json!({"surface": "tab-1", "list": "lines", "revision": 1, "from": 31, "rows": []});
+    offer(&mut surface, "ui.rows.reply", moved, &answers);
+    surface.frame();
+    assert_eq!(
+        answers.borrow().last().map(String::as_str),
+        Some("stale"),
+        "a reply of another range"
+    );
     let reply =
         json!({"surface": "tab-1", "list": "lines", "revision": 1, "from": 30, "rows": rows});
     offer(&mut surface, "ui.rows.reply", reply, &answers);
