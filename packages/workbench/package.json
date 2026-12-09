@@ -148,6 +148,8 @@
     "tab-menu.js",
     "tab-params.js",
     "tab-reports.js",
+    "modified-settle.js",
+    "modified-settle.js",
     "tab-session.js",
     "tab-state.js",
     "document-regions.js",
