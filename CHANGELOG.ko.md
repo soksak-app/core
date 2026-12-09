@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 workbench의 시작과 window를 `core.window.workbench`로 보고한다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.settings`를 보고한다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.screen`, `core.themes`, `core.projects`, `core.project`를 보고한다.
 - F2085: 소유 group의 머리줄은 choice 옆에 머리 버튼이 들어가지 않으면 머리 버튼을 도구 메뉴로 접으며, page, mygo, gpuikit에서 같은 너비에서 접는다.

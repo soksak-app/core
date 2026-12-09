@@ -475,6 +475,13 @@ pub struct Model {
     pub toast_list: bool,
     /// random is the source of the random bytes of new ids: the random source of the system, or the source that a test gives.
     pub random: Random,
+    /// start identifies this build of the workbench and started_at is its start time in milliseconds since the epoch, which
+    /// `core.window.workbench` reports ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
+    pub start: String,
+    pub started_at: u64,
+    /// window_view is what the window of the last frame showed: its backing scale, its content size in points, whether it is
+    /// visible, and whether it presented a frame.
+    pub window_view: crate::workbench_statuses::WindowView,
     /// events holds the events of the workbench that the window has not sent to the writer of the host
     /// ([writers](../../../docs/spec/logging.md#writers)).
     pub events: Vec<crate::events::Event>,
@@ -651,6 +658,9 @@ impl Model {
             tab_errors: HashMap::new(),
             closing: None,
             directories: HashMap::new(),
+            start: String::new(),
+            started_at: 0,
+            window_view: crate::workbench_statuses::WindowView::default(),
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -2479,6 +2489,10 @@ impl Shell {
             },
         };
         shell.model.record_start(std::time::SystemTime::now());
+        // A change of the visibility of the window draws a frame, which takes the visibility that `core.window.workbench` reports.
+        shell.model.window_view.take(window);
+        cx.observe_window_visibility(window, |_, _, _, cx| cx.notify())
+            .detach();
         // A start reads the stored layout with the plugins that it loaded, which a plugin change reaches through the new start of the
         // workbench, so a group whose owner it does not hold opens released ([owned groups](../../../docs/spec/groups.md#owned-groups)).
         shell.model.release_groups();
@@ -3325,6 +3339,7 @@ impl Shell {
     /// that changed, and shows each read of a watched status that failed. Every change of the model draws a frame, so the activities
     /// follow each change of a layout, a project or a value.
     fn publish(&mut self, cx: &mut Context<Self>) {
+        self.model.window_view.presented = true;
         self.publish_activities(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
@@ -7845,6 +7860,7 @@ fn read_status(
         "core.projects" => Some(Ok(model.projects_status())),
         "core.project" => Some(Ok(model.project_status())),
         "core.settings" => Some(Ok(model.settings_status())),
+        "core.window.workbench" => Some(model.workbench_status()),
         "core.chrome" => Some(Ok(
             json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
         )),
@@ -7874,6 +7890,7 @@ impl Render for Shell {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
+        self.model.window_view.take(window);
         self.give_back_focus(window, cx);
         // The text fields of the filter of the debug timeline show the filter, except the field that the person types in.
         if let Some(timeline) = self.model.debug.timeline.as_ref() {

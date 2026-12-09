@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-1-5: The gpuikit workbench reports `core.window.workbench`, the start of its workbench and its window, as page and mygo do.
 - F1798-1-5: The gpuikit workbench reports `core.settings` as page and mygo do.
 - F1798-1-5: The gpuikit workbench reports `core.screen`, `core.themes`, `core.projects` and `core.project` as page and mygo do.
 - F2085: The header of an owned group folds its head buttons into the tool menu when its choices do not fit beside them, at the same widths in page, mygo and gpuikit.

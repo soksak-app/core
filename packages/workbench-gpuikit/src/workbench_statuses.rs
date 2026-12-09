@@ -1,6 +1,7 @@
 //! The statuses of the workbench that the model of the window answers alone ([exposure](../../../docs/spec/exposure.md)):
 //! `core.screen`, the shown screen and the open modal, `core.projects`, each saved project with its pin and its open state,
-//! `core.project`, the shown project, and `core.settings`, the values of the settings.
+//! `core.project`, the shown project, `core.settings`, the values of the settings, and `core.window.workbench`, the start of the
+//! workbench and its window.
 
 use serde_json::{Map, Value, json};
 
@@ -8,6 +9,29 @@ use crate::{
     declarations::declarations,
     shell::{Model, Project, Screen},
 };
+
+/// WindowView is what the window of the last frame showed, which `core.window.workbench` reports: the backing scale of the window,
+/// its content size in points, whether the platform presents its frames, and whether it presented a frame of the workbench.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WindowView {
+    pub scale: f32,
+    pub width: f32,
+    pub height: f32,
+    pub visible: bool,
+    pub presented: bool,
+}
+
+impl WindowView {
+    /// take reads the scale, the content size and the visibility of window; a window that the platform does not present, as when it
+    /// is minimized or not shown, is hidden.
+    pub fn take(&mut self, window: &gpui_kit::Window) {
+        let size = window.viewport_size();
+        self.scale = window.scale_factor();
+        self.width = f32::from(size.width);
+        self.height = f32::from(size.height);
+        self.visible = window.is_visible();
+    }
+}
 
 impl Model {
     /// screen_status returns the value of `core.screen`: `home` while the window shows the project home and `workspace` while it
@@ -93,5 +117,29 @@ impl Model {
             "overridden": project.map_or_else(Vec::<String>::new, |project| project.settings.keys().cloned().collect()),
             "saving": self.settings_saving > 0,
         })
+    }
+
+    /// workbench_status returns the value of `core.window.workbench`: the start of this build of the workbench and its time, `loading`
+    /// until the window presented its first frame and `complete` after it, the visibility of the window, the scheme of the applied
+    /// look, whether the debug view or a dialog blurs the workbench, and the backing scale and the content size of the window
+    /// ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)). A scheme that the look cannot give yet, before the
+    /// host reported the appearance of the system, fails the read.
+    pub fn workbench_status(&self) -> Result<Value, String> {
+        let scheme = self.look()?.map(|look| look.scheme).ok_or_else(|| {
+            "core.window.workbench is read before the host reported the system appearance"
+                .to_string()
+        })?;
+        let view = self.window_view;
+        Ok(json!({
+            "start": self.start,
+            "startedAt": self.started_at,
+            "readyState": if view.presented { "complete" } else { "loading" },
+            "visibility": if view.visible { "visible" } else { "hidden" },
+            "scheme": scheme,
+            "background": self.debug.open || !self.modals.is_empty(),
+            "scale": view.scale,
+            "width": view.width,
+            "height": view.height,
+        }))
     }
 }
