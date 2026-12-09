@@ -61,7 +61,7 @@ export const generatedSpecKinds = () => ({
   "controlsToggle": (doc, n, children, ctx) => controlsToggleElement(doc, { name: n.expose, label: specText(n, "label"), now: specChosen(n, "now"), disabled: specChosen(n, "disabled") }),
   "controlsChip": (doc, n, children, ctx) => specParent(controlsChipElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label"), tip: specNow(n, "tip"), missing: specFlag(n, "missing"), removable: specFlag(n, "removable") }), children),
   "controlsChipText": (doc, n, children, ctx) => controlsChipTextElement(doc, { text: specText(n, "text") }),
-  "controlsChipRemove": (doc, n, children, ctx) => controlsChipRemoveElement(doc, { name: n.expose, item: n.item, label: specText(n, "label"), icon: specText(n, "icon"), iconMarkup: designIcon(icon, "design") }),
+  "controlsChipRemove": (doc, n, children, ctx) => controlsChipRemoveElement(doc, { name: n.expose, item: n.item, label: specText(n, "label"), icon: specText(n, "icon"), iconMarkup: designIcon(specText(n, "icon"), "design") }),
   "debugCaption": (doc, n, children, ctx) => debugCaptionElement(doc, { text: specText(n, "text") }),
   "debugNote": (doc, n, children, ctx) => debugNoteElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "debugPath": (doc, n, children, ctx) => debugPathElement(doc, { text: specText(n, "text") }),

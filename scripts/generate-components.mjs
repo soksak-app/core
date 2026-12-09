@@ -12696,7 +12696,11 @@ export function pageSpecArg(component, name) {
   if (name === "report") return "ctx.report";
   if (name === "choose") return "(value) => ctx.select(n, value)";
   const markup = /^iconMarkup(\d*)$/.exec(name);
-  if (markup !== null && component.files?.page !== undefined) return iconCalls(pageFactoryOfKind(component))[markup[1] === "" ? 0 : Number(markup[1]) - 1];
+  if (markup !== null && component.files?.page !== undefined) {
+    // The call names the icon by a parameter of the factory, which the drawn node reads as that parameter.
+    const call = iconCalls(pageFactoryOfKind(component))[markup[1] === "" ? 0 : Number(markup[1]) - 1];
+    return call.replace(/^designIcon\(([A-Za-z_$][\w$]*),/, (whole, icon) => (specParam(component, icon) === undefined ? whole : `designIcon(${pageSpecArg(component, icon)},`));
+  }
   const { parts } = component;
   if (parts.kind === "select") {
     if (name === "chevron") return `designIcon(${JSON.stringify(parts.chevron.icon)}, ${JSON.stringify(parts.chevron.stroke)})`;
