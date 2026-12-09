@@ -1978,7 +1978,9 @@ export function readSpec(spec, declaration) {
       // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no state.
       onlyKeys(name, "the look", component.look, DOT_LOOK_KEYS);
       const { diameter, fill } = component.look;
-      if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
+      // A diameter may be a chrome metric of one length, as the dot of a card status line is notice-dot-size (F1987-33.08).
+      const oneLength = typeof chrome[diameter] === "string" && chrome[diameter].trim().split(/\s+/).length === 1;
+      if (!(steps.has(diameter) && /^u-\d+$/.test(diameter)) && !oneLength) refuse(name, `the look diameter ${diameter} is no step u- of the scale and no chrome metric of one length`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.states.length > 0) refuse(name, "a dot has no state");
     } else if (kind === "image") {
