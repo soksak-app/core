@@ -3581,7 +3581,7 @@ const FEATURE_LINKS = [
   {
     id: "F1308",
     implementation: [
-      { file: "packages/workbench/accounts.js", symbol: "const SOURCE_MAX = 80;" },
+      { file: "packages/workbench/accounts.js", symbol: "export const ACCOUNT_SOURCE_LIMIT = 80;" },
     ],
     tests: [
       { file: "packages/workbench/test/settings-accounts.test.mjs", id: "the plugin page draws a row per account in the order of the records, with its identifier and the buttons of its login" },

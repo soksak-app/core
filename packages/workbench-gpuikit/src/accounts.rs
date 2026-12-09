@@ -25,6 +25,11 @@ pub const ACCOUNT_COMMANDS: [&str; 5] = [
 /// ID_MAX is the most characters of an account identifier, ASCII characters of the form `^[a-z0-9_-]{1,40}$`.
 pub const ID_MAX: usize = 40;
 
+/// SOURCE_MAX is the most characters of the source of a login and LABEL_MAX of the label of a usage line that a status program
+/// prints, Unicode scalar values ([accounts](../../../docs/spec/plugins.md#accounts)).
+pub const SOURCE_MAX: usize = 80;
+pub const LABEL_MAX: usize = 40;
+
 /// ID_FORM is the line that an identifier outside the form `^[a-z0-9_-]{1,40}$` shows.
 pub const ID_FORM: &str = "소문자, 숫자, _ - 만 쓸 수 있다.";
 
@@ -687,10 +692,10 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
             .as_str()
             .is_some_and(|text| (1..=max).contains(&text.chars().count()))
     };
-    if !members["source"].is_null() && !text(&members["source"], 80) {
-        return Err(
-            "printed a source that is not a text of 1 to 80 characters or null".to_string(),
-        );
+    if !members["source"].is_null() && !text(&members["source"], SOURCE_MAX) {
+        return Err(format!(
+            "printed a source that is not a text of 1 to {SOURCE_MAX} characters or null"
+        ));
     }
     if !members["until"].is_null() && !is_instant(&members["until"]) {
         return Err("printed an until that is not an ISO 8601 text or null".to_string());
@@ -710,9 +715,9 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
                 "printed usage {index} that is not {{label, used, resets}}"
             ));
         }
-        if !text(&line["label"], 40) {
+        if !text(&line["label"], LABEL_MAX) {
             return Err(format!(
-                "printed usage {index} with a label that is not 1 to 40 characters"
+                "printed usage {index} with a label that is not 1 to {LABEL_MAX} characters"
             ));
         }
         if !line["used"]

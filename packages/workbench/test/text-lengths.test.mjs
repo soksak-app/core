@@ -1,8 +1,8 @@
-// The length in characters of a tab report, of a notice, of a group, of a card badge, of a sidebar set, of a setting value and of an
-// address counts Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices,
-// docs/spec/groups.md#commands, docs/spec/groups.md#owned-groups, docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls,
-// docs/spec/cli.md#opening-an-address): each
-// limit and each cut of docs/spec/cases/text-lengths.json, on the checks of the page and of the plugin SDK.
+// The length in characters of a tab report, of a notice, of a group, of a card badge, of an account status, of a sidebar set, of a
+// setting value and of an address counts Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices,
+// docs/spec/groups.md#commands, docs/spec/groups.md#owned-groups, docs/spec/plugins.md#accounts,
+// docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls, docs/spec/cli.md#opening-an-address): each limit and
+// each cut of docs/spec/cases/text-lengths.json, on the checks of the page and of the plugin SDK.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -17,6 +17,7 @@ import { createErrorDisplay } from "../shown-errors.js";
 import { updateSet } from "../sidebar-sets.js";
 import { refusalText, reportError, reportFooter, reportTitle } from "../tab-reports.js";
 import { urlRefusal } from "../url-open.js";
+import { statusReason } from "../accounts.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/text-lengths.json", import.meta.url), "utf8"));
@@ -51,6 +52,9 @@ const ownedLayout = (choices) => ({
   leader: "card-3", lastCard: 3,
 });
 
+// refuseReason throws the reason of a refusal, and returns for null.
+const refuseReason = (reason) => { if (reason !== null) throw new Error(reason); };
+
 // The check of each limit: it returns normally for an accepted text and throws for a refused one.
 const store = createNotices({ settings: () => false, view: globalThis, log: () => {} });
 const checks = {
@@ -67,6 +71,9 @@ const checks = {
   "group.choices": [(text) => readGroupTree(ownedLayout([text, "b"]), { gap: 12, minWidth: 40, minHeight: 40, head: 30 },
     new Soksak(undefined, { gap: 12, minWidth: 40, minHeight: 40, width: 1200, height: 800 }))],
   "card.badge": [(text) => badgeText(text)],
+  // The source of a login and the label of a usage line that the status program of an account prints (docs/spec/plugins.md#accounts).
+  "account.source": [(text) => refuseReason(statusReason({ login: true, source: text, until: null, usage: [] }))],
+  "account.usage.label": [(text) => refuseReason(statusReason({ login: null, source: null, until: null, usage: [{ label: text, used: 0, resets: null }] }))],
   // The title of a sidebar set that core.settings.sets.update changes and that the check of the stored sets reads.
   "settings.set.title": [
     (text) => updateSet([{ id: "set-1", title: "t", sections: [], layout: "list" }], "set-1", { title: text }),

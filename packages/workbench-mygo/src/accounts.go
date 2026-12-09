@@ -17,8 +17,12 @@ import (
 // reports, the runs of the account programs through the host commands accountRun and accountRunCancel, and the homes through
 // accountHomes, accountHomeCreate and accountHomeRemove.
 
-// accountTextMax is the most characters of a label of a usage line.
-const accountTextMax = 40
+// accountTextMax is the most characters of a label of a usage line and accountSourceMax of the source of a login, Unicode scalar
+// values (docs/spec/plugins.md#accounts).
+const (
+	accountTextMax   = 40
+	accountSourceMax = 80
+)
 
 // accountChangeReads is the reads of the stored accounts before a change gives up, as runtime.data.change does
 // (docs/spec/plugins.md#plugin-data).
@@ -161,10 +165,10 @@ func accountText(text string) bool {
 	return count >= 1 && count <= accountTextMax
 }
 
-// accountSource tells whether text is a source of a login: 1 to 80 characters (docs/spec/plugins.md#accounts).
+// accountSource tells whether text is a source of a login: 1 to accountSourceMax characters (docs/spec/plugins.md#accounts).
 func accountSource(text string) bool {
 	count := utf8.RuneCountInString(text)
-	return count >= 1 && count <= 80
+	return count >= 1 && count <= accountSourceMax
 }
 
 // isInstant tells whether text is an ISO 8601 date and time.
@@ -469,7 +473,7 @@ func statusReason(stdout string) (accountState, string) {
 		return accountState{}, "printed a login that is not true, false or null"
 	}
 	if source, isText := object["source"].(string); object["source"] != nil && (!isText || !accountSource(source)) {
-		return accountState{}, "printed a source that is not 1 to 80 characters or null"
+		return accountState{}, fmt.Sprintf("printed a source that is not a text of 1 to %d characters or null", accountSourceMax)
 	}
 	if until, isText := object["until"].(string); object["until"] != nil && (!isText || !isInstant(until)) {
 		return accountState{}, "printed an until that is not an ISO 8601 text or null"
@@ -484,7 +488,7 @@ func statusReason(stdout string) (accountState, string) {
 			return accountState{}, fmt.Sprintf("printed usage %d that is not {label, used, resets}", index)
 		}
 		if label, isText := line["label"].(string); !isText || !accountText(label) {
-			return accountState{}, fmt.Sprintf("printed usage %d with a label that is not 1 to 40 characters", index)
+			return accountState{}, fmt.Sprintf("printed usage %d with a label that is not 1 to %d characters", index, accountTextMax)
 		}
 		if used, isNumber := line["used"].(float64); !isNumber || used < 0 || used > 100 {
 			return accountState{}, fmt.Sprintf("printed usage %d with a used that is not a number from 0 to 100", index)

@@ -8,9 +8,9 @@ export const ACCOUNT_ID = /^[a-z0-9_-]{1,40}$/;
 /** The refusal of an identifier outside the form and of an identifier that an account or a home holds (docs/spec/settings.md#controls). */
 export const ACCOUNT_ID_FORM = "소문자, 숫자, _ - 만 쓸 수 있다.";
 export const ACCOUNT_ID_USED = "이미 있는 식별자다.";
-/** The most characters of a label of a usage line. */
-const TEXT_MAX = 40;
-const SOURCE_MAX = 80; // docs/spec/plugins.md#accounts: the source of a login is 1 to 80 characters.
+/** The most characters of a label of a usage line and of the source of a login, Unicode scalar values (docs/spec/plugins.md#accounts). */
+export const ACCOUNT_LABEL_LIMIT = 40;
+export const ACCOUNT_SOURCE_LIMIT = 80;
 /** The reads of the stored accounts before a change gives up, as runtime.data.change does (docs/spec/plugins.md#plugin-data). */
 const CHANGE_READS = 64;
 /** An ISO 8601 date and time. */
@@ -45,15 +45,15 @@ function recordsReason(records, kinds) {
 }
 
 /** The reason why the output of a status program is not {login, source, until, usage}, or null. */
-function statusReason(value) {
+export function statusReason(value) {
   if (!hasMembers(value, ["login", "source", "until", "usage"])) return "printed no object {login, source, until, usage}";
   if (value.login !== true && value.login !== false && value.login !== null) return "printed a login that is not true, false or null";
-  if (value.source !== null && !isText(value.source, SOURCE_MAX)) return "printed a source that is not a text of 1 to 80 characters or null";
+  if (value.source !== null && !isText(value.source, ACCOUNT_SOURCE_LIMIT)) return `printed a source that is not a text of 1 to ${ACCOUNT_SOURCE_LIMIT} characters or null`;
   if (value.until !== null && !isInstant(value.until)) return "printed an until that is not an ISO 8601 text or null";
   if (!Array.isArray(value.usage)) return "printed a usage that is not a list";
   for (const [index, line] of value.usage.entries()) {
     if (!hasMembers(line, ["label", "used", "resets"])) return `printed usage ${index} that is not {label, used, resets}`;
-    if (!isText(line.label, TEXT_MAX)) return `printed usage ${index} with a label that is not 1 to 40 characters`;
+    if (!isText(line.label, ACCOUNT_LABEL_LIMIT)) return `printed usage ${index} with a label that is not 1 to ${ACCOUNT_LABEL_LIMIT} characters`;
     if (typeof line.used !== "number" || !Number.isFinite(line.used) || line.used < 0 || line.used > 100) return `printed usage ${index} with a used that is not a number from 0 to 100`;
     if (line.resets !== null && !isInstant(line.resets)) return `printed usage ${index} with a resets that is not an ISO 8601 text or null`;
   }

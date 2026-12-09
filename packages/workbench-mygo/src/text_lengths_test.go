@@ -97,6 +97,21 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 			_, err := badgeText(quoted(text))
 			return err
 		}}
+	case "account.source", "account.usage.label":
+		// The source of a login and the label of a usage line that the status program of an account prints
+		// (docs/spec/plugins.md#accounts).
+		return []func(string) error{func(text string) error {
+			status := map[string]any{"login": true, "source": text, "until": nil, "usage": []any{}}
+			if name == "account.usage.label" {
+				status = map[string]any{"login": nil, "source": nil, "until": nil,
+					"usage": []any{map[string]any{"label": text, "used": 0, "resets": nil}}}
+			}
+			stdout, _ := json.Marshal(status)
+			if _, reason := statusReason(string(stdout)); reason != "" {
+				return errors.New(reason)
+			}
+			return nil
+		}}
 	case "settings.set.title":
 		// The title of a sidebar set that core.settings.sets.update changes and that the check of the stored sets reads.
 		return []func(string) error{
