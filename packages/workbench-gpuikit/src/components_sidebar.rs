@@ -735,7 +735,6 @@ pub fn set_header(
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SidebarHeadOrder is the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
 /// filled with acc-soft, showing text in the color fg. It is no element.
 #[derive(IntoElement)]
@@ -788,7 +787,6 @@ impl RenderOnce for SidebarHeadOrder {
 
 // generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SidebarHeadTitle is the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in an
 /// ellipsis where the head cuts it, showing text in the color fg2. It is no element.
 #[derive(IntoElement)]
@@ -834,7 +832,6 @@ impl RenderOnce for SidebarHeadTitle {
 
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SidebarHeadLayout is the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
 /// the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
@@ -901,7 +898,6 @@ impl RenderOnce for SidebarHeadLayout {
 
 // generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SidebarNoSet is the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen, showing text
 /// in the color fg3. It is no element.
 #[derive(IntoElement)]
@@ -1102,7 +1098,6 @@ impl RenderOnce for SidebarStatus {
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SidebarSectionName is the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing text
 /// in the color fg3. It is the element of its name.
 #[derive(IntoElement)]

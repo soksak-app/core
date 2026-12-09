@@ -9160,6 +9160,19 @@ function rustComponent(component) {
 }
 
 /**
+ * The body of a Rust block without the `use <path> as _;` lines of traits that the header of its file already imports by name: an
+ * import the header holds makes the block's own import redundant, and rustc reports it as an unused import.
+ */
+function withoutHeaderTraits(body, header) {
+  return body.split("\n").filter((line) => {
+    const named = /^use .+ as _;$/.exec(line);
+    if (named === null) return true;
+    const trait = /([A-Za-z_]\w*) as _;$/.exec(line)[1];
+    return !new RegExp(`\\b${trait}\\b`).test(header);
+  }).join("\n");
+}
+
+/**
  * The text of a gpuikit component with the names it uses made reachable inside its own block: FontStack is named by its path, and the
  * traits of its methods (StackFont, TestTextExt, MapPress, ElementExt) are imported as `_` at the head of the block, so a file that
  * holds several blocks needs no import of its own for them (the same as the `use` of AnimationExt in a block).
@@ -10988,6 +11001,8 @@ export function componentOutputs(components, root = ROOT) {
     }
     const lines = text.split("\n");
     const blocks = blocksOf(text, path);
+    // The hand code above the first block is the header of the file: a trait that it imports needs no `as _` import in a block.
+    const header = lines.slice(0, Math.min(...[...blocks.values()].map((block) => block.start), lines.length)).join("\n");
     // Replaces the blocks from the last to the first, so the line indexes of the earlier blocks stay.
     const replaced = [...lines];
     const order = [...wanted].map((entry) => ({ ...entry, block: blocks.get(entry.component.name) }));
@@ -10999,7 +11014,8 @@ export function componentOutputs(components, root = ROOT) {
     }
     for (const { component, text: body, block } of order.filter((entry) => entry.block !== undefined).sort((a, b) => b.block.start - a.block.start)) {
       // A block of Go or Rust keeps a blank line inside each marker, so the formatter keeps it and no marker joins a documentation comment.
-      const inner = pad ? ["", ...body.split("\n"), ""] : body.split("\n");
+      const kept = comment === "rust" ? withoutHeaderTraits(body, header) : body;
+      const inner = pad ? ["", ...kept.split("\n"), ""] : kept.split("\n");
       const written = [beginLine(comment, component), ...inner, endLine(comment, component.name)];
       const tracked = replaced.slice(block.start, block.end + 1);
       if (tracked.join("\n") !== written.join("\n")) {

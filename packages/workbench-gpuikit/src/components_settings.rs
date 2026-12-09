@@ -4802,8 +4802,6 @@ pub struct BrowseHead {
 // generated:begin settingsBrowseCategory by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 use crate::components::StackFont as _;
-use crate::components_controls::MapPress as _;
-use gpui_kit::base::TestTextExt as _;
 /// SettingsBrowseCategory draws the category chips of Browse, each a pill with its label and count: the box of the role radiogroup under
 /// the element name name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of
 /// one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of
