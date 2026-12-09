@@ -143,3 +143,54 @@ func TestCoreTabOverlayTakesTheTabOfALayerWithoutAHome(t *testing.T) {
 	f.overlayAnswer(tab, "gui.log", false)
 	f.seatedAt(tab, true)
 }
+
+// textSizeRead runs the view call runtime.textSize.read of the view of the surface of the plugin and returns its reply.
+func (f *tabApp) textSizeRead(surface, plugin string) map[string]any {
+	f.t.Helper()
+	f.app.Emit(f.window, "view-call", map[string]any{"surface": surface, "plugin": plugin, "generation": 1, "id": 5, "command": "runtime.textSize.read"})
+	f.settle()
+	if len(f.stored.replies) == 0 {
+		f.t.Fatalf("runtime.textSize.read of %s has no reply", surface)
+	}
+	return f.stored.replies[len(f.stored.replies)-1]
+}
+
+// looseLayerWithOverlay opens a layer of notes without a home whose overlay log is shown, with the frame factor 1.25, and returns its tab.
+func looseLayerWithOverlay(t *testing.T, f *tabApp) string {
+	t.Helper()
+	f.run(outside, "core.settings.set", map[string]any{"scope": "common", "patch": map[string]any{"textSize": 1.25}})
+	result, failure := f.run(outside, "core.layout.open", map[string]any{"plugin": "notes", "presentation": "layer", "frame": layerOverlayFrame})
+	if failure != "" {
+		t.Fatalf("the open of a layer without a home failed: %s", failure)
+	}
+	tab, _ := result.(map[string]any)["tab"].(string)
+	f.overlayAnswer(tab, "gui.log", true)
+	return tab
+}
+
+// The view of the tab of a layer without a home and of a tab overlay of that tab reads the frame factor, as a section does, because the
+// layer is in no card (docs/spec/text-size.md).
+func TestTheViewOfALayerWithoutAHomeAndOfItsOverlayReadsTheFrameFactor(t *testing.T) {
+	f := layerOverlayApp(t)
+	tab := looseLayerWithOverlay(t, f)
+	for surface, plugin := range map[string]string{tab: "notes", "overlay/" + tab + "/gui.log": "gui"} {
+		if reply := f.textSizeRead(surface, plugin); reply["error"] != nil || reply["result"] != 1.25 {
+			t.Fatalf("runtime.textSize.read of %s is %v, want the frame factor 1.25", surface, reply)
+		}
+	}
+}
+
+// A layer without a home in a space off the screen is in no stored card, so its view and the view of its overlay read the frame factor
+// there too, also as their first read (docs/spec/text-size.md).
+func TestTheViewOfALayerWithoutAHomeOffTheScreenReadsTheFrameFactor(t *testing.T) {
+	f := layerOverlayApp(t)
+	tab := looseLayerWithOverlay(t, f)
+	if _, failure := f.run(outside, "core.space.add", nil); failure != "" {
+		t.Fatalf("core.space.add failed: %s", failure)
+	}
+	for surface, plugin := range map[string]string{tab: "notes", "overlay/" + tab + "/gui.log": "gui"} {
+		if reply := f.textSizeRead(surface, plugin); reply["error"] != nil || reply["result"] != 1.25 {
+			t.Fatalf("runtime.textSize.read of %s off the screen is %v, want the frame factor 1.25", surface, reply)
+		}
+	}
+}

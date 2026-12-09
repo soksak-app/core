@@ -151,3 +151,26 @@ test("core.tab.overlay takes the tab of a layer without a home, whose overlay ta
     assert.deepEqual(seats(), [{ surface: ids.layered, shown: true, frame: FRAME }]);
     assert.equal(Object.hasOwn(plane.capture().layers[0], "overlay"), false, "a tab that shows itself stores no overlay");
   });
+
+// The view of the tab of a layer without a home and of a tab overlay of that tab reads the frame factor, as a section does, because the
+// layer is in no card; the tab of a layer with a home reads the effective factor of its home card (docs/spec/text-size.md).
+test("the text size of a layer without a home and of its overlay is the frame factor, and a layer with a home takes its card", { timeout: 5000 },
+  async () => {
+    const { surfaceTextSize } = await import("../text-size.js");
+    const { value } = await import("../settings.js");
+    const ids = await arrange();
+    // The home card main scales its text by 1.25 over the frame factor.
+    const capture = plane.capture();
+    capture.state.root.kids[0].node.data.textSize = 1.25;
+    plane.adopt(capture, SPACE);
+    await settle();
+    await run("core.layer.place", { tab: ids.layered, frame: FRAME });
+    await settle();
+    assert.equal(surfaceTextSize(ids.layered), value("textSize") * 1.25, "a layer with a home takes the factor of its home card");
+    await run("core.card.close", { card: "main" });
+    await settle();
+    assert.deepEqual(await layerOf(ids.layered), { frame: FRAME, shown: true, home: null });
+    assert.equal(surfaceTextSize(ids.layered), value("textSize"), "the view of a layer without a home reads no frame factor");
+    assert.equal(surfaceTextSize(`overlay/${ids.layered}/${LOG}`), value("textSize"),
+      "the overlay of the tab of a layer without a home reads no frame factor");
+  });
