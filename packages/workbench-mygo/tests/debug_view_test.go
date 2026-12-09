@@ -461,7 +461,7 @@ func TestALongSelectStaysInsideTheWindow(t *testing.T) {
 	}
 }
 
-// Each select of the timeline filter holds its name and its command on its trigger, not on the group around it.
+// Each select of the timeline filter is the select of the component set: the combobox holds its name and its command.
 func TestTheSelectsOfTheTimelineFilterAreBound(t *testing.T) {
 	var calls []call
 	view := timelineView()
@@ -469,7 +469,7 @@ func TestTheSelectsOfTheTimelineFilterAreBound(t *testing.T) {
 	if loose := workbench.Audit(tt.ElementTree()); len(loose) != 0 {
 		t.Fatalf("the audit of the timeline lists %+v", loose)
 	}
-	if node := positional(t, tt, "core.debug.timeline.channel", 0); node.Role != ui.RolePopUpButton {
+	if node := positional(t, tt, "core.debug.timeline.channel", 0); node.Role != ui.RoleComboBox {
 		t.Fatalf("the name core.debug.timeline.channel stands on %+v", node)
 	}
 }

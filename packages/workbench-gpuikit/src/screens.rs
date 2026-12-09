@@ -15,12 +15,12 @@ use serde_json::json;
 
 use crate::{
     binder::Text,
-    components_controls::Toggle,
+    components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
     components_debug::{
         DebugButton, DebugCaption, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar,
-        debug_compare, debug_file_row, debug_file_text, debug_filter_field, debug_filter_row,
-        debug_filter_select, debug_group, debug_head, debug_image, debug_line, debug_pane,
-        debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
+        debug_choice_row, debug_file_row, debug_file_text, debug_filter_field, debug_filter_row,
+        debug_group, debug_head, debug_image, debug_line, debug_pane, debug_progress, debug_rows,
+        debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
         Align, ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
@@ -596,17 +596,37 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 Some(state.path.clone().into()),
                 None,
             );
-            let others = state_files
-                .into_iter()
-                .filter(|file| *file != state.path)
-                .collect();
-            let compare = debug_compare(
+            // The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends
+            // the comparison.
+            let options = std::iter::once(SelectOption {
+                value: SharedString::default(),
+                text: "비교 안 함".into(),
+                hint: None,
+            })
+            .chain(
+                state_files
+                    .into_iter()
+                    .filter(|file| *file != state.path)
+                    .map(|file| SelectOption {
+                        value: file.clone().into(),
+                        text: file.into(),
+                        hint: None,
+                    }),
+            )
+            .collect();
+            let select = ControlsSelect::new(
                 binder,
-                &style,
-                others,
-                state.with.as_deref(),
-                draw.input("core.debug.state.compare", "with"),
-            );
+                "core.debug.state.with",
+                "core.debug.option",
+                "core.settings-tab.select-value",
+                options,
+                style.look.unframed(),
+            )
+            // default: no compared file chooses the empty value 비교 안 함.
+            .now(state.with.clone().unwrap_or_default())
+            .label("비교할 상태 파일")
+            .on_choose(choosing(draw.input("core.debug.state.compare", "with")));
+            let compare = debug_choice_row(&style, select);
             let differences = debug_group(
                 binder,
                 "core.debug.state.differences",
@@ -770,16 +790,28 @@ fn timeline_pane(
         .named(binder, "core.debug.timeline.omitted")
     });
     let bar = debug_bar(binder, style, buttons, None, omitted);
+    // Each select of the filter is the select of the component set, as wide as the row, and sets its member of the filter.
     let selects = CHOICES.iter().map(|(member, name, label, values)| {
-        debug_filter_select(
+        let options = values
+            .iter()
+            .map(|value| SelectOption {
+                value: value.to_string().into(),
+                text: value.to_string().into(),
+                hint: None,
+            })
+            .collect();
+        ControlsSelect::new(
             binder,
-            style,
-            name,
-            label,
-            values,
-            timeline.filter.value(member),
-            draw.input("core.debug.timeline.filter", member),
+            *name,
+            "core.debug.option",
+            "core.settings-tab.select-value",
+            options,
+            style.look.unframed(),
         )
+        .item(*name)
+        .now(timeline.filter.value(member).to_string())
+        .label(*label)
+        .on_choose(choosing(draw.input("core.debug.timeline.filter", member)))
         .into_any_element()
     });
     let fields = FIELDS

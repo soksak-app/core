@@ -7234,6 +7234,11 @@
         "description": "The selection box of the state file that the shown state file is compared with."
       },
       {
+        "name": "core.debug.option",
+        "description": "The options of the open select of the view: the compared state file, or the channel, the level or the layer of the timeline filter.",
+        "many": true
+      },
+      {
         "name": "core.debug.state.differences",
         "description": "The container of the differences between the compared state files."
       },

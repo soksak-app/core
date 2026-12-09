@@ -9,9 +9,6 @@ import (
 // The components of the debug view (F1290-15): each one draws one object of the view, and the page functions of debug_screen.go
 // compose them. A page draws no element of its own, so every visible object of the view is an instance of a component.
 
-// debugWithout is the choice of a comparison with no state file.
-const debugWithout = "비교 안 함"
-
 // drawDebugScrim draws the full-window scrim of the view, which owns the modal focus scope, and returns it.
 func (s *Shell) drawDebugScrim(c *ui.Context, st DebugStyle, children func()) ui.Element {
 	return s.binder.Watched(ui.Box(s.binder.Name(c, "core.debug.scrim", ""))).Absolute().Left(0).Top(0).Right(0).Bottom(0).Column().AlignItems(ui.Center).Padding(st.Top, 0, 0, 0).Background(st.Scrim).KeepAll().Modal().Role(ui.RoleGroup).Label(debugName).Children(children)
@@ -156,18 +153,9 @@ func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
 	st.mono(ui.Text(c, line).Label(line)).TextColor(st.Fg)
 }
 
-// drawDebugCompare draws the choice of the state file that the shown state file is compared with.
-func (s *Shell) drawDebugCompare(c *ui.Context, st DebugStyle, with *string, files []string) {
-	ui.Box(c).AlignSelf(ui.Start).Margin(0, 0, st.Space3, 0).Role(ui.RoleGroup).Label("비교할 상태 파일").Children(func() {
-		run := s.binder.Control(c, "core.debug.state.with", "core.debug.state.compare", "")
-		if st.Plain.drawSelect(c, s.binder, "core.debug.state.with", "비교할 상태 파일", with, append([]string{debugWithout}, files...)) {
-			chosen := *with
-			if chosen == debugWithout {
-				chosen = ""
-			}
-			run(map[string]any{"with": chosen})
-		}
-	})
+// drawDebugChoiceRow draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
+func (s *Shell) drawDebugChoiceRow(c *ui.Context, st DebugStyle, children func()) {
+	ui.Row(c).FillWidth().Margin(0, 0, st.Space3, 0).Children(children)
 }
 
 // drawDebugGroup draws a labelled group column of the view.
@@ -211,16 +199,6 @@ func (s *Shell) drawDebugRowText(c *ui.Context, st DebugStyle, row DebugRow) {
 // drawDebugFilterRow draws the wrapping row of the filter controls of the timeline.
 func (s *Shell) drawDebugFilterRow(c *ui.Context, st DebugStyle, children func()) {
 	ui.Row(c).FillWidth().Gap(st.Space2).Wrap().Margin(0, 0, st.Space3, 0).Children(children)
-}
-
-// drawDebugFilterSelect draws a select of a filter member of the timeline.
-func (s *Shell) drawDebugFilterSelect(c *ui.Context, st DebugStyle, member, name, label, value string, options []string) {
-	ui.Box(c).Role(ui.RoleGroup).Label(label).Children(func() {
-		run := s.binder.Control(c, "core.debug.timeline."+name, "core.debug.timeline.filter", "")
-		if st.Plain.drawSelect(c, s.binder, "core.debug.timeline."+name, label, &value, options) {
-			run(map[string]any{member: value})
-		}
-	})
 }
 
 // drawDebugFilterField draws a text field of a filter member. It runs the filter when the field submits or loses the focus, as
