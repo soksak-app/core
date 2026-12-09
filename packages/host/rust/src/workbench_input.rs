@@ -101,13 +101,9 @@ pub(crate) fn key_route(main_page: bool, responder: &Value) -> Route {
     }
 }
 
-/// The route of a key or a step of `input.text` of a window from the responder owner that the host keeps for it: the platform
-/// before the first read of the responder.
+/// The route of a key or a step of `input.text` of a window from the responder owner that the host keeps for it.
 pub(crate) fn key_route_of(main_page: bool, owner: &crate::responder::ResponderOwner) -> Route {
-    match owner.current() {
-        Some(responder) => key_route(main_page, &responder),
-        None => Route::Platform,
-    }
+    key_route(main_page, &owner.current())
 }
 
 #[cfg(test)]

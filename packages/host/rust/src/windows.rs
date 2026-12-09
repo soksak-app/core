@@ -1226,7 +1226,13 @@ pub fn register_for_test(window: Window) -> Result<(), String> {
 }
 
 pub(crate) fn register(window: Window) -> Result<(), String> {
-    let context = Arc::new(WindowData::default());
+    // The kept responder owner starts from the initial responder of the window (docs/spec/exposure.md#methods).
+    let context = Arc::new(WindowData {
+        responder_owner: crate::responder::ResponderOwner::starting(
+            window.app_handle().framework().main_page(),
+        ),
+        ..WindowData::default()
+    });
     window
         .state::<Windows>()
         .windows
@@ -1285,9 +1291,6 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
     // the step ends the observation and not the window.
     let responder_observation =
         platform.observe_responder(owner, Box::new(move || responder_changed(&responding)))?;
-    // The route of a key reads the kept responder owner, so the host reads the responder that the window starts with.
-    let starting = window.clone();
-    crate::routine::spawn_named("window-responder", move || send_responder(&starting, false));
     // The cursor that the application sets for the virtual key window is a value of host.window.
     let cursor_host = window.clone();
     let cursor_observation = platform.observe_cursor(

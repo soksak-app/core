@@ -38,12 +38,21 @@ pub fn send_changed_responder(
 }
 
 /// The first responder of a window `{owner, surface, document}` that the host keeps from the change events of the responder, so
-/// the route of a key reads it without the state of the window (docs/spec/exposure.md#methods). It is none before the first read.
-#[derive(Default)]
-pub struct ResponderOwner(Mutex<Option<serde_json::Value>>);
+/// the route of a key reads it without the state of the window (docs/spec/exposure.md#methods). It always has a value: the host
+/// sets it from the initial responder when it creates the window.
+pub struct ResponderOwner(Mutex<serde_json::Value>);
 
 impl ResponderOwner {
-    fn kept(&self) -> std::sync::MutexGuard<'_, Option<serde_json::Value>> {
+    /// The owner of a new window. A new window holds no surface host and no document, so its first responder is the main web
+    /// view in a window with a main page and the content of the window in a window without one.
+    pub fn starting(main_page: bool) -> Self {
+        let owner = if main_page { "workbench" } else { "native" };
+        Self(Mutex::new(
+            serde_json::json!({"owner": owner, "surface": null, "document": null}),
+        ))
+    }
+
+    fn kept(&self) -> std::sync::MutexGuard<'_, serde_json::Value> {
         // default: a lock that a panicking thread poisoned still holds the last read responder, which each update replaces; the
         // panic hook records the panic.
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
@@ -57,13 +66,21 @@ impl ResponderOwner {
     ) -> Result<serde_json::Value, String> {
         let mut kept = self.kept();
         let responder = read()?;
-        *kept = Some(responder.clone());
+        *kept = responder.clone();
         Ok(responder)
     }
 
-    /// The kept responder, none before the first read.
-    pub fn current(&self) -> Option<serde_json::Value> {
+    /// The kept responder.
+    pub fn current(&self) -> serde_json::Value {
         self.kept().clone()
+    }
+}
+
+/// The records of a window that WindowData::default builds, outside the creation of a window, hold the owner of a window
+/// without a main page.
+impl Default for ResponderOwner {
+    fn default() -> Self {
+        Self::starting(false)
     }
 }
 
