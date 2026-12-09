@@ -899,6 +899,7 @@ function pageTextRules(component) {
   const sizes = (look) => {
     const out = [];
     if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
+    if (look.font !== undefined) out.push(`font-family:var(--${look.font})`);
     if (look.mono === true) out.push("font-family:var(--font-mono)");
     if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + 2 * var(--${look.height.space}))`);
@@ -1164,7 +1165,7 @@ function goTextMethod(component) {
   const sized = modifies(component, "size");
   const padded = modifies(component, "padding");
   // The font of a modifier of mono replaces that of the look, so the label reads it from the variable font.
-  const fonted = modifies(component, "mono");
+  const fonted = modifies(component, "mono") || modifies(component, "font");
   if (fonted) declared.push("font"), bases.push(look.mono === true ? 's.fontStack("mono-system")' : `s.options.Declared.ChromeValue(${JSON.stringify(look.font)})`);
   if (sized) declared.push("size"), bases.push(goLength(look.size));
   if (padded) declared.push("pad"), bases.push(pads(look.padding ?? ["u-0"]));
@@ -1177,6 +1178,7 @@ function goTextMethod(component) {
     if (each.look.weight !== undefined) names.push("weight"), values.push(goWeight(each.look.weight));
     if (each.look.background !== undefined) names.push("background"), values.push(goColor(component, each.look.background));
     if (each.look.border !== undefined) names.push("edge"), values.push(goColor(component, each.look.border));
+    if (each.look.font !== undefined) names.push("font"), values.push(`s.options.Declared.ChromeValue(${JSON.stringify(each.look.font)})`);
     if (each.look.mono === true) names.push("font"), values.push('s.fontStack("mono-system")');
     if (each.look.size !== undefined) names.push("size"), values.push(goLength(each.look.size));
     if (each.look.padding !== undefined) names.push("pad"), values.push(pads(each.look.padding));
@@ -1322,10 +1324,17 @@ function rustChainLines(receiver, calls, indent) {
   return [`${indent}${receiver}`, ...calls.flatMap((call) => rustCallLines(call, `${indent}    `))];
 }
 
+/** The declared font stack of a look or a modifier in gpuikit: the stack of a chrome font metric or of mono-system, or undefined. */
+function rustStack(look) {
+  if (look.font !== undefined) return `declarations().token(${JSON.stringify(look.font)})`;
+  return look.mono === true ? 'declarations().font_stack("mono-system")' : undefined;
+}
+
 /** The style chain of a look in gpuikit, one call per line at indent. */
 function rustLook(component, look, indent) {
-  if (look.font !== undefined) throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws no font yet`);
   const calls = [];
+  // A chrome font is the declared stack of its metric, as mono_font draws ui-mono-font.
+  if (look.font !== undefined) calls.push(`.stack_font(&FontStack::declared(declarations().token(${JSON.stringify(look.font)})))`);
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   // A text anywhere wraps, as every text of GPUI, and shrinks to any width, where its lines break a word that no line holds.
   if (look.wrap === "anywhere") calls.push(".min_w_0()");
@@ -1666,7 +1675,10 @@ function rustTextComponent(component) {
   const local = href !== undefined ? "link" : press ? "button" : "text";
   // A text of no element name is its div, which the render returns as it is.
   // The stack of the mono font of a modifier, which its when draws, as a value that fits a call of the chain.
-  if (modifies(component, "mono")) lines.push('        let mono = FontStack::declared(declarations().font_stack("mono-system"));');
+  for (const each of overLooks(component).filter((item) => item.state === undefined)) {
+    const stack = rustStack(each.look);
+    if (stack !== undefined) lines.push(`        let ${each.id}_stack = FontStack::declared(${stack});`);
+  }
   lines.push(bare ? "        div()" : `        let ${local} = div()`);
   if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
   // A title is the tooltip of the element in the look of the frame; a tooltip needs an id, which a text takes from its element name.
@@ -1709,10 +1721,12 @@ function rustTextComponent(component) {
     // The sizes of a modifier, each a step of the frame look: the text size and the line that follows it, the height, every side of the
     // padding, u-0 as no length, the width and a square box.
     const step = (value) => `self.look.step(${JSON.stringify(value)})`;
-    if (each.look.mono === true) calls.push(".stack_font(&mono)");
+    if (rustStack(each.look) !== undefined) calls.push(`.stack_font(&${each.id}_stack)`);
     if (each.look.size !== undefined) {
-      calls.push(`.text_size(${step(each.look.size)})`);
-      if (look.line !== undefined) calls.push(`.line_height(self.look.line(${step(each.look.size)}))`);
+      // A text size of a modifier is a step of the frame look or a declared chrome length, as the size of the look.
+      const size = isStep(each.look.size) ? step(each.look.size) : `declarations().length(${JSON.stringify(each.look.size)})`;
+      calls.push(`.text_size(${size})`);
+      if (look.line !== undefined) calls.push(`.line_height(self.look.line(${size}))`);
     }
     const height = each.look.height;
     if (height !== undefined) calls.push(`.h(${step(`line-${height.text}`)}${height.space === "u-0" ? "" : ` + ${step(height.space)} * 2.`})`);
