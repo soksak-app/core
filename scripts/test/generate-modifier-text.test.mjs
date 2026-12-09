@@ -67,7 +67,45 @@ test("gpuikit draws the mono font and the size of a modifier of a text in when",
   const at = rust.indexOf(".when(self.mono, |");
   assert.ok(at >= 0, rust);
   const when = rust.slice(at, rust.indexOf("\n            })", at));
-  assert.ok(rust.includes('        let mono = FontStack::declared(declarations().font_stack("mono-system"));\n'), rust);
-  assert.ok(when.includes(".stack_font(&mono)"), when);
+  assert.ok(rust.includes('        let mono_stack = FontStack::declared(declarations().font_stack("mono-system"));\n'), rust);
+  assert.ok(when.includes(".stack_font(&mono_stack)"), when);
   assert.ok(when.includes('.text_size(self.look.step("size-control"))'), when);
+});
+
+/** The value of the settings: the UI font at set-text, and the UI mono font at set-text-sm while mono is set, chrome lengths that stay at
+ * every text size setting. */
+const settingsValue = () => value({
+  look: { font: "ui-font", size: "set-text", wrap: "ellipsis", color: "fg" },
+  modifiers: [{ modifier: "mono", look: { font: "ui-mono-font", size: "set-text-sm" } }],
+  targets: { page: { class: "sample-value" } },
+});
+
+test("the page draws the chrome font and size of a modifier as the look draws them", () => {
+  const [component] = read(settingsValue());
+  const rules = writerOf("page", 1)(component).split("\n");
+  const base = rules.find((line) => line.startsWith(".sample-value{"));
+  assert.ok(base.includes("font-family:var(--ui-font)") && base.includes("font-size:var(--set-text)"), base);
+  const mono = rules.find((line) => line.startsWith(".sample-value.sample-value--mono{"));
+  assert.ok(mono.includes("font-family:var(--ui-mono-font)") && mono.includes("font-size:var(--set-text-sm)"), mono);
+});
+
+test("mygo sets the chrome font and size of the label while the flag of the modifier is set", () => {
+  const [component] = read(settingsValue());
+  const go = writerOf("mygo")(component);
+  assert.ok(go.includes('\tfont, size := s.options.Declared.ChromeValue("ui-font"), s.metrics.setText\n'), go);
+  assert.ok(go.includes('\tif mono {\n\t\tfont, size = s.options.Declared.ChromeValue("ui-mono-font"), s.metrics.setTextSm\n'), go);
+  assert.ok(go.includes(".Font(font).FontSize(size)"), go);
+});
+
+test("gpuikit draws the chrome font of the look and of a modifier as the declared stack, at the chrome size", () => {
+  const [component] = read(settingsValue());
+  let rust = "";
+  assert.doesNotThrow(() => { rust = writerOf("gpuikit")(component); });
+  assert.ok(rust.includes('declarations().token("ui-font")'), rust);
+  assert.ok(rust.includes('.text_size(declarations().length("set-text"))'), rust);
+  assert.ok(rust.includes('        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));\n'), rust);
+  const at = rust.indexOf(".when(self.mono, |");
+  const when = rust.slice(at, rust.indexOf("\n            })", at));
+  assert.ok(when.includes(".stack_font(&mono_stack)"), when);
+  assert.ok(when.includes('.text_size(declarations().length("set-text-sm"))'), when);
 });
