@@ -649,6 +649,9 @@ export function specDepth(n, prop) {
   return typeof depth === "number" ? Math.max(Math.trunc(depth), 0) : 0;
 }
 
+/** The whole number prop of n, null while the prop is missing or no whole number of 0 or more. */
+export const specCount = (n, prop) => (Number.isInteger(n.props[prop]) && n.props[prop] >= 0 ? n.props[prop] : null);
+
 /** The fraction prop of n, null when it is no number. */
 export const specFraction = (n, prop) => (typeof n.props[prop] === "number" ? n.props[prop] : null);
 
@@ -660,7 +663,8 @@ export function specChoices(n, prop) {
       const word = specWord(option) ?? "";
       return { value: word, text: word };
     }
-    const choice = { value: specWord(option.value) ?? "", text: specWord(option.text) ?? "" };
+    // A Select names the text of an option its label (docs/spec/spec-renderer.md#generic-kinds).
+    const choice = { value: specWord(option.value) ?? "", text: specWord(option.text ?? option.label) ?? "" };
     if (option.icon !== undefined) choice.icon = specWord(option.icon) ?? "";
     if (option.hint !== undefined) choice.hint = specWord(option.hint) ?? "";
     return choice;

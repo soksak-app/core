@@ -51,3 +51,191 @@ export function genericButtonElement(doc, { name, label, tone = "default", disab
   return el;
 }
 // generated:end genericButton
+
+// generated:begin genericChoiceGroup by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a row of buttons of a spec surface, one per option, which runs its select with the pressed option in the document doc: a radio per choice {value, text, icon?} of options, now checked. */
+export function genericChoiceGroupElement(doc, { name, choice, label, options, now, disabled = false, report }) {
+  const box = doc.createElement("span");
+  box.className = "spec-choices";
+  box.setAttribute("role", "radiogroup");
+  box.dataset.expose = name;
+  if (typeof label === "string") box.setAttribute("aria-label", label);
+  // A now that is no value of the choices and an empty list are reported once, and the group is then disabled with no radio checked.
+  const known = options.some((choice) => choice.value === now);
+  const error = options.length === 0 ? "genericChoiceGroup: the options are empty"
+    : now !== undefined && !known ? `genericChoiceGroup: now ${now} is no value of the options` : null;
+  if (error !== null) report(error);
+  const off = disabled || error !== null;
+  const stop = known && error === null ? now : options[0]?.value;
+  const segments = options.map(({ value, text, icon }) => {
+    const el = doc.createElement("button");
+    el.type = "button";
+    el.className = "spec-choices__b";
+    el.setAttribute("role", "radio");
+    el.setAttribute("aria-checked", String(error === null && value === now));
+    el.tabIndex = value === stop ? 0 : -1;
+    el.disabled = off;
+    el.dataset.expose = choice;
+    if (icon !== undefined) el.insertAdjacentHTML("afterbegin", icon);
+    el.append(text);
+    box.append(el);
+    return { value, el };
+  });
+  // The arrows move the focus to the previous or the next radio, round at the ends, and Home and End to the first and the last; the
+  // moved focus chooses its radio by its press.
+  box.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const at = segments.findIndex(({ el }) => el === event.target);
+    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: segments.length - 1 }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const next = segments[(to + segments.length) % segments.length].el;
+    for (const { el } of segments) el.tabIndex = el === next ? 0 : -1;
+    next.focus();
+    if (next.getAttribute("aria-checked") !== "true") next.click();
+  });
+  return { box, segments };
+}
+// generated:end genericChoiceGroup
+
+// generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it in the document
+ * doc: the box of the chosen choice {value, text, hint?} of options and the list of every choice. chevron and check are the markup of the
+ * declared icons settings-down and settings-check at the strokes design and design, gap and edge the numbers of set-pop-gap and
+ * set-pop-edge; choose(value, box) runs on a choice of a new value, and report takes the words of an error. Returns {wrap, box, shown}.
+ */
+export function genericSelectElement(doc, { name, option, current, label, options, now, disabled = false, report, chevron, check, gap, edge, choose }) {
+  // A now that is no value of the choices and an empty list are reported once, and the box is then disabled and shows no text.
+  const known = options.some((choice) => choice.value === now);
+  const error = options.length === 0 ? "genericSelect: the options are empty"
+    : now !== undefined && !known ? `genericSelect: now ${now} is no value of the options` : null;
+  if (error !== null) report(error);
+  // An absent now shows the text of the first choice and checks no option.
+  const chosen = error !== null ? undefined : known ? options.find((choice) => choice.value === now) : options[0];
+  const wrap = doc.createElement("div");
+  wrap.className = "spec-select-w";
+  const box = doc.createElement("button");
+  box.type = "button";
+  box.className = "spec-select";
+  box.setAttribute("role", "combobox");
+  box.setAttribute("aria-haspopup", "listbox");
+  box.setAttribute("aria-expanded", "false");
+  box.dataset.expose = name;
+  if (typeof label === "string") box.setAttribute("aria-label", label);
+  box.value = known ? String(now) : "";
+  box.disabled = disabled || error !== null;
+  const shown = doc.createElement("span");
+  shown.className = "spec-select__v";
+  shown.textContent = chosen?.text ?? "";
+  shown.dataset.expose = current;
+  box.append(shown);
+  box.insertAdjacentHTML("beforeend", chevron);
+  wrap.append(box);
+  let list = null;
+  let at = 0;
+  const view = () => wrap.ownerDocument.defaultView;
+  // The path of an event names the elements inside a shadow root too, where the target of a window listener is the host.
+  const within = (event, el) => event.composedPath().includes(el);
+  const close = () => {
+    if (list === null) return;
+    list.remove();
+    list = null;
+    box.setAttribute("aria-expanded", "false");
+    view().removeEventListener("mousedown", outside, true);
+    view().removeEventListener("click", afterChoice);
+  };
+  const outside = (event) => {
+    if (!within(event, wrap)) close();
+  };
+  // The list closes after the command of the option ran: the window hears the click after the root of the document.
+  const afterChoice = (event) => {
+    if (list === null || !within(event, list)) return;
+    close();
+    box.focus();
+  };
+  const highlight = (index) => {
+    at = index;
+    [...list.children].forEach((each, i) => each.classList.toggle("spec-opt--hi", i === index));
+    list.children[index].scrollIntoView?.({ block: "nearest" });
+  };
+  const open = () => {
+    const r = box.getBoundingClientRect();
+    list = doc.createElement("div");
+    list.className = "spec-pop";
+    list.setAttribute("role", "listbox");
+    list.style.left = `${r.left}px`;
+    list.style.top = `${r.bottom + gap}px`;
+    list.style.minWidth = `${r.width}px`;
+    for (const { value, text, hint } of options) {
+      const on = known && value === now;
+      const item = doc.createElement("div");
+      item.className = "spec-opt";
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", String(on));
+      item.dataset.expose = option;
+      const mark = doc.createElement("span");
+      mark.className = "spec-opt__check";
+      if (on) mark.innerHTML = check;
+      const words = doc.createElement("span");
+      words.textContent = text;
+      item.append(mark, words);
+      if (hint !== undefined) {
+        const end = doc.createElement("span");
+        end.className = "spec-opt__hint";
+        end.textContent = hint;
+        item.append(end);
+      }
+      // The press keeps the focus on the box, so the keys stay with it; a choice of the value now presses nothing.
+      item.addEventListener("mousedown", (event) => event.preventDefault());
+      item.addEventListener("mousemove", () => highlight([...list.children].indexOf(item)));
+      item.addEventListener("click", () => {
+        if (!on) choose(value, box);
+      });
+      list.append(item);
+    }
+    wrap.append(list);
+    const placed = list.getBoundingClientRect();
+    if (placed.bottom > view().innerHeight - edge) list.style.top = `${Math.max(edge, r.top - gap - placed.height)}px`;
+    box.setAttribute("aria-expanded", "true");
+    highlight(Math.max(0, options.findIndex((choice) => known && choice.value === now)));
+    view().addEventListener("mousedown", outside, true);
+    view().addEventListener("click", afterChoice);
+  };
+  box.addEventListener("click", () => (list === null ? open() : close()));
+  box.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (list === null) open();
+      else highlight((at + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
+    } else if ((event.key === "Enter" || event.key === " ") && list !== null) {
+      event.preventDefault();
+      list.children[at].click();
+    } else if (event.key === "Escape" && list !== null) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if (event.key === "Tab") close();
+  });
+  return { wrap, box, shown };
+}
+// generated:end genericSelect
+
+// generated:begin genericTextArea by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a text field of several lines of a spec surface, at least its rows high, which commits its draft in the document doc, showing draft, exposed as the element name. */
+export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows = null, disabled = false } = {}) {
+  const el = doc.createElement(rows === null ? "input" : "textarea");
+  el.className = "spec-textarea";
+  if (rows !== null) {
+    if (!Number.isInteger(rows) || rows < 2) throw new Error(`genericTextArea: a field of several lines shows at least 2 rows, not ${String(rows)}`);
+    el.rows = rows;
+    fitLines(doc, el);
+  } else el.type = "text";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  el.placeholder = hint;
+  el.value = draft;
+  return el;
+}
+// generated:end genericTextArea

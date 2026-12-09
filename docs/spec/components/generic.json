@@ -2,82 +2,674 @@
   "family": "generic",
   "components": [
     {
-      "name": "genericText", "kind": "Text", "family": "generic",
+      "name": "genericText",
+      "kind": "Text",
+      "family": "generic",
       "summary": "one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end",
-      "element": "name", "role": null,
+      "element": "name",
+      "role": null,
       "params": [
-        { "name": "name", "kind": "element", "optional": true },
-        { "name": "text", "kind": "text", "default": "" },
-        { "name": "textSize", "prop": "size", "kind": "choice", "values": ["default", "caption"], "default": "default" },
-        { "name": "tone", "kind": "choice", "values": ["default", "muted", "warn", "accent"], "default": "default" },
-        { "name": "textWeight", "prop": "weight", "kind": "choice", "values": ["default", "strong"], "default": "default" },
-        { "name": "mono", "kind": "flag" }
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
+          "name": "textSize",
+          "prop": "size",
+          "kind": "choice",
+          "values": [
+            "default",
+            "caption"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "tone",
+          "kind": "choice",
+          "values": [
+            "default",
+            "muted",
+            "warn",
+            "accent"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "textWeight",
+          "prop": "weight",
+          "kind": "choice",
+          "values": [
+            "default",
+            "strong"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "mono",
+          "kind": "flag"
+        }
       ],
-      "parts": { "kind": "text", "text": "text" },
-      "look": { "font": "ui-font", "size": "size-small", "wrap": "ellipsis", "color": "fg" },
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "size-small",
+        "wrap": "ellipsis",
+        "color": "fg"
+      },
       "states": [],
       "modifiers": [
-        { "modifier": "textSize", "value": "caption", "look": { "size": "size-caption" } },
-        { "modifier": "textWeight", "value": "strong", "look": { "weight": "weight-strong" } },
-        { "modifier": "mono", "look": { "font": "ui-mono-font" } },
-        { "modifier": "tone", "value": "muted", "look": { "color": "fg3" } },
-        { "modifier": "tone", "value": "warn", "look": { "color": "warn" } },
-        { "modifier": "tone", "value": "accent", "look": { "color": "rail" } }
+        {
+          "modifier": "textSize",
+          "value": "caption",
+          "look": {
+            "size": "size-caption"
+          }
+        },
+        {
+          "modifier": "textWeight",
+          "value": "strong",
+          "look": {
+            "weight": "weight-strong"
+          }
+        },
+        {
+          "modifier": "mono",
+          "look": {
+            "font": "ui-mono-font"
+          }
+        },
+        {
+          "modifier": "tone",
+          "value": "muted",
+          "look": {
+            "color": "fg3"
+          }
+        },
+        {
+          "modifier": "tone",
+          "value": "warn",
+          "look": {
+            "color": "warn"
+          }
+        },
+        {
+          "modifier": "tone",
+          "value": "accent",
+          "look": {
+            "color": "rail"
+          }
+        }
       ],
       "behaviors": [],
-      "targets": { "page": { "class": "spec-text" } }
+      "targets": {
+        "page": {
+          "class": "spec-text"
+        }
+      }
     },
     {
-      "name": "genericRow", "kind": "Row", "family": "generic",
+      "name": "genericRow",
+      "kind": "Row",
+      "family": "generic",
       "summary": "a horizontal stack of a spec surface: its children centered across it with a small gap",
-      "element": null, "role": null,
-      "params": [{ "name": "children", "kind": "children" }],
-      "parts": { "kind": "row", "children": "children" },
-      "look": { "gap": "u-3", "align": "center" },
-      "states": [], "behaviors": [],
-      "targets": { "page": { "class": "spec-row" } }
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "gap": "u-3",
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-row"
+        }
+      }
     },
     {
-      "name": "genericColumn", "kind": "Column", "family": "generic",
+      "name": "genericColumn",
+      "kind": "Column",
+      "family": "generic",
       "summary": "a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props",
-      "element": null, "role": null,
+      "element": null,
+      "role": null,
       "params": [
-        { "name": "align", "kind": "choice", "values": ["stretch", "start", "center", "end"], "default": "stretch" },
-        { "name": "scroll", "kind": "choice", "values": ["none", "y"], "default": "none" },
-        { "name": "fill", "kind": "flag" },
-        { "name": "children", "kind": "children" }
+        {
+          "name": "align",
+          "kind": "choice",
+          "values": [
+            "stretch",
+            "start",
+            "center",
+            "end"
+          ],
+          "default": "stretch"
+        },
+        {
+          "name": "scroll",
+          "kind": "choice",
+          "values": [
+            "none",
+            "y"
+          ],
+          "default": "none"
+        },
+        {
+          "name": "fill",
+          "kind": "flag"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
       ],
-      "parts": { "kind": "row", "children": "children" },
-      "look": { "direction": "column", "gap": "u-3" },
-      "states": [], "behaviors": [],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-3"
+      },
+      "states": [],
+      "behaviors": [],
       "modifiers": [
-        { "modifier": "align", "value": "start", "look": { "align": "start" } },
-        { "modifier": "align", "value": "center", "look": { "align": "center" } },
-        { "modifier": "align", "value": "end", "look": { "align": "end" } },
-        { "modifier": "scroll", "value": "y", "look": { "scroll": "y" } },
-        { "modifier": "fill", "look": { "grow": true } }
+        {
+          "modifier": "align",
+          "value": "start",
+          "look": {
+            "align": "start"
+          }
+        },
+        {
+          "modifier": "align",
+          "value": "center",
+          "look": {
+            "align": "center"
+          }
+        },
+        {
+          "modifier": "align",
+          "value": "end",
+          "look": {
+            "align": "end"
+          }
+        },
+        {
+          "modifier": "scroll",
+          "value": "y",
+          "look": {
+            "scroll": "y"
+          }
+        },
+        {
+          "modifier": "fill",
+          "look": {
+            "grow": true
+          }
+        }
       ],
-      "targets": { "page": { "class": "spec-column" } }
+      "targets": {
+        "page": {
+          "class": "spec-column"
+        }
+      }
     },
     {
-      "name": "genericButton", "kind": "Button", "family": "generic",
+      "name": "genericButton",
+      "kind": "Button",
+      "family": "generic",
       "summary": "a push button of a spec surface: its label in an edged box, filled with the accent for the tone accent",
-      "element": "name", "role": "button",
+      "element": "name",
+      "role": "button",
       "params": [
-        { "name": "name", "kind": "element" },
-        { "name": "label", "kind": "text" },
-        { "name": "tone", "kind": "choice", "values": ["default", "accent"], "default": "default" },
-        { "name": "disabled", "kind": "flag" }
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "tone",
+          "kind": "choice",
+          "values": [
+            "default",
+            "accent"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
       ],
-      "parts": { "kind": "button", "text": "label", "children": [{ "kind": "text", "text": "label", "look": { "scale": "text-control-at-base", "line": "line-height", "wrap": "none" } }] },
-      "look": { "padding": ["field-pad-y", "u-6"], "radius": "r-2", "color": "fg", "background": "bg", "border": "edge", "edge": true },
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "scale": "text-control-at-base",
+              "line": "line-height",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "padding": [
+          "field-pad-y",
+          "u-6"
+        ],
+        "radius": "r-2",
+        "color": "fg",
+        "background": "bg",
+        "border": "edge",
+        "edge": true
+      },
       "states": [
-        { "state": "hover", "look": { "border": "rail" } },
-        { "state": "disabled", "look": { "opacity": "alpha-4", "cursor": "not-allowed" } }
+        {
+          "state": "hover",
+          "look": {
+            "border": "rail"
+          }
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-4",
+            "cursor": "not-allowed"
+          }
+        }
       ],
-      "modifiers": [{ "modifier": "tone", "value": "accent", "look": { "background": "rail", "border": "rail", "color": "acc-fg" } }],
-      "behaviors": ["press"],
-      "targets": { "page": { "class": "spec-button" } }
+      "modifiers": [
+        {
+          "modifier": "tone",
+          "value": "accent",
+          "look": {
+            "background": "rail",
+            "border": "rail",
+            "color": "acc-fg"
+          }
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "spec-button"
+        }
+      }
+    },
+    {
+      "name": "genericChoiceGroup",
+      "family": "generic",
+      "summary": "a row of buttons of a spec surface, one per option, which runs its select with the pressed option",
+      "element": "name",
+      "role": "radiogroup",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "choice",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "options",
+          "kind": "options"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "radios",
+        "options": "options",
+        "now": "now",
+        "item": {
+          "element": "choice",
+          "look": {
+            "font": "ui-font",
+            "size": "set-text-sm",
+            "wrap": "none",
+            "color": "fg2",
+            "padding": [
+              "u-0",
+              "set-seg-b-pad"
+            ],
+            "gap": "set-seg-b-gap",
+            "radius": "set-r-in"
+          },
+          "states": [
+            {
+              "state": "hover",
+              "look": {
+                "color": "fg"
+              },
+              "design": "canvas/Components.dc.html:583 .set-segmented__b:hover"
+            },
+            {
+              "state": "checked",
+              "look": {
+                "color": "fg",
+                "weight": "weight-strong",
+                "background": "acc-soft",
+                "ring": {
+                  "alpha": "set-seg-on-mix",
+                  "of": "rail"
+                }
+              },
+              "design": "canvas/Components.dc.html:609 .set-segmented__b[data-on=\"true\"]"
+            },
+            {
+              "state": "disabled",
+              "look": {
+                "opacity": "set-input-disabled-opacity"
+              },
+              "design": "packages/workbench/settings.css .set-segmented__b:disabled"
+            }
+          ],
+          "design": "canvas/Components.dc.html:583 .set-segmented__b"
+        }
+      },
+      "look": {
+        "height": "field-h",
+        "padding": [
+          "set-seg-pad"
+        ],
+        "gap": "set-seg-pad",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "spec-choices"
+        }
+      },
+      "kind": "ChoiceGroup"
+    },
+    {
+      "name": "genericSelect",
+      "family": "generic",
+      "summary": "a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it",
+      "element": "name",
+      "role": "combobox",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "option",
+          "kind": "element"
+        },
+        {
+          "name": "current",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "options",
+          "kind": "options"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "select",
+        "options": "options",
+        "now": "now",
+        "value": {
+          "element": "current"
+        },
+        "chevron": {
+          "icon": "settings-down",
+          "stroke": "design",
+          "size": "set-menu-icon",
+          "color": "muted"
+        },
+        "list": {
+          "look": {
+            "padding": [
+              "u-2"
+            ],
+            "border": "edge",
+            "radius": "set-pop-r",
+            "background": "card",
+            "maxHeight": "set-pop-max-h",
+            "shadow": "set-pop-shadow",
+            "gap": "set-pop-gap",
+            "edge": "set-pop-edge"
+          }
+        },
+        "item": {
+          "element": "option",
+          "look": {
+            "height": "field-h",
+            "padding": [
+              "u-0",
+              "set-input-pad",
+              "u-0",
+              "set-opt-pad-start"
+            ],
+            "gap": "set-btn-gap",
+            "radius": "set-r-chip",
+            "color": "fg"
+          },
+          "check": {
+            "icon": "settings-check",
+            "stroke": "design",
+            "size": "set-menu-icon",
+            "color": "rail"
+          },
+          "hint": {
+            "font": "ui-mono-font",
+            "size": "set-text-xs",
+            "color": "muted",
+            "gap": "set-opt-hint-gap"
+          },
+          "states": [
+            {
+              "state": "highlighted",
+              "look": {
+                "background": "acc-soft"
+              },
+              "design": "docs/design/settings-projects-plugins.html:214 .c-opt.hi"
+            }
+          ],
+          "design": "docs/design/settings-projects-plugins.html:213 .c-opt"
+        }
+      },
+      "look": {
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-input-pad"
+        ],
+        "gap": "u-4",
+        "radius": "set-r",
+        "border": "edge",
+        "background": "bg",
+        "color": "fg",
+        "font": "ui-font",
+        "size": "set-text"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": {
+              "mix": "set-hover-edge-mix",
+              "of": "fg",
+              "with": "edge"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:206 .c-select:hover"
+        },
+        {
+          "state": "expanded",
+          "look": {
+            "border": "rail",
+            "ring": {
+              "color": "acc-soft",
+              "width": "set-focus-ring"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:207 .c-select[aria-expanded=true]"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "set-input-disabled-opacity",
+            "cursor": "not-allowed"
+          },
+          "design": "packages/workbench/settings.css .set-select:disabled"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "spec-select",
+          "list": "spec-pop",
+          "item": "spec-opt"
+        }
+      },
+      "kind": "Select"
+    },
+    {
+      "name": "genericTextArea",
+      "kind": "TextArea",
+      "family": "generic",
+      "summary": "a text field of several lines of a spec surface, at least its rows high, which commits its draft",
+      "element": "name",
+      "role": "textbox",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "draft",
+          "kind": "text"
+        },
+        {
+          "name": "hint",
+          "kind": "text",
+          "default": ""
+        },
+        {
+          "name": "rows",
+          "kind": "number",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "draft",
+        "type": "text",
+        "placeholder": "hint",
+        "lines": {
+          "rows": "rows",
+          "padding": "u-3"
+        }
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "color": "fg",
+        "border": "edge",
+        "background": "bg",
+        "radius": "set-r",
+        "placeholder": "muted",
+        "padding": [
+          "u-0",
+          "set-input-pad"
+        ]
+      },
+      "states": [
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-4"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-textarea"
+        }
+      }
     }
   ]
 }

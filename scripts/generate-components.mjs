@@ -7137,7 +7137,8 @@ const specColorDefault = (component, name) => {
  */
 export function specProps(component) {
   const free = ["element", "flag", "item", "children", "tone", "choice"];
-  return component.params
+  // The value of a field is the draft of its text widget, which no prop holds.
+  return component.params.filter((param) => !(component.parts.kind === "field" && param.name === component.parts.value))
     .map((param) => ({ name: param.prop ?? param.name, kind: param.kind, required: param.default === undefined && param.optional !== true && !free.includes(param.kind) && param.name !== "item" }))
     .filter((prop) => prop.required || prop.kind === "color");
 }
@@ -7155,6 +7156,10 @@ export function goSpecArg(component, name, type) {
   const prop = JSON.stringify(specPropName(component, name));
   const event = JSON.stringify(specEvent(component));
   if (name === "c" && type === "*ui.Context") return "c";
+  // The value of a field of a spec node is the draft of its text widget, which the renderer keeps (docs/spec/spec-renderer.md#local-input).
+  if (type === "*string" && component.parts.kind === "field" && name === component.parts.value) return "&n.Draft";
+  // A number of a field, its rows, is a whole number, 0 while the prop is missing.
+  if (type === "int" && specParam(component, name)?.kind === "number") return `specCount(n, ${prop})`;
   if (type === "string") {
     if (name === "command") return `specCommand(n, ${event})`;
     if (name === "item") return "n.Item";
@@ -7212,6 +7217,7 @@ export function rustSpecArg(component, name, type) {
   const prop = JSON.stringify(specPropName(component, rustCamel(name)));
   if (name === "binder" && type === "&Rc<Binder>") return "&binder";
   if (name === "look" && type === "FrameLook") return "look";
+  if (type === "impl Into<SharedString>" && component.parts.kind === "field" && rustCamel(name) === component.parts.value) return "n.draft.clone()";
   if (type === "impl Into<SharedString>") {
     if (name === "item") return "n.item.clone()";
     if (rustCamel(name) === ownElement(component)) return "n.expose.clone()";
@@ -7220,6 +7226,11 @@ export function rustSpecArg(component, name, type) {
     return fallback === undefined ? `spec_text(n, ${prop})` : `spec_text_or(n, ${prop}, ${fallback})`;
   }
   if (type === "bool") return `spec_flag(n, ${prop})`;
+  // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
+  if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
+    return `&spec_input(n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
+  }
+  if (type === "Option<u32>" && specParam(component, rustCamel(name))?.kind === "number") return `spec_count(n, ${prop})`;
   if (type === "Vec<Choice>") return `spec_choices(n, ${prop})`;
   if (type === "Vec<SelectOption>") return `spec_select_options(n, ${prop})`;
   if (type === "Option<SharedString>") return `spec_optional_text(n, ${prop})`;
@@ -7321,6 +7332,7 @@ export function pageSpecArg(component, name) {
     if (name === "option") return `specOption(n, ${JSON.stringify(parts.item.element)})`;
   }
   if (name === "item") return "n.item";
+  if (component.parts.kind === "field" && name === component.parts.value) return "n.draft";
   const param = specParam(component, name);
   if (param === undefined) throw new Error(`${component.name}: the page parameter ${name} has no param of the spec`);
   if (param.kind === "element") {
@@ -7336,6 +7348,7 @@ export function pageSpecArg(component, name) {
   if (param.kind === "options") return `specChoices(n, ${prop})`;
   if (param.kind === "value") return `specChosen(n, ${prop})`;
   if (param.kind === "fraction") return `specFraction(n, ${prop})`;
+  if (param.kind === "number") return `specCount(n, ${prop})`;
   if (param.kind === "choice") return param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
   if (["text", "icon", "svg"].includes(param.kind)) {
     if (param.optional) return `specNow(n, ${prop})`;
@@ -7447,7 +7460,9 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
       : `let (${captured.join(", ")}) = (${captured.map((name) => `${name}.clone()`).join(", ")}); `;
     const children = /\(children\)/.test(call) ? "children" : "_children";
     const node = /\bn\b/.test(call) ? "n" : "_n";
-    rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}Rc::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| ${call}) as SpecDrawer });`);
+    // A drawer of a field reads the window and the app, which keep the input state of the field.
+    const [window, cx] = call.includes("window, cx") ? ["window", "cx"] : ["_window", "_cx"];
+    rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}Rc::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, ${window}: &mut Window, ${cx}: &mut App| ${call}) as SpecDrawer });`);
   }
   rustLines.push("    kinds", "}", "",
     "/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:",

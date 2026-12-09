@@ -61,6 +61,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["Button"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specFlag(n, "disabled"), specTextOr(n, "tone", "default"))
 	}
+	kinds["ChoiceGroup"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericChoiceGroup(c, n.Expose, specName(n, "choice"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "select"), specSelect(n))
+	}
+	kinds["Select"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "press"), specSelect(n))
+	}
+	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericTextArea(c, n.Expose, &n.Draft, specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"))
+	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
 	}
@@ -295,6 +304,8 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["Button"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["ChoiceGroup"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
+	props["Select"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["homeList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["homeGroupTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeEntryHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
