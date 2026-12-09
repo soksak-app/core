@@ -1048,7 +1048,7 @@ impl SidebarSectionName {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_ellipsis()
-            .text_size(self.look.step("size-caption"))
+            .text_size(self.look.text("sidebar-section-at-base"))
             .line_height(self.look.step("line-caption"))
             .font_weight(self.look.weight("weight-strong"))
             .stack_font(&FontStack::declared(

@@ -11,6 +11,9 @@ import { scaleOf } from "../packages/workbench/scale.js";
 import { blocksOf } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+// The key of the plugin kit among the hosts of a part: the state of the kit that the plugin binding draws (F1987-6.x).
+const PLUGIN_HOST = "plugin";
+
 export const INVENTORY = "docs/spec/component-inventory.json";
 export const HOSTS = Object.freeze(["page", "mygo", "gpuikit", "plugin"]);
 // The workbenches whose places the inventory names. The plugin kit of @soksak/plugin-api has no places of its own: scripts/generate-view-ui.mjs
@@ -93,7 +96,7 @@ export function coverage(inventory, read) {
     }
     const kitRule = (symbol) => new RegExp(`${escape(symbol)}(?![\\w-])`).test(textOf(KIT_STYLE));
     const kit = (part.page ?? []).filter(({ file, symbol }) => file === KIT_SHAPES || (file === KIT_RULES && kitRule(symbol)));
-    hosts.plugin = kit.length === 0 ? "none" : kit.every(({ file, symbol }) => {
+    hosts[PLUGIN_HOST] = kit.length === 0 ? "none" : kit.every(({ file, symbol }) => {
       const text = textOf(file);
       const line = symbolLine(text, file, symbol);
       const block = part.spec === null ? undefined : blocksOf(text, file).get(part.spec);
@@ -104,7 +107,7 @@ export function coverage(inventory, read) {
     const binding = !PLUGIN_FAMILIES.includes(part.family) ? null
       : part.spec !== null && blocksOf(textOf(ELEMENTS), ELEMENTS).has(part.spec);
     return { name: part.name, family: part.family, hosts, hand, binding,
-      fromSpec: PLACED.every((host) => hosts[host] === "spec") && hosts.plugin !== "hand" };
+      fromSpec: PLACED.every((host) => hosts[host] === "spec") && hosts[PLUGIN_HOST] !== "hand" };
   });
 }
 
@@ -231,8 +234,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const states = repositoryCoverage();
   for (const { family, parts, hand, lines } of families(states)) console.log(`${family}: ${hand} of ${parts} parts by hand, ${lines} lines`);
   const hand = states.filter((state) => !state.fromSpec).length;
-  const kit = states.filter((state) => state.hosts.plugin !== "none");
-  console.log(`plugin kit: ${kit.filter((state) => state.hosts.plugin === "hand").length} of ${kit.length} parts by hand`);
+  const kit = states.filter((state) => state.hosts[PLUGIN_HOST] !== "none");
+  console.log(`plugin kit: ${kit.filter((state) => state.hosts[PLUGIN_HOST] === "hand").length} of ${kit.length} parts by hand`);
   console.log(`${hand} of ${states.length} parts are drawn by hand`);
   const { repositorySpec } = await import("./generate-components.mjs");
   const outside = outsideScale(repositorySpec());

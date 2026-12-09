@@ -117,13 +117,13 @@ test("the head name and layout word draw the design text sizes, weight and color
 });
 
 // The caption of a section in a list sidebar is the design caption .sb-sec (docs/design/settings-projects-plugins.html): its name is the
-// generated sidebarSectionName, the caption step of the scale in the mono font at the strong weight in fg3, on the line step of caption.
+// generated sidebarSectionName, the chrome metric sidebar-section-at-base in the mono font at the strong weight in fg3, on the line step of caption.
 // The caption is the name of the section in its row, not the tab of a tabbed set.
 test("the section caption draws the design caption size, weight, font and color", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const name = css.match(/\.set__name\{([^}]*)\}/)?.[1] ?? "";
   assert.match(name, /font-family:var\(--font-mono\)/, "the caption reads the mono font of the design");
-  assert.match(name, /font-size:var\(--size-caption\)/, "the caption is the caption step, 10.5 px at the base size");
+  assert.match(name, /font-size:calc\(var\(--size\) \* var\(--sidebar-section-at-base\) \/ var\(--text-base\)\)/, "the caption size is the chrome metric sidebar-section-at-base, 10.5 px at the base size");
   assert.match(name, /font-weight:var\(--weight-strong\)/, "the caption is the strong weight, 600");
   assert.match(name, /line-height:var\(--line-caption\)/, "the caption line is the line step of caption");
   assert.match(name, /color:var\(--fg3\)/, "the caption is fg3");

@@ -133,7 +133,7 @@ test("the name of a section in its caption is the generated sidebarSectionName i
   const { component, hosts } = await generatedPart("sidebar", "sidebarSectionName");
   // The design .sb-sec is 600 10.5 px mono in fg3: the caption step, the strong weight and the line of caption; a long name ends in an
   // ellipsis. It is the element core.sidebar.section.name of the item <side>/<section>.
-  assert.deepEqual(component.look, { size: "size-caption", line: "line-caption", mono: true, weight: "weight-strong", wrap: "ellipsis", color: "fg3" });
+  assert.deepEqual(component.look, { scale: "sidebar-section-at-base", line: "line-caption", mono: true, weight: "weight-strong", wrap: "ellipsis", color: "fg3" });
   assert.equal(component.element, "name");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
 });

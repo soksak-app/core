@@ -226,7 +226,7 @@
         "text": "text"
       },
       "look": {
-        "size": "size-caption",
+        "scale": "sidebar-section-at-base",
         "line": "line-caption",
         "mono": true,
         "weight": "weight-strong",
