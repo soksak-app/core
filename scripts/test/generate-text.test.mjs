@@ -234,9 +234,40 @@ test("a text that keeps its breaks shows each newline as a line break in the thr
   const [kept] = readSpec({ components: [text({ breaks: "keep" })] }, DECLARATION);
   const [plain] = readSpec({ components: [text({})] }, DECLARATION);
   assert.equal(writerOf("page", 1)(kept), ".sample-about{font-size:var(--size-small);overflow-wrap:anywhere;white-space:pre-line;margin:0;color:var(--fg2)}");
-  assert.equal(writerOf("mygo")(kept), writerOf("mygo")(plain));
-  assert.equal(writerOf("gpuikit")(kept), writerOf("gpuikit")(plain));
+  // mygo and gpuikit write no look for the breaks; only the text that they show differs (F1987-7.29).
+  assert.equal(writerOf("mygo")(kept).replace("keptLines(text)", "text"), writerOf("mygo")(plain));
+  assert.equal(writerOf("gpuikit")(kept).replace("crate::components::kept_lines(text.into())", "text.into()"), writerOf("gpuikit")(plain));
   const read = (look) => readSpec({ components: [text(look)] }, DECLARATION);
   assert.throws(() => read({ breaks: "drop" }), /the look breaks drop is not keep/);
   assert.throws(() => read({ breaks: "keep", wrap: "ellipsis" }), /a text of one line keeps no breaks/);
+});
+
+// F1987-7.29: a text that keeps its breaks is one paragraph, which holds no empty line. Each host shows the lines of the text with the
+// space at their ends dropped, one space between words, and no blank line, so a run of newlines is one break: the page through the
+// expression of its element, mygo through keptLines and gpuikit through kept_lines of their components files.
+test("a text that keeps its breaks shows its lines without blank ones in the three hosts", () => {
+  const [kept] = readSpec({ components: [{
+    name: "sampleAbout",
+    family: "settings",
+    summary: "a sample description",
+    element: null,
+    role: "paragraph",
+    params: [{ name: "text", kind: "text" }],
+    parts: { kind: "text", text: "text" },
+    look: { size: "size-small", wrap: "anywhere", color: "fg2", breaks: "keep" },
+    states: [],
+    behaviors: [],
+    targets: { page: { class: "sample-about" } },
+  }] }, DECLARATION);
+  const page = writerOf("page")(kept);
+  const expression = 'text.split("\\n").map((line) => line.replace(/\\s+/g, " ").trim()).filter((line) => line !== "").join("\\n")';
+  assert.ok(page.includes(`  el.textContent = ${expression};\n`), page);
+  const lines = new Function("text", `return ${expression};`);
+  assert.equal(lines("  First line  of it.\n\n\n\tSecond\r\n  \nthird \n"), "First line of it.\nSecond\nthird");
+  assert.ok(writerOf("mygo")(kept).includes("ui.Text(c, keptLines(text))"), writerOf("mygo")(kept));
+  assert.ok(writerOf("gpuikit")(kept).includes("text: crate::components::kept_lines(text.into()),"), writerOf("gpuikit")(kept));
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_text.go"), "utf8");
+  assert.match(go, /\nfunc keptLines\(text string\) string \{\n/);
+  const rs = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
+  assert.match(rs, /\npub fn kept_lines\(text: SharedString\) -> SharedString \{\n/);
 });
