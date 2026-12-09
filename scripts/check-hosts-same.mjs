@@ -982,5 +982,5 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     console.error(`host parity: ${failures.length} difference(s)`);
     process.exit(1);
   }
-  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, global keys and the methods of the framework ports are equal, every platform method has a caller, and the window checks cover every application of the workbench implementations table');
+  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, global keys and the methods of the framework ports are equal, every platform method has a caller, the window checks cover every application of the workbench implementations table, and each workbench routes each view call or lists it');
 }
