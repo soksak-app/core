@@ -1187,3 +1187,18 @@ test("an icon child takes the hover color only while no flag state holds", () =>
   const rs = Object.entries(files).filter(([path]) => path.endsWith(".rs")).map(([, body]) => block(body)).join("\n");
   assert.match(rs, /let hover = hovered && !self\.active;/);
 });
+
+// An optional icon parameter draws its icon child only while it has a value: the page draws no icon, mygo draws the icon when it is not
+// empty and gpuikit draws it when the optional icon is set (F1987-7.101).
+test("an optional icon child is drawn only while the icon is set", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.params = chip.params.map((param) => (param.name === "icon" ? { ...param, optional: true } : param));
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".js")), /if \(icon\) el\.insertAdjacentHTML/);
+  assert.match(block(text(".go")), /if icon != "" \{/);
+  assert.match(block(text(".rs")), /when_some\(self\.icon/);
+});
