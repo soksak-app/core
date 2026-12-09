@@ -2,7 +2,7 @@
   "id": "secretconsumer",
   "name": "Secret consumer probe",
   "maker": "soksak fixtures",
-  "description": "Window check fixture in the place of the consumer of a secret setting: it declares the secret setting token, whose consumer it is, and its view adds that setting to the environment of a session that another plugin owns.",
+  "description": "Window check fixture of a secret setting consumer: it declares the secret setting token and its view adds it to the environment of a session that another plugin owns.",
   "surface": { "composition": { "kind": "view", "page": "ui/page.html" } },
   "settings": [
     {
