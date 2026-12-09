@@ -63,6 +63,84 @@ static Class topClassOf(NSView *view) {
     return made;
 }
 
+// The key of the adopted view on the window of the layer, which holds it while it lies in another window, and the key of the window
+// of the layer on the adopted view.
+static char adoptedKey, ownKey;
+
+// The adopted view of own, the window of the layer, while the view lies in another window, else nil.
+static NSView *adoptedOf(NSWindow *own) {
+    NSView *view = objc_getAssociatedObject(own, &adoptedKey);
+    return view.window && view.window != own ? view : nil;
+}
+
+// The parent of the runtime subclass of own, for the answer of a window whose view is not adopted.
+static struct objc_super parentOf(NSWindow *own) {
+    return (struct objc_super){ own, class_getSuperclass(object_getClass(own)) };
+}
+
+// The window of the layer states the adopted view as its content view, and the occlusion, the screen, the scale and the pointer of
+// the window that holds the view: GPUI draws the view only while the window of its state is visible and measures it there
+// (gpui-pre-macos 0.3.15 window.rs, start_display_link, content_size, get_scale_factor, mouse_position), and that window is never
+// shown.
+static NSView *ownContentView(NSWindow *self, SEL selector) {
+    NSView *view = adoptedOf(self);
+    if (view) return view;
+    struct objc_super parent = parentOf(self);
+    return ((NSView *(*)(struct objc_super *, SEL))objc_msgSendSuper)(&parent, selector);
+}
+
+static NSWindowOcclusionState ownOcclusionState(NSWindow *self, SEL selector) {
+    NSView *view = adoptedOf(self);
+    if (view) return view.window.occlusionState;
+    struct objc_super parent = parentOf(self);
+    return ((NSWindowOcclusionState(*)(struct objc_super *, SEL))objc_msgSendSuper)(&parent, selector);
+}
+
+static NSScreen *ownScreen(NSWindow *self, SEL selector) {
+    NSView *view = adoptedOf(self);
+    if (view) return view.window.screen;
+    struct objc_super parent = parentOf(self);
+    return ((NSScreen *(*)(struct objc_super *, SEL))objc_msgSendSuper)(&parent, selector);
+}
+
+static CGFloat ownBackingScaleFactor(NSWindow *self, SEL selector) {
+    NSView *view = adoptedOf(self);
+    if (view) return view.window.backingScaleFactor;
+    struct objc_super parent = parentOf(self);
+    return ((CGFloat(*)(struct objc_super *, SEL))objc_msgSendSuper)(&parent, selector);
+}
+
+static NSPoint ownMouseLocation(NSWindow *self, SEL selector) {
+    NSView *view = adoptedOf(self);
+    if (view) return view.window.mouseLocationOutsideOfEventStream;
+    struct objc_super parent = parentOf(self);
+    return ((NSPoint(*)(struct objc_super *, SEL))objc_msgSendSuper)(&parent, selector);
+}
+
+// The subclass of the class of own, the window of the layer, that states the window of its adopted view, made once for each class.
+static Class ownClassOf(NSWindow *own) {
+    Class original = object_getClass(own);
+    if (class_getMethodImplementation(original, @selector(occlusionState)) == (IMP)ownOcclusionState) return original;
+    NSString *name = [NSString stringWithFormat:@"SPTopWindow_%s", class_getName(original)];
+    Class made = objc_getClass(name.UTF8String);
+    if (made) return made;
+    made = objc_allocateClassPair(original, name.UTF8String, 0);
+    if (!made) return Nil;
+    struct { SEL selector; IMP implementation; } methods[] = {
+        { @selector(contentView), (IMP)ownContentView },
+        { @selector(occlusionState), (IMP)ownOcclusionState },
+        { @selector(screen), (IMP)ownScreen },
+        { @selector(backingScaleFactor), (IMP)ownBackingScaleFactor },
+        { @selector(mouseLocationOutsideOfEventStream), (IMP)ownMouseLocation },
+    };
+    for (size_t index = 0; index < sizeof methods / sizeof methods[0]; index++) {
+        Method method = class_getInstanceMethod(NSWindow.class, methods[index].selector);
+        class_addMethod(made, methods[index].selector, methods[index].implementation, method_getTypeEncoding(method));
+    }
+    objc_registerClassPair(made);
+    return made;
+}
+
 int sp_top_view_adopt(void *window, void *view, char **error) {
     NSCAssert(NSThread.isMainThread, @"the top layer belongs to the UI thread");
     if (error) *error = NULL;
@@ -76,6 +154,12 @@ int sp_top_view_adopt(void *window, void *view, char **error) {
     if (top == content) return refused(error, "the top layer is the content view of the window");
     Class made = topClassOf(top);
     if (!made) return refused(error, "the view of the top layer takes no hit test of its items");
+    NSWindow *own = top.window;
+    Class ownMade = Nil;
+    if (own && own != object) {
+        ownMade = ownClassOf(own);
+        if (!ownMade) return refused(error, "the window of the top layer states no window of its view");
+    }
     object_setClass(top, made);
     if (!objc_getAssociatedObject(top, &itemsKey)) objc_setAssociatedObject(top, &itemsKey, [NSData data], OBJC_ASSOCIATION_RETAIN);
     if (top.superview != content || content.subviews.lastObject != top) {
@@ -84,8 +168,16 @@ int sp_top_view_adopt(void *window, void *view, char **error) {
         [content addSubview:top positioned:NSWindowAbove relativeTo:nil];
         [top release];
     }
+    if (ownMade) {
+        object_setClass(own, ownMade);
+        objc_setAssociatedObject(own, &adoptedKey, top, OBJC_ASSOCIATION_RETAIN);
+        objc_setAssociatedObject(top, &ownKey, own, OBJC_ASSOCIATION_ASSIGN);
+    }
     top.frame = content.bounds;
     top.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    // The display of the view draws its first frame in the window, and GPUI then starts its display link, as the window of the layer
+    // now states the occlusion of the window.
+    top.needsDisplay = YES;
     return 1;
 }
 
@@ -97,5 +189,11 @@ void sp_top_view_set_items(void *view, const double *items, size_t count) {
 
 void sp_top_view_remove(void *view) {
     NSCAssert(NSThread.isMainThread, @"the top layer belongs to the UI thread");
-    [(NSView *)view removeFromSuperview];
+    NSView *top = (NSView *)view;
+    NSWindow *own = objc_getAssociatedObject(top, &ownKey);
+    if (own) {
+        objc_setAssociatedObject(own, &adoptedKey, nil, OBJC_ASSOCIATION_RETAIN);
+        objc_setAssociatedObject(top, &ownKey, nil, OBJC_ASSOCIATION_ASSIGN);
+    }
+    [top removeFromSuperview];
 }

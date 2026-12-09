@@ -6,7 +6,10 @@
 
 // Moves view, the content view of the GPUI window of the layer, into the content view of the NSWindow window as its last subview,
 // above the composition, sized to the content view and resized with it, and makes its hit test take only the points of its items,
-// none until the first set. Returns 1, or 0 with the reason in *error, which the caller frees with free. Main thread only.
+// none until the first set. The window that view came from, which is never shown, states from then on view as its content view and
+// the occlusion, the screen, the scale and the pointer of window, so GPUI measures the view there and draws it while window is
+// visible, and the view needs display, which draws its first frame. Returns 1, or 0 with the reason in *error, which the caller
+// frees with free. Main thread only.
 int sp_top_view_adopt(void *window, void *view, char **error);
 
 // Gives the adopted view its items: count items of five numbers each, x, y, width, height and the corner radius, in points from the
@@ -15,5 +18,5 @@ int sp_top_view_adopt(void *window, void *view, char **error);
 // the radius of the centre of that corner. Main thread only.
 void sp_top_view_set_items(void *view, const double *items, size_t count);
 
-// Takes the adopted view out of its window. Main thread only.
+// Takes the adopted view out of its window; the window that it came from states its own content view again. Main thread only.
 void sp_top_view_remove(void *view);
