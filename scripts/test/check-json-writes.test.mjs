@@ -110,6 +110,20 @@ test("a float taken through Finite::at in the member or in its let binding is no
   }), ["packages/workbench-gpuikit/src/c.rs:6"]);
 });
 
+test("a let bound to a struct literal takes the type of the struct, not of the floats it holds", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/d.rs": [
+      "struct Shape { origin: (f64, f64) }",
+      "fn a(x: f32) -> Result<Value, String> {",
+      "    let origin = (f64::from(x), 0.0);",
+      "    let shape = Shape { origin };",
+      '    let a = json!({"frame": shape.frame("a")?});',
+      '    let b = json!({"o": origin});',
+      "}",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/d.rs:6"]);
+});
+
 test("the product code builds no json! float without Finite", () => {
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   assert.deepEqual(jsonFloatMembers(files, (file) => readFileSync(join(ROOT, file), "utf8")), []);
