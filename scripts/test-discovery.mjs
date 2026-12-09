@@ -4,7 +4,7 @@
 // `go test` and `cargo test` give it.
 import { execFile } from 'node:child_process';
 import { mkdirSync, realpathSync, rmSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative } from 'node:path';
 import { promisify } from 'node:util';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 import { runTests } from './test-runner.mjs';
@@ -137,8 +137,12 @@ export async function discoverGo({ patterns, cwd, tags, ldflags, buildDir, id, w
  * cargo is removed: the run fails, and removes nothing, when one lies elsewhere.
  */
 export async function discoverRust({ packageName, features, target, cwd, env, id, write, timeoutMs, listOnly = false }) {
+  const cargo = cargoCommand({ ...process.env, ...env });
+  // cargo runs `rustc` from PATH, and the rustup proxies of the cargo folder are the toolchain that the build selects, so that folder
+  // comes first in the PATH of the build; a shell that did not read the profile of rustup has no such folder in its PATH.
+  const buildEnv = { ...env, PATH: [dirname(cargo), env?.PATH ?? process.env.PATH].filter(Boolean).join(delimiter) };
   const build = await runTests({
-    tests: [{ name: `build ${id}`, command: cargoCommand({ ...process.env, ...env }), cwd, env, timeoutMs: BUILD_TIMEOUT_MS,
+    tests: [{ name: `build ${id}`, command: cargo, env: buildEnv, cwd, timeoutMs: BUILD_TIMEOUT_MS,
       args: ['test', '--locked', '-p', packageName, ...(features ? ['--features', features] : []), ...(target ? ['--test', target] : []), '--no-run', '--message-format=json'] }],
     concurrency: 1, write,
   });

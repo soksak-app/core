@@ -214,7 +214,6 @@ fn store_holds_a_secret_on_the_bus_of_the_test(address: &str) {
 // The hashed string is the canonical path, with symbolic links resolved, and a default directory reached through a
 // symbolic link is the default directory (docs/spec/settings.md#secret-settings).
 // contract: settings.secret.host-calls
-#[cfg(unix)]
 #[test]
 fn the_secret_service_compares_and_hashes_the_canonical_path() {
     use sha2::{Digest, Sha256};
