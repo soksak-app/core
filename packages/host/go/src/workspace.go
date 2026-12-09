@@ -575,7 +575,7 @@ func putTabState(path, tab string, entry Record) (any, error) {
 		return nil, errors.New("tab state put requires a tab")
 	}
 	if entry != nil {
-		if err := checkTabStateEntry(tab, entry); err != nil {
+		if err := CheckTabStateEntry(tab, entry); err != nil {
 			return nil, err
 		}
 	}
@@ -639,9 +639,12 @@ func putNotices(path string, notices any) (any, error) {
 	return int(info.Size()), nil
 }
 
-// checkTabStateEntry refuses an entry that is empty or holds a field other than state {format, value}, kept true and
-// a label of 1 to 256 characters; the first invalid field in name order is named.
-func checkTabStateEntry(tab string, entry Record) error {
+// tabLabelMax is the longest label of a tab state entry in characters, Unicode scalar values (docs/spec/native-host.md).
+const tabLabelMax = 256
+
+// CheckTabStateEntry refuses an entry that is empty or holds a field other than state {format, value}, kept true and
+// a label of 1 to tabLabelMax characters; the first invalid field in name order is named.
+func CheckTabStateEntry(tab string, entry Record) error {
 	if len(entry) == 0 {
 		return fmt.Errorf("invalid tab state entry of %s: empty", tab)
 	}
@@ -658,7 +661,7 @@ func checkTabStateEntry(tab string, entry Record) error {
 			valid = value == true
 		case "label":
 			text, ok := value.(string)
-			valid = ok && text != "" && len([]rune(text)) <= 256
+			valid = ok && text != "" && len([]rune(text)) <= tabLabelMax
 		case "state":
 			if state, ok := value.(map[string]any); ok {
 				_, hasValue := state["value"]

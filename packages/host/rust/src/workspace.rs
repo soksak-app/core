@@ -566,9 +566,13 @@ fn put_tab_state(
     Ok(size.into())
 }
 
-/// Refuses an entry that is empty or holds a field other than state {format, value}, kept true and a label of 1 to 256
-/// characters; the first invalid field in name order is named.
-fn check_tab_state_entry(tab: &str, entry: &Map<String, Value>) -> Result<(), String> {
+/// The longest label of a tab state entry in characters, Unicode scalar values
+/// ([native host](../../../../docs/spec/native-host.md)).
+const TAB_LABEL_MAX: usize = 256;
+
+/// Refuses an entry that is empty or holds a field other than state {format, value}, kept true and a label of 1 to
+/// `TAB_LABEL_MAX` characters; the first invalid field in name order is named.
+pub fn check_tab_state_entry(tab: &str, entry: &Map<String, Value>) -> Result<(), String> {
     if entry.is_empty() {
         return Err(format!("invalid tab state entry of {tab}: empty"));
     }
@@ -580,7 +584,7 @@ fn check_tab_state_entry(tab: &str, entry: &Map<String, Value>) -> Result<(), St
             "kept" => value == &Value::Bool(true),
             "label" => value
                 .as_str()
-                .is_some_and(|text| !text.is_empty() && text.chars().count() <= 256),
+                .is_some_and(|text| !text.is_empty() && text.chars().count() <= TAB_LABEL_MAX),
             "state" => value.as_object().is_some_and(|state| {
                 state.len() == 2
                     && state.contains_key("value")
