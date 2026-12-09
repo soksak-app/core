@@ -3301,6 +3301,16 @@ impl Shell {
             }
         }
         self.write_layout(before, "window sidebars", cx);
+        // The missing plugins of the drawn sidebars give their warnings and errors after each frame, which draws the sidebars that the
+        // reconcile reads ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
+        match self.model.reconcile_missing(self.plane) {
+            Ok(false) => {}
+            Ok(true) => cx.notify(),
+            Err(error) => {
+                self.model.fail("missing plugins", error);
+                cx.notify();
+            }
+        }
         // A layer stands under the button that opened it, so it closes with that button, as when its card closes or hides.
         if self.model.picker.is_some()
             && self.model.picker_anchor(&self.binder, self.plane).is_none()

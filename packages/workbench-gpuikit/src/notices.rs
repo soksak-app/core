@@ -1042,6 +1042,21 @@ impl Model {
         Ok(id)
     }
 
+    /// renew_sidebar_notice gives the entry id of a sidebar notice the title, the text, the actions and the source of notice without
+    /// counting it again, as a warning whose line changed stands for the same state of its plugin
+    /// ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
+    pub(crate) fn renew_sidebar_notice(&mut self, id: &str, notice: &SideNotice) {
+        let source = json!({
+            "kind": "sidebar", "sidebar": notice.sidebar, "card": notice.card, "plugin": notice.plugin,
+        });
+        self.update_entry(id, |entry| {
+            entry.title = notice.title.clone();
+            entry.text = notice.text.clone();
+            entry.actions = notice.actions.clone();
+            entry.source = source;
+        });
+    }
+
     /// sidebar_line returns the notice that the status line of the card sidebar sidebar shows, its newest notice that is not closed,
     /// with its entry.
     pub fn sidebar_line(&self, sidebar: &str) -> Option<(&SidebarLine, &Notice)> {

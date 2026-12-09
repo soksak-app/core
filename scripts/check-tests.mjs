@@ -420,7 +420,7 @@ const FEATURE_LINKS = [
     id: "F2074",
     implementation: [
       { file: "packages/workbench-gpuikit/src/sidebar_missing.rs", symbol: "pub fn missing_lines(sidebar: &DrawnSidebar, rows: &[Value]) -> Vec<MissingLine> {" },
-      { file: "packages/workbench-gpuikit/src/sidebar_missing.rs", symbol: "    pub fn reconcile_missing(&mut self, plane: Option<Size<Pixels>>) -> Result<(), String> {" },
+      { file: "packages/workbench-gpuikit/src/sidebar_missing.rs", symbol: "    pub fn reconcile_missing(&mut self, plane: Option<Size<Pixels>>) -> Result<bool, String> {" },
     ],
     tests: [
       { file: "packages/workbench-gpuikit/tests/sidebar_missing_test.rs", id: "each_missing_plugin_of_a_card_sidebar_gives_one_warning_that_its_status_line_shows" },
