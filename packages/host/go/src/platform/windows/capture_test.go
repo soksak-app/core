@@ -31,7 +31,6 @@ import (
 var (
 	procCreateSolidBrush = gdi32.NewProc("CreateSolidBrush")
 	procRedrawWindow     = user32.NewProc("RedrawWindow")
-	procDwmFlush         = dwmapi.NewProc("DwmFlush")
 )
 
 // testStillTokens gives the stills of the tests their tokens, above the tokens of the recording tests, so no end of a test ends a

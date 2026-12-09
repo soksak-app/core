@@ -42,9 +42,6 @@ func (implementation) AnswerDialog(_ uint64, _ []string, _ bool, answered func(s
 	answered(unsupported("dialog answer").Error())
 }
 
-func (implementation) WindowRefreshRate(platform.Window) (*int, error) {
-	return nil, unsupported("window refresh rate")
-}
 func (implementation) ProcessFootprint(int) (platform.ProcessFootprint, error) {
 	return platform.ProcessFootprint{}, unsupported("process footprint")
 }
@@ -88,10 +85,6 @@ func (implementation) RaiseWindow(platform.Window) error {
 
 func (implementation) LowerWindow(platform.Window) error {
 	return fmt.Errorf("host.window.lower is not implemented on windows")
-}
-
-func (implementation) Screens() (string, error) {
-	return "", unsupported("display list")
 }
 
 // SelectDisplayBackend selects nothing: Windows has one window system, so there is no display backend to select.
@@ -200,18 +193,6 @@ func (implementation) AlignRect(platform.Window, platform.Rect) (platform.Rect, 
 
 func (implementation) AfterViewPresentation(unsafe.Pointer, func()) bool {
 	return false
-}
-
-func (implementation) AfterRefresh(platform.Window, func(float64, error)) error {
-	return unsupported("display refresh wait")
-}
-
-func (implementation) FunctionPresentation(func(func(error)) error) (unsafe.Pointer, error) {
-	return nil, unsupported("native presentation")
-}
-
-func (implementation) InjectSettledFailure(platform.Window) error {
-	return unsupported("native presentation")
 }
 
 func (implementation) CreateShape(platform.Window, float64, float64, float64, float64) (unsafe.Pointer, error) {

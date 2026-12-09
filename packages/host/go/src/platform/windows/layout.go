@@ -202,6 +202,7 @@ func finishLayout(window uintptr, path string) {
 		watch(platform.Window(window))
 	}
 	startWaiting(window, layout.waiting)
+	composeHeld(window)
 }
 
 // startWaiting queues requests to start in the next turn of the message queue of window, behind the preparations that already wait
@@ -335,8 +336,13 @@ var layoutProcedure = sync.OnceValue(func() uintptr {
 			startQueuedLayouts(window)
 			return 0
 		}
+		if composed, err := layoutComposedMessage(); err == nil && message == composed {
+			composedWait(uint64(wParam), int32(uint32(lParam)))
+			return 0
+		}
 		if message == wmDestroy {
 			cancelLayouts(window)
+			endWindowWaits(window)
 			// default: the removal of a subclass that the system already removed fails, and the window leaves either way.
 			procRemoveWindowSubclass.Call(window, procedure, layoutSubclass)
 		}
@@ -457,9 +463,12 @@ func (implementation) AfterDrawn(window platform.Window, ticket uint64, done fun
 	return nil
 }
 
-// presentation is the presentation of the main page of a window that MainPresentation made: its wait is the presentation wait of the
-// main web view of the window at the time that the wait runs.
-type presentation struct{ window platform.Window }
+// presentation is a presentation that MainPresentation or FunctionPresentation made, which the settled wait runs: the presentation
+// wait of the main web view of window at the time that the wait runs, or present, the function of a window without a main web view.
+type presentation struct {
+	window  platform.Window
+	present func(presented func(error)) error
+}
 
 // presentations holds each presentation until the settled wait that takes it releases it, because its owner holds only its address.
 var presentations = struct {
@@ -479,17 +488,4 @@ func (implementation) MainPresentation(window platform.Window) (unsafe.Pointer, 
 	presentations.of[address] = made
 	presentations.Unlock()
 	return address, nil
-}
-
-// AfterSettled takes the presentation present, which MainPresentation made, and releases it: the platform has no settled wait yet.
-func (implementation) AfterSettled(_ platform.Window, present unsafe.Pointer, _ func(float64, error)) error {
-	releasePresentation(present)
-	return unsupported("native presentation")
-}
-
-// releasePresentation releases the presentation at address.
-func releasePresentation(address unsafe.Pointer) {
-	presentations.Lock()
-	delete(presentations.of, address)
-	presentations.Unlock()
 }
