@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { cssRules, javascriptRawFacts } from "../parity/facts-js.mjs";
 import { generatedBlocks, workbenchFacts, workbenchMentions } from "../parity/facts.mjs";
 import {
-  auditCaseReads, workbenchCaseFiles, auditDrawing, auditEvents, auditListeners, auditMembers, auditMentions, auditRequests, drawingSitesText, drawingSummary,
+  auditCaseReads, auditUnnamedCaseFiles, workbenchCaseFiles, auditDrawing, auditEvents, auditListeners, auditMembers, auditMentions, auditRequests, drawingSitesText, drawingSummary,
   endpointMethods, gapReport, specManifestMembers, specWindowEvents, specWorkbenchRequests,
 } from "../check-parity.mjs";
 import { collectGaps, workbenchExemptions } from "../workbench-exemptions.mjs";
@@ -186,4 +186,13 @@ test("two reports of the JavaScript workbenches of one tree are byte-identical",
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test("a case file that no row names fails unless the pending list holds it, and a listed file that a row names fails", () => {
+  const unnamed = ["docs/spec/cases/a.json", "docs/spec/cases/b.json"];
+  assert.deepEqual(auditUnnamedCaseFiles(unnamed, { "docs/spec/cases/a.json": "no row yet", "docs/spec/cases/c.json": "no row yet" }), [
+    "docs/spec/cases/unnamed.json lists docs/spec/cases/c.json, which a row of the workbench cases or the runtime cases table names",
+    "docs/spec/host-contract.md: no row of the workbench cases or the runtime cases table names the case file docs/spec/cases/b.json in Files, so no host is held to run it, and docs/spec/cases/unnamed.json does not list it",
+  ]);
+  assert.deepEqual(auditUnnamedCaseFiles(unnamed, { "docs/spec/cases/a.json": "x", "docs/spec/cases/b.json": "y" }), []);
 });
