@@ -18,6 +18,7 @@
 //
 //   node scripts/generate-components.mjs     writes every block
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1785,7 +1786,7 @@ export function readSpec(spec, declaration) {
       else if (value.height?.space === "padding") {
         // The line is the line of a text step, or a line step of its own, as the loose line line-loose-<text> (F1987-6.48).
         onlyKeys(name, "the look height", value.height, ["text", "line", "metric", "border", "space"]);
-        if (["text", "line", "metric"].filter((key) => value.height[key] !== undefined).length !== 1) refuse(name, "the look height of the padding names either a text or a line, or a metric");
+        if (["text", "line", "metric"].filter((key) => value.height[key] !== undefined).length !== 1) refuse(name, "the look height of the padding names either a text, a line or a metric");
         // A metric is the chrome height of a child, and border bw the line width of the theme of the row (F1987-25.08).
         for (const key of ["metric", "border"]) {
           const named = value.height[key];
@@ -12000,6 +12001,25 @@ const commentLine = (style, text) => (style === "css" ? `/* ${text} */` : `// ${
  * The writer write with a comment line first that names each context flag of the part as the flag of its holder, in the comment style
  * of its file, so the line joins the doc comment of the factory, the method or the component (F1987-6.87).
  */
+/**
+ * text in the form of rustfmt of the toolchain of rust-toolchain.toml (edition 2024), so a written block keeps the form that
+ * make check-rust-format wants whatever widths its writer measured: the writers lay most lines out themselves, and rustfmt settles a
+ * line that they did not measure, as a long condition of when or a tuple of a match arm. A text that rustfmt cannot read is returned
+ * as it is, so the compiler names its error.
+ */
+let rustfmtRun;
+function rustFormatted(text) {
+  if (rustfmtRun === undefined) {
+    const channel = /channel = "([^"]+)"/.exec(readFileSync(join(ROOT, "rust-toolchain.toml"), "utf8"))[1];
+    rustfmtRun = [["rustfmt", []], [join(process.env.HOME ?? "", ".cargo", "bin", "rustup"), ["run", channel, "rustfmt"]]]
+      .find(([command, prefix]) => spawnSync(command, [...prefix, "--version"], { cwd: ROOT, encoding: "utf8" }).status === 0) ?? null;
+    if (rustfmtRun === null) throw new Error(`no rustfmt of the toolchain ${channel}: install it with rustup component add rustfmt`);
+  }
+  const [command, prefix] = rustfmtRun;
+  const done = spawnSync(command, [...prefix, "--edition", "2024", "--emit", "stdout"], { cwd: ROOT, input: `${text}\n`, encoding: "utf8" });
+  return done.status === 0 ? done.stdout.replace(/\n$/, "") : text;
+}
+
 const contextNamed = (write, style) => (component) => {
   const text = write(component);
   const flags = component.params.filter((param) => param.kind === "flag" && param.context === true).map((param) => param.name);
@@ -12014,7 +12034,7 @@ export const TARGETS = Object.freeze([
   { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed(pageFactory, "//") },
   { target: "page", file: (component) => componentFile(asComponent(component), "css"), comment: "css", write: pageRules },
   { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: contextNamed(goMethod, "//") },
-  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed(rustComponent, "///") },
+  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustComponent(component)), "///") },
   { target: "plugin", file: (component) => pluginFile("ui-elements.js")(asComponent(component).family), comment: "js", write: pluginElement },
   { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(asComponent(component).family), comment: "js", write: pluginTypes },
 ]);

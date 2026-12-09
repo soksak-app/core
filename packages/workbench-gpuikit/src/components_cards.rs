@@ -3107,7 +3107,11 @@ impl CardTabClose {
             .pl(declarations().length("tab-x-pad"))
             .opacity(declarations().number("tab-x-opacity"))
             .rounded(self.look.step("r-2"))
-            .hover(move |style| style.bg(hover_background).opacity(declarations().number("opaque")))
+            .hover(move |style| {
+                style
+                    .bg(hover_background)
+                    .opacity(declarations().number("opaque"))
+            })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| {
@@ -3120,7 +3124,10 @@ impl CardTabClose {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
-                    .line_height(self.look.text("text-small-at-base") * declarations().number("line-height-tight"))
+                    .line_height(
+                        self.look.text("text-small-at-base")
+                            * declarations().number("line-height-tight"),
+                    )
                     .child(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)

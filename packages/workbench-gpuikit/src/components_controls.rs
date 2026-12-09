@@ -4718,19 +4718,30 @@ impl ControlsButton {
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)
             .bg(self.look.palette.card)
-            .when(&*self.variant != "primary" && &*self.variant != "ghost" && &*self.variant != "danger" && !self.disabled, |button| {
-                button.hover(move |style| style.bg(hover_background))
-            })
-            .when(&*self.variant == "primary" && &*self.variant != "ghost" && &*self.variant != "danger" && !self.disabled, |button| {
-                button.hover(move |style| style.bg(variant_primary_hover_background))
-            })
-            .when(&*self.variant == "ghost" && &*self.variant != "danger" && !self.disabled, |button| {
-                button.hover(move |style| {
-                    style
-                        .text_color(variant_ghost_hover_color)
-                        .bg(variant_ghost_hover_background)
-                })
-            })
+            .when(
+                &*self.variant != "primary"
+                    && &*self.variant != "ghost"
+                    && &*self.variant != "danger"
+                    && !self.disabled,
+                |button| button.hover(move |style| style.bg(hover_background)),
+            )
+            .when(
+                &*self.variant == "primary"
+                    && &*self.variant != "ghost"
+                    && &*self.variant != "danger"
+                    && !self.disabled,
+                |button| button.hover(move |style| style.bg(variant_primary_hover_background)),
+            )
+            .when(
+                &*self.variant == "ghost" && &*self.variant != "danger" && !self.disabled,
+                |button| {
+                    button.hover(move |style| {
+                        style
+                            .text_color(variant_ghost_hover_color)
+                            .bg(variant_ghost_hover_background)
+                    })
+                },
+            )
             .when(&*self.variant == "danger" && !self.disabled, |button| {
                 button.hover(move |style| style.bg(variant_danger_hover_background))
             })

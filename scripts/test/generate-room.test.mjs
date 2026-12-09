@@ -173,7 +173,9 @@ test("every room part of the inventory names its composition in the clubhouse sp
   const parts = JSON.parse(read("docs/spec/component-inventory.json")).parts.filter((part) => part.family === "room");
   for (const part of parts.filter((each) => each.spec !== "roomStateDot")) {
     assert.equal(part.spec, null, `${part.name} names no core component`);
-    assert.ok(typeof part.composition === "string" && part.composition.length > 0, `${part.name} names its composition`);
+    // A part with no node in room-spec.ts is still drawn by hand in the clubhouse and names its places there instead (F1987-21.00).
+    const composed = typeof part.composition === "string" && part.composition.length > 0;
+    assert.ok(composed !== (part.clubhouse ?? []).length > 0, `${part.name} names either its composition or its clubhouse places`);
     for (const host of ["page", "mygo", "gpuikit"]) assert.deepEqual(part[host], [], `${part.name} has no place of ${host}`);
   }
 });

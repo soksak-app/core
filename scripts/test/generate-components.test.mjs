@@ -791,7 +791,7 @@ test("a look that names steps of the scale draws them in mygo and gpuikit from t
   const rust = `${writerOf("gpuikit")(bar)}\n${writerOf("gpuikit")(chip)}`;
   for (const call of ['.px(self.look.step("u-3"))', '.gap(self.look.step("u-4"))', '.text_size(self.look.step("size-caption"))',
     '.line_height(self.look.step("line-caption"))', '.font_weight(self.look.weight("weight-strong"))', '.rounded(self.look.step("r-3"))']) {
-    assert.ok(rust.includes(call), `${call} in gpuikit`);
+    assert.ok(rustTokens(rust).includes(rustTokens(call)), `${call} in gpuikit`);
   }
 });
 
@@ -853,7 +853,7 @@ test("a color of a mix step or an alpha step draws the same mix in mygo and gpui
   const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
   for (const call of ['.text_color(self.look.mix(self.look.palette.fg, "mix-2", self.look.palette.bg))',
     '.bg(self.look.alpha(self.look.palette.focus, "alpha-3"))', '.bg(self.look.mix(p.fg, "mix-1", p.bg2))']) {
-    assert.ok(rust.includes(call), `${call} in gpuikit`);
+    assert.ok(rustTokens(rust).includes(rustTokens(call)), `${call} in gpuikit`);
   }
 });
 
@@ -892,7 +892,7 @@ test("a length of a named ratio of a step draws the step times the ratio at the 
   const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
   for (const call of ['.text_size(self.look.step("size-base") * self.look.ratio("ratio-activity-icon"))',
     '.gap(self.look.step("u-8") * self.look.ratio("ratio-activity-gap"))']) {
-    assert.ok(rust.includes(call), `${call} in gpuikit`);
+    assert.ok(rustTokens(rust).includes(rustTokens(call)), `${call} in gpuikit`);
   }
 });
 
@@ -1598,7 +1598,7 @@ test("a row takes the height of a chrome metric between its padding and a border
   assert.match(rustTokens(writerOf("gpuikit")(row)),
     /pubfnsample_tools_height\(look:&FrameLook\)->Pixels\{(letlook=look\.unframed\(\);)?look\.length\("space-tab-h"\)\+look\.length\("space-tabs-pad-y"\)\+look\.length\("space-tabs-pad-y"\)\+/);
   assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "nowhere-h" } })] }, DECLARATION), /the look height metric nowhere-h is no chrome metric/);
-  assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "space-tab-h", text: "small" } })] }, DECLARATION), /names either a text or a line, or a metric/);
+  assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "space-tab-h", text: "small" } })] }, DECLARATION), /names either a text, a line or a metric/);
 });
 
 // A row in a grid may span every column, as the confirm of a home row takes the full row (home.css grid-column:1/-1, F1987-25.10).
