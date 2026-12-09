@@ -904,13 +904,52 @@ unsafe extern "system" fn occlusion_event(
 
 // The hit test.
 
+/// Whether the main web view of a window holds a point on the screen whose hit has chain, the hit window and its parent windows: its
+/// controller is visible, the point lies in its bounds in its parent window, the chain holds that parent window, and no window of the
+/// chain below it is a window of the host, whose classes start with `soksak-`, such as the native view, a surface host, a document
+/// region or the window buttons. WebView2 names no window of its content, so the bounds and the parent window are what the host reads
+/// (docs/spec/native-surfaces.md#document-regions-on-windows).
+fn main_web_view_holds(
+    controller: &::webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
+    point: POINT,
+    chain: &[HWND],
+) -> bool {
+    let mut parent = HWND::default();
+    let mut visible = BOOL::default();
+    let mut bounds = RECT::default();
+    // default: a controller that answers none of these (a closed one) holds no point.
+    if unsafe { controller.ParentWindow(&mut parent) }.is_err()
+        || unsafe { controller.IsVisible(&mut visible) }.is_err()
+        || unsafe { controller.Bounds(&mut bounds) }.is_err()
+    {
+        return false;
+    }
+    let mut local = point;
+    if !unsafe { ::windows::Win32::Graphics::Gdi::ScreenToClient(parent, &mut local) }.as_bool() {
+        return false;
+    }
+    let inside = local.x >= bounds.left
+        && local.x < bounds.right
+        && local.y >= bounds.top
+        && local.y < bounds.bottom;
+    let Some(at) = chain.iter().position(|window| *window == parent) else {
+        return false;
+    };
+    visible.as_bool()
+        && inside
+        && chain[..at].iter().all(|window| {
+            // default: a window whose class cannot be read is no window of the host.
+            !class_name(*window).is_ok_and(|class| class.starts_with("soksak-"))
+        })
+}
+
 /// The hit of the point (x, y) in points of the client area of window: the deepest shown child window that holds the point, each
 /// child window counted only inside its window region, or window itself where no child window holds it. The native view of window
 /// passes the point through where none of its child windows holds it, as it answers a hit test with HTTRANSPARENT. The identifier
 /// is the window text of the hit window and its frame is in points of the client area of window. The chain is the hit window and its
 /// parent windows up to window, so a document region under the point is in it. The point is on the workbench
-/// of a window without a main web view when it hits the window itself, where the framework draws; the hit of a window with a main
-/// web view names no workbench until the main web view takes part in the chain. Call it on the UI thread.
+/// of a window without a main web view when it hits the window itself, where the framework draws, and of a window with a main web
+/// view when that web view holds it (main_web_view_holds). Call it on the UI thread.
 pub fn hit(window: Handle, x: f64, y: f64) -> Result<crate::platform::Hit, String> {
     use ::windows::Win32::Graphics::Gdi::ClientToScreen;
     let top = HWND(window as *mut c_void);
@@ -956,21 +995,25 @@ pub fn hit(window: Handle, x: f64, y: f64) -> Result<crate::platform::Hit, Strin
             frame.bottom - frame.top,
         )
     };
-    let workbench = leaf == top && super::webview::view_of(window).is_err();
     // The chain is the leaf and its parent windows up to the window, so a point in a document window, or in a window of the browser
     // process of WebView2 inside it, names its region (docs/spec/native-surfaces.md#document-regions-on-windows).
-    let mut chain = vec![leaf.0 as Handle];
+    let mut windows = vec![leaf];
     let mut current = leaf;
     while current != top {
         match unsafe { ::windows::Win32::UI::WindowsAndMessaging::GetParent(current) } {
             Ok(parent) if !parent.is_invalid() => {
-                chain.push(parent.0 as Handle);
+                windows.push(parent);
                 current = parent;
             }
             // default: a window without a parent ends the chain; the leaf of a hit is a descendant of the window.
             _ => break,
         }
     }
+    let workbench = match super::webview::view_of(window) {
+        Ok(view) => main_web_view_holds(&view.controller, point, &windows),
+        Err(_) => leaf == top,
+    };
+    let chain = windows.iter().map(|window| window.0 as Handle).collect();
     Ok(crate::platform::Hit {
         chain,
         workbench,
