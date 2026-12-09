@@ -1159,7 +1159,7 @@ fn presses(tree: &[Recorded], name: &str) -> Vec<Option<Press>> {
         .collect()
 }
 
-/// A Status draws each row as the element core.settings-tab.status-row with the role status: the badge set-input-pad after the start
+/// A Status draws each row as the element core.settings-tab.status-row with the role listitem: the badge set-input-pad after the start
 /// of the row, the label set-status-badge-w and set-slider-gap after the badge column, set-status-pad-y under the top of the row, and
 /// the action Button set-input-pad before its end, which runs its handler. The rows follow each other inside the box, settingsStatusList
 /// of the spec, the line bw of the rule between two, and a Status without rows draws no row (docs/spec/settings.md#controls,
@@ -1197,7 +1197,7 @@ fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
         .filter(|element| element.name == "core.settings-tab.status-row")
         .collect();
     assert_eq!(rows.len(), 2);
-    assert!(rows.iter().all(|row| row.role == Some("status")));
+    assert!(rows.iter().all(|row| row.role == Some("listitem")));
     let (first, second) = (
         rows[0].bounds.expect("a row in the layout"),
         rows[1].bounds.expect("a row in the layout"),
