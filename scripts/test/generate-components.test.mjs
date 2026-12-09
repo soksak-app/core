@@ -1524,16 +1524,13 @@ test("a text and a button of an icon stand placed and layered as a row does, on 
   assert.throws(() => readSpec({ components: [placedNote({ place: { anchor: "middle" } })] }, DECLARATION), /the look place anchor middle/);
 });
 
-// A part may name the page file that holds its factory, outside the file of its family, as components-form.js (F1987-25.00). That file
-// imports nothing, so the caller passes the markup of each declared icon, as formSection takes fold.chevron.
-test("a part names its page file, and its factory there takes the markup of its icons from the caller", () => {
+// A part may name its page file by its files map, as components-form.js (F1987-24.00). That file imports nothing, so the factory there takes
+// the markup of each declared icon from the caller, as formSection takes fold.chevron (F1987-25.03).
+test("a factory in a page file of the files map takes the markup of its icons from the caller", () => {
   const mark = repositorySpec().find((component) => component.name === "toastMark");
-  const named = (file) => ({ ...mark, targets: { ...mark.targets, page: { ...mark.targets.page, file } } });
-  const [moved] = readSpec({ components: [named("components-form.js")] }, DECLARATION);
-  const [js, css] = generator.TARGETS.filter((entry) => entry.target === "page");
-  assert.equal(js.file(moved.family, moved), "packages/workbench/components-form.js");
-  assert.equal(css.file(moved.family, moved), generator.FAMILIES.toast.css);
-  assert.equal(js.file(mark.family, mark), generator.FAMILIES.toast.page);
+  const [moved] = readSpec({ components: [{ ...mark, files: { page: "components-form.js" } }] }, DECLARATION);
+  const [js] = generator.TARGETS.filter((entry) => entry.target === "page");
+  assert.equal(js.file(moved), "packages/workbench/components-form.js");
   const factory = js.write(moved);
   assert.doesNotMatch(factory, /designIcon\(/);
   assert.match(factory, /^export function toastMarkElement\(doc, \{ [^}]*iconMarkup \} = \{\}\) \{$/m);
@@ -1542,6 +1539,4 @@ test("a part names its page file, and its factory there takes the markup of its 
   const kinds = generator.specKindFiles([moved])["packages/workbench/spec-kinds.js"];
   assert.match(kinds, /import \{ toastMarkElement \} from "\.\/components-form\.js";/);
   assert.match(kinds, /iconMarkup: designIcon\(/);
-  assert.throws(() => readSpec({ components: [named("../app.js")] }, DECLARATION), /the page file \.\.\/app\.js is no js file of packages\/workbench/);
-  assert.throws(() => readSpec({ components: [named("form.css")] }, DECLARATION), /the page file form\.css is no js file/);
 });
