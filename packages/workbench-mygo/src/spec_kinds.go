@@ -241,6 +241,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["Badge"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericBadge(c, specText(n, "text"), specText(n, "tone"))
 	}
+	kinds["homeBrand"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeBrand(c, children)
+	}
+	kinds["homeLogo"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeLogo(c, specText(n, "icon"), specText(n, "label"))
+	}
+	kinds["homeQuestion"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeQuestion(c, specText(n, "text"))
+	}
 	kinds["homeActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeActions(c, children)
 	}
@@ -718,6 +727,8 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["Select"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["RichText"] = []SpecProp{{Name: "blocks", Kind: "blocks", Required: true}}
 	props["Progress"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
+	props["homeLogo"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}, {Name: "label", Kind: "text", Required: true}}
+	props["homeQuestion"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["homeGroupTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeEntryHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

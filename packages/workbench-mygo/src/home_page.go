@@ -19,7 +19,11 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 	s.checkFolders()
 	s.showLayoutErrors()
 	s.drawHomeFrame(c, width, height, func() {
-		s.drawHomeStart(c)
+		// The logo is the soksak logo of the title bar in the brand text colour of the mode (docs/spec/projects.md#project-home).
+		s.homeBrand(c, func() {
+			s.homeLogo(c, "brand-logo", "soksak")
+			s.homeQuestion(c, "어디서 시작할까?")
+		})
 		s.drawHomeSearch(c)
 		s.drawHomeButtons(c)
 		s.homeList(c, "core.home.list", "프로젝트", func() {

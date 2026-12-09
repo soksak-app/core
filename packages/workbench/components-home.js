@@ -3,8 +3,7 @@
 import { mark } from "./commands.js";
 import { cardButtonElement } from "./components-card.js";
 import { controlsSearchKeyElement, controlsSearchKeyTextElement } from "./components-form.js";
-import { drawBrandLogo } from "./components-shell.js";
-import { designIcon, homeIcon } from "./icons.js";
+import { designIcon, homeIcon, iconMarkup } from "./icons.js";
 import { badge, shortcutText } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -69,16 +68,33 @@ export function homeScreen({ brand, search, actions, list, hint }) {
   return main;
 }
 
-/** The brand line: the soksak logo of the title bar, its icon tile and its wordmark, and the question of the launcher. */
-export function homeBrand() {
-  const brand = element("div", "home__brand");
-  const logo = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  logo.setAttribute("class", "home__logo");
-  logo.setAttribute("aria-hidden", "true");
-  drawBrandLogo(logo);
-  brand.append(logo, element("span", "home__question", "어디서 시작할까?"));
-  return brand;
+// generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the brand line of the launcher: the soksak logo and the question where to start and returns root. */
+export function homeBrandElement(root) {
+  root.className = "home__brand";
+  return root;
 }
+// generated:end homeBrand
+// generated:begin homeLogo by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the soksak logo of the title bar, an image named by its label in the brand text color of the mode, home-brand-mark high in the document doc, drawing the declared image icon icon in the chrome color brand-text of the mode. */
+export function homeLogoElement(doc, { icon, label } = {}) {
+  const el = doc.createElement("span");
+  el.className = "home__logo";
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", label);
+  el.innerHTML = iconMarkup(icon);
+  return el;
+}
+// generated:end homeLogo
+// generated:begin homeQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the question of the launcher, where to start, muted at set-text in the document doc, showing text. */
+export function homeQuestionElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "home__question";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeQuestion
 
 /**
  * The search field of the launcher: a live text field that filters the rows by its command. The parts are the components homeSearchBox,

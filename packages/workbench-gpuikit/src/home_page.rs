@@ -6,13 +6,12 @@ use gpui_kit::{App, IntoElement, KeyBinding, ParentElement, Pixels};
 use serde_json::{Value, json};
 
 use crate::{
-    components::Logo,
     components_controls::{Badge, ControlsButton, Tone, Variant},
     components_home::{
-        HomeActions, HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue, HomeFoot,
-        HomeFootCap, HomeFootKey, HomeFootLabel, HomeGroupTitle, HomeKeys, HomeList, HomeLook,
-        HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_confirm_row,
-        home_frame, home_key_bindings, home_row, home_start, is_git_address,
+        HomeActions, HomeBrand, HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue,
+        HomeFoot, HomeFootCap, HomeFootKey, HomeFootLabel, HomeGroupTitle, HomeKeys, HomeList,
+        HomeLogo, HomeLook, HomeNoResults, HomeProject, HomeQuestion, HomeRowPress, HomeRowState,
+        HomeSearch, home_confirm_row, home_frame, home_key_bindings, home_row, is_git_address,
     },
     declarations::declarations,
     platform::MAC_KEYS,
@@ -53,9 +52,7 @@ pub fn key_bindings(cx: &App) -> Vec<KeyBinding> {
 /// ([project home](../../../docs/spec/projects.md#project-home)).
 pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let look = HomeLook::declared(&draw.look);
-    let d = declarations();
     let binder = draw.binder;
-    let logo = Logo::new(draw.applied.scheme.clone(), d.length("home-brand-mark"));
     let search = HomeSearch::new(binder, draw.fields.home_search.state(), draw.look)
         .key(shortcut_hint("core.home.search.focus"))
         .on_query(draw.input("core.home.search", "query"));
@@ -190,7 +187,10 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         &look,
         bound,
         [
-            home_start(&look, logo).into_any_element(),
+            HomeBrand::new(look.frame)
+                .child(HomeLogo::new("brand-logo", "soksak", look.frame))
+                .child(HomeQuestion::new("어디서 시작할까?", look.frame))
+                .into_any_element(),
             search.into_any_element(),
             actions.into_any_element(),
             list.into_any_element(),

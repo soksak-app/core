@@ -2,7 +2,7 @@
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
 import { planeDropPreviewElement, planeFocusMarkElement, planeStageElement } from "./components-card.js";
-import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
+import { designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
 function element(tag, className = "", text = null, doc = document) {
@@ -107,13 +107,6 @@ export function shell(doc = document) {
   const fragment = doc.createDocumentFragment();
   fragment.append(appBackground(doc), projectHome(doc), chromeBar(doc), workArea(doc), ...statusBars(doc));
   return fragment;
-}
-
-/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the project home. */
-export function drawBrandLogo(logo) {
-  const { svg, box } = declaredIcon("brand-logo");
-  logo.setAttribute("viewBox", box);
-  logo.innerHTML = svg;
 }
 
 /** The activity icon of a tab or a group: an image that the activity names, with its expose name. */

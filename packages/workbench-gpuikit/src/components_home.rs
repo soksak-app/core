@@ -274,23 +274,132 @@ pub fn home_frame(
         )
 }
 
-/// home_start draws the logo and the line that asks where to start.
-pub fn home_start(look: &HomeLook, logo: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(look.brand_gap))
-        .mb(px(look.brand_below))
-        .child(div().flex_shrink_0().child(logo))
-        .child(
-            div()
-                .text_size(px(look.text))
-                .line_height(px(look.text * look.line_height))
-                .text_color(look.muted)
-                .child("어디서 시작할까?"),
-        )
+// generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeBrand is the brand line of the launcher: the soksak logo and the question where to start: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct HomeBrand {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl HomeBrand {
+    /// new returns the brand line of the launcher: the soksak logo and the question where to start.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeBrand {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeBrand {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.length("home-brand-gap"))
+            .mb(self.look.length("home-brand-below"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeBrand
+// generated:begin homeLogo by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeLogo is the soksak logo of the title bar, an image named by its label in the brand text color of the mode, home-brand-mark high,
+/// drawing the declared image icon icon in the chrome color brand-text of the mode.
+#[derive(IntoElement)]
+pub struct HomeLogo {
+    icon: SharedString,
+    label: SharedString,
+    look: FrameLook,
+}
+
+impl HomeLogo {
+    pub fn new(
+        icon: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            icon: icon.into(),
+            label: label.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for HomeLogo {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let size = declarations().length("home-brand-mark");
+        let icon = crate::components::ImageIcon::new(
+            self.icon.clone(),
+            format!("brand-text-{}", self.look.palette.mode),
+            size,
+        )
+        .ok();
+        crate::components::accessible(
+            div().id(gpui_kit::ElementId::Name(self.label.clone())),
+            "img",
+            self.label.clone(),
+        )
+        .flex_none()
+        .children(icon)
+    }
+}
+
+// generated:end homeLogo
+// generated:begin homeQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeQuestion is the question of the launcher, where to start, muted at set-text, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct HomeQuestion {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeQuestion {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeQuestion {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeQuestion {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeQuestion
 
 /// HomeSearch is the search field of the project home, the design `.ln-search`: the box homeSearchBox, the element
 /// `core.home.search-box`, holds the search icon homeSearchIcon, the bare field homeSearchField and the key hint of

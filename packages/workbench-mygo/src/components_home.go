@@ -10,17 +10,36 @@ import (
 
 // drawHomeFrame draws the project home frame of width by height: the launcher column in a scroll area (docs/design/settings-projects-plugins.html, .ln and
 // .ln-in), whose last child is the key hint line, so the line scrolls with the list.
-// drawHomeStart draws the logo and the start line that asks where to start.
-func (s *Shell) drawHomeStart(c *ui.Context) {
-	m := s.metrics
-	ui.Row(c).Gap(m.homeBrandGap).Margin(0, 0, m.homeBrandBelow, 0).AlignItems(ui.Center).Children(func() {
-		// The logo is the soksak logo of the title bar in the brand text colour of the mode (docs/spec/projects.md#project-home).
-		ui.Box(c).Shrink(0).Role(ui.RoleImage).Label("soksak").Children(func() {
-			s.drawLogoAt(c, m.homeBrandMark)
-		})
-		ui.Text(c, "어디서 시작할까?").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted)
+// generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeBrand draws the brand line of the launcher: the soksak logo and the question where to start: a row of no element name, and items
+// draws its items.
+func (s *Shell) homeBrand(c *ui.Context, items func()) {
+	ui.Row(c).Margin(0, 0, s.metrics.homeBrandBelow, 0).AlignItems(ui.Center).Gap(s.metrics.homeBrandGap).Children(items)
+}
+
+// generated:end homeBrand
+
+// generated:begin homeLogo by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeLogo draws the soksak logo of the title bar, an image named by its label in the brand text color of the mode, home-brand-mark high,
+// drawing the declared image icon icon in the chrome color brand-text of the mode, and returns it.
+func (s *Shell) homeLogo(c *ui.Context, icon, label string) ui.Element {
+	return ui.Box(c).Shrink(0).Role(ui.RoleImage).Label(label).Children(func() {
+		s.drawImageIcon(c, icon, s.modeValue("brand-text"), s.metrics.homeBrandMark)
 	})
 }
+
+// generated:end homeLogo
+
+// generated:begin homeQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeQuestion draws the question of the launcher, where to start, muted at set-text, showing text in the color muted. It is no element.
+func (s *Shell) homeQuestion(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Muted)
+}
+
+// generated:end homeQuestion
 
 // drawHomeSearch draws the search field, which takes the focus when the home is shown. Each change runs core.home.search. The parts are the
 // components homeSearchBox, homeSearchIcon and homeSearchField of docs/spec/components/home.json and the key hint controlsSearchKey with

@@ -57,13 +57,6 @@ func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on
 	})
 }
 
-// drawLogoAt draws the brand logo at height DIPs, keeping the proportions of the box of the declared icon brand-logo, in the brand text
-// colour of the mode; the project home draws it so, and the title bar draws it as the button chromeBrand of the spec
-// (docs/spec/projects.md#project-home).
-func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
-	s.drawImageIcon(c, "brand-logo", s.modeValue("brand-text"), height)
-}
-
 // drawImageIcon draws the declared icon name, an image of its own colors, at height DIPs, keeping the proportions of its declared box,
 // with the chrome color color for its current color (F1987-6.24). An icon of no box of two lengths is reported and not drawn.
 func (s *Shell) drawImageIcon(c *ui.Context, name, color string, height float32) {

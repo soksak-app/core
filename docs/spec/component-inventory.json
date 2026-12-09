@@ -9976,8 +9976,8 @@
     {
       "name": "homeBrand",
       "family": "home",
-      "summary": "the brand line: soksak logo and the question 'where to start'",
-      "spec": null,
+      "summary": "the brand line of the launcher: a row of the logo homeLogo and the question homeQuestion",
+      "spec": "homeBrand",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10001,28 +10001,78 @@
           "symbol": ".home__brand"
         },
         {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeBrandElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeBrand"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeBrand"
+        }
+      ]
+    },
+    {
+      "name": "homeLogo",
+      "family": "home",
+      "summary": "the soksak logo of the title bar in the brand text color of the mode, home-brand-mark high",
+      "spec": "homeLogo",
+      "design": [],
+      "page": [
+        {
           "file": "packages/workbench/home.css",
           "symbol": ".home__logo"
         },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeLogoElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeLogo"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeLogo"
+        }
+      ]
+    },
+    {
+      "name": "homeQuestion",
+      "family": "home",
+      "summary": "the question of the launcher, where to start, muted at set-text",
+      "spec": "homeQuestion",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home__question"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeBrand"
+          "symbol": "homeQuestionElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeStart"
+          "symbol": "homeQuestion"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_start"
+          "symbol": "HomeQuestion"
         }
       ]
     },

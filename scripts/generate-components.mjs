@@ -385,7 +385,7 @@ const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
 const RULE_LOOK_KEYS = Object.freeze(["length", "inset", "fill", "frame"]);
 // The look of a mark: the size and the named stroke of its icon and its color, a theme token, a color parameter or a tone (F1987-6.33).
-const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color"]);
+const MARK_LOOK_KEYS = Object.freeze(["size", "stroke", "color", "image"]);
 // The look of a paragraph of runs: its text scale and color, and the looks of a mention, a code and a link run (F1987-6.95).
 const RICH_LOOK_KEYS = Object.freeze(["scale", "color", "mention", "code", "link", "gap"]);
 // The look of a countdown: the height of its bar (a chrome metric), its color (a theme token or a color parameter) and its opacity (a
@@ -1044,11 +1044,16 @@ export function readSpec(spec, declaration) {
     } else if (kind === "mark") {
       // A mark draws the declared icon of an icon parameter, and may turn while a flag parameter is set, as the mark of a progress notice
       // turns while the work runs (F1987-6.33).
-      onlyKeys(name, "the part", component.parts, ["kind", "icon", "turn"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "icon", "turn", "label"]);
       if (params.get(component.parts.icon)?.kind !== "icon") refuse(name, `its mark draws ${component.parts.icon}, which is no icon parameter`);
       const turn = component.parts.turn;
       if (turn !== undefined && (params.get(turn)?.kind !== "flag" || params.get(turn).state !== undefined)) refuse(name, `its mark turns by ${turn}, which is no flag parameter`);
-      if (component.role !== null) refuse(name, "a mark has no role");
+      // A mark of an image may be an image of the role image named by its label, as the logo of the home is soksak (F1987-34.07).
+      const { label } = component.parts;
+      if (label !== undefined || component.role !== null) {
+        if (component.role !== "image" || component.look.image !== true) refuse(name, "only a mark of an image has a role, image");
+        if (params.get(label)?.kind !== "text" || params.get(label).optional === true) refuse(name, `its image is named by ${label}, which is no text parameter that is always given`);
+      }
     } else if (kind === "divider") {
       // A divider draws the text of its label between two lines; a divider of an empty label draws one line (F1987-6.98).
       onlyKeys(name, "the part", component.parts, ["kind", "label"]);
@@ -1172,7 +1177,7 @@ export function readSpec(spec, declaration) {
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "separator" && kind !== "divider" && kind !== "seam") refuse(name, "the role separator needs a divider or a seam part");
     if (kind !== "image" && component.params.some((param) => param.kind === "image")) refuse(name, "an image parameter needs an image part");
-    if (component.role === "image" && kind !== "dot" && kind !== "image") refuse(name, "the role image needs a dot or an image part");
+    if (component.role === "image" && kind !== "dot" && kind !== "image" && !(kind === "mark" && component.look.image === true)) refuse(name, "the role image needs a dot, an image part or a mark of an image");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "tab" && kind !== "button") refuse(name, "a tab part needs the part button");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
@@ -1241,7 +1246,7 @@ export function readSpec(spec, declaration) {
     // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
     if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
     if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress"
-      && !(kind === "row" && ["group", "list"].includes(component.role) && component.parts.label !== undefined)) {
+      && !(kind === "row" && ["group", "list"].includes(component.role) && component.parts.label !== undefined) && !(kind === "mark" && component.role === "image")) {
       refuse(name, `a ${kind} without an element has no role`);
     }
     if (kind === "row" && !bare && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
@@ -2015,11 +2020,24 @@ export function readSpec(spec, declaration) {
       const { size, stroke, color: ink } = component.look;
       if (size === undefined) refuse(name, "the look of a mark needs a size");
       metric(name, "size", size);
-      if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
-      const tone = params.get(ink);
-      if (tone?.kind === "tone") {
-        if (typeof tone.default === "object") refuse(name, `the look color ${ink} is a tone of objects, which only the box of a button reads`);
-      } else color("the look", ink);
+      // A mark of an image draws a declared icon of its own colors at the height size, its current color the chrome color of the mode,
+      // as the logo of the home draws brand-text (F1987-34.07).
+      if (component.look.image !== undefined) {
+        if (component.look.image !== true) refuse(name, "the look image is not true");
+        if (stroke !== undefined) refuse(name, "a mark of an image has no stroke");
+        const mode = ink?.mode;
+        if (typeof chrome[`${mode}-dark`] !== "string" || typeof chrome[`${mode}-light`] !== "string") refuse(name, "a mark of an image needs a color mode of a chrome color on dark and on light");
+        onlyKeys(name, "the look color", ink, ["mode"]);
+        if (component.states.length > 0) refuse(name, "a mark has no state");
+        if ((component.modifiers ?? []).length > 0) refuse(name, "a mark has no modifier");
+        if (component.parts.turn !== undefined) refuse(name, "a mark of an image does not turn");
+      } else {
+        if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
+        const tone = params.get(ink);
+        if (tone?.kind === "tone") {
+          if (typeof tone.default === "object") refuse(name, `the look color ${ink} is a tone of objects, which only the box of a button reads`);
+        } else color("the look", ink);
+      }
       if (component.states.length > 0) refuse(name, "a mark has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a mark has no modifier");
     } else if (kind === "divider") {
@@ -3919,6 +3937,7 @@ const markToneOf = (component) => paramsOf(component, "tone").find((param) => pa
 const markWords = (component, none) => {
   const tone = markToneOf(component);
   const { icon, turn } = component.parts;
+  if (component.look.image === true) return `, drawing the declared image icon ${icon} in the chrome color ${component.look.color.mode} of the mode`;
   return `, drawing the declared icon ${icon}${tone === undefined ? ` in ${colorWords(component.look.color)}` : ` in the tone of ${tone.name}`}`
     + `${turn === undefined ? "" : `, which turns while ${turn} is set${none}`}`;
 };
@@ -3938,7 +3957,8 @@ function pageMarkFactory(component) {
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     ...(tone === undefined ? [] : [`  if (${tone.name} !== null) el.dataset.${tone.name} = ${tone.name};`]),
     ...(turn === undefined ? [] : [`  if (${turn}) el.dataset.turning = "";`]),
-    `  el.innerHTML = designIcon(${icon}, ${JSON.stringify(component.look.stroke)});`,
+    ...(component.parts.label === undefined ? [] : ['  el.setAttribute("role", "img");', `  el.setAttribute("aria-label", ${component.parts.label});`]),
+    component.look.image === true ? `  el.innerHTML = iconMarkup(${icon});` : `  el.innerHTML = designIcon(${icon}, ${JSON.stringify(component.look.stroke)});`,
     "  return el;",
     "}",
   ].join("\n");
@@ -3961,6 +3981,11 @@ function pageRuleRules(component) {
  */
 function pageMarkRules(component) {
   const selector = `.${component.targets.page.class}`;
+  if (component.look.image === true) {
+    const { size, color: { mode } } = component.look;
+    return [`${selector}{display:inline-grid;place-items:center;flex:none;height:${pageLength(size)};color:var(--${mode}-dark)}`,
+      `:root[data-mode=light] ${selector}{color:var(--${mode}-light)}`, `${selector} > svg{display:block;height:${pageLength(size)};width:auto}`].join("\n");
+  }
   const tone = markToneOf(component);
   const { size, color } = component.look;
   const base = tone === undefined ? pageColor(component, color) : cssColor(tone.default);
@@ -3989,6 +4014,11 @@ function goMark(component) {
     ...commentLines("//", `${component.name} draws ${component.summary}${markWords(component, " and the motion is not reduced")}, and returns it.`),
     `func (s *Shell) ${component.name}(${params}) ui.Element {`,
   ];
+  if (component.look.image === true) {
+    const named = component.parts.label === undefined ? "" : `.Role(ui.RoleImage).Label(${component.parts.label})`;
+    lines.push(`\treturn ui.Box(c).Shrink(0)${named}.Children(func() {`, `\t\ts.drawImageIcon(c, ${icon}, s.modeValue(${JSON.stringify(color.mode)}), ${goLength(size)})`, "\t})", "}");
+    return lines.join("\n");
+  }
   if (tone === undefined) lines.push(`\tcolor := ${goColor(component, color)}`);
   else {
     lines.push(`\tcolor := ${goColor(component, tone.default)}`, `\tswitch ${tone.name} {`);
@@ -4036,6 +4066,15 @@ function rustMark(component) {
     // A mark that turns reads the reduced motion of its window (F1987-6.34).
     `    fn render(self, ${turn === undefined ? "_" : "window"}: &mut Window, ${turn === undefined ? "_" : "cx"}: &mut App) -> impl IntoElement {`,
   ];
+  if (component.look.image === true) {
+    // An image icon that its declaration cannot draw draws nothing; the declaration is checked when it is read.
+    lines.push(`        let size = ${rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`)};`,
+      `        let icon = crate::components::ImageIcon::new(self.${icon}.clone(), format!("${color.mode}-{}", self.look.palette.mode), size).ok();`,
+      component.parts.label === undefined ? "        div().flex_none().children(icon)"
+        : `        crate::components::accessible(div().id(gpui_kit::ElementId::Name(self.${component.parts.label}.clone())), "img", self.${component.parts.label}.clone()).flex_none().children(icon)`,
+      "    }", "}");
+    return lines.join("\n");
+  }
   if (tone === undefined) lines.push(`        let color = ${rustColor(component, color)};`);
   else {
     lines.push(`        let color = match self.${tone.name}.as_ref() {`);

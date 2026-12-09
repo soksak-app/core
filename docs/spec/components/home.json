@@ -2,6 +2,105 @@
   "family": "home",
   "components": [
     {
+      "name": "homeBrand",
+      "family": "home",
+      "summary": "the brand line of the launcher: the soksak logo and the question where to start",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "home-brand-gap",
+        "margin": [
+          "u-0",
+          "u-0",
+          "home-brand-below",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__brand"
+        }
+      }
+    },
+    {
+      "name": "homeLogo",
+      "family": "home",
+      "summary": "the soksak logo of the title bar, an image named by its label in the brand text color of the mode, home-brand-mark high",
+      "element": null,
+      "role": "image",
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon",
+        "label": "label"
+      },
+      "look": {
+        "size": "home-brand-mark",
+        "image": true,
+        "color": {
+          "mode": "brand-text"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__logo"
+        }
+      }
+    },
+    {
+      "name": "homeQuestion",
+      "family": "home",
+      "summary": "the question of the launcher, where to start, muted at set-text",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text",
+        "line": "line-height",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__question"
+        }
+      }
+    },
+    {
       "name": "homeActions",
       "family": "home",
       "summary": "the row of the launcher buttons, which starts a new line when they do not fit",

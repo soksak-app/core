@@ -3194,8 +3194,8 @@ const FEATURE_LINKS = [
     id: "F1698",
     expected: "The project home draws the soksak logo of the title bar in the brand text colour of the mode, with no other mark or name beside it.",
     implementation: [
-      { file: "packages/workbench/components-home.js", symbol: "export function homeBrand(" },
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "s.drawLogoAt(c, m.homeBrandMark)" },
+      { file: "packages/workbench/home.js", symbol: "parts.homeLogoElement(document, { icon: 'brand-logo', label: 'soksak' })" },
+      { file: "packages/workbench-mygo/src/home_page.go", symbol: 's.homeLogo(c, "brand-logo", "soksak")' },
     ],
     tests: [
       { file: "packages/workbench/test/home-design-pass.test.mjs", id: "the home brand draws the soksak logo of the title bar and no mark or name of the design" },
@@ -4740,7 +4740,7 @@ const FEATURE_LINKS = [
     id: "F1290-23-9",
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) drawHomeRow(" },
-      { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) drawLogoAt(" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeLogo(" },
       { file: "packages/workbench-mygo/src/home_page.go", symbol: "func (s *Shell) drawHomeRows(" },
     ],
     tests: [

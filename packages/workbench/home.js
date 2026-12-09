@@ -88,8 +88,10 @@ function homeFoot() {
 export function createHome(root) {
   const list = parts.homeListElement(document.createElement('div'), { name: 'core.home.list', label: '프로젝트' });
   const actionsRow = parts.homeActionsElement(document.createElement('div'));
+  const brand = parts.homeBrandElement(document.createElement('div'));
+  brand.append(parts.homeLogoElement(document, { icon: 'brand-logo', label: 'soksak' }), parts.homeQuestionElement(document, { text: '어디서 시작할까?' }));
   root.replaceChildren(parts.homeScreen({
-    brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: homeFoot(),
+    brand, search: parts.homeSearch(), actions: actionsRow, list, hint: homeFoot(),
   }));
   const search = root.querySelector('[data-expose="core.home.search"]');
   // Cmd+Backspace in the search field runs the declared command of its shortcut row, core.home.confirm {answer: ask}, which asks the removal
