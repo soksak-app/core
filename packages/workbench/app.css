@@ -931,7 +931,7 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .sidebar-none{font-family:var(--font-mono);font-size:var(--size-small);padding:var(--u-3) var(--u-4);color:var(--fg3)}
 /* generated:end sidebarNoSet */
 /* generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
-:root{--sidebar-section-header-height:calc(calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base) * var(--sidebar-section-line)) + var(--sidebar-section-mt) + var(--sidebar-section-mb))}
+:root{--sidebar-section-header-height:calc(round(up, calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base) * var(--sidebar-section-line)), 1px) + var(--sidebar-section-mt) + var(--sidebar-section-mb))}
 .set__head{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--sidebar-section-header-height);box-sizing:border-box;padding:var(--sidebar-section-mt) var(--u-4) var(--sidebar-section-mb) var(--u-4);width:var(--fill)}
 /* generated:end sidebarSectionHeader */
 /* generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */

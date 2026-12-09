@@ -291,7 +291,7 @@ func (s *Shell) sidebarSectionHeader(c *ui.Context, name, label, item string, ch
 // name between the margins of the caption, with no band and no rule: the line of the text step undefined between the top and the bottom
 // side of its padding, which a layout reads.
 func (s *Shell) sidebarSectionHeaderHeight() float32 {
-	return s.textAt(s.metrics.sidebarSectionAtBase)*s.metrics.sidebarSectionLine + s.metrics.sidebarSectionMt + s.metrics.sidebarSectionMb
+	return s.lineUp(s.textAt(s.metrics.sidebarSectionAtBase), s.metrics.sidebarSectionLine) + s.metrics.sidebarSectionMt + s.metrics.sidebarSectionMb
 }
 
 // generated:end sidebarSectionHeader

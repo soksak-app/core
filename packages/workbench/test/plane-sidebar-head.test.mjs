@@ -173,7 +173,7 @@ test("the window head draws no border line, as the design .sb-h", () => {
 test("the section caption is the design text line without a band or a rule", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const caption = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(css, /:root\{--sidebar-section-header-height:calc\(calc\(var\(--size\) \* var\(--sidebar-section-at-base\) \/ var\(--text-base\) \* var\(--sidebar-section-line\)\) \+ var\(--sidebar-section-mt\) \+ var\(--sidebar-section-mb\)\)\}/,
+  assert.match(css, /:root\{--sidebar-section-header-height:calc\(round\(up, calc\(var\(--size\) \* var\(--sidebar-section-at-base\) \/ var\(--text-base\) \* var\(--sidebar-section-line\)\), 1px\) \+ var\(--sidebar-section-mt\) \+ var\(--sidebar-section-mb\)\)\}/,
     "the height of the caption is its line between its padding");
   assert.match(caption, /height:var\(--sidebar-section-header-height\);box-sizing:border-box/, "the caption is as high as its line and its padding");
   assert.match(caption, /padding:var\(--sidebar-section-mt\) var\(--u-4\) var\(--sidebar-section-mb\) var\(--u-4\)/, "the caption keeps the design margins 6 and 2, the chrome metrics mt and mb");

@@ -3137,7 +3137,7 @@ function pageRulesOf(component) {
     const shown = reveal === undefined ? []
       : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{opacity:1}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
-    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line}))`)).join(" + ")})}`];
+    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), 1px)`)).join(" + ")})}`];
     return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown].join("\n");
   }
   return pageTextRules(component);
@@ -3861,7 +3861,7 @@ function goRow(component) {
   const height = padded === undefined ? [] : ["",
     ...commentLines("//", `${component.name}Height is the height of ${component.summary}: the line of the text step ${look.height.text} between the top and the bottom side of its padding, which a layout reads.`),
     `func (s *Shell) ${component.name}Height() float32 {`,
-    `	return ${padded.map((term) => (typeof term === "string" ? length(term) : `${goScale(term.scale)} * s.metrics.${goName(term.line)}`)).join(" + ")}`,
+    `	return ${padded.map((term) => (typeof term === "string" ? length(term) : `s.lineUp(${goScale(term.scale)}, s.metrics.${goName(term.line)})`)).join(" + ")}`,
     "}"];
   return [
     ...commentLines("//", comment),
@@ -5710,7 +5710,7 @@ function rustRow(component) {
       ...rustDoc("", `${heightFn} is the height of ${component.summary}: the line of the text step ${look.height.text} between the top and the bottom side of its padding, which a layout reads.`),
       `pub fn ${heightFn}(look: &FrameLook) -> Pixels {`,
       ...(look.frame === true ? [] : ["    let look = look.unframed();"]),
-      `    ${padded.map((term) => (typeof term === "string" ? (isStep(term) ? `look.step(${JSON.stringify(term)})` : `declarations().length(${JSON.stringify(term)})`) : `look.line_of(look.text(${JSON.stringify(term.scale)}), ${JSON.stringify(term.line)})`)).join(" + ")}`,
+      `    ${padded.map((term) => (typeof term === "string" ? (isStep(term) ? `look.step(${JSON.stringify(term)})` : `declarations().length(${JSON.stringify(term)})`) : `look.line_up(look.text(${JSON.stringify(term.scale)}), ${JSON.stringify(term.line)})`)).join(" + ")}`,
       "}"]),
   ].join("\n") + rustBars(component);
 }
