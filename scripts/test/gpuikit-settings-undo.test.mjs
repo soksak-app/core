@@ -33,7 +33,7 @@ test("the gpuikit undo toast runs on the deadlines of the toasts and core.settin
   assert.ok(!shell.includes("settings_undo::DELAY"), "the shell times the undo toast apart from the toasts");
   assert.ok(shell.includes('"core.settings-tab" => Some(Ok(model.settings_tab_status()))'), "gpuikit reports no core.settings-tab");
   const toasts = read(`${GPUIKIT}toasts.rs`);
-  assert.ok(toasts.includes("settings_undo::toast_id("), "the deadlines of the toasts do not hold the undo toast");
+  assert.ok(toasts.includes("settings_undo::DELAY"), "the deadlines of the toasts do not hold the undo toast");
   const view = read(`${GPUIKIT}settings_tab_view.rs`);
   assert.ok(view.includes("point_toast("), "the undo toast does not hold its deadline under the pointer");
 });

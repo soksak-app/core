@@ -74,7 +74,7 @@ use crate::{
     session_recovery, settings_plugins,
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_view,
-    settings_undo::{self, Undo},
+    settings_undo::Undo,
     settings_values,
     shortcuts::window_rows,
     status_watches::{self, Owner, StatusWatch, StatusWatches},
@@ -2145,6 +2145,8 @@ pub struct Draw<'a> {
     pub frame: FrameLook,
     pub look: Look,
     pub shell: WeakEntity<Shell>,
+    /// toast_focus holds the focus handle of each shown toast by its id, which the element of the toast tracks.
+    pub toast_focus: &'a HashMap<String, FocusHandle>,
 }
 
 impl Draw<'_> {
@@ -2362,10 +2364,9 @@ pub struct Shell {
     /// toast_expiry holds the timer of the first deadline of a toast that runs, with the instant it ends
     /// ([drive_toasts](Shell::drive_toasts)).
     toast_expiry: Option<(Instant, Task<()>)>,
-    /// undo_serial is the serial of the last undo toast of the settings tab, and undo_expiry the timer that removes it when its time
-    /// ends ([show_undo](Shell::show_undo)).
+    /// undo_serial is the serial of the last undo toast of the settings tab ([show_undo](Shell::show_undo)), whose deadline is one
+    /// of the toasts ([drive_toasts](Shell::drive_toasts)).
     undo_serial: u64,
-    undo_expiry: Option<Task<()>>,
     /// toast_pointer holds the ids of the shown toasts under the pointer, apart from their hold: a toast is held while the pointer is
     /// on it or the keyboard focus is in it ([hold_toasts](Shell::hold_toasts)).
     toast_pointer: Vec<String>,
@@ -2486,7 +2487,6 @@ impl Shell {
             tab_state_delay: None,
             toast_expiry: None,
             undo_serial: 0,
-            undo_expiry: None,
             toast_pointer: Vec::new(),
             toast_focus: HashMap::new(),
             logins: HashMap::new(),
@@ -4805,34 +4805,14 @@ impl Shell {
         Some(undo)
     }
 
-    /// show_undo shows undo, which replaces the toast shown, and runs a timer that removes it when [DELAY](settings_undo::DELAY)
-    /// ends unless another toast replaced it; None leaves the toast shown. The deadline is a timer, because the passing of time has no
-    /// event source ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+    /// show_undo shows undo, which replaces the toast shown; None leaves the toast shown. Its deadline runs with the deadlines of the
+    /// toasts, which the next frame gives it ([drive_toasts](Shell::drive_toasts)), and stands while the pointer is on it or the focus
+    /// is in it ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
     fn show_undo(&mut self, undo: Option<Undo>, cx: &mut Context<Self>) {
         let Some(undo) = undo else {
             return;
         };
-        let serial = undo.serial;
         self.model.settings.undo = Some(undo);
-        self.undo_expiry = Some(cx.spawn(async move |shell, cx| {
-            cx.background_executor().timer(settings_undo::DELAY).await;
-            shell
-                .update(cx, |shell, cx| {
-                    if shell
-                        .model
-                        .settings
-                        .undo
-                        .as_ref()
-                        .is_some_and(|undo| undo.serial == serial)
-                    {
-                        shell.model.settings.undo = None;
-                        shell.undo_expiry = None;
-                        cx.notify();
-                    }
-                })
-                // default: an update fails only for a shell that ended, whose window closed before the deadline ended.
-                .unwrap_or_default();
-        }));
         cx.notify();
     }
 
@@ -4855,12 +4835,7 @@ impl Shell {
     /// the focus is in a toast, as the element of the toast tracked its handle there.
     fn hold_toasts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let now = Instant::now();
-        let shown: Vec<String> = self
-            .model
-            .toasts()
-            .iter()
-            .map(|toast| toast.id.clone())
-            .collect();
+        let shown = self.model.shown_toast_ids();
         self.toast_pointer.retain(|id| shown.contains(id));
         let mut focus = HashMap::with_capacity(shown.len());
         for id in shown {
@@ -6292,7 +6267,6 @@ impl Shell {
             // The undo runs the change of the toast with its old value and removes the toast; without a toast it changes nothing.
             ShellCommand::SettingsTabUndo => match self.model.settings.undo.take() {
                 Some(undo) => {
-                    self.undo_expiry = None;
                     let (name, params) = undo.command();
                     match name {
                         "core.settings.theme" => self.model.theme_change(&params),
@@ -8004,6 +7978,7 @@ fn read_status(
         }),
         "core.toasts" => Some(Ok(model.toasts_status())),
         "core.notices" => Some(Ok(model.notices_status())),
+        "core.settings-tab" => Some(Ok(model.settings_tab_status())),
         "core.home" => Some(Ok(model.home_status())),
         "core.chrome" => Some(Ok(
             json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
@@ -8144,6 +8119,7 @@ impl Render for Shell {
             frame,
             look,
             shell: cx.entity().downgrade(),
+            toast_focus: &self.toast_focus,
         };
         let viewport = window.viewport_size();
         let (width, height) = (viewport.width, viewport.height);

@@ -5,7 +5,10 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{IntoElement, SharedString};
+use gpui_kit::{
+    AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, Window, div,
+};
 use serde_json::{Value, json};
 
 use crate::{
@@ -173,22 +176,39 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
 
 /// undo_toast returns the undo toast of the last change while the tab holds one: ToastUndo of the spec with its text and the ghost sm
 /// button core.settings-tab.undo, which runs core.settings-tab.undo ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
-fn undo_toast(draw: &Draw, look: &SettingsPane) -> Option<ToastUndo> {
+/// The element that holds it reports the pointer on it to the shell and tracks its focus handle, so its deadline, one of the deadlines
+/// of the toasts, stands while the pointer is on it or the focus is in it, as a toast of the window does.
+fn undo_toast(draw: &Draw, look: &SettingsPane) -> Option<AnyElement> {
     let undo = draw.model.settings.undo.as_ref()?;
+    let id = crate::settings_undo::toast_id(undo.serial);
     let button = Button::new(draw.binder, "core.settings-tab.undo", "되돌리기", draw.look)
         .variant(Variant::Ghost)
         .small()
         .on_press(draw.press("core.settings-tab.undo", json!({})));
-    Some(
-        ToastUndo::new(
-            draw.binder,
-            "core.settings-tab.toast",
-            undo.text.clone(),
-            look.dot,
-        )
-        .part(ToastUndoText::new(undo.text.clone(), look.dot))
-        .part(button),
+    let toast = ToastUndo::new(
+        draw.binder,
+        "core.settings-tab.toast",
+        undo.text.clone(),
+        look.dot,
     )
+    .part(ToastUndoText::new(undo.text.clone(), look.dot))
+    .part(button);
+    let shell = draw.shell.clone();
+    let pointed = id.clone();
+    let holder = div()
+        .id(ElementId::Name(format!("toast/{id}").into()))
+        .min_w_0()
+        .on_hover(move |hovered: &bool, _: &mut Window, cx: &mut App| {
+            shell
+                .update(cx, |shell, cx| shell.point_toast(&pointed, *hovered, cx))
+                // default: an update fails only for a shell that ended, whose window closed with its toast.
+                .unwrap_or_default();
+        });
+    let holder = match draw.toast_focus.get(&id) {
+        Some(handle) => holder.track_focus(handle),
+        None => holder,
+    };
+    Some(holder.child(toast).into_any_element())
 }
 
 /// head_scope returns head with the scope control of page ([page head](../../../docs/spec/settings.md#page-head)): the badge

@@ -8,8 +8,14 @@ use serde_json::{Map, Value, json};
 
 use crate::{declarations::declarations, shell::Model};
 
-/// DELAY is the time the toast of a change stays on the tab.
+/// DELAY is the time the toast of a change stays on the tab, which runs on the deadlines of the toasts of the window
+/// ([toasts](../../../docs/spec/notifications.md#toasts)).
 pub const DELAY: Duration = Duration::from_millis(5000);
+
+/// toast_id returns the id of the undo toast of serial among the toasts of the window, which gives each new toast its own deadline.
+pub fn toast_id(serial: u64) -> String {
+    format!("core.settings-tab.toast/{serial}")
+}
 
 /// Undo is the toast of the last change on the tab: its serial, which tells a toast from the one that replaced it, the key, the label,
 /// the scope and the old and new values; mode is the mode before a theme change, and reset says that the undo removes the project value,
@@ -150,6 +156,40 @@ pub fn text(key: &str, label: &str, old: &Value, new: &Value) -> String {
 }
 
 impl Model {
+    /// undo_toast returns the id of the shown undo toast among the toasts of the window, or None.
+    pub fn undo_toast(&self) -> Option<String> {
+        self.settings
+            .undo
+            .as_ref()
+            .map(|undo| toast_id(undo.serial))
+    }
+
+    /// settings_tab_status returns the value of `core.settings-tab`: the shown page, the scope, the text of the menu search, the
+    /// filter of Installed, the plugin of a plugin page and its back page, the edited set, the open confirmation and the shown undo
+    /// toast as `{key, label, old, new}` ([status](../../../docs/spec/settings.md#status)).
+    pub fn settings_tab_status(&self) -> Value {
+        let tab = &self.settings;
+        let plugin_page = tab.page == "plugin";
+        json!({
+            "page": tab.page,
+            "scope": self.settings_scope(),
+            "find": tab.find,
+            "filter": tab.filter,
+            "plugin": if plugin_page { json!(tab.plugin) } else { Value::Null },
+            "back": tab.back,
+            "editing": tab.editing,
+            "confirm": match &tab.confirm {
+                Some(crate::shell::Confirm::Set(id)) => json!({"kind": "set", "id": id}),
+                Some(crate::shell::Confirm::Plugin(id)) => json!({"kind": "plugin", "id": id}),
+                None => Value::Null,
+            },
+            "undo": match &tab.undo {
+                Some(undo) => json!({"key": undo.key, "label": undo.label, "old": undo.old, "new": undo.new}),
+                None => Value::Null,
+            },
+        })
+    }
+
     /// scoped returns the stored value of key in scope before a change and whether the shown project overrides it: the value of the
     /// project in the scope `project` while it overrides the key, else the common value or the declared default.
     fn scoped(&self, key: &str, scope: &str) -> (Value, bool) {

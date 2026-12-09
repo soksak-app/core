@@ -12,7 +12,7 @@ use std::{
 
 use serde_json::{Value, json};
 
-use crate::shell::Model;
+use crate::{settings_undo, shell::Model};
 
 /// TITLE_MAX is the most characters of the title of a notice.
 const TITLE_MAX: usize = 120;
@@ -81,18 +81,31 @@ impl Model {
     /// sync_toast_deadlines gives each shown toast without a deadline the delay of the settings from now, held when the pointer is on it,
     /// drops the deadline of each toast that no longer shows, and starts every deadline again when the delay of the settings changed,
     /// as a change of the settings gives the open toasts the new delay.
+    /// The undo toast of the settings tab keeps its deadline here too, of [DELAY](settings_undo::DELAY) whatever the settings say, so
+    /// one timer closes every toast and the pointer and the focus hold each one
+    /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
     pub fn sync_toast_deadlines(&mut self, now: Instant) {
-        let Some(delay) = self.toast_delay() else {
-            self.toast_deadlines.timers.clear();
-            return;
+        let shown_ids = self.shown_toast_ids();
+        let mut timed: Vec<(String, u64)> = match self.toast_delay() {
+            Some(delay) => self
+                .toasts()
+                .into_iter()
+                .map(|toast| (toast.id, delay))
+                .collect(),
+            None => Vec::new(),
         };
-        let shown: Vec<String> = self.toasts().into_iter().map(|toast| toast.id).collect();
+        if let Some(id) = self.undo_toast() {
+            let delay = u64::try_from(settings_undo::DELAY.as_millis()).unwrap_or(u64::MAX);
+            timed.push((id, delay));
+        }
         let deadlines = &mut self.toast_deadlines;
-        deadlines
-            .timers
-            .retain(|id, deadline| shown.contains(id) && deadline.full == delay);
-        deadlines.held.retain(|id| shown.contains(id));
-        for id in shown {
+        deadlines.timers.retain(|id, deadline| {
+            timed
+                .iter()
+                .any(|(item, delay)| item == id && deadline.full == *delay)
+        });
+        deadlines.held.retain(|id| shown_ids.contains(id));
+        for (id, delay) in timed {
             let held = deadlines.held.contains(&id);
             deadlines.timers.entry(id).or_insert(Deadline {
                 full: delay,
@@ -100,6 +113,14 @@ impl Model {
                 started: (!held).then_some(now),
             });
         }
+    }
+
+    /// shown_toast_ids returns the ids of the shown toasts and of the shown undo toast of the settings tab, which the pointer and the
+    /// focus hold.
+    pub fn shown_toast_ids(&self) -> Vec<String> {
+        let mut ids: Vec<String> = self.toasts().into_iter().map(|toast| toast.id).collect();
+        ids.extend(self.undo_toast());
+        ids
     }
 
     /// hold_toast stands the deadline of the toast id while held is true and runs it on with its remaining time when held is false, as
@@ -148,8 +169,8 @@ impl Model {
             .min()
     }
 
-    /// expire_toasts closes each toast whose running deadline ended at now, as `core.notices.close` closes it, and returns whether any
-    /// closed.
+    /// expire_toasts closes each toast whose running deadline ended at now, as `core.notices.close` closes it, removes the undo toast
+    /// of the settings tab when its deadline ended, and returns whether any closed.
     pub fn expire_toasts(&mut self, now: Instant) -> bool {
         let ended: Vec<String> = self
             .toast_deadlines
@@ -158,8 +179,13 @@ impl Model {
             .filter(|(_, deadline)| deadline.started.is_some() && deadline.remaining(now) == 0)
             .map(|(id, _)| id.clone())
             .collect();
+        let undo = self.undo_toast();
         for id in &ended {
             self.toast_deadlines.timers.remove(id);
+            if undo.as_ref() == Some(id) {
+                self.settings.undo = None;
+                continue;
+            }
             // default: a toast that a withdrawal already closed has nothing left to close.
             self.close_notice(id).unwrap_or_default();
         }
