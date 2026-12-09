@@ -17,12 +17,8 @@ fn main() {
             window_test::a_view_outside_a_window_has_no_native_window,
         ),
         (
-            "a_closed_web_view_ends_after_reads_of_its_platform_web_view",
-            window_test::a_closed_web_view_ends_after_reads_of_its_platform_web_view,
-        ),
-        (
-            "a_closed_window_ends_after_reads_of_its_window_and_main_web_view",
-            window_test::a_closed_window_ends_after_reads_of_its_window_and_main_web_view,
+            "the_composition_lies_above_the_view_of_gpui",
+            window_test::the_composition_lies_above_the_view_of_gpui,
         ),
     ]);
 }

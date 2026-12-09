@@ -1,4 +1,8 @@
-//! The calls that the main page of macOS makes, routed by name to the functions of the library.
+//! The calls that the main page made, routed by name to the functions of the library. No platform includes this file any more:
+//! a window on macOS, Linux and Windows holds the window composition of the host library and no main page
+//! (docs/spec/hosts.md#gpuikit-decisions, K2), so it is compiled nowhere. It stays at this path only because the parity check of
+//! the host calls reads its dispatch (scripts/check-hosts-same.mjs) beside the page runtime `apps/gpuikit/runtime/index.js`, and
+//! both go together when that check reads the workbench calls of the GPUI shell instead (F2116).
 //!
 //! The bootstrap script of the adapter sends each call as `{epoch, id, method, args}` over the ipc entry of wry,
 //! and [`route`] answers it with `__soksak.receive({epoch, id, result | error})` in the calling web view. The

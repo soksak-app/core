@@ -920,6 +920,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Gives the window overlays of window to its window composition (docs/spec/native-surfaces.md#surface-host-container).
     fn set_window_overlays(&self, window: Handle, overlays: &[WindowOverlay])
     -> Result<(), String>;
+    /// Blurs the drawing of the framework below the window composition of window while its dialog state is open (enabled) and
+    /// removes the blur when it ends, for a window without a main page whose composition lies above the view of the framework
+    /// (docs/spec/hosts.md#gpuikit-decisions). A window with a main page blurs its page itself and is left unchanged. Call it on
+    /// the main thread.
+    fn set_window_dialog_background(&self, window: Handle, enabled: bool) -> Result<(), String>;
     /// Receives the files dropped on the window of the main webview. receive receives {"urls":[...],"x":..,"y":..}
     /// (page coordinates).
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String>;

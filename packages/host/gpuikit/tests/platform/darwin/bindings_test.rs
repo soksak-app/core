@@ -89,7 +89,6 @@ fn a_reply_without_a_value_carries_null() {
     assert!(message.as_object().unwrap().contains_key("result"));
 }
 
-// contract: gpuikit.bindings.view-source-event-is-json-text
 #[test]
 fn a_view_source_event_reaches_the_page_as_the_json_text_that_the_call_channel_parses() {
     // The call channel of the page parses the argument of stream with JSON.parse, so the argument is a string literal of the

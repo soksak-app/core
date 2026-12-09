@@ -32,6 +32,7 @@ unsafe extern "C" {
     fn main_view_release(view: *mut c_void);
     fn webviewSetFrame(view: *mut c_void, x: f64, y: f64, width: f64, height: f64);
     fn sp_surface_set_window_overlays(window: *mut c_void, rects: *const f64, count: usize);
+    fn sp_window_dialog_background(window: *mut c_void, enabled: bool) -> bool;
 }
 
 /// Creates a surface in the window composition of the window.
@@ -217,6 +218,13 @@ pub fn file_drop(main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), Strin
         drop(unsafe { Box::from_raw(receiver) });
         Err("the main webview has no window composition for file drops".into())
     }
+}
+
+/// Blurs the drawing of the framework below the composition of window while its dialog state is open. A window whose composition
+/// holds a main web view answers false and stays unchanged, because its page blurs itself.
+pub fn set_window_dialog_background(window: Handle, enabled: bool) {
+    // SAFETY: window is the NSWindow of an open window, and the caller runs on the main thread.
+    unsafe { sp_window_dialog_background(window as *mut c_void, enabled) };
 }
 
 /// Gives the visible window overlays to the window composition of window.
