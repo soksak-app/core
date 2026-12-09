@@ -1815,12 +1815,12 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 	metric := func(name string) float32 { return float32(s.options.Declared.ChromeNumber(name, "px")) }
 	// The box is the design's .closed-hint, as .closed-hint of packages/workbench/app.css draws it: u-8 from the right and from the
 	// status bar, its padding, the border line2, the surface bg2 and its shadow, and its text at set-text-sm in fg2.
-	edge, padY := metric("u-8"), metric("closed-hint-pad-y")
+	edge, padY := s.step("u-8"), s.step("u-4")
 	box := ui.Box(c).Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
 	// The hint sets no font of its own on the page, so its text has the UI font of the page.
-	box.Font(s.settingsFont()).Row().AlignItems(ui.Center).Gap(metric("u-4")).Padding(padY, metric("closed-hint-pad-end"), padY, metric("closed-hint-pad-start")).
-		Border(s.palette.BorderWidth, s.palette.Line2).Radius(metric("closed-hint-radius")).Background(s.palette.Bg2).
-		Shadow(0, metric("closed-hint-shadow-y"), metric("closed-hint-shadow-blur"), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-alpha", ""))))
+	box.Font(s.settingsFont()).Row().AlignItems(ui.Center).Gap(s.step("u-4")).Padding(padY, s.step("u-6"), padY, s.step("u-8")).
+		Border(s.palette.BorderWidth, s.palette.Line2).Radius(s.step("r-1")).Background(s.palette.Bg2).
+		Shadow(0, s.step("u-4"), s.step("u-12"), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-alpha", ""))))
 	box.Children(func() {
 		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(metric("set-text-sm")).TextColor(s.palette.Fg2)
 		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
