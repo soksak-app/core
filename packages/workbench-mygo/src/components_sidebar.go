@@ -11,6 +11,15 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
+// noticeLineRole is the role of a notice line, as the page's noticeLine gives it: alert for an error notice and status for every other kind
+// (F1987-15.12).
+func noticeLineRole(kind string) ui.Role {
+	if kind == "error" {
+		return ui.RoleAlert
+	}
+	return ui.RoleStatus
+}
+
 // sidebarNoticeLine draws the notice of a sidebar in its status line: the title and the text, the first action and the close control, as
 // the card notice line draws them (docs/spec/notifications.md#sidebar-notice).
 func sidebarNoticeLine(c *ui.Context, binder *Binder, sidebar string, notice *errorToast, metrics SidebarMetrics, gap float32) {
@@ -20,7 +29,7 @@ func sidebarNoticeLine(c *ui.Context, binder *Binder, sidebar string, notice *er
 		label += " · " + notice.text
 	}
 	// The line is the element core.card.notice keyed by its sidebar, as the page keys it (F1987-15.11).
-	ui.Row(binder.Name(c, "core.card.notice", sidebar)).Grow(1).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(gap).Role(ui.RoleStatus).Label(label).Children(func() {
+	ui.Row(binder.Name(c, "core.card.notice", sidebar)).Grow(1).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(gap).Role(noticeLineRole(notice.kind)).Label(label).Children(func() {
 		ui.Text(c, "●").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
 		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(metrics.Warn)
 		if len(notice.actions) > 0 && binder.Declares(notice.actions[0].Command) {

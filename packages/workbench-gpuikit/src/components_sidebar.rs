@@ -613,9 +613,10 @@ pub fn status_text(
 }
 
 /// SidebarNotice is the notice that the status line of a sidebar shows in place of its status: its title and text, its first action
-/// and the press of its close control ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+/// and the press of its close control, and its kind, which gives its line its role ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
 pub struct SidebarNotice {
     pub id: SharedString,
+    pub kind: SharedString,
     pub title: SharedString,
     pub text: SharedString,
     pub action: Option<(SharedString, Press)>,
@@ -697,9 +698,14 @@ pub fn sidebar_notice_line(
             .disabled(false)
             .on_press(notice.close.clone()),
         );
+    // The line is an alert for an error notice and a status otherwise, as the page's noticeLine gives it (F1987-15.12).
     Bound::new(binder.clone(), "core.card.notice", line)
         .item(item)
-        .role("status")
+        .role(if notice.kind.as_ref() == "error" {
+            "alert"
+        } else {
+            "status"
+        })
         .text(text)
 }
 

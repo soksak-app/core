@@ -439,6 +439,12 @@ impl Model {
             .iter()
             .map(|failure| failure.notice.clone())
             .chain(self.notices.lines.iter().map(|line| line.id.clone()))
+            .chain(
+                self.notices
+                    .sidebar_lines
+                    .iter()
+                    .map(|line| line.id.clone()),
+            )
             .chain(self.notices.apps.iter().map(|toast| toast.id.clone()))
             .collect();
         self.notices.untoasted.retain(|id| shown.contains(id));

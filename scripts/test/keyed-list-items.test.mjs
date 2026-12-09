@@ -176,7 +176,7 @@ test("gpuikit draws the notice line of a card sidebar from the notices that its 
   assert.match(cards, /\.sidebar_line\(&key\)/);
   assert.match(cards, /sidebar_notice_line\(/);
   const column = gpuikit("components_cards.rs");
-  const line = column.slice(column.indexOf("fn status_line(&self)"), column.indexOf("\n    }\n", column.indexOf("fn status_line(&self)")));
+  const line = column.slice(column.indexOf("fn status_line("), column.indexOf("\n    }\n", column.indexOf("fn status_line(")));
   assert.match(line, /self\.notice/);
 });
 
@@ -192,6 +192,6 @@ test("the sidebar status row is a status and its notice line is an alert for an 
   assert.match(goSource, /func noticeLineRole\(kind string\) ui\.Role \{\n\tif kind == "error" \{\n\t\treturn ui\.RoleAlert\n\t\}\n\treturn ui\.RoleStatus\n\}/);
   const rsSource = gpuikit("components_sidebar.rs");
   const rsLine = rsSource.slice(rsSource.indexOf("pub fn sidebar_notice_line("), rsSource.indexOf("\n}\n", rsSource.indexOf("pub fn sidebar_notice_line(")));
-  assert.match(rsLine, /\.role\(if notice\.kind == "error" \{ "alert" \} else \{ "status" \}\)/);
+  assert.match(rsLine, /\.role\(if notice\.kind\.as_ref\(\) == "error" \{\s*"alert"\s*\} else \{\s*"status"\s*\}\)/);
   assert.match(block(rsSource, "sidebarStatus"), /\.role\("status"\)/);
 });

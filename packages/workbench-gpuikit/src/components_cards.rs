@@ -1987,6 +1987,7 @@ pub struct SideColumn {
     size: Amount,
     limits: (f64, f64),
     set: Option<AnyElement>,
+    notice: Option<(SharedString, AnyElement)>,
 }
 
 impl SideColumn {
@@ -2016,7 +2017,15 @@ impl SideColumn {
             size,
             limits,
             set: None,
+            notice: None,
         }
+    }
+
+    /// notice gives the notice line that the status line of the side shows in place of its status text, with the title of its notice,
+    /// which labels the status line as the page labels its footer ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+    pub fn notice(mut self, notice: Option<(SharedString, AnyElement)>) -> Self {
+        self.notice = notice;
+        self
     }
 
     /// set gives the set of the sections that the side shows, which an open side draws in its set area and a folded side keeps
@@ -2047,22 +2056,27 @@ impl SideColumn {
     }
 
     /// status_line draws the status line that ends an open side, the generated sidebarStatus of the side `<card>:<side>` that holds the
-    /// text of its side and its set as the generated cardStatusText in the muted colour.
-    fn status_line(&self) -> impl IntoElement {
+    /// text of its side and its set as the generated cardStatusText in the muted colour, or in place of it the notice line of the side.
+    fn status_line(&mut self) -> impl IntoElement {
+        let notice = self.notice.take();
         let p = &self.look.palette;
+        let (label, part) = match notice {
+            Some((title, line)) => (title, line),
+            None => (
+                self.status.clone(),
+                CardStatusText::new(self.status.clone(), p.muted, self.look.unframed())
+                    .into_any_element(),
+            ),
+        };
         SidebarStatus::new(
             &self.binder,
             "core.card.sidebar.status",
-            self.status.clone(),
+            label,
             format!("{}:{}", self.card, self.side),
             p.bw,
             self.look.unframed(),
         )
-        .part(CardStatusText::new(
-            self.status.clone(),
-            p.muted,
-            self.look.unframed(),
-        ))
+        .part(part)
     }
 
     /// grip draws the grip of the side on its inner edge, `divider` thick: a press folds or opens the side, a drag sizes it, and a

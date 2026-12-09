@@ -314,6 +314,28 @@ pub struct Line {
     pub after: u64,
 }
 
+/// SidebarLine is a notice that the window shows on the status line of a card sidebar: the id of its entry and its sidebar
+/// `<card>:<side>` ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SidebarLine {
+    pub id: String,
+    pub sidebar: String,
+}
+
+/// SideNotice is a notice that a sidebar gives: its sidebar, the card of a card sidebar or None for a window sidebar, the plugin
+/// that it stands for, its kind, its title, its text and its actions, the source `{kind: "sidebar", sidebar, card, plugin}`
+/// ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SideNotice {
+    pub sidebar: String,
+    pub card: Option<String>,
+    pub plugin: String,
+    pub kind: String,
+    pub title: String,
+    pub text: String,
+    pub actions: Vec<Value>,
+}
+
 /// AppToast is a notice of no card that the window shows as a toast, such as a notice of a plugin: the id of its entry and the
 /// number of the errors that the window had shown when it arrived, which places it among the toasts
 /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
@@ -373,6 +395,8 @@ pub struct Notices {
     pub entries: Vec<Notice>,
     pub shown: Option<String>,
     pub lines: Vec<Line>,
+    /// sidebar_lines holds the sidebar notices that the status lines of the sidebars show, in the order of their arrival.
+    pub sidebar_lines: Vec<SidebarLine>,
     pub apps: Vec<AppToast>,
     /// timers holds the timer of each shown notice, which its toast and its status line count from
     /// ([places](../../../docs/spec/notifications.md#places)).
@@ -397,6 +421,7 @@ impl Notices {
             entries: Vec::new(),
             shown: None,
             lines: Vec::new(),
+            sidebar_lines: Vec::new(),
             apps: Vec::new(),
             timers: BTreeMap::new(),
             untoasted: BTreeSet::new(),
@@ -468,6 +493,8 @@ impl Notices {
         self.entries.retain(|entry| !gone(entry));
         let entries = &self.entries;
         self.lines
+            .retain(|line| entries.iter().any(|entry| entry.id == line.id));
+        self.sidebar_lines
             .retain(|line| entries.iter().any(|entry| entry.id == line.id));
         self.apps
             .retain(|toast| entries.iter().any(|entry| entry.id == toast.id));
@@ -725,6 +752,12 @@ impl Model {
             .map(|failure| failure.notice.clone())
             .filter(|id| !self.notices.untoasted.contains(id))
             .chain(self.notices.lines.iter().map(|line| line.id.clone()))
+            .chain(
+                self.notices
+                    .sidebar_lines
+                    .iter()
+                    .map(|line| line.id.clone()),
+            )
             .chain(self.notices.apps.iter().map(|toast| toast.id.clone()))
             .collect()
     }
@@ -1105,19 +1138,22 @@ impl Model {
 
     /// close_notice runs `core.notices.close {id}`: it removes the notice from the toasts and the status lines and keeps its entry. An
     /// id that neither shows fails with `notice <id> is not shown`.
-    pub(crate) fn close_notice(&mut self, id: &str) -> Result<(), String> {
+    pub fn close_notice(&mut self, id: &str) -> Result<(), String> {
         let shown = (
             self.failures.len(),
             self.notices.lines.len(),
+            self.notices.sidebar_lines.len(),
             self.notices.apps.len(),
         );
         self.failures.retain(|failure| failure.notice != id);
         self.notices.lines.retain(|line| line.id != id);
+        self.notices.sidebar_lines.retain(|line| line.id != id);
         self.notices.apps.retain(|toast| toast.id != id);
         if shown
             == (
                 self.failures.len(),
                 self.notices.lines.len(),
+                self.notices.sidebar_lines.len(),
                 self.notices.apps.len(),
             )
         {
@@ -1138,6 +1174,74 @@ impl Model {
             .find_map(|line| Some((line, self.notices.entry(&line.id)?)))
     }
 
+    /// sidebar_line returns the notice that the status line of the sidebar sidebar shows, the newest shown notice whose source is that
+    /// sidebar, as the page's sidebarLineOf finds it ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+    pub fn sidebar_line(&self, sidebar: &str) -> Option<&Notice> {
+        self.notices
+            .sidebar_lines
+            .iter()
+            .rev()
+            .filter(|line| line.sidebar == sidebar)
+            .find_map(|line| self.notices.entry(&line.id))
+    }
+
+    /// give_sidebar_notice shows notice on the status line of its sidebar and keeps it in the center, and returns the id of its entry.
+    /// An occurrence of the key of an entry of the same sidebar merges into it and becomes the newest notice of the sidebar. A notice of
+    /// a card sidebar is a toast while its card does not have the focus; the notice of a window sidebar is never a toast
+    /// ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+    pub fn give_sidebar_notice(&mut self, notice: SideNotice) -> Result<String, String> {
+        check_kind(&notice.kind)?;
+        check_text("title", &notice.title, 1, TITLE_MAX)?;
+        check_text("text", &notice.text, 0, TEXT_MAX)?;
+        if notice.actions.len() > ACTIONS_MAX {
+            return Err(format!(
+                "a notice has at most {ACTIONS_MAX} actions, not {}",
+                notice.actions.len()
+            ));
+        }
+        for action in &notice.actions {
+            check_action_form(action)?;
+        }
+        let source = json!({"kind": "sidebar", "sidebar": notice.sidebar, "card": notice.card, "plugin": notice.plugin});
+        check_source(&source)?;
+        let shown = self.shown_notices();
+        let id = self.notices.occur(
+            Notice {
+                id: String::new(),
+                kind: notice.kind.clone(),
+                title: notice.title.clone(),
+                text: notice.text.clone(),
+                source,
+                actions: notice.actions.clone(),
+                progress: None,
+                at: self.stamp(),
+                count: 1,
+                read: false,
+            },
+            &shown,
+        );
+        self.notices.sidebar_lines.retain(|line| line.id != id);
+        self.notices.sidebar_lines.push(SidebarLine {
+            id: id.clone(),
+            sidebar: notice.sidebar.clone(),
+        });
+        if !shown.contains(&id)
+            && let Some(card) = notice.card.as_deref()
+            && self.wants_toast(&notice.kind, Some(card))
+        {
+            self.notices.apps.retain(|toast| toast.id != id);
+            self.notices.apps.push(AppToast {
+                id: id.clone(),
+                after: self.next_failure,
+            });
+            self.start_timer(&id);
+        }
+        if let Some(entry) = self.notices.entry(&id).cloned() {
+            self.record_occurrence(&format!("sidebar {}", notice.sidebar), &entry);
+        }
+        Ok(id)
+    }
+
     /// notice_shown returns whether the window shows the notice id as a toast or on the status line of a card, which
     /// `core.notices.close` closes.
     pub fn notice_shown(&self, id: &str) -> bool {
@@ -1145,6 +1249,7 @@ impl Model {
             .iter()
             .any(|failure| failure.notice == id && !self.notices.untoasted.contains(id))
             || self.notices.lines.iter().any(|line| line.id == id)
+            || self.notices.sidebar_lines.iter().any(|line| line.id == id)
             || self.notices.apps.iter().any(|toast| toast.id == id)
     }
 
