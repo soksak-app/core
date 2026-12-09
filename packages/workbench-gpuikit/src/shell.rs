@@ -3558,7 +3558,7 @@ impl Shell {
             }
         };
         self.services_failed = false;
-        let built = match placement::build(&self.model, &lines, &self.held) {
+        let built = match placement::build(&self.model, &lines, &self.held, &[]) {
             Ok(built) => built,
             Err(error) => {
                 self.services_failed = unframed;

@@ -374,6 +374,7 @@ pub fn hidden_section_tab(binder: &Rc<Binder>, press: Press) -> impl IntoElement
 /// no rule (element `core.sidebar.section.header`).
 pub fn section_header(
     binder: &Rc<Binder>,
+    _name: impl Into<SharedString>,
     look: &SidebarLook,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
@@ -444,6 +445,7 @@ pub fn list_column(
 /// section_column draws the column of a section in a vertical list, which fills the width (element `core.sidebar.section`).
 pub fn section_column(
     binder: &Rc<Binder>,
+    _name: impl Into<SharedString>,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
     Bound::new(
@@ -501,13 +503,12 @@ pub fn set_tabs(
 }
 
 /// set_tab_strip draws the strip of the section chips of a tabs set, the design `.sb-tabs`: the chips wrap at the width, the tab gap
-/// apart, and the strip is height high with the tab margin below it (element `core.sidebar.tabs`). `gpui_base::Tabs` moves the focus
+/// apart, and the strip is as high as its rows of chips with the tab margin below it (element `core.sidebar.tabs`). `gpui_base::Tabs` moves the focus
 /// between its chips with the arrow keys, Home and End.
 pub fn set_tab_strip(
     binder: &Rc<Binder>,
     id: impl Into<ElementId>,
     width: f32,
-    height: f32,
     look: &SidebarLook,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
@@ -520,7 +521,6 @@ pub fn set_tab_strip(
             .flex_wrap()
             .items_start()
             .w(px(width))
-            .h(px(height))
             .mb(px(look.tabs_mb))
             .gap(px(look.tab_gap))
             .children(children),

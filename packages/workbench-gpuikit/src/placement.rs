@@ -12,6 +12,7 @@ use crate::{
     layout::{spaces::space_tabs, state::read_state},
     plugins::{LoadedPlugin, TabOverlay},
     shell::{Model, Project},
+    sidebar_sections::DrawnSidebar,
     surfaces::{Placement, Shape},
 };
 
@@ -405,7 +406,12 @@ pub fn mounts_pending(model: &Model, held: &Held) -> bool {
 /// the host holds with other start values, such as the start values of another project, is a reload of the placement. A
 /// slot of no tab of the shown space, a plugin without a view composition and a `viewProcess` that is not `plugin` or `view` fail
 /// the placement.
-pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option<Built>, String> {
+pub fn build(
+    model: &Model,
+    placement: &Placement,
+    held: &Held,
+    _sidebars: &[DrawnSidebar],
+) -> Result<Option<Built>, String> {
     let mut table: Vec<Value> = Vec::new();
     let mut surfaces = Vec::new();
     let mut declares = Vec::new();
