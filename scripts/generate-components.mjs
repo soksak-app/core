@@ -152,7 +152,9 @@ const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius
 // The text look of a field: its font, its size, its weight, its color and its structure; a field is one line, so it takes no wrap, no line
 // and no box.
 const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono", ...STRUCTURE_KEYS]);
-const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "breaks", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
+// A text of tracking spaces its characters by a chrome metric in em of its size, as the question of a picker is spaced by
+// section-tracking (F1987-8.48).
+const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "breaks", "color", "underline", "weight", "scale", "mono", "tracking", ...STRUCTURE_KEYS]);
 // The look of a button part that draws an icon (F1987-6.9): the icon, its radius and whether it follows the frame text factor of the title
 // bar, as a row of the frame does.
 const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
@@ -833,6 +835,8 @@ export function readSpec(spec, declaration) {
       }
       if (value.scale !== undefined && !SCALES.includes(value.scale)) refuse(name, `${where} scale ${value.scale} is not ${SCALES.join(" or ")}`);
       if (value.scale !== undefined && value.size !== undefined) refuse(name, `${where} has both size and scale`);
+      if (value.tracking !== undefined && !/^-?(\d*\.)?\d+em$/.test(String(chrome[value.tracking]))) refuse(name, `${where} tracking ${value.tracking} is no chrome metric in em`);
+      if (value.tracking !== undefined && value.size === undefined && value.scale === undefined) refuse(name, `${where} tracking needs a size or a scale`);
       // line multiplies size, so a look with a line names its size or its scale, the size of the step of the size setting.
       if (value.line !== undefined && value.size === undefined && value.scale === undefined) refuse(name, `${where} line needs a size or a scale`);
       if (value.line !== undefined && value.scale !== undefined && steps.has(value.line)) refuse(name, `${where} line ${value.line} of a scale is a chrome number`);
@@ -3049,6 +3053,7 @@ function pageDeclarations(component, look) {
   if (look.scale !== undefined) out.push(`font-size:var(--text-${scaleStep(look.scale)})`);
   if (look.weight !== undefined) out.push(`font-weight:${pageWeight(look.weight)}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
+  if (look.tracking !== undefined) out.push(`letter-spacing:var(--${look.tracking})`);
   if (look.grow === 1) out.push("flex:1");
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   if (look.wrap === "anywhere") out.push("overflow-wrap:anywhere");
@@ -3694,6 +3699,11 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   }
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
+  // The tracking is its em share of the text size, as CSS letter-spacing of an em length.
+  if (look.tracking !== undefined) {
+    const base = size ?? (look.scale !== undefined ? scaled(`s.text${goName(scaleStep(look.scale), true)}()`) : length(look.size));
+    chain += `.LetterSpacing(${base} * float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.tracking)}, "em")))`;
+  }
   return chain;
 }
 
@@ -4809,6 +4819,15 @@ function rustLook(component, look, indent) {
   const size = look.scale !== undefined ? `self.look.text(${JSON.stringify(look.scale)})` : rustLength(look.size, metric);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(${size})`);
+  // The tracking is its em share of the text size; Styled::letter_spacing is of the gpui-pre fork of F2115.
+  // rustfmt keeps the call on its line within 100 columns, else puts the product on a line of its own, else breaks it before the *.
+  if (look.tracking !== undefined) {
+    const share = `declarations().unit(${JSON.stringify(look.tracking)}, "em")`;
+    const one = `.letter_spacing(${size} * ${share})`;
+    const inner = `    ${size} * ${share},`;
+    calls.push(indent.length + one.length <= 100 ? one
+      : indent.length + inner.length <= 100 ? `.letter_spacing(\n${inner}\n)` : `.letter_spacing(\n    ${size}\n        * ${share},\n)`);
+  }
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
     if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);

@@ -1195,6 +1195,50 @@ impl RenderOnce for ChromeBarAdd {
 
 // generated:end chromeBarAdd
 
+// generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
+/// the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct PickerHead {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl PickerHead {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look,
+        }
+    }
+}
+
+impl PickerHead {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("section-tracking", "em"),
+            )
+            .text_color(self.look.palette.muted)
+            .pt(self.look.step("u-2"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-3"))
+            .pl(self.look.step("u-4"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for PickerHead {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerGroup is the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element

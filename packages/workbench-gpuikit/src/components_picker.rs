@@ -20,7 +20,7 @@ use crate::{
     binder::{Binder, Press},
     components::{FrameLook, mix, transparent},
     components_binder::Bound,
-    components_chrome::{PickerGroup, PickerItem},
+    components_chrome::{PickerGroup, PickerHead, PickerItem},
     declarations::declarations,
 };
 
@@ -236,19 +236,10 @@ impl RenderOnce for LayerKeys {
     }
 }
 
-/// picker_head draws the question of the layer over its items with the padding `headTop`, `headX` and
-/// `headBottom`, in the caption size and the muted color. GPUI 0.3.15 sets no letter spacing of a text, so the question
-/// has no tracking of a section (`section-tracking`).
+/// picker_head draws the question of the layer over its items, the generated PickerHead: in the caption size and the muted color,
+/// spaced by the tracking of a section (`section-tracking`), which `Styled::letter_spacing` of the gpui-pre fork draws (F2115).
 pub fn picker_head(look: &FrameLook, title: impl Into<SharedString>) -> impl IntoElement {
-    let l = Lengths::of(look);
-    div()
-        .flex_shrink_0()
-        .pt(l.get("headTop"))
-        .px(l.get("headX"))
-        .pb(l.get("headBottom"))
-        .text_size(l.get("caption"))
-        .text_color(look.palette.muted)
-        .child(title.into())
+    PickerHead::new(title, *look)
 }
 
 /// picker_list draws the scroll area of the items of the layer, which takes the height that the question leaves.

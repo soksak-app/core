@@ -366,6 +366,15 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 
 // generated:end chromeBarAdd
 
+// generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
+// the color muted. It is no element.
+func (s *Shell) pickerHead(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4"))).FontSize(s.frameLength(s.textCaption())).LetterSpacing(s.frameLength(s.textCaption()) * float32(s.options.Declared.ChromeNumber("section-tracking", "em"))).TextColor(s.palette.Muted)
+}
+
+// generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerGroup draws the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element

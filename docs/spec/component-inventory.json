@@ -5066,7 +5066,7 @@
       "name": "pickerHead",
       "family": "menu",
       "summary": "The question line at the top of a picker layer; absent when the layer has no question.",
-      "spec": null,
+      "spec": "pickerHead",
       "design": [],
       "page": [
         {
@@ -5075,19 +5075,19 @@
         },
         {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "pickerHead"
+          "symbol": "pickerHeadElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerHead"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerHead"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_head"
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "PickerHead"
         }
       ]
     },
