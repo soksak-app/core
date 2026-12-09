@@ -23,7 +23,7 @@ use gpui_kit::{
     },
     deferred, div, point,
     prelude::FluentBuilder,
-    px, relative,
+    px,
 };
 
 use crate::{
@@ -3754,7 +3754,7 @@ impl ControlsBadge {
         let text = div()
             .id(ElementId::Name(self.named.as_ref().map_or_else(
                 || self.text.clone(),
-                |(_, name)| name.clone(),
+                |(_, name)| format!("{name}/{}", self.item).into(),
             )))
             .when(!self.tip.is_empty(), |text| {
                 text.tipped(self.tip.clone(), self.look.look())
@@ -3802,11 +3802,7 @@ impl ControlsBadge {
             );
         match self.named {
             Some((binder, name)) => {
-                let text = crate::components::accessible(
-                    text.id(ElementId::Name(format!("{name}/{}", self.item).into())),
-                    "group",
-                    self.text.clone(),
-                );
+                let text = crate::components::accessible(text, "group", self.text.clone());
                 Bound::new(binder, name, text)
                     .item(self.item.clone())
                     .role("group")

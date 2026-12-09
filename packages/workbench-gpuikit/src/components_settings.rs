@@ -18,10 +18,10 @@ use gpui_kit::{
     AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
     Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement,
     Styled,
-    base::{Button, Scrollbar, TestSupportExt, TestTextExt},
+    base::{TestSupportExt, TestTextExt},
     div,
     prelude::FluentBuilder,
-    px, relative, svg,
+    px, relative,
 };
 
 /// SettingsPane holds the measures, the text sizes and the colors of the settings tab, each read from the declaration of the workbench
@@ -2982,7 +2982,7 @@ pub fn look_preview(
 // `workbench.json` and its colors from the look, and records each named element through the binder element Bound.
 
 use crate::{
-    components::{FontStack, Icon, Look, StackFont, mix, mono_font, transparent},
+    components::{FontStack, Icon, Look, StackFont, mono_font, transparent},
     components_controls::{self as controls, Choice},
     declarations::declarations as chrome,
 };
