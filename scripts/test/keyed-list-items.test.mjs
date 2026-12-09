@@ -107,3 +107,25 @@ test("the head, the status line and the notice line of a card and the error line
   assert.match(page("settings-components.js"), /row\.dataset\.expose = "core\.settings-tab\.set-card";\n\s*row\.dataset\.key = set\.id;/);
   assert.match(page("settings-components.js"), /line\.dataset\.expose = "core\.settings-tab\.text-error";\n\s*line\.dataset\.key = key;/);
 });
+
+test("the rows of the debug timeline and state and the parts of a sidebar are keyed on every host", () => {
+  const debug = gpuikit("components_debug.rs");
+  keyedIn(debug, '"core.debug.timeline.row"', "gpuikit debug_timeline_row");
+  keyedIn(debug, "name", "gpuikit debug_line");
+  mygoKeyed(mygo("components_debug.go"), "core.debug.timeline.row", "mygo timeline row");
+  mygoKeyed(mygo("debug_screen.go"), "core.debug.state.difference", "mygo state difference");
+  mygoKeyed(mygo("debug_screen.go"), "core.debug.state.line", "mygo state line");
+  // The timeline and the state of the debug view number their rows, as their commands name a row by its number.
+  const ui = page("debug-ui.js");
+  assert.match(ui, /const el = debugLine\("core\.debug\.timeline\.row"\);\n\s*el\.dataset\.key = String\(index\);/);
+  assert.match(ui, /const el = debugLine\("core\.debug\.state\.difference"\);\n\s*el\.dataset\.key = String\(index\);/);
+  assert.match(ui, /const el = debugLine\("core\.debug\.state\.line"\);\n\s*el\.dataset\.key = String\(index\);/);
+  const sidebar = gpuikit("components_sidebar.rs");
+  for (const name of ['"core.sidebar"', '"core.sidebar.tabs"', '"core.sidebar.section.name"']) keyedIn(sidebar, name, "gpuikit sidebar");
+  for (const name of ["core.sidebar", "core.sidebar.tabs", "core.sidebar.section.name"]) mygoKeyed(mygo("components_sidebar.go"), name, "mygo sidebar");
+  const sections = page("sidebar-sections.js");
+  assert.match(sections, /container\.dataset\.expose = "core\.sidebar";\n\s*container\.dataset\.key = sidebar;/);
+  const parts = page("components-sidebar.js");
+  assert.match(parts, /strip\.dataset\.expose = "core\.sidebar\.tabs";\n\s*strip\.dataset\.key = /);
+  assert.match(parts, /sidebarSectionNameElement\(document, \{ name: "core\.sidebar\.section\.name", text: name \}\);\n\s*sectionName\.dataset\.key = /);
+});
