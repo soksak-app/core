@@ -55,7 +55,7 @@ test("gpuikit keeps the hold and gives it the div of the object, which it draws 
     "    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {",
     "        let hold = self.hold.take();",
     "        let object = self.object(window, cx);",
-    "        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]) {
+    "        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]) {
     assert.ok(block.includes(line), `the block lacks ${line}:\n${block}`);
   }
   assert.ok(!written("gpuikit", sampleBox({ hold: undefined })).includes("hold"), "an object of no hold keeps none");
