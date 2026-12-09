@@ -21,7 +21,7 @@ const iconButton = (change = {}, look = {}) => ({
   role: "button",
   params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "icon", kind: "icon" }, { name: "pressed", kind: "flag" }],
   parts: { kind: "button", text: "label", icon: "icon" },
-  look: { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-xs", color: "fg2", frame: true, ...look },
+  look: { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-2", color: "fg2", frame: true, ...look },
   states: [{ state: "pressed", look: {} }, { state: "hover", look: { color: "fg", background: "inset" } }],
   behaviors: ["press"],
   targets: { page: { class: "sample-act" } },
@@ -45,16 +45,19 @@ test("the reader takes a button of an icon parameter in a box of chrome metrics 
     [iconButton({}, { icon: { size: "act-icon", stroke: "act", width: "act-w" } }), /the look icon needs both a width and a height or neither/],
     [iconButton({}, { icon: { size: "act-icon", stroke: "act", width: "act-wide", height: "act-h" } }), /look width names act-wide, which is no chrome metric/],
     [iconButton({}, { icon: { size: "act-icon", stroke: "act", box: "0 0 24 24" } }), /the look icon has the unknown field box/],
-    [iconButton({}, { radius: "r-xl" }), /the look radius r-xl is no step r- of the scale and no radius r-xs of the theme/],
+    [iconButton({}, { radius: "r-xl" }), /the look radius r-xl is no step r- of the scale/],
+    // The small radius of the chrome is the step r-2 (docs/spec/host-parity.md), so the scale holds no r-xs.
+    [iconButton({}, { radius: "r-xs" }), /the look radius r-xs is no step r- of the scale/],
     [iconButton({}, { frame: false }), /the look frame is not true/],
     [iconButton({}, { size: "size-lead" }), /the look has the unknown field size/],
     [iconButton({ states: [{ state: "hover", look: { color: "fg", background: "insets" } }] }), /color insets is no color parameter and no theme token/],
   ]) {
     assert.throws(() => read(component), refusal);
   }
-  // The look of an icon is the look of a button of an icon only.
-  const text = { ...iconButton(), params: params.slice(0, 2), parts: { kind: "button", text: "label" }, look: { color: "fg2", radius: "r-xs" }, states: [] };
-  assert.throws(() => read(text), /the look radius needs a button of an icon/);
+  // A button of a text takes the same small radius r-2, and no r-xs either.
+  const text = { ...iconButton(), params: params.slice(0, 2), parts: { kind: "button", text: "label" }, look: { color: "fg2", radius: "r-2" }, states: [] };
+  assert.doesNotThrow(() => read(text));
+  assert.throws(() => read({ ...text, look: { color: "fg2", radius: "r-xs" } }), /look radius names r-xs, which is no chrome metric/);
 });
 
 // A switch of the title bar is pressed while it is on: aria-pressed on the page, Checked in mygo, as the design .tb-tg[aria-pressed].
@@ -86,7 +89,7 @@ test("a button of an icon on the page draws the declared icon at its stroke in a
   ].join("\n"));
   assert.equal(writerOf("page", 1)(written()), [
     "button.sample-act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;"
-      + "border-radius:var(--r-xs);background:none;color:var(--fg2);cursor:pointer}",
+      + "border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}",
     "button.sample-act > svg{width:var(--act-icon);height:var(--act-icon)}",
     "button.sample-act:hover{color:var(--fg);background:var(--inset)}",
     "button.sample-act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}",
@@ -100,8 +103,8 @@ test("a button of an icon in mygo presses its command with params and draws the 
     "// tooltip. It presses the command command with params under the element name name.",
     "func (s *Shell) sampleAct(c *ui.Context, name, command, label, icon string, params any, pressed bool) {",
     '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Checked(pressed)',
-    "\ts.partFocus(button, button.FocusVisible(), s.radiusSmall())",
-    "\tbutton.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.radiusSmall())",
+    "\ts.partFocus(button, button.FocusVisible(), s.frameLength(s.step(\"r-2\")))",
+    "\tbutton.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step(\"r-2\")))",
     "\tcolor := s.palette.Fg2",
     "\t// The hover draws the icon in the token fg and the background in inset.",
     "\tif button.Hovered() {",
@@ -137,7 +140,7 @@ test("a button of an icon in gpuikit draws the declared icon at its stroke in a 
     "        let (hover, on_hover) = crate::components::hovered(",
     "            .w(self.look.length(\"act-w\"))",
     "            .h(self.look.length(\"act-h\"))",
-    "            .rounded(self.look.radius_small())",
+    "            .rounded(self.look.step(\"r-2\"))",
     "            .tipped(self.label.clone(), self.look.look())",
     "        let icon = crate::components::Icon::new(self.icon, size, color).drawn(\"act\");",
     "            .child(icon);",
@@ -155,7 +158,7 @@ test("a button of an icon in gpuikit draws the declared icon at its stroke in a 
 // that is no toggle.
 test("the switches and the settings button of the title bar are the buttons of an icon chromeSwitch and chromeAct of the spec", () => {
   const menu = readSpec(JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8")), DECLARATION);
-  const look = { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-xs", color: "fg2", frame: true };
+  const look = { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-2", color: "fg2", frame: true };
   const hover = ["hover", { color: "fg", background: "inset" }];
   for (const [name, page, states, flags] of [["chromeSwitch", "tb-tg", [["pressed", {}], hover], ["pressed"]], ["chromeAct", "chrome-act", [hover], []]]) {
     const component = menu.find((each) => each.name === name);
