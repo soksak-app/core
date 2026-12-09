@@ -672,7 +672,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__bar{display:flex;align-items:center;gap:var(--dbg-bar-gap);position:sticky;top:0;z-index:1;min-height:var(--dbg-row-h);padding:var(--u-2) 0 var(--u-8) 0;width:var(--fill);background:var(--card)}
 /* generated:end debugBar */
+/* generated:begin debugImage by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
+/* generated:end debugImage */
 /* generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__text{font-family:var(--font-mono);font-size:var(--text-small);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;margin:0;color:var(--fg)}
 .dbg-card__text::selection{background:color-mix(in srgb, var(--focus) var(--rename-selection-mix), var(--bg))}

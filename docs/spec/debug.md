@@ -39,6 +39,8 @@ The bar of a shown file, of a state file and of the timeline is `debugBar` of `d
 
 The text of a shown file is `debugFileText`: a mono text at the small text size in the color fg, of the wrap `pre`, which keeps the lines of the file and wraps each anywhere, and `selectable`, so the pointer selects it; a tail view opens it at its end.
 
+The image of a shown file is `debugImage`: an image part at most as wide as the view, with the edge line in `edge` and the corner `r-2`, named by the path of the file.
+
 ## Timeline
 
 The 타임라인 button above the list runs `core.debug.timeline`, which shows the events of the event files of `logs/` as one list of rows. The view never reads an event file: it asks the host for one page of rows with the host call `logQuery(request)` ([logging](logging.md#query)), whose request and answer are those of the endpoint method `log.query` ([endpoint](endpoint.md#log-query)), and pages through the files with the cursor of the answer. The page never loads or draws a whole file; a log of 1,000,000 events opens as one page.

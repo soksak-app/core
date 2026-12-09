@@ -39,6 +39,8 @@ host 호출 `debugFiles()`는 `<config-dir>/logs/` 아래 모든 파일을 `path
 
 보이는 파일의 text는 `debugFileText`다: fg 색의 작은 text 크기 mono text로, wrap `pre`라 파일의 줄을 그대로 두고 각 줄을 아무 곳에서나 줄바꿈하며, `selectable`이라 pointer로 선택된다. tail view는 그 끝을 연다.
 
+보이는 파일의 image는 `debugImage`다: view 너비까지의 image part로, `edge` 색 테두리와 `r-2` 모서리를 가지며 파일 경로로 이름 붙는다.
+
 ## 타임라인
 
 목록 위의 타임라인 단추는 `core.debug.timeline`을 실행하며, `logs/`의 event 파일의 event를 행의 목록 하나로 보인다. 화면은 event 파일을 읽지 않는다. host 호출 `logQuery(request)`([logging](logging.ko.md#질의))로 host에 page 하나를 요청하고, 그 요청과 답은 endpoint 메서드 `log.query`([endpoint](endpoint.ko.md#log-query))와 같으며, 답의 cursor로 파일을 page 단위로 넘긴다. page는 파일 전체를 불러오거나 그리지 않으며 event 1,000,000개의 로그도 page 하나로 열린다.

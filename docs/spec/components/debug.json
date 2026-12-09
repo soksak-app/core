@@ -307,6 +307,43 @@
           "class": "dbg-card__pick"
         }
       }
+    },
+    {
+      "name": "debugImage",
+      "family": "debug",
+      "summary": "an image file that the view shows, at most as wide as the view, with the edge line and the corner r-2",
+      "element": "name",
+      "role": "image",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "source",
+          "kind": "image"
+        }
+      ],
+      "parts": {
+        "kind": "image",
+        "source": "source",
+        "label": "label"
+      },
+      "look": {
+        "border": "edge",
+        "radius": "r-2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__image"
+        }
+      }
     }
   ]
 }

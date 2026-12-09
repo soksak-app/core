@@ -71,7 +71,6 @@ export function debugCard(name) {
       '<div class="dbg-card__list"></div>' +
       '<div class="dbg-card__view" hidden>' +
         '<div class="dbg-card__bar"></div>' +
-        '<img class="dbg-card__image" data-expose="core.debug.image" alt="" hidden>' +
       '</div>' +
       '<div class="dbg-card__state" hidden>' +
         '<div class="dbg-card__bar"></div>' +
@@ -97,6 +96,10 @@ export function debugCard(name) {
   el.querySelector(".dbg-card__view .dbg-card__bar").append(cut);
   // The text of a shown file follows the bar, before the image.
   el.querySelector(".dbg-card__view .dbg-card__bar").after(debugFileTextElement(document, { name: "core.debug.text", text: "" }));
+  // The image of a shown file closes the view; the view names it by the path of the file when it shows it.
+  const image = debugImageElement(document, { name: "core.debug.image", label: "" });
+  image.hidden = true;
+  el.querySelector(".dbg-card__view").append(image);
   const omitted = debugNoteElement(document, { name: "core.debug.timeline.omitted", text: "" });
   omitted.hidden = true;
   el.querySelector(".dbg-card__timeline .dbg-card__bar").append(omitted);
@@ -154,6 +157,16 @@ export function debugChoiceRowElement(root) {
 }
 // generated:end debugChoiceRow
 
+// generated:begin debugImage by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates an image file that the view shows, at most as wide as the view, with the edge line and the corner r-2 in the document doc. */
+export function debugImageElement(doc, { name, label } = {}) {
+  const el = doc.createElement("img");
+  el.className = "dbg-card__image";
+  el.dataset.expose = name;
+  el.alt = label ?? "";
+  return el;
+}
+// generated:end debugImage
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Creates the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable in the document doc, showing text, exposed as the element name. */
 export function debugFileTextElement(doc, { name, text } = {}) {

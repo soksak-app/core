@@ -193,7 +193,7 @@ func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, tex
 		}
 	})
 	if file.Kind == "image" {
-		s.drawDebugImage(c, st, file)
+		s.debugImage(c, "core.debug.image", file.Path, file.Image)
 		return
 	}
 	text := s.debugFileText(c, "core.debug.text", file.Text)

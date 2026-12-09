@@ -15,8 +15,8 @@ use crate::{
     components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
     components_debug::{
         DebugBar, DebugButton, DebugCaption, DebugChoiceRow, DebugFileText, DebugFilterRow,
-        DebugNote, DebugPath, DebugRow, DebugStyle, debug_actions, debug_button, debug_file_row,
-        debug_filter_field, debug_group, debug_head, debug_image, debug_line, debug_pane,
+        DebugImage, DebugNote, DebugPath, DebugRow, DebugStyle, debug_actions, debug_button,
+        debug_file_row, debug_filter_field, debug_group, debug_head, debug_line, debug_pane,
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
@@ -560,7 +560,14 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                     style.look.unframed(),
                 )
                 .into_any_element(),
-                Content::Image(image) => debug_image(binder, &style, image).into_any_element(),
+                Content::Image(image) => DebugImage::new(
+                    binder,
+                    "core.debug.image",
+                    viewing.path.clone(),
+                    image.image(),
+                    style.look.unframed(),
+                )
+                .into_any_element(),
             };
             (Some(bar.into_any_element()), body)
         }

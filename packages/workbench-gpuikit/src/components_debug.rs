@@ -625,15 +625,20 @@ pub fn debug_file_row(
     .role("row")
 }
 
-/// DebugImage is a PNG file that the view shows. It keeps the image that GPUI draws, whose identity is the hash of its bytes, so each
+/// ShownImage is a PNG file that the view shows. It keeps the image that GPUI draws, whose identity is the hash of its bytes, so each
 /// frame draws the decoded image of the first frame.
 #[derive(Clone, Debug, PartialEq)]
-pub struct DebugImage(Arc<Image>);
+pub struct ShownImage(Arc<Image>);
 
-impl DebugImage {
+impl ShownImage {
     /// png returns the image of the bytes of a PNG file.
     pub fn png(bytes: Vec<u8>) -> Self {
         Self(Arc::new(Image::from_bytes(ImageFormat::Png, bytes)))
+    }
+
+    /// image returns the image that DebugImage draws.
+    pub fn image(&self) -> Arc<Image> {
+        self.0.clone()
     }
 }
 
@@ -642,24 +647,56 @@ pub fn debug_rows(rows: impl IntoIterator<Item = impl IntoElement>) -> impl Into
     div().flex().flex_col().w_full().children(rows)
 }
 
-/// debug_image draws an image file of the view, the element core.debug.image with the role img: the image at most the width of the
-/// pane, with the edge line and the corner of a button.
-pub fn debug_image(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    image: &DebugImage,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.debug.image",
-        img(ImageSource::Image(image.0.clone()))
-            .max_w_full()
-            .border(style.border)
-            .border_color(style.edge)
-            .rounded(style.button_radius),
-    )
-    .role("img")
+// generated:begin debugImage by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugImage is an image file that the view shows, at most as wide as the view, with the edge line and the corner r-2. It is the element
+/// of its name with the role img, and label is its name.
+#[derive(IntoElement)]
+pub struct DebugImage {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    source: Arc<Image>,
+    look: FrameLook,
 }
+
+impl DebugImage {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        source: Arc<Image>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            source,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for DebugImage {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let image = crate::components::accessible(div().id(id), "img", self.label.clone())
+            .max_w_full()
+            .child(
+                img(ImageSource::Image(self.source))
+                    .max_w_full()
+                    .border(self.look.palette.bw)
+                    .border_color(self.look.palette.edge)
+                    .rounded(self.look.step("r-2")),
+            );
+        Bound::new(self.binder, self.name, image)
+            .role("img")
+            .text(self.label)
+    }
+}
+
+// generated:end debugImage
 
 /// line draws a text of a file, a state or a row: at the small text size with the line height of the text, wrapping at any place, in
 /// the color color, bold when bold holds.

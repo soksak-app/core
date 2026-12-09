@@ -148,10 +148,15 @@ func (s *Shell) drawDebugSpacer(c *ui.Context, st DebugStyle) {
 	ui.Box(c).Width(st.ActW)
 }
 
-// drawDebugImage draws an image file of the view.
-func (s *Shell) drawDebugImage(c *ui.Context, st DebugStyle, file DebugShown) {
-	ui.Image(s.binder.Name(c, "core.debug.image", ""), file.Image).Border(st.Border, st.Edge).Radius(st.ButtonRadius).Role(ui.RoleImage).Label(file.Path)
+// generated:begin debugImage by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugImage draws an image file that the view shows, at most as wide as the view, with the edge line and the corner r-2. It is the element
+// name with the role image, named label.
+func (s *Shell) debugImage(c *ui.Context, name, label string, source ui.ImageSource) {
+	ui.Image(s.binder.Name(c, name, ""), source).MaxWidthPercent(100).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.step("r-2")).Role(ui.RoleImage).Label(label)
 }
+
+// generated:end debugImage
 
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 

@@ -510,6 +510,7 @@ export async function viewDebugFile(path) {
     text.textContent = read.kind === "text" ? read.text : "";
     text.hidden = read.kind !== "text";
     image.hidden = read.kind !== "image";
+    image.alt = read.kind === "image" ? read.path : "";
     if (read.kind === "image") image.src = read.image;
     else image.removeAttribute("src");
     // A text is shown when it is assigned; an image is shown when its load event comes.

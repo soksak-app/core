@@ -11370,24 +11370,28 @@
       "name": "debugImage",
       "family": "debug",
       "summary": "a shown PNG file (core.debug.image)",
-      "spec": null,
+      "spec": "debugImage",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__image"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugImageElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugImage"
+          "symbol": "debugImage"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_image"
+          "symbol": "DebugImage"
         }
       ]
     },

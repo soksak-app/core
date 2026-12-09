@@ -109,7 +109,7 @@ export const paddingSides = (padding) => {
 // a range, its bounds or its step (F1987-6.10). A fraction is a share of 0 to 1, or null while the amount is not known, which a progress
 // bar fills (F1987-6.22).
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "depth", "icon", "options", "value",
-  "number", "fraction", "item", "svg"]);
+  "number", "fraction", "item", "svg", "image"]);
 // An svg is the SVG elements of a plugin in a box of 16 units, which no declared icon holds, as the icon of an item of the picker; a child of
 // the kind svg draws it, and an empty text draws an empty slot (F1987-6.35).
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8). A field is one line of
@@ -118,7 +118,8 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select"]);
+// An image shows the picture of its image parameter at most as wide as its container (F1987-8.62).
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "image"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -193,6 +194,8 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
 const RULE_LOOK_KEYS = Object.freeze(["length", "inset", "fill", "frame"]);
+// The look of an image: the token of its edge line and the radius step of its corner (F1987-8.62).
+const IMAGE_LOOK_KEYS = Object.freeze(["border", "radius"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
 const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
@@ -544,8 +547,16 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the part", component.parts, ["kind", "fraction"]);
       if (params.get(component.parts.fraction)?.kind !== "fraction") refuse(name, `its bar fills ${component.parts.fraction}, which is no fraction parameter`);
       if (component.role !== "progressbar") refuse(name, "a progress bar needs the role progressbar");
+    } else if (kind === "image") {
+      // An image shows its image parameter, named by its text label, with the role image; its edge is a line of bw in a theme token
+      // and its corner a radius step, and it has no state (F1987-8.62).
+      onlyKeys(name, "the part", component.parts, ["kind", "source", "label"]);
+      if (params.get(component.parts.source)?.kind !== "image") refuse(name, `its source ${component.parts.source} is no image parameter`);
+      if (params.get(component.parts.label)?.kind !== "text") refuse(name, `its label ${component.parts.label} is no text parameter`);
+      if (component.role !== "image") refuse(name, "an image needs the role image");
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
-    if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
+    if (kind !== "image" && component.params.some((param) => param.kind === "image")) refuse(name, "an image parameter needs an image part");
+    if (component.role === "image" && kind !== "dot" && kind !== "image") refuse(name, "the role image needs a dot or an image part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
     if (component.role === "radiogroup" && kind !== "radios") refuse(name, "the role radiogroup needs the part radios");
@@ -865,6 +876,13 @@ export function readSpec(spec, declaration) {
       if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.states.length > 0) refuse(name, "a dot has no state");
+    } else if (kind === "image") {
+      // An image has an edge token and a radius step r-, and no state (F1987-8.62).
+      onlyKeys(name, "the look", component.look, IMAGE_LOOK_KEYS);
+      if (typeof component.look.border !== "string") refuse(name, `the look border ${component.look.border} is no theme token`);
+      color("the look", component.look.border);
+      if (!(steps.has(component.look.radius) && /^r-\d+$/.test(component.look.radius))) refuse(name, `the look radius ${component.look.radius} is no step r- of the scale`);
+      if (component.states.length > 0) refuse(name, "an image has no state");
     } else if (kind === "rule") {
       // A rule is one point thick, as long as its space step length, with its space step inset on both sides across it, in the token of
       // its fill; it may follow the frame, and it has no state (F1987-7.01).
@@ -1636,6 +1654,7 @@ function pageFactory(component) {
   if (component.parts.kind === "space") return pageSpaceFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
   if (component.parts.kind === "rule") return pageRuleFactory(component);
+  if (component.parts.kind === "image") return pageImageFactory(component);
   if (component.parts.kind === "progress") return pageProgressFactory(component);
   if (component.parts.kind === "field") return pageFieldFactory(component);
   if (component.parts.kind === "range") return pageRangeFactory(component);
@@ -2028,6 +2047,30 @@ function pageDotRules(component) {
   const rule = ["flex:none", `width:${pageLength(diameter)}`, `height:${pageLength(diameter)}`, "border-radius:var(--circle)", ...(base === null ? [] : [`background:${base}`])];
   const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
   return [`${selector}{${rule.join(";")}}`, ...tones].join("\n");
+}
+
+/**
+ * The factory of an image on the page (F1987-8.62): an img of its class and its element name, whose alternative text is its label; the
+ * caller gives it its source, as the debug view does when it shows an image file.
+ */
+function pageImageFactory(component) {
+  const { label } = component.parts;
+  return [
+    `/** Creates ${component.summary} in the document doc. */`,
+    `export function ${component.name}Element(doc, { ${component.element}, ${label} } = {}) {`,
+    `  const el = doc.createElement("img");`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.dataset.expose = ${component.element};`,
+    `  el.alt = ${label} ?? "";`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of an image on the page: a block at most as wide as its container, at its own proportion, with its edge and its corner. */
+function pageImageRules(component) {
+  const { border, radius } = component.look;
+  return `.${component.targets.page.class}{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid ${pageColor(component, border)};border-radius:${pageLength(radius)}}`;
 }
 
 /** The factory of a rule on the page (F1987-7.01): a span of its class that assistive technology does not read. */
@@ -2675,6 +2718,7 @@ function pageRulesOf(component) {
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
   if (component.parts.kind === "rule") return pageRuleRules(component);
+  if (component.parts.kind === "image") return pageImageRules(component);
   if (component.parts.kind === "progress") return pageProgressRules(component);
   if (component.parts.kind === "field") return pageFieldRules(component);
   if (component.parts.kind === "range") return pageRangeRules(component);
@@ -3342,6 +3386,7 @@ function goMethod(component) {
   if (component.parts.kind === "space") return goSpace(component);
   if (component.parts.kind === "dot") return goDot(component);
   if (component.parts.kind === "rule") return goRule(component);
+  if (component.parts.kind === "image") return goImage(component);
   if (component.parts.kind === "progress") return goProgress(component);
   if (component.parts.kind === "field") return goField(component);
   if (component.parts.kind === "range") return goRange(component);
@@ -3454,6 +3499,21 @@ function goDot(component) {
   const role = component.element === null ? "" : `.Role(ui.RoleImage).Label(${label}).Tooltip(${label})`;
   lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, `\treturn ui.Box(${at}).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)${role}`, "}");
   return lines.join("\n");
+}
+
+/**
+ * The draw method of an image in mygo (F1987-8.62): ui.Image of its source at most as wide as its container, with its edge and its corner,
+ * the element of its name with the role image, named by its label.
+ */
+function goImage(component) {
+  const { source, label } = component.parts;
+  const { border, radius } = component.look;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}. It is the element ${component.element} with the role image, named ${label}.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${component.element}, ${label} string, ${source} ui.ImageSource) {`,
+    `\tui.Image(s.binder.Name(c, ${component.element}, ""), ${source}).MaxWidthPercent(100).Border(s.palette.BorderWidth, ${goColor(component, border)}).Radius(${goLength(radius)}).Role(ui.RoleImage).Label(${label})`,
+    "}",
+  ].join("\n");
 }
 
 /**
@@ -4966,6 +5026,7 @@ function rustComponent(component) {
   if (component.parts.kind === "space") return rustSpace(component);
   if (component.parts.kind === "dot") return rustDot(component);
   if (component.parts.kind === "rule") return rustRule(component);
+  if (component.parts.kind === "image") return rustImage(component);
   if (component.parts.kind === "progress") return rustProgress(component);
   if (component.parts.kind === "field") return rustFieldComponent(component);
   if (component.parts.kind === "range") return rustRange(component);
@@ -5296,6 +5357,65 @@ function rustDot(component) {
   }
   lines.push("    }", "}");
   return lines.join("\n");
+}
+
+/**
+ * The component of an image in gpuikit (F1987-8.62): a struct of the binder, its name, its label, the image of GPUI that it shows and the
+ * look, which renders an img at most as wide as its container, with its edge and its corner, bound to its name with the role img.
+ */
+function rustImage(component) {
+  const type = rustType(component.name);
+  const { source, label } = component.parts;
+  const element = component.element;
+  const { border, radius } = component.look;
+  return [
+    ...rustDoc("", `${type} is ${component.summary}. It is the element of its ${element} with the role img, and ${label} is its name.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    `    ${element}: SharedString,`,
+    `    ${label}: SharedString,`,
+    `    ${source}: Arc<Image>,`,
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    "    pub fn new(",
+    "        binder: &Rc<Binder>,",
+    `        ${element}: impl Into<SharedString>,`,
+    `        ${label}: impl Into<SharedString>,`,
+    `        ${source}: Arc<Image>,`,
+    "        look: FrameLook,",
+    "    ) -> Self {",
+    "        Self {",
+    "            binder: binder.clone(),",
+    `            ${element}: ${element}.into(),`,
+    `            ${label}: ${label}.into(),`,
+    `            ${source},`,
+    "            look: look.unframed(),",
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    // GPUI reads the accessibility tree from a div of an id, so a div of the role img holds the picture (rustAccessibleLines).
+    `        let id = ElementId::Name(self.${element}.clone());`,
+    `        let image = crate::components::accessible(div().id(id), "img", self.${label}.clone())`,
+    "            .max_w_full()",
+    "            .child(",
+    `                img(ImageSource::Image(self.${source}))`,
+    "                    .max_w_full()",
+    "                    .border(self.look.palette.bw)",
+    `                    .border_color(${rustColor(component, border)})`,
+    `                    .rounded(${rustLength(radius, () => null)}),`,
+    "            );",
+    `        Bound::new(self.binder, self.${element}, image)`,
+    '            .role("img")',
+    `            .text(self.${label})`,
+    "    }",
+    "}",
+  ].join("\n");
 }
 
 /**
