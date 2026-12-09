@@ -149,6 +149,13 @@ const THEME_COLORS = Object.freeze(["inset"]);
  * The wraps of a text look: one line that does not shrink, lines that wrap, lines that wrap and break a word anywhere where no break
  * fits, so the text shrinks to any width, and one line cut at its end or at its start.
  */
+// The self alignments of a text or a row on the cross axis of its holder (F1987-6.83), and their names on the page, in mygo and in gpuikit.
+const SELF_ALIGNS = Object.freeze({
+  start: { page: "flex-start", mygo: "Start", gpuikit: "self_start" },
+  center: { page: "center", mygo: "Center", gpuikit: "self_center" },
+  end: { page: "flex-end", mygo: "End", gpuikit: "self_end" },
+  stretch: { page: "stretch", mygo: "Stretch", gpuikit: "self_stretch" },
+});
 const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start"]);
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
@@ -178,7 +185,7 @@ const INTOS = Object.freeze(["href", "title"]);
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "alignSelf", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -608,12 +615,22 @@ export function readSpec(spec, declaration) {
         refuse(name, `the look height ${height.space} is no step u- of the scale`);
       }
     };
-    // The look of the part itself may also hold an indent and the frame; a state, a modifier and the text look of a row hold neither.
+    // The self alignment of a text or a row: one of SELF_ALIGNS. The outer element of a button and of a text of a box differs in mygo and
+    // gpuikit, so they refuse it by name until their writers draw it (F1987-6.83).
+    const selfAlign = (where, value) => {
+      if (value.alignSelf === undefined) return;
+      if (!Object.hasOwn(SELF_ALIGNS, value.alignSelf)) refuse(name, `${where} alignSelf ${value.alignSelf} is not start, center, end or stretch`);
+      if (!["text", "row"].includes(kind)) refuse(name, `${where} alignSelf needs a text or a row part; the writers of a ${kind} do not draw it yet`);
+      if (value.fill !== undefined) refuse(name, `${where} alignSelf of a text of a box is not written yet`);
+    };
+    // The look of the part itself may also hold an indent, the frame and a self alignment; a state, a modifier and the text look of a row
+    // hold none of them.
     const look = (where, value, box = false, part = false) => {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
-      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame"] : [])]);
+      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame", "alignSelf"] : [])]);
       structure(where, value);
+      selfAlign(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
       if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
@@ -747,6 +764,8 @@ export function readSpec(spec, declaration) {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
       structure("the look", value);
+      if (kind === "radios" && value.alignSelf !== undefined) refuse(name, "the look alignSelf needs a text or a row part; the writers of a radios do not draw it yet");
+      selfAlign("the look", value);
       if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
       if (value.columns !== undefined) {
         if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
@@ -1841,6 +1860,7 @@ function pageStructure(look) {
     out.push(`padding-inline-start:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--depth) * var(--${look.indent}))`);
   }
   for (const key of WIDTH_KEYS) if (look[key] !== undefined) out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:var(--${look[key]})`);
+  if (look.alignSelf !== undefined) out.push(`align-self:${SELF_ALIGNS[look.alignSelf].page}`);
   return out;
 }
 
@@ -2347,6 +2367,9 @@ function goStructure(look, frame = false, depth = "depth") {
   return chain;
 }
 
+/** The call of the self alignment of a look in mygo, on the outer element of a text or a row (F1987-6.83). */
+const goSelf = (look) => (look.alignSelf === undefined ? "" : `.AlignSelf(ui.${SELF_ALIGNS[look.alignSelf].mygo})`);
+
 /** The Go value of a weight of a look: a step of the scale of the shell, a declared chrome metric, or a number. */
 const goWeight = (value) => (isStep(value) ? `s.weight(${JSON.stringify(value)})`
   : typeof value === "string" ? `int(s.options.Declared.ChromeNumber(${JSON.stringify(value)}, ""))` : String(value));
@@ -2775,7 +2798,7 @@ function goRow(component) {
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
-  chain += goStructure(look, look.frame === true);
+  chain += goStructure(look, look.frame === true) + goSelf(look);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
@@ -3032,7 +3055,7 @@ function goTextMethod(component) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
       at = "at";
     }
-    if (look.fill === undefined) lines.push(`\t${textLine(at)}${tip}`);
+    if (look.fill === undefined) lines.push(`\t${textLine(at)}${tip}${goSelf(look)}`);
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
       // with the token of its value. A box of the frame reads each length at the frame factor, and its height is the line of its text, and
@@ -3261,7 +3284,7 @@ function rustLook(component, look, indent) {
   // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
-  calls.push(...rustStructure(look, metric, paramsOf(component, "depth")[0]?.name));
+  calls.push(...rustStructure(look, metric, paramsOf(component, "depth")[0]?.name), ...rustSelf(look));
   // The box of the text: its height, which is the line of its text too, the center of a box of align center, the radius and the fill on
   // the div of the text, whose padding the structure calls draw; a tone fills it with fill. A button part takes the radius of its look
   // without a fill.
@@ -3293,6 +3316,9 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
   for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
   return calls;
 }
+
+/** The call of the self alignment of a look in gpuikit, on the div of a text or a row (F1987-6.83). */
+const rustSelf = (look) => (look.alignSelf === undefined ? [] : [`.${SELF_ALIGNS[look.alignSelf].gpuikit}()`]);
 
 /**
  * The value of the field look in new: the look that the caller passes for a part of the frame, and that look at the frame factor 1 for
@@ -4365,7 +4391,7 @@ function rustRow(component) {
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
-  calls.push(...rustStructure(look));
+  calls.push(...rustStructure(look), ...rustSelf(look));
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {

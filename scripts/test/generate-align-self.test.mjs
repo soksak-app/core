@@ -62,8 +62,8 @@ test("the reader takes alignSelf start, center, end and stretch on a text and a 
 test("the reader refuses alignSelf on a text of a box and on a button by name", () => {
   assert.throws(() => one(text({ scale: "text-small-at-base", fill: "rail", padding: ["u-1"], radius: "r-3", alignSelf: "end" })),
     /the look alignSelf of a text of a box is not written yet/);
-  const controls = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/controls.json"), "utf8")).components;
-  const button = controls.find((component) => component.parts.kind === "button" && component.look.icon === undefined);
+  const status = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/status.json"), "utf8")).components;
+  const button = status.find((component) => component.parts.kind === "button" && component.parts.children === undefined && component.look.icon === undefined);
   assert.throws(() => one({ ...button, look: { ...button.look, alignSelf: "end" } }), /the look alignSelf needs a text or a row part/);
 });
 
