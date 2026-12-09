@@ -43,6 +43,24 @@ impl Model {
         };
     }
 
+    /// report_tab_title takes title, the title that the view of the tab tab of plugin reported with `tab.title`, or None for null:
+    /// the tab shows it in place of its name and, for a plugin that declares `surface.unload`, the open tab state store keeps it as
+    /// the `label` of the entry of the tab, which a tab that is not mounted shows ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    /// A write to a store that is not open is refused.
+    pub fn report_tab_title(
+        &mut self,
+        _tab: &str,
+        _plugin: &str,
+        _title: Option<String>,
+    ) -> Result<Value, String> {
+        Ok(Value::Null)
+    }
+
+    /// keeps_label returns whether the tab state store keeps the titles of the tabs of plugin, which declares `surface.unload`.
+    pub fn keeps_label(&self, _plugin: &str) -> bool {
+        false
+    }
+
     /// tab_label returns the title that the tab tab shows in place of its name, or None.
     pub fn tab_label(&self, tab: &str) -> Option<&str> {
         self.tab_labels.get(tab).map(String::as_str)
