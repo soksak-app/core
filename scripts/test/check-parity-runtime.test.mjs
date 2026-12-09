@@ -68,6 +68,40 @@ test("the contract generator writes one routing case per row of the view call na
   assert.equal(cases[2].steps[1].error, "view call probe.unrouted is not routed");
 });
 
+test("the contract generator writes the dispatch of each router by the naming rule, refusing a row without a handler as not routed", async () => {
+  const { handlerName, routerBlockLines, routerPlan, specNotServedCalls, withRouterBlock } = await import("../generate-contract.mjs");
+  assert.equal(handlerName("tab.state.read"), "TabStateRead");
+  assert.equal(handlerName("runtime.clipboard.persistPNG"), "RuntimeClipboardPersistPNG");
+  const markdown = "### View call names\n\n| View call | Stated in |\n| --- | --- |\n| `tab.title` | x |\n\nText.\n\n| Call not served | Stated in |\n| --- | --- |\n| `runtime.theme` | x |\n\n### Next\n";
+  assert.deepEqual(specNotServedCalls(markdown), ["runtime.theme"]);
+  assert.throws(() => specNotServedCalls("### View call names\n"), /has no table of the calls not served/);
+  const calls = ["tab.title", "page.done"];
+  const js = routerPlan("JavaScript", ["async function answerTabTitle(command, params, context) {}\n"], calls, ["runtime.theme"]);
+  assert.deepEqual(js, { routed: ["tab.title"], unrouted: ["page.done"], notServed: ["runtime.theme"] });
+  assert.deepEqual(routerBlockLines("JavaScript", js).slice(1, -1), [
+    "  switch (command) {", "    case \"tab.title\":", "      return answerTabTitle(command, params, context);",
+    "    case \"page.done\":", "      throw new Error(`view call ${command} is not routed`);",
+    "    case \"runtime.theme\":", "      throw new Error(`view call ${command} is not served`);", "    default:", "      break;", "  }",
+  ]);
+  const go = routerPlan("Go", ["package src\n", "func (s *Shell) answerPageDone(c *viewCallContext) error {\n"], calls, ["runtime.theme"]);
+  assert.deepEqual(routerBlockLines("Go", go).slice(1, -1), [
+    "", "\tswitch call.Command {", "\tcase \"page.done\":", "\t\treturn s.answerPageDone(c)",
+    "\tcase \"tab.title\":", "\t\treturn fmt.Errorf(\"view call %s is not routed\", call.Command)",
+    "\tcase \"runtime.theme\":", "\t\treturn fmt.Errorf(\"view call %s is not served\", call.Command)", "\t}", "",
+  ]);
+  const rust = routerPlan("Rust", ["pub enum Route {\n    Command,\n    TabTitle,\n    Refused(String),\n}\n"], calls, ["runtime.theme"]);
+  assert.deepEqual(routerBlockLines("Rust", rust).slice(1, -1), [
+    "", "    match command {", "        _ if command.starts_with(\"core.\") => Route::Command,", "        \"tab.title\" => Route::TabTitle,",
+    "        \"page.done\" => Route::Refused(format!(\"view call {command} is not routed\")),",
+    "        \"runtime.theme\" => Route::Refused(format!(\"view call {command} is not served\")),",
+    "        _ => Route::Refused(format!(\"view call {command} is not routed\")),", "    }", "",
+  ]);
+  assert.match(routerBlockLines("Rust", rust)[0], /^    \/\/ generated:begin viewCalls by scripts\/generate-contract.mjs/);
+  const file = "a\n  // generated:begin viewCalls by x\n  old\n  // generated:end viewCalls\nb";
+  assert.equal(withRouterBlock(file, ["  new"], "r.js"), "a\n  new\nb");
+  assert.throws(() => withRouterBlock("a\nb", ["x"], "r.js"), /r.js: the router has no one generated block viewCalls/);
+});
+
 test("the runtime cases table names each case with the case files of its Files cell", () => {
   const markdown = "## Runtime cases\n\nText.\n\n| Case | Files | Behavior |\n| --- | --- | --- |\n"
     + "| `a` | `docs/spec/cases/runtime/probe.json` | x |\n| `b` | `docs/spec/cases/runtime/probe.json`, `docs/spec/cases/other.json` | y |\n\n## Next\n";

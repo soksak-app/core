@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { workbenchExemptions } from "../workbench-exemptions.mjs";
+import { collectGaps, workbenchExemptions } from "../workbench-exemptions.mjs";
 import { dirname, join } from "node:path";
 import { javascriptRawFacts } from "../parity/facts-js.mjs";
 import { answerViewCallImport, auditWorkbenchViewCalls, repositoryViewRouter, specViewCalls, allowedEndpointMethods, allowedPortMethods, auditGlobalKeys, auditWindowCheckApplications, auditHostParity, nativeWorkbenchHostCalls, auditMenuTables, auditPlatformCallers, auditPortMethods, globalKeys, goMenuTables, goPlatformMethods, goPortMethods, hostProductSources, libraryCrate, rustHandlers, rustMenuTables, rustPlatformMethods, rustPortMethods, snake, specMenuTables, withoutRustTestItems } from "../check-hosts-same.mjs";
@@ -578,10 +578,11 @@ const jsRouter = "async function run(command, params, { tab }) {\n  if (command 
 // them as the sets that those tools give for routers of the same calls.
 const jsRoutes = (text) => new Set(javascriptRawFacts({ file: "answer.js", text, router: true }).routed);
 const ROUTED = ["tab.title", "page.done", "document.load"];
+// block is the set of calls that the generated block viewCalls of the router routes, which the plan of scripts/generate-contract.mjs gives.
 const viewRouters = (changes = {}) => [
-  { workbench: "web", file: "packages/web-api/answer.js", routes: jsRoutes(changes.js ?? jsRouter) },
-  { workbench: "gobench", file: "packages/gobench/src/view_calls.go", routes: new Set(changes.go ?? ROUTED) },
-  { workbench: "rustbench", file: "packages/rustbench/src/view_calls.rs", routes: new Set(changes.rust ?? ROUTED) },
+  { workbench: "web", file: "packages/web-api/answer.js", routes: jsRoutes(changes.js ?? jsRouter), block: new Set(changes.block ?? ROUTED) },
+  { workbench: "gobench", file: "packages/gobench/src/view_calls.go", routes: new Set(changes.go ?? ROUTED), block: new Set(changes.go ?? ROUTED) },
+  { workbench: "rustbench", file: "packages/rustbench/src/view_calls.rs", routes: new Set(changes.rust ?? ROUTED), block: new Set(changes.rust ?? ROUTED) },
 ];
 const VIEW_ROWS = [
   { name: "web", packages: ["packages/web"], language: "JavaScript", applications: ["web"] },
@@ -607,23 +608,21 @@ test("every row of the table that each router routes passes", () => {
   assert.deepEqual(auditWorkbenchViewCalls(viewRouters(), specViewCalls(viewCallsSpec)), []);
 });
 
-test("a view call that a router does not route fails unless an open item of the workbench lists it under View calls", () => {
+test("a row that a generated block refuses as not routed is a reported gap, and an item that lists view calls fails", async () => {
   const routers = viewRouters({ rust: ["page.done", "document.load"], go: ["page.done", "document.load"] });
   const calls = specViewCalls(viewCallsSpec);
-  assert.deepEqual(auditWorkbenchViewCalls(routers, calls), [
-    "packages/gobench/src/view_calls.go: gobench is missing the view call tab.title, and no open item of gobench lists it under View calls:",
-    "packages/rustbench/src/view_calls.rs: rustbench is missing the view call tab.title, and no open item of rustbench lists it under View calls:",
+  const gaps = await collectGaps(async () => assert.deepEqual(auditWorkbenchViewCalls(routers, calls), []));
+  assert.deepEqual(gaps.map(({ list, workbench, id }) => `${list} ${workbench} ${id}`).sort(), ["View calls gobench tab.title", "View calls rustbench tab.title"]);
+  const listed = viewExemptions("- [ ] F1 — `packages/rustbench` routes each view call. View calls: `tab.title`.");
+  assert.deepEqual(auditWorkbenchViewCalls(routers, calls, listed), [
+    "docs/features.md: F1 lists the view call tab.title under View calls:, which the generated block viewCalls of the router of rustbench states; remove the list",
   ]);
-  const listed = viewExemptions("- [ ] F1 — `packages/rustbench` and `packages/gobench` route each view call. View calls: `tab.title`.");
-  assert.deepEqual(auditWorkbenchViewCalls(routers, calls, listed), []);
-  assert.deepEqual(auditWorkbenchViewCalls(viewRouters(), calls, listed), [
-    "docs/features.md: F1 lists the view call tab.title under View calls:, and gobench is not missing it",
-    "docs/features.md: F1 lists the view call tab.title under View calls:, and rustbench is not missing it",
-  ]);
-  const closed = viewExemptions("- [o] F1 — `packages/rustbench` routes each view call. View calls: `tab.title`. Done: routed.");
-  assert.deepEqual(auditWorkbenchViewCalls(routers.slice(2), calls, closed), [
-    "docs/features.md: F1 is closed, and rustbench is still missing the view call tab.title that it lists",
-    "packages/rustbench/src/view_calls.rs: rustbench is missing the view call tab.title, and no open item of rustbench lists it under View calls:",
+});
+
+test("a call that a router routes outside its generated block fails as an arm by hand", () => {
+  const routers = viewRouters({ block: ["tab.title", "page.done"] });
+  assert.deepEqual(auditWorkbenchViewCalls(routers, specViewCalls(viewCallsSpec)), [
+    "packages/web-api/answer.js: web routes the view call document.load outside its generated block viewCalls, an arm by hand",
   ]);
 });
 
