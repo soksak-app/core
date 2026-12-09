@@ -182,6 +182,8 @@ const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", 
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
+// The look fields that a tone of objects sets on the box of a button: its fill and the color of its text (F1987-6.26).
+const TONE_FIELDS = Object.freeze(["fill", "color"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
 const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
@@ -368,18 +370,28 @@ export function readSpec(spec, declaration) {
         refuse(name, `the fraction parameter ${param.name} is never optional and has no default`);
       }
       if (param.kind === "tone") {
-        // Each value of a tone names a theme token, and so does its default, which draws every other value.
+        // Each value of a tone names a theme token, and so does its default, which draws every other value; or each value and the
+        // default are objects of theme tokens by the look fields fill and color that read the tone, the box of a button (F1987-6.26).
         if (param.tones === null || typeof param.tones !== "object" || Array.isArray(param.tones) || Object.keys(param.tones).length === 0) {
           refuse(name, `the tone parameter ${param.name} names no tones`);
         }
+        if (param.default === undefined) refuse(name, `the tone parameter ${param.name} has no default`);
+        const objects = typeof param.default === "object" && param.default !== null;
+        const toneValue = (where, value) => {
+          if (!objects) {
+            if (!tokens.has(value)) refuse(name, `${where} is ${typeof value === "object" ? "an object" : value}, which is no theme token`);
+            return;
+          }
+          if (value === null || typeof value !== "object" || Array.isArray(value)) refuse(name, `${where} is no object of the tokens of a fill and a color`);
+          onlyKeys(name, where, value, TONE_FIELDS);
+          for (const [field, token] of Object.entries(value)) if (!tokens.has(token)) refuse(name, `${where} ${field} ${token} is no theme token`);
+        };
         for (const [value, token] of Object.entries(param.tones)) {
           if (!/^[a-z][a-z0-9-]*$/.test(value)) refuse(name, `the tone parameter ${param.name} has the value ${value}`);
-          if (!tokens.has(token)) refuse(name, `the tone ${value} of ${param.name} is ${token}, which is no theme token`);
+          toneValue(`the tone ${value} of ${param.name}`, token);
         }
-        if (param.default === undefined) refuse(name, `the tone parameter ${param.name} has no default`);
-      }
-      if (param.kind === "tone" && !tokens.has(param.default)) {
-        refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
+        if (!objects && !tokens.has(param.default)) refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
+        if (objects) toneValue(`the default of the tone parameter ${param.name}`, param.default);
       }
       if (["color", "length"].includes(param.kind) && param.default !== undefined && !tokens.has(param.default)) {
         refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
@@ -540,6 +552,11 @@ export function readSpec(spec, declaration) {
         return;
       }
       if (params.get(value)?.kind === "color") return;
+      // A color of a tone is the color field of the objects of the tone (F1987-6.26).
+      if (params.get(value)?.kind === "tone") {
+        if (typeof params.get(value).default !== "object") refuse(name, `${where} color ${value} is a tone of tokens, which only a fill reads`);
+        return;
+      }
       if (THEME_COLORS.includes(value)) return;
       if (!tokens.has(value)) refuse(name, `${where} color ${value} is no color parameter and no theme token`);
     };
@@ -911,9 +928,20 @@ export function readSpec(spec, declaration) {
       // A button part takes the corner that the design gives it, a radius step or a chrome metric, without the box of a text.
       // The icon of a look needs a button of an icon; a radius and a frame belong to every button.
       if (component.look.icon !== undefined) refuse(name, "the look icon needs a button of an icon");
-      const { radius, ...rest } = component.look;
+      // The box of a button is its fill, a theme token or a tone, with its padding and its radius (F1987-6.26).
+      const { radius, fill, ...rest } = component.look;
       look("the look", rest, false, true);
       if (radius !== undefined) metric(name, "radius", radius);
+      if (fill !== undefined) {
+        if (rest.padding === undefined || radius === undefined) refuse(name, "the fill of a button needs padding and radius");
+        if (typeof fill === "object") color("the look fill", fill);
+        else if (!tokens.has(fill) && params.get(fill)?.kind !== "tone") refuse(name, `the look fill ${fill} is no theme token and no tone parameter`);
+      }
+      // The fill of a button is its one background: no state and no modifier draws another over it.
+      if (fill !== undefined && (component.states.some((state) => state.look?.background !== undefined)
+        || (component.modifiers ?? []).some((modifier) => modifier.look?.background !== undefined || modifier.hover?.background !== undefined))) {
+        refuse(name, "a state or a modifier draws a background over the fill of a button");
+      }
     } else look("the look", component.look, kind === "text", kind === "text");
     // An icon parameter names a declared icon and is drawn by the icon of a button part.
     for (const param of paramsOf(component, "icon")) {
@@ -947,7 +975,21 @@ export function readSpec(spec, declaration) {
     }
     // A tone is read by the fill of a dot or of the box of a text (F1987-6.23).
     for (const param of paramsOf(component, "tone")) {
-      if ((kind !== "dot" && kind !== "text") || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
+      if (!["dot", "text", "button"].includes(kind) || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
+      // A tone of objects sets exactly the fields of the look that name it, and a color of a tone takes no color of a state or a
+      // modifier over it (F1987-6.26).
+      if (typeof param.default === "object") {
+        if (kind !== "button") refuse(name, `the tone parameter ${param.name} of objects needs the box of a button`);
+        const named = TONE_FIELDS.filter((field) => component.look[field] === param.name);
+        for (const [value, token] of [...Object.entries(param.tones), ["default", param.default]]) {
+          const fields = TONE_FIELDS.filter((field) => token[field] !== undefined);
+          if (fields.join() !== named.join()) refuse(name, `the tone ${value} of ${param.name} sets ${fields.join(" and ")}, and the look names the tone in ${named.join(" and ")}`);
+        }
+        if (named.includes("color") && (component.states.some((state) => state.look?.color !== undefined)
+          || (component.modifiers ?? []).some((modifier) => modifier.look?.color !== undefined || modifier.hover?.color !== undefined))) {
+          refuse(name, `the color of the tone ${param.name} takes no color of a state or a modifier`);
+        }
+      }
     }
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
