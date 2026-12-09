@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1987-4.7: page, mygo, gpuikit workbench의 tab, 도구 묶음, 그 안의 control은 radius의 절반 대신 radius에서 4 px를 뺀 값으로 둥글린다. radius 10에서 모서리는 5에서 6 px, 20에서 10에서 16, 6에서 3에서 2가 되고, radius 1에서 4까지는 모서리가 각진다.
 - F1987-4.7: page, mygo, gpuikit workbench의 title bar, picker, 닫힌 설정 안내, chip은 scale의 step을 읽는다. 일부 길이가 1에서 4 px 바뀌고, chip 채움이 7%, 12%, 22%에서 8%, 15%, 25%로 바뀌며, hover된 chip은 선택된 chip처럼 채워진다.
 - F2011-4: mygo와 gpuikit notice center는 panel 테두리와 filter 아래, 각 entry와 foot 위의 선을 그리고, 지우기, 모두 지우기, action button을 page의 글 button으로 그린다.
 - F2011-5: page와 mygo notice center의 스위치 조용히는 label 뒤의 component set 공용 Toggle이 되어, 켜졌는지 보인다.
