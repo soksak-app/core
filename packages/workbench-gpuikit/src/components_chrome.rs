@@ -1546,6 +1546,19 @@ impl RenderOnce for DialogBackdrop {
 }
 
 // generated:end dialogBackdrop
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// DIALOG_SEAT_LAYER is the layer of the seat of a plugin dialog or a modal surface, the content of the window below the title bar over
+/// every other surface, dialog-seat-z.
+pub const DIALOG_SEAT_LAYER: u8 = 30;
+
+/// dialog_seat returns the frame (x, y, w, h) of the seat of a plugin dialog or a modal surface, the content of the window below the title
+/// bar over every other surface: the content of a window of width by height below its title bar of row high.
+pub fn dialog_seat(row: f64, width: f64, height: f64) -> (f64, f64, f64, f64) {
+    (0., row, width, (height - row).max(0.))
+}
+
+// generated:end dialogSeat
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in

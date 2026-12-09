@@ -6875,7 +6875,7 @@ const FEATURE_LINKS = [
     id: "F1129-2",
     implementation: [
       { file: "packages/workbench/dialogs.js", symbol: "export function openDialog({ plugin, name, params, opener, signal, modal }) {" },
-      { file: "packages/workbench/dialog-seat.js", symbol: "export function drawDialogSeat(container, top) {" },
+      { file: "packages/workbench/dialog-seat.js", symbol: "export function drawDialogSeat(container) {" },
       { file: "packages/workbench/host.js", symbol: "export function behindDialog(element, surface) {" },
       { file: "packages/workbench/keyboard.js", symbol: "if (dialog !== null) return dialog;" },
       { file: "packages/workbench/surface-listing.js", symbol: "export function surfaceKindOf(descriptor) {" },

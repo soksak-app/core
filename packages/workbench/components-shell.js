@@ -121,11 +121,6 @@ export function activityGlyph(icon, iconName) {
   icon.innerHTML = iconMarkup(iconName);
 }
 
-/** The seat of a dialog: the slot that the dialog surface is placed in, over every other surface. */
-export function dialogSeat() {
-  return element("div", "dialog-seat slot");
-}
-
 /** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
 export function layerSeat() {
   return element("div", "layer-seat slot");
@@ -165,6 +160,18 @@ export function dialogBackdropApply(root) {
   return root;
 }
 // generated:end dialogBackdrop
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/**
+ * Creates the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface in the
+ * document doc, whose native surface stands at the layer dialog-seat-z.
+ */
+export function dialogSeatElement(doc) {
+  const el = doc.createElement("div");
+  el.className = "dialog-seat";
+  el.dataset.nativeLayer = "30";
+  return el;
+}
+// generated:end dialogSeat
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
 export function pickerHeadElement(doc, { text } = {}) {

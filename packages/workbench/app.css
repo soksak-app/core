@@ -388,7 +388,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .chrome__badge{margin-left:auto}
 .chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
 /* The seat of the dialog of the window covers the content below the title bar, sidebars included (docs/spec/plugins.md#dialogs). */
-.slot.dialog-seat{position:fixed;left:0;right:0;bottom:0;z-index:30}
 .slot.layer-seat{position:fixed;z-index:20}
 /* Places the sidebars on four sides and the content slot inside a card in rows and columns. */
 .card:has(> .card-sidebar){
@@ -538,6 +537,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .dialog-backdrop{display:flex;position:fixed;inset:0;z-index:var(--dialog-cover-z)}
 /* generated:end dialogBackdrop */
+/* generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.dialog-seat{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-row);z-index:var(--dialog-seat-z)}
+/* generated:end dialogSeat */
 .picker[hidden]{display:none}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
 /* generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */

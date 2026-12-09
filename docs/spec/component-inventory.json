@@ -4709,33 +4709,30 @@
       "name": "dialogSeat",
       "family": "menu",
       "summary": "The place of a plugin dialog or modal surface: the content of the window below the title bar, over every other surface.",
-      "spec": null,
+      "spec": "dialogSeat",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".slot.dialog-seat"
+          "symbol": ".dialog-seat"
         },
         {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "dialogSeat"
-        },
-        {
-          "file": "packages/workbench/dialog-seat.js",
-          "symbol": "drawDialogSeat"
-        },
-        {
-          "file": "packages/workbench/dialogs.js",
-          "symbol": "openDialog"
+          "symbol": "dialogSeatElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/dialog_surface.go",
-          "symbol": "drawDialogSurface"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "dialogSeat"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "dialog_seat"
+        }
+      ]
     },
     {
       "name": "dialogBackdrop",

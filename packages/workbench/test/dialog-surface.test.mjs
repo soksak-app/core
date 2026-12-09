@@ -107,15 +107,15 @@ test("the plane draws the seat of the open dialog below the title bar and remove
   const { drawDialogSeat } = await import("../dialog-seat.js");
   const plane = at("plane");
   const open = opening("edit");
-  drawDialogSeat(plane, 38);
+  drawDialogSeat(plane);
   const seat = plane.querySelector(":scope > .dialog-seat");
-  assert.deepEqual([seat?.dataset.nativeSurfaceId, seat?.dataset.nativeSeat, seat?.dataset.nativePlugin, seat?.style.top],
-    ["dialog/main/probe/edit", "dialog", "probe", "38px"]);
-  drawDialogSeat(plane, 40);
-  assert.deepEqual([plane.querySelectorAll(":scope > .dialog-seat").length, seat.style.top], [1, "40px"], "a later draw keeps one seat");
+  assert.deepEqual([seat?.dataset.nativeSurfaceId, seat?.dataset.nativeSeat, seat?.dataset.nativePlugin, seat?.dataset.nativeLayer],
+    ["dialog/main/probe/edit", "dialog", "probe", "30"]);
+  drawDialogSeat(plane);
+  assert.equal(plane.querySelectorAll(":scope > .dialog-seat").length, 1, "a later draw keeps one seat");
   closeDialog("dialog/main/probe/edit", null);
   await open;
-  drawDialogSeat(plane, 40);
+  drawDialogSeat(plane);
   assert.equal(plane.querySelector(":scope > .dialog-seat"), null);
 });
 

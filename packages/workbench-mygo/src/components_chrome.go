@@ -396,6 +396,17 @@ func (s *Shell) dialogBackdropBlur() float32 {
 }
 
 // generated:end dialogBackdrop
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// dialogSeat is the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface: the
+// box of the content of a window of width by height below the title bar, at which mygo places the native view of the seat over every other
+// element.
+func (s *Shell) dialogSeat(width, height float32) layout.Rect {
+	top := s.chromeHeight()
+	return layout.Rect{X: 0, Y: float64(top), W: float64(width), H: float64(max(0, height-top))}
+}
+
+// generated:end dialogSeat
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in

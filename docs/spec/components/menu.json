@@ -743,6 +743,28 @@
       }
     },
     {
+      "name": "dialogSeat",
+      "family": "menu",
+      "summary": "the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {
+        "layer": "dialog-seat-z",
+        "top": "chrome"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dialog-seat"
+        }
+      }
+    },
+    {
       "name": "pickerHead",
       "family": "menu",
       "summary": "the question line at the top of a picker layer, in the caption size spaced by the tracking of a section",

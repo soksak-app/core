@@ -2310,8 +2310,8 @@ function build(kept) {
         queueMicrotask(settle);
       }
       keepHiddenSidebars();
-      // The seat of the dialog covers the content of the window below the title bar, the first row of the window.
-      drawDialogSeat(plane, document.querySelector(".chrome-bar").getBoundingClientRect().bottom);
+      // The seat of the dialog, the generated dialogSeat, covers the content of the window below the title bar.
+      drawDialogSeat(plane);
       drawLayerSeats();
       const fullscreen = view.fullscreenCard;
       drawGroupCards(plane, tree, drawnRects(fullscreen), { head: HEADER, fullscreen, focused: focusedId,
