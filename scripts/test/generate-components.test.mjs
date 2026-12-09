@@ -2027,6 +2027,23 @@ test("an outline strokes the path of its caller in a line of the theme border wi
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, layer: "bw" } }] }, DECLARATION), /the look layer bw is no chrome z-index/);
 });
 
+test("a body is the slot of a card, whose page target draws the simulated surface and its stand-in in one look", () => {
+  const spec = { name: "sampleBody", family: "card", summary: "a body", element: null, role: null, params: [{ name: "children", kind: "children" }],
+    parts: { kind: "body", children: "children" },
+    look: { fill: "card", color: "fg", text: "text-small", padding: ["surface-pad-y", "surface-pad-x"], layer: "surface-z", dim: "dim-opacity" },
+    states: [], behaviors: [], targets: { page: { class: "sample-slot", surface: "sample-surface", standIn: "sample-standin" } } };
+  const [body] = readSpec({ components: [spec] }, DECLARATION);
+  const factory = writerOf("page")(body);
+  assert.match(factory, /export function sampleBodySurfaceElement\(doc, \{ id \}\)/);
+  assert.match(factory, /export function sampleBodyStandInElement\(doc, \{ html \}\)/);
+  const page = writerOf("page", 1)(body);
+  assert.match(page, /\.sample-surface\{position:absolute;z-index:var\(--surface-z\);background:var\(--card\);color:var\(--fg\);font-size:var\(--text-small\)/);
+  assert.match(page, /\.sample-standin\{position:absolute;inset:0;background:var\(--card\)/);
+  assert.match(writerOf("mygo")(body), /ui\.Box\(c\)\.Size\(width, height\)\.Children\(children\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(body)), /div\(\)\.relative\(\)\.w_full\(\)\.flex_grow\(1\.\)\.min_h\(px\(0\.\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, targets: { page: { class: "sample-slot" } } }] }, DECLARATION), /names its surface and its standIn/);
+});
+
 test("a button of an icon fills the half of a split icon, dims while disabled, keeps a pressed color over the hover and hides", () => {
   const spec = { name: "sampleTool", family: "card", summary: "a tool", element: "name", role: "button",
     params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
