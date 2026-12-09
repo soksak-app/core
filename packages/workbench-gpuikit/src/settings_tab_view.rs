@@ -3015,6 +3015,7 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
         look,
         "",
         "",
+        "",
         rows,
         [SettingsSectionNote::new(page.note.clone(), look.parts)],
         true,
