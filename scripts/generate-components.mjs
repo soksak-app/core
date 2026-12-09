@@ -145,7 +145,8 @@ const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
 const ICON_LOOK_KEYS = Object.freeze(["size", "stroke", "width", "height", "square", "scale"]);
 // The named value of the theme that is no theme token and no step of the scale, which the head buttons of every host draw: the color
 // inset, fg at inset-mix over the background (F1987-6.9). The small radius is the step r-2 of the scale (docs/spec/host-parity.md).
-const THEME_COLORS = Object.freeze(["inset"]);
+// none is the transparent color, as the ghost button of the component set has no frame and no fill at rest (F1987-7.91).
+const THEME_COLORS = Object.freeze(["inset", "none"]);
 /**
  * The wraps of a text look: one line that does not shrink, lines that wrap, lines that wrap and break a word anywhere where no break
  * fits, so the text shrinks to any width, and one line cut at its end or at its start.
@@ -2046,6 +2047,7 @@ function pageBox(component, look) {
  * the root, so a change of a token or of the scale gives the new color without a new rule.
  */
 function cssColor(value) {
+  if (value === "none") return "transparent";
   if (typeof value === "string") return `var(--${value})`;
   if (value.mix !== undefined) return `color-mix(in srgb, var(--${value.of}) var(--${value.mix}), var(--${value.with}))`;
   // An alpha step and a chrome share are both a percentage on the page (scaleProperties writes alpha-k as a percentage).
@@ -2061,7 +2063,7 @@ function colorWords(value) {
 /** The CSS color of a look on the page, or null when the element takes the color of its bar. */
 function pageColor(component, value) {
   if (value === undefined) return null;
-  if (typeof value === "object") return cssColor(value);
+  if (typeof value === "object" || value === "none") return cssColor(value);
   const param = component.params.find((item) => item.name === value && item.kind === "color");
   if (param === undefined) return `var(--${value})`;
   return param.default === undefined ? null : `var(--${param.default})`;
@@ -2569,6 +2571,7 @@ function goColor(component, value) {
   }
   // The theme color inset is fg at inset-mix over the background, as the hover of the head buttons draws it.
   if (value === "inset") return "faded(s.palette.Fg, s.metrics.insetMix)";
+  if (value === "none") return "ui.Transparent";
   return component.params.some((param) => param.name === value && param.kind === "color") ? value : `s.palette.${goName(value, true)}`;
 }
 
@@ -3601,6 +3604,7 @@ function rustColor(component, value, palette = "self.look.palette") {
         : `crate::components::mix(${rustColor(component, value.of, palette)}, declarations().share(${JSON.stringify(value.alpha)}), crate::components::transparent())`;
   }
   if (component.params.some((param) => param.name === value && param.kind === "color")) return `self.${value}`;
+  if (value === "none") return "crate::components::transparent()";
   if (value === "inset") return `crate::components::mix(${palette}.fg, declarations().share("inset-mix"), crate::components::transparent())`;
   return `${palette}.${rustField(value)}`;
 }
