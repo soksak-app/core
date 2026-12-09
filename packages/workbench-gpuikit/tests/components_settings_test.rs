@@ -1161,8 +1161,9 @@ fn presses(tree: &[Recorded], name: &str) -> Vec<Option<Press>> {
 
 /// A Status draws each row as the element core.settings-tab.status-row with the role status: the badge set-input-pad after the start
 /// of the row, the label set-status-badge-w and set-slider-gap after the badge column, set-status-pad-y under the top of the row, and
-/// the action Button set-input-pad before its end, which runs its handler. The rows follow each other inside the box, and a Status
-/// without rows draws no row (docs/spec/settings.md#controls).
+/// the action Button set-input-pad before its end, which runs its handler. The rows follow each other inside the box, settingsStatusList
+/// of the spec, the line bw of the rule between two, and a Status without rows draws no row (docs/spec/settings.md#controls,
+/// F1987-8.83).
 #[test]
 fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
     let look = look();
@@ -1187,8 +1188,8 @@ fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
         ];
         div()
             .w(px(600.))
-            .child(status(binder, &look, lines))
-            .child(status(binder, &look, Vec::new()))
+            .child(status(binder, &look, "연동 상태", lines))
+            .child(status(binder, &look, "", Vec::new()))
             .into_any_element()
     });
     let rows: Vec<&Recorded> = tree
@@ -1201,7 +1202,10 @@ fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
         rows[0].bounds.expect("a row in the layout"),
         rows[1].bounds.expect("a row in the layout"),
     );
-    assert_eq!(second.origin.y, first.origin.y + first.size.height);
+    assert_eq!(
+        second.origin.y,
+        first.origin.y + first.size.height + look.palette.bw
+    );
     let badge = bounds(&tree, "core.settings-tab.badge");
     assert_eq!(badge.origin.x, first.origin.x + px(metric("set-input-pad")));
     let label = text(&texts, "스킬").bounds();
@@ -1285,7 +1289,7 @@ fn the_setup_status_draws_the_summary_and_runs_the_actions_of_its_parts() {
     });
     assert_eq!(
         tree.iter()
-            .filter(|element| element.name == "core.settings-tab.setup")
+            .filter(|element| element.name == "core.settings-tab.status-row")
             .count(),
         3
     );
@@ -2130,6 +2134,7 @@ fn sheet_drawn() -> SheetDrawn {
             .child(div().w(px(600.)).child(status(
                 binder,
                 &look,
+                "연동 상태",
                 vec![StatusLine {
                     state: "설치됨".into(),
                     tone: Tone::Ok,
@@ -2476,7 +2481,7 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
                 .child(page_head(binder, &drawn_pane, head))
                 .child(order(binder, &look, "order", rows))
                 .child(side_list(binder, &look, "sides", sides))
-                .child(status(binder, &look, lines))
+                .child(status(binder, &look, "Status", lines))
                 .child(plugin_row(binder, &look, plugin))
                 .child(account_list(binder, &look, accounts, div()))
                 .into_any_element()
@@ -3504,6 +3509,42 @@ fn the_box_of_a_section_is_a_group_named_after_the_section(app: &mut TestAppCont
         groups.contains(&Some("모양 카드".to_string())),
         "the groups are {groups:?}"
     );
+}
+
+/// The box of the rows of a Status is settingsStatusList of the spec, a list of the accessibility tree named by the label of its item,
+/// as the page and mygo name it (docs/spec/settings.md#declarations, F1987-8.83).
+#[gpui_kit::test]
+fn the_box_of_a_status_is_a_list_named_by_its_item(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let lines = vec![StatusLine {
+                state: "설치됨".into(),
+                tone: Tone::Ok,
+                label: "스킬".into(),
+                path: "~/.claude/skills".into(),
+                action: None,
+            }];
+            div()
+                .w(px(600.))
+                .child(status(binder, &look(), "연동 상태", lines))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let lists: Vec<Option<String>> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::List))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect()
+    });
+    assert_eq!(lists, [Some("연동 상태".to_string())]);
 }
 
 use soksak_workbench_gpuikit::components_settings::SettingsBackLink;

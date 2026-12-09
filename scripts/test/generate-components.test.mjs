@@ -917,6 +917,32 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   assert.throws(() => readSpec({ components: [{ ...labelledBox(), look: { container: false } }] }, DECLARATION), /the look container is not true/);
 });
 
+/** A column of no element name that is a list named by its label, clipped to its corner, with a rule line between two items (F1987-8.83). */
+const labelledList = () => ({ ...labelledBox(), role: "list", look: { direction: "column", width: "fill", border: { sides: ["top", "right", "bottom", "left"], color: "rule" },
+  radius: "set-status-r", clip: true, between: "rule" } });
+
+test("a row of the role list is a list of its label, and a row of clip and between clips its items and draws a line between two", () => {
+  const [list] = readSpec({ components: [labelledList()] }, DECLARATION);
+  const rules = writerOf("page", 1)(list);
+  assert.match(rules, /^\.sample-tools\{display:flex;flex-direction:column;[^}]*overflow:hidden[^}]*\}$/m);
+  assert.match(rules, /^\.sample-tools>\*\+\*\{border-top:var\(--bw\) solid var\(--rule\)\}$/m);
+  assert.match(writerOf("page")(list), /if \(label !== ""\) \{\n {4}root\.setAttribute\("role", "list"\);\n {4}root\.setAttribute\("aria-label", label\);/);
+  const go = writerOf("mygo")(list);
+  assert.match(go, /\.Clip\(\)/);
+  assert.match(go, /\.Gap\(s\.palette\.BorderWidth\)\.Dividers\(s\.palette\.BorderWidth, s\.palette\.Rule\)/);
+  assert.match(go, /\.Role\(ui\.RoleList\)\.Label\(label\)\.Children\(children\)/);
+  const rust = rustTokens(writerOf("gpuikit")(list));
+  assert.match(rust, /crate::components::accessible\(div\(\)\.id\(id\),"list",self\.label\.clone\(\)\)/);
+  assert.match(rust, /\.overflow_hidden\(\)/);
+  // gpuikit draws the line on the top of each item after the first, in a cell around it, as mygo draws it in the gap between two.
+  assert.match(rust, /\.gap\(p\.bw\)|\.when\(at>0,\|cell\|cell\.border_t\(p\.bw\)\.border_color\(p\.rule\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...labelledList(), role: null }] }, DECLARATION), /a row of a label needs the role group or list/);
+  assert.throws(() => readSpec({ components: [{ ...labelledList(), look: { ...labelledList().look, clip: 1 } }] }, DECLARATION), /the look clip is not true/);
+  assert.throws(() => readSpec({ components: [{ ...labelledList(), look: { ...labelledList().look, gap: "u-2" } }] }, DECLARATION), /between .* no gap/);
+  assert.throws(() => readSpec({ components: [{ ...labelledList(), look: { between: "rule" } }] }, DECLARATION), /the look between is a line of a column/);
+  assert.throws(() => readSpec({ components: [{ ...labelledList(), parts: { kind: "row", children: "children" } }] }, DECLARATION), /a list needs a label/);
+});
+
 test("the hover of a button of children underlines its text children, and after is the space below the button", () => {
   const [link] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsBackLink")] }, DECLARATION);
   assert.match(writerOf("page", 1)(link), /button\.set-back\{[^}]*margin:0 0 var\(--set-back-space\)/);

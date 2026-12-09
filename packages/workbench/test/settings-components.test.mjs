@@ -330,11 +330,16 @@ test("Theme draws one swatch per theme in the colors of the mode, and the chosen
   assert.equal(style(grid).gap, "var(--theme-grid-gap)");
 });
 
+// The box is settingsStatusList: a list named by the label of its item, which clips its rows to its corner and draws the rule line
+// between two rows; every row is the element core.settings-tab.status-row (F1987-8.83).
 test("Status draws one row per part with the badge column, the title over the path and the action", () => {
-  const list = place(sc.status({ rows: [{ key: "mcp", badge: { text: "다름", tone: "warn", icon: "badge-warn" }, title: "MCP 등록", path: "~/.claude.json",
-    action: { label: "고치기", command: "core.setup.check", expose: "core.settings-tab.setup-install" } }] }));
+  const list = place(sc.status({ label: "연동 상태", rows: [{ key: "mcp", badge: { text: "다름", tone: "warn", icon: "badge-warn" }, title: "MCP 등록", path: "~/.claude.json",
+    action: { label: "고치기", command: "core.setup.check", expose: "core.settings-tab.setup-install" } },
+  { key: "skill", badge: { text: "설치됨", tone: "ok" }, title: "스킬", path: "~/.claude/skills" }] }));
+  assert.deepEqual([list.className, list.getAttribute("role"), list.getAttribute("aria-label")], ["set-status", "list", "연동 상태"]);
+  assert.equal(style(list).overflow, "hidden");
   const row = list.firstChild;
-  assert.equal(row.dataset.expose, "core.settings-tab.setup");
+  assert.deepEqual([...list.children].map((each) => each.dataset.expose), ["core.settings-tab.status-row", "core.settings-tab.status-row"]);
   assert.equal(style(row).gridTemplateColumns, "var(--set-status-badge-w) minmax(0, 1fr) auto");
   assert.equal(row.querySelector(".set-status__p").textContent, "~/.claude.json");
   const fix = row.querySelector("button");
