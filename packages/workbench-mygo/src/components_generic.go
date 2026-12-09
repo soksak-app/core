@@ -448,7 +448,7 @@ func (s *Shell) genericRichText(c *ui.Context, blocks []genericRichTextBlock, on
 	}
 	code := s.palette.Bg4
 	if onAccent {
-		code = s.palette.AccSoft
+		code = s.alpha(s.palette.AccFg, "alpha-2")
 	}
 	size := s.textSmall()
 	mono := s.options.Declared.ChromeValue("ui-mono-font")

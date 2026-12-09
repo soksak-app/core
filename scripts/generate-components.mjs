@@ -1213,7 +1213,10 @@ export function readSpec(spec, declaration) {
         onlyKeys(name, `${where} code`, over.code ?? {}, ["background"]);
         onlyKeys(name, `${where} link`, over.link ?? {}, ["color"]);
         for (const ink of [over.color, over.mention?.color, over.link?.color]) if (ink !== undefined) color(where, ink);
-        if (over.code?.background !== undefined && !tokens.has(over.code.background)) refuse(name, `${where} code background ${over.code.background} is no theme token`);
+        // The code background on a flag may be a theme token at an alpha step, as the code on the accent fill is acc-fg at alpha-2 (F1987-6.99).
+        const back = over.code?.background;
+        if (back !== null && typeof back === "object") color(`${where} code background`, back);
+        else if (back !== undefined && !tokens.has(back)) refuse(name, `${where} code background ${back} is no theme token`);
       }
     } else if (kind === "countdown") {
       // A countdown has the height of its bar, a chrome metric, one color, a token or a color parameter, and an opacity, a chrome number;

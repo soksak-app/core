@@ -992,7 +992,10 @@
               "color": "acc-fg"
             },
             "code": {
-              "background": "acc-soft"
+              "background": {
+                "alpha": "alpha-2",
+                "of": "acc-fg"
+              }
             }
           }
         }

@@ -1397,7 +1397,7 @@ impl RenderOnce for GenericRichText {
             self.look.palette.rail
         };
         let code = if self.on_accent {
-            self.look.palette.acc_soft
+            self.look.alpha(self.look.palette.acc_fg, "alpha-2")
         } else {
             self.look.palette.bg4
         };

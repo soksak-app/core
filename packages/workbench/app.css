@@ -1081,5 +1081,5 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .spec-rich--on-accent{color:var(--acc-fg)}
 .spec-rich--on-accent .spec-rich-mention{color:var(--acc-fg)}
 .spec-rich--on-accent .spec-rich-link{color:var(--acc-fg)}
-.spec-rich--on-accent .spec-rich-code,.spec-rich--on-accent .spec-rich-pre{background:var(--acc-soft)}
+.spec-rich--on-accent .spec-rich-code,.spec-rich--on-accent .spec-rich-pre{background:color-mix(in srgb, var(--acc-fg) var(--alpha-2), transparent)}
 /* generated:end genericRichText */
