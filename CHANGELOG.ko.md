@@ -5,6 +5,7 @@
 
 ## 2026-12-09
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 각 plugin 범주의 불러온 plugin인 `core.plugin-categories`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.plugin.open-calls`, `core.plugin.losses`, `core.plugin.views`를 보고하고, 실행 중인 app에서 view의 응답이 이제 그 요청에 닿는다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 card의 너비나 높이를 저장하는 `core.grid.size`를 실행한다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 이름 붙은 workbench 요소에 키보드 focus를 주는 `core.focus.set`을 실행하고, 키보드 focus를 받지 않는 요소는 거부한다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 창이 불러오지 않은 plugin의 탭에 그 이유의 줄과 plugin을 켜거나 설치하는 버튼이 있는 placeholder를 그린다.
