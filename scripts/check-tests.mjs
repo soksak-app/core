@@ -77,6 +77,7 @@ const MATRIX = [
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
+  lane("host call table", "js-ts", ["scripts/host-calls.mjs"], ["scripts/test/host-calls.test.mjs"]),
   lane("text limits of the specification", "js-ts", ["scripts/check-text-limits.mjs"], ["scripts/test/check-text-limits.test.mjs"]),
   lane("the program check of the scripts", "js-ts", ["scripts/program.mjs"], ["scripts/test/program.test.mjs"]),
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
@@ -2841,7 +2842,7 @@ const FEATURE_LINKS = [
   {
     id: "F1483",
     implementation: [
-      { file: "packages/host/go/src/documents.go", symbol: "var surfaceHostCalls = map[string]bool{" },
+      { file: "packages/host/go/src/documents.go", symbol: "var surfaceHostCalls = hostCallSet([]string{" },
     ],
     tests: [
       { file: "packages/host/go/src/view_host_call_test.go", id: "TestAViewRefusesEachSecretHostCallOnTheHostSide" },
@@ -2954,13 +2955,13 @@ const FEATURE_LINKS = [
     id: "F1457",
     implementation: [
       { file: "packages/host/gpuikit/src/platform/darwin/bindings.rs", symbol: "\"secret_get\" => {" },
-      { file: "apps/gpuikit/runtime/index.js", symbol: "secretSet: \"secret_set\", secretGet: \"secret_get\", secretDelete: \"secret_delete\"," },
+      { file: "apps/gpuikit/runtime/index.js", symbol: "secretSet: \"secret_set\"," },
     ],
     tests: [
       { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "secret_set_is_dispatched_and_decodes_its_arguments" },
       { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "secret_delete_is_dispatched_and_decodes_its_arguments" },
       { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "secret_get_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check" },
-      { file: "scripts/test/host-calls-runtime-parity.test.mjs", id: "apps/gpuikit/runtime/index.js maps each secret host call to its command" },
+      { file: "scripts/test/host-calls.test.mjs", id: "the generated host call blocks and the bindings of every host follow the host call table" },
     ],
     expected: "The GPUI adapter answers secret_set, secret_get and secret_delete, serves secret_get to the main webview only, decodes their arguments as the Tauri host does, and its runtime maps each secret host call to its command.",
     levels: ["unit"],

@@ -151,20 +151,49 @@ function viewShortcuts(shortcuts) {
 // host call from the view would skip the revision of the document, the region lifetime and the region record
 // (docs/spec/native-surfaces.md#view-surfaces, regions).
 export const REGION_HOST_CALLS = new Set([
-  "compositionDeclare", "compositionPlace",
-  "documentAttach", "documentLoad", "documentZoom", "documentGo", "documentDetach", "documentSubscribe", "documentUnsubscribe",
-  "documentPost", "documentQuery", "documentBoxes", "documentInteractionState", "documentCapture",
-  "imageAttach", "imageFocus", "imageCaret", "imageText", "imageDetach",
+  // generated:begin hostCalls region
+  "imageAttach",
+  "compositionDeclare",
+  "compositionPlace",
+  "imageFocus",
+  "imageCaret",
+  "imageText",
+  "imageDetach",
+  "documentAttach",
+  "documentLoad",
+  "documentZoom",
+  "documentGo",
+  "documentQuery",
+  "documentBoxes",
+  "documentInteractionState",
+  "documentPost",
+  "documentCapture",
+  "documentDetach",
+  "documentSubscribe",
+  "documentUnsubscribe",
+  // generated:end hostCalls region
 ]);
 
 // The host calls of the view bridge (docs/spec/native-surfaces.md#view-surfaces, view channel). The page sends them itself, so a
 // plugin never reaches them.
-export const VIEW_BRIDGE_CALLS = new Set(["viewRequest", "viewEvent", "viewReply", "viewSidecarRoute", "viewSidecarSend"]);
+export const VIEW_BRIDGE_CALLS = new Set([
+  // generated:begin hostCalls bridge
+  "viewRequest",
+  "viewEvent",
+  "viewSidecarRoute",
+  "viewSidecarSend",
+  "viewReply",
+  // generated:end hostCalls bridge
+]);
 
 // The host commands that plugin code may send through its native handle (docs/spec/native-surfaces.md#view-surfaces). A plugin
 // reaches a host command only through this allowlist: a command that is not listed is refused, so a command added to the host
 // stays closed to plugins until it is listed here.
-export const PLUGIN_HOST_CALLS = new Set(["exposureReply"]);
+export const PLUGIN_HOST_CALLS = new Set([
+  // generated:begin hostCalls plugin
+  "exposureReply",
+  // generated:end hostCalls plugin
+]);
 
 // The native events of the region record that a view subscribes to (docs/spec/native-surfaces.md#view-surfaces, regions). The other
 // events are internal to the view bridge.

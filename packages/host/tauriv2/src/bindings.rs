@@ -33,11 +33,18 @@ use soksak_host::workspace;
 /// The commands that a surface webview may call: the set that the page wire of a surface grants (apps/tauriv2/runtime/index.js,
 /// surfaceWire). A plugin view and a document surface share the label prefix, so both get this set. The check is
 /// `served_to_surface`, and the repository test `scripts/test/host-calls-runtime-parity.test.mjs` keeps this table equal to the wire.
+/// scripts/host-calls.mjs writes the names from the rows of the set surface of the host call table (docs/spec/host-calls.json).
 pub(crate) const SURFACE_COMMANDS: &[&str] = &[
+    // generated:begin hostCalls surface
     "theme",
-    "sidecar_send",
-    "exposure_register",
     "exposure_reply",
+    "exposure_register",
+    "image_attach",
+    "composition_place",
+    "image_focus",
+    "image_caret",
+    "image_text",
+    "image_detach",
     "document_attach",
     "document_load",
     "document_zoom",
@@ -47,15 +54,11 @@ pub(crate) const SURFACE_COMMANDS: &[&str] = &[
     "document_detach",
     "document_subscribe",
     "document_unsubscribe",
-    "image_attach",
-    "image_focus",
-    "image_caret",
-    "image_text",
-    "image_detach",
-    "composition_place",
+    "sidecar_send",
     "overlay_content",
     "overlay_ready",
     "overlay_pick",
+    // generated:end hostCalls surface
 ];
 
 /// The commands of the layout transaction whose reply leaves from the main thread (docs/spec/native-surfaces.md#layout-replies).

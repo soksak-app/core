@@ -11,10 +11,28 @@ import { platformClock } from "@soksak/plugin-api/log-batch.js";
 import { createLifecycleListener, createSharedListener } from "./listener-lifecycle.js";
 
 const COMMAND = {
+  // generated:begin hostCalls main
   workspace: "workspace",
-  windowNew: "window_new", folderChoose: "folder_choose", projectCreate: "project_create", projectClone: "project_clone",
-  projectFolder: "project_folder", projectOpen: "project_open", projectShown: "project_shown", projectRelease: "project_release", projectRemoveAsk: "project_remove_ask", projectRemoveAnswer: "project_remove_answer", projectActivity: "project_activity",
-  windowState: "window_state", performance: "performance", log: "log", windowReady: "window_ready", windowClose: "window_close", windowCloseKept: "window_close_kept", appUpdateState: "app_update_state", appUpdateStage: "app_update_stage", appUpdateApply: "app_update_apply",
+  windowNew: "window_new",
+  folderChoose: "folder_choose",
+  projectCreate: "project_create",
+  projectClone: "project_clone",
+  projectFolder: "project_folder",
+  projectOpen: "project_open",
+  projectShown: "project_shown",
+  projectRelease: "project_release",
+  projectRemoveAsk: "project_remove_ask",
+  projectRemoveAnswer: "project_remove_answer",
+  projectActivity: "project_activity",
+  windowState: "window_state",
+  performance: "performance",
+  log: "log",
+  windowReady: "window_ready",
+  windowClose: "window_close",
+  windowCloseKept: "window_close_kept",
+  appUpdateState: "app_update_state",
+  appUpdateStage: "app_update_stage",
+  appUpdateApply: "app_update_apply",
   syncSurfaces: "sync_surfaces",
   presentSurfaces: "present_surfaces",
   cancelSurfaces: "cancel_surfaces",
@@ -32,10 +50,11 @@ const COMMAND = {
   setTheme: "set_theme",
   setMenuLanguage: "set_menu_language",
   theme: "theme",
-  secretSet: "secret_set", secretGet: "secret_get", secretDelete: "secret_delete",
+  secretSet: "secret_set",
+  secretGet: "secret_get",
+  secretDelete: "secret_delete",
   motion: "motion",
   appearance: "appearance",
- 
   overlayShow: "overlay_show",
   overlayPlace: "overlay_place",
   overlayUpdate: "overlay_update",
@@ -104,6 +123,7 @@ const COMMAND = {
   setupState: "setup_state",
   setupInstall: "setup_install",
   setupChange: "setup_change",
+  // generated:end hostCalls main
 };
 
 // The argument names differ per command. The Rust signature determines the names.

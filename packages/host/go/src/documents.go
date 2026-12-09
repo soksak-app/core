@@ -2150,17 +2150,49 @@ func (s *Surfaces) viewMessage(surface, value string) error {
 // surfaceHostCalls are the host calls that a plugin surface may send through runtime.native.call. They are the host calls that the
 // runtime grants to surface webviews: the document, image and composition regions, the sidecar send, the exposure register and
 // reply, and the view bridge (docs/spec/host-contract.md#contract-cases, settings.secret.host-calls). Every other name, including
-// secretSet, secretGet and secretDelete, is refused on the host side before the call runs.
-var surfaceHostCalls = map[string]bool{
-	"documentAttach": true, "documentLoad": true, "documentZoom": true, "documentGo": true, "documentPost": true,
-	"documentDetach": true, "documentSubscribe": true, "documentUnsubscribe": true, "documentQuery": true, "documentBoxes": true,
-	"documentInteractionState": true, "documentCapture": true,
-	"imageAttach": true, "imageFocus": true, "imageCaret": true, "imageText": true, "imageDetach": true,
-	"compositionDeclare": true, "compositionPlace": true,
-	"sidecarSend": true, "viewSidecarSend": true,
-	"exposureRegister": true, "exposureReply": true,
-	"viewRequest": true, "viewEvent": true, "viewReply": true, "viewSidecarRoute": true,
-	"registered": true, "changed": true,
+// secretSet, secretGet and secretDelete, is refused on the host side before the call runs. The names are the rows of the set native
+// of the host call table (docs/spec/host-calls.json), which scripts/host-calls.mjs writes here.
+var surfaceHostCalls = hostCallSet([]string{
+	// generated:begin hostCalls native
+	"exposureReply",
+	"exposureRegister",
+	"imageAttach",
+	"compositionDeclare",
+	"compositionPlace",
+	"imageFocus",
+	"imageCaret",
+	"imageText",
+	"imageDetach",
+	"documentAttach",
+	"documentLoad",
+	"documentZoom",
+	"documentGo",
+	"documentQuery",
+	"documentBoxes",
+	"documentInteractionState",
+	"documentPost",
+	"documentCapture",
+	"viewRequest",
+	"viewEvent",
+	"viewSidecarRoute",
+	"viewSidecarSend",
+	"viewReply",
+	"documentDetach",
+	"documentSubscribe",
+	"documentUnsubscribe",
+	"sidecarSend",
+	"registered",
+	"changed",
+	// generated:end hostCalls native
+})
+
+// hostCallSet is the set of the host call names names.
+func hostCallSet(names []string) map[string]bool {
+	set := make(map[string]bool, len(names))
+	for _, name := range names {
+		set[name] = true
+	}
+	return set
 }
 
 // refuseViewNativeCall refuses a runtime.native.call of a view whose name is not in surfaceHostCalls on the host side, because the
