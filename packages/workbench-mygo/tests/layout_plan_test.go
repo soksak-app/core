@@ -694,7 +694,7 @@ func TestThePlaneOfTheLayoutPlanLeavesTheBottomRowItsHeight(t *testing.T) {
 	f.settle()
 	// 30 cards of 96 points and 29 corridors of 12 points need 3228 points across; the top place gives a plane of 772 × 683 points.
 	plan := f.mustPlan(terminalRow(70))
-	const rowHeight = 36 + 2*5 + 1
+	const rowHeight = 24 + 2*5 + 1
 	want := "the cards of the tree have no extent in the plane of 772 × " + strconv.Itoa(683-rowHeight) + " points"
 	if plan.Feasible || plan.Reason == nil || *plan.Reason != want {
 		t.Fatalf("the plan with the bottom row is feasible %v with the reason %v, want %q", plan.Feasible, plan.Reason, want)

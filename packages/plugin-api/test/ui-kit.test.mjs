@@ -392,11 +392,12 @@ test("Choice draws the text, the description and the small Button of a choice, p
   const other = ui.Choice({ text: "Haiku", current: false, label: "쓰기", command: "probe.pick", expose: "probe.pick" });
   assert.deepEqual([other.querySelector("button").dataset.variant, other.querySelector("button").textContent], ["secondary", "쓰기"]);
   assert.equal(other.querySelector(".set-caption"), null);
+  // Every rule whose selector list holds selector, as a selector stands in a list such as the font of the controls and in its own rule.
   const rule = (selector) => {
-    // A selector may hold a reset rule and its look rule, so every rule of the selector is read.
-    const parts = UI_STYLE.split(`\n${selector} {\n`).slice(1);
-    assert.ok(parts.length > 0, `the kit has no rule ${selector}`);
-    return parts.map((part) => part.slice(0, part.indexOf("\n}"))).join("\n");
+    const bodies = [...UI_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)]
+      .filter((match) => match[1].split(",\n").includes(selector)).map((match) => `\n${match[2]}`);
+    assert.ok(bodies.length > 0, `the kit has no rule ${selector}`);
+    return bodies.join("\n");
   };
   assert.match(rule(".set-choice__body"), /flex: 1 1 0;[\s\S]*min-width: 0;/);
   assert.match(rule(".set-choice__text"), /overflow-wrap: anywhere;/);
@@ -427,11 +428,12 @@ test("Value draws a read-only value of a row in the text color at the size of th
   assert.equal(plain.title, "claude-haiku-5-5");
   const mono = ui.Value({ text: "main", mono: true });
   assert.equal(mono.className, "set-value set-value--mono");
+  // Every rule whose selector list holds selector, as a selector stands in a list such as the font of the controls and in its own rule.
   const rule = (selector) => {
-    // A selector may hold a reset rule and its look rule, so every rule of the selector is read.
-    const parts = UI_STYLE.split(`\n${selector} {\n`).slice(1);
-    assert.ok(parts.length > 0, `the kit has no rule ${selector}`);
-    return parts.map((part) => part.slice(0, part.indexOf("\n}"))).join("\n");
+    const bodies = [...UI_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)]
+      .filter((match) => match[1].split(",\n").includes(selector)).map((match) => `\n${match[2]}`);
+    assert.ok(bodies.length > 0, `the kit has no rule ${selector}`);
+    return bodies.join("\n");
   };
   for (const declaration of ["color: var(--fg);", "font-size: var(--set-text);", "min-width: 0;"]) assert.ok(rule(".set-value").includes(declaration), declaration);
   assert.match(rule(".set-value"), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);

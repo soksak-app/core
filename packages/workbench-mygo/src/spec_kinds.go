@@ -10,6 +10,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardHeadDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardHeadDot(c)
 	}
+	kinds["cardStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardStatus(c, n.Expose, n.Item, specLength(n, "height"), children)
+	}
 	kinds["cardStatusText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardStatusText(c, specText(n, "text"), specColor(s, n, "color"))
 	}
@@ -19,11 +22,20 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardToolRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardToolRow(c, children)
 	}
+	kinds["spaceRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.spaceRow(c, children)
+	}
+	kinds["cardHeadButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardHeadButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "tip"), specText(n, "icon"), n.Item, specParams(n, "press"), specFlag(n, "pressed"), specFlag(n, "disabled"))
+	}
 	kinds["cardToolPair"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardToolPair(c, specText(n, "label"), children)
 	}
 	kinds["cardOverlayRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardOverlayRow(c, children)
+	}
+	kinds["groupHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.groupHead(c, n.Expose, n.Item, specLength(n, "height"), specColor(s, n, "head"), specColor(s, n, "line"), children)
 	}
 	kinds["cardTabClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardTabClose(c, n.Expose, specCommand(n, "press"), specTextOr(n, "label", "✕"), n.Item, specTextOr(n, "title", "닫기"), specTextOr(n, "accessible", "닫기"), specParams(n, "press"), specColor(s, n, "color"))
@@ -294,6 +306,30 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["Badge"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericBadge(c, specText(n, "text"), specText(n, "tone"))
 	}
+	kinds["homeScreen"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeScreen(c, children)
+	}
+	kinds["homePad"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homePad(c, children)
+	}
+	kinds["homePanel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homePanel(c, children)
+	}
+	kinds["homeBrand"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeBrand(c, children)
+	}
+	kinds["homeLogo"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeLogo(c, specText(n, "icon"), specText(n, "label"))
+	}
+	kinds["homeQuestion"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeQuestion(c, specText(n, "text"))
+	}
+	kinds["homeActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeActions(c, children)
+	}
+	kinds["homeActionButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeActionButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"), specFlag(n, "primary"))
+	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
 	}
@@ -362,6 +398,21 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["setupSummary"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.setupSummary(c, children)
+	}
+	kinds["projectMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.projectMark(c, specText(n, "text"), specText(n, "id"))
+	}
+	kinds["projectColumn"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.projectColumn(c, n.Expose, children, specText(n, "label"), specTextOr(n, "place", "left"))
+	}
+	kinds["projectRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.projectRow(c, children, specText(n, "label"))
+	}
+	kinds["setupControl"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.setupControl(c, children)
+	}
+	kinds["setupFile"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.setupFile(c, specText(n, "text"))
 	}
 	kinds["chromeBrand"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBrand(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
@@ -452,6 +503,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["noticeClearButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeClearButton(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"))
+	}
+	kinds["noticeCenterFilter"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeCenterFilter(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"), specFlag(n, "checked"))
 	}
 	kinds["noticeCardAction"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeCardAction(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"))
@@ -751,9 +805,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 // param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).
 func generatedSpecProps() map[string][]SpecProp {
 	props := map[string][]SpecProp{}
+	props["cardStatus"] = []SpecProp{{Name: "height", Kind: "length", Required: true}}
 	props["cardStatusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["cardButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["cardHeadButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["cardToolPair"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["groupHead"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "head", Kind: "color", Required: true}, {Name: "line", Kind: "color", Required: true}}
 	props["cardTabClose"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}
 	props["controlsValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -804,6 +861,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["Select"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["RichText"] = []SpecProp{{Name: "blocks", Kind: "blocks", Required: true}}
 	props["Progress"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
+	props["homeLogo"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}, {Name: "label", Kind: "text", Required: true}}
+	props["homeQuestion"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeActionButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["homeList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["homeGroupTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeEntryHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -818,6 +878,10 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["homeFootCap"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeFootLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeSearchBox"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["projectMark"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "id", Kind: "text", Required: true}}
+	props["projectColumn"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["projectRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["setupFile"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["chromeBrand"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeAct"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeSwitch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
@@ -842,6 +906,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["noticeProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
 	props["noticeClearAllButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeClearButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeCenterFilter"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardAction"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

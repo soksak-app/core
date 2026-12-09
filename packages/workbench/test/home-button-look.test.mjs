@@ -16,19 +16,20 @@ function rule(selector) {
 }
 
 test("a button of the home action row centres its icon and its label vertically", () => {
-  const button = rule(".home__actions .ui-button");
-  assert.equal(button.display, "inline-flex");
+  // The button is the generated homeActionButton of docs/spec/components/home.json (F1987-34.12).
+  const button = rule("button.home-action");
+  assert.equal(button.display, "flex");
   assert.equal(button["align-items"], "center");
-  assert.equal(button.gap, "var(--home-acts-gap)");
+  assert.equal(button.gap, "var(--u-3)");
   assert.equal(button.height, "var(--home-acts-h)");
-  const icon = rule(".home__actions .ui-button svg");
+  const icon = rule("button.home-action > svg");
   assert.equal(icon.width, "var(--act-icon)");
   assert.equal(icon.height, "var(--act-icon)");
-  assert.equal(icon.flex, "0 0 auto");
+  assert.equal(icon.flex, "none");
 });
 
 test("the primary button of the home action row is filled with the accent and draws its label in acc-fg", () => {
-  const primary = rule(".home__actions .ui-button.primary");
+  const primary = rule("button.home-action.home-action--primary");
   assert.equal(primary["border-color"], "var(--rail)");
   assert.equal(primary.background, "var(--rail)");
   assert.equal(primary.color, "var(--acc-fg)");

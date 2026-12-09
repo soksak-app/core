@@ -416,7 +416,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "sidebar__line-hold"
+          "class": "sidebar__line-hold",
+          "tag": "div"
         }
       }
     }

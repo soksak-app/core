@@ -48,7 +48,7 @@ test("the page marks the flags of the row and hides it at no opacity until a fla
   assert.ok(factory.includes("  root.dataset.pinned = String(pinned);"), factory);
   const rules = writerOf("page", 1)(read(actions()));
   assert.ok(rules.includes(".sample-actions{") && rules.includes("opacity:0"), rules);
-  assert.ok(rules.includes('.sample-actions[data-selected="true"],.sample-actions[data-pinned="true"],.sample-row:hover .sample-actions{opacity:1}'), rules);
+  assert.ok(rules.includes('.sample-actions[data-selected="true"],.sample-actions[data-pinned="true"],.sample-row:hover .sample-actions{opacity:var(--opaque)}'), rules);
 });
 
 test("mygo takes the hover of the group and draws the row at no opacity until a flag or the hover shows it", () => {

@@ -85,10 +85,9 @@ pub struct SettingsPane {
     pub head_pad_b: Pixels,
     pub head_desc_gap: Pixels,
     pub head_side_gap: Pixels,
-    /// The back link of a plugin page: the space above and below it, the gap of its icon and the space under it (set-back-pad-y,
-    /// set-back-gap, set-back-space).
+    /// The back link of a plugin page: the space above and below it and the space under it (set-back-pad-y, set-back-space); the gap
+    /// of its icon is the step u-4 of the generated settingsBack.
     pub back_pad_y: Pixels,
-    pub back_gap: Pixels,
     pub back_space: Pixels,
     /// The title size and the extra small text size, chrome metrics (set-head-title, set-text-xs).
     pub head_title: Pixels,
@@ -167,7 +166,6 @@ impl SettingsPane {
             head_desc_gap: declared.length("set-head-desc-gap"),
             head_side_gap: declared.length("u-8"),
             back_pad_y: declared.length("set-back-pad-y"),
-            back_gap: declared.length("set-back-gap"),
             back_space: declared.length("set-back-space"),
             head_title: declared.length("set-head-title"),
             text_xs: declared.length("set-text-xs"),
@@ -3096,6 +3094,7 @@ pub fn order(
     rows: Vec<OrderItem>,
 ) -> impl IntoElement {
     let key: SharedString = key.into();
+    let list_key = key.clone();
     // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
     let rows = rows
         .into_iter()
@@ -3127,7 +3126,7 @@ pub fn order(
         })
         .collect::<Vec<_>>();
     SettingsOrderList::new("순서", look.unframed())
-        .keyed(key)
+        .keyed(list_key)
         .children(rows)
 }
 

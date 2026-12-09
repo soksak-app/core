@@ -1440,7 +1440,6 @@ fn item_row(
                 "core.settings-tab.choose-folder",
                 "찾아보기",
                 key.clone(),
-                "",
                 None,
                 false,
                 disabled,
@@ -1692,12 +1691,8 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                         );
                         return Some((
                             false,
-                            result_row(
-                                look,
-                                &row.group,
-                                order_row(&draw.look, card, None::<Caption>),
-                            )
-                            .into_any_element(),
+                            result_row(look, &row.group, order_row(&draw.look, card, None::<Caption>))
+                                .into_any_element(),
                         ));
                     }
                     let drawn = item_row(draw, look, &row.item, &prefix)?;

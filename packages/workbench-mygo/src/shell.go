@@ -183,8 +183,8 @@ type metrics struct {
 	// (docs/spec/components/controls.json): the height, the gap, the end padding of a removable chip and the side of its button.
 	setChipH, setChipGap, setChipRmPad, setChipX float32
 	// The line of a sub row in the box of its section, which the generated settingsRowBranch reads (docs/spec/components/settings.json):
-	// its paddings and the start, the width and the corner of its branch line.
-	setRowPadY, setRowPadX, setRowSubPad, setRowSubBranchX, setRowSubBranchW, setRowSubBranchR float32
+	// its paddings (set-row-pad-x and set-row-pad-y, above) and the start, the width and the corner of its branch line.
+	setRowSubPad, setRowSubBranchX, setRowSubBranchW, setRowSubBranchR float32
 	// The lengths of the Select of the component set, which the generated controlsSelect reads (docs/spec/components/controls.json): the
 	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
 	// its list, the gap, the radius, the start padding and the hint gap of an option, and the width of the ring of the open box.
@@ -279,8 +279,8 @@ type metrics struct {
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
-	// debugW is the width of the debug view, and debugH its largest share of the window height.
-	debugW, debugH float32
+	// debugH is the largest share of the window height of the debug view; its width is the step w-debug-card of the generated card.
+	debugH float32
 	// The grip of a divider and the dots of a folded side (.sp-divider and .card-sidebar__grip of packages/workbench/app.css).
 	spGripThickness, spGripLength, gripMix, gripDot, gripDotSpacing float32
 	gripTransition                                                  time.Duration
@@ -362,7 +362,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("bar-tab-x-opacity", &m.barXOpacity)
 	read("text-control-at-base", &m.textControlAtBase)
 	read("text-caption-at-base", &m.textCaptionAtBase)
-	read("dbg-card-w", &m.debugW)
 	share, ok := declared.HeightMetric("set-card-max-h")
 	if !ok {
 		failed = errors.New("the chrome metric set-card-max-h has no share of the height")
@@ -482,8 +481,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-chip-gap", &m.setChipGap)
 	read("set-chip-rm-pad", &m.setChipRmPad)
 	read("set-chip-x", &m.setChipX)
-	read("set-row-pad-y", &m.setRowPadY)
-	read("set-row-pad-x", &m.setRowPadX)
 	read("set-row-sub-pad", &m.setRowSubPad)
 	read("set-row-sub-branch-x", &m.setRowSubBranchX)
 	read("set-row-sub-branch-w", &m.setRowSubBranchW)

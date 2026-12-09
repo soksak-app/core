@@ -19,7 +19,6 @@ test("the inventory names only the generated chromeBrand in each workbench", () 
 });
 
 test("the image icon stays the icon runtime that the logo of the project home shares", () => {
-  const go = read("packages/workbench-mygo/src/components_chrome.go");
-  assert.match(go, /func \(s \*Shell\) drawLogoAt\([^)]*\) \{\n\ts\.drawImageIcon\(/);
+  assert.match(read("packages/workbench-mygo/src/components_home.go"), /func \(s \*Shell\) homeLogo\([^)]*\) ui\.Element \{\n\treturn ui\.Box\(c\)[^\n]*\n\t\ts\.drawImageIcon\(/);
   assert.match(read("packages/workbench-gpuikit/src/components.rs"), /pub struct ImageIcon \{/);
 });

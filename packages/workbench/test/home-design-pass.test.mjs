@@ -20,7 +20,7 @@ function ruleOf(selector) {
 const cases = [
   ["the logo takes the brand text colour of the dark mode, as the title bar logo does", ".home__logo", "color:var(--brand-text-dark)"],
   ["the logo takes the brand text colour of the light mode, as the title bar logo does", ":root[data-mode=light] .home__logo", "color:var(--brand-text-light)"],
-  ["the launcher column is on bg1 of the design (.ln background)", "#home", "background:var(--bg1)"],
+  ["the launcher column is on bg1 of the design (.ln background)", ".home-screen", "background:var(--bg1)"],
   ["the list border is the rule line of the design (.ln-list)", ".home__list", "border:var(--bw) solid var(--rule)"],
   ["the row separator is the rule line of the design (.ln-row+.ln-row)", ".home-row", "border-top:var(--bw) solid var(--rule)"],
   ["the selected row has the accent tint acc-soft of the design (.ln-row.hi)", ".home-row[data-selected=true]", "background:var(--acc-soft)"],
@@ -55,8 +55,9 @@ test("the open badge is the shared Badge component in the acc tone, not a text s
 });
 
 test("the home brand draws the soksak logo of the title bar and no mark or name of the design", () => {
-  assert.match(components, /import \{[^}]*\bdrawBrandLogo\b[^}]*\} from "\.\/components-shell\.js"/, "components-home.js imports drawBrandLogo");
-  assert.match(components, /drawBrandLogo\(logo\)/, "the home brand draws the brand logo");
+  assert.match(components, /export function homeLogoElement\(/, "components-home.js has the generated logo homeLogo");
+  assert.match(components, /el\.innerHTML = iconMarkup\(icon\);/, "the home logo draws the declared image icon");
+  assert.match(readFileSync(new URL("../home.js", import.meta.url), "utf8"), /parts\.homeLogoElement\(document, \{ icon: 'brand-logo', label: 'soksak' \}\)/, "the home brand draws the brand logo");
   assert.doesNotMatch(components, /homeIcon\("logo"\)|"SOKSAK"/, "the home brand draws the design mark or the name SOKSAK");
   assert.doesNotMatch(css, /\.home__name/, "home.css styles a name beside the logo");
 });
