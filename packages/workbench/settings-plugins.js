@@ -4,8 +4,9 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { badge, button as componentButton, caption, chipRow, entryName, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
-import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugHead, plugLab, plugLead, plugWarn, plugName, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { badge, button as componentButton, caption, entryName, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
+import { settingsBrowseBoxElement, settingsBrowseCardElement, settingsBrowseTextElement, settingsBrowseTitleElement, settingsPluginSectionsElement, settingsPluginToolElement, settingsPluginWarnElement, settingsPluginWarnMarkElement, settingsPluginWarnTextElement, settingsToolFillElement, settingsToolSearchElement } from "./settings-components.js";
+import { plugBrowseHead, plugCaption, plugChip, plugHead, plugLab, plugLead, plugName, plugRow, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
@@ -289,7 +290,7 @@ export function pluginHeadRows([search, filter, updateAll, release, appUpdate, r
     options: [["all", `전체 ${counts.all}`], ["active", `사용 중 ${counts.active}`], ["disabled", `꺼짐 ${counts.disabled}`], ["updates", `업데이트 ${counts.updates}`], ["problems", `문제 ${counts.problems}`]],
   });
   const updateAllEl = updates.length ? [componentButton({ label: `모두 업데이트 (${updates.length})`, expose: "core.settings-tab.plugins.update-all", command: updateAll, params: {}, disabled: busy(), variant: "secondary", size: "sm" })] : [];
-  return { before: [plugTool([searchEl, filterEl], updateAllEl)], rows: [...appRows(release, appUpdate), ...outdatedRows(replace)] };
+  return { before: [pluginTool(searchEl, filterEl, updateAllEl)], rows: [...appRows(release, appUpdate), ...outdatedRows(replace)] };
 }
 
 /** InstalledList of the page Installed: the rows that the filter and the search keep, and the card that opens Browse. Its declared commands
@@ -297,7 +298,7 @@ export function pluginHeadRows([search, filter, updateAll, release, appUpdate, r
 export function installedListRows(commands) {
   const browse = commands[5];
   const list = installedList(sortedInstalled(), state.filter, state.query.trim().toLowerCase(), commands);
-  const card = plugBrowseCard([plugBrowseText("플러그인 찾아보기", plugCaption(`카탈로그 ${catalogRows().length}개 중 ${catalogRows().filter((r) => r.state === "available").length}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`)),
+  const card = browseCard([browseText("플러그인 찾아보기", plugCaption(`카탈로그 ${catalogRows().length}개 중 ${catalogRows().filter((r) => r.state === "available").length}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`)),
     componentButton({ label: "찾아보기", expose: "core.settings-tab.nav", command: browse, params: { page: "browse" }, variant: "primary", size: "md", icon: "search" })]);
   return { rows: [list], after: [card] };
 }
@@ -563,7 +564,7 @@ export function infoCard(input, unit) {
   const rows = [...lines, row({ label: "사용", description: useMetaOf(item), key: "enable", extras: controls })];
   for (const id of item.needs) {
     const name = nameOfPlugin(id);
-    rows.push(row({ label: "필요", description: plugWarn(`필요한 ${name}(${id}) 플러그인이 설치되어 있지 않다.`), control: action(item.id, "install-dependency", `${name} 설치`, commands.install, { plugin: id }, "primary"), key: "requires" }));
+    rows.push(row({ label: "필요", description: needWarn(`필요한 ${name}(${id}) 플러그인이 설치되어 있지 않다.`), control: action(item.id, "install-dependency", `${name} 설치`, commands.install, { plugin: id }, "primary"), key: "requires" }));
   }
   rows.push(row({ label: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.", control: removal(item), key: "remove" }));
   return section({ rows });
@@ -588,7 +589,43 @@ function removal(item) {
 
 /** The sections of a plugin as read-only chips. */
 function sectionChips(unit) {
-  return chipRow(sectionNames(unit.sections).map((name) => plugChip(name)));
+  // The chips stand in settingsPluginSections of the spec (docs/spec/settings.md#plugin-page).
+  const chips = settingsPluginSectionsElement(document.createElement("span"));
+  chips.append(...sectionNames(unit.sections).map((name) => plugChip(name)));
+  return chips;
+}
+
+/** The warning of the row 필요 of an installed plugin, settingsPluginWarn of the spec: the warn mark and its text (docs/spec/settings.md#plugin-page). */
+function needWarn(text) {
+  const warn = settingsPluginWarnElement(document.createElement("div"));
+  warn.append(settingsPluginWarnMarkElement(document, { icon: "badge-warn" }), settingsPluginWarnTextElement(document, { text }));
+  return warn;
+}
+
+/** The toolbar of Installed, settingsPluginTool of the spec: the search in its place settingsToolSearch, the filter, the free room
+ * settingsToolFill and the trailing buttons, in one wrapping line (docs/spec/settings.md#plugins). */
+function pluginTool(search, filter, trailing) {
+  const tool = settingsPluginToolElement(document.createElement("div"));
+  const place = settingsToolSearchElement(document.createElement("div"));
+  place.append(search);
+  tool.append(place, filter, settingsToolFillElement(document), ...trailing);
+  return tool;
+}
+
+/** The text of the card that opens Browse, settingsBrowseText of the spec: the title settingsBrowseTitle over the caption. */
+function browseText(title, caption) {
+  const text = settingsBrowseTextElement(document.createElement("div"));
+  text.append(settingsBrowseTitleElement(document, { text: title }), caption);
+  return text;
+}
+
+/** The card of Installed that opens Browse, settingsBrowseCard of the spec around its dashed box settingsBrowseBox (docs/spec/settings.md#plugins). */
+function browseCard(items) {
+  const box = settingsBrowseBoxElement(document.createElement("div"));
+  box.append(...items);
+  const card = settingsBrowseCardElement(document.createElement("div"));
+  card.append(box);
+  return card;
 }
 
 /**

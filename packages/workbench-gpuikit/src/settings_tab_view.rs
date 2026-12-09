@@ -27,7 +27,7 @@ use crate::{
         look_preview, main_column, menu, order_row, page_column, page_head, pane, plugin_list,
         plugin_row, plugin_tool, result_row, scope_mark, secret_control, section, set_editor,
         set_list, settings_row, settings_tab as tab, setup_status_rows, side_list, theme_swatches,
-        toast, value_chips, wide_row,
+        toast, value_chips, warn_row, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -239,12 +239,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             ),
             page_column(body),
         ),
-        foot(
-            &look,
-            "icons/badge-ok.svg",
-            "바꾼 값은 바로 저장된다",
-            undo_toast(draw, &look),
-        ),
+        foot(&look, "바꾼 값은 바로 저장된다", undo_toast(draw, &look)),
     );
     tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element()
 }
@@ -1671,12 +1666,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
             format!("find/{}", results.query),
             page_column(body),
         ),
-        foot(
-            look,
-            "icons/badge-ok.svg",
-            "바꾼 값은 바로 저장된다",
-            undo_toast(draw, look),
-        ),
+        foot(look, "바꾼 값은 바로 저장된다", undo_toast(draw, look)),
     )
 }
 
@@ -2644,9 +2634,6 @@ fn tone(name: &str) -> Tone {
     }
 }
 
-/// plugin_removal draws the removal control of the installed plugin, the line SettingsPluginRemoval of the spec: the danger button
-/// 제거… that asks, and while the removal of the plugin is asked the ghost button 취소 and the danger button 제거, each small and running
-/// `core.settings-tab.confirm` with its answer ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 /// plugin_info returns the rows 사용 and 필요 of the info card of the installed plugin id, above its row 제거: 사용 with the meta line
 /// `<categories> · <package or id> · 설치 <version> · 배포 <latest>` or `· 최신`, `사이드카 <sidecars>` and `<point> <n> · <state>` of
 /// each contribution, and in one line the badge 개발 빌드 of an installed version newer than the release, the switch, the button
@@ -2772,12 +2759,11 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_ki
         .variant(Variant::Primary);
         info.push((
             false,
-            settings_row(
+            warn_row(
                 look,
                 "필요",
                 &format!("필요한 {name}({need}) 플러그인이 설치되어 있지 않다."),
                 install,
-                Vec::<Caption>::new(),
             )
             .into_any_element(),
         ));
@@ -2785,6 +2771,9 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_ki
     info
 }
 
+/// plugin_removal draws the removal control of the installed plugin, the line SettingsPluginRemoval of the spec: the danger button
+/// 제거… that asks, and while the removal of the plugin is asked the ghost button 취소 and the danger button 제거, each small and running
+/// `core.settings-tab.confirm` with its answer ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 fn plugin_removal(draw: &Draw, look: &SettingsPane, plugin: &str) -> SettingsPluginRemoval {
     let asked = matches!(&draw.model.settings.confirm, Some(Confirm::Plugin(id)) if id == plugin);
     let button = |name: &'static str, key: &'static str, label: &'static str, variant, answer| {
@@ -2926,11 +2915,6 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
             format!("plugin/{}/preview", page.id),
             page_column(vec![body.into_any_element()]),
         ),
-        foot(
-            look,
-            "icons/badge-ok.svg",
-            "바꾼 값은 바로 저장된다",
-            None::<Caption>,
-        ),
+        foot(look, "바꾼 값은 바로 저장된다", None::<Caption>),
     )
 }

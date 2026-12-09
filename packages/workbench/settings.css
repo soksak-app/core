@@ -566,29 +566,19 @@
   gap: var(--u-4);
 }
 
-.set-browse-card {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--set-browse-card-gap);
-  margin-top: var(--set-browse-card-mt);
-  padding: var(--set-browse-card-pad-y) var(--set-browse-card-pad-x);
-  border: var(--bw) dashed var(--edge);
-  border-radius: var(--set-browse-card-r);
-}
+/* generated:begin settingsBrowseCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-card{display:flex;flex-direction:column;padding:var(--set-browse-card-mt) 0 0 0;width:var(--fill)}
+/* generated:end settingsBrowseCard */
 
 /* The text of the browse card holds its title and its caption, and takes the width the title and the button leave (docs/spec/settings.md#plugins). */
-.set-browse-card__text {
-  min-width: 0;
-}
+/* generated:begin settingsBrowseText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-card__text{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
+/* generated:end settingsBrowseText */
 
 /* The title of the browse card is bold, in the text size of the declared metric set-text (docs/spec/settings.md#plugins). */
-.set-browse-card__title {
-  display: block;
-  font-size: var(--set-text);
-  font-weight: 700;
-}
+/* generated:begin settingsBrowseTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-card__title{font-size:var(--set-text);font-weight:var(--set-browse-title-weight);margin:0;color:var(--fg)}
+/* generated:end settingsBrowseTitle */
 
 .set-plugin-row {
   display: grid;
@@ -734,36 +724,19 @@
 }
 
 /* The foot of the design (.c-foot): its height holds the top border. */
-.set-foot {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  box-sizing: border-box;
-  height: var(--set-foot-h);
-  column-gap: var(--u-4);
-  padding-top: 0;
-  padding-right: var(--u-8);
-  padding-bottom: 0;
-  padding-left: var(--u-8);
-  border-top: var(--bw) solid var(--rule);
-  background: var(--bg1);
-  color: var(--muted);
-  font-size: var(--set-text-help);
-}
+/* generated:begin settingsFoot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--u-4);flex:0 0 auto;height:var(--set-foot-h);padding:0 var(--u-8);width:var(--fill);border-top:var(--bw) solid var(--rule);background:var(--bg1);font-size:var(--set-text-help);color:var(--muted)}
+/* generated:end settingsFoot */
 
-.set-foot__line {
-  display: flex;
-  align-items: center;
-  gap: var(--u-4);
-}
+/* generated:begin settingsFootLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-foot__line{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto}
+/* generated:end settingsFootLine */
 
 /* The ok icon of the line of saving: the ok token, as the ok Badge (docs/spec/settings.md#saving-and-undo). */
-.set-foot__ok {
-  display: inline-flex;
-  flex: none;
-  color: var(--ok);
-}
+/* generated:begin settingsFootOk by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-foot__ok{display:inline-grid;place-items:center;flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--ok)}
+.set-foot__ok > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
+/* generated:end settingsFootOk */
 
 /* The undo toast of the design (.c-toast), inside the foot. */
 .set-toast {
@@ -1416,23 +1389,14 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 
 /* The toolbar of the page installed (settings-36): the Search set-tool-search-w wide, the filter and the free room before the button
    core.settings-tab.plugins.update-all, in one line that wraps. */
-.set-tool {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--u-4);
-  row-gap: var(--u-4);
-  margin-bottom: var(--u-6);
-}
+/* generated:begin settingsPluginTool by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-tool{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
+/* generated:end settingsPluginTool */
 
-.set-tool > .set-search-c {
-  flex: none;
-  width: var(--set-tool-search-w);
-}
 
-.set-tool__fill {
-  flex: 1 1 0;
-}
+/* generated:begin settingsToolFill by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-tool__fill{flex:1 1 auto}
+/* generated:end settingsToolFill */
 
 /* .c-search and .c-kbd of the settings design. */
 .set-search-c {
@@ -1821,3 +1785,32 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-need__name{font-size:var(--set-text-sm);margin:0;color:var(--fg2)}
 /* generated:end settingsPluginNeedName */
+
+/* generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-foot__saved{font-size:var(--set-text-help);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end settingsFootSaved */
+
+/* generated:begin settingsToolSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-tool__search{display:flex;flex:0 0 auto;width:var(--set-tool-search-w)}
+/* generated:end settingsToolSearch */
+
+/* generated:begin settingsBrowseBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-browse-card__box{display:flex;align-items:center;justify-content:space-between;gap:var(--set-browse-card-gap);padding:var(--set-browse-card-pad-y) var(--set-browse-card-pad-x);border:var(--bw) dashed var(--edge);border-radius:var(--set-browse-card-r)}
+/* generated:end settingsBrowseBox */
+
+/* generated:begin settingsPluginSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-sections{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-2)}
+/* generated:end settingsPluginSections */
+
+/* generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-warn{display:flex;align-items:center;gap:var(--u-2)}
+/* generated:end settingsPluginWarn */
+
+/* generated:begin settingsPluginWarnMark by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-warn__mark{display:inline-grid;place-items:center;flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--warn)}
+.set-plugin-warn__mark > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
+/* generated:end settingsPluginWarnMark */
+
+/* generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-warn__text{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--warn)}
+/* generated:end settingsPluginWarnText */

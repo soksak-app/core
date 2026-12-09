@@ -11,7 +11,7 @@ import { noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement
 import { chromeActElement, chromeBarAddElement, chromeBellCountElement, chromeBellElement, chromeBrandElement, chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, chromeSwitchElement, chromeToolSeparatorElement, chromeToolsElement, pickerGroupElement, pickerItemElement } from "./components-shell.js";
 import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarNoSetElement, sidebarSectionHeaderElement, sidebarSectionNameElement, sidebarStatusElement } from "./components-sidebar.js";
 import { designIcon } from "./icons.js";
-import { settingsAccountListElement, settingsMenuDotElement, settingsMenuLabelElement, settingsPageDescriptionElement, settingsPageTitleElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsSectionNoteElement, settingsSetListElement, settingsSetNewElement, settingsThemeGridElement } from "./settings-components.js";
+import { settingsAccountListElement, settingsBrowseBoxElement, settingsBrowseCardElement, settingsBrowseTextElement, settingsBrowseTitleElement, settingsFootElement, settingsFootLineElement, settingsFootOkElement, settingsFootSavedElement, settingsMenuDotElement, settingsMenuLabelElement, settingsPageDescriptionElement, settingsPageTitleElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsPluginSectionsElement, settingsPluginToolElement, settingsPluginWarnElement, settingsPluginWarnMarkElement, settingsPluginWarnTextElement, settingsSectionNoteElement, settingsSetListElement, settingsSetNewElement, settingsThemeGridElement, settingsToolFillElement, settingsToolSearchElement } from "./settings-components.js";
 import { specChoices, specChosen, specCount, specDepth, specFlag, specFraction, specName, specNow, specOption, specOwn, specParent, specRadios, specRoot, specSelectBox, specSlot, specText, specTextOr } from "./spec-surface.js";
 
 /**
@@ -100,6 +100,21 @@ export const generatedSpecKinds = () => ({
   "settingsPluginNeedName": (doc, n, children, ctx) => settingsPluginNeedNameElement(doc, { text: specText(n, "text") }),
   "settingsPluginRemoval": (doc, n, children, ctx) => specParent(settingsPluginRemovalElement(specRoot(doc, n)), children),
   "settingsThemeGrid": (doc, n, children, ctx) => specParent(settingsThemeGridElement(specRoot(doc, n)), children),
+  "settingsFoot": (doc, n, children, ctx) => specParent(settingsFootElement(specRoot(doc, n)), children),
+  "settingsFootLine": (doc, n, children, ctx) => specParent(settingsFootLineElement(specRoot(doc, n)), children),
+  "settingsFootOk": (doc, n, children, ctx) => settingsFootOkElement(doc, { icon: specText(n, "icon") }),
+  "settingsFootSaved": (doc, n, children, ctx) => settingsFootSavedElement(doc, { text: specText(n, "text") }),
+  "settingsPluginTool": (doc, n, children, ctx) => specParent(settingsPluginToolElement(specRoot(doc, n)), children),
+  "settingsToolSearch": (doc, n, children, ctx) => specParent(settingsToolSearchElement(specRoot(doc, n)), children),
+  "settingsToolFill": (doc, n, children, ctx) => settingsToolFillElement(doc),
+  "settingsBrowseCard": (doc, n, children, ctx) => specParent(settingsBrowseCardElement(specRoot(doc, n)), children),
+  "settingsBrowseBox": (doc, n, children, ctx) => specParent(settingsBrowseBoxElement(specRoot(doc, n)), children),
+  "settingsBrowseText": (doc, n, children, ctx) => specParent(settingsBrowseTextElement(specRoot(doc, n)), children),
+  "settingsBrowseTitle": (doc, n, children, ctx) => settingsBrowseTitleElement(doc, { text: specText(n, "text") }),
+  "settingsPluginSections": (doc, n, children, ctx) => specParent(settingsPluginSectionsElement(specRoot(doc, n)), children),
+  "settingsPluginWarn": (doc, n, children, ctx) => specParent(settingsPluginWarnElement(specRoot(doc, n)), children),
+  "settingsPluginWarnMark": (doc, n, children, ctx) => settingsPluginWarnMarkElement(doc, { icon: specText(n, "icon") }),
+  "settingsPluginWarnText": (doc, n, children, ctx) => settingsPluginWarnTextElement(doc, { text: specText(n, "text") }),
   "sidebarHeadOrder": (doc, n, children, ctx) => sidebarHeadOrderElement(doc, { text: specText(n, "text") }),
   "sidebarHeadTitle": (doc, n, children, ctx) => sidebarHeadTitleElement(doc, { text: specText(n, "text") }),
   "sidebarHeadLayout": (doc, n, children, ctx) => sidebarHeadLayoutElement(doc, { name: specOwn(n), text: specText(n, "text") }),

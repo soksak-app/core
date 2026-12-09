@@ -8222,7 +8222,7 @@
       "name": "settingsPluginInfoCard",
       "family": "settings",
       "summary": "the untitled first box of an installed plugin page: rows 사용 (meta, dev badge, update, switch), 필요 (missing dependency + install), 제거 (remove… / cancel + remove)",
-      "spec": null,
+      "spec": "settingsPluginWarn",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8242,36 +8242,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "infoCard"
-        },
-        {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "removal"
-        },
-        {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-removal"
+          "symbol": ".set-plugin-warn"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-plugin-meta"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginWarnElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "buildPluginTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "removalRow"
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginWarn"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "contribution_line"
+          "symbol": "SettingsPluginWarn"
         }
       ]
     },
@@ -8279,7 +8267,7 @@
       "name": "settingsFoot",
       "family": "settings",
       "summary": "the foot of the tab: ok icon and 바꾼 값은 바로 저장된다, with the undo toast at the end",
-      "spec": null,
+      "spec": "settingsFoot",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8298,32 +8286,20 @@
           "symbol": ".set-foot"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-foot__line"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-foot__ok"
-        },
-        {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "foot"
-        },
-        {
-          "file": "packages/workbench/settings-ui.js",
-          "symbol": "footEl"
+          "symbol": "settingsFootElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsFoot"
+          "symbol": "settingsFoot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "foot"
+          "symbol": "SettingsFoot"
         }
       ]
     },
@@ -8581,7 +8557,7 @@
       "name": "settingsPluginTool",
       "family": "settings",
       "summary": "the toolbar of Installed: search, filter segment with counts, free room, Update all",
-      "spec": null,
+      "spec": "settingsPluginTool",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8595,36 +8571,20 @@
           "symbol": ".set-tool"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-tool__fill"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugTool"
-        },
-        {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "pluginHeadRows"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginToolElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawToolbar"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "pluginHeadRows"
+          "symbol": "settingsPluginTool"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "PluginTool"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_tool"
+          "symbol": "SettingsPluginTool"
         }
       ]
     },
@@ -8632,7 +8592,7 @@
       "name": "settingsBrowseCard",
       "family": "settings",
       "summary": "dashed card under Installed (and in search results) that opens Browse: bold title, caption, button",
-      "spec": null,
+      "spec": "settingsBrowseCard",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8651,36 +8611,20 @@
           "symbol": ".set-browse-card"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-browse-card__text"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-browse-card__title"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugBrowseCard"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugBrowseText"
-        },
-        {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "browseCard"
+          "symbol": "settingsBrowseCardElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBrowseCard"
+          "symbol": "settingsBrowseCard"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "browse_card"
+          "symbol": "SettingsBrowseCard"
         }
       ]
     },
@@ -8885,7 +8829,7 @@
       "name": "settingsPluginSections",
       "family": "settings",
       "summary": "the Sections group of a plugin page: read-only chips of the sections the plugin provides",
-      "spec": null,
+      "spec": "settingsPluginSections",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8905,33 +8849,26 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "sectionChips"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-plugin-sections"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "chipRow"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugChip"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-chips"
+          "symbol": "settingsPluginSectionsElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "buildPluginTab"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
+          "symbol": "settingsPluginSections"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPluginSections"
+        }
+      ]
     },
     {
       "name": "settingsPluginPreviewRow",

@@ -202,6 +202,10 @@ type metrics struct {
 	// themeSwatchMinW is the least width of a column of the theme swatches, themeGridGap the gap of their grid and themeGridMargin the
 	// space under it (theme-swatch-min-w, theme-grid-gap, theme-grid-margin).
 	themeSwatchMinW, themeGridGap, themeGridMargin float32
+	// setFootH is the height of the foot of the settings tab (set-foot-h); setToolSearchW is the width of the search of the toolbar of
+	// Installed (set-tool-search-w); the card that opens Browse stands setBrowseCardMt under what is above it, and its dashed box holds its
+	// items setBrowseCardGap apart, padded by setBrowseCardPadY and setBrowseCardPadX, with the corner setBrowseCardR (set-browse-card-*).
+	setFootH, setToolSearchW, setBrowseCardMt, setBrowseCardGap, setBrowseCardPadY, setBrowseCardPadX, setBrowseCardR float32
 	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
@@ -485,6 +489,13 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("theme-swatch-min-w", &m.themeSwatchMinW)
 	read("theme-grid-gap", &m.themeGridGap)
 	read("theme-grid-margin", &m.themeGridMargin)
+	read("set-foot-h", &m.setFootH)
+	read("set-tool-search-w", &m.setToolSearchW)
+	read("set-browse-card-mt", &m.setBrowseCardMt)
+	read("set-browse-card-gap", &m.setBrowseCardGap)
+	read("set-browse-card-pad-y", &m.setBrowseCardPadY)
+	read("set-browse-card-pad-x", &m.setBrowseCardPadX)
+	read("set-browse-card-r", &m.setBrowseCardR)
 	read("set-control-w", &m.setControlW)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)

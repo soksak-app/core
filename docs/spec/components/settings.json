@@ -513,6 +513,472 @@
           "class": "set-themes"
         }
       }
+    },
+    {
+      "name": "settingsFoot",
+      "family": "settings",
+      "summary": "the foot of the settings tab, set-foot-h high on bg1 under a rule line, padded by u-8 at each side, with the line of saving at its start and the undo toast at its end",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "height": "set-foot-h",
+        "padX": "u-8",
+        "align": "center",
+        "justify": "between",
+        "gap": "u-4",
+        "fixed": true,
+        "width": "fill",
+        "background": "bg1",
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "rule"
+        },
+        "text": {
+          "size": "set-text-help",
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot"
+        }
+      }
+    },
+    {
+      "name": "settingsFootLine",
+      "family": "settings",
+      "summary": "the line of saving in the foot, the ok mark and the text u-4 apart on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot__line"
+        }
+      }
+    },
+    {
+      "name": "settingsFootOk",
+      "family": "settings",
+      "summary": "the ok mark of the line of saving, a declared icon set-menu-icon wide in the ok token",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon"
+      },
+      "look": {
+        "size": "set-menu-icon",
+        "stroke": "design",
+        "color": "ok"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot__ok"
+        }
+      }
+    },
+    {
+      "name": "settingsFootSaved",
+      "family": "settings",
+      "summary": "the text of the line of saving, at set-text-help in the muted color on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot__saved"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginTool",
+      "family": "settings",
+      "summary": "the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "wrap": true,
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-0",
+          "u-6",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-tool"
+        }
+      }
+    },
+    {
+      "name": "settingsToolSearch",
+      "family": "settings",
+      "summary": "the place of the search in the toolbar of Installed, set-tool-search-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "fixed": true,
+        "width": "set-tool-search-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-tool__search"
+        }
+      }
+    },
+    {
+      "name": "settingsToolFill",
+      "family": "settings",
+      "summary": "the free room of the toolbar of Installed, which moves the items after it to the end of the line",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "space"
+      },
+      "look": {
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-tool__fill"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseCard",
+      "family": "settings",
+      "summary": "the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "box",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "box"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "padding": [
+          "set-browse-card-mt",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-card"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseBox",
+      "family": "settings",
+      "summary": "the dashed box of the card that opens Browse, its text and its button set-browse-card-gap apart at both ends of one line, padded by set-browse-card-pad-y and set-browse-card-pad-x with the corner set-browse-card-r",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "justify": "between",
+        "gap": "set-browse-card-gap",
+        "padding": [
+          "set-browse-card-pad-y",
+          "set-browse-card-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge",
+          "style": "dashed"
+        },
+        "radius": "set-browse-card-r"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-card__box"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseText",
+      "family": "settings",
+      "summary": "the text of the card that opens Browse, its title over its caption, which takes the width that the button leaves",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-card__text"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseTitle",
+      "family": "settings",
+      "summary": "the title of the card that opens Browse, at set-text in the weight set-browse-title-weight",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text",
+        "weight": "set-browse-title-weight",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-card__title"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginSections",
+      "family": "settings",
+      "summary": "the read-only chips of the sections that a plugin provides, u-2 apart on one line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "chips",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "chips"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-sections"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginWarn",
+      "family": "settings",
+      "summary": "the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-warn"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginWarnMark",
+      "family": "settings",
+      "summary": "the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon"
+      },
+      "look": {
+        "size": "set-menu-icon",
+        "stroke": "design",
+        "color": "warn"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-warn__mark"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginWarnText",
+      "family": "settings",
+      "summary": "the text of the warning of the row 필요, at set-text-help in the warn color, which wraps",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "anywhere",
+        "color": "warn"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-warn__text"
+        }
+      }
     }
   ]
 }

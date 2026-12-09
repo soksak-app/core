@@ -962,6 +962,7 @@
     "set-browse-card-pad-y": "12px",
     "set-browse-card-pad-x": "14px",
     "set-browse-card-r": "10px",
+    "set-browse-title-weight": "700",
     "set-browse-top-gap": "8px",
     "set-browse-sub-gap": "12px",
     "set-browse-cats-gap": "6px",

@@ -288,8 +288,13 @@ test("the head of 설치됨 is the toolbar with the Search and the Segmented fil
   const tool = document.querySelector(".set-tool");
   assert.ok(tool, "the page 설치됨 has no toolbar");
   const s = style(tool);
-  assert.deepEqual([s.display, s.flexWrap, s.columnGap, s.marginBottom], ["flex", "wrap", "var(--u-4)", "var(--u-6)"]);
-  const search = tool.querySelector(":scope > .set-search-c");
+  assert.deepEqual([s.display, s.flexWrap], ["flex", "wrap"]);
+  // The toolbar is settingsPluginTool of the spec, whose rule writes the gap and the padding as shorthands: u-4 apart, u-6 under it.
+  const rule = readFileSync(new URL("../settings.css", import.meta.url), "utf8").match(/(?:^|\n)\.set-tool\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(rule, /gap:var\(--u-4\)/);
+  assert.match(rule, /padding:0 0 var\(--u-6\) 0/);
+  const search = tool.querySelector(":scope > .set-tool__search");
+  assert.ok(search?.querySelector(":scope > .set-search-c"), "the place of the search holds no search");
   assert.equal(style(search).width, "var(--set-tool-search-w)");
   const filter = tool.querySelector(":scope > .set-segmented");
   assert.equal(filter?.getAttribute("aria-label"), "거르기");

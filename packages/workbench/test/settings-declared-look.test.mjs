@@ -166,10 +166,11 @@ test("the plain counts of the menu are the muted description text of the design'
 test("the foot and its undo toast have the box of the design's .c-foot and .c-toast", async () => {
   // .c-foot{height:34px;gap:8px;padding:0 16px;border-top:1px;font-size:11.5px;color:var(--fg3)}: the height holds the top border.
   assert.deepEqual([chrome["set-foot-h"], chrome["set-toast-h"], chrome["set-toast-pad-l"]], ["34px", "26px", "10px"]);
-  const foot = [["height", "var(--set-foot-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--u-4)"], ["padding-top", "0px"],
-    ["padding-right", "var(--u-8)"], ["padding-bottom", "0px"], ["padding-left", "var(--u-8)"], ["font-size", "var(--set-text-help)"],
-    ["color", "var(--muted)"]];
-  assert.deepEqual(foot.map(([property]) => [property, declared(".set-foot", property)]), foot);
+  // The foot is settingsFoot of the spec, whose rule writes the gap and the padding as shorthands; every box of the page is border-box.
+  const foot = readFileSync(new URL("../settings.css", import.meta.url), "utf8").match(/(?:^|\n)\.set-foot\{([^}]*)\}/)?.[1] ?? "";
+  for (const part of ["height:var(--set-foot-h)", "gap:var(--u-4)", "padding:0 var(--u-8)", "font-size:var(--set-text-help)", "color:var(--muted)"]) {
+    assert.ok(foot.split(";").includes(part), `the foot does not declare ${part}`);
+  }
   // .c-toast{height:26px;gap:8px;padding:0 4px 0 10px;border-radius:6px}, inside the foot.
   const toast = [["height", "var(--set-toast-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--u-4)"], ["padding-top", "0px"],
     ["padding-right", "var(--u-2)"], ["padding-bottom", "0px"], ["padding-left", "var(--set-toast-pad-l)"], ["border-radius", "var(--set-r)"]];

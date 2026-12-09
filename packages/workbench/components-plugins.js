@@ -71,34 +71,11 @@ export function plugCaption(text, expose = null) {
   return el;
 }
 
-/** The toolbar of Installed: the search, the filter and, after the free room of the line, the trailing children, in one wrapping
- * line (docs/spec/settings.md#plugins). */
-export function plugTool(children, trailing) {
-  const tool = element("div", "set-tool");
-  tool.append(...children, element("span", "set-tool__fill"), ...trailing);
-  return tool;
-}
-
-/** The title and the text of the card of Installed that opens Browse: the bold title, then the text (docs/spec/settings.md#plugins). */
-export function plugBrowseText(title, text) {
-  const el = element("div", "set-browse-card__text");
-  const name = element("strong", "set-browse-card__title", title);
-  el.append(name, text);
-  return el;
-}
-
 /** The warning line of a plugin row that lacks a dependency: the warn icon before its text, in the warn color (docs/spec/settings.md#plugin-page). */
 export function plugWarn(text) {
   const el = element("div", "set-help set-help--warn", text);
   el.insertAdjacentHTML("afterbegin", designIcon("badge-warn"));
   return el;
-}
-
-/** The card of Installed that opens Browse (docs/spec/settings.md#plugins). */
-export function plugBrowseCard(children) {
-  const card = element("div", "set-browse-card");
-  card.append(...children);
-  return card;
 }
 
 /** The head of Browse: the search, the switch that hides the installed plugins and the count (docs/spec/settings.md#plugins). */

@@ -918,7 +918,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 		info = append(info, use)
 		for _, dependency := range s.missingDependencies(*item) {
 			name := nameOfRow(rows, dependency)
-			info = append(info, settingsRow{name: "필요", description: fmt.Sprintf("필요한 %s(%s) 플러그인이 설치되어 있지 않다.", name, dependency),
+			info = append(info, settingsRow{name: "필요", warn: true, description: fmt.Sprintf("필요한 %s(%s) 플러그인이 설치되어 있지 않다.", name, dependency),
 				controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install-dependency", name+" 설치", commands.install, map[string]any{"plugin": dependency})}})
 		}
 		info = append(info, s.removalRow(b, item.ID))
@@ -955,7 +955,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 			for i, id := range ids {
 				chips[i] = b.add(SettingsControl{Name: "core.settings-tab.value-chip", Key: text("section:" + id), Label: names[i], kind: controlChip})
 			}
-			b.group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips})
+			b.group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips, sections: true})
 		}
 	}
 	// The sidebar choices come from the loaded manifest, so a plugin that is not loaded has no sidebar group.

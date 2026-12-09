@@ -710,7 +710,6 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
             settings_pane(binder, pane, &scroll, "look", page),
             foot(
                 pane,
-                "icons/badge-ok.svg",
                 "saved at once",
                 Some(toast(binder, pane, "theme changed", undo)),
             ),

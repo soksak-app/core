@@ -1,6 +1,7 @@
 // The card that Installed shows below its rows, which opens Browse, is a dashed box with the metrics of the design: a line on the token
 // line, a radius of 10 points, 14 points above, 12 points above and below and 14 points at the start and the end, and 12 points between its
-// two parts (docs/spec/settings.md#plugins).
+// two parts (docs/spec/settings.md#plugins). The card settingsBrowseCard pads the 14 points above its box settingsBrowseBox, as spacing
+// belongs to a container and the spec has no margin.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -9,17 +10,19 @@ const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
 const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 
 test("the browse card takes its box from the declared metrics and the dashed line token", () => {
-  const rule = css.match(/(?:^|\})\s*\.set-browse-card\s*\{([^}]*)\}/m)?.[1];
-  assert.ok(rule, "settings.css has no rule .set-browse-card");
-  assert.match(rule, /display:\s*flex\s*;/, "the card is not a flex box");
-  assert.match(rule, /flex-direction:\s*row\s*;/, "the title and the button are not side by side");
+  const card = css.match(/(?:^|\})\s*\.set-browse-card\s*\{([^}]*)\}/m)?.[1];
+  assert.ok(card, "settings.css has no rule .set-browse-card");
+  assert.match(card, /padding:\s*var\(--set-browse-card-mt\) 0 0 0\s*;/, "the space above is not set-browse-card-mt");
+  const rule = css.match(/(?:^|\})\s*\.set-browse-card__box\s*\{([^}]*)\}/m)?.[1];
+  assert.ok(rule, "settings.css has no rule .set-browse-card__box");
+  assert.match(rule, /display:\s*flex\s*;/, "the box is not a flex box");
+  assert.doesNotMatch(rule, /flex-direction/, "the title and the button are not side by side");
   assert.match(rule, /justify-content:\s*space-between\s*;/, "the title and the button do not sit at the two ends");
   assert.match(rule, /align-items:\s*center\s*;/, "the title and the button are not centred");
   assert.match(rule, /gap:\s*var\(--set-browse-card-gap\)\s*;/, "the gap is not set-browse-card-gap");
-  assert.match(rule, /margin-top:\s*var\(--set-browse-card-mt\)\s*;/, "the space above is not set-browse-card-mt");
   assert.match(rule, /padding:\s*var\(--set-browse-card-pad-y\)\s+var\(--set-browse-card-pad-x\)\s*;/, "the padding is not set-browse-card-pad-y and set-browse-card-pad-x");
   assert.match(rule, /border:\s*var\(--bw\)\s+dashed\s+var\(--edge\)\s*;/, "the border is not a dashed line of the edge token, the design line2");
-  assert.match(rule, /border-radius:\s*var\(--set-browse-card-r\)\s*;/, "the radius is not set-browse-card-r");
+  assert.match(rule, /border-radius:\s*var\(--set-browse-card-r\)\s*(;|$)/, "the radius is not set-browse-card-r");
 });
 
 test("the declared browse card metrics hold the design values", () => {
@@ -48,8 +51,8 @@ test("the installed list stacks its plugin rows in a column without the box of t
 test("only the browse card takes the dashed box; an account row and a setup control are columns without it", () => {
   const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const rules = [...plain.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, list, body]) => ({ list: list.split(",").map((s) => s.trim()), body }));
-  const dashed = rules.filter((rule) => /dashed/.test(rule.body) && rule.list.includes(".set-browse-card"));
-  assert.deepEqual(dashed.map((rule) => rule.list), [[".set-browse-card"]], "the dashed box of the browse card is shared");
+  const dashed = rules.filter((rule) => /dashed/.test(rule.body) && rule.list.includes(".set-browse-card__box"));
+  assert.deepEqual(dashed.map((rule) => rule.list), [[".set-browse-card__box"]], "the dashed box of the browse card is shared");
   for (const [selector, gap] of [[".set-account", "var(--u-4)"], [".set-setup", "var(--set-caption-gap)"]]) {
     const own = rules.filter((rule) => rule.list.includes(selector)).map((rule) => rule.body).join(";");
     assert.match(own, /flex-direction:\s*column/, `${selector} does not stack its parts`);
