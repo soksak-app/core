@@ -545,6 +545,41 @@ pub fn native_view(window: Handle) -> Result<Handle, String> {
     Ok(view.0 as Handle)
 }
 
+/// Places the native view of window over the whole client area of window, directly below the window buttons of window or at the top
+/// of its child windows without them, and shows it without activating it. The framework of a window without a main web view calls it
+/// when it composes the window and again after each resize (K2 of docs/spec/hosts.md#gpuikit-decisions). Returns the view, which stays
+/// a direct child window of window. Call it on the UI thread, whose message loop runs the window.
+pub fn fill_native_view(window: Handle) -> Result<Handle, String> {
+    use ::windows::Win32::Foundation::RECT;
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GetClientRect, GetParent, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos,
+    };
+    let view = native_view(window)?;
+    let top = HWND(window as *mut c_void);
+    let view_window = HWND(view as *mut c_void);
+    // default: a view without a parent is no child of window, which the comparison refuses.
+    if unsafe { GetParent(view_window) }.ok() != Some(top) {
+        return Err(format!(
+            "native view: the view {view:#x} of {window:#x} is no direct child window of it"
+        ));
+    }
+    let mut client = RECT::default();
+    unsafe { GetClientRect(top, &mut client) }.map_err(|e| error("native view client area", e))?;
+    unsafe {
+        SetWindowPos(
+            view_window,
+            Some(super::window_buttons::top_place(top)),
+            0,
+            0,
+            client.right - client.left,
+            client.bottom - client.top,
+            SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        )
+    }
+    .map_err(|e| error("native view placement", e))?;
+    Ok(view)
+}
+
 /// The native view that window has, or None when it has none: a view that was destroyed, or a handle that the system gave again to a
 /// window inside another window, is not the view of window and is forgotten.
 pub(super) fn known_native_view(window: HWND) -> Option<HWND> {

@@ -176,7 +176,7 @@ mod window_buttons;
 
 pub use show_windows::keep_front_on_show;
 /// The native view of a window, in which a framework without a main web view composes the window (docs/spec/hosts.md#windows-state).
-pub use webview::native_view;
+pub use webview::{fill_native_view, native_view};
 
 /// Releases the facts of a window facts read that was dropped unfinished.
 impl Drop for super::WindowFactsRead {

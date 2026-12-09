@@ -171,10 +171,10 @@ pub use linux::WindowFactsRead;
 #[cfg(windows)]
 pub use windows::keep_front_on_show;
 
-// The native view of a window on Windows, in which the gpuikit adapter composes a window without a main web view (K2 of
-// docs/spec/hosts.md#gpuikit-decisions).
+// The native view of a window on Windows, in which the gpuikit adapter composes a window without a main web view, and its placement
+// over the client area of the window (K2 of docs/spec/hosts.md#gpuikit-decisions).
 #[cfg(windows)]
-pub use windows::native_view;
+pub use windows::{fill_native_view, native_view};
 
 // The framework adapter selects the X11 backend of GDK before the start of GTK and checks after it that the display is an X11
 // display, or has the library start GTK on the X11 display when its framework does not start GTK

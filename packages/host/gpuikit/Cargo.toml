@@ -68,14 +68,12 @@ serde = { version = "1", features = ["derive"] }
 raw-window-handle = "0.6"
 
 # gpui-pre-windows is the Windows backend of GPUI at the version that gpui-kit pins, so the adapter receives the error of its start
-# instead of the panic of gpui_kit::platform::application. The main page of Windows builds its web views with wry, answers its
-# schemes with http and decodes the calls of its page runtime with serde, as the main page of macOS does. windows is the major
-# version that wry 0.58 and webview2-com name their types with, and webview2-com is the WebView2 interface library of wry. muda is
-# the menu library of tao and Tauri.
+# instead of the panic of gpui_kit::platform::application. A window of Windows has no main page: the host library holds the
+# WebView2 controllers of its views in the native view of the window. windows is the major version of the host library, and the
+# adapter reads the HWND of a GPUI window through its raw window handle. muda is the menu library of tao and Tauri.
 [target.'cfg(windows)'.dependencies]
 gpui-pre-windows = { version = "=0.3.15", default-features = false }
 muda = "0.22"
-webview2-com = "0.39"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
@@ -89,9 +87,6 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 raw-window-handle = "0.6"
-wry = "0.58"
-http = "1"
-serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 tempfile = "3"
@@ -100,12 +95,10 @@ tempfile = "3"
 dunce = "1.0.5"
 soksak-host = { path = "../rust", features = ["test-seam"] }
 
-# The Windows window test reads the drawing of a window through PrintWindow and sets the key state of the thread for a key
-# message.
+# The Windows window test reads the place of a client area on the screen and sets the key state of the thread for a key message.
 [target.'cfg(windows)'.dev-dependencies]
 windows = { version = "0.62", features = [
     "Win32_Graphics_Gdi",
-    "Win32_Storage_Xps",
     "Win32_UI_Input_KeyboardAndMouse",
 ] }
 
@@ -154,8 +147,8 @@ path = "tests/platform/linux/linux_window_test.rs"
 harness = false
 required-features = ["test-seam"]
 
-# GPUI and WebView2 run on the main thread of the process, so this target runs its tests there (harness = false); it needs the
-# desktop of a signed-in session.
+# GPUI runs on the main thread of the process, so this target runs its tests there (harness = false); it needs the desktop of a
+# signed-in session.
 [[test]]
 name = "windows_window_test"
 path = "tests/platform/windows/windows_window_test.rs"
