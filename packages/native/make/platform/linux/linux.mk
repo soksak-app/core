@@ -3,7 +3,8 @@
 
 # The Linux implementation (docs/spec/hosts.md#linux-state). It builds a shared object, because the mygo adapter loads it through
 # purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1,
-# Xlib, XInput2, XRandR, whose monitors number the colour profiles of the monitors, the XCB extensions, json-glib, and LZ4, zlib
+# Xlib, XInput2, XRandR, whose monitors number the colour profiles of the monitors, the XCB extensions, XDamage, whose first damage
+# of a redirected top layer a still waits for (the package libxdamage-dev, installed by name), json-glib, and LZ4, zlib
 # and lcms2, which encode the frames of a recording and the colour profile of its stills and read the colour profile of a monitor,
 # libsecret, which reaches the Secret Service of the secret store, and libdw of elfutils, which unwinds and names the stacks of a
 # thread sample. A build whose packages pkg-config does not find stops at check-linux-packages with its message; reading this file
@@ -44,7 +45,7 @@ $(LINUX_WEB_PROCESS_EXTENSION): $(wildcard src/platform/linux/web_process/*.c) s
 # the link instead of the load.
 .PHONY: check-linux-packages check-linux-test-packages
 check-linux-packages:
-	@pkg-config --exists $(LINUX_PACKAGES) $(LINUX_WEB_PROCESS_PACKAGES) || { echo "pkg-config finds no $(LINUX_PACKAGES) $(LINUX_WEB_PROCESS_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1 with its web extension, Xlib, XInput2, XRandR, XCB, json-glib, LZ4, zlib, lcms2, libsecret and libdw" >&2; exit 1; }
+	@pkg-config --exists $(LINUX_PACKAGES) $(LINUX_WEB_PROCESS_PACKAGES) || { echo "pkg-config finds no $(LINUX_PACKAGES) $(LINUX_WEB_PROCESS_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1 with its web extension, Xlib, XInput2, XRandR, XCB, XDamage, json-glib, LZ4, zlib, lcms2, libsecret and libdw" >&2; exit 1; }
 check-linux-test-packages:
 	@pkg-config --exists xtst || { echo "pkg-config finds no xtst: the checks of the input of a person need the development files of XTEST" >&2; exit 1; }
 
