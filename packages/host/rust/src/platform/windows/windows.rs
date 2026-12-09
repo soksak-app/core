@@ -595,7 +595,7 @@ impl Platform for Windows {
         document::box_document(document, selector, properties, reply)
     }
     fn document_interaction_state(&self, document: Handle) -> Result<Option<String>, String> {
-        unsupported::document_interaction_state(document)
+        document::document_interaction_state(document)
     }
     fn restore_document(&self, document: Handle, state: &str) -> Result<(), String> {
         unsupported::restore_document(document, state)

@@ -132,10 +132,6 @@ pub fn capture_document(
     missing("document capture")
 }
 
-pub fn document_interaction_state(_document: Handle) -> Result<Option<String>, String> {
-    missing("document interaction state")
-}
-
 pub fn restore_document(_document: Handle, _state: &str) -> Result<(), String> {
     missing("document restore")
 }

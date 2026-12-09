@@ -21,6 +21,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use ::windows::core::Interface;
 use ::windows::core::{BOOL, HSTRING, PCWSTR, PWSTR, w};
+use base64::Engine;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
     COREWEBVIEW2_WEB_ERROR_STATUS, CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2,
@@ -246,17 +247,31 @@ impl DocumentState {
         }
     }
 
-    /// The state as the JSON of the other systems; scroll and link come from the script of the region.
-    pub(super) fn json(&self) -> serde_json::Value {
+    /// The kept history as the JSON `{entries, index}` of the state.
+    fn history_json(&self) -> serde_json::Value {
         let entries: Vec<_> = self
             .entries
             .iter()
             .map(|(url, title)| serde_json::json!({"url": url, "title": title}))
             .collect();
+        serde_json::json!({"entries": entries, "index": self.index})
+    }
+
+    /// The interactionState: the base64 of the JSON of the kept history, and empty before its first entry, which a restore could not
+    /// load (docs/spec/native-surfaces.md#document-regions-on-windows).
+    pub(super) fn interaction_state(&self) -> String {
+        if self.index < 0 {
+            return String::new();
+        }
+        base64::engine::general_purpose::STANDARD.encode(self.history_json().to_string())
+    }
+
+    /// The state as the JSON of the other systems; scroll and link come from the script of the region.
+    pub(super) fn json(&self) -> serde_json::Value {
         serde_json::json!({
             "url": self.url, "title": self.title, "loading": self.loading, "progress": self.progress,
             "canGoBack": self.can_go_back, "canGoForward": self.can_go_forward, "error": self.error,
-            "scroll": {"x": self.scroll.0, "y": self.scroll.1}, "history": {"entries": entries, "index": self.index},
+            "scroll": {"x": self.scroll.0, "y": self.scroll.1}, "history": self.history_json(),
             "link": self.link,
             "navigations": self.navigations,
         })
@@ -887,6 +902,13 @@ pub fn set_document_appearance(document: Handle, dark: bool) -> Result<(), Strin
         Some(core) => apply_scheme(&core, dark),
         None => Ok(()),
     }
+}
+
+/// The interactionState of document (`DocumentState::interaction_state`), or none for a handle that names no region, such as a closed
+/// one.
+pub fn document_interaction_state(document: Handle) -> Result<Option<String>, String> {
+    let region = REGIONS.with(|regions| regions.borrow().get(&document).cloned());
+    Ok(region.map(|region| region.state.borrow().interaction_state()))
 }
 
 /// Closes document: the destruction of its window closes its controller and forgets it.
