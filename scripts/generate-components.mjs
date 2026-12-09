@@ -403,7 +403,7 @@ export function readSpec(spec, declaration) {
     const items = paramsOf(component, "item");
     if (items.length > 1) refuse(name, "only one parameter is an item");
     if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !component.behaviors.includes("press")
-      || component.parts.kind !== "button" || component.parts.icon !== undefined)) refuse(name, "an item needs an element name and a press");
+      || component.parts.kind !== "button" || component.look.icon?.scale !== undefined)) refuse(name, "an item needs an element name and a press");
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
     for (const place of INTOS) {
@@ -925,11 +925,8 @@ export function readSpec(spec, declaration) {
       // The radius is an r- step or a chrome metric, as set-r-in of the close control of the settings chip.
       if (radius !== undefined) metric(name, "radius", radius);
       if (frame !== undefined && frame !== true) refuse(name, "the look frame is not true");
-      // The hover draws the color of the icon and the background; a state of a flag is heard and draws no look of its own.
-      for (const state of component.states) {
-        if (state.state === "hover") onlyKeys(name, "the state hover", state.look, ["color", "background"]);
-        else if (Object.keys(state.look).length > 0) refuse(name, `the state ${state.state} of a button of an icon draws no look`);
-      }
+      // The hover and a state of a flag draw the color of the icon and the background, the hover over the state (F1987-6.73).
+      for (const state of component.states) onlyKeys(name, `the state ${state.state}`, state.look, ["color", "background"]);
       if ((component.modifiers ?? []).length > 0) refuse(name, "a button of an icon has no modifier");
     } else if (childrenOf(component) !== undefined) {
       // The look of a button of children holds the row of its children only: its padding, its gap, its indent, its frame, its widths, its
@@ -3114,7 +3111,9 @@ function goIconMethod(component) {
   const text = component.params.find((param) => param.name === component.parts.text);
   const { icon, radius, color, frame } = component.look;
   const length = (value) => goLength(value, frame === true);
-  const strings = [element.name, "command", ...component.params.filter((param) => param.kind === "text" || param.kind === "icon").map((param) => param.name)];
+  // An item binds the pressed element apart from the other elements of its name (F1987-6.73).
+  const strings = [element.name, "command", ...component.params.filter((param) => ["text", "icon", "item"].includes(param.kind)).map((param) => param.name)];
+  const item = paramsOf(component, "item")[0];
   const flags = paramsOf(component, "flag").map((param) => param.name);
   // The radius of a part of the frame follows the frame factor, as its box does.
   const radiusValue = radius === undefined ? "0" : length(radius);
@@ -3124,7 +3123,7 @@ function goIconMethod(component) {
     ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon ${component.parts.icon} at the named stroke ${icon.stroke} in the color ${colorWords(color)}, and ${text.name} is its name and its tooltip. It presses the command command with params under the element name ${element.name}.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, "params any", ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) {`,
     // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
-    `\tbutton := s.binder.Press(c, ${element.name}, command, "", params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name}).Cursor(ui.CursorPointer)${marked}`,
+    `\tbutton := s.binder.Press(c, ${element.name}, command, ${item === undefined ? '""' : item.name}, params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name}).Cursor(ui.CursorPointer)${marked}`,
     `\ts.partFocus(button, button.FocusVisible(), ${radiusValue})`,
     `\tbutton${icon.square !== undefined ? `.Size(${goSquare(icon.square, frame === true)}, ${goSquare(icon.square, frame === true)})` : icon.width === undefined ? "" : `.Size(${length(icon.width)}, ${length(icon.height)})`}.Shrink(0).Center()${radius === undefined ? "" : `.Radius(${radiusValue})`}`,
     `\tcolor := ${goColor(component, color ?? "fg")}`,
@@ -4293,7 +4292,10 @@ function rustIconComponent(component) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const { icon, radius, color } = component.look;
-  const texts = component.params.filter((param) => param.kind === "text" || param.kind === "icon").map((param) => param.name);
+  // An item keys the element and its hover apart from the other elements of its name (F1987-6.73).
+  const texts = component.params.filter((param) => ["text", "icon", "item"].includes(param.kind)).map((param) => param.name);
+  const item = paramsOf(component, "item")[0];
+  const keyed = (suffix) => (item === undefined ? `format!("{}${suffix}", self.${element.name})` : `format!("{}/{}${suffix}", self.${element.name}, self.${item.name})`);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const hover = component.states.find((state) => state.state === "hover");
   const length = (value) => rustLength(value, (name) => `self.look.length(${JSON.stringify(name)})`);
@@ -4332,7 +4334,7 @@ function rustIconComponent(component) {
     "",
     `impl RenderOnce for ${type} {`,
     "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
-    `        let id = ElementId::Name(self.${element.name}.clone());`,
+    item === undefined ? `        let id = ElementId::Name(self.${element.name}.clone());` : `        let id = ElementId::Name(${keyed("")}.into());`,
     // A disabled button is no stop of the keys and takes no press, as every disabled press part (F1987-6.18).
     `        let focus = crate::components::part_focus_handle(id.clone(), ${off === undefined ? "true" : `!self.${off.name}`}, window, cx);`,
     "        let ring = crate::components::part_focus(&self.look);",
@@ -4343,14 +4345,21 @@ function rustIconComponent(component) {
       `            format!("${color.mode}-{}", self.look.palette.mode),`, `            self.look.text(${JSON.stringify(icon.scale)}),`, "        ) {",
       "            Ok(icon) => Some(icon),", "            Err(error) => {", '                self.binder.fail("workbench", error);', "                None",
       "            }", "        };");
-  } else if (hover === undefined) lines.push(`        let color = ${base};`);
-  else {
+  }
+  // A state of a flag draws its icon color under the hover, the first set flag in the order of the states (F1987-6.73).
+  const flagColors = scaled ? [] : flagStates(component).filter((state) => state.look.color !== undefined)
+    .map((state) => [`self.${flagOf(component, state.state).name}`, rustColor(component, state.look.color)]);
+  const colorLines = (arms) => (arms.length === 0 ? [`        let color = ${base};`]
+    : [`        let color = if ${arms[0][0]} {`, `            ${arms[0][1]}`, ...arms.slice(1).flatMap(([condition, value]) => [`        } else if ${condition} {`, `            ${value}`]),
+      "        } else {", `            ${base}`, "        };"]);
+  // An image icon has no color of its own and no hover.
+  if (!scaled && hover === undefined) lines.push(...colorLines(flagColors));
+  else if (!scaled) {
     // A disabled button draws no hover, as the design draws a hover by :hover:not(:disabled) (F1987-6.17).
     lines.push(`        let (${off === undefined ? "hover" : "hovered"}, on_hover) = crate::components::hovered(`,
-      `            ElementId::Name(format!("{}/hover", self.${element.name}).into()),`, "            window,", "            cx,", "        );");
+      `            ElementId::Name(${keyed("/hover")}.into()),`, "            window,", "            cx,", "        );");
     if (off !== undefined) lines.push(`        let hover = hovered && !self.${off.name};`);
-    lines.push(...(hover.look.color === undefined ? [`        let color = ${base};`]
-      : ["        let color = if hover {", `            ${rustColor(component, hover.look.color)}`, "        } else {", `            ${base}`, "        };"]));
+    lines.push(...colorLines([...(hover.look.color === undefined ? [] : [["hover", rustColor(component, hover.look.color)]]), ...flagColors]));
     if (hover.look.background !== undefined) lines.push(...rustLetLines("background", rustColor(component, hover.look.background)));
   }
   if (!scaled) lines.push(`        let size = ${length(icon.size)};`,
@@ -4363,6 +4372,8 @@ function rustIconComponent(component) {
       : icon.width === undefined ? [] : [`            .w(${length(icon.width)})`, `            .h(${length(icon.height)})`]),
     ...(radius === undefined ? [] : [`            .rounded(${length(radius)})`]),
     `            .tipped(self.${text.name}.clone(), self.look.look())`,
+    ...flagStates(component).filter((state) => state.look.background !== undefined)
+      .map((state) => `            .when(self.${flagOf(component, state.state).name}, |button| button.bg(${rustColor(component, state.look.background)}))`),
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     "            .focus_visible(move |style| style.shadow(ring))",
