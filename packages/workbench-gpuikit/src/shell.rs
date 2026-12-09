@@ -506,6 +506,9 @@ pub struct Model {
     /// spec_surfaces holds each spec surface that the window mounts by its id: its plugin, and None once its spec mounted or the
     /// error that its mount ended with, which `core.surfaces` shows as the status of the surface ([spec_host](crate::spec_host)).
     pub spec_surfaces: BTreeMap<String, (String, Option<String>)>,
+    /// spec_load is the value of `core.ui.load`, read after the spec surfaces applied the messages of a frame, so it changes at most
+    /// once per frame ([load](../../../docs/spec/plugin-ui.md#load)).
+    pub spec_load: Value,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
     /// settings_saving counts the settings writes that the window started and the host has not answered, which `core.settings`
@@ -800,6 +803,7 @@ impl Model {
             packages: BTreeMap::new(),
             folders: BTreeMap::new(),
             spec_surfaces: BTreeMap::new(),
+            spec_load: json!({"plugins": []}),
             answers: HashMap::new(),
             settings_saving: 0,
             request_places: HashMap::new(),
@@ -11059,6 +11063,7 @@ fn read_status(
         "core.plugin.losses" => Some(Ok(model.processes.losses())),
         "core.plugin.views" => Some(Ok(model.processes.views())),
         "core.pointer" => Some(Ok(model.pointer.status())),
+        "core.ui.load" => Some(Ok(model.spec_load.clone())),
         "core.surfaces" => {
             let mut listed = view_exposure::surfaces_status(model, held);
             if let Some(rows) = listed.as_array_mut() {
@@ -11239,7 +11244,17 @@ impl Shell {
         self.model.spec_surfaces = statuses;
         self.push_spec(pushes, cx);
         let mut rows = Vec::new();
-        for (id, frame) in self.spec.frame() {
+        let framed = self.spec.frame();
+        // Each process of the load is the service of its plugin.
+        let services = &self.spec_services;
+        let load = self.spec.load(|plugin| {
+            services
+                .get(plugin)
+                .map(|(service, _)| service.clone())
+                .unwrap_or_default()
+        });
+        self.model.spec_load = json!({"plugins": load});
+        for (id, frame) in framed {
             // default: a surface that the frame just mounted has its mount, so its plugin is known.
             let plugin = self
                 .model

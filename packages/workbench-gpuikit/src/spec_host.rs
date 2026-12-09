@@ -23,7 +23,10 @@ use crate::{
     registry::{self, Refusal},
     shell::{Model, Screen},
     sidebar_sections::DrawnSidebar,
-    spec_surface::{SpecAnswer, SpecCall, SpecDrawn, SpecElements, SpecFrame, SpecSurface},
+    spec_surface::{
+        SpecAnswer, SpecCall, SpecDrawn, SpecElements, SpecFrame, SpecPluginLoad, SpecSurface,
+        spec_load_of, spec_monotonic,
+    },
     surfaces::SurfaceSlots,
     top_layer::TopShape,
     view_commands,
@@ -561,6 +564,22 @@ impl SpecHost {
             .iter_mut()
             .map(|(id, surface)| (id.clone(), surface.frame()))
             .collect()
+    }
+
+    /// load returns the entries of `core.ui.load` for the mounted surfaces, each grouped under the service process of its plugin that
+    /// process_of names ([load](../../../docs/spec/plugin-ui.md#load)).
+    pub fn load(&self, process_of: impl Fn(&str) -> String) -> Vec<SpecPluginLoad> {
+        let surfaces: Vec<&SpecSurface> = self.surfaces.values().collect();
+        let process = |surface: &SpecSurface| {
+            // default: a mounted surface has its mount.
+            let plugin = self
+                .mounts
+                .get(surface.surface())
+                .map(|mount| mount.plugin.as_str())
+                .unwrap_or_default();
+            process_of(plugin)
+        };
+        spec_load_of(&surfaces, process, spec_monotonic())
     }
 
     /// presented records that the frame which drew the trees was presented.

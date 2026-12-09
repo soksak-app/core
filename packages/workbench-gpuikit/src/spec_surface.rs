@@ -267,6 +267,13 @@ pub struct SpecSurface {
     updates: usize,
     applied: usize,
     refused: BTreeMap<String, usize>,
+    /// clock reads the time in milliseconds; received and applied_at hold the times of the messages received and applied in the last
+    /// second, applies and layouts the start and the duration of the last 256 applies and builds (docs/spec/plugin-ui.md#load).
+    clock: Rc<dyn Fn() -> f64>,
+    received: Vec<f64>,
+    applied_at: Vec<f64>,
+    applies: Vec<(f64, f64)>,
+    layouts: Vec<(f64, f64)>,
     /// texts holds the last text of each format by drawn path and spec pointer, which a format of a value that is no text keeps.
     texts: RefCell<HashMap<String, String>>,
     /// problems are the errors of drawing, each reported once.
@@ -325,6 +332,11 @@ impl SpecSurface {
             updates: 0,
             applied: 0,
             refused: BTreeMap::new(),
+            clock: Rc::new(spec_monotonic),
+            received: Vec::new(),
+            applied_at: Vec::new(),
+            applies: Vec::new(),
+            layouts: Vec::new(),
             texts: RefCell::default(),
             problems: RefCell::default(),
             unfit: RefCell::default(),
@@ -378,8 +390,26 @@ impl SpecSurface {
         self.builds
     }
 
+    /// set_clock gives the surface the clock of its load, in milliseconds.
+    pub fn set_clock(&mut self, clock: Rc<dyn Fn() -> f64>) {
+        self.clock = clock;
+    }
+
+    /// now reads the clock of the load of the surface, in milliseconds.
+    pub fn now(&self) -> f64 {
+        (self.clock)()
+    }
+
+    /// surface is the id of the surface.
+    pub fn surface(&self) -> &str {
+        &self.surface
+    }
+
     /// offer holds a message of the service until the next frame; answer receives its reply then.
     pub fn offer(&mut self, call: &str, params: Value, answer: SpecAnswer) {
+        let now = self.now();
+        self.received.push(now);
+        self.received.retain(|at| *at > now - 1000.0);
         self.pending.push(SpecMessage {
             call: call.into(),
             params,
@@ -408,13 +438,21 @@ impl SpecSurface {
                     answers.push((message.answer, Ok(stale)));
                     continue;
                 }
-                match apply_ui_message(
+                let started = self.now();
+                let applied = apply_ui_message(
                     &mut self.state,
                     &message.call,
                     &message.params,
                     &self.caps,
                     self.max_bytes,
-                ) {
+                );
+                if let Ok((reply, _)) = &applied
+                    && reply.outcome == "applied"
+                {
+                    let sample = (started, self.now() - started);
+                    spec_last_256(&mut self.applies, sample);
+                }
+                match applied {
                     Err(refusal) => {
                         *self.refused.entry(refusal.reason.into()).or_default() += 1;
                         frame.refused.push(refusal.text.clone());
@@ -472,6 +510,10 @@ impl SpecSurface {
                 } else {
                     (self.tree, self.nodes, self.dirty) = (tree, nodes, false);
                     self.applied += applied_now;
+                    let now = self.now();
+                    self.applied_at
+                        .extend(std::iter::repeat_n(now, applied_now));
+                    self.applied_at.retain(|at| *at > now - 1000.0);
                     frame.applied = true;
                     self.drawn_revision = self.state.revision;
                     for (_, answer) in &answers {
@@ -894,11 +936,14 @@ impl SpecSurface {
 
     /// build resolves the spec against the surface state and the local state, and returns the tree and the number of its nodes.
     fn build(&mut self) -> (Vec<SpecDrawn>, usize) {
+        let started = self.now();
         self.builds += 1;
         self.unfit.replace(None);
         let mut nodes = 0;
         let spec = self.spec.clone();
         let tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
+        let sample = (started, self.now() - started);
+        spec_last_256(&mut self.layouts, sample);
         (tree, nodes)
     }
 
@@ -1642,40 +1687,146 @@ fn check_value(surface: &str, value: &Value, at: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// SpecPluginLoad is the entry of a plugin in the status core.ui.load: its surfaces, the messages received and applied, the refusals
-/// by reason, the nodes drawn and the bytes of its surface states.
+/// SpecPluginLoad is the entry of a plugin in the status core.ui.load (docs/spec/plugin-ui.md#load): the load of each service process
+/// with the surfaces that it serves, the number of its mounted surfaces, the messages received and applied in the last second, the
+/// refusals since start by reason, the nodes drawn, the bytes of its surface states, and the times of the last 256 applies and layouts.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpecPluginLoad {
     pub plugin: String,
+    pub processes: Vec<SpecProcessLoad>,
     pub surfaces: usize,
-    pub updates: usize,
-    pub applied: usize,
+    pub updates_per_second: usize,
+    pub applied_per_second: usize,
     pub refused: BTreeMap<String, usize>,
     pub nodes: usize,
     pub state_bytes: usize,
+    pub apply_ms: SpecTimes,
+    pub layout_ms: SpecLayoutTimes,
 }
 
-/// spec_load_of returns the load of the plugins of surfaces, ordered by plugin.
-pub fn spec_load_of(surfaces: &[&SpecSurface]) -> Vec<SpecPluginLoad> {
-    let mut by_plugin: BTreeMap<String, SpecPluginLoad> = BTreeMap::new();
+/// SpecProcessLoad is the load of one service process of a plugin: the surfaces that it serves, sorted, and their messages received
+/// and applied in the last second.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpecProcessLoad {
+    pub surfaces: Vec<String>,
+    pub updates_per_second: usize,
+    pub applied_per_second: usize,
+}
+
+/// SpecTimes are the nearest-rank p50 and p95 and the max of samples in milliseconds; SpecLayoutTimes has no max.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct SpecTimes {
+    pub p50: f64,
+    pub p95: f64,
+    pub max: f64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct SpecLayoutTimes {
+    pub p50: f64,
+    pub p95: f64,
+}
+
+/// SPEC_START is the origin of spec_monotonic.
+static SPEC_START: LazyLock<std::time::Instant> = LazyLock::new(std::time::Instant::now);
+
+/// spec_monotonic is the default clock of a surface: the milliseconds since the first read.
+pub fn spec_monotonic() -> f64 {
+    SPEC_START.elapsed().as_secs_f64() * 1000.0
+}
+
+/// spec_last_256 adds sample to samples and keeps the last 256.
+fn spec_last_256(samples: &mut Vec<(f64, f64)>, sample: (f64, f64)) {
+    samples.push(sample);
+    if samples.len() > 256 {
+        samples.drain(..samples.len() - 256);
+    }
+}
+
+/// spec_times_of returns the times of the last 256 of samples in their order: the nearest-rank p50 and p95 and the max; zero without
+/// one.
+pub fn spec_times_of(samples: &[f64]) -> SpecTimes {
+    let samples = &samples[samples.len().saturating_sub(256)..];
+    if samples.is_empty() {
+        return SpecTimes::default();
+    }
+    let mut sorted = samples.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    let rank = |p: f64| sorted[((p * sorted.len() as f64).ceil() as usize).max(1) - 1];
+    SpecTimes {
+        p50: rank(0.5),
+        p95: rank(0.95),
+        max: sorted[sorted.len() - 1],
+    }
+}
+
+/// spec_merged_ms returns the durations of samples in the order of their starts.
+fn spec_merged_ms(mut samples: Vec<(f64, f64)>) -> Vec<f64> {
+    samples.sort_by(|a, b| a.0.total_cmp(&b.0));
+    samples.into_iter().map(|(_, ms)| ms).collect()
+}
+
+/// spec_load_of returns the load of the plugins of surfaces at now, ordered by plugin, with the processes of each plugin by
+/// process_of, ordered by their key.
+pub fn spec_load_of(
+    surfaces: &[&SpecSurface],
+    process_of: impl Fn(&SpecSurface) -> String,
+    now: f64,
+) -> Vec<SpecPluginLoad> {
+    type Gathered = (
+        SpecPluginLoad,
+        BTreeMap<String, SpecProcessLoad>,
+        Vec<(f64, f64)>,
+        Vec<(f64, f64)>,
+    );
+    let mut by_plugin: BTreeMap<String, Gathered> = BTreeMap::new();
+    let since = |times: &[f64]| times.iter().filter(|at| **at > now - 1000.0).count();
     for surface in surfaces {
-        let load = by_plugin
-            .entry(surface.plugin.clone())
-            .or_insert_with(|| SpecPluginLoad {
-                plugin: surface.plugin.clone(),
-                ..SpecPluginLoad::default()
+        let (load, processes, applies, layouts) =
+            by_plugin.entry(surface.plugin.clone()).or_insert_with(|| {
+                let load = SpecPluginLoad {
+                    plugin: surface.plugin.clone(),
+                    ..SpecPluginLoad::default()
+                };
+                (load, BTreeMap::new(), Vec::new(), Vec::new())
             });
+        let (updates, applied) = (since(&surface.received), since(&surface.applied_at));
         load.surfaces += 1;
-        load.updates += surface.updates;
-        load.applied += surface.applied;
+        load.updates_per_second += updates;
+        load.applied_per_second += applied;
         load.nodes += surface.nodes;
         load.state_bytes += ui_surface_bytes(&surface.state);
         for (reason, count) in &surface.refused {
             *load.refused.entry(reason.clone()).or_default() += count;
         }
+        let process = processes.entry(process_of(surface)).or_default();
+        process.surfaces.push(surface.surface.clone());
+        process.updates_per_second += updates;
+        process.applied_per_second += applied;
+        applies.extend_from_slice(&surface.applies);
+        layouts.extend_from_slice(&surface.layouts);
     }
-    by_plugin.into_values().collect()
+    by_plugin
+        .into_values()
+        .map(|(mut load, processes, applies, layouts)| {
+            load.processes = processes
+                .into_values()
+                .map(|mut process| {
+                    process.surfaces.sort();
+                    process
+                })
+                .collect();
+            load.apply_ms = spec_times_of(&spec_merged_ms(applies));
+            let layout = spec_times_of(&spec_merged_ms(layouts));
+            load.layout_ms = SpecLayoutTimes {
+                p50: layout.p50,
+                p95: layout.p95,
+            };
+            load
+        })
+        .collect()
 }
 
 /// SpecElements holds the element names of each mounted spec surface; an agent sees one group of elements per surface.
