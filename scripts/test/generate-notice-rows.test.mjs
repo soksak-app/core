@@ -202,3 +202,18 @@ test("the close control of an entry of the notice center is noticeRemove of the 
     assert.equal(JSON.parse(read(declaration)).chrome["notice-remove-shown-opacity"], undefined, `${declaration} keeps notice-remove-shown-opacity`);
   }
 });
+
+// F1987-7.67: the mark of an entry of the notice center is noticeEntryMark of the spec in every host: the glyph of its kind at
+// notice-glyph in the tone of its kind (focus for info and progress), turning while the entry is in progress. The hosts drew info in rail
+// (the page, gpuikit) or focus (mygo); every host now draws focus, as a toast does.
+test("the mark of an entry of the notice center is noticeEntryMark of the spec in every host", () => {
+  const spec = JSON.parse(read("docs/spec/components/notice.json")).components.find((component) => component.name === "noticeEntryMark");
+  assert.ok(spec, "notice.json has no noticeEntryMark");
+  assert.equal(spec.params.find((param) => param.name === "kind")?.default, "focus");
+  const css = read("packages/workbench/app.css");
+  for (const rule of [".notice-center__mark {", '.notice-center__entry[data-kind="error"] .notice-center__mark {']) assert.ok(!css.includes(rule), `app.css keeps ${rule}`);
+  assert.ok(read("packages/workbench/notice-view.js").includes("noticeEntryMarkElement("), "the page draws its own mark of an entry");
+  assert.ok(!read("packages/workbench/components-notice.js").includes("export function noticeCenterMark("), "the page keeps noticeCenterMark");
+  assert.ok(read("packages/workbench-mygo/src/notice_center_draw.go").includes("s.noticeEntryMark("), "mygo draws its own mark of an entry");
+  assert.ok(read("packages/workbench-gpuikit/src/screens.rs").includes("NoticeEntryMark::new("), "gpuikit draws its own mark of an entry");
+});

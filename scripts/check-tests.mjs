@@ -950,6 +950,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.67",
+    implementation: [
+      { file: "packages/workbench/notice-view.js", symbol: "export function mountNoticeView(document, store) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "the mark of an entry of the notice center is noticeEntryMark of the spec in every host" },
+    ],
+    expected: "The mark of an entry of the notice center is a component of the spec in every host, in the tone of its kind.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.66",
     implementation: [
       { file: "packages/workbench/notice-view.js", symbol: "export function mountNoticeView(document, store) {" },
