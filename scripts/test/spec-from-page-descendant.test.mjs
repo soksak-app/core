@@ -35,3 +35,26 @@ test("a part styled through a descendant selector takes its own class and the ru
   assert.ok(todo.some((each) => each.kind === "source" && each.what === "own class" && each.where === ".sample__head button"), JSON.stringify(todo));
   assert.ok(!todo.some((each) => each.where === ".sample__head button" && each.what === "inner rule"), "the descendant selector is read as an inner rule");
 });
+
+/** The checkout with a part whose only CSS place is the modifier .tabs--sample of the shared row .tabs, as spaceRow is .tabs--space. */
+function readModifier(path) {
+  if (path === INVENTORY) {
+    const inventory = JSON.parse(readFileSync(join(ROOT, INVENTORY), "utf8"));
+    inventory.parts.push({ name: "sampleRow", family: "card", summary: "a sample row of tabs", spec: null, design: [],
+      page: [{ file: SHEET, symbol: ".tabs--sample" }] });
+    return JSON.stringify(inventory);
+  }
+  const text = readFileSync(join(ROOT, path), "utf8");
+  return path === SHEET ? `${text}\n.tabs--sample{display:flex;gap:var(--u-2);background:var(--bg1)}\n` : text;
+}
+
+test("a part whose only class is a modifier of a shared class takes the modifier as its class", () => {
+  const { component, todo } = convertPart("sampleRow", readModifier);
+  assert.equal(component.targets?.page?.class, "tabs--sample", JSON.stringify(todo));
+  assert.equal(component.look?.gap, "u-2");
+});
+
+test("a part whose page code makes no element is data that another part draws, and the todo says so", () => {
+  const { todo } = convertPart("sidebarMissingNote");
+  assert.ok(todo.some((each) => each.kind === "source" && each.what === "no element"), JSON.stringify(todo));
+});
