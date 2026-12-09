@@ -18,7 +18,8 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	sampler "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
 	"github.com/soksak-app/core/packages/host/go/tests/platform/stallcheck"
-	// The framework adapter installs the main-thread functions of the framework, which the steps below run through.
+	adapterplatform "github.com/soksak-app/core/packages/host/wailsv3/src/platform"
+	// The macOS layer starts the main-thread protocol of the native library, which the steps below run through.
 	_ "github.com/soksak-app/core/packages/host/wailsv3/src/platform/darwin"
 )
 
@@ -27,8 +28,9 @@ import (
 func init() { runtime.LockOSThread() }
 
 // TestMain blocks the asynchronous signals on the main thread and runs the application of the framework there, as the host
-// does, without a window and with the prohibited activation policy, so it takes no activation and shows no Dock icon. The tests
-// start when the application finished launching, and the process ends with their status.
+// does, with the run loop and the worker query of the main-thread protocol that the layer registered, without a window and with
+// the prohibited activation policy, so it takes no activation and shows no Dock icon. The tests start when the application
+// finished launching, and the process ends with their status.
 func TestMain(m *testing.M) {
 	system, err := platform.Current()
 	if err == nil {
@@ -48,18 +50,16 @@ func TestMain(m *testing.M) {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	app := application.New(application.Options{
-		Name: "soksak-main-thread-test",
-		Mac:  application.MacOptions{ActivationPolicy: application.ActivationPolicyProhibited, DisableActivationOnLaunch: true},
-	})
+	// The application runs inside the run loop of the main-thread protocol that the layer registered, as Run of the adapter runs it.
+	mac := adapterplatform.MacOptions()
+	mac.ActivationPolicy, mac.DisableActivationOnLaunch = application.ActivationPolicyProhibited, true
+	app := application.New(application.Options{Name: "soksak-main-thread-test", Mac: mac})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationDidFinishLaunching, func(*application.ApplicationEvent) {
 		go func() { os.Exit(m.Run()) }()
 	})
-	if err := app.Run(); err != nil {
-		fmt.Fprintln(os.Stderr, "the application did not run:", err)
-		os.Exit(1)
-	}
-	fmt.Fprintln(os.Stderr, "the application ended before the tests ended")
+	// With the run loop of the protocol Run does not return: the end of the tests ends the process.
+	err = app.Run()
+	fmt.Fprintln(os.Stderr, "the application of the tests returned from its run:", err)
 	os.Exit(1)
 }
 
