@@ -301,6 +301,49 @@
           "class": "sp-rule"
         }
       }
+    },
+    {
+      "name": "planeDropPreview",
+      "family": "card",
+      "summary": "the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "plate",
+        "label": "label",
+        "shape": "drop"
+      },
+      "look": {
+        "fill": {
+          "of": "focus",
+          "alpha": "drop-mix"
+        },
+        "border": "drop-border",
+        "edge": "focus",
+        "radius": "r",
+        "seam": {
+          "border": "bw",
+          "radius": 0
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "drop"
+        }
+      }
     }
   ]
 }

@@ -1,7 +1,7 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import { planeFocusMarkElement } from "./components-card.js";
+import { planeDropPreviewElement, planeFocusMarkElement } from "./components-card.js";
 import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
@@ -58,8 +58,9 @@ export function plane(doc = document) {
   const path = doc.createElementNS(SVG, "path");
   path.id = "railPath";
   rail.append(path);
-  // The host repeats the drop preview over the surface hosts as the shape drop (docs/spec/hosts.md#platform-interface).
-  const drop = part("div", "drop", "drop", { "data-expose": "core.drop", "data-shape": "drop" }, doc);
+  // The drop preview is planeDropPreview of the spec; the host repeats it over the surface hosts as the shape drop
+  // (docs/spec/hosts.md#platform-interface).
+  const drop = planeDropPreviewElement(part("div", "drop", null, {}, doc), { name: "core.drop", label: "놓을 자리" });
   drop.hidden = true;
   const picker = part("div", "picker", "picker", { "data-native-modal": "menu" }, doc);
   picker.hidden = true;

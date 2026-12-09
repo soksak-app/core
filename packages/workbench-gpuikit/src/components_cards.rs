@@ -2485,3 +2485,106 @@ impl RenderOnce for PlaneRule {
 }
 
 // generated:end planeRule
+
+// generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneDropPreview is the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it, placed
+/// by its caller at its rectangle in the stage, the element of its name of the role group.
+#[derive(IntoElement)]
+pub struct PlaneDropPreview {
+    binder: Rc<Binder>,
+    surfaces: Rc<SurfaceSlots>,
+    rect: Bounds<Pixels>,
+    name: SharedString,
+    label: SharedString,
+    seam: bool,
+    look: FrameLook,
+}
+
+impl PlaneDropPreview {
+    /// new returns the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it at rect in
+    /// the stage.
+    pub fn new(
+        binder: &Rc<Binder>,
+        surfaces: &Rc<SurfaceSlots>,
+        rect: Bounds<Pixels>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        seam: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            surfaces: surfaces.clone(),
+            rect,
+            name: name.into(),
+            label: label.into(),
+            seam,
+            look,
+        }
+    }
+}
+
+impl RenderOnce for PlaneDropPreview {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let fill = crate::components::mix(
+            self.look.palette.focus,
+            declarations().share("drop-mix"),
+            crate::components::transparent(),
+        );
+        let (border, radius) = match self.seam {
+            true => (self.look.palette.bw, Pixels::ZERO),
+            false => (declarations().length("drop-border"), self.look.palette.r),
+        };
+        let line = self.look.palette.focus;
+        let surfaces = self.surfaces.clone();
+        div()
+            .absolute()
+            .left(self.rect.origin.x)
+            .top(self.rect.origin.y)
+            .w(self.rect.size.width)
+            .h(self.rect.size.height)
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    self.name.clone(),
+                    crate::components::accessible(
+                        div().id(ElementId::Name(self.name.clone())),
+                        "group",
+                        self.label.clone(),
+                    )
+                    .w(self.rect.size.width)
+                    .h(self.rect.size.height)
+                    .bg(fill)
+                    .border(border)
+                    .border_color(line)
+                    .rounded(radius),
+                )
+                .role("group"),
+            )
+            // The canvas fills the box of the plate, border included, and records it in its prepaint as the native view element records
+            // its slot; it paints nothing.
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, window, _| {
+                        surfaces.record_shape(crate::surfaces::Shape {
+                            id: "drop".into(),
+                            bounds,
+                            scale: window.scale_factor(),
+                            radius,
+                            line_width: border,
+                            fill: crate::components_plane::srgb(fill),
+                            line: crate::components_plane::srgb(line),
+                        });
+                    },
+                    |_, (), _, _| {},
+                )
+                .absolute()
+                .left_0()
+                .top_0()
+                .size_full(),
+            )
+    }
+}
+
+// generated:end planeDropPreview

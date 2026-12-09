@@ -569,3 +569,19 @@ func (s *Shell) planeRule(p *ui.Painter, rect ui.Rect, virtual bool) {
 }
 
 // generated:end planeRule
+
+// generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeDropPreview draws the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it at
+// rect in c, the element name of the role group and the label label.
+func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string) {
+	fill := faded(s.palette.Focus, s.chromePercent("drop-mix"))
+	border, radius := s.metrics.dropBorder, s.palette.Radius
+	if s.palette.Seam() {
+		border, radius = s.palette.BorderWidth, 0
+	}
+	ui.Box(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(label).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).
+		Radius(radius).Background(fill).Border(border, s.palette.Focus)
+}
+
+// generated:end planeDropPreview

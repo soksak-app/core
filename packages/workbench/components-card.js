@@ -355,3 +355,19 @@ export function planeRuleElement(root, { virtual = false } = {}) {
   return root;
 }
 // generated:end planeRule
+
+// generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it,
+ * and returns root; its caller places root over its rectangle. root is the element name of the role group and the label label. The host
+ * repeats root over the surfaces as the shape drop.
+ */
+export function planeDropPreviewElement(root, { name, label } = {}) {
+  root.className = "drop";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  root.dataset.expose = name;
+  root.dataset.shape = "drop";
+  return root;
+}
+// generated:end planeDropPreview

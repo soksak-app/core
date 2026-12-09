@@ -229,8 +229,9 @@ const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
 // the shadow of an item, each a chrome metric; the scale and the share are chrome numbers (F1987-7.53).
 // The look of corners: the theme token of the arms, the chrome metric of the length of an arm and that of its thickness.
 const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
-// The look of a plate: its fill, a theme token or a color of an alpha step or a chrome share.
-const PLATE_LOOK_KEYS = Object.freeze(["fill"]);
+// The look of a plate: its fill, a theme token or a color of an alpha step or a chrome share; a border of a chrome metric in the theme
+// color edge and the radius r of a card; and the look at the seam, the border width bw and no radius (F1987-8.29).
+const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam"]);
 const STACK_LOOK_KEYS = Object.freeze(["width", "side", "bottom", "centerBottom", "gap", "lift", "scale", "share", "bleed"]);
 // The look fields that a tone of objects sets on the box of a button: its fill and the color of its text (F1987-6.26).
 const TONE_FIELDS = Object.freeze(["fill", "color"]);
@@ -492,8 +493,7 @@ export function readSpec(spec, declaration) {
     if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
     // Corners are no element: they mark the rectangle of another element and take no pointer (F1987-8.25).
     if (kind === "corners" && component.element !== null) refuse(name, "corners have no element name");
-    // A plate is no element: the caller places it and it takes no pointer (F1987-8.26).
-    if (kind === "plate" && component.element !== null) refuse(name, "a plate has no element name");
+    // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "corners" || kind === "plate");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
@@ -661,9 +661,14 @@ export function readSpec(spec, declaration) {
       if (component.role !== null) refuse(name, "corners have no role");
       if (component.params.length > 0) refuse(name, "corners take no parameter: the caller gives the rectangle");
     } else if (kind === "plate") {
-      onlyKeys(name, "the part", component.parts, ["kind"]);
-      if (component.role !== null) refuse(name, "a plate has no role");
-      for (const param of component.params) {
+      onlyKeys(name, "the part", component.parts, ["kind", "label", "shape"]);
+      const named = component.element !== null;
+      if (!named && component.role !== null) refuse(name, "a plate has no role");
+      if (named && component.role !== "group") refuse(name, "a named plate has the role group");
+      if (named && params.get(component.parts.label)?.kind !== "text") refuse(name, "a named plate needs the text parameter of its label");
+      if (!named && (component.parts.label !== undefined || component.parts.shape !== undefined)) refuse(name, "a plate of no name has no label and no shape");
+      if (component.parts.shape !== undefined && !/^[a-z]+$/.test(component.parts.shape)) refuse(name, `the shape ${component.parts.shape} is no lower-case word`);
+      for (const param of component.params.filter((each) => each.name !== component.element && each.name !== component.parts.label)) {
         if (param.kind !== "flag" || param.state !== undefined) refuse(name, `a plate takes flag parameters only, and ${param.name} is no flag`);
       }
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
@@ -1092,6 +1097,14 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", component.look, PLATE_LOOK_KEYS);
       if (component.look.fill === undefined) refuse(name, "the look of a plate needs a fill");
       color("the look", component.look.fill);
+      const { border, edge, radius, seam } = component.look;
+      if (border !== undefined && !Object.hasOwn(chrome, border)) refuse(name, `the look border ${border} is no chrome metric`);
+      if ((border === undefined) !== (edge === undefined)) refuse(name, "a plate of a border needs its edge color, and an edge a border");
+      if (edge !== undefined) color("the look edge", edge);
+      if (radius !== undefined && radius !== "r") refuse(name, "the look radius of a plate is r, the radius of a card");
+      if (seam !== undefined && !(Object.keys(seam).length === 2 && seam.border === "bw" && seam.radius === 0 && border !== undefined)) {
+        refuse(name, "the seam look of a plate is the border bw and the radius 0, of a plate of a border");
+      }
       if (component.states.length > 0) refuse(name, "a plate has no state");
       for (const modifier of component.modifiers ?? []) {
         onlyKeys(name, `the modifier ${modifier.modifier} look`, modifier.look, PLATE_LOOK_KEYS);
@@ -2859,7 +2872,7 @@ function rustCorners(component) {
 // ---- plate (F1987-8.26) ---------------------------------------------------------------------------------------------------------------
 
 /** The flags of a plate, in the order of its parameters. */
-const plateFlags = (component) => component.params.map((param) => param.name);
+const plateFlags = (component) => component.params.filter((param) => param.kind === "flag").map((param) => param.name);
 /** The fill of a plate while flag is set, or undefined when its modifier changes no fill. */
 const plateFill = (component, flag) => (component.modifiers ?? []).find((modifier) => modifier.modifier === flag)?.look.fill;
 /** A Rust identifier for a name of the spec: a raw identifier for a reserved word. */
@@ -2868,13 +2881,19 @@ const rustIdent = (name) => (["virtual", "type", "move", "ref", "box", "final", 
 /** Sets the class of root to a plate (F1987-8.26) and its data of each flag, and returns root; its caller places root. */
 function pagePlateFactory(component) {
   const flags = plateFlags(component);
-  const options = flags.length === 0 ? "" : `, { ${flags.map((flag) => `${flag} = false`).join(", ")} } = {}`;
+  const named = component.element !== null;
+  const names = named ? [component.element, component.parts.label] : [];
+  const options = flags.length + names.length === 0 ? "" : `, { ${[...names, ...flags.map((flag) => `${flag} = false`)].join(", ")} } = {}`;
   return [
     "/**",
-    ...commentLines(" *", `Sets the class of root to ${component.summary}, and returns root; its caller places root over its rectangle.`),
+    ...commentLines(" *", `Sets the class of root to ${component.summary}, and returns root; its caller places root over its rectangle.`
+      + (named ? ` root is the element ${component.element} of the role group and the label ${component.parts.label}.` : "")
+      + (component.parts.shape === undefined ? "" : ` The host repeats root over the surfaces as the shape ${component.parts.shape}.`)),
     " */",
     `export function ${component.name}Element(root${options}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...(named ? ['  root.setAttribute("role", "group");', `  root.setAttribute("aria-label", ${component.parts.label});`, `  root.dataset.expose = ${component.element};`] : []),
+    ...(component.parts.shape === undefined ? [] : [`  root.dataset.shape = ${JSON.stringify(component.parts.shape)};`]),
     ...flags.map((flag) => `  root.dataset.${flag} = String(${flag});`),
     "  return root;",
     "}",
@@ -2884,8 +2903,11 @@ function pagePlateFactory(component) {
 /** The rules of a plate on the page: an absolute box that takes no pointer in its fill, and the fill of each flag by its data. */
 function pagePlateRules(component) {
   const selector = `.${component.targets.page.class}`;
+  const { border, edge, radius, seam } = component.look;
+  const box = [...(border === undefined ? [] : [`border:var(--${border}) solid ${cssColor(edge)}`]), ...(radius === undefined ? [] : [`border-radius:var(--${radius})`])];
   return [
-    `${selector}{position:absolute;pointer-events:none;background:${cssColor(component.look.fill)}}`,
+    `${selector}{${["position:absolute", "pointer-events:none", `background:${cssColor(component.look.fill)}`, ...box].join(";")}}`,
+    ...(seam === undefined ? [] : [`:root[data-seam=line] ${selector}{border-radius:0;border-width:var(--${seam.border})}`]),
     ...plateFlags(component).filter((flag) => plateFill(component, flag) !== undefined)
       .map((flag) => `${selector}[data-${flag}=true]{background:${cssColor(plateFill(component, flag))}}`),
   ].join("\n");
@@ -2894,14 +2916,33 @@ function pagePlateRules(component) {
 /** The paint method of a plate on the Shell of mygo (F1987-8.26): it fills rect with the painter p in the fill of its flags. */
 function goPlate(component) {
   const flags = plateFlags(component);
-  const args = flags.length === 0 ? "" : `, ${flags.join(", ")} bool`;
-  return [
-    ...commentLines("//", `${component.name} paints ${component.summary} in rect with p.`),
-    `func (s *Shell) ${component.name}(p *ui.Painter, rect ui.Rect${args}) {`,
-    `\tfill := ${goColor(component, component.look.fill)}`,
+  const named = component.element !== null;
+  const { border, edge, radius, seam } = component.look;
+  const args = [...(named ? [`${component.element}, ${component.parts.label} string`] : []), ...(flags.length === 0 ? [] : [`${flags.join(", ")} bool`])]
+    .map((arg) => `, ${arg}`).join("");
+  const fill = [`\tfill := ${goColor(component, component.look.fill)}`,
     ...flags.filter((flag) => plateFill(component, flag) !== undefined)
-      .flatMap((flag) => [`\tif ${flag} {`, `\t\tfill = ${goColor(component, plateFill(component, flag))}`, "\t}"]),
-    "\tp.Fill(rect, fill, 0)",
+      .flatMap((flag) => [`\tif ${flag} {`, `\t\tfill = ${goColor(component, plateFill(component, flag))}`, "\t}"])];
+  if (!named) {
+    return [
+      ...commentLines("//", `${component.name} paints ${component.summary} in rect with p.`),
+      `func (s *Shell) ${component.name}(p *ui.Painter, rect ui.Rect${args}) {`,
+      ...fill,
+      "\tp.Fill(rect, fill, 0)",
+      "}",
+    ].join("\n");
+  }
+  // A named plate is a box of the element name in the context c; at the seam its border is the border width and it has no radius.
+  const width = border === undefined ? "0" : goLength(border);
+  const round = radius === undefined ? "0" : "s.palette.Radius";
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary} at rect in c, the element ${component.element} of the role group and the label ${component.parts.label}.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, rect ui.Rect${args}) {`,
+    ...fill,
+    border !== undefined && radius !== undefined ? `\tborder, radius := ${width}, ${round}` : `\tvar border, radius float32 = ${width}, ${round}`,
+    ...(seam === undefined ? [] : ["\tif s.palette.Seam() {", "\t\tborder, radius = s.palette.BorderWidth, 0", "\t}"]),
+    `\tui.Box(s.binder.Name(c, ${component.element}, "")).Role(ui.RoleGroup).Label(${component.parts.label}).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).`,
+    `\t\tRadius(radius).Background(fill).Border(border, ${edge === undefined ? "ui.Transparent" : goColor(component, edge)})`,
     "}",
   ].join("\n");
 }
@@ -2926,6 +2967,7 @@ function rustAssign(indent, target, value) {
 
 /** The component of a plate in gpuikit (F1987-8.26): a struct of its rectangle in the stage and its flags, whose render fills it. */
 function rustPlate(component) {
+  if (component.element !== null) return rustNamedPlate(component);
   const type = rustType(component.name);
   const flags = plateFlags(component);
   const fields = flags.map(rustIdent);
@@ -2964,6 +3006,110 @@ function rustPlate(component) {
     "            .w(self.rect.size.width)",
     "            .h(self.rect.size.height)",
     "            .bg(fill)",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a named plate in gpuikit (F1987-8.29): the element of its name of the role group at its rectangle in the stage, filled
+ * and bordered by its look, and at the seam, which its caller tells, the border width and no radius. A plate of a shape records its box,
+ * border included, as that shape of the surface slots in its prepaint, so the host repeats it over the surfaces; it paints nothing more.
+ */
+function rustNamedPlate(component) {
+  const type = rustType(component.name);
+  const flags = plateFlags(component);
+  const fields = flags.map(rustIdent);
+  const { border, edge, radius, seam, fill } = component.look;
+  const shape = component.parts.shape;
+  const { element, label } = { element: component.element, label: component.parts.label };
+  const args = ["binder: &Rc<Binder>", ...(shape === undefined ? [] : ["surfaces: &Rc<SurfaceSlots>"]), "rect: Bounds<Pixels>",
+    `${element}: impl Into<SharedString>`, `${label}: impl Into<SharedString>`, ...fields.map((field) => `${field}: bool`),
+    ...(seam === undefined ? [] : ["seam: bool"]), "look: FrameLook"];
+  const struct = ["binder: Rc<Binder>", ...(shape === undefined ? [] : ["surfaces: Rc<SurfaceSlots>"]), "rect: Bounds<Pixels>",
+    `${element}: SharedString`, `${label}: SharedString`, ...fields.map((field) => `${field}: bool`), ...(seam === undefined ? [] : ["seam: bool"]), "look: FrameLook"];
+  const inits = ["binder: binder.clone()", ...(shape === undefined ? [] : ["surfaces: surfaces.clone()"]), "rect", `${element}: ${element}.into()`,
+    `${label}: ${label}.into()`, ...fields, ...(seam === undefined ? [] : ["seam"]), "look"];
+  const filled = flags.filter((flag) => plateFill(component, flag) !== undefined);
+  const width = border === undefined ? "Pixels::ZERO" : `declarations().length(${JSON.stringify(border)})`;
+  const round = radius === undefined ? "Pixels::ZERO" : "self.look.palette.r";
+  const line = edge === undefined ? "crate::components::transparent()" : rustColor(component, edge);
+  const sized = ["            .w(self.rect.size.width)", "            .h(self.rect.size.height)"];
+  return [
+    ...rustDoc("", `${type} is ${component.summary}, placed by its caller at its rectangle in the stage, the element of its name of the role group.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    ...struct.map((field) => `    ${field},`),
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns ${component.summary} at rect in the stage.`),
+    ...rustSignature(args),
+    "        Self {",
+    ...inits.map((field) => `            ${field},`),
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    ...rustAssign("        ", `let ${filled.length === 0 ? "" : "mut "}fill`, rustColor(component, fill)),
+    ...filled.flatMap((flag) => [
+      `        if self.${rustIdent(flag)} {`,
+      ...rustAssign("            ", "fill", rustColor(component, plateFill(component, flag))),
+      "        }",
+    ]),
+    ...(seam === undefined ? [`        let (border, radius) = (${width}, ${round});`]
+      : ["        let (border, radius) = match self.seam {", "            true => (self.look.palette.bw, Pixels::ZERO),", `            false => (${width}, ${round}),`, "        };"]),
+    `        let line = ${line};`,
+    ...(shape === undefined ? [] : ["        let surfaces = self.surfaces.clone();"]),
+    "        div()",
+    "            .absolute()",
+    "            .left(self.rect.origin.x)",
+    "            .top(self.rect.origin.y)",
+    "            .w(self.rect.size.width)",
+    "            .h(self.rect.size.height)",
+    "            .child(",
+    "                Bound::new(",
+    "                    self.binder.clone(),",
+    `                    self.${element}.clone(),`,
+    "                    crate::components::accessible(",
+    `                        div().id(ElementId::Name(self.${element}.clone())),`,
+    '                        "group",',
+    `                        self.${label}.clone(),`,
+    "                    )",
+    ...sized.map((each) => `        ${each}`),
+    "                    .bg(fill)",
+    "                    .border(border)",
+    "                    .border_color(line)",
+    "                    .rounded(radius),",
+    "                )",
+    '                .role("group"),',
+    "            )",
+    ...(shape === undefined ? [] : [
+      "            // The canvas fills the box of the plate, border included, and records it in its prepaint as the native view element records",
+      "            // its slot; it paints nothing.",
+      "            .child(",
+      "                gpui_kit::canvas(",
+      "                    move |bounds, window, _| {",
+      "                        surfaces.record_shape(crate::surfaces::Shape {",
+      `                            id: ${JSON.stringify(shape)}.into(),`,
+      "                            bounds,",
+      "                            scale: window.scale_factor(),",
+      "                            radius,",
+      "                            line_width: border,",
+      "                            fill: crate::components_plane::srgb(fill),",
+      "                            line: crate::components_plane::srgb(line),",
+      "                        });",
+      "                    },",
+      "                    |_, (), _, _| {},",
+      "                )",
+      "                .absolute()",
+      "                .left_0()",
+      "                .top_0()",
+      "                .size_full(),",
+      "            )",
+    ]),
     "    }",
     "}",
   ].join("\n");

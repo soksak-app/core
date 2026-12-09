@@ -494,13 +494,8 @@ func (s *Shell) drawDropPreview(c *ui.Context, inset float32) {
 	if rect == nil {
 		return
 	}
-	// .drop: at the seam the preview has the shape of the seam, no radius and a border of the border width (the seam rules of
-	// packages/workbench/app.css).
-	border := s.metrics.dropBorder
-	if s.palette.Seam() {
-		border = s.palette.BorderWidth
-	}
-	s.drawDropZone(c, float32(rect.X)+inset, float32(rect.Y)+inset, float32(rect.W), float32(rect.H), border)
+	// The preview is planeDropPreview of the spec, which takes the shape of the seam there.
+	s.planeDropPreview(c, ui.Rect{X: float32(rect.X) + inset, Y: float32(rect.Y) + inset, W: float32(rect.W), H: float32(rect.H)}, "core.drop", "놓을 자리")
 }
 
 // dragGroupTo takes the drop of the dragged group card at x and y of the plane by the target search, and the drop is the move of

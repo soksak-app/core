@@ -3473,36 +3473,24 @@
       "name": "planeDropPreview",
       "family": "card",
       "summary": "the drop preview where a dragged tab or group card lands",
-      "spec": null,
+      "spec": "planeDropPreview",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".drop"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-seam=line] .drop"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "drawDrop"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/tab_drag.go",
-          "symbol": "drawDropPreview"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "drawDropZone"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeDropPreview"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "drop_preview"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneDropPreview"
         }
       ]
     },

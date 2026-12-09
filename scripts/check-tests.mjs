@@ -22879,8 +22879,8 @@ const FEATURE_LINKS = [
   {
     id: "F947",
     implementation: [
-      { file: "packages/workbench/app.css", symbol: ":root[data-seam=line] .drop{border-radius:0;border:var(--bw) solid var(--focus)}" },
-      { file: "packages/workbench-mygo/src/tab_drag.go", symbol: "border = s.palette.BorderWidth" },
+      { file: "packages/workbench/app.css", symbol: ":root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "border, radius = s.palette.BorderWidth, 0" },
     ],
     tests: [
       { file: "packages/workbench/test/drop-seam.test.mjs", id: "the drop zone at the seam draws no radius and a border of the border width" },

@@ -340,7 +340,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-seam=line] .status{border-top-color:var(--rule)}
 :root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{
   outline:var(--bw) solid var(--focus)}
-:root[data-seam=line] .drop{border-radius:0;border:var(--bw) solid var(--focus)}
 /* At the seam a group card draws no border either: the line around it is the line of the plane, its header draws the line between it
    and the box below it in rule, and the mark of a group card that holds the focus paints the line outside the frame, as the focus of a card does.
    A nested group card and the focused card stand later in the paint order, so the innermost mark owns a line that several marked boxes
@@ -570,12 +569,13 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .standin{position:absolute;inset:0;background:var(--card);color:var(--fg);
   font-size:var(--text-small);padding:var(--surface-pad-y) var(--surface-pad-x);overflow:hidden}
 .standin b{color:var(--fg)}
-/* The drop preview, the component `drop`. Its z is lower than the surfaces, so the host repeats it as a shape over the shown surface
-   hosts with the values of this rule (docs/spec/hosts.md#platform-interface). */
-.drop{position:absolute;z-index:40;pointer-events:none;border-radius:var(--r);
-  background:color-mix(in srgb,var(--focus) var(--drop-mix),transparent);
-  border:var(--drop-border) solid var(--focus)}
-.drop[hidden]{display:none}
+/* The drop preview is planeDropPreview of the spec. Its z is lower than the surfaces, so the host repeats it as the shape drop over the
+   shown surface hosts with the values of its rules (docs/spec/hosts.md#platform-interface). */
+.plane > .drop{z-index:40}
+/* generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r)}
+:root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}
+/* generated:end planeDropPreview */
 
 /* The picker layer is a DOM element. Its z is lower than the surface and only the overlapping surface is hidden.
    A higher z would be hidden by the surface in the application. */
