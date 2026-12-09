@@ -604,6 +604,40 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         .active_space()
         .and_then(|space| space["layout"]["focusedId"].as_str());
     let shown = shown_cards(&tree, fullscreen);
+    // describe returns the entry of the tab of the card data data in core.grid, with visible, whether the person sees it now.
+    let describe = |data: &Value, tab: &Value, visible: bool| -> Option<Value> {
+        let tab_id = tab["id"].as_str()?;
+        let label = model.labels.get(tab_id).map(String::as_str);
+        let mut entry = card_data::tab_description(data, tab_id, label)?;
+        let program = model
+            .program(tab_id)
+            .map_or(Value::Null, ProgramState::value);
+        let overlays = model
+            .tab_overlay_states(tab)
+            .iter()
+            .map(TabOverlayState::value)
+            .collect::<Vec<_>>();
+        for (key, value) in [
+            ("label", label.map_or(Value::Null, |label| json!(label))),
+            ("footer", Value::Null),
+            ("modified", json!(model.modified.contains(tab_id))),
+            (
+                "error",
+                model
+                    .tab_error(tab_id)
+                    .map_or(Value::Null, |error| Value::String(error.text.clone())),
+            ),
+            ("program", program),
+            ("overlays", Value::Array(overlays)),
+            ("layer", json!(card_data::is_layer_tab(tab))),
+            ("visible", json!(visible)),
+        ] {
+            entry[key] = value;
+        }
+        Some(entry)
+    };
+    // The window shows the work screen by the state of the window and not by what a frame drew.
+    let work = model.screen() == Screen::Work;
     let (mut cards, mut groups, mut pane) = (Vec::new(), Vec::new(), 0);
     for id in tree.cards() {
         if is_place(&id) {
@@ -640,13 +674,11 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         let data = cell.data.clone().unwrap_or(Value::Null);
         let acts = binder.reported("core.card.header", &id);
         let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
-        // The window shows the work screen and the arrangement shows the card, by the state of the window and not by what a frame drew.
-        let work = model.screen() == Screen::Work;
+        // The arrangement shows the card by the state of the window and not by what a frame drew.
         let arranged = shown.iter().any(|(card, _)| *card == id);
         let tabs = card_data::tabs_of(&data)
             .iter()
             .filter_map(|tab| {
-                let tab_id = tab["id"].as_str()?;
                 // The tab of a layer stays among the tabs of its home card with layer true; visible tells whether the person sees the
                 // tab now, the tab of a shown layer or the active tab of a card that the arrangement shows
                 // ([layers](../../../docs/spec/plugins.md#layers)).
@@ -655,34 +687,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                         Some(mark) => mark["shown"] == json!(true),
                         None => arranged && active.as_ref() == Some(&tab["id"]),
                     };
-                let label = model.labels.get(tab_id).map(String::as_str);
-                let mut entry = card_data::tab_description(&data, tab_id, label)?;
-                let program = model
-                    .program(tab_id)
-                    .map_or(Value::Null, ProgramState::value);
-                let overlays = model
-                    .tab_overlay_states(tab)
-                    .iter()
-                    .map(TabOverlayState::value)
-                    .collect::<Vec<_>>();
-                for (key, value) in [
-                    ("label", label.map_or(Value::Null, |label| json!(label))),
-                    ("footer", Value::Null),
-                    ("modified", json!(model.modified.contains(tab_id))),
-                    (
-                        "error",
-                        model
-                            .tab_error(tab_id)
-                            .map_or(Value::Null, |error| Value::String(error.text.clone())),
-                    ),
-                    ("program", program),
-                    ("overlays", Value::Array(overlays)),
-                    ("layer", json!(card_data::is_layer_tab(tab))),
-                    ("visible", json!(visible)),
-                ] {
-                    entry[key] = value;
-                }
-                Some(entry)
+                describe(&data, tab, visible)
             })
             .collect::<Vec<_>>();
         let shown = acts.as_ref().map(|_| {
@@ -704,6 +709,18 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             "badge": model.badge_value(&id),
         }));
     }
+    // The tabs of the layers without a home of the space, which no card holds and no card selects, with the members of a tab of a
+    // card ([layers](../../../docs/spec/plugins.md#layers)).
+    let layers = project
+        .active_space()
+        .and_then(|space| space["layout"]["layers"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|tab| {
+            let data = json!({"tabs": [tab], "activeId": null});
+            describe(&data, tab, work && tab["layer"]["shown"] == json!(true))
+        })
+        .collect::<Vec<_>>();
     Ok(json!({
         "fullscreen": fullscreen,
         "width": grid.width(),
@@ -714,6 +731,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         "lines": {"x": lines(Axis::X), "y": lines(Axis::Y)},
         "cards": cards,
         "groups": groups,
+        "layers": layers,
     }))
 }
 

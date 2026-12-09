@@ -55,6 +55,12 @@ impl Model {
             "core.layout.move" => self.move_layout_tab(tab()?, params, plane),
             "core.layout.select" => {
                 let tree = self.plane_tree(plane)?;
+                // A layer without a home has no card to select it in, so the select shows and raises it
+                // ([layers](../../../docs/spec/plugins.md#layers)).
+                if self.is_loose_layer(tab()?) {
+                    self.show_loose_layer(tab()?)?;
+                    return Ok(json!({"card": null, "tab": tab()?}));
+                }
                 let (card, tab) = self.layout_tab(&tree, tab()?)?;
                 // The select of the tab of a layer returns it into its card ([layers](../../../docs/spec/plugins.md#layers)).
                 if self.is_shown_layer(&tab) {
@@ -74,6 +80,10 @@ impl Model {
                 // No tab of the window takes the id of a tab that the window closed, so a closed tab is in no layout.
                 if self.closed_tabs.contains(tab) {
                     return Ok(json!({"closed": true}));
+                }
+                // The close of a layer without a home is `core.layer.off` of it ([layers](../../../docs/spec/plugins.md#layers)).
+                if self.is_loose_layer(tab) {
+                    return self.close_tab(tab, binder, plane);
                 }
                 let (_, tab) = self.layout_tab(&tree, tab)?;
                 self.close_tab(&tab, binder, plane)
@@ -119,6 +129,22 @@ impl Model {
         params: &Value,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
+        // A layer without a home has no card, so the declaration does not require card: the layer refuses card, path, side and
+        // neighbour, and every other presentation requires card and refuses frame and shown
+        // ([acting on a layout](../../../docs/spec/cli.md#acting-on-a-layout)).
+        let has = |keys: &[&str]| keys.iter().any(|key| params.get(*key).is_some());
+        if params["presentation"] == "layer" {
+            if has(&["card", "path", "side", "neighbour"]) {
+                return Err("invalid params for core.layout.open".to_string());
+            }
+            return self.open_loose_layer(params, plane);
+        }
+        if !has(&["card"]) {
+            return Err("command core.layout.open: parameter card is required".to_string());
+        }
+        if has(&["frame", "shown"]) {
+            return Err("invalid params for core.layout.open".to_string());
+        }
         let plugin = params.get("plugin").and_then(Value::as_str);
         let path = params.get("path").and_then(Value::as_str);
         let side = params.get("side").and_then(Value::as_str);

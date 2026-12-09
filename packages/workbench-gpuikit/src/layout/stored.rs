@@ -18,7 +18,7 @@ pub struct LoadedPlugin {
 
 /// The members that a stored space layout defines, with `groups`, the group list of the earlier form, which the check
 /// refuses with a text of its own.
-const LAYOUT_MEMBERS: [&str; 8] = [
+const LAYOUT_MEMBERS: [&str; 9] = [
     "state",
     "leader",
     "lastCard",
@@ -27,6 +27,7 @@ const LAYOUT_MEMBERS: [&str; 8] = [
     "sidebars",
     "windowSidebars",
     "groups",
+    "layers",
 ];
 
 /// Checks the stored space layout `layout` against the loaded plugins: its cards in the order of the tree, its
@@ -41,6 +42,7 @@ pub fn check_stored_layout(layout: &Value, plugins: &[LoadedPlugin]) -> Result<(
     for card in &cards {
         check_card(card, plugins)?;
     }
+    check_stored_layers(members, &cards, plugins)?;
     if let Some(choices) = members.get("sidebars") {
         let Value::Object(choices) = choices else {
             return Err("invalid stored sidebar choices".into());
@@ -158,6 +160,54 @@ fn check_card(card: &Card, plugins: &[LoadedPlugin]) -> Result<(), String> {
         return Err(format!("invalid stored active tab {id}"));
     }
     Ok(())
+}
+
+/// Checks the member `layers` of a stored layout, the tabs of the layers of the space without a home
+/// ([owned members](../../../../docs/spec/projects.md#owned-members)): a list of stored tabs that each hold the mark of a layer and
+/// that no card and no earlier entry holds.
+fn check_stored_layers(
+    members: &Map<String, Value>,
+    cards: &[Card],
+    plugins: &[LoadedPlugin],
+) -> Result<(), String> {
+    let Some(layers) = members.get("layers") else {
+        return Ok(());
+    };
+    let Value::Array(layers) = layers else {
+        return Err("layout member layers is invalid".into());
+    };
+    let mut held: Vec<String> = cards
+        .iter()
+        .filter_map(|card| card.data.as_ref())
+        .filter_map(|data| data.get("tabs").and_then(Value::as_array))
+        .flatten()
+        .map(tab_text)
+        .collect();
+    for tab in layers {
+        let id = tab_text(tab);
+        if !tab
+            .as_object()
+            .is_some_and(|fields| fields.contains_key("layer"))
+        {
+            return Err(format!("tab {id} of layers holds no layer"));
+        }
+        check_tab(tab, plugins)?;
+        if held.contains(&id) {
+            return Err(format!("tab {id} is held twice"));
+        }
+        held.push(id);
+    }
+    Ok(())
+}
+
+/// The id of a stored tab as a refusal writes it: its text, the JSON of an id that is no text, and `undefined` without one, as
+/// the page writes `tab.id`.
+fn tab_text(tab: &Value) -> String {
+    match tab.get("id") {
+        Some(Value::String(id)) => id.clone(),
+        Some(id) => id.to_string(),
+        None => "undefined".into(),
+    }
 }
 
 fn check_tab(tab: &Value, plugins: &[LoadedPlugin]) -> Result<(), String> {

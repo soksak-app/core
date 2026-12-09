@@ -309,6 +309,10 @@ impl Model {
         id: &str,
         tab: &str,
     ) -> Option<Bounds<Pixels>> {
+        // A layer without a home has no card, so its question stands at the plane ([layers](../../../docs/spec/plugins.md#layers)).
+        if id.is_empty() {
+            return drawn_plane(binder);
+        }
         // The tab row holds the tabs that the card draws ([layers](../../../docs/spec/plugins.md#layers)).
         let index = card_data::drawn_tabs(&card_data_of(tree, id))
             .iter()
@@ -733,14 +737,22 @@ impl Model {
         binder: &Binder,
     ) -> Result<Value, String> {
         self.changeable(&tree, id)?;
+        // The close asks only about the tabs that the cards draw, which close; their layers stay without a home
+        // ([layers](../../../docs/spec/plugins.md#layers)).
         let held: Vec<(String, Value)> = tree
             .content_inside(id)
             .iter()
             .flat_map(|card| {
-                card_data::tabs_of(&card_data_of(&tree, card))
+                card_data::drawn_tabs(&card_data_of(&tree, card))
                     .into_iter()
                     .map(|tab| (card.clone(), tab))
             })
+            .collect();
+        let layers: Vec<Value> = tree
+            .content_inside(id)
+            .iter()
+            .flat_map(|card| card_data::tabs_of(&card_data_of(&tree, card)))
+            .filter(card_data::is_layer_tab)
             .collect();
         if let Some((card, tab)) = held.iter().find(|(_, tab)| {
             tab["id"]
@@ -757,6 +769,7 @@ impl Model {
             .close(id)
             .map_err(|_| format!("card {id} cannot close"))?;
         self.store_layout(&tree, &closed)?;
+        self.keep_layers(layers)?;
         for tab in tabs {
             self.overlays_open.remove(&tab);
             self.modified.remove(&tab);
@@ -1029,7 +1042,14 @@ impl Model {
                 .into_iter()
                 .flatten()
                 .filter(|space| space["id"] != record["activeSpaceId"])
-                .find(|space| holds(&space["layout"]["state"]["root"]))
+                .find(|space| {
+                    holds(&space["layout"]["state"]["root"])
+                        // The tabs of a stored layout are those of its cards and of its layers without a home.
+                        || (kind == "tab"
+                            && space["layout"]["layers"]
+                                .as_array()
+                                .is_some_and(|layers| layers.iter().any(|tab| tab["id"] == id)))
+                })
                 // default: the empty id stands for a space without a text id and names no space.
                 .map(|space| space["id"].as_str().unwrap_or_default().to_string())
         });
@@ -1515,7 +1535,7 @@ impl Model {
 
     /// tabs_named returns the tab counter `named` of the shown layout, 0 for a layout that stores none, and refuses a counter that
     /// is no count.
-    fn tabs_named(&self) -> Result<u64, String> {
+    pub(crate) fn tabs_named(&self) -> Result<u64, String> {
         let layout = self
             .opened()
             .and_then(|project| project.active_space())

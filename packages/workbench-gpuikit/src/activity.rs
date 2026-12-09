@@ -130,10 +130,23 @@ pub fn window_activity(
             let mut cards = Map::new();
             let mut groups = Map::new();
             held_activity(&root, tabs, (&mut cards, &mut groups), &mut out.tabs);
-            let space_activity = cards
+            let mut space_activity = cards
                 .values()
                 .filter_map(activity)
                 .fold(None, |found, activity| highest(found, Some(activity)));
+            // A layer without a home is a tab of the space and no tab of a card, so it counts in the space only
+            // ([layers](../../../docs/spec/plugins.md#layers)).
+            let loose = space["layout"]["layers"].as_array().into_iter().flatten();
+            for tab in loose {
+                let Some((id, found)) = tab["id"]
+                    .as_str()
+                    .and_then(|id| tabs.get(id).map(|found| (id, *found)))
+                else {
+                    continue;
+                };
+                out.tabs.insert(id.to_string(), json!(found));
+                space_activity = highest(space_activity, Some(found));
+            }
             if let Some(space_activity) = space_activity {
                 held.insert(
                     id.to_string(),

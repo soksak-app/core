@@ -1,14 +1,15 @@
 //! The layers of a window ([layers](../../../docs/spec/plugins.md#layers)): `core.layer.place` turns a tab of a content card of the
 //! shown space into a layer of that space and on a layer changes only its frame and whether it is shown, `core.layer.show|hide|off`
 //! show, hide and end a layer, and `core.layers` lists the layers of the shown space. One model holds a layer: its tab stays in the
-//! data of its home card at its place with the mark `layer {frame, shown}`, which the stored layout and `core.grid` carry, so no
-//! second list of layers can disagree with the card. The card neither selects nor draws the tab; the surface keeps its id, its view,
-//! its session and its origin.
+//! data of its home card at its place with the mark `layer {frame, shown}`, which the stored layout and `core.grid` carry. The card
+//! neither selects nor draws the tab; the surface keeps its id, its view, its session and its origin. A layer without a home, whose card
+//! closed or that `core.layout.open` opened, is a tab of the member `layers` of the stored layout of its space, which no card holds, so
+//! no tab is in two places.
 
 use serde_json::{Value, json};
 
 use crate::{
-    card_commands::{card_data_of, card_node_mut},
+    card_commands::{card_data_of, card_node_mut, same_json},
     layout::{
         card_data, groups::GroupTree, state::read_state, tree::is_place, window_sidebars::SIDES,
     },
@@ -85,7 +86,7 @@ impl Frame {
 }
 
 /// Layer is a layer of a window as the stored layout of its space holds it: the project and the space that it belongs to, the stored
-/// record of its tab, its frame, whether it is shown, and its home, the card that holds its tab.
+/// record of its tab, its frame, whether it is shown, and its home, the card that holds its tab, empty for a layer without a home.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layer {
     pub project: String,
@@ -147,10 +148,9 @@ impl Model {
                 if self.modified.contains(tab) {
                     return Err(format!("tab {tab} holds changes that are not saved"));
                 }
-                // The tab leaves its home card, which stays as it is, also without a tab, as it stood while the layer floated.
-                let data = self.home_data_mut(&layer)?;
-                card_data::remove_tab(data, tab);
-                card_data::settle_active_tab(data);
+                // The tab leaves its home card, which stays as it is, also without a tab, as it stood while the layer floated, or the
+                // list of the layers without a home.
+                self.leave_layer_place(&layer)?;
                 self.overlays_open.remove(tab);
                 self.directories.remove(tab);
                 self.labels.remove(tab);
@@ -191,10 +191,9 @@ impl Model {
             if home == layer.home {
                 self.mark_layer(&layer, Some(mark))?;
             } else {
-                // A layer that moves to another home leaves its former home as the move of a layer does, which keeps that card.
-                let data = self.home_data_mut(&layer)?;
-                card_data::remove_tab(data, tab);
-                card_data::settle_active_tab(data);
+                // A layer that moves to another home leaves its former home as the move of a layer does, which keeps that card, or
+                // leaves the list of the layers without a home.
+                self.leave_layer_place(&layer)?;
                 let mut record = layer.tab.clone();
                 record["layer"] = mark;
                 self.push_home_tab(&home, record)?;
@@ -334,6 +333,133 @@ impl Model {
         })
     }
 
+    /// leave_layer_place takes the tab of the layer of the shown space out of its place: its home card, which selects the tab that a
+    /// close would select and stays, or the list of the layers without a home, which the layout stores only while it holds a layer.
+    pub(crate) fn leave_layer_place(&mut self, layer: &Layer) -> Result<(), String> {
+        let id = layer.id().to_string();
+        if layer.home.is_empty() {
+            let layout = self.shown_layout_mut()?;
+            let empty = match layout.get_mut("layers").and_then(Value::as_array_mut) {
+                Some(layers) => {
+                    layers.retain(|tab| tab["id"] != id.as_str());
+                    layers.is_empty()
+                }
+                None => false,
+            };
+            if empty && let Some(members) = layout.as_object_mut() {
+                members.remove("layers");
+            }
+            return Ok(());
+        }
+        let data = self.home_data_mut(layer)?;
+        card_data::remove_tab(data, &id);
+        card_data::settle_active_tab(data);
+        Ok(())
+    }
+
+    /// keep_layers puts the tab records of layers at the end of the list of the layers without a home of the shown space, each a layer
+    /// at its frame, shown or closed ([layers](../../../docs/spec/plugins.md#layers)).
+    pub(crate) fn keep_layers(&mut self, layers: Vec<Value>) -> Result<(), String> {
+        if layers.is_empty() {
+            return Ok(());
+        }
+        let layout = self.shown_layout_mut()?;
+        if !layout["layers"].is_array() {
+            layout["layers"] = json!([]);
+        }
+        if let Some(list) = layout["layers"].as_array_mut() {
+            list.extend(layers);
+        }
+        Ok(())
+    }
+
+    /// show_loose_layer runs the select of the tab of a layer without a home: no card holds the tab to select it in, so the layer is
+    /// shown and stands above the other layers, and it stays a layer ([layers](../../../docs/spec/plugins.md#layers)).
+    pub(crate) fn show_loose_layer(&mut self, tab: &str) -> Result<(), String> {
+        let layer = self.shown_layer(tab)?;
+        if !layer.shown {
+            self.mark_layer(&layer, Some(Layer::mark(layer.frame, true)))?;
+        }
+        self.raise_layer(tab);
+        Ok(())
+    }
+
+    /// open_loose_layer runs `core.layout.open {plugin, params?, presentation: "layer", frame?, shown?}` on the shown space of the
+    /// plane of the size plane ([layers](../../../docs/spec/plugins.md#layers)): it opens a tab of the plugin with the params as a layer
+    /// without a home at the end of the list of the space, at frame or at [DEFAULT_FRAME], shown unless shown is false, or takes the
+    /// layer without a home that holds a tab of the plugin with the same params, so a second application answers the same tab. The
+    /// answer is `{card: null, tab}`.
+    pub(crate) fn open_loose_layer(
+        &mut self,
+        params: &Value,
+        plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
+    ) -> Result<Value, String> {
+        let shown = match params.get("shown") {
+            None => None,
+            Some(Value::Bool(shown)) => Some(*shown),
+            Some(_) => return Err("invalid params for core.layout.open".to_string()),
+        };
+        let plugin = params
+            .get("plugin")
+            .and_then(Value::as_str)
+            .ok_or("core.layout.open needs plugin or path")?;
+        self.surface_plugin(plugin)?;
+        if !self.declares_layer(plugin) {
+            return Err(format!(
+                "plugin {plugin} does not declare the presentation layer"
+            ));
+        }
+        let frame = params.get("frame").map(Frame::read).transpose()?;
+        let wanted = self
+            .surface_plugin(plugin)?
+            .tab_params(params.get("params"))?
+            // default: a tab stored without params has the params null.
+            .unwrap_or(Value::Null);
+        let tree = self.plane_tree(plane)?;
+        let found = self.shown_layers().into_iter().find(|layer| {
+            layer.home.is_empty()
+                && layer.tab["plugin"] == plugin
+                // default: a tab stored without params has the params null.
+                && same_json(layer.tab.get("params").unwrap_or(&Value::Null), &wanted)
+        });
+        if let Some(found) = found {
+            // default: an open without shown shows the layer.
+            let mark = Layer::mark(frame.unwrap_or(found.frame), shown.unwrap_or(true));
+            self.mark_layer(&found, Some(mark))?;
+            return Ok(json!({"card": null, "tab": found.id()}));
+        }
+        // The new tab takes its origin from the active tab of the focused card, as a new tab of that card does
+        // ([tab origin](../../../docs/spec/projects.md#tab-origin)); a window without a focused card has no source tab.
+        let focused = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .and_then(|space| space["layout"]["focusedId"].as_str())
+            .filter(|card| tree.holds(card) && !tree.is_group(card) && !is_place(card))
+            .map(str::to_string);
+        let origin = match focused {
+            Some(card) => self.source_origin(&tree, &card),
+            None => json!({"directory": null}),
+        };
+        let mut tab = self.new_tab(plugin, params.get("params"), origin)?;
+        // default: an open without frame puts the layer at DEFAULT_FRAME, and an open without shown shows it.
+        tab["layer"] = Layer::mark(frame.unwrap_or(DEFAULT_FRAME), shown.unwrap_or(true));
+        // default: a new tab has a text id.
+        let id = tab["id"].as_str().unwrap_or_default().to_string();
+        let named = self.tabs_named()? + 1;
+        self.shown_layout_mut()?["named"] = json!(named);
+        self.keep_layers(vec![tab])?;
+        // A layer that opens stands above the layers placed before it.
+        self.layer_turns += 1;
+        self.layer_order.insert(id.clone(), (self.layer_turns, 0));
+        Ok(json!({"card": null, "tab": id}))
+    }
+
+    /// is_loose_layer returns whether tab is the tab of a layer of the shown space without a home.
+    pub(crate) fn is_loose_layer(&self, tab: &str) -> bool {
+        self.shown_layer(tab)
+            .is_ok_and(|layer| layer.home.is_empty())
+    }
+
     /// home_data_mut returns the stored data of the home card of the layer of the shown space.
     fn home_data_mut(&mut self, layer: &Layer) -> Result<&mut Value, String> {
         let layout = self.shown_layout_mut()?;
@@ -345,8 +471,12 @@ impl Model {
     /// mark_layer gives the tab of the layer of the shown space the mark, or takes its mark away for None.
     fn mark_layer(&mut self, layer: &Layer, mark: Option<Value>) -> Result<(), String> {
         let id = layer.id().to_string();
-        let data = self.home_data_mut(layer)?;
-        let tab = data["tabs"]
+        // A layer without a home is a tab of the list of the layers without a home.
+        let tabs = match layer.home.is_empty() {
+            true => &mut self.shown_layout_mut()?["layers"],
+            false => &mut self.home_data_mut(layer)?["tabs"],
+        };
+        let tab = tabs
             .as_array_mut()
             .and_then(|tabs| tabs.iter_mut().find(|held| held["id"] == id.as_str()))
             .ok_or_else(|| format!("card {} holds no tab {id}", layer.home))?;
@@ -535,23 +665,27 @@ impl Model {
             card_data::append_tab(&mut node["data"], record);
             card
         };
-        // The tab leaves its home card once the move is known to fit, so a refusal keeps the layer.
-        let home = self.home_data_mut(&layer)?;
-        card_data::remove_tab(home, tab);
-        card_data::settle_active_tab(home);
+        // The tab leaves its home card, or the list of the layers without a home, once the move is known to fit, so a refusal keeps
+        // the layer.
+        self.leave_layer_place(&layer)?;
         let tree = self.plane_tree(plane)?;
         self.show_layout_tab(&tree, &holder, tab)?;
         Ok(json!({"card": holder, "tab": tab}))
     }
 
     /// select_layer_tab runs `core.tab.select` of the tab of a layer of the shown space: the layer ends and its tab returns to its
-    /// home card at its place, as `core.layout.move {tab, card: home}` does ([layers](../../../docs/spec/plugins.md#layers)).
+    /// home card at its place, as `core.layout.move {tab, card: home}` does, and a layer without a home is shown and raised
+    /// ([layers](../../../docs/spec/plugins.md#layers)).
     pub(crate) fn select_layer_tab(
         &mut self,
         tab: &str,
         plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
     ) -> Result<Value, String> {
         let home = self.shown_layer(tab)?.home;
+        if home.is_empty() {
+            self.show_loose_layer(tab)?;
+            return Ok(Value::Null);
+        }
         self.move_layer_tab(tab, &home, &json!({"tab": tab, "card": home}), plane)?;
         Ok(Value::Null)
     }
@@ -599,7 +733,7 @@ impl Model {
     }
 
     /// layers_status returns the value of `core.layers`: the layers of the shown space in the order of `core.grid`, each with the
-    /// title of its tab, its home, and the activity of its tab.
+    /// title of its tab, its home, null for a layer without a home, and the activity of its tab.
     pub fn layers_status(&self) -> Value {
         Value::Array(
             self.shown_layers()
@@ -612,7 +746,7 @@ impl Model {
                         "title": self.labels.get(layer.id()).map_or(Value::Null, |label| json!(label)),
                         "frame": layer.frame.value(),
                         "shown": layer.shown,
-                        "home": layer.home,
+                        "home": (!layer.home.is_empty()).then_some(layer.home.as_str()),
                         "activity": self.tab_activity_of(layer.id()),
                         // No workbench follows a note status before F1983-5, so a tab has no note
                         // ([activity](../../../docs/spec/activity.md)).
@@ -648,11 +782,23 @@ impl Model {
             .flatten()
         {
             close_layers(&mut space["layout"]["state"]["root"], &layered);
+            // A layer without a home has no card to join, so it keeps its mark also while its plugin is not loaded or does not
+            // declare the presentation layer, and it stays closed.
+            for tab in space["layout"]["layers"]
+                .as_array_mut()
+                .into_iter()
+                .flatten()
+            {
+                if tab.get("layer").is_some() {
+                    tab["layer"]["shown"] = json!(false);
+                }
+            }
         }
     }
 }
 
-/// space_layers returns the layers of the stored space of the project in the order of its cards and of their tabs.
+/// space_layers returns the layers of the stored space of the project in the order of its cards and of their tabs, and then its layers
+/// without a home in the order of their list.
 fn space_layers(project: &str, space: &Value) -> Vec<Layer> {
     // default: a space without an id holds no layer; the reader of the projects refuses it.
     let id = space["id"].as_str().unwrap_or_default();
@@ -683,6 +829,23 @@ fn space_layers(project: &str, space: &Value) -> Vec<Layer> {
                 tab,
             });
         }
+    }
+    for tab in space["layout"]["layers"].as_array().into_iter().flatten() {
+        // silent: the check of the stored layout refuses an entry without a mark that reads, so a held entry reads.
+        let (Ok(frame), Some(shown)) = (
+            Frame::read(&tab["layer"]["frame"]),
+            tab["layer"]["shown"].as_bool(),
+        ) else {
+            continue;
+        };
+        layers.push(Layer {
+            project: project.to_string(),
+            space: id.to_string(),
+            frame,
+            shown,
+            home: String::new(),
+            tab: tab.clone(),
+        });
     }
     layers
 }

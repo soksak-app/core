@@ -142,6 +142,9 @@ impl Model {
                 ));
             }
         }
+        if self.is_loose_layer(tab) {
+            return self.move_loose_tab(&tree, tab, &target, zone, params.get("index"), plane);
+        }
         let (from, tab) = self.layout_tab(&tree, tab)?;
         self.changeable(&tree, &from)?;
         let joins = zone == "strip" || (zone == "centre" && !tree.is_group(&target[0]));
@@ -274,6 +277,91 @@ impl Model {
             }
         };
         self.shown_layout_mut()?["focusedId"] = json!(holder);
+        let (slot, toward) = tree.grid().vacated_slot(&holder);
+        let slot = match slot.as_slice() {
+            [one] => json!(one),
+            _ => json!(slot),
+        };
+        Ok(json!({"tab": tab, "card": slot, "zone": toward}))
+    }
+
+    /// move_loose_tab runs `core.tab.move` of the tab of a layer without a home: every move ends the layer by the rules of the move
+    /// ([layers](../../../docs/spec/plugins.md#layers)). The centre and the strip of a card take the tab into it, at index for the
+    /// strip, and an edge of a card, or the centre of a group card, puts it into a new card there. The answer is that of a move of a
+    /// tab of a card.
+    fn move_loose_tab(
+        &mut self,
+        tree: &GroupTree,
+        tab: &str,
+        target: &[String],
+        zone: &str,
+        index: Option<&Value>,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        if target.len() > 1 {
+            return Err(format!(
+                "tab {tab} moves to the {zone} of one card, not of {}",
+                target.join(", ")
+            ));
+        }
+        let card = target[0].as_str();
+        match (zone, index) {
+            ("strip", None) => return Err("index is required with zone strip".to_string()),
+            (zone, Some(_)) if zone != "strip" => {
+                return Err("index is given with zone strip only".to_string());
+            }
+            _ => {}
+        }
+        if zone == "strip" && tree.is_group(card) {
+            return Err(format!("card {card} is a group and has no tab strip"));
+        }
+        let at = match index {
+            Some(index) => {
+                let count = card_data::tabs_of(&card_data_of(tree, card)).len();
+                Some(
+                    index
+                        .as_i64()
+                        // silent: an index that is no usize is refused below as outside the tabs.
+                        .and_then(|at| usize::try_from(at).ok())
+                        .filter(|at| *at <= count)
+                        .ok_or_else(|| {
+                            format!(
+                                "index {index} is outside the tabs of card {card}, 0 to {count}"
+                            )
+                        })?,
+                )
+            }
+            None => None,
+        };
+        let params = match zone {
+            "strip" | "centre" => json!({"tab": tab, "card": card}),
+            side => json!({"tab": tab, "card": card, "side": side}),
+        };
+        let moved = self.move_layer_tab(tab, card, &params, plane)?;
+        // default: a move answers the card that holds the tab.
+        let holder = moved["card"].as_str().unwrap_or_default().to_string();
+        if let Some(at) = at {
+            let layout = self.shown_layout_mut()?;
+            let node = card_node_mut(&mut layout["state"]["root"], &holder)
+                .ok_or_else(|| format!("card {holder} is not in the stored layout"))?;
+            // default: a card without tabs holds none.
+            let mut held = node["data"]["tabs"].as_array().cloned().unwrap_or_default();
+            if let Some(from) = held.iter().position(|held| held["id"] == tab) {
+                let moving = held.remove(from);
+                held.insert(at, moving);
+                node["data"]["tabs"] = Value::Array(held);
+            }
+        }
+        let tree = self.plane_tree(plane)?;
+        let held = card_data::tabs_of(&card_data_of(&tree, &holder));
+        if held.len() > 1 {
+            // default: the card that holds the tab has a place for it.
+            let index = held
+                .iter()
+                .position(|held| held["id"] == tab)
+                .unwrap_or_default();
+            return Ok(json!({"tab": tab, "card": holder, "zone": "strip", "index": index}));
+        }
         let (slot, toward) = tree.grid().vacated_slot(&holder);
         let slot = match slot.as_slice() {
             [one] => json!(one),
