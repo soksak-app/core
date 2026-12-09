@@ -398,3 +398,17 @@ test("the body of a card is the generated cardBody in the three workbenches, wit
   assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardBody\(c, inner, body, /);
   assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /CardBody::new\(\)/);
 });
+
+test("the surface state of a card is the generated cardSurfaceStatus row with the turning cardSurfaceMark in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardSurfaceStatus");
+  assert.equal(component.parts.kind, "row");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const mark = (await import("../../docs/spec/components/card.json", { with: { type: "json" } })).default.components.find((spec) => spec.name === "cardSurfaceMark");
+  assert.equal(mark.parts.kind, "mark");
+  assert.equal(mark.parts.turn, "turning");
+  assert.doesNotMatch(read("packages/workbench/app.css"), /\.surface-status::before/);
+  assert.doesNotMatch(read("packages/workbench/components-shell.js"), /export function surfaceStatusIndicator\(/);
+  const mygo = read("packages/workbench-mygo/src/components_cards.go");
+  for (const gone of ["surfaceStatusRow", "surfaceSpinner", "statusLabel"]) assert.doesNotMatch(mygo, new RegExp(`func \\(s \\*Shell\\) ${gone}\\(`));
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardSurfaceMark::new\(/);
+});
