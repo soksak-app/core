@@ -8,8 +8,8 @@ mod fonts;
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render,
-    SharedString, Styled, TestAppContext, VisualTestContext, Window,
+    AnyElement, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
+    Pixels, Render, SharedString, Styled, TestAppContext, VisualTestContext, Window,
     base::{input::InputState, test_support},
     div, px,
 };
