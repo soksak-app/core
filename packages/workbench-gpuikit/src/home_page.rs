@@ -2,7 +2,7 @@
 //! line, the search field, the action buttons, the list of the projects that the search matches in their groups or the line that
 //! stands in for them, and the key hint line, which the page composes from the home components.
 
-use gpui_kit::{App, IntoElement, KeyBinding, Pixels};
+use gpui_kit::{App, IntoElement, KeyBinding, ParentElement, Pixels};
 use serde_json::{Value, json};
 
 use crate::{

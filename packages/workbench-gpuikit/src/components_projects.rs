@@ -22,8 +22,10 @@ use crate::{
 /// the window, and the colors of the theme that they draw with.
 #[derive(Clone)]
 pub struct ProjectsLook {
-    /// column_pad is the padding of the column and of the row (`project-column-pad`); tabs_gap is the gap of the row (`tabs-gap`).
+    /// column_pad is the padding of the row (`project-column-pad`), column_gap the gap of the column, which a tab of the column keeps
+    /// between its activity mark and its name (`project-column-gap`), and tabs_gap the gap of the row (`tabs-gap`).
     pub column_pad: f32,
+    pub column_gap: f32,
     pub tabs_gap: f32,
     /// tab_h is the height of a tab of the column (`project-tab-h`), tab_pad its side padding (`project-tab-pad`), tab_x_inset the
     /// inset of its close control (`project-tab-x-inset`) and bar_x_pad the side padding of that control (`bar-tab-x-pad`).
@@ -51,6 +53,7 @@ impl ProjectsLook {
         let palette = &look.palette;
         Self {
             column_pad: length("project-column-pad"),
+            column_gap: length("project-column-gap"),
             tabs_gap: length("tabs-gap"),
             tab_h: length("project-tab-h"),
             tab_pad: length("project-tab-pad"),
