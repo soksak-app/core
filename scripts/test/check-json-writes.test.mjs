@@ -124,6 +124,28 @@ test("a let bound to a struct literal takes the type of the struct, not of the f
   }), ["packages/workbench-gpuikit/src/d.rs:6"]);
 });
 
+test("structs of one name in several files all count: a field is a float only where every declaration of it is", () => {
+  assert.deepEqual(floats({
+    "packages/host/rust/src/e.rs": [
+      "struct Report { time: String }",
+      "struct Toast { time: f32 }",
+      "fn a(found: Option<Report>) -> Value {",
+      "    let Some(report) = found else { return Value::Null };",
+      '    json!({"time": report.time})',
+      "}",
+      "fn b(report: Report) -> Value {",
+      '    json!({"time": report.time})',
+      "}",
+    ].join("\n"),
+    "packages/workbench-gpuikit/src/f.rs": [
+      "struct Report { time: f32 }",
+      "fn c(toast: Toast) -> Value {",
+      '    json!({"time": toast.time})',
+      "}",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/f.rs:3"]);
+});
+
 test("the product code builds no json! float without Finite", () => {
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   assert.deepEqual(jsonFloatMembers(files, (file) => readFileSync(join(ROOT, file), "utf8")), []);
