@@ -100,6 +100,8 @@ type gridTabStatus struct {
 	Layer bool `json:"layer"`
 	// Visible tells whether the person sees the tab now: the tab of a shown layer or the active tab of a drawn card.
 	Visible bool `json:"visible"`
+	// Notice is the shown notice of the card of the tab, null without one; a tab without a card has none (docs/spec/groups.md#status-and-queries).
+	Notice *gridCardNotice `json:"notice"`
 }
 
 // cardTool is a tool of a card head of core.grid.
@@ -318,6 +320,7 @@ func (s *Shell) gridState() (any, error) {
 			work := s.plane != nil && !s.browsing && s.opened() != nil && !s.settingsTabInFront()
 			for _, tab := range data.TabList() {
 				described := s.gridTab(data, tab)
+				described.Notice = gridNoticeOf(notice)
 				if mark := tab.Layer(); mark != nil {
 					described.Layer, described.Visible = true, work && mark.Shown
 				} else {

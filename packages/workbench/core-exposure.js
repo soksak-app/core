@@ -441,7 +441,9 @@ function gridState() {
       tabs: tabs.map(({ id, plugin: kind, layer }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
         footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), overlays: tabOverlaysOn(id, kind),
         layer: layer !== undefined,
-        visible: shown && (layer !== undefined ? layer.shown : shownFullscreen(card.id) && card.data.activeId === id) })),
+        visible: shown && (layer !== undefined ? layer.shown : shownFullscreen(card.id) && card.data.activeId === id),
+        // The notice of a tab is the shown notice of its card (docs/spec/groups.md#status-and-queries).
+        notice: cardNotice(card.id) })),
       // The newest shown notice of the card, and the text of its content footer, which is null while a notice shows (docs/spec/notifications.md#card-status-line).
       notice: cardNotice(card.id),
       // A fixed window sidebar has no status line, so its status is null (docs/spec/plugins.md#sections).
@@ -465,7 +467,9 @@ function gridState() {
   // The tabs of the layers without a home, which no card holds, with the members of a tab of a card (docs/spec/plugins.md#layers).
   const layers = looseLayerTabs().map((tab) => ({ ...looseTabDescription(tab, tabLabel(tab.id)), label: tabLabel(tab.id),
     footer: tabFooter(tab.id), modified: tabModified(tab.id), error: tabError(tab.id), program: programOf(tab.id),
-    overlays: tabOverlaysOn(tab.id, tab.plugin), layer: true, visible: shown && tab.layer.shown }));
+    overlays: tabOverlaysOn(tab.id, tab.plugin), layer: true, visible: shown && tab.layer.shown,
+    // A layer without a home has no card, so its notice is null (docs/spec/notifications.md#card-status-line).
+    notice: null }));
   const lines = (axis) => grid.lines(axis).map((_, k) => grid.boundaryPos(axis, k));
   return {
     fullscreen,

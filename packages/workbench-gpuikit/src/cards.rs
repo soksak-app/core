@@ -14,8 +14,8 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, TAB_LIST, card_body,
-        card_frame, card_place, card_status, card_status_row, dragged, group_card,
+        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, TAB_LIST,
+        card_body, card_frame, card_place, card_status, card_status_row, dragged, group_card,
         group_focus_color, sided, stage,
     },
     components_chrome::ChromeBarAdd,
@@ -679,6 +679,8 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             ("overlays", Value::Array(overlays)),
             ("layer", json!(card_data::is_layer_tab(tab))),
             ("visible", json!(visible)),
+            // The card of a tab reports its notice on the tab; a card row sets it, and a layer without a home has none.
+            ("notice", Value::Null),
         ] {
             entry[key] = value;
         }
@@ -724,6 +726,13 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
         // The arrangement shows the card by the state of the window and not by what a frame drew.
         let arranged = shown.iter().any(|(card, _)| *card == id);
+        let (status, notice) = match model.card_line(&id) {
+            Some((_, entry)) => (
+                Value::Null,
+                json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),
+            ),
+            None => (json!(status_text(model, &data)), Value::Null),
+        };
         let tabs = card_data::tabs_of(&data)
             .iter()
             .filter_map(|tab| {
@@ -735,20 +744,16 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                         Some(mark) => mark["shown"] == json!(true),
                         None => arranged && active.as_ref() == Some(&tab["id"]),
                     };
-                describe(&data, tab, visible)
+                describe(&data, tab, visible).map(|mut entry| {
+                    entry["notice"] = notice.clone();
+                    entry
+                })
             })
             .collect::<Vec<_>>();
         let shown = acts.as_ref().map(|_| {
             pane += 1;
             pane - 1
         });
-        let (status, notice) = match model.card_line(&id) {
-            Some((_, entry)) => (
-                Value::Null,
-                json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),
-            ),
-            None => (json!(status_text(model, &data)), Value::Null),
-        };
         cards.push(json!({
             "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
             "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
