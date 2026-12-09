@@ -1358,6 +1358,7 @@ mod scheme {
     use std::path::PathBuf;
     use std::time::{Duration, Instant};
 
+    use ::windows::Win32::System::Com::CoTaskMemFree;
     use ::windows::Win32::UI::WindowsAndMessaging::{
         DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
         TranslateMessage,
@@ -1366,7 +1367,8 @@ mod scheme {
     use webview2_com::take_pwstr;
 
     use super::super::scheme::{
-        SCHEME, content_type, environment_options, plugin_file, response_headers,
+        SCHEME, content_type, core_headers, core_path, environment_options, plugin_file,
+        response_headers,
     };
     use super::super::{close_document, create_document, load_document};
     use super::regions::States;
@@ -1411,10 +1413,44 @@ mod scheme {
         let mut authority = BOOL::default();
         unsafe { registration.HasAuthorityComponent(&mut authority) }.expect("the authority");
         assert!(authority.as_bool(), "the scheme has no authority");
-        let mut count = 1u32;
+        let mut count = 0u32;
         let mut origins = std::ptr::null_mut();
         unsafe { registration.GetAllowedOrigins(&mut count, &mut origins) }.expect("the origins");
-        assert_eq!(count, 0, "another origin may request the scheme");
+        assert_eq!(count, 1, "the scheme allows {count} origins");
+        assert!(!origins.is_null(), "the origins are empty");
+        let origin = take_pwstr(unsafe { *origins });
+        unsafe { CoTaskMemFree(Some(origins as *const std::ffi::c_void)) };
+        assert_eq!(origin, "soksak://*");
+    }
+
+    /// A view, and only a view, is served the core root: `/<path>` of `soksak://core/<path>` without its query and fragment goes to
+    /// the resolver for the plugin of the view, and the answer allows the origin of that plugin.
+    // contract: platform.windows.document.serves-the-core-root-to-a-view
+    #[test]
+    fn a_view_is_served_the_core_root_with_the_origin_of_its_plugin() {
+        assert_eq!(
+            core_path(Some("notes"), "soksak://core/modules/plugin-api/view.js"),
+            Some("/modules/plugin-api/view.js".to_string())
+        );
+        assert_eq!(
+            core_path(Some("notes"), "SOKSAK://core/modules/a.js?x=1#top"),
+            Some("/modules/a.js".to_string())
+        );
+        for refused in [
+            "soksak://notes/modules/a.js",
+            "soksak://core",
+            "soksak://core/",
+            "soksak://corex/modules/a.js",
+            "https://core/modules/a.js",
+        ] {
+            assert_eq!(core_path(Some("notes"), refused), None, "{refused}");
+        }
+        assert_eq!(core_path(None, "soksak://core/modules/a.js"), None);
+        assert_eq!(core_path(Some(""), "soksak://core/modules/a.js"), None);
+        assert_eq!(
+            core_headers("text/javascript", 7, "notes"),
+            "Content-Type: text/javascript\r\nContent-Length: 7\r\nAccess-Control-Allow-Origin: soksak://notes"
+        );
     }
 
     /// A region serves only the files of its own plugin below its folder: another plugin, an empty, . or .. segment, a segment that
