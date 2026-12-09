@@ -205,8 +205,8 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	}
 	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
 }`,
-    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
-	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
+    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
 	s.partFocus(button, button.FocusVisible(), 0)
 	hovered := button.Hovered()
 	if hovered {
@@ -491,10 +491,10 @@ const CHIP_LOOK = { mono: true, size: "notice-src-size", weight: 650, wrap: "non
 test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, and refuses their wrong values", () => {
   const read = (look, page) => readSpec({ components: [noticeLike(look, page)] }, DECLARATION);
   assert.equal(read(CHIP_LOOK, { class: "sample-chip", tag: "time" }).length, 1);
-  assert.equal(read({ scale: "small", weight: 600, wrap: "wrap", color: "fg" }, { class: "sample-chip", tag: "div" }).length, 1);
+  assert.equal(read({ scale: "text-small-at-base", weight: "weight-strong", wrap: "wrap", color: "fg" }, { class: "sample-chip", tag: "div" }).length, 1);
   for (const [look, page, refusal] of [
-    [{ ...CHIP_LOOK, scale: "title", size: undefined }, undefined, /the look scale title is not caption or small/],
-    [{ ...CHIP_LOOK, scale: "caption" }, undefined, /the look has both size and scale/],
+    [{ ...CHIP_LOOK, scale: "title", size: undefined }, undefined, /the look scale title is not text-caption-at-base or text-small-at-base/],
+    [{ ...CHIP_LOOK, scale: "text-caption-at-base" }, undefined, /the look has both size and scale/],
     [{ ...CHIP_LOOK, font: "ui-mono-font" }, undefined, /the look has both font and mono/],
     [{ ...CHIP_LOOK, mono: false }, undefined, /the look mono is not true/],
     [{ ...CHIP_LOOK, weight: "bold" }, undefined, /the look weight bold is no font weight/],
@@ -502,7 +502,7 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
     [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, padding and radius/],
     [{ ...CHIP_LOOK, pad: "u-2" }, undefined, /the look pad is no field: a box names its sides in padding/],
     [{ ...CHIP_LOOK, fill: "bg9" }, undefined, /the look fill bg9 is no theme token/],
-    [{ ...CHIP_LOOK, size: undefined, scale: "caption", line: "line-height" }, undefined, /the look line needs a size/],
+    [{ ...CHIP_LOOK, size: undefined, scale: "text-caption-at-base", line: "line-height" }, undefined, /the look line needs a size/],
     [CHIP_LOOK, { class: "sample-chip", tag: "p" }, /the target page has the tag p/],
   ]) {
     assert.throws(() => read(JSON.parse(JSON.stringify(look)), page), refusal);
@@ -511,9 +511,9 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
 
 /** The nine text pieces of the notice center: the spec name, the page tag and class, and the declarations of the page rule. */
 const NOTICE_PIECES = [
-  ["noticeHeading", "strong", "notice-center__heading", { "font-size": "var(--notice-title-size)", "font-weight": "650", color: "var(--fg)" }],
-  ["noticeGroupName", "span", "notice-center__group-name", { "font-size": "var(--text-caption)", "font-weight": "650", color: "var(--fg3)" }],
-  ["noticeEntryTitle", "div", "notice-center__title", { "font-size": "var(--text-small)", "font-weight": "600", color: "var(--fg)" }],
+  ["noticeHeading", "strong", "notice-center__heading", { "font-size": "var(--notice-title-size)", "font-weight": "var(--notice-title-weight)", color: "var(--fg)" }],
+  ["noticeGroupName", "span", "notice-center__group-name", { "font-size": "var(--text-caption)", "font-weight": "var(--notice-title-weight)", color: "var(--fg3)" }],
+  ["noticeEntryTitle", "div", "notice-center__title", { "font-size": "var(--text-small)", "font-weight": "var(--weight-strong)", color: "var(--fg)" }],
   ["noticeEntryText", "div", "notice-center__text", { "font-size": "var(--text-small)", color: "var(--fg2)" }],
   ["noticeTime", "time", "notice-center__time", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg3)", "white-space": "nowrap" }],
   ["noticeSource", "span", "notice-center__source", { "font-family": "var(--font-mono)", "font-size": "var(--notice-src-size)", color: "var(--fg2)",
@@ -541,6 +541,9 @@ test("the page factories of the notice pieces draw the tags of the hand-written 
 });
 
 test("the page rules of the notice pieces draw the values of the .notice-center rules", () => {
+  // The weights are the chrome metric notice-title-weight and the step weight-strong, which hold the 650 and the 600 of the design.
+  assert.equal(DECLARATION.chrome["notice-title-weight"], "650");
+  assert.equal(DECLARATION.scale.weight.strong, 600);
   const css = read("packages/workbench/app.css");
   for (const [name, , className, want] of NOTICE_PIECES) {
     const rule = declarationsOf(css, `.${className}`);
@@ -569,9 +572,9 @@ ${statements}
 }`;
   const mono = '.Font(s.fontStack("mono-system"))';
   const hand = {
-    noticeHeading: "\tui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(650).TextColor(s.palette.Fg)",
-    noticeGroupName: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(650).TextColor(s.palette.Fg3)",
-    noticeEntryTitle: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(600).TextColor(s.palette.Fg)",
+    noticeHeading: "\tui.Text(at, text).SingleLine().FontSize(s.metrics.noticeTitleSize).FontWeight(int(s.options.Declared.ChromeNumber(\"notice-title-weight\", \"\"))).TextColor(s.palette.Fg)",
+    noticeGroupName: "\tui.Text(at, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber(\"notice-title-weight\", \"\"))).TextColor(s.palette.Fg3)",
+    noticeEntryTitle: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).FontWeight(s.weight(\"weight-strong\")).TextColor(s.palette.Fg)",
     noticeEntryText: "\tui.Text(at, text).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Fg2)",
     noticeTime: `\tui.Text(at, text).SingleLine()${mono}.FontSize(s.metrics.noticeSrcSize).TextColor(s.palette.Fg3)`,
     noticeSource: `\tpad := [4]float32{0, s.step("u-3"), 0, s.step("u-3")}
@@ -633,9 +636,9 @@ impl RenderOnce for ${type} {
   const mono = '.stack_font(&FontStack::declared(declarations().font_stack("mono-system")))';
   const color = (token) => `.text_color(self.look.palette.${token})`;
   const hand = {
-    noticeHeading: ["NoticeHeading", "", [...line, '.text_size(declarations().length("notice-title-size"))', ".font_weight(FontWeight(650.))", color("fg")]],
-    noticeGroupName: ["NoticeGroupName", "", [...line, caption, ".font_weight(FontWeight(650.))", color("fg3")]],
-    noticeEntryTitle: ["NoticeEntryTitle", "", [small, ".font_weight(FontWeight(600.))", color("fg")]],
+    noticeHeading: ["NoticeHeading", "", [...line, '.text_size(declarations().length("notice-title-size"))', '.font_weight(FontWeight(declarations().number("notice-title-weight")))', color("fg")]],
+    noticeGroupName: ["NoticeGroupName", "", [...line, caption, '.font_weight(FontWeight(declarations().number("notice-title-weight")))', color("fg3")]],
+    noticeEntryTitle: ["NoticeEntryTitle", "", [small, '.font_weight(self.look.weight("weight-strong"))', color("fg")]],
     noticeEntryText: ["NoticeEntryText", "", [small, color("fg2")]],
     noticeTime: ["NoticeTime", "", [...line, src, mono, color("fg3")]],
     noticeSource: ["NoticeSource", "",
@@ -943,7 +946,7 @@ test("the gpuikit writer reads the chrome metrics of a row of the look frame fro
 });
 
 /** A text of no element name, as the head of a menu: it shows its text and records no element. */
-const bareText = (look = { scale: "caption", color: "muted" }) => ({ ...noticeLike(look, { class: "sample-note" }), name: "sampleNote",
+const bareText = (look = { scale: "text-caption-at-base", color: "muted" }) => ({ ...noticeLike(look, { class: "sample-note" }), name: "sampleNote",
   element: null, params: [{ name: "text", kind: "text" }] });
 
 test("a text may have no element name, and the page factory then creates the text without data-expose", async () => {

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
-import { blocksOf } from "./generate-components.mjs";
+import { THEME_RADII, blocksOf } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const INVENTORY = "docs/spec/component-inventory.json";
@@ -131,41 +131,57 @@ export function families(states) {
 /** The fields of a look that take a step of the scale, by the kind of the step (docs/spec/host-parity.md#the-scale). */
 const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight", padX: "u", gap: "u", radius: "r" });
 
+/** The names of the chrome metrics that workbench.json declares. */
+function chromeNames(root = ROOT) {
+  return new Set(Object.keys(JSON.parse(readFileSync(join(root, "packages/workbench/workbench.json"), "utf8")).chrome));
+}
+
 /**
- * Each value of a look of components that is no step of the scale of its field, as "<family> <name>: <place> <field> <value>": a chrome
- * metric or a number where the field takes a step, in the look, the row text and each state. A row height of a text step and a space
- * step is on the scale. A font and a color are tokens, which the scale does not hold.
+ * Each value of a look of components that is neither a step of the scale of its field nor the name of a chrome metric that
+ * workbench.json declares, as "<family> <name>: <place> <field> <value>": a number or an undeclared name where the field takes a step,
+ * in the look, the row text and each state. A row height of a text step and a space step is on the scale. A font and a color are
+ * tokens, which the scale does not hold.
  */
-export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ size: 13, radius: 10 })))) {
+export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ size: 13, radius: 10 }))), chrome = chromeNames()) {
   const findings = [];
-  // A named ratio of a step is on the scale when the scale declares the ratio and the step is of the kind of the field.
+  // A named ratio of a step or a chrome metric is on the scale when the scale declares the ratio.
   const onScale = (field, value) => (value !== null && typeof value === "object"
     ? steps.has(value.ratio) && value.ratio.startsWith("ratio-") && onScale(field, value.of)
-    : typeof value === "string" && steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`));
+    : typeof value === "string" && (chrome.has(value) || (steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`))
+      // The small radius of the theme, r times the chrome ratio r-xs-ratio, is a declared radius (F1987-6.9).
+      || (field === "radius" && THEME_RADII.includes(value))));
+  const width = (value) => chrome.has(value) || (steps.has(value) && String(value).startsWith("w-"));
   const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of}` : value);
   const check = (component, place, look) => {
     for (const field of Object.keys(STEP_FIELDS)) {
       if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(look[field])}`);
     }
-    if (typeof look.height === "string") findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
-    // A track of a grid is fr, auto or a width of the scale.
+    if (typeof look.height === "string" && !chrome.has(look.height)) findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
+    // A track of a grid is fr, auto, a width of the scale or a chrome metric.
     for (const track of look.columns ?? []) {
-      if (track !== "fr" && track !== "auto" && !(steps.has(track) && track.startsWith("w-"))) {
+      if (track !== "fr" && track !== "auto" && !width(track)) {
         findings.push(`${component.family} ${component.name}: ${place} columns ${track}`);
       }
     }
-    // A padding of four sides holds space steps, and u-0 for no space.
+    // A padding of four sides holds space steps or chrome metrics, and u-0 for no space.
     for (const side of look.padding ?? []) {
       if (side !== "u-0" && !onScale("padX", side)) findings.push(`${component.family} ${component.name}: ${place} padding ${side}`);
     }
-    // A width names a width step w-<role> of the scale.
+    // A width names a width step w-<role> of the scale or a chrome metric.
     for (const field of ["width", "minWidth", "maxWidth"]) {
-      if (look[field] !== undefined && !(steps.has(look[field]) && String(look[field]).startsWith("w-"))) {
+      if (look[field] !== undefined && !width(look[field])) {
         findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
       }
     }
-    // scale names the text size of a caption or a small text by a chrome ratio; size-caption and size-small replace it.
-    if (look.scale !== undefined) findings.push(`${component.family} ${component.name}: ${place} scale ${look.scale}`);
+    // The icon of a button of an icon draws at a text step or a chrome metric, in a box of widths of the scale or chrome metrics.
+    if (look.icon !== undefined) {
+      if (!onScale("size", look.icon.size)) findings.push(`${component.family} ${component.name}: ${place} icon size ${words(look.icon.size)}`);
+      for (const field of ["width", "height"]) {
+        if (look.icon[field] !== undefined && !width(look.icon[field])) findings.push(`${component.family} ${component.name}: ${place} icon ${field} ${look.icon[field]}`);
+      }
+    }
+    // scale names the chrome metric of a text size at the base size, which follows the size setting; a keyword is a finding.
+    if (look.scale !== undefined && !chrome.has(look.scale)) findings.push(`${component.family} ${component.name}: ${place} scale ${look.scale}`);
   };
   for (const component of components) {
     if (component.parts.kind === "space") continue;

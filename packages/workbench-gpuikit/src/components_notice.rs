@@ -55,10 +55,10 @@ fn shadow(prefix: &str, across: bool) -> Vec<BoxShadow> {
     }]
 }
 
-/// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon on the box 24 with the
-/// stroke width icon-stroke, as the page workbench draws the icons of the notices.
+/// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon in the box of its
+/// declaration at the named stroke icon, as the page workbench draws the icons of the notices.
 pub fn notice_icon(name: &str, size: Pixels, color: Rgba) -> Icon {
-    Icon::new(SharedString::from(name.to_string()), size, color).drawn("24", "icon-stroke")
+    Icon::new(SharedString::from(name.to_string()), size, color).drawn("icon")
 }
 
 /// notice_panel draws the panel of the center below the title bar of height top, named `core.notices.panel` with the role `group`,
@@ -291,7 +291,7 @@ impl RenderOnce for NoticeHeading {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-title-size"))
-            .font_weight(FontWeight(650.))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
             .text_color(self.look.palette.fg)
             .child(self.text.clone());
         match self.named {
@@ -338,7 +338,7 @@ impl RenderOnce for NoticeGroupName {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
-            .font_weight(FontWeight(650.))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
             .text_color(self.look.palette.fg3)
             .child(self.text.clone());
         match self.named {
@@ -383,7 +383,7 @@ impl RenderOnce for NoticeEntryTitle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.text("text-small-at-base"))
-            .font_weight(FontWeight(600.))
+            .font_weight(self.look.weight("weight-strong"))
             .text_color(self.look.palette.fg)
             .child(self.text.clone());
         match self.named {
@@ -753,10 +753,8 @@ pub fn notice_head_button(
             button.on_click(move |_, window, cx| press(window, cx))
         })
         .child(match head.tool {
-            // A tool of the title bar draws its icon with the stroke act-stroke.
-            Some(size) => {
-                Icon::new(head.icon.clone(), size, look.palette.muted).drawn("24", "act-stroke")
-            }
+            // A tool of the title bar draws its icon at the named stroke act.
+            Some(size) => Icon::new(head.icon.clone(), size, look.palette.muted).drawn("act"),
             None => notice_icon(
                 &head.icon,
                 declared.length("notice-glyph"),

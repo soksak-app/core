@@ -253,7 +253,7 @@
   height: var(--set-menu-icon);
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
   color: var(--muted);
@@ -916,14 +916,18 @@
   word-break: keep-all;
 }
 
-/* A standalone icon: the context icon carries no style of its own, so it takes the stroke of the core icons. */
+/* A standalone icon: a context icon carries no style of its own, so it takes the stroke of the core icons; a design icon keeps the paint
+   and the named stroke that designIcon writes on it, as the settings draw it. */
 .set-icon {
   flex: none;
   width: var(--set-menu-icon);
   height: var(--set-menu-icon);
+}
+
+.set-icon:not([stroke-width]) {
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1078,54 +1082,13 @@
   transform: translateX(calc(var(--set-toggle-w) - var(--set-knob) - var(--set-knob-inset) - var(--set-knob-inset)));
 }
 
-.set-segmented {
-  display: inline-flex;
-  flex: none;
-  gap: var(--set-seg-pad);
-  box-sizing: border-box;
-  height: var(--field-h);
-  padding-top: var(--set-seg-pad);
-  padding-right: var(--set-seg-pad);
-  padding-bottom: var(--set-seg-pad);
-  padding-left: var(--set-seg-pad);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--bg);
-}
-
-.set-segmented__b {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--set-seg-b-gap);
-  padding-top: 0;
-  padding-right: var(--set-seg-b-pad);
-  padding-bottom: 0;
-  padding-left: var(--set-seg-b-pad);
-  border: 0;
-  border-radius: var(--set-r-in);
-  background: transparent;
-  color: var(--fg2);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-sm);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-/* A disabled option dims at the opacity of a disabled input (.c-seg-b:disabled). */
-.set-segmented__b:disabled {
-  opacity: var(--set-input-disabled-opacity);
-}
-
-.set-segmented__b:hover:not(:disabled) {
-  color: var(--fg);
-}
-
-.set-segmented__b[data-on="true"] {
-  background: var(--acc-soft);
-  box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);
-  color: var(--fg);
-  font-weight: 600;
-}
+/* generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-segmented{display:inline-flex;flex:none;gap:var(--set-seg-pad);box-sizing:border-box;height:var(--field-h);padding-top:var(--set-seg-pad);padding-right:var(--set-seg-pad);padding-bottom:var(--set-seg-pad);padding-left:var(--set-seg-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
+.set-segmented__b{display:inline-flex;align-items:center;gap:var(--set-seg-b-gap);padding-top:0;padding-right:var(--set-seg-b-pad);padding-bottom:0;padding-left:var(--set-seg-b-pad);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg2);font-family:var(--ui-font);font-size:var(--set-text-sm);white-space:nowrap;cursor:pointer}
+.set-segmented__b:hover:not(:disabled){color:var(--fg)}
+.set-segmented__b[aria-checked="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}
+.set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}
+/* generated:end controlsSegmented */
 
 .set-badge {
   display: inline-flex;

@@ -154,8 +154,10 @@ func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMe
 		}
 		fmt.Fprintf(&elements, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx=".6" fill="%s"/>`, rect.X*sx, rect.Y*sy, rect.W*sx, rect.H*sy, fill)
 	}
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, metrics.groupStroke)
-	return s.declaredIcon(fmt.Sprintf("0 0 %d %d", pickerMapWidth, pickerMapHeight), paint, elements.String())
+	// The map is no declared icon: its box is the box of the map of the page (fillPicker of packages/workbench/picker-layer.js) and its lines
+	// stroke at picker-group-stroke.
+	return s.parsedIcon(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" fill="none" stroke="currentColor" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round">%s</svg>`,
+		pickerMapWidth, pickerMapHeight, metrics.groupStroke, elements.String()))
 }
 
 func (s *Shell) dialogScrim() ui.Color {

@@ -42,3 +42,27 @@ declare global {
   }
 }
 // generated:end controlsValue
+
+// generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-segmented>: the segments of a choice in one box of the field height. */
+export interface SokControlsSegmentedElement extends HTMLElement {
+  name: string | null;
+  choice: string | null;
+  label: string | null;
+  options: { value: string | number; text: string; icon?: string }[];
+  now: string | null;
+  disabled: boolean;
+  addEventListener<K extends keyof SokControlsSegmentedEventMap>(type: K, listener: (this: SokControlsSegmentedElement, event: SokControlsSegmentedEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-segmented>: choose, with the value of the radio that the person chooses, and part-error, with an error text. */
+export interface SokControlsSegmentedEventMap extends HTMLElementEventMap {
+  choose: CustomEvent<string | number>;
+  "part-error": CustomEvent<string>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-segmented": SokControlsSegmentedElement;
+  }
+}
+// generated:end controlsSegmented

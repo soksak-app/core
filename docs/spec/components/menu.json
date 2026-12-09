@@ -2,6 +2,125 @@
   "family": "menu",
   "components": [
     {
+      "name": "chromeAct",
+      "family": "menu",
+      "summary": "an icon button of the title bar, the settings button",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "act",
+          "width": "act-w",
+          "height": "act-h"
+        },
+        "radius": "r-xs",
+        "color": "fg2",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "inset"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "chrome-act"
+        }
+      }
+    },
+    {
+      "name": "chromeSwitch",
+      "family": "menu",
+      "summary": "a side switch of the title bar, pressed while its window sidebar shows",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "pressed",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "act",
+          "width": "act-w",
+          "height": "act-h"
+        },
+        "radius": "r-xs",
+        "color": "fg2",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "pressed",
+          "look": {},
+          "design": "docs/design/settings-projects-plugins.html, .tb-tg[aria-pressed=true], which .c-btn.ghost after it draws in fg2"
+        },
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "inset"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "tb-tg"
+        }
+      }
+    },
+    {
       "name": "chromeTools",
       "family": "menu",
       "summary": "the group of tools at the end of the title bar",

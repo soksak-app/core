@@ -33,7 +33,7 @@ function drawn(win, gear) {
   return { width: style.width, height: style.height, stroke: style.strokeWidth };
 }
 
-const titleBar = { width: "var(--act-icon)", height: "var(--act-icon)", stroke: "var(--act-stroke)" };
+const titleBar = { width: "var(--act-icon)", height: "var(--act-icon)", stroke: "var(--icon-stroke-act)" };
 
 test("the gear of the notice center is the settings icon at the size of the title bar gear", (t) => {
   const win = page(t);

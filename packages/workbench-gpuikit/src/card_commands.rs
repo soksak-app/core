@@ -1689,9 +1689,9 @@ fn layer_keys(draw: &Draw) -> Vec<(String, Press)> {
 }
 
 /// item_icon returns the asset path of the declared icon name as an item of the picker draws it (`.picker__item svg` of the page
-/// workbench): on the box 16, stroked at `icon-stroke`.
+/// workbench): in the box of its declaration, stroked at the named stroke `icon`.
 fn item_icon(name: &str) -> String {
-    drawn_icon(name, "16", "icon-stroke")
+    drawn_icon(name, "icon")
 }
 
 /// item_depth returns the depth of item in picker: the depth of its heading in a layer of groups, and 0 otherwise.

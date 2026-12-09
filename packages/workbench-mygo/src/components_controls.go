@@ -1,13 +1,30 @@
 package workbench
 
 import (
-	"fmt"
-
 	"github.com/egoist/mygo/ui"
 )
 
 // The components of the plain controls of the mygo workbench (F1290-12). Each component draws one visible object of a page with the
 // builder chain, and a page calls it instead of setting the look itself.
+
+// RadioChoice is one choice of a radio group: the value that tells it apart, its label and the name of its design icon, or "" for
+// none (docs/spec/host-parity.md).
+type RadioChoice struct {
+	Value, Text, Icon string
+}
+
+// partError reports the error text of a part through the error place of the workbench, which shows it and writes its record, once
+// for each text: a part draws each frame, and fail asks for the next one (docs/spec/host-parity.md).
+func (s *Shell) partError(text string) {
+	if s.partErrors[text] {
+		return
+	}
+	if s.partErrors == nil {
+		s.partErrors = map[string]bool{}
+	}
+	s.partErrors[text] = true
+	s.fail(fmt.Errorf("%s", text))
+}
 
 // field gives a text field the look of an input: it starts as wide as twenty figures, the size that an input takes by default,
 // and the browser rings it while it has the focus.
@@ -57,7 +74,6 @@ func (s *Shell) plainControls() PlainControls {
 	color := func(name string) ui.Color { return ui.Hex(declared.PlainControl(name)) }
 	figures := declared.PlainNumber("text-w", "ch")
 	size := float32(s.settings.Value("size").(float64))
-	stroke := `fill="none" stroke="currentColor" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round"`
 	return PlainControls{Background: color("bg"), Edge: color("edge"), Fg: color("fg"),
 		Placeholder: color("placeholder"), SelectFill: color("select-bg"), SelectFg: color("select-fg"), Muted: s.palette.Muted,
 		Font: s.fontFamily(), Size: size, Figures: float32(figures),
@@ -69,7 +85,7 @@ func (s *Shell) plainControls() PlainControls {
 		PanelGap: chrome("u-2"), PanelRadius: s.radiusSmall(), PanelEdgeW: s.palette.BorderWidth,
 		RingW: metric("ring-w"), Focus: s.palette.Focus,
 		PanelFill: s.palette.Card, PanelEdge: s.palette.Edge,
-		Arrows: s.declaredIcon("0 0 7.5 10", fmt.Sprintf(stroke, "1.1"), declared.Icons["control-select-arrows"])}
+		Arrows: s.declaredIcon("control-select-arrows", "select")}
 }
 
 // ringColor is the focus color of the system in the appearance of the page, which follows the accent color.
@@ -111,3 +127,58 @@ func (s *Shell) controlsValue(c *ui.Context, name, text string, mono bool) {
 }
 
 // generated:end controlsValue
+
+// generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSegmented draws the segments of a choice in one box of the field height: the box of the role radiogroup under the element name
+// name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of one group apart,
+// and press gives the params of the command of a radio with its value. The arrows, Home and End move the focus and choose (ui.RadioGroup).
+// A now that is no value and an empty list are reported once, and the group is then disabled with no radio checked.
+func (s *Shell) controlsSegmented(c *ui.Context, name, choice, label, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) {
+	known := false
+	for _, option := range options {
+		known = known || now != nil && option.Value == *now
+	}
+	failed := len(options) == 0 || now != nil && !known
+	if len(options) == 0 {
+		s.partError("controlsSegmented: the options are empty")
+	} else if failed {
+		s.partError("controlsSegmented: now " + *now + " is no value of the options")
+	}
+	off := disabled || failed
+	group := ui.RadioGroup(s.binder.Name(c, name, item), func() {
+		for _, option := range options {
+			on := !failed && now != nil && option.Value == *now
+			button := s.binder.Press(c, choice, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text)
+			if off {
+				button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
+			}
+			color := s.palette.Fg2
+			if on {
+				color = s.palette.Fg
+				ring := faded(s.palette.Rail, s.chromePercent("set-seg-on-mix"))
+				button.Background(s.palette.AccSoft).DrawOver(func(painter *ui.Painter, box ui.Rect) {
+					painter.Stroke(box, ring, s.metrics.setRIn, s.palette.BorderWidth)
+				})
+			}
+			if !on && !off && button.Hovered() {
+				color = s.palette.Fg
+			}
+			size := s.metrics.setTextSm
+			button.Row().Padding(0, s.metrics.setSegBPad, 0, s.metrics.setSegBPad).Gap(s.metrics.setSegBGap).Radius(s.metrics.setRIn).AlignItems(ui.Center).FontSize(size).Children(func() {
+				if option.Icon != "" {
+					ui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)
+				}
+				text := ui.Text(c, option.Text).NoWrap().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(size).TextColor(color)
+				if on {
+					text.FontWeight(s.weight("weight-strong"))
+				}
+			})
+		}
+	}).Row().Shrink(0).Height(s.metrics.fieldH).Gap(s.metrics.setSegPad).Padding(s.metrics.setSegPad, s.metrics.setSegPad, s.metrics.setSegPad, s.metrics.setSegPad).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.metrics.setR).Background(s.palette.Bg)
+	if label != "" {
+		group.Label(label)
+	}
+}
+
+// generated:end controlsSegmented

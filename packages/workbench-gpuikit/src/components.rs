@@ -38,7 +38,8 @@ pub fn plugin_icon(elements: &str) -> String {
 
 /// plugin_icon_svg returns the SVG document of the icon of a plugin whose elements the part of a [plugin_icon] path after its prefix
 /// and before `.svg` encodes, as an item of the picker draws an icon (`.picker__item svg` of the page workbench): on the box 16,
-/// without a fill, stroked in the current color at `icon-stroke` with round caps and joins.
+/// without a fill, stroked in the current color at the named stroke `icon` of `iconStrokes` with round caps and joins. The box 16 is the
+/// box of the icon of a plugin manifest, not of a declared icon.
 fn plugin_icon_svg(encoded: &str) -> Result<String, String> {
     let elements = hex::decode(encoded)
         // silent: a path that is no hexadecimal text is refused below with the path.
@@ -48,7 +49,7 @@ fn plugin_icon_svg(encoded: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{PLUGIN_PATH}{encoded}.svg is no plugin icon path plugin/<hexadecimal UTF-8 elements>.svg"))?;
     Ok(format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="{}" stroke-linecap="round" stroke-linejoin="round">{elements}</svg>"#,
-        declarations().token("icon-stroke")
+        declarations().icon_stroke("icon")
     ))
 }
 
@@ -650,81 +651,86 @@ pub fn accent_foreground(accent: Rgba) -> Rgba {
     }
 }
 
-/// icon_svg returns the SVG document of the declared icon name with the stroke width stroke, as designIcon of the page workbench
-/// draws it: a 16 by 16 box whose elements stroke in the current color.
-pub fn icon_svg(name: &str, stroke: &str) -> String {
-    icon_on_box(name, "16", stroke)
+/// icon_document returns the SVG document of the declared icon name in the box and the shape of its declaration, its lines at the
+/// stroke width stroke of `iconStrokes` that the place that draws it names (F1987-6.9).
+pub fn icon_document(name: &str, stroke: &str) -> String {
+    document(name, stroke, declarations().icon(name))
 }
 
-/// icon_on_box returns the SVG document of the declared icon name on a square box of the side side with the stroke width stroke: the
-/// icons of Lucide that the chrome draws have the box 24.
-pub fn icon_on_box(name: &str, side: &str, stroke: &str) -> String {
-    format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}" viewBox="0 0 {side} {side}" fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round">{}</svg>"#,
-        declarations().icon(name)
-    )
-}
-
-/// head_icon_svg returns the SVG document of the declared icon name as a button of a card head draws it, the `.chrome__act` and
-/// `.chrome__more` of the page workbench: on the box 16, with its lines stroked at the stroke width stroke, or filled without a stroke
-/// when stroke is None, and the `.half` part of a split icon filled in the current color without a stroke at the opacity
-/// `card-act-half-opacity`.
-pub fn head_icon_svg(name: &str, stroke: Option<&str>) -> String {
+/// head_icon_document returns the SVG document of the declared icon name as a button of a card head draws it, the `.chrome__act` and
+/// `.chrome__more` of the page workbench: [icon_document] with the `.half` part of a split icon filled in the current color without a
+/// stroke at the opacity `card-act-half-opacity`.
+pub fn head_icon_document(name: &str, stroke: &str) -> String {
     let declared = declarations();
     let half = format!(
         r#"fill="currentColor" stroke="none" opacity="{}""#,
         declared.number("card-act-half-opacity")
     );
-    let paint = match stroke {
-        Some(stroke) => format!(
-            r#"fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round""#
-        ),
-        None => r#"fill="currentColor" stroke="none""#.to_string(),
-    };
-    format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" {paint}>{}</svg>"#,
-        declared.icon(name).replace(r#"class="half""#, &half)
+    document(
+        name,
+        stroke,
+        &declared.icon(name).replace(r#"class="half""#, &half),
     )
 }
 
-/// logo_svg returns the SVG document of the brand logo in the mode mode: the declared icon brand-logo in its box brand-logo-box, with
-/// the brand text color of the mode (brand-text-dark or brand-text-light) for the current color.
+/// document returns the SVG document of the elements elements of the declared icon name: as large as the box of the declaration, and
+/// painted by its shape, lines in the current color at the stroke width stroke of `iconStrokes`, a figure filled in the current color,
+/// or an image of its own colors, for which stroke names nothing.
+fn document(name: &str, stroke: &str, elements: &str) -> String {
+    let declared = declarations();
+    let icon = declared.declared_icon(name);
+    let paint = match icon.shape {
+        "stroke" => format!(
+            r#" fill="none" stroke="currentColor" stroke-width="{}" stroke-linecap="round" stroke-linejoin="round""#,
+            declared.icon_stroke(stroke)
+        ),
+        "fill" => r#" fill="currentColor" stroke="none""#.to_string(),
+        _ => String::new(),
+    };
+    let (width, height) = box_size(icon.view_box);
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="{}"{paint}>{elements}</svg>"#,
+        icon.view_box
+    )
+}
+
+/// box_size returns the width and the height of a view box of four numbers, which the reader of the declaration has checked.
+fn box_size(view_box: &str) -> (&str, &str) {
+    match view_box.split(' ').collect::<Vec<_>>()[..] {
+        [_, _, width, height] => (width, height),
+        _ => panic!("the view box {view_box:?} is not four numbers"),
+    }
+}
+
+/// logo_svg returns the SVG document of the brand logo in the mode mode: the declared icon brand-logo in its box, an image, with the
+/// brand text color of the mode (brand-text-dark or brand-text-light) for the current color.
 pub fn logo_svg(mode: &str) -> String {
     let declared = declarations();
-    format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{}">{}</svg>"#,
-        declared.token("brand-logo-box"),
-        declared.icon("brand-logo").replace(
+    document(
+        "brand-logo",
+        "",
+        &declared.icon("brand-logo").replace(
             "currentColor",
-            declared.token(&format!("brand-text-{mode}"))
-        )
+            declared.token(&format!("brand-text-{mode}")),
+        ),
     )
 }
 
-/// logo_shape returns the width over the height of the box brand-logo-box.
+/// logo_shape returns the width over the height of the box of the declared icon brand-logo.
 pub fn logo_shape() -> f32 {
-    let box_text = declarations().token("brand-logo-box");
-    let numbers: Vec<f32> = match box_text
-        .split_whitespace()
-        .map(|number| number.parse::<f32>())
-        .collect::<Result<_, _>>()
-    {
-        Ok(numbers) => numbers,
-        Err(_) => {
-            panic!("workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers")
+    let (wide, high) = box_size(declarations().declared_icon("brand-logo").view_box);
+    match (wide.parse::<f32>(), high.parse::<f32>()) {
+        (Ok(wide), Ok(high)) if high > 0. => wide / high,
+        _ => {
+            panic!("the box of the icon brand-logo is {wide} by {high}, not a width over a height")
         }
-    };
-    match numbers[..] {
-        [_, _, wide, high] if high > 0. => wide / high,
-        _ => panic!(
-            "workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers with a height"
-        ),
     }
 }
 
 /// DeclaredIcons is the asset source of the declared icons: the path `icons/<name>.svg` gives the SVG document of the icon name at
-/// the stroke width of the design icons, `icons/<side>/<stroke>/<name>.svg` the icon on the box side with the stroke width stroke,
-/// `icons/head/<stroke>/<name>.svg` and `icons/head/fill/<name>.svg` the icon of a card head button ([head_icon_svg]),
+/// the named stroke `design` of the design icons, `icons/<stroke>/<name>.svg` the icon at the named stroke stroke of `iconStrokes`,
+/// `icons/head/<stroke>/<name>.svg` the icon of a card head button ([head_icon_document]), each in the box and the shape of its
+/// declaration,
 /// `logo/<mode>.svg` the brand logo of the mode, a [plane_map] path the map of the cards of a plane, and a [plugin_icon] path the
 /// icon of a plugin. The application installs it,
 /// so an [Icon], a [Logo] and the heading of a group of the picker find their documents.
@@ -736,11 +742,8 @@ const LOGO_PATH: &str = "logo/";
 /// The segment of the asset path of a card head icon after `icons/`.
 const HEAD_PATH: &str = "head";
 
-/// The segment of the asset path of a filled card head icon in place of its stroke width.
-const HEAD_FILL: &str = "fill";
-
-/// The stroke width of a design icon (designIcon of the page workbench).
-const DESIGN_STROKE: &str = "1.6";
+/// The named stroke of a design icon (designIcon of the page workbench).
+const DESIGN_STROKE: &str = "design";
 
 impl AssetSource for DeclaredIcons {
     fn load(&self, path: &str) -> gpui_kit::Result<Option<Cow<'static, [u8]>>> {
@@ -775,49 +778,35 @@ impl AssetSource for DeclaredIcons {
         else {
             return Ok(None);
         };
-        let (side, stroke, name) = match file.split('/').collect::<Vec<_>>()[..] {
-            [name] => ("16", DESIGN_STROKE, name),
-            [HEAD_PATH, paint, name] => {
-                let stroke = match paint {
-                    HEAD_FILL => None,
-                    stroke if stroke.parse::<f32>().is_ok() => Some(stroke),
-                    _ => {
-                        return Err(std::io::Error::other(format!(
-                            "{path}: the stroke {paint} is no number and no {HEAD_FILL}"
-                        ))
-                        .into());
-                    }
-                };
-                if !declarations().has_icon(name) {
-                    return Err(std::io::Error::other(format!(
-                        "workbench.json declares no icon {name}"
-                    ))
-                    .into());
-                }
-                return Ok(Some(Cow::Owned(head_icon_svg(name, stroke).into_bytes())));
-            }
-            [side, stroke, name] => (side, stroke, name),
+        let (head, stroke, name) = match file.split('/').collect::<Vec<_>>()[..] {
+            [name] => (false, DESIGN_STROKE, name),
+            [HEAD_PATH, stroke, name] => (true, stroke, name),
+            [stroke, name] => (false, stroke, name),
             _ => {
                 return Err(std::io::Error::other(format!(
-                    "{path} is no icon path icons/<name>.svg or icons/<side>/<stroke>/<name>.svg"
+                    "{path} is no icon path icons/<name>.svg, icons/<stroke>/<name>.svg or icons/head/<stroke>/<name>.svg"
                 ))
                 .into());
             }
         };
-        if side.parse::<u32>().is_err() || stroke.parse::<f32>().is_err() {
+        let declared = declarations();
+        if !declared.has_icon_stroke(stroke) {
             return Err(std::io::Error::other(format!(
-                "{path}: the box side {side} or the stroke {stroke} is no number"
+                "{path}: workbench.json declares no icon stroke {stroke}"
             ))
             .into());
         }
-        if !declarations().has_icon(name) {
+        if !declared.has_icon(name) {
             return Err(
                 std::io::Error::other(format!("workbench.json declares no icon {name}")).into(),
             );
         }
-        Ok(Some(Cow::Owned(
-            icon_on_box(name, side, stroke).into_bytes(),
-        )))
+        let document = if head {
+            head_icon_document(name, stroke)
+        } else {
+            icon_document(name, stroke)
+        };
+        Ok(Some(Cow::Owned(document.into_bytes())))
     }
 
     fn list(&self, path: &str) -> gpui_kit::Result<Vec<SharedString>> {
@@ -831,11 +820,11 @@ impl AssetSource for DeclaredIcons {
     }
 }
 
-/// drawn_icon returns the asset path of the declared icon name on the square box of the side side with the stroke width of the chrome
-/// number stroke, which [DeclaredIcons] serves.
-pub fn drawn_icon(name: &str, side: &str, stroke: &str) -> String {
-    let stroke = declarations().token(stroke);
-    format!("{ICON_PATH}{side}/{stroke}/{name}.svg")
+/// drawn_icon returns the asset path of the declared icon name at the named stroke stroke of `iconStrokes`, which [DeclaredIcons]
+/// serves.
+pub fn drawn_icon(name: &str, stroke: &str) -> String {
+    declarations().icon_stroke(stroke);
+    format!("{ICON_PATH}{stroke}/{name}.svg")
 }
 
 /// Icon is a declared icon in a square of the side size, drawn in the color color.
@@ -860,24 +849,17 @@ impl Icon {
         }
     }
 
-    /// drawn draws the icon on the square box of the side side with the stroke width of the chrome number stroke, in place of the box
-    /// and the stroke of the design icons.
-    pub fn drawn(mut self, side: &'static str, stroke: &str) -> Self {
-        self.path = drawn_icon(&self.name, side, stroke).into();
+    /// drawn draws the icon at the named stroke stroke of `iconStrokes` in place of the stroke of the design icons.
+    pub fn drawn(mut self, stroke: &str) -> Self {
+        self.path = drawn_icon(&self.name, stroke).into();
         self
     }
 
-    /// head draws the icon as a card head button draws a tool, with the stroke width of the chrome number stroke and the half of a
-    /// split icon filled ([head_icon_svg]).
+    /// head draws the icon as a card head button draws a tool, at the named stroke stroke of `iconStrokes` and with the half of a split
+    /// icon filled ([head_icon_document]); a filled icon, as the tool menu `card-more`, is filled by its shape.
     pub fn head(mut self, stroke: &str) -> Self {
-        let stroke = declarations().token(stroke);
+        declarations().icon_stroke(stroke);
         self.path = format!("{ICON_PATH}{HEAD_PATH}/{stroke}/{}.svg", self.name).into();
-        self
-    }
-
-    /// head_filled draws the icon as the tool menu button of a card head draws it, filled without a stroke ([head_icon_svg]).
-    pub fn head_filled(mut self) -> Self {
-        self.path = format!("{ICON_PATH}{HEAD_PATH}/{HEAD_FILL}/{}.svg", self.name).into();
         self
     }
 

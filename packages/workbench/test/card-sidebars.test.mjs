@@ -222,7 +222,7 @@ test("the fold of a sidebar status line is a stroke icon in the color of its but
   const declared = new Map(rule[1].split(";").map((item) => item.split(":").map((part) => part.trim())));
   assert.equal(declared.get("fill"), "none");
   assert.equal(declared.get("stroke"), "currentColor");
-  assert.equal(declared.get("stroke-width"), "var(--icon-stroke)");
+  assert.equal(declared.get("stroke-width"), "var(--icon-stroke-icon)");
 });
 
 test("a section with an integer height gives way when the sidebar is short, and a fill section keeps its head and minimum height", async () => {

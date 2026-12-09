@@ -5,7 +5,6 @@
 // and the Rust host meet the cases of records.
 import { ACTIVITIES } from "@soksak/plugin-api";
 import declaration from "./workbench.json" with { type: "json" };
-import { declaredIcons } from "./icons.js";
 import * as parts from "./components-shell.js";
 
 /** The highest of the activities, or null when none is given. null stands for no activity. */
@@ -387,5 +386,5 @@ export function drawActivity(holder, before, activity, expose) {
   icon.dataset.activity = activity;
   icon.setAttribute("aria-label", name);
   icon.title = name;
-  parts.activityGlyph(icon, declaredIcons[`activity-${activity}`]);
+  parts.activityGlyph(icon, `activity-${activity}`);
 }
