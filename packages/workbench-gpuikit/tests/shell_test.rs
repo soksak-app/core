@@ -675,7 +675,7 @@ fn a_view_call_is_answered_through_view_reply() {
             answer(
                 3,
                 "error",
-                json!({"code": FAILED, "message": "command core.absent is not registered"})
+                json!({"code": UNREGISTERED, "message": "command core.absent is not registered"})
             ),
             answer(
                 4,
