@@ -1258,3 +1258,15 @@ test("the plugin Button passes its icon as markup from iconOf", () => {
   const end = block.indexOf("generated:end controlsButton");
   assert.match(block.slice(start, end), /icon: this\.icon === null \? null : this\.iconOf\(this\.icon, "design"\)/);
 });
+
+// The controls button takes an item key on every host, as the select and the switch do, so its element id tells the buttons of one name
+// apart (F1987-7.118).
+test("controlsButton takes an item key on every host", () => {
+  const block = (path, name) => {
+    const text = read(path);
+    return text.slice(text.indexOf(`generated:begin ${name}`), text.indexOf(`generated:end ${name}`));
+  };
+  assert.match(block("packages/workbench/components-form.js", "controlsButton"), /dataset\.key = item/);
+  assert.match(block("packages/workbench-gpuikit/src/components_controls.rs", "controlsButton"), /^    item: SharedString,$/m);
+  assert.match(block("packages/workbench-mygo/src/components_controls.go", "controlsButton"), /func \(s \*Shell\) controlsButton\(c \*ui\.Context, [^)]*\bitem\b/);
+});
