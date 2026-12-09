@@ -73,7 +73,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-row-margin.test.mjs", "scripts/test/generate-row-metric-track.test.mjs", "scripts/test/component-parts-moved.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-row-margin.test.mjs", "scripts/test/generate-row-metric-track.test.mjs", "scripts/test/generate-row-roles.test.mjs", "scripts/test/component-parts-moved.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -795,17 +795,19 @@ const FEATURE_LINKS = [
     ],
     expected: "The actions of the debug list and the save row of the timeline are rows of the spec in the page, mygo and gpuikit.",
     levels: ["unit"],
-  },  {
+  },
+  {
     id: "F1987-8.43",
     implementation: [
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugRowsElement(root) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugRowsElement(root, { name, label } = {}) {" },
     ],
     tests: [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the groups of lines of the debug view are written from the spec" },
     ],
     expected: "The groups of lines of the debug view are a column of the spec in the page, mygo and gpuikit.",
     levels: ["unit"],
-  },  {
+  },
+  {
     id: "F1987-8.44",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function rustRow(component) {" },
@@ -816,7 +818,8 @@ const FEATURE_LINKS = [
     ],
     expected: "A column track of a row may be a chrome metric, in the page, mygo and gpuikit alike.",
     levels: ["unit"],
-  },  {
+  },
+  {
     id: "F1987-8.45",
     implementation: [
       { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(root) {" },
@@ -825,6 +828,31 @@ const FEATURE_LINKS = [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the action columns of a debug file row and their empty column are written from the spec" },
     ],
     expected: "The action columns of a debug file row and their empty column are parts of the spec in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.46",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageRowFactory(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-row-roles.test.mjs", id: "the reader takes the roles row and tablist on a named row only" },
+      { file: "scripts/test/generate-row-roles.test.mjs", id: "every host names the role: the attribute on the page, the Role in mygo, the accessible role in gpuikit" },
+      { file: "scripts/test/generate-row-roles.test.mjs", id: "a row keeps the least height of its chrome metric in every host, and the reader refuses another value" },
+      { file: "scripts/test/generate-row-roles.test.mjs", id: "a group of a label takes its element name and its label on the page, as mygo and gpuikit name it" },
+    ],
+    expected: "A named row may have the role row or tablist and a least height, and a group of a label is labelled on the page as on mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.47",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_debug.go", symbol: "func (s *Shell) debugFileRow(" },
+    ],
+    tests: [
+      { file: "scripts/test/component-parts-moved.test.mjs", id: "a file row of the debug list is written from the spec" },
+    ],
+    expected: "A file row of the debug list is written from the spec in the page, mygo and gpuikit.",
     levels: ["unit"],
   },
 
@@ -3093,7 +3121,8 @@ const FEATURE_LINKS = [
     ],
     expected: "The GPUI adapter answers secret_set, secret_get and secret_delete, serves secret_get to the main webview only, decodes their arguments as the Tauri host does, and its runtime maps each secret host call to its command.",
     levels: ["unit"],
-  },  {
+  },
+  {
     id: "F1461",
     implementation: [
       { file: "packages/workbench/test/runtime/index.js", symbol: "if (host === mine) {" },
@@ -3170,7 +3199,8 @@ const FEATURE_LINKS = [
     ],
     expected: "Each local monitor that the native entrance removes stores native.observe.removed with the fields source, kind, mode and removals, and the event catalog declares it.",
     levels: ["unit"],
-  },  {
+  },
+  {
     id: "F1445",
     implementation: [
       { file: "packages/sok/go/src/manifest.go", symbol: "return fmt.Errorf(\"%s: maker is required\", where)" },
@@ -15924,7 +15954,8 @@ const FEATURE_LINKS = [
     ],
     expected: "The JS/TS, Rust, Go, and Objective-C failure lanes run as one machine-audited matrix; each lane rejects ignored outcomes, and Wails capture, recording cleanup, and shell close failures remain attributable.",
     levels: ["unit", "native"],
-  },  {
+  },
+  {
     id: "F0.4-1-1",
     implementation: [
       { file: "packages/host/go/src/sidecars.go", symbol: 'Emit("sidecar-failure"' },
@@ -15938,7 +15969,8 @@ const FEATURE_LINKS = [
     ],
     expected: "An oversize, invalid or unreadable sidecar output, or an output end outside stop, terminates the sidecar process and delivers sidecar-failure to each owning window on both hosts.",
     levels: ["native"],
-  },  {
+  },
+  {
     id: "F0.4-1-1-1",
     implementation: [
       { file: "packages/host/go/src/sidecars.go", symbol: "addressed := process.surfaces[event.Surface]" },
@@ -15950,7 +15982,8 @@ const FEATURE_LINKS = [
     ],
     expected: "A stdio sidecar message for a surface the host closed is discarded, and a message for a surface the host never sent to that process fails the sidecar with unknown surface on both hosts.",
     levels: ["native"],
-  },  {
+  },
+  {
     id: "F0.4-1-1-2",
     implementation: [
       { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) readPersistentLines(" },
@@ -15964,7 +15997,8 @@ const FEATURE_LINKS = [
     ],
     expected: "Both hosts read the persistent service connection with the 64 MiB message limit and end it with sidecar-failure to each surface that has sent on an oversize or invalid line, without reconnecting at once.",
     levels: ["native"],
-  },  {
+  },
+  {
     id: "F0.4-1-1-3",
     implementation: [
       { file: "packages/host/go/src/sidecars.go", symbol: "const sidecarMessageLimit = 64 << 20" },
@@ -15976,7 +16010,8 @@ const FEATURE_LINKS = [
     ],
     expected: "A sidecar message at the 64 MiB limit reaches the owning window on both hosts at any load; the tests wait for the event, and the 6-19 s delivery at load average 31-33 is not judged by a timer.",
     levels: ["native"],
-  },  {
+  },
+  {
     id: "F0.4-1-1-4",
     implementation: [{ file: "scripts/check-tests.mjs", symbol: "export function auditCompletedFeatureLinks" }],
     tests: [{ file: "scripts/test/check-tests.test.mjs", id: "completed capability entries all have feature evidence links" }],

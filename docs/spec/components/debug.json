@@ -277,6 +277,50 @@
           "class": "dbg-row__space"
         }
       }
+    },
+    {
+      "name": "debugFileRow",
+      "family": "debug",
+      "summary": "a file of the list of the view: its name, its size and time and its three actions, one cell each",
+      "element": "name",
+      "role": "row",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "cells",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "cells",
+        "label": "label"
+      },
+      "look": {
+        "columns": ["fr", "auto", "auto"],
+        "align": "center",
+        "gap": "dbg-row-gap",
+        "minHeight": "dbg-row-h",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-row"
+        }
+      }
     }
   ]
 }

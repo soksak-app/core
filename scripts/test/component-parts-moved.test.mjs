@@ -33,3 +33,7 @@ test("the action columns of a debug file row and their empty column are written 
   fromSpec("debugFileActions");
   fromSpec("debugFileSpace");
 });
+
+test("a file row of the debug list is written from the spec", () => {
+  fromSpec("debugFileRow");
+});

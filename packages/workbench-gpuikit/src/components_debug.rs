@@ -741,6 +741,78 @@ impl RenderOnce for DebugFileSpace {
 }
 
 // generated:end debugFileSpace
+// generated:begin debugFileRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugFileRow is a file of the list of the view: its name, its size and time and its three actions, one cell each: a row, recorded as the
+/// element of its name keyed by its item with the role row and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugFileRow {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugFileRow {
+    /// new returns a file of the list of the view: its name, its size and time and its three actions, one cell each of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugFileRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugFileRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "row", self.label.clone())
+            .flex()
+            .items_center()
+            .min_h(d.length("dbg-row-h"))
+            .gap(d.length("dbg-row-gap"))
+            .w_full()
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                match at {
+                    0 => div().flex_1().min_w_0(),
+                    1 => div().flex_none(),
+                    _ => div().flex_none(),
+                }
+                .child(child)
+            }));
+        Bound::new(self.binder, self.name, row)
+            .role("row")
+            .text(self.label)
+    }
+}
+
+// generated:end debugFileRow
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
 /// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and
@@ -773,9 +845,9 @@ pub fn debug_bar(
         .children(bar_note)
 }
 
-/// debug_file_row draws a file of the list, the element core.debug.file with the role row: its path, its facts (size and modification
-/// time) at the small text size in the muted color, and its three actions, each dbg-act-w wide and u-4 apart, in a row dbg-row-gap
-/// apart and at least dbg-row-h high. The column of the state action keeps its place on a file without a state.
+/// debug_file_row draws a file of the list, the generated DebugFileRow core.debug.file keyed and labelled by its path: its path, its
+/// facts (size and modification time) at the small text size in the muted color, and its three actions, each dbg-act-w wide and u-4
+/// apart. The column of the state action keeps its place on a file without a state.
 pub fn debug_file_row(
     binder: &Rc<Binder>,
     style: &DebugStyle,
@@ -789,29 +861,24 @@ pub fn debug_file_row(
     let file: SharedString = file.into();
     let state = state.map(|state| state.key(file.clone()));
     let (view, save) = (view.key(file.clone()), save.key(file.clone()));
-    Bound::new(
-        binder.clone(),
+    DebugFileRow::new(
+        binder,
         "core.debug.file",
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .gap(style.row_gap)
-            .min_h(style.row_h)
-            .child(DebugPath::new(file, style.look.unframed()))
-            .child(DebugNote::new(facts, style.look.unframed()))
-            .child(
-                DebugFileActions::new(style.look.unframed())
-                    .child(match state {
-                        Some(state) => debug_button(binder, style, state, width).into_any_element(),
-                        None => DebugFileSpace.into_any_element(),
-                    })
-                    .child(debug_button(binder, style, view, width))
-                    .child(debug_button(binder, style, save, width)),
-            ),
+        file.clone(),
+        file.clone(),
+        style.look.unframed(),
     )
-    .role("row")
+    .child(DebugPath::new(file, style.look.unframed()))
+    .child(DebugNote::new(facts, style.look.unframed()))
+    .child(
+        DebugFileActions::new(style.look.unframed())
+            .child(match state {
+                Some(state) => debug_button(binder, style, state, width).into_any_element(),
+                None => DebugFileSpace.into_any_element(),
+            })
+            .child(debug_button(binder, style, view, width))
+            .child(debug_button(binder, style, save, width)),
+    )
 }
 
 /// DebugImage is a PNG file that the view shows. It keeps the image that GPUI draws, whose identity is the hash of its bytes, so each

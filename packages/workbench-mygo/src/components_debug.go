@@ -145,6 +145,15 @@ func debugFileSpace(c *ui.Context) {
 }
 
 // generated:end debugFileSpace
+// generated:begin debugFileRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFileRow draws a file of the list of the view: its name, its size and time and its three actions, one cell each as the element name
+// labelled by label of the item item: a row, and cells draws its items.
+func (s *Shell) debugFileRow(c *ui.Context, name, item, label string, cells func()) {
+	ui.Grid(s.binder.Name(c, name, item)).ColumnTracks(ui.Fr(1), ui.FitContent(), ui.FitContent()).MinHeight(s.metrics.dbgRowH).FillWidth().AlignItems(ui.Center).Gap(s.metrics.dbgRowGap).Role(ui.RoleRow).Label(label).Children(cells)
+}
+
+// generated:end debugFileRow
 
 // drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
 func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *DebugOperation) {
@@ -154,9 +163,10 @@ func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *Debug
 	})
 }
 
-// drawDebugFileRow draws a file of the list with its name, its size and modification time, and its actions.
+// drawDebugFileRow draws a file of the list, the generated debugFileRow keyed and labelled by its path, with its name, its size and
+// modification time, and its actions.
 func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, hasState bool) {
-	ui.Row(s.binder.Name(c, "core.debug.file", file.Path)).FillWidth().Gap(st.RowGap).MinHeight(st.RowH).AlignItems(ui.Center).Role(ui.RoleRow).Label(file.Path).Children(func() {
+	s.debugFileRow(c, "core.debug.file", file.Path, file.Path, func() {
 		s.debugPath(c, file.Path)
 		s.debugNote(c, "", sizeText(file.Size)+" · "+TimeText(file.Modified, c.Locale()))
 		params := map[string]any{"path": file.Path}

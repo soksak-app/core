@@ -14,8 +14,7 @@ export function debugButton(key, name, label, command, params, { fill = false } 
 
 /** The row of a file in the list. */
 export function debugRow() {
-  const el = document.createElement("div");
-  el.className = "dbg-row";
+  const el = debugFileRowElement(document.createElement("div"));
   el.dataset.expose = "core.debug.file";
   return el;
 }
@@ -78,20 +77,25 @@ export function debugCard(name) {
       '<div class="dbg-card__state" hidden>' +
         '<div class="dbg-card__bar"></div>' +
         '<div class="dbg-card__choice"></div>' +
-        '<div class="dbg-card__rows" data-expose="core.debug.state.differences"></div>' +
-        '<div class="dbg-card__rows" data-expose="core.debug.state.tree"></div>' +
+        '<div class="dbg-card__rows" data-rows="core.debug.state.differences"></div>' +
+        '<div class="dbg-card__rows" data-rows="core.debug.state.tree"></div>' +
       '</div>' +
       '<div class="dbg-card__timeline" hidden>' +
         '<div class="dbg-card__bar"></div>' +
         '<div class="dbg-card__filters"></div>' +
         '<div class="dbg-card__save"></div>' +
-        '<div class="dbg-card__rows" data-expose="core.debug.timeline.rows"></div>' +
+        '<div class="dbg-card__rows" data-rows="core.debug.timeline.rows"></div>' +
       '</div>' +
     '</div>';
   el.querySelector(".set-card__head").prepend(debugTitleElement(document, { text: name }));
   debugActionsElement(el.querySelector(".dbg-card__actions"));
   debugSaveRowElement(el.querySelector(".dbg-card__save"));
-  for (const rows of el.querySelectorAll(".dbg-card__rows")) debugRowsElement(rows);
+  // Each group of lines is named and labelled as on mygo and gpuikit.
+  for (const [name, label] of [["core.debug.state.differences", "차이"], ["core.debug.state.tree", "상태"], ["core.debug.timeline.rows", "타임라인"]]) {
+    const rows = el.querySelector(`[data-rows="${name}"]`);
+    rows.removeAttribute("data-rows");
+    debugRowsElement(rows, { name, label });
+  }
   el.querySelector(".dbg-card__pane").prepend(debugCaptionElement(document, { text: "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다." }));
   // The bar of a shown file and of a state file starts with the path of the file.
   for (const bar of el.querySelectorAll(".dbg-card__view .dbg-card__bar, .dbg-card__state .dbg-card__bar")) {
@@ -162,9 +166,12 @@ export function debugSaveRowElement(root) {
 }
 // generated:end debugSaveRow
 // generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline and returns root. */
-export function debugRowsElement(root) {
+/** Sets the class of root to a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline, the group of the element name and the label and returns root. */
+export function debugRowsElement(root, { name, label } = {}) {
   root.className = "dbg-card__rows";
+  root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end debugRows
@@ -183,3 +190,11 @@ export function debugFileSpaceElement(doc) {
   return el;
 }
 // generated:end debugFileSpace
+// generated:begin debugFileRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to a file of the list of the view: its name, its size and time and its three actions, one cell each and returns root. */
+export function debugFileRowElement(root) {
+  root.className = "dbg-row";
+  root.setAttribute("role", "row");
+  return root;
+}
+// generated:end debugFileRow

@@ -215,7 +215,8 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // A row of wrap starts a new line of its items when they do not fit (F1987-6.70).
 // A row of margin keeps one to four sides of space outside its box, steps u- of the scale or chrome metrics, as the actions of the debug
 // list keep set-actions-margin below them.
-const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
+// A row of minHeight is at least as high as its chrome metric, as a file row of the debug list is dbg-row-h high (F1987-8.46).
+const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "minHeight", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -309,11 +310,12 @@ const BEHAVIORS = Object.freeze(["press", "focus"]);
 // A combobox is the box of a select (F1987-6.19). A listbox is a row of an element whose items are options that one selection marks, as the
 // project list of the home, and a text parameter is its accessible name (F1987-6.61).
 // A combobox is the box of a select (F1987-6.19). A listitem and a status are named rows, as the caption of a section and the status
-// line of a card sidebar (F1987-6.45).
+// line of a card sidebar (F1987-6.45). A row is a named row of a list of cells, as a file of the debug list, and a tablist is the strip
+// of the tabs of a set (F1987-8.46).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox", "listbox", "listitem", "status"]);
+  "combobox", "listbox", "listitem", "status", "row", "tablist"]);
 /** The roles of a row of an element name. */
-const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status"]);
+const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets", "title", "bars", "kind"]);
@@ -730,7 +732,7 @@ export function readSpec(spec, declaration) {
     if (kind === "row" && !bare && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
     if (component.role === "listbox" && kind !== "row") refuse(name, "the role listbox needs a row part");
     if (component.role === "listbox" && params.get(component.element)?.optional) refuse(name, "the element of a listbox is not optional");
-    if (["listitem", "status"].includes(component.role) && (kind !== "row" || bare)) refuse(name, `the role ${component.role} needs a row of an element name`);
+    if (["listitem", "status", "row", "tablist"].includes(component.role) && (kind !== "row" || bare)) refuse(name, `the role ${component.role} needs a row of an element name`);
     if (component.role === "heading" && !(Number.isInteger(component.level) && component.level >= 1 && component.level <= 6)) {
       refuse(name, "a heading needs a level of one to six");
     }
@@ -971,7 +973,7 @@ export function readSpec(spec, declaration) {
       if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-")) && !Object.hasOwn(chrome, value.radius)) {
         refuse(name, `the look radius ${value.radius} is no step r- of the scale and no chrome metric`);
       }
-      for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
+      for (const key of ["padX", "gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key]);
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js), or the line of
       // a text step or a named line step between the top and the bottom side of the padding of the row (space padding), which the height
       // of the component gives a layout of each host (F1987-6.46, F1987-6.48).
@@ -2209,19 +2211,20 @@ function pageRowFactory(component) {
   // A row of a flag state takes its flags and marks root by each, as a part marks its element.
   const flags = paramsOf(component, "flag");
   // A row of an indent takes its depth after its flags and sets it on root, which its start side reads (docs/spec/host-parity.md).
-  // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61).
+  // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61);
+  // a group of a label does the same with the role group, as the lines of the debug view are named on mygo and gpuikit (F1987-8.46).
   const depths = paramsOf(component, "depth");
-  const listbox = component.role === "listbox";
+  const listbox = ["listbox", "group"].includes(component.role) && component.parts.label !== undefined;
   const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
   return [
-    `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`,
+    `/** Sets the class of root to ${component.summary}${listbox ? `, the ${component.role === "group" ? "group" : "list box"} of the element name and the label` : ""} and returns root. */`,
     `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
-    ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
-    // A row of the role listitem or status states its role; a group is the element that the shell creates, which names no role, and the
-    // row takes its accessible name from the text that it holds (F1987-6.45).
-    ...(["listitem", "status"].includes(component.role) ? [`  root.setAttribute("role", ${JSON.stringify(component.role)});`] : []),
+    ...(listbox ? [`  root.dataset.expose = ${component.element};`, `  root.setAttribute("role", ${JSON.stringify(component.role)});`, `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
+    // A row of the role listitem, status, row or tablist states its role and takes its accessible name from the text that it holds
+    // (F1987-6.45).
+    ...(["listitem", "status", "row", "tablist"].includes(component.role) ? [`  root.setAttribute("role", ${JSON.stringify(component.role)});`] : []),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     // A row of reveal marks each flag that shows it, which its rules read (F1987-6.67).
     ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
@@ -3459,6 +3462,7 @@ function pageRulesOf(component) {
     else if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
     }
+    if (look.minHeight !== undefined) out.push(`min-height:var(--${look.minHeight})`);
     if (look.padX !== undefined) out.push(`padding:0 var(--${look.padX})`);
     out.push(...pageStructure(look));
     if (look.borderTop !== undefined) {
@@ -4172,6 +4176,7 @@ function goRow(component) {
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
+  if (look.minHeight !== undefined) chain += `.MinHeight(${length(look.minHeight)})`;
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
@@ -4201,7 +4206,7 @@ function goRow(component) {
   // A row that clips holds an absolute part inside its box, as the box of a toast holds its bar.
   if (look.clip === true) chain += ".Clip()";
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
-  const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status" }[component.role];
+  const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList" }[component.role];
   if (!bare) chain += `.Role(ui.Role${rowRole}).Label(${component.parts.label ?? component.element})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
@@ -6006,6 +6011,7 @@ function rustRow(component) {
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
+  if (look.minHeight !== undefined) calls.push(`.min_h(${rowLength(look.minHeight)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look, undefined, depths[0]));

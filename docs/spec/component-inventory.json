@@ -11359,7 +11359,7 @@
       "name": "debugFileRow",
       "family": "debug",
       "summary": "a file of the list (core.debug.file): path, size/time facts and three actions",
-      "spec": null,
+      "spec": "debugFileRow",
       "design": [],
       "page": [
         {
@@ -11368,23 +11368,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugRow"
+          "symbol": "debugFileRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFileRow"
+          "symbol": "debugFileRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_file_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_rows"
+          "symbol": "DebugFileRow"
         }
       ]
     },
