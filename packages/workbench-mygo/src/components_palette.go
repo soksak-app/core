@@ -177,3 +177,12 @@ func (s *Shell) mix(color ui.Color, name string, base ui.Color) ui.Color {
 func (s *Shell) alpha(color ui.Color, name string) ui.Color {
 	return stepAlpha(s.steps(), color, name)
 }
+
+// SeamColor is seam while the cards share one line, and color with a gap, the color of a line that a generated component names for
+// the seam (F1987-32.10).
+func (p Palette) SeamColor(color, seam ui.Color) ui.Color {
+	if p.Seam() {
+		return seam
+	}
+	return color
+}

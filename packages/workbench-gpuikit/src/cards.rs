@@ -13,30 +13,28 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardButton, CardHead, CardLineHold, CardStatusText, CardTab, Frame, GroupChoices,
-        GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider,
-        PlaneDropPreview, PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, TAB_LIST, card_body,
+        CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
+        GroupChoices, GroupColors, GroupHead, GroupHeader, GroupPresses, HeadPresses, HeadTool,
+        OverlayToggle, PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail,
+        PlaneRule, PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_body,
         card_frame, card_place, card_status, card_status_row, dragged, group_card,
-        group_focus_color, head_dot_look, sided, stage,
+        group_focus_color, head_dot_look, sided, space_row_height, stage,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
         NoticeCardAction, NoticeCardClose, NoticeCardText, notice_card_line, notice_icon,
     },
-    components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
         SidebarNotice, card_surface, head_fold_absent, head_spacer, set_header,
         sidebar_notice_line, sidebar_set,
     },
-    components_spaces::{SpaceRow, space_row_height},
-    components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
     layout::{
         card_data,
         groups::{DrawnDivider, GroupOptions, GroupTree, clear_of_heads},
-        outline::Rect,
+        outline::{OutlineOptions, Rect, outline},
         state::{Axis, read_state},
         tree::is_place,
     },
@@ -72,7 +70,7 @@ pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> im
         ProjectTabs::default(),
         WorkParts {
             work: work_column(
-                spaces(draw, project, width),
+                spaces(draw, project),
                 plane(draw, project, width, (height - row).max(px(0.))),
             )
             .into_any_element(),
@@ -83,9 +81,9 @@ pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> im
     )
 }
 
-/// spaces draws the space row of project, width wide: a tab for each space, with its close control while the project has more than
+/// spaces draws the space row of project, as wide as the work column: a tab for each space, with its close control while the project has more than
 /// one space, and the button that adds a space.
-fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
+fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
     let list = project.record["spaces"]
         .as_array()
         .cloned()
@@ -95,39 +93,34 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
         .active_space()
         .and_then(|space| space["id"].as_str());
     let closable = list.len() > 1;
-    let mut row = SpaceRow::new(width, draw.frame);
+    let mut row = SpaceRow::new(draw.frame);
     for space in &list {
         // default: a space without a text id shows the empty id.
         let id = space["id"].as_str().unwrap_or_default().to_string();
         // default: a space without a text title shows the empty title.
         let title = space["title"].as_str().unwrap_or_default().to_string();
         if crate::chrome::renamed(draw, "space", &id) {
-            row = row.part(crate::chrome::rename_field(draw));
+            row = row.part(crate::chrome::rename_field(draw, false));
             continue;
         }
-        let mut tab = BarTab::new(
-            draw.binder,
-            "core.space-tab",
-            id.clone(),
-            title,
-            TabKind::Space,
-            draw.frame,
-        )
-        .on(active == Some(id.as_str()))
-        .activity(
-            "core.activity.space",
-            draw.model
-                .space_activity(&project.id, &id)
-                .map(str::to_string),
-        )
-        .on_press(draw.press("core.space.activate", json!({"id": id})))
-        .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
+        // The tab is spaceTab of the spec, and its close control spaceTabClose.
+        let mut tab = SpaceTab::new(draw.binder, "core.space-tab", id.clone(), title, draw.frame)
+            .on(active == Some(id.as_str()))
+            .activity(
+                "core.activity.space",
+                draw.model
+                    .space_activity(&project.id, &id)
+                    .map(str::to_string),
+            )
+            .on_press(draw.press("core.space.activate", json!({"id": id})))
+            .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
         if closable {
-            tab = tab.close(TabClose {
-                name: "core.space-tab.close".into(),
-                label: "닫기".into(),
-                press: draw.press("core.space.close", json!({"id": id})),
-            });
+            tab = tab.close(SpaceTabClose::new(
+                draw.binder,
+                "core.space-tab.close",
+                draw.press("core.space.close", json!({"id": id})),
+                draw.frame,
+            ));
         }
         row = row.part(tab);
     }
@@ -158,8 +151,16 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         width: (width - px(2. * inset)).max(px(0.)),
         height: (height - px(2. * inset)).max(px(0.)),
     };
-    let mut parts =
-        vec![plane_element(draw.binder, px(inset), plane.width, plane.height).into_any_element()];
+    let mut parts = vec![
+        PlaneGutter::plane(
+            draw.binder,
+            "core.plane",
+            px(inset),
+            plane.width,
+            plane.height,
+        )
+        .into_any_element(),
+    ];
     match space_tree(project, gap, plane) {
         None => {}
         Some(Err(error)) => {
@@ -279,6 +280,30 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 let rect = at(rect.x, rect.y, rect.w, rect.h);
                 parts.push(window_sidebar(draw, &id, rect, seam, &sidebars).into_any_element());
             }
+            // The rail outline joins the focused card with the window sidebars that its plugin overrides, over the cards
+            // ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)).
+            // The plane reports the outline that it draws, which the status core.rail reads (railStatus of mygo).
+            let rail_drawn = rail_outline(&tree, focused, fullscreen, &sidebars, gap, &p, seam);
+            let groups = rail_drawn
+                .as_ref()
+                .map_or_else(Vec::new, |(_, group)| vec![group.clone()]);
+            draw.binder
+                .report(RAIL_REPORT.into(), "".into(), json!({"groups": groups}));
+            if let Some((path, _)) = rail_drawn {
+                parts.push(
+                    gpui_kit::div()
+                        .absolute()
+                        .left(px(inset))
+                        .top(px(inset))
+                        .w(plane.width)
+                        .h(plane.height)
+                        .child(PlaneRail::new(
+                            move |builder, origin| rail_steps(&path, builder, origin),
+                            head_dot_look(draw.look),
+                        ))
+                        .into_any_element(),
+                );
+            }
             parts.extend(rule_layer(true));
             // The grip length of the drawn stretches is the length of the grip that the divider draws.
             let grip = f64::from(f32::from(declarations().length("sp-grip-length")));
@@ -327,7 +352,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         }
     }
     dragged(
-        stage(edge, share, width, height, parts),
+        PlaneGutter::stage(edge, share, width, height, parts),
         draw.stage_drag(px(inset)),
     )
 }
@@ -623,13 +648,126 @@ pub fn layout_tree(layout: &Value, gap: f32, plane: Size<Pixels>) -> Result<Grou
     )
 }
 
+/// rail_outline returns the path text of the rail outline in plane points: the outline of the focused card and the window sidebars
+/// whose set the plugin of its active tab overrides, each grown by half the gap and drawn half the line width inside, with the radius of
+/// a card grown by the same, with its group as the status `core.rail` reports it: the outline, its `card`, its `sidebars` and the
+/// `rects` that it joins, or None while no card is focused, a card is fullscreen or no sidebar is overridden, as railGroups of mygo.
+fn rail_outline(
+    tree: &GroupTree,
+    focused: Option<&str>,
+    fullscreen: Option<&str>,
+    sidebars: &[DrawnSidebar],
+    gap: f32,
+    p: &crate::components::Palette,
+    seam: bool,
+) -> Option<(String, Value)> {
+    let focused = focused.filter(|_| fullscreen.is_none())?;
+    let sides: Vec<&str> = sidebars
+        .iter()
+        .filter(|sidebar| sidebar.window && sidebar.plugin.is_some())
+        .map(|sidebar| sidebar.sidebar.as_str())
+        .filter(|side| tree.holds(side))
+        .collect();
+    if sides.is_empty() {
+        return None;
+    }
+    let rects: Vec<Rect> = std::iter::once(focused)
+        .chain(sides.iter().copied())
+        .filter_map(|id| tree.rect(id))
+        .filter(|rect| rect.w > 0. && rect.h > 0.)
+        .collect();
+    if rects.len() != sides.len() + 1 {
+        return None;
+    }
+    let pad = f64::from(gap) / 2.;
+    let inset = f64::from(f32::from(p.bw)) / 2.;
+    let radius = f64::from(f32::from(Frame::content(p, seam, false).radius));
+    let radius = if radius == 0. {
+        0.
+    } else {
+        radius + pad - inset
+    };
+    let shape = outline(
+        &rects,
+        OutlineOptions {
+            pad,
+            radius: Some(radius),
+            inset,
+        },
+    );
+    let group = json!({
+        "path": shape.path,
+        "loops": shape.loops.iter().map(|corners| corners.iter().map(|at| json!({"x": at.x, "y": at.y})).collect::<Vec<_>>()).collect::<Vec<_>>(),
+        "corners": shape.corners,
+        "sharp": shape.sharp,
+        "card": focused,
+        "sidebars": sides,
+        "rects": rects.iter().map(|rect| json!({"x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h})).collect::<Vec<_>>(),
+    });
+    Some((shape.path, group))
+}
+
+/// The name under which the plane reports the rail outline that the last frame drew.
+const RAIL_REPORT: &str = "core.rail";
+
+/// rail_steps adds the steps of the path text path, its moves, lines, arcs and closes in plane points, to builder from origin.
+fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pixels>) {
+    let at = |x: f64, y: f64| Point {
+        x: origin.x + px(x as f32),
+        y: origin.y + px(y as f32),
+    };
+    let mut command = ' ';
+    let mut numbers: Vec<f64> = Vec::new();
+    let flush = |command: char, numbers: &mut Vec<f64>, builder: &mut gpui_kit::PathBuilder| {
+        match (command, numbers.as_slice()) {
+            ('M', [x, y]) => builder.move_to(at(*x, *y)),
+            ('L', [x, y]) => builder.line_to(at(*x, *y)),
+            ('A', [rx, ry, rotation, large, sweep, x, y]) => builder.arc_to(
+                Point {
+                    x: px(*rx as f32),
+                    y: px(*ry as f32),
+                },
+                px(*rotation as f32),
+                *large != 0.,
+                *sweep != 0.,
+                at(*x, *y),
+            ),
+            ('Z', []) => builder.close(),
+            // silent: the outline writes only these steps, so no other step reaches here.
+            _ => {}
+        }
+        numbers.clear();
+    };
+    let mut word = String::new();
+    for ch in path.chars().chain(std::iter::once(' ')) {
+        if matches!(ch, 'M' | 'L' | 'A' | 'Z') || ch.is_whitespace() {
+            if !word.is_empty() {
+                // silent: the outline writes numbers of two places, which parse.
+                numbers.push(word.parse().unwrap_or(0.));
+                word.clear();
+            }
+            if !ch.is_whitespace() {
+                if command != ' ' {
+                    flush(command, &mut numbers, builder);
+                }
+                command = ch;
+            }
+        } else {
+            word.push(ch);
+        }
+    }
+    if command != ' ' {
+        flush(command, &mut numbers, builder);
+    }
+}
+
 /// rail returns the value of the status `core.rail` of the window that shows model and whose elements record into binder, with the
 /// plane of the size plane that the window drew last: null while `core.grid` is null, and otherwise the rail outline `path` and its
 /// `groups`, which join a content card with the fixed window sidebars that its plugin overrides
 /// ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)), and `focusMark`,
 /// the rectangle of the focus mark of the focused content card in plane points that the last frame drew, or null without one
-/// ([focus](../../../docs/spec/groups.md#focus)). The gpuikit workbench applies no plugin override of a window sidebar, so no card
-/// joins one: the path is empty and the list of the groups is empty.
+/// ([focus](../../../docs/spec/groups.md#focus)). The path and the groups are those of the rail outline that the last frame drew
+/// ([rail_outline]): the paths of the groups joined by a space, and no group while the last frame drew none.
 pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
     let grid = grid(model, binder, plane)?;
     let Some(cards) = grid["cards"].as_array() else {
@@ -643,7 +781,17 @@ pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         .find(|mark| !mark.is_null())
         // default: no tab of the card reports a mark.
         .unwrap_or(Value::Null);
-    Ok(json!({"path": "", "groups": [], "focusMark": mark}))
+    let groups = binder
+        .reported(RAIL_REPORT, "")
+        .and_then(|report| report["groups"].as_array().cloned())
+        // default: a frame that drew no plane reported no rail.
+        .unwrap_or_default();
+    let path = groups
+        .iter()
+        .filter_map(|group| group["path"].as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    Ok(json!({"path": path, "groups": groups, "focusMark": mark}))
 }
 
 /// grid returns the value of the status `core.grid` of the window that shows model and whose elements record into binder, with
@@ -1418,14 +1566,11 @@ fn group(
             _ => colors.frame,
         },
     };
-    let head = GroupHead::new(
+    let head = GroupHeader::new(
         draw.binder,
         id.to_string(),
         (draw.look, colors),
-        (
-            (rect.size.width, d.length("head-h")),
-            d.length("card-head-pad") + border,
-        ),
+        ((rect.size.width, d.length("head-h")), seam),
         // default: a group without a name has the empty name.
         tree.name(id).unwrap_or_default(),
         GroupPresses {
@@ -1453,11 +1598,7 @@ fn group(
     .on_hold(draw.header_hold());
     // The field of a group name has the text size of the name, and its text starts where the text of the name started.
     let head = match crate::chrome::renamed(draw, "group", id) {
-        true => head.renaming(
-            crate::chrome::rename_field(draw)
-                .text(draw.look.text("text-small-at-base"))
-                .grow(d.length("tab-pad-x") - p.bw - draw.frame.length("bar-tab-root-pad")),
-        ),
+        true => head.renaming(crate::chrome::rename_field(draw, true)),
         false => head,
     };
     // The owner offers its choices after the name; stored choices that the Segmented cannot show draw none.
@@ -1873,15 +2014,18 @@ fn card(
                     .into_any_element(),
                     sided(
                         columns,
-                        card_body(empty.or(missing).or(shown)),
-                        card_status_row(
+                        // The body is cardBody of the spec.
+                        CardBody::new().children(empty.or(missing).or(shown)),
+                        // The status line is cardStatus of the spec, named by its card.
+                        CardStatus::new(
                             draw.binder,
-                            &draw.look,
+                            "core.card.status",
                             id.to_string(),
-                            p.line,
                             d.length("foot-h"),
-                            status,
-                        ),
+                            seam,
+                            draw.look.unframed(),
+                        )
+                        .child(status),
                     )
                     .into_any_element(),
                 ],

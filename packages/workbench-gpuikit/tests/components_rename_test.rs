@@ -9,7 +9,7 @@ mod window;
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{App, IntoElement, SharedString, TestAppContext, Window, px};
-use soksak_workbench_gpuikit::{binder::Press, components_rename::RenameField};
+use soksak_workbench_gpuikit::{binder::Press, components_cards::TabRenameField};
 use window::{draw, frame_look, named};
 
 #[gpui_kit::test]
@@ -32,11 +32,12 @@ fn a_rename_field_sends_its_text_and_commits_or_cancels(app: &mut TestAppContext
     let look = frame_look(2.);
     let (binder, inputs, cx) = draw(app, (1, 400.), move |binder, inputs| {
         vec![
-            RenameField::new(
+            TabRenameField::new(
                 binder,
                 "core.rename.input",
                 &inputs[0],
                 (px(180.), px(12.)),
+                false,
                 look,
             )
             .on_change(change.clone())

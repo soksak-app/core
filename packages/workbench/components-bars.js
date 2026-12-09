@@ -129,23 +129,5 @@ export function cardToolbarElement(doc) {
   return cardToolRowElement(doc);
 }
 
-/** Creates one card tool button in the document doc, with its action, its title, its exposed element name expose and its icon markup markup. */
-export function cardToolElement(doc, action, title, expose, markup) {
-  const button = doc.createElement("button");
-  button.type = "button";
-  button.className = "chrome__act";
-  button.dataset.do = action;
-  button.dataset.expose = expose;
-  button.dataset.title = title;
-  button.title = title;
-  button.setAttribute("aria-label", title);
-  button.innerHTML = markup;
-  return button;
-}
-
-/** Sets the icon markup markup of a card tool button. */
-export function setCardToolIcon(button, markup) {
-  button.innerHTML = markup;
-}
 
 

@@ -276,15 +276,7 @@ func (s *Shell) drawSideToggles(c *ui.Context, id string, sides cardSides) {
 		}
 		open := !current.shown.Collapsed
 		title := sideTitle(side, open)
-		button := s.binder.Press(c, "core.card.sidebar.fold", "core.card.sidebar.toggle", id+":"+side, cardSideParam{Card: id, Side: side})
-		s.dressHeadButton(button, title, false)
-		color := s.headIconColor(button)
-		if open {
-			color = s.palette.Focus
-		}
-		button.Checked(open).Children(func() {
-			s.sideToggleIcon(c, side, color)
-		})
+		s.cardHeadButton(c, "core.card.sidebar.fold", "core.card.sidebar.toggle", title, "", "panel-"+string(side), id+":"+side, cardSideParam{Card: id, Side: side}, open, false)
 	}
 }
 
