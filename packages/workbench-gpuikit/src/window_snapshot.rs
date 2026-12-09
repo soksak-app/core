@@ -291,6 +291,7 @@ pub fn drawn_items(tree: &[Element], name: &str) -> Result<Vec<Value>, String> {
         let Some(bounds) = element.bounds else {
             continue;
         };
+        let (x, y) = (f32::from(bounds.origin.x), f32::from(bounds.origin.y));
         let (width, height) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
         if !(width > 0. && height > 0.) {
             continue;
@@ -308,8 +309,8 @@ pub fn drawn_items(tree: &[Element], name: &str) -> Result<Vec<Value>, String> {
         item.insert(
             "rect".into(),
             json!({
-                "x": number("rect.x", f32::from(bounds.origin.x))?,
-                "y": number("rect.y", f32::from(bounds.origin.y))?,
+                "x": number("rect.x", x)?,
+                "y": number("rect.y", y)?,
                 "width": number("rect.width", width)?,
                 "height": number("rect.height", height)?,
             }),
