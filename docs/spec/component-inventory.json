@@ -12024,27 +12024,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-room"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-talk"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomHead",
       "family": "room",
       "summary": "the head band of the room view: group name, summary Badges, then resume and stop at the end",
       "spec": null,
-      "composition": "head",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12100,24 +12087,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-group-name"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-group-box"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-group"
-        },
-        {
-          "file": "src/room/group-select.ts",
-          "symbol": "createGroupSelect"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomLines",
@@ -12140,20 +12110,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-msgs"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-lines"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-msgs-box"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomBubble",
@@ -12176,20 +12133,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-bub"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": "Bubble"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".ch-bub"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomOwnerBubble",
@@ -12207,12 +12151,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-bub.me"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomBubbleWho",
@@ -12235,20 +12174,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-who"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-who b"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".ch-who"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomBubbleBody",
@@ -12271,23 +12197,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-body"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-part+.ch-part"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomMention",
       "family": "room",
       "summary": "an @name inside a bubble body",
       "spec": null,
-      "composition": "mention",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12323,7 +12240,7 @@
       "family": "room",
       "summary": "the line under a bubble: time, earlier report time, read Chips, the waits-for-owner Badge",
       "spec": null,
-      "composition": "meta",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12355,7 +12272,7 @@
       "family": "room",
       "summary": "the progress bar at the end of a report bubble",
       "spec": null,
-      "composition": "reportBar",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12388,20 +12305,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-note"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".ch-note"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": "Bubble"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomSystemLine",
@@ -12413,20 +12317,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-system"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-received"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-at"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomPendingLine",
@@ -12438,16 +12329,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-pending"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-at"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomQuestion",
@@ -12459,28 +12341,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question-title"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question-screen"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question-choices"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question-answer"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomUnseenPill",
@@ -12492,19 +12353,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-pill"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomStatusLine",
       "family": "room",
       "summary": "the transport status above the composer, shown only while the room cannot take a message",
       "spec": null,
-      "composition": "statusLine",
+      "composition": null,
       "design": [],
       "page": [],
       "mygo": [],
@@ -12537,28 +12393,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-composer"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-field"
-        },
-        {
-          "file": "src/room/composer.ts",
-          "symbol": "createMessageField"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": "composer"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-field>.ch-hint"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomMentionPopup",
@@ -12570,35 +12405,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention-item"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention-item.on"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention-nm"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention-at"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomMemberSection",
       "family": "room",
       "summary": "the member section of the room card: the head `멤버 N` and the member rows",
       "spec": null,
-      "composition": "members",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12643,7 +12457,7 @@
       "family": "room",
       "summary": "a row of the member section: state dot, name, Badge; its press shows the member's terminal",
       "spec": null,
-      "composition": "memberRow",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
