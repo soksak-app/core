@@ -289,12 +289,19 @@ const BOX_SIZE_KEYS = Object.freeze(["height", "padding", "width", "square"]);
 /** The fields that a modifier draws over the hover of the part while the caller chooses it. */
 const HOVER_KEYS = Object.freeze(["color", "background", "border"]);
 
+/** The conditions of a gesture over a holder: the flag names that every holder passes, and their pseudo-classes on the page. */
+const HOLDER_GESTURES = Object.freeze({ hover: ":hover", focus: ":focus-within" });
+
 /**
  * The mark of a holder in a condition after its class on the page: none without a flag, the selector of the state that the flag sets, the
  * class <class>--<flag> of a flag modifier, or the data attribute of a choice value (F1987-12).
  */
 export function holderMark(holder, flag, value) {
   if (flag === undefined) return "";
+  // The hover and the focus within are conditions of every holder, which the page draws by their pseudo-classes (F1987-12.06).
+  if (Object.hasOwn(HOLDER_GESTURES, flag)) return HOLDER_GESTURES[flag];
+  // A holder drawn by hand marks a flag by data-<flag> and a value by data-<flag>="<value>", as the page marks a choice.
+  if (holder.params === undefined) return value === undefined ? `[data-${flag}]` : `[data-${flag}=${JSON.stringify(value)}]`;
   const param = holder.params.find((each) => each.name === flag);
   if (param?.kind === "choice") return `[data-${flag}=${JSON.stringify(value)}]`;
   const state = holder.states.find((each) => (param?.state ?? flag) === each.state && Object.hasOwn(FLAG_STATES, each.state));
@@ -318,15 +325,24 @@ function holdersOf(components) {
     const params = [...component.params];
     const modifiers = [...(component.modifiers ?? [])];
     for (const entry of component.holders) {
-      onlyKeys(name, "a holder rule", entry, ["holder", "flag", "value", "direct", "look"]);
-      const holder = byName.get(entry.holder);
-      if (holder === undefined) refuse(name, `the holder ${entry.holder} is no component of the spec`);
+      onlyKeys(name, "a holder rule", entry, ["holder", "page", "flag", "value", "direct", "look"]);
       const where = `the holder ${entry.holder}`;
+      if (typeof entry.holder !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(entry.holder)) refuse(name, `${where} is no name of a part`);
+      // A holder of the spec gives its page class by its targets; a holder drawn by hand names it, until it moves into the spec.
+      const spec = byName.get(entry.holder);
+      if (spec !== undefined && entry.page !== undefined) refuse(name, `${where} is a component of the spec; its page class is that of its targets`);
+      if (spec === undefined && (typeof entry.page !== "string" || !/^[a-z][\w-]*$/.test(entry.page))) refuse(name, `${where} is no component of the spec and names no page class`);
+      const holder = spec ?? { targets: { page: { class: entry.page } } };
       if (typeof holder.targets?.page?.class !== "string") refuse(name, `${where} has no page class`);
       if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
       if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).length === 0) refuse(name, `${where} draws no look`);
       if (Object.keys(entry.look).some((key) => !OVER_KEYS.includes(key))) refuse(name, `${where} draws only color, weight, background and border`);
-      if (entry.flag !== undefined) {
+      if (entry.flag !== undefined && Object.hasOwn(HOLDER_GESTURES, entry.flag)) {
+        if (entry.value !== undefined) refuse(name, `${where} ${entry.flag} takes no value`);
+      } else if (entry.flag !== undefined && spec === undefined) {
+        if (!/^[a-z][a-z0-9-]*$/.test(entry.flag)) refuse(name, `${where} flag ${entry.flag} is no data attribute`);
+        if (entry.value !== undefined && (typeof entry.value !== "string" || !/^[\w-]+$/.test(entry.value))) refuse(name, `${where} value ${entry.value} is no word`);
+      } else if (entry.flag !== undefined) {
         const param = holder.params.find((each) => each.name === entry.flag && (each.kind === "flag" || each.kind === "choice"));
         if (param === undefined) refuse(name, `${where} has no flag or choice ${entry.flag}`);
         if (param.kind === "choice" && !param.values.includes(entry.value)) refuse(name, `${where} has no value ${entry.value} of the choice ${entry.flag}`);
