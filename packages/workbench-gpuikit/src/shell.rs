@@ -4487,10 +4487,13 @@ impl Shell {
             // A key, a scope or a value that the checks of a settings write refuse is invalid params of the request, as the page
             // refuses it ([settings](../../../docs/spec/projects.md#settings)); a write that the host refuses fails as the command.
             Some(Runner::Shell(
-                shell @ (ShellCommand::SettingsChange | ShellCommand::SettingsSet),
+                shell @ (ShellCommand::SettingsChange
+                | ShellCommand::SettingsSet
+                | ShellCommand::SettingsLink),
             )) => {
                 let checked = match shell {
                     ShellCommand::SettingsSet => self.model.set_change(&params),
+                    ShellCommand::SettingsLink => self.model.link_change(&params),
                     _ => self.model.setting_change(&params),
                 };
                 match checked {
@@ -6324,6 +6327,10 @@ impl Shell {
             ShellCommand::SettingsSet => self
                 .model
                 .set_change(params)
+                .map(|change| self.store_setting(command, change, cx)),
+            ShellCommand::SettingsLink => self
+                .model
+                .link_change(params)
                 .map(|change| self.store_setting(command, change, cx)),
             ShellCommand::SetsCreate
             | ShellCommand::SetsUpdate

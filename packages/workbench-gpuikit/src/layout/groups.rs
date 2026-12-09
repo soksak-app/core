@@ -1325,6 +1325,16 @@ impl GroupTree {
     /// `core.boundary.center`: moves the line `line` of `axis` to where the two innermost cards beside it are drawn at the
     /// same size, as a double click on its divider does, and leaves it where a card would be drawn below its minimum.
     /// Returns where the line stands.
+    /// Sets the px size of the content card `id` on `axis` and gives the heads of the group cards their frames again; false, with
+    /// nothing changed, for a card that the grid does not hold or a size that is no finite number from zero.
+    pub fn set_size(&mut self, id: &str, axis: Axis, size: f64) -> bool {
+        let sized = self.grid.set_size(id, Some(axis), Some(size));
+        if sized {
+            self.reframe();
+        }
+        sized
+    }
+
     pub fn center_boundary(&mut self, axis: Axis, line: f64) -> f64 {
         let at = self.grid.center_boundary(axis, line);
         self.reframe();
