@@ -185,3 +185,49 @@ test("toastStack of the spec places the toasts in every host, and no host draws 
   assert.equal(inventory.find((part) => part.name === "toastStack")?.spec, "toastStack");
   assert.equal(inventory.find((part) => part.name === "toastList"), undefined, "the list of the line form is no part of its own");
 });
+
+// F1987-7.54: a stack that scrolls starts at its newest toast, the lowest, and keeps it in view while the person does not scroll away
+// from it, in every host; gpuikit, whose gpui gives no element a transform, draws each toast behind the front one of the deck at the
+// scale toast-deck-scale by scaling its lengths, paddings, texts and radii: the frame factor of its look times the scale.
+test("a stack of mygo tracks its scroll and starts it at its end, the newest item", () => {
+  const out = written("mygo", readFirst(sampleStack()));
+  holds(out, [
+    "func (s *Shell) sampleStack(c *ui.Context, form string, content float32, scroll *ui.ScrollState, children func()) {",
+  ], "mygo stack signature");
+  holds(out, [
+    "\tif content > visible {",
+    "\t\tif scroll.Y >= scroll.MaxY {",
+    "\t\t\tscroll.Y = content",
+    "\t\t}",
+    "\t\tstack = ui.Scroll(c).TrackScroll(scroll)",
+    "\t} else {",
+  ], "mygo stack scroll");
+});
+
+test("a stack of gpuikit follows its end and draws each item behind the front one by a look scaled by the deck scale", () => {
+  const out = written("gpuikit", readFirst(sampleStack()));
+  for (const line of [
+    "    scroll: ScrollHandle,",
+    "        if self.scroll.offset().y <= -self.scroll.max_offset().y {",
+    "            self.scroll.scroll_to_bottom();",
+    "            .track_scroll(&self.scroll)",
+    "    pub fn behind(look: FrameLook, spread: bool) -> FrameLook {",
+    '            false => declarations().number("toast-deck-scale"),',
+    "            frame: look.frame * scale,",
+    "                true => div().flex_none().mb(rise).w_full().flex().justify_center().child(item).into_any_element(),",
+  ]) assert.ok(out.includes(line), `gpuikit lacks ${line}\n--- in ---\n${out}`);
+  assert.ok(!out.includes("without the scale"), "gpuikit still draws the deck without the scale");
+});
+
+test("every host starts the toast stack at the newest toast and gpuikit draws the deck at its scale", () => {
+  const mygo = read("packages/workbench-mygo/src/errors_screen.go");
+  assert.ok(mygo.includes("s.toastStack(c, style, stackHeight, &s.toastScroll, drawRows)"), "mygo does not track the scroll of toastStack");
+  const screens = read("packages/workbench-gpuikit/src/screens.rs");
+  assert.ok(screens.includes("draw.fields.toast_scroll.clone()"), "gpuikit does not track the scroll of ToastStack");
+  assert.ok(screens.includes("ToastStack::behind(look, spread)"), "gpuikit does not scale the toasts behind the front one");
+  for (const path of ["docs/spec/host-parity.md", "docs/spec/host-parity.ko.md"]) {
+    assert.ok(!/without the scale|배율 없이/.test(read(path)), `${path} still states the deck without the scale`);
+  }
+  assert.ok(read("docs/spec/notifications.md").includes("starts at its newest toast"), "notifications.md does not state the start of the scroll");
+  assert.ok(read("docs/spec/notifications.ko.md").includes("가장 새 toast에서 시작"), "notifications.ko.md does not state the start of the scroll");
+});

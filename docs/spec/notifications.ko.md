@@ -61,7 +61,7 @@ Toast는 창 아래쪽 상태줄 위에 있으며, 모든 card와 surface 위에
 | `line` | 한 줄 | 상태줄 바로 위, 아래쪽 가운데의 반전 색 한 줄. Notice 하나를 보이고, 줄 안, 닫기 control 앞의 빨간 수가 나머지 수를 보인다. 수를 누르면 `core.toasts.list {open}`를 실행해 줄 위에 카드 형식의 열로 보인다. 줄은 action 하나를 보인다 |
 | `deck` | 덱 | 오른쪽 아래의 더미. 앞의 토스트는 가장 새롭고 가장 아래에 있으며 온전히 보이고, 그 뒤의 토스트는 각각 `toast-deck-lift`만큼 올라가고 `toast-deck-scale` 배율로 그려진다. 더미 위에 포인터를 두거나 그 토스트에 키보드 포커스가 있으면 위로 펼쳐져, 각 토스트가 온전히 `toast-gap` 간격으로 보인다 |
 
-모든 모양은 하나의 더미, component `toastStack`이다([component](host-parity.ko.md#하나의-spec에서-만드는-component)). 폭은 `toast-width`이고 창 폭에서 양쪽 `toast-right`를 뺀 폭을 넘지 않으며, 높이는 창 높이의 `toast-stack-share`를 넘지 않는다. 이보다 높은 더미는 그 높이 안에서 스크롤되므로, 어떤 토스트도 창 위쪽 밖에 놓이지 않는다. 카드 모양의 수 `+<n>개 더`는 더미에서 토스트 위의 부분이고, 한 줄 모양의 열린 목록은 같은 더미에서 줄 위에 놓인 카드 모양의 토스트들이다. 더미는 토스트와 수 위에서만 포인터를 받는다.
+모든 모양은 하나의 더미, component `toastStack`이다([component](host-parity.ko.md#하나의-spec에서-만드는-component)). 폭은 `toast-width`이고 창 폭에서 양쪽 `toast-right`를 뺀 폭을 넘지 않으며, 높이는 창 높이의 `toast-stack-share`를 넘지 않는다. 이보다 높은 더미는 그 높이 안에서 스크롤되므로, 어떤 토스트도 창 위쪽 밖에 놓이지 않는다. 스크롤은 가장 새 toast에서 시작한다. 가장 새 toast는 가장 아래에 있고, 사람이 그곳에서 스크롤해 벗어나지 않은 동안에는 새 toast가 와도 가장 새 toast가 보인다. 카드 모양의 수 `+<n>개 더`는 더미에서 토스트 위의 부분이고, 한 줄 모양의 열린 목록은 같은 더미에서 줄 위에 놓인 카드 모양의 토스트들이다. 더미는 토스트와 수 위에서만 포인터를 받는다.
 
 Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 control은 `core.notices.close {id}`를 실행한다. Action을 실행하면 toast가 닫힌다. 다시 실행할 수 있는 source는 실패한 작업을 `{label: "다시 시도", command, params}` action으로 오류 notice의 첫 action에 넘긴다. Core는 재시도를 더하지 않으며, core가 만든 오류에는 `다시 시도`가 없다. 오류 toast는 또 `자세히`를 제공한다. `자세히`는 `core.notices.show {id}`를 실행해 알림 센터를 그 notice에 맞춰 연다. Warning toast는 그것을 해결하는 action, 예컨대 설치를 제공한다. Success toast는 `되돌리기`나 `설정 열기`를 제공할 수 있다.
 

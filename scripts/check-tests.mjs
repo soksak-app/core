@@ -950,6 +950,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.54",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-toast-stack.test.mjs", id: "a stack of mygo tracks its scroll and starts it at its end, the newest item" },
+      { file: "scripts/test/generate-toast-stack.test.mjs", id: "a stack of gpuikit follows its end and draws each item behind the front one by a look scaled by the deck scale" },
+      { file: "scripts/test/generate-toast-stack.test.mjs", id: "every host starts the toast stack at the newest toast and gpuikit draws the deck at its scale" },
+    ],
+    expected: "The toast stack starts its scroll at the newest toast and follows it in every host, and gpuikit draws each toast behind the front one of the deck at the deck scale by a scaled look.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.53",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
