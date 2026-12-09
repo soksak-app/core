@@ -42,7 +42,7 @@ test("every host names the list: role and aria-label with no marks on the page, 
   const component = read(list());
   const factory = writerOf("page", 0)(component);
   // A list of an empty label is no list, as a section of no title names no box.
-  assert.match(factory, /export function sampleListElement\(root, \{ label = "" \} = \{\}\)/);
+  assert.match(factory, /export function sampleListApply\(root, \{ label = "" \} = \{\}\)/);
   assert.match(factory, /if \(label !== ""\) \{\n    root\.setAttribute\("role", "list"\);\n    root\.setAttribute\("aria-label", label\);/);
   assert.match(writerOf("page", 1)(component), /\.sample-list\{[^}]*margin:0;[^}]*list-style:none/);
   assert.match(writerOf("mygo")(component), /\.Role\(ui\.RoleList\)\.Label\(label\)/);

@@ -29,7 +29,7 @@ export function groupCardElement(id) {
   // card and a drag moves it, which the plane takes (docs/spec/groups.md#moving-and-dropping).
   const name = groupNameElement(document, { name: "core.group.name", text: "" });
   mark(name, "core.card.focus", { card: null });
-  const acts = cardToolRowElement(document.createElement("span"));
+  const acts = cardToolRowElement(document);
   const more = document.createElement("button");
   more.type = "button";
   more.className = "chrome__more";

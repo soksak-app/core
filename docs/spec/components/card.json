@@ -201,7 +201,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "chrome__acts"
+          "class": "chrome__acts",
+          "tag": "span"
         }
       }
     },

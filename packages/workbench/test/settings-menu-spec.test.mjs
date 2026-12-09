@@ -20,7 +20,7 @@ test("the menu is settingsMenu: the search field, then the labels and the items 
   assert.equal(nav.className, "set-menu");
   assert.equal(nav.getAttribute("aria-label"), "설정 메뉴");
   assert.deepEqual([...nav.children].map((child) => child.className || child.tagName), ["INPUT", "set-menu__label", "BUTTON", "BUTTON"]);
-  assert.match(source, /settingsMenuElement\(document\.createElement\("nav"\)\)/, "menu draws the menu with settingsMenu");
+  assert.match(source, /settingsMenuElement\(document\)/, "menu draws the menu with settingsMenu");
 });
 
 test("the rule of the menu is the generated block of settingsMenu", () => {

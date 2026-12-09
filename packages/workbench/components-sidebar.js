@@ -54,8 +54,13 @@ export function sidebarNoSetElement(doc, { text = "" } = {}) {
 // generated:end sidebarNoSet
 
 // generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Sets the class of root to the caption of a section in a list set, a list item named by its section: one line of its name between the margins of the caption, with no band and no rule, a group labelled by label and returns root. */
-export function sidebarSectionHeaderElement(root, { name, label = "" } = {}) {
+/** Creates the div of the caption of a section in a list set, a list item named by its section: one line of its name between the margins of the caption, with no band and no rule, a group labelled by label in the document doc and returns it. */
+export function sidebarSectionHeaderElement(doc, { name, label = "" } = {}) {
+  return sidebarSectionHeaderApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of sidebarSectionHeader on root, an element that the caller holds, and returns root. */
+export function sidebarSectionHeaderApply(root, { name, label = "" } = {}) {
   root.className = "set__head";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "listitem");
@@ -76,8 +81,13 @@ export function sidebarSectionNameElement(doc, { name, text = "" } = {}) {
 // generated:end sidebarSectionName
 
 // generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Sets the class of root to the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top line that holds the status text of the sidebar or, in place of it, the sidebar notice, a group labelled by label and returns root. */
-export function sidebarStatusElement(root, { name, label = "" } = {}) {
+/** Creates the footer of the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top line that holds the status text of the sidebar or, in place of it, the sidebar notice, a group labelled by label in the document doc and returns it. */
+export function sidebarStatusElement(doc, { name, label = "" } = {}) {
+  return sidebarStatusApply(doc.createElement("footer"), { name, label });
+}
+
+/** Sets the class and the attributes of sidebarStatus on root, an element that the caller holds, and returns root. */
+export function sidebarStatusApply(root, { name, label = "" } = {}) {
   root.className = "card-sidebar__status";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "status");
@@ -86,8 +96,13 @@ export function sidebarStatusElement(root, { name, label = "" } = {}) {
 }
 // generated:end sidebarStatus
 // generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Sets the class of root to the strip of section chips of a tabs set, wrapping at the width and returns root. */
-export function sidebarTabStripElement(root) {
+/** Creates the div of the strip of section chips of a tabs set, wrapping at the width in the document doc and returns it. */
+export function sidebarTabStripElement(doc) {
+  return sidebarTabStripApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of sidebarTabStrip on root, an element that the caller holds, and returns root. */
+export function sidebarTabStripApply(root) {
   root.className = "set__tabs";
   root.setAttribute("role", "tablist");
   root.addEventListener("keydown", (event) => {
@@ -107,7 +122,7 @@ export function sidebarTabStripElement(root) {
 
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChip(doc, { sectionId, name, pluginId }) {
-  const chip = controlsChipElement(doc.createElement("span"), { label: sectionId, tip: `${name}(${pluginId}) 플러그인 필요`, missing: true });
+  const chip = controlsChipElement(doc, { label: sectionId, tip: `${name}(${pluginId}) 플러그인 필요`, missing: true });
   chip.append(controlsChipTextElement(doc, { text: sectionId }));
   chip.dataset.section = sectionId;
   return chip;
@@ -142,7 +157,7 @@ export function setTabMissing(name) {
 
 /** The tab strip of a tabbed set, keyed by its sidebar, as mygo keys it and gpuikit records the item (F2117). */
 export function setTabStrip(sidebar) {
-  const strip = sidebarTabStripElement(document.createElement("div"));
+  const strip = sidebarTabStripElement(document);
   strip.dataset.expose = "core.sidebar.tabs";
   strip.dataset.key = sidebar;
   return strip;
@@ -180,7 +195,7 @@ export function setTab(name) {
 /** The caption of a section in a list set, the generated sidebarSectionHeader that holds the generated sidebarSectionName, both keyed by
  * item, the sidebar and the section, as mygo keys them and gpuikit records the item (F2117). A caption is not a control. */
 export function setHeader(name, item) {
-  const header = sidebarSectionHeaderElement(document.createElement("div"));
+  const header = sidebarSectionHeaderElement(document);
   header.dataset.expose = "core.sidebar.section.header";
   header.dataset.key = item;
   const sectionName = sidebarSectionNameElement(document, { name: "core.sidebar.section.name", text: name });
@@ -190,8 +205,13 @@ export function setHeader(name, item) {
 }
 
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Sets the class of root to the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar, a group labelled by label and returns root. */
-export function sidebarHeadElement(root, { name, label = "" } = {}) {
+/** Creates the div of the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar, a group labelled by label in the document doc and returns it. */
+export function sidebarHeadElement(doc, { name, label = "" } = {}) {
+  return sidebarHeadApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of sidebarHead on root, an element that the caller holds, and returns root. */
+export function sidebarHeadApply(root, { name, label = "" } = {}) {
   root.className = "sidebar-head";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "status");

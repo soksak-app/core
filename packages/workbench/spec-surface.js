@@ -1030,8 +1030,6 @@ export const specOwn = (n) => (n.expose === "" ? null : n.expose);
 /** The element name of the part prop of n: the name of n, a dot and prop; the empty text when n has no name. */
 export const specName = (n, prop) => (n.expose === "" ? "" : `${n.expose}.${prop}`);
 
-/** The root element of a row of n, which the factory of the row gives its class. */
-export const specRoot = (doc) => doc.createElement("div");
 
 /** root with the elements of the children of its node appended. */
 /** The children of a node as one fragment of the document doc for a slot of a factory, or null while the node has none. */

@@ -46,16 +46,26 @@ export function genericElapsedTextElement(doc, { name = null, label = "", tone =
 // generated:end genericElapsedText
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Sets the class of root to a horizontal stack of a spec surface: its children centered across it with a small gap and returns root. */
-export function genericRowElement(root) {
+/** Creates the div of a horizontal stack of a spec surface: its children centered across it with a small gap in the document doc and returns it. */
+export function genericRowElement(doc) {
+  return genericRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of genericRow on root, an element that the caller holds, and returns root. */
+export function genericRowApply(root) {
   root.className = "spec-row";
   return root;
 }
 // generated:end genericRow
 
 // generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Sets the class of root to a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props and returns root. */
-export function genericColumnElement(root, { fill = false, align = "stretch", scroll = "none" } = {}) {
+/** Creates the div of a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and filling the remaining height by its props in the document doc and returns it. */
+export function genericColumnElement(doc, { fill = false, align = "stretch", scroll = "none" } = {}) {
+  return genericColumnApply(doc.createElement("div"), { fill, align, scroll });
+}
+
+/** Sets the class and the attributes of genericColumn on root, an element that the caller holds, and returns root. */
+export function genericColumnApply(root, { fill = false, align = "stretch", scroll = "none" } = {}) {
   root.className = "spec-column";
   root.classList.toggle("spec-column--fill", fill);
   root.dataset.align = align;
@@ -275,8 +285,13 @@ export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows 
 // generated:end genericTextArea
 
 // generated:begin genericCard by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Sets the class of root to a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border and returns root. */
-export function genericCardElement(root, { tone = "default", color = "none" } = {}) {
+/** Creates the div of a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border in the document doc and returns it. */
+export function genericCardElement(doc, { tone = "default", color = "none" } = {}) {
+  return genericCardApply(doc.createElement("div"), { tone, color });
+}
+
+/** Sets the class and the attributes of genericCard on root, an element that the caller holds, and returns root. */
+export function genericCardApply(root, { tone = "default", color = "none" } = {}) {
   root.className = "spec-card";
   root.dataset.tone = tone;
   root.dataset.color = color;
@@ -388,8 +403,13 @@ export function genericRichTextElement(doc, { blocks = [], onAccent = false } = 
 // generated:end genericRichText
 
 // generated:begin genericList by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Sets the class of root to the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout grid and returns root. */
-export function genericListElement(root, { layout = "column" } = {}) {
+/** Creates the div of the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout grid in the document doc and returns it. */
+export function genericListElement(doc, { layout = "column" } = {}) {
+  return genericListApply(doc.createElement("div"), { layout });
+}
+
+/** Sets the class and the attributes of genericList on root, an element that the caller holds, and returns root. */
+export function genericListApply(root, { layout = "column" } = {}) {
   root.className = "spec-list";
   root.dataset.layout = layout;
   return root;
@@ -397,17 +417,26 @@ export function genericListElement(root, { layout = "column" } = {}) {
 // generated:end genericList
 
 // generated:begin genericListRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Sets the class of root to a row of a list of a spec surface: the item of the row with the space to the next row after it and at its end and returns root. */
-export function genericListRowElement(root) {
+/** Creates the div of a row of a list of a spec surface: the item of the row with the space to the next row after it and at its end in the document doc and returns it. */
+export function genericListRowElement(doc) {
+  return genericListRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of genericListRow on root, an element that the caller holds, and returns root. */
+export function genericListRowApply(root) {
   root.className = "spec-list__row";
   return root;
 }
 // generated:end genericListRow
 
 // generated:begin genericListScroll by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Creates the div of the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it, in one column that takes the room of its container and scrolls them in the document doc, sets its class and returns it. */
+/** Creates the div of the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it, in one column that takes the room of its container and scrolls them in the document doc and returns it. */
 export function genericListScrollElement(doc) {
-  const root = doc.createElement("div");
+  return genericListScrollApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of genericListScroll on root, an element that the caller holds, and returns root. */
+export function genericListScrollApply(root) {
   root.className = "spec-list__scroll";
   return root;
 }

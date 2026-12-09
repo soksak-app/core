@@ -340,7 +340,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "card-sidebar__status"
+          "class": "card-sidebar__status",
+          "tag": "footer"
         }
       }
     },

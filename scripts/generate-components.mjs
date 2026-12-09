@@ -310,7 +310,7 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href, and pre holds the text of a file (F1987-7.18).
 // A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66).
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre"]);
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "section"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -3574,16 +3574,19 @@ function pageRowFactory(component) {
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
   const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
-  // A row whose page target names a tag creates its element from the document doc, so a caller draws no element of its own; a row without
-  // a tag takes root, which the caller creates and places (docs/spec/notifications.md#toasts).
-  const tag = component.targets.page.tag;
-  const arg = tag === undefined ? "root" : "doc";
+  // A row creates its element from the document doc, of the tag of its page target or a div, so a caller draws no element of its own; Apply
+  // sets the same classes and attributes on an element that the caller already holds, as a template of a card names its rows (F1987-36.08).
+  const tag = component.targets.page.tag ?? "div";
+  const optionList = options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`;
+  const passed = options.length === 0 ? "" : `, { ${options.map((option) => option.split(" = ")[0]).join(", ")} }`;
   return [
-    tag === undefined
-      ? `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""}${named ? `, a ${component.role} named ${label},` : ""}${labelled ? `, a group labelled by ${label}` : ""} and returns root. */`
-      : `/** Creates the ${tag} of ${component.summary} in the document doc, sets its class and returns it. */`,
-    `export function ${component.name}Element(${arg}${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
-    ...(tag === undefined ? [] : [`  const root = doc.createElement(${JSON.stringify(tag)});`]),
+    `/** Creates the ${tag} of ${component.summary}${listbox ? ", the list box of the element name and the label" : ""}${named ? `, a ${component.role} named ${label},` : ""}${labelled ? `, a group labelled by ${label}` : ""} in the document doc and returns it. */`,
+    `export function ${component.name}Element(doc${optionList}) {`,
+    `  return ${component.name}Apply(doc.createElement(${JSON.stringify(tag)})${passed});`,
+    "}",
+    "",
+    `/** Sets the class and the attributes of ${component.name} on root, an element that the caller holds, and returns root. */`,
+    `export function ${component.name}Apply(root${optionList}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     // A named row of a label is a group of that accessible name, as the box of a Stepper (F1987-7.83); the element name that its caller
     // gives is its exposure, as a tab of the debug view is the element of its name (F1987-8.46).
@@ -12086,7 +12089,7 @@ function pluginDraw(component) {
     // A row holds the children of the element in its slot; its flags and its label are the options of the page factory, a row of a
     // label and no element name names its group by the attribute of the label, and a row of an element is named by its element (F1987-7.83).
     const options = [...paramsOf(component, "flag"), ...(component.parts.label === undefined ? [] : [{ name: component.parts.label }])].map((param) => `${param.name}: this.${param.name}`);
-    return [`    const root = ${factory}(doc.createElement("div")${options.length === 0 ? "" : `, { ${options.join(", ")} }`});`, `    root.append(doc.createElement("slot"));`, "    return root;"];
+    return [`    const root = ${factory}(doc${options.length === 0 ? "" : `, { ${options.join(", ")} }`});`, `    root.append(doc.createElement("slot"));`, "    return root;"];
   }
   const element = component.params.find((param) => param.name === component.element);
   const kit = component.targets.page.kit;
@@ -12718,7 +12721,8 @@ const pageFactoryName = (component) => component.targets.page.kit ?? `${componen
 export function pageSpecArg(component, name) {
   const prop = JSON.stringify(specPropName(component, name));
   if (name === "doc") return "doc";
-  if (name === "root") return "specRoot(doc, n)";
+  // A part creates its own element from doc, so a kind passes no root (F1987-36.08).
+  if (name === "root") throw new Error(`${SPEC}: component ${component.name}: a spec kind passes no root`);
   if (name === "report") return "ctx.report";
   if (name === "choose") return "(value) => ctx.select(n, value)";
   const markup = /^iconMarkup(\d*)$/.exec(name);
@@ -12783,7 +12787,7 @@ function pageSpecCall(component) {
   if (component.parts.kind === "select") return `specSelectBox(n, ${JSON.stringify(component.parts.value.element)}, ${call})`;
   // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
   if (component.parts.kind === "row" && component.parts.rows !== undefined) {
-    return `specList(ctx, n, ${call}, children, () => ${component.parts.rows}Element(specRoot(doc, n)))`;
+    return `specList(ctx, n, ${call}, children, () => ${component.parts.rows}Element(doc))`;
   }
   if (component.parts.kind === "row") return `specParent(${call}, children)`;
   // A field of a suggestion list shows the suggestions of its surface in it (docs/spec/spec-renderer.md#generic-kinds).

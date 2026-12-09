@@ -339,7 +339,7 @@ ELEMENTS.set("sok-controls-box", (Base) => class extends Base {
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
-    const root = shapes.controlsBoxElement(doc.createElement("div"), { label: this.label });
+    const root = shapes.controlsBoxElement(doc, { label: this.label });
     root.append(doc.createElement("slot"));
     return root;
   }
@@ -356,7 +356,7 @@ ELEMENTS.set("sok-toast-undo", (Base) => class extends Base {
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
-    const root = shapes.toastUndoElement(doc.createElement("div"), { text: this.text });
+    const root = shapes.toastUndoElement(doc, { text: this.text });
     root.append(doc.createElement("slot"));
     return root;
   }
@@ -459,7 +459,7 @@ ELEMENTS.set("sok-controls-chip", (Base) => class extends Base {
   get removable() { return this.hasAttribute("removable"); }
   set removable(value) { this.toggleAttribute("removable", Boolean(value)); }
   draw(doc) {
-    const root = shapes.controlsChipElement(doc.createElement("div"), { missing: this.missing, removable: this.removable, label: this.label });
+    const root = shapes.controlsChipElement(doc, { missing: this.missing, removable: this.removable, label: this.label });
     root.append(doc.createElement("slot"));
     return root;
   }
@@ -506,7 +506,7 @@ ELEMENTS.set("sok-controls-number", (Base) => class extends Base {
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
-    const root = shapes.controlsNumberElement(doc.createElement("div"), { disabled: this.disabled, label: this.label });
+    const root = shapes.controlsNumberElement(doc, { disabled: this.disabled, label: this.label });
     root.append(doc.createElement("slot"));
     return root;
   }
@@ -536,7 +536,7 @@ ELEMENTS.set("sok-controls-step-rule", (Base) => class extends Base {
   static observedAttributes = [];
   static required = [];
   draw(doc) {
-    const root = shapes.controlsStepRuleElement(doc.createElement("div"));
+    const root = shapes.controlsStepRuleElement(doc);
     root.append(doc.createElement("slot"));
     return root;
   }
@@ -568,7 +568,7 @@ ELEMENTS.set("sok-controls-step-unit", (Base) => class extends Base {
   static observedAttributes = [];
   static required = [];
   draw(doc) {
-    const root = shapes.controlsStepUnitElement(doc.createElement("div"));
+    const root = shapes.controlsStepUnitElement(doc);
     root.append(doc.createElement("slot"));
     return root;
   }
@@ -600,7 +600,7 @@ ELEMENTS.set("sok-controls-slider-value-box", (Base) => class extends Base {
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
-    const root = shapes.controlsSliderValueBoxElement(doc.createElement("div"), { disabled: this.disabled, label: this.label });
+    const root = shapes.controlsSliderValueBoxElement(doc, { disabled: this.disabled, label: this.label });
     root.append(doc.createElement("slot"));
     return root;
   }
@@ -649,7 +649,7 @@ ELEMENTS.set("sok-controls-search-box", (Base) => class extends Base {
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
-    const root = shapes.controlsSearchBoxElement(doc.createElement("div"), { label: this.label });
+    const root = shapes.controlsSearchBoxElement(doc, { label: this.label });
     root.append(doc.createElement("slot"));
     return root;
   }
@@ -692,7 +692,7 @@ ELEMENTS.set("sok-controls-search-key", (Base) => class extends Base {
   static observedAttributes = [];
   static required = [];
   draw(doc) {
-    const root = shapes.controlsSearchKeyElement(doc.createElement("div"));
+    const root = shapes.controlsSearchKeyElement(doc);
     root.append(doc.createElement("slot"));
     return root;
   }
