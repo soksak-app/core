@@ -77,3 +77,17 @@ test("the text of a card status line is the generated cardStatusText in the thre
   assert.equal(component.element, null);
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
 });
+
+test("the order badge of a window sidebar head is the generated sidebarHeadOrder in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("sidebar", "sidebarHeadOrder");
+  // The badge is one line of the caption step in the mono font and the strong weight, in fg on acc-soft, the steps that 10.5 and 600
+  // of the design .ob-n take on the scale, in a box at least order-badge-min wide and high with the padding u-2 and the radius r-3
+  // (docs/spec/external-sidebars.md#sidebar-head-and-edge). It is no element: the exposure declares none, so a test reads it through
+  // the head core.sidebar.head.
+  assert.deepEqual(component.look, {
+    size: "size-caption", mono: true, weight: "weight-strong", wrap: "none", color: "fg", fill: "acc-soft", padding: ["u-0", "u-2"],
+    radius: "r-3", height: "order-badge-min", minWidth: "order-badge-min", align: "center",
+  });
+  assert.equal(component.element, null);
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+});

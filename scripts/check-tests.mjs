@@ -1079,6 +1079,15 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.42",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarHeadOrder\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the order badge of a window sidebar head is the generated sidebarHeadOrder in the three workbenches" },
+    ],
+    expected: "The order badge of a window sidebar head is the component sidebarHeadOrder of docs/spec/components/sidebar.json, one line of size-caption in the mono font and weight-strong in fg on acc-soft in a box of at least order-badge-min with the padding u-2 and the radius r-3, no element, drawn inside its generated block by the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.41",
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"cardStatusText\"," }],
     tests: [
