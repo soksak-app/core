@@ -2548,6 +2548,7 @@ impl RenderOnce for ControlsSelect {
         let shown: SharedString = if failed {
             SharedString::default()
         } else {
+            // default: none is substituted; a select that is not failed has a checked choice, so a missing one panics by name.
             let index = checked.unwrap_or_else(|| panic!("controlsSelect: no choice is checked while the select is not failed"));
             self.options[index].text.clone()
         };
