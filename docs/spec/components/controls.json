@@ -584,6 +584,292 @@
           "kit": "formField"
         }
       }
+    },
+    {
+      "name": "controlsNumber",
+      "family": "controls",
+      "summary": "the box of a number stepper: − [number unit] + in one field-high frame",
+      "element": "name",
+      "role": "group",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "stretch",
+        "height": "field-h",
+        "fixed": true,
+        "clip": true,
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "focusWithin": "field"
+      },
+      "states": [
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-5"
+          },
+          "design": "docs/design/settings-projects-plugins.html:231 .c-stepper.is-disabled"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-stepper"
+        }
+      }
+    },
+    {
+      "name": "controlsStepButton",
+      "family": "controls",
+      "summary": "the − or + button of a number stepper, disabled at its bound",
+      "element": "name",
+      "role": "button",
+      "behaviors": [
+        "press"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label"
+      },
+      "look": {
+        "wrap": "none",
+        "font": "ui-font",
+        "size": "set-step-text",
+        "color": "fg2",
+        "width": "w-step",
+        "align": "center"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html:228 .c-step:hover:not(:disabled)"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-4",
+            "cursor": "not-allowed"
+          },
+          "design": "docs/design/settings-projects-plugins.html:228 .c-step:disabled"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-step"
+        }
+      }
+    },
+    {
+      "name": "controlsStepRule",
+      "family": "controls",
+      "summary": "the rule line before the number of a stepper",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "stretch",
+        "border": {
+          "sides": [
+            "left"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-step-rule"
+        }
+      }
+    },
+    {
+      "name": "controlsStepValue",
+      "family": "controls",
+      "summary": "the number of a stepper, bare in its box, at the end of its line",
+      "element": "name",
+      "role": "textbox",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "value",
+          "kind": "text"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "value",
+        "type": "number",
+        "label": "label"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-sm",
+        "color": "fg",
+        "width": "w-step-number",
+        "padding": [
+          "u-0",
+          "u-1"
+        ],
+        "align": "end"
+      },
+      "states": [
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-5",
+            "cursor": "not-allowed"
+          },
+          "design": "docs/design/settings-projects-plugins.html:198 .c-input:disabled"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-num"
+        }
+      }
+    },
+    {
+      "name": "controlsStepUnit",
+      "family": "controls",
+      "summary": "the unit of a stepper with the rule line after it",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "border": {
+          "sides": [
+            "right"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-unit-in"
+        }
+      }
+    },
+    {
+      "name": "controlsStepUnitText",
+      "family": "controls",
+      "summary": "the text of the unit of a stepper",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "wrap": "none",
+        "font": "ui-font",
+        "size": "set-text-xs",
+        "color": "muted",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-unit-in-pad-start"
+        ]
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-unit-in-text"
+        }
+      }
     }
   ]
 }

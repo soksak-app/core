@@ -847,13 +847,15 @@ fn item_row(
             if text(&item["component"]) == "Number" {
                 let number = Number::new(
                     draw.binder,
-                    "core.settings-tab.stepper",
-                    "core.settings-tab.step",
+                    (
+                        "core.settings-tab.stepper",
+                        "core.settings-tab.step",
+                        "core.settings-tab.number-value",
+                    ),
                     field,
                     (shown, min, max),
                     draw.look,
                 )
-                .value_name("core.settings-tab.number-value")
                 .key(key.clone())
                 // default: a Number item without a step steps by 1.
                 .step(item["step"].as_i64().unwrap_or(1))

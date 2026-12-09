@@ -6,7 +6,8 @@ import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formButton, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, formToggle, formValue } from "./components-form.js";
+  formSelect, formText, formToast, formToggle, formValue, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
+  controlsStepUnitTextElement, controlsStepValueElement } from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
@@ -433,29 +434,31 @@ export function secretField({ key, plugin, state, label = null, disabled = false
 /** Number: the stepper − value unit + of an integer range (docs/spec/settings.md#controls). A step and an entry run command with the value. */
 export function number({ key, now, min, max, step = 1, unit = "", label = "", disabled = false, command = "core.settings.change", scope = "common" }) {
   if (!Number.isInteger(now) || now < min || now > max) throw new Error(`the number ${key} shows ${String(now)}, which is not an integer from ${min} to ${max}`);
-  const wrap = element("span", `set-stepper${disabled ? " set-stepper--disabled" : ""}`);
+  // The parts are the components controlsNumber, controlsStepButton, controlsStepRule, controlsStepValue, controlsStepUnit and
+  // controlsStepUnitText of docs/spec/components/controls.json; this function only composes them and marks their commands.
+  const wrap = controlsNumberElement(document.createElement("span"), { disabled });
   wrap.dataset.expose = "core.settings-tab.stepper";
   wrap.dataset.key = key;
   const stepButton = (sign, title) => {
-    const el = element("button", "set-step", sign < 0 ? "−" : "+");
-    el.type = "button";
-    el.dataset.expose = "core.settings-tab.step";
+    const el = controlsStepButtonElement(document, { name: "core.settings-tab.step", label: sign < 0 ? "−" : "+", disabled: disabled || (sign < 0 ? now <= min : now >= max) });
     el.dataset.key = key;
     el.setAttribute("aria-label", `${label} ${title}`.trim());
     el.title = title;
-    el.disabled = disabled || (sign < 0 ? now <= min : now >= max);
     mark(el, command, { key, value: now + sign * step, scope });
     return el;
   };
-  const input = element("input", "set-num");
-  input.type = "number";
-  Object.assign(input, { min: String(min), max: String(max), step: String(step), value: String(now), disabled });
-  input.setAttribute("aria-label", label);
-  input.dataset.expose = "core.settings-tab.number-value";
+  const input = controlsStepValueElement(document, { name: "core.settings-tab.number-value", value: String(now), label, disabled });
+  Object.assign(input, { min: String(min), max: String(max), step: String(step) });
   input.dataset.set = key;
   mark(input, command, { key, scope });
-  wrap.append(stepButton(-1, "줄이기"), input);
-  if (unit !== "") wrap.append(element("span", "set-unit-in", unit));
+  const rule = controlsStepRuleElement(document.createElement("span"));
+  rule.append(input);
+  wrap.append(stepButton(-1, "줄이기"), rule);
+  if (unit !== "") {
+    const unitBox = controlsStepUnitElement(document.createElement("span"));
+    unitBox.append(controlsStepUnitTextElement(document, { text: unit }));
+    wrap.append(unitBox);
+  }
   wrap.append(stepButton(1, "늘리기"));
   return wrap;
 }

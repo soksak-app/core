@@ -15,8 +15,8 @@ use gpui_kit::{
     Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription,
     TextAlign, Window,
     base::{
-        Align, Button as ButtonBase, ElementExt, NumberInput, Placement, Positioner, Radio,
-        RadioGroup, Select as SelectBase, StepAction, Switch, TestTextExt,
+        Align, Button as ButtonBase, ElementExt, Placement, Positioner, Radio, RadioGroup,
+        Select as SelectBase, Switch, TestTextExt,
         actions::{SelectDown, SelectUp},
         input::{Escape as InputEscape, Input, InputEditorStyle, InputEvent, InputState},
         slider::{
@@ -1485,15 +1485,15 @@ impl RenderOnce for Search {
 
 /// Number is the stepper of the component set: `− value unit +` in one box of the field height. A step runs the change handler with
 /// the value one step away, and a step at its bound is disabled; Enter and the loss of the focus run it with the typed text, which
-/// the store refuses when it is outside the range. The box is the element of its name with the role spinbutton, each step the
-/// element of the step name with the role button, and the value field, when a value name is given, the element of that name with the
-/// role textbox, which takes an entry as the box does.
+/// the store refuses when it is outside the range. The box is the element of its name with the role group, each step the element
+/// of the step name with the role button, and the value field the element of the value name with the role textbox, which takes an
+/// entry. Its parts are generated from docs/spec/components/controls.json.
 #[derive(IntoElement)]
 pub struct Number {
     binder: Rc<Binder>,
     name: SharedString,
     step_name: SharedString,
-    value_name: Option<SharedString>,
+    value_name: SharedString,
     key: SharedString,
     state: Entity<InputState>,
     look: Look,
@@ -1507,12 +1507,11 @@ pub struct Number {
 }
 
 impl Number {
-    /// new returns the stepper of the element name name, whose steps have the element name step_name, showing value from min to max
-    /// in the input state state.
+    /// new returns the stepper of the element name name, whose steps have the element name step_name and whose value field the
+    /// element name value_name, showing value from min to max in the input state state.
     pub fn new(
         binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        step_name: impl Into<SharedString>,
+        (name, step_name, value_name): (&'static str, &'static str, &'static str),
         state: &Entity<InputState>,
         (value, min, max): (i64, i64, i64),
         look: Look,
@@ -1525,7 +1524,7 @@ impl Number {
             binder: binder.clone(),
             name,
             step_name: step_name.into(),
-            value_name: None,
+            value_name: value_name.into(),
             key: SharedString::default(),
             state: state.clone(),
             look,
@@ -1541,12 +1540,6 @@ impl Number {
 
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = key.into();
-        self
-    }
-
-    /// value_name sets the element name of the value field.
-    pub fn value_name(mut self, name: impl Into<SharedString>) -> Self {
-        self.value_name = Some(name.into());
         self
     }
 
@@ -1581,166 +1574,56 @@ impl Number {
 
 impl RenderOnce for Number {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
         let change = self.change.filter(|_| !self.disabled);
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).submit.borrow_mut() = change.clone();
-        let look = self.look;
         let (disabled, value) = (self.disabled, self.value);
-        self.state.update(cx, |state, cx| {
-            state.set_editor_style(editor_style(&look));
-            state.set_disabled(disabled, cx);
-            state.set_text_align(TextAlign::Right, cx);
-        });
         show_value(&self.state, &events, &value.to_string(), window, cx);
         // A step sets the text of the box before it runs the change, so the focus that the press leaves in the box sends no older text.
         let enter = set_text(&self.state, &events.read(cx).sent.clone(), change.clone());
-        let off_opacity = d.number(if disabled {
-            "set-step-in-disabled-opacity"
-        } else {
-            "set-step-disabled-opacity"
-        });
-        let step = |next: i64, at_bound: bool| -> (Option<Press>, bool) {
+        // The parts are the components controlsNumber, controlsStepButton, controlsStepRule, controlsStepValue, controlsStepUnit and
+        // controlsStepUnitText of docs/spec/components/controls.json; Number only composes them and runs the change.
+        let look = self.look.unframed();
+        let step = |mark: &'static str, direction: &str, next: i64, at_bound: bool| {
+            let button = ControlsStepButton::new(
+                &self.binder,
+                self.step_name.clone(),
+                mark,
+                format!("{}:{direction}", self.key),
+                disabled || at_bound,
+                look,
+            );
             let enter = enter.clone();
-            let press = (change.is_some() && !at_bound).then(|| -> Press {
-                Rc::new(move |window, cx| enter(&next.to_string(), window, cx))
-            });
-            (press, disabled || at_bound)
-        };
-        let steps = [
-            (
-                "−",
-                step((value - self.step).max(self.min), value <= self.min),
-            ),
-            (
-                "+",
-                step((value + self.step).min(self.max), value >= self.max),
-            ),
-        ];
-        let decorate = |(mark, (press, off)): (&'static str, (Option<Press>, bool))| {
-            let face = div()
-                .flex()
-                .items_center()
-                .justify_center()
-                .size_full()
-                .child(mark);
-            let face = Bound::new(self.binder.clone(), self.step_name.clone(), face)
-                .role("button")
-                .text(mark)
-                .map_press(press);
-            move |button: ButtonBase| {
-                button
-                    .w(d.length("set-step-w"))
-                    .h_full()
-                    .disabled(off)
-                    .text_color(p.muted)
-                    .text_size(d.length("set-step-text"))
-                    .when(!off, |button| {
-                        button.hover(move |style| style.bg(p.bg4).text_color(p.fg))
-                    })
-                    .when(off, |button| button.opacity(off_opacity))
-                    .child(face)
+            match change.is_some() && !at_bound {
+                true => button.on_press(Rc::new(move |window, cx| {
+                    enter(&next.to_string(), window, cx)
+                })),
+                false => button,
             }
         };
-        let presses = [steps[0].1.0.clone(), steps[1].1.0.clone()];
-        let on_step = move |action: StepAction, window: &mut Window, cx: &mut App| {
-            let index = if action == StepAction::Decrement {
-                0
-            } else {
-                1
-            };
-            if let Some(press) = presses[index].as_ref() {
-                press(window, cx);
-            }
-        };
-        let focused = self.state.focus_handle(cx).is_focused(window);
-        let value_field = self.value_name.is_some();
-        let edge = if focused { p.rail } else { p.edge };
-        let number = NumberInput::new(&self.state)
-            .stepper(true)
-            .disabled(disabled)
-            .on_step(on_step)
-            .decrement_button(decorate(steps[0].clone()))
-            .increment_button(decorate(steps[1].clone()))
-            .input(
-                div()
-                    .flex()
-                    .h(d.length("field-h") - p.bw * 2.)
-                    .child(
-                        div()
-                            .w(d.length("set-num"))
-                            .h_full()
-                            .flex()
-                            .items_center()
-                            .justify_end()
-                            .px(d.length("set-num-pad"))
-                            .border_l(p.bw)
-                            .border_color(p.rule)
-                            .stack_font(&mono_font())
-                            .text_size(d.length("set-text-sm"))
-                            .child(match self.value_name {
-                                Some(name) => {
-                                    let field = Bound::new(
-                                        self.binder.clone(),
-                                        name,
-                                        div().size_full().child(Input::new(&self.state)),
-                                    )
-                                    .role("textbox")
-                                    .focus(&self.state.focus_handle(cx))
-                                    .disabled(disabled);
-                                    match (disabled, enter.clone()) {
-                                        (false, enter) => field.on_value(enter),
-                                        (true, _) => field,
-                                    }
-                                    .into_any_element()
-                                }
-                                None => Input::new(&self.state).into_any_element(),
-                            }),
-                    )
-                    .when_some(self.unit, |region, unit| {
-                        region.child(
-                            div()
-                                .h_full()
-                                .flex()
-                                .items_center()
-                                .pl(d.length("set-unit-in-pad-start"))
-                                .pr(d.length("u-4"))
-                                .border_r(p.bw)
-                                .border_color(p.rule)
-                                .text_color(p.muted)
-                                .text_size(d.length("set-text-xs"))
-                                .child(unit),
-                        )
-                    }),
-            )
-            .flex_none()
-            .h(d.length("field-h"))
-            .overflow_hidden()
-            .border(p.bw)
-            .border_color(edge)
-            .rounded(d.length("set-r"))
-            .bg(p.bg)
-            .text_color(p.fg)
-            .when(focused, |number| {
-                number.shadow(vec![ring_shadow(p.chip_on(), d.length("set-focus-ring"))])
-            })
-            .when(disabled, |number| {
-                number.opacity(d.number("set-input-disabled-opacity"))
-            });
-        let bound = Bound::new(self.binder, self.name, number)
-            .role("spinbutton")
-            .disabled(disabled);
-        // The value field is the element that holds the focus of the input when the stepper names it, and the box otherwise.
-        let bound = match value_field {
-            true => bound,
-            false => bound.focus(&self.state.focus_handle(cx)),
-        };
-        if disabled {
-            bound
-        } else {
-            bound.on_value(enter)
-        }
+        let down = step(
+            "−",
+            "down",
+            (value - self.step).max(self.min),
+            value <= self.min,
+        );
+        let up = step(
+            "+",
+            "up",
+            (value + self.step).min(self.max),
+            value >= self.max,
+        );
+        let field =
+            ControlsStepValue::new(&self.binder, self.value_name, &self.state, disabled, look)
+                .key(self.key.clone())
+                .on_value(enter);
+        ControlsNumber::new(&self.binder, self.name, self.key, disabled, look)
+            .part(down)
+            .part(ControlsStepRule::new(look).part(field))
+            .children(self.unit.map(|unit| {
+                ControlsStepUnit::new(look).part(ControlsStepUnitText::new(unit, look))
+            }))
+            .part(up)
     }
 }
 
@@ -3083,3 +2966,389 @@ impl RenderOnce for ControlsTextInput {
 }
 
 // generated:end controlsTextInput
+
+// generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsNumber is the box of a number stepper: − [number unit] + in one field-high frame: a row of its size in bg whose top line has the
+/// width , recorded as the element of its name with the role group. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsNumber {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    disabled: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsNumber {
+    /// new returns the box of a number stepper: − [number unit] + in one field-high frame of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            disabled,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsNumber {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsNumber {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);
+        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);
+        let d = declarations();
+        let p = self.look.palette;
+        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
+            .track_focus(&focus)
+            .flex()
+            .flex_none()
+            .overflow_hidden()
+            .h(d.length("field-h"))
+            .bg(p.bg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-r"))
+            .when(self.disabled, |row| {
+                row.opacity(self.look.opacity("alpha-5"))
+            })
+            .when(within, |row| {
+                row.border_color(p.rail)
+                    .shadow(crate::components::edge_ring(
+                        p.acc_soft,
+                        d.length("set-focus-ring"),
+                    ))
+            })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row).role("group")
+    }
+}
+
+// generated:end controlsNumber
+
+// generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsStepButton is the − or + button of a number stepper, disabled at its bound, showing label in the color fg2, which the hover
+/// draws in fg and the background in bg4. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ControlsStepButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    disabled: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ControlsStepButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            disabled,
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ControlsStepButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let fg = self.look.palette.fg;
+        let hover_background = self.look.palette.bg4;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-step-text"))
+            .text_color(self.look.palette.fg2)
+            .w(self.look.step("w-step"))
+            .flex()
+            .items_center()
+            .justify_center()
+            .when(!self.disabled, |button| {
+                button.hover(move |style| style.text_color(fg).bg(hover_background))
+            })
+            .when(self.disabled, |button| {
+                button
+                    .opacity(self.look.opacity("alpha-4"))
+                    .cursor_not_allowed()
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(
+                self.press.clone().filter(|_| !self.disabled),
+                |button, press| button.on_click(move |_, window, cx| press(window, cx)),
+            )
+            .child(self.label.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.disabled || self.press.is_none());
+        match self.press {
+            Some(press) if !self.disabled => bound.on_press(press),
+            _ => bound,
+        }
+    }
+}
+
+// generated:end controlsStepButton
+
+// generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsStepRule is the rule line before the number of a stepper: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsStepRule {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsStepRule {
+    /// new returns the rule line before the number of a stepper.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsStepRule {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsStepRule {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .border_l(p.bw)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end controlsStepRule
+
+// generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsStepValue is the number of a stepper, bare in its box, at the end of its line, a text input of the state that the caller keeps,
+/// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
+#[derive(IntoElement)]
+pub struct ControlsStepValue {
+    binder: Rc<Binder>,
+    name: SharedString,
+    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,
+    disabled: bool,
+    look: FrameLook,
+    key: SharedString,
+    value: Option<crate::binder::Value>,
+}
+
+impl ControlsStepValue {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            state: state.clone(),
+            disabled,
+            look,
+            key: SharedString::default(),
+            value: None,
+        }
+    }
+
+    /// key sets the key of the item, which names the field among the fields of its element name.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
+    pub fn on_value(mut self, value: crate::binder::Value) -> Self {
+        self.value = Some(value);
+        self
+    }
+}
+
+impl RenderOnce for ControlsStepValue {
+    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);
+        let color = self.look.palette.fg;
+        let editor = gpui_kit::base::input::InputEditorStyle {
+            foreground: color.into(),
+            caret: color.into(),
+            ..Default::default()
+        };
+        let disabled = self.disabled;
+        self.state.update(cx, |state, cx| {
+            state.set_editor_style(editor);
+            state.set_disabled(disabled, cx);
+            state.set_text_align(gpui_kit::TextAlign::Right, cx);
+        });
+        let field = div()
+            .flex()
+            .items_center()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .text_size(declarations().length("set-text-sm"))
+            .pr(self.look.step("u-1"))
+            .pl(self.look.step("u-1"))
+            .w(self.look.step("w-step-number"))
+            .when(self.disabled, |field| {
+                field
+                    .opacity(self.look.opacity("alpha-5") / crate::components::INPUT_DIM)
+                    .cursor_not_allowed()
+            })
+            .child(gpui_kit::base::input::Input::new(&self.state));
+        let bound = Bound::new(self.binder, self.name, field)
+            .role("textbox")
+            .focus(&focus)
+            .disabled(self.disabled);
+        match self.value {
+            Some(value) if !disabled => bound.on_value(value),
+            _ => bound,
+        }
+    }
+}
+
+// generated:end controlsStepValue
+
+// generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsStepUnit is the unit of a stepper with the rule line after it: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsStepUnit {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsStepUnit {
+    /// new returns the unit of a stepper with the rule line after it.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsStepUnit {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsStepUnit {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .border_r(p.bw)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end controlsStepUnit
+
+// generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsStepUnitText is the text of the unit of a stepper, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsStepUnitText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsStepUnitText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsStepUnitText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-xs"))
+            .text_color(self.look.palette.muted)
+            .pr(self.look.step("u-4"))
+            .pl(declarations().length("set-unit-in-pad-start"))
+            .child(self.text)
+    }
+}
+
+// generated:end controlsStepUnitText

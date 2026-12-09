@@ -59,8 +59,11 @@ fn draw(
         }
         Control::Number => Number::new(
             binder,
-            "core.settings-tab.stepper",
-            "core.settings-tab.step",
+            (
+                "core.settings-tab.stepper",
+                "core.settings-tab.step",
+                "core.settings-tab.number-value",
+            ),
             input,
             (5, 0, 9),
             look(),
@@ -215,7 +218,7 @@ const HOME_ROWS: &str = "the row holds only on the project home or in the menu l
 /// KEPT holds each key of a row that a control takes, other than the same edit, with the commands of the rows of the key and the
 /// reason that the control keeps it: the row does not hold while the control has the keyboard, the control is the place of the
 /// row, the control takes the key first as the focused element, or the control is a modal layer over the window.
-const KEPT: [(Control, &str, &[&str], &str); 11] = [
+const KEPT: [(Control, &str, &[&str], &str); 9] = [
     (
         Control::Text,
         "cmd+Backspace",
@@ -232,18 +235,6 @@ const KEPT: [(Control, &str, &[&str], &str); 11] = [
         Control::Number,
         "cmd+Backspace",
         &["core.home.confirm"],
-        HOME_ROWS,
-    ),
-    (
-        Control::Number,
-        "ArrowUp",
-        &["core.home.select", "core.picker.focus"],
-        HOME_ROWS,
-    ),
-    (
-        Control::Number,
-        "ArrowDown",
-        &["core.home.select", "core.picker.focus"],
         HOME_ROWS,
     ),
     (

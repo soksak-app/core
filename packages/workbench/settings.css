@@ -568,12 +568,6 @@
   cursor: pointer;
 }
 
-.set-step {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--u-4);
-}
-
 .set-accounts-list {
   display: flex;
   flex-direction: column;
@@ -1212,11 +1206,36 @@ textarea.set-input{display:block;height:auto;padding-top:var(--u-2);padding-bott
 .set-input:disabled{opacity:var(--alpha-5);cursor:not-allowed}
 /* generated:end controlsTextInput */
 
-.set-stepper:focus-within {
-  outline: none;
-  border-color: var(--rail);
-  box-shadow: 0 0 0 var(--set-focus-ring) var(--acc-soft);
-}
+/* generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-stepper{display:flex;align-items:stretch;flex:0 0 auto;overflow:hidden;height:var(--field-h);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
+.set-stepper:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
+.set-stepper[aria-disabled="true"]{opacity:var(--alpha-5)}
+/* generated:end controlsNumber */
+
+/* generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+button.set-step{font-family:var(--ui-font);font-size:var(--set-step-text);flex:none;white-space:nowrap;text-align:center;width:var(--w-step);border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
+button.set-step:hover:not(:disabled){color:var(--fg);background:var(--bg4)}
+button.set-step:disabled{opacity:var(--alpha-4);cursor:not-allowed}
+button.set-step:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsStepButton */
+
+/* generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-step-rule{display:flex;align-items:stretch;border-left:var(--bw) solid var(--rule)}
+/* generated:end controlsStepRule */
+
+/* generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+input.set-num{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1);width:var(--w-step-number);text-align:right;border:0;background:none;color:var(--fg)}
+input.set-num:focus{outline:none}
+input.set-num:disabled{opacity:var(--alpha-5);cursor:not-allowed}
+/* generated:end controlsStepValue */
+
+/* generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-unit-in{display:flex;align-items:center;border-right:var(--bw) solid var(--rule)}
+/* generated:end controlsStepUnit */
+
+/* generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-unit-in-text{font-family:var(--ui-font);font-size:var(--set-text-xs);flex:none;white-space:nowrap;padding:0 var(--u-4) 0 var(--set-unit-in-pad-start);color:var(--muted)}
+/* generated:end controlsStepUnitText */
 
 .set-input[type="number"]::-webkit-inner-spin-button,
 .set-input[type="number"]::-webkit-outer-spin-button,
@@ -1340,84 +1359,6 @@ textarea.set-input{display:block;height:auto;padding-top:var(--u-2);padding-bott
   font-family: var(--ui-font);
   font-size: var(--set-text-xs);
   pointer-events: none;
-}
-
-/* .c-stepper, .c-step, .c-num and .c-unit-in of the settings design. */
-.set-stepper {
-  display: inline-flex;
-  flex: none;
-  align-items: stretch;
-  box-sizing: border-box;
-  height: var(--field-h);
-  overflow: hidden;
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--bg);
-}
-
-.set-stepper--disabled {
-  opacity: var(--set-input-disabled-opacity);
-}
-
-.set-step {
-  width: var(--set-step-w);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg2);
-  font-family: var(--ui-font);
-  font-size: var(--set-step-text);
-  cursor: pointer;
-}
-
-.set-step:hover:not(:disabled) {
-  background: var(--bg4);
-  color: var(--fg);
-}
-
-.set-step:disabled {
-  opacity: var(--set-step-disabled-opacity);
-  cursor: not-allowed;
-}
-
-/* A bound step inside a disabled Stepper takes no opacity of its own: the box's dimming is the only one (docs/spec/settings.md#controls). */
-.set-stepper--disabled .set-step:disabled {
-  opacity: var(--set-step-in-disabled-opacity);
-}
-
-.set-num {
-  box-sizing: border-box;
-  width: var(--set-num);
-  height: var(--fill);
-  padding-top: 0;
-  padding-right: var(--set-num-pad);
-  padding-bottom: 0;
-  padding-left: var(--set-num-pad);
-  border: 0;
-  border-left: var(--bw) solid var(--rule);
-  border-radius: 0;
-  background: transparent;
-  color: var(--fg);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-sm);
-  text-align: right;
-}
-
-.set-num:focus {
-  outline: none;
-}
-
-.set-unit-in {
-  display: flex;
-  align-items: center;
-  padding-top: 0;
-  padding-right: var(--u-4);
-  padding-bottom: 0;
-  padding-left: var(--set-unit-in-pad-start);
-  border-right: var(--bw) solid var(--rule);
-  color: var(--muted);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-xs);
 }
 
 /* The toolbar of the page installed (settings-36): the Search set-tool-search-w wide, the filter and the free room before the button

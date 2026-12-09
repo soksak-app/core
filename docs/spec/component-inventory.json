@@ -6190,7 +6190,7 @@
       "name": "controlsNumber",
       "family": "controls",
       "summary": "Number stepper: − [value unit] + in one field-high box, value in mono, rule lines between the parts",
-      "spec": null,
+      "spec": "controlsNumber",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6219,40 +6219,20 @@
           "symbol": ".set-stepper"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-stepper--disabled"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-num"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-unit-in"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "number"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsNumberElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawStepper"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawStepNumber"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsNumber"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Number"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "field_frame"
+          "symbol": "ControlsNumber"
         }
       ]
     },
@@ -6260,7 +6240,7 @@
       "name": "controlsStepButton",
       "family": "controls",
       "summary": "The − and + buttons of a Number stepper; disabled at the bound",
-      "spec": null,
+      "spec": "controlsStepButton",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6276,23 +6256,163 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-step"
+          "symbol": "button.set-step"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "number"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepButtonElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawStepButton"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Number"
+          "symbol": "ControlsStepButton"
+        }
+      ]
+    },
+    {
+      "name": "controlsStepRule",
+      "family": "controls",
+      "summary": "The rule line before the number of a stepper",
+      "spec": "controlsStepRule",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 229,
+          "selector": ".c-stepper .c-num"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-step-rule"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepRuleElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepRule"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsStepRule"
+        }
+      ]
+    },
+    {
+      "name": "controlsStepValue",
+      "family": "controls",
+      "summary": "The number of a stepper, bare in its box, at the end of its line",
+      "spec": "controlsStepValue",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 229,
+          "selector": ".c-stepper .c-num"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "input.set-num"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepValueElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsStepValue"
+        }
+      ]
+    },
+    {
+      "name": "controlsStepUnit",
+      "family": "controls",
+      "summary": "The unit of a stepper with the rule line after it",
+      "spec": "controlsStepUnit",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 230,
+          "selector": ".c-stepper .c-unit-in"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-unit-in"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepUnitElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepUnit"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsStepUnit"
+        }
+      ]
+    },
+    {
+      "name": "controlsStepUnitText",
+      "family": "controls",
+      "summary": "The text of the unit of a stepper",
+      "spec": "controlsStepUnitText",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 230,
+          "selector": ".c-stepper .c-unit-in"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-unit-in-text"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsStepUnitTextElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsStepUnitText"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsStepUnitText"
         }
       ]
     },

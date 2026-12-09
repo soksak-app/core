@@ -69,14 +69,14 @@ func TestAChoiceIsTheSegmentedOfTheDesign(t *testing.T) {
 	}
 }
 
-// A stepper is the .set-stepper box of packages/workbench/settings.css: its − and + buttons are set-step-w wide and fill the box inside
-// its border, with no gap and no padding (docs/spec/settings.md#controls).
+// A stepper is the box controlsNumber of docs/spec/components/controls.json: its − and + buttons are the width step w-step wide and
+// fill the box inside its border, with no gap and no padding (docs/spec/settings.md#controls).
 func TestAStepperHasNoGapAndNoPadding(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	stepW, _ := declared.Metric("set-step-w")
+	stepW := declared.Scale.Steps(13, 10)["w-step"]
 	fieldH, _ := declared.Metric("field-h")
 	f := opened(t)
 	border := float64(f.palette().BorderWidth)

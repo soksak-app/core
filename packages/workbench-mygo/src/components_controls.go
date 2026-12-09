@@ -372,3 +372,95 @@ func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, place
 }
 
 // generated:end controlsTextInput
+
+// generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsNumber draws the box of a number stepper: − [number unit] + in one field-high frame as the element name, which is also its label:
+// a row of the size width by height whose top line has the width undefined, and children draws its items.
+func (s *Shell) controlsNumber(c *ui.Context, name, item string, children func(), disabled bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Shrink(0).Height(s.metrics.fieldH).Clip().AlignItems(ui.Stretch).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(name)
+	if row.FocusWithin() {
+		row.BorderColor(s.palette.Rail)
+	}
+	s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft)
+	if disabled {
+		row.Opacity(s.step("alpha-5"))
+	}
+	row.Children(children)
+}
+
+// generated:end controlsNumber
+
+// generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepButton draws the − or + button of a number stepper, disabled at its bound, showing label in the color fg2. It presses the
+// command command with params under the element name name.
+func (s *Shell) controlsStepButton(c *ui.Context, name, command, label, item string, params any, disabled bool) {
+	color, background := s.palette.Fg2, ui.Color{}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Width(s.step("w-step")).AlignItems(ui.Center).Justify(ui.Center).FontSize(s.metrics.setStepText).Disabled(disabled).DimDisabled(false)
+	s.partFocus(button, button.FocusVisible(), 0)
+	if disabled {
+		button.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
+	}
+	// The hover draws the label in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html:228
+	// .c-step:hover:not(:disabled)).
+	hovered := button.Hovered()
+	if hovered {
+		color, background = s.palette.Fg, s.palette.Bg4
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setStepText).TextColor(color)
+	})
+}
+
+// generated:end controlsStepButton
+
+// generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepRule draws the rule line before the number of a stepper: a row of no element name, and children draws its items.
+func (s *Shell) controlsStepRule(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Stretch).BorderWidth(0, 0, 0, s.palette.BorderWidth).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end controlsStepRule
+
+// generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepValue draws the number of a stepper, bare in its box, at the end of its line, a text input of value in the color fg. It is
+// the element name; the caller keeps value and reads the field that it returns.
+func (s *Shell) controlsStepValue(c *ui.Context, name string, value *string, label string, disabled bool) ui.Element {
+	field := s.binder.Bound(ui.TextInputBase(c, value), name)
+	if label != "" {
+		field.Label(label)
+	}
+	opacity := float32(1)
+	if disabled {
+		opacity = s.step("alpha-5")
+	}
+	field.Padding(0, s.step("u-1"), 0, s.step("u-1")).Width(s.step("w-step-number")).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg).Opacity(opacity).TextAlign(ui.End).FocusRing(false).Disabled(disabled).DimDisabled(false)
+	if disabled {
+		field.Cursor(ui.CursorNotAllowed)
+	}
+	return field
+}
+
+// generated:end controlsStepValue
+
+// generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepUnit draws the unit of a stepper with the rule line after it: a row of no element name, and children draws its items.
+func (s *Shell) controlsStepUnit(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Center).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end controlsStepUnit
+
+// generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsStepUnitText draws the text of the unit of a stepper, showing text in the color muted. It is no element.
+func (s *Shell) controlsStepUnitText(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(0, s.step("u-4"), 0, s.metrics.setUnitInPadStart).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsStepUnitText

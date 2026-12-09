@@ -239,7 +239,7 @@ test("a framed row draws the focus of a field while an item holds the focus", ()
   assert.ok(drawn.includes("\tif row.FocusWithin() {\n\t\trow.BorderColor(s.palette.Rail)\n\t}") && drawn.includes("s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft)")
     && !drawn.includes("partFocus"), drawn);
   const native = rust(row);
-  assert.ok(native.includes("row.border_color(p.rail)") && native.includes('.shadow(crate::components::edge_ring(p.acc_soft, d.length("set-focus-ring")))')
+  assert.ok(native.includes("row.border_color(p.rail)") && native.includes('.shadow(crate::components::edge_ring(\n                        p.acc_soft,\n                        d.length("set-focus-ring"),\n                    ))')
     && !native.includes("part_focus(&self.look)"), native);
   assert.throws(() => readSpec({ components: [box("sampleBad", { focusWithin: "ring" })] }, DECLARATION), /focusWithin/);
 });
@@ -277,7 +277,7 @@ test("the plugin binding of a row takes its children as the children of its elem
 test("a button part of no box centers its label in each host", () => {
   const [button] = readSpec({ components: [{ ...step, look: { ...step.look, padding: undefined, width: "w-step", align: "center" } }] }, DECLARATION);
   assert.ok(css(button)[0].includes("text-align:center") && css(button)[0].includes("width:var(--w-step)"), css(button).join("\n"));
-  assert.ok(go(button).includes(".Cursor(ui.CursorPointer).AlignItems(ui.Center).Justify(ui.Center)"), go(button));
+  assert.ok(go(button).includes(`.Cursor(ui.CursorPointer).Width(s.step("w-step")).AlignItems(ui.Center).Justify(ui.Center)`) && !go(button).includes("ui.Text(c, label).Width"), go(button));
   const native = rust(button);
   assert.ok(native.includes(".items_center()\n") && native.includes(".justify_center()\n"), native);
   assert.throws(() => readSpec({ components: [{ ...unit, look: { ...unit.look, align: "center" } }] }, DECLARATION), /needs a box/);

@@ -1458,7 +1458,9 @@ func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
 
 // drawStepper draws a stepper, the segment − [number unit] +: each button runs the setting command with the value one step lower or
 // higher, and is disabled at the bound it would pass. The number box takes a typed value as typed and runs the command when it submits
-// or loses the focus; the store refuses a value it does not accept (docs/spec/settings.md#controls).
+// or loses the focus; the store refuses a value it does not accept (docs/spec/settings.md#controls). Its parts are the components
+// controlsNumber, controlsStepButton, controlsStepRule, controlsStepValue, controlsStepUnit and controlsStepUnitText of
+// docs/spec/components/controls.json; this method only composes them and runs their commands.
 func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	value, err := strconv.ParseFloat(*control.Value, 64)
 	if err != nil {
@@ -1466,55 +1468,32 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 		return
 	}
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper, and its buttons and its number fill it
-	// inside its border with no gap and no padding, as .set-stepper does (docs/spec/settings.md#controls).
-	box := s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg)
-	// A disabled stepper dims its box at the disabled opacity of an input, .set-stepper.is-disabled (docs/spec/settings.md#controls).
-	if control.Disabled {
-		box.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
-	}
-	focused := false
-	box.Children(func() {
-		down, up := stepperTargets(value, control.step, control.lo, control.hi)
-		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
-		s.drawStepNumber(c, control, pane, &focused)
-		// The unit in the small muted text (.set-unit-in).
-		// .set-unit-in: set-unit-in-pad-start before the unit and u-4 after it, then the rule line before the up step.
+	down, up := stepperTargets(value, control.step, control.lo, control.hi)
+	s.controlsNumber(c, "core.settings-tab.stepper", control.item(), func() {
+		s.drawStepButton(c, control, "−", "down", value <= control.lo, down)
+		s.controlsStepRule(c, func() {
+			s.drawStepNumber(c, control)
+		})
 		if control.unit != "" {
-			ui.Row(c).Shrink(0).AlignItems(ui.Center).Padding(0, pane.unitInPadR, 0, pane.unitInPadL).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(func() {
-				ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
+			s.controlsStepUnit(c, func() {
+				s.controlsStepUnitText(c, control.unit)
 			})
 		}
-		s.drawStepButton(c, control, "+", "up", value >= control.hi, up, pane)
-	})
-	// .set-stepper:focus-within: the rail border and the focus ring of chip-on around the box while its number has the focus.
-	if focused {
-		ring, w := faded(s.palette.Rail, s.metrics.chipOnMix), pane.focusRing
-		box.Border(s.palette.BorderWidth, s.palette.Rail).DrawOver(func(painter *ui.Painter, rect ui.Rect) {
-			painter.Stroke(ui.Rect{X: rect.X - w, Y: rect.Y - w, W: rect.W + 2*w, H: rect.H + 2*w}, ring, pane.inputR+w, w)
-		})
-	}
+		s.drawStepButton(c, control, "+", "up", value >= control.hi, up)
+	}, control.Disabled)
 }
 
-// drawStepNumber draws the number box of a stepper: an input of the number width with the unit inside it. A value that the person types
-// is sent as typed, so the store judges it.
-func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane settingsPane, focused *bool) {
+// drawStepNumber draws the number of a stepper, controlsStepValue. A value that the person types is sent as typed, so the store judges it.
+func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl) {
 	w := &s.settingsTab
 	key := control.item()
 	value, drafted := w.drafts[key]
 	if !drafted {
 		value = *control.Value
 	}
-	// The number box is one input of the number width, exposed as core.settings-tab.number-value with the setting key, as the web page does.
+	// The number is exposed as core.settings-tab.number-value with the setting key, as the web page does.
 	s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, control.item())
-	// It is .set-num: it fills the box inside its border, has only the rule line at its start, set-num-pad at each side and its text
-	// at the end; the box, not the number, shows the focus (.set-stepper:focus-within).
-	field := s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value").Label(control.Label).Basis(pane.numW).Width(pane.numW).Shrink(0).
-		Padding(0, pane.numPad, 0, pane.numPad).BorderWidth(0, 0, 0, s.palette.BorderWidth).BorderColor(s.palette.Rule).FocusRing(false).
-		TextColor(s.palette.Fg).Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm")).TextAlign(ui.End)
-	if field.Focused() {
-		*focused = true
-	}
+	field := s.controlsStepValue(c, "core.settings-tab.number-value", &value, control.Label, control.Disabled)
 	if field.Changed() {
 		w.drafts[key] = value
 		drafted = true
@@ -1529,9 +1508,9 @@ func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane set
 	}
 }
 
-// drawStepButton draws one button of a stepper of the step width; its item is the setting key and the direction, and it runs the setting
-// command with next. A button at its bound is disabled and takes no press.
-func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, direction string, atBound bool, next float64, pane settingsPane) {
+// drawStepButton draws one step of a stepper, controlsStepButton; its item is the setting key and the direction, and it runs the
+// setting command with next. A step at its bound, or in a disabled stepper, is disabled and takes no press.
+func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, direction string, atBound bool, next float64) {
 	params := make(map[string]any, len(control.Command.Params)+1)
 	for key, param := range control.Command.Params {
 		params[key] = param
@@ -1539,28 +1518,7 @@ func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, di
 	if control.param != "" {
 		params[control.param] = next
 	}
-	button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+direction, params)
-	color := s.palette.Fg2
-	if button.Hovered() {
-		color = s.palette.Fg
-	}
-	button.Disabled(atBound)
-	// A button at its bound takes no dimming of its own from its disabled state: inside a disabled stepper only the box's dimming
-	// applies, and an enabled stepper dims the glyph at set-step-disabled-opacity (docs/spec/settings.md#controls).
-	if atBound {
-		button.DimDisabled(false)
-	}
-	// The button holds the size of its glyph (.set-step font-size set-step-text), because the element tree folds the glyph into it.
-	step := s.settingsText("set-step-text")
-	button.Width(pane.stepW).AlignItems(ui.Center).Justify(ui.Center).Label(mark).FontSize(step).Children(func() {
-		glyph := ui.Text(c, mark).NoWrap().FontSize(step).TextColor(color)
-		if atBound {
-			glyph.DimDisabled(false)
-			if !control.Disabled {
-				glyph.Opacity(float32(s.options.Declared.ChromeNumber("set-step-disabled-opacity", "")))
-			}
-		}
-	})
+	s.controlsStepButton(c, control.Name, control.Command.Name, mark, control.item()+":"+direction, params, atBound || control.Disabled)
 }
 
 // fieldErrorColor is the error token: the help error of a field and the border of an invalid field, which the design draws with --err.

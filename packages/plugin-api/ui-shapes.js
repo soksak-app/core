@@ -368,6 +368,70 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
 }
 // generated:end controlsTextInput
 
+// generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the box of a number stepper: − [number unit] + in one field-high frame and returns root. */
+export function controlsNumberElement(root, { disabled = false } = {}) {
+  root.className = "set-stepper";
+  root.setAttribute("aria-disabled", String(disabled));
+  return root;
+}
+// generated:end controlsNumber
+
+// generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the − or + button of a number stepper, disabled at its bound in the document doc, showing label, exposed as the element name. */
+export function controlsStepButtonElement(doc, { name, label, disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-step";
+  el.type = "button";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.textContent = label;
+  return el;
+}
+// generated:end controlsStepButton
+
+// generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the rule line before the number of a stepper and returns root. */
+export function controlsStepRuleElement(root) {
+  root.className = "set-step-rule";
+  return root;
+}
+// generated:end controlsStepRule
+
+// generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the number of a stepper, bare in its box, at the end of its line in the document doc, showing value, exposed as the element name. */
+export function controlsStepValueElement(doc, { name, value = "", label = null, disabled = false } = {}) {
+  const el = doc.createElement("input");
+  el.className = "set-num";
+  el.type = "number";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  if (label !== null) el.setAttribute("aria-label", label);
+  el.value = value;
+  return el;
+}
+// generated:end controlsStepValue
+
+// generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the unit of a stepper with the rule line after it and returns root. */
+export function controlsStepUnitElement(root) {
+  root.className = "set-unit-in";
+  return root;
+}
+// generated:end controlsStepUnit
+
+// generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the text of the unit of a stepper in the document doc, showing text. */
+export function controlsStepUnitTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-unit-in-text";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsStepUnitText
+
 /**
  * Keeps a field of several lines at least as high as its content, so the field never scrolls and draws one resize handle
  * (docs/spec/settings.md#controls): the minimum height follows the content at each input and after each change of the width, which

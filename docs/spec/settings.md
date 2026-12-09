@@ -473,7 +473,7 @@ The settings tab draws each item with the component that its declaration names. 
 
 A disabled control takes no press and dims at its own disabled opacity, not at the opacity of its row: a Button and a Toggle at `set-disabled-opacity` (.45), a Select at `set-input-disabled-opacity` (.5). The row of a disabled control is not dimmed, so its label keeps the full opacity.
 A disabled Stepper dims its whole box at `set-input-disabled-opacity` (.5).
-A Stepper button at its bound is disabled and dims at `set-step-disabled-opacity` (.35) only while the Stepper is enabled: inside a disabled Stepper the step takes `set-step-in-disabled-opacity` (1), so only the box's .5 applies.
+A Stepper button at its bound is disabled and dims at the alpha step `alpha-4` of `controlsStepButton` ([components](components/controls.json)); inside a disabled Stepper it dims at that step over the `alpha-5` of the box, as the design draws `.c-step:disabled` inside `.c-stepper.is-disabled`.
 
 | Component | Props | Limits | Command |
 | --- | --- | --- | --- |

@@ -299,6 +299,98 @@ ELEMENTS.set("sok-controls-text-input", (Base) => class extends Base {
 });
 // generated:end controlsTextInput
 
+// generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-number>: the box of a number stepper: − [number unit] + in one field-high frame. */
+ELEMENTS.set("sok-controls-number", (Base) => class extends Base {
+  static observedAttributes = ["name", "disabled"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    const root = shapes.controlsNumberElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsNumber
+
+// generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-button>: the − or + button of a number stepper, disabled at its bound. */
+ELEMENTS.set("sok-controls-step-button", (Base) => class extends Base {
+  static observedAttributes = ["name", "label", "disabled"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    return this.pressOn(shapes.controlsStepButtonElement(doc, { name: this.name, label: this.label, disabled: this.disabled }));
+  }
+});
+// generated:end controlsStepButton
+
+// generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-rule>: the rule line before the number of a stepper. */
+ELEMENTS.set("sok-controls-step-rule", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = shapes.controlsStepRuleElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsStepRule
+
+// generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-value>: the number of a stepper, bare in its box, at the end of its line. */
+ELEMENTS.set("sok-controls-step-value", (Base) => class extends Base {
+  static observedAttributes = ["name", "value", "label", "disabled"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get value() { return this.getAttribute("value") ?? ""; }
+  set value(value) { this.setAttribute("value", value); }
+  get label() { return this.getAttribute("label"); }
+  set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    return shapes.controlsStepValueElement(doc, { name: this.name, value: this.value, label: this.label, disabled: this.disabled });
+  }
+});
+// generated:end controlsStepValue
+
+// generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-unit>: the unit of a stepper with the rule line after it. */
+ELEMENTS.set("sok-controls-step-unit", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = shapes.controlsStepUnitElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsStepUnit
+
+// generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-unit-text>: the text of the unit of a stepper. */
+ELEMENTS.set("sok-controls-step-unit-text", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsStepUnitTextElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsStepUnitText
+
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {
   const base = baseElement(view);

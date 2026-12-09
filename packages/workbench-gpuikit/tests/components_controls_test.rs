@@ -768,8 +768,11 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         vec![
             Number::new(
                 binder,
-                "core.settings-tab.stepper",
-                "core.settings-tab.step",
+                (
+                    "core.settings-tab.stepper",
+                    "core.settings-tab.step",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[0],
                 (5, 0, 6),
                 look(),
@@ -780,8 +783,11 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
             .into_any_element(),
             Number::new(
                 binder,
-                "core.settings-tab.stepper",
-                "core.settings-tab.step",
+                (
+                    "core.settings-tab.stepper",
+                    "core.settings-tab.step",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[1],
                 (1, 0, 6),
                 look(),
@@ -794,11 +800,10 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
     });
     let boxes = named(&binder, "core.settings-tab.stepper");
     assert_eq!(boxes.len(), 2);
-    assert!(
-        boxes
-            .iter()
-            .all(|stepper| stepper.role == Some("spinbutton"))
-    );
+    // The box is the group controlsNumber, and its value is the field controlsStepValue (docs/spec/components/controls.json).
+    assert!(boxes.iter().all(|stepper| stepper.role == Some("group")));
+    let values = named(&binder, "core.settings-tab.number-value");
+    assert_eq!(values.len(), 2);
     assert_eq!(size_of(&boxes[0]).1, px(sheet("Number", "height")));
     assert_eq!(text_of(cx, &inputs[0]), "5");
     let steps = named(&binder, "core.settings-tab.step");
@@ -831,18 +836,18 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         ]
     );
     assert_eq!(
-        (boxes[0].facts.disabled, boxes[1].facts.disabled),
+        (values[0].facts.disabled, values[1].facts.disabled),
         (Some(false), Some(true))
     );
-    assert!(boxes[1].value.is_none());
-    enter(cx, &boxes[0], "40");
+    assert!(values[1].value.is_none());
+    enter(cx, &values[0], "40");
     assert_eq!(
         *changed.borrow(),
         ["4", "6", "40"],
         "the store judges the range of an entry"
     );
     let d = declarations();
-    assert_eq!(d.number("set-num"), sheet("Number", "num-width"));
+    assert_eq!(size_of(&values[0]).0, px(sheet("Number", "num-width")));
     assert_eq!(d.number("set-step-text"), sheet("Number", "step-font-size"));
     assert_eq!(
         d.number("set-unit-in-pad-start"),
@@ -850,7 +855,7 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
     );
     assert_eq!(d.number("u-4"), sheet("Number", "unit-padding-right"));
     assert_eq!(
-        d.number("set-step-disabled-opacity"),
+        look().unframed().opacity("alpha-4"),
         sheet("Number", "step-disabled-opacity")
     );
 }
@@ -862,8 +867,11 @@ fn a_number_at_its_bound_has_no_step_past_it(app: &mut TestAppContext) {
         vec![
             Number::new(
                 binder,
-                "core.settings-tab.stepper",
-                "core.settings-tab.step",
+                (
+                    "core.settings-tab.stepper",
+                    "core.settings-tab.step",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[0],
                 (6, 0, 6),
                 look(),
@@ -1135,8 +1143,11 @@ fn the_values_of_code_take_the_ui_mono_font() {
                 .into_any_element(),
             Number::new(
                 binder,
-                "core.settings-tab.stepper",
-                "core.settings-tab.step",
+                (
+                    "core.settings-tab.stepper",
+                    "core.settings-tab.step",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[3],
                 (5, 0, 6),
                 look(),

@@ -132,3 +132,85 @@ declare global {
   }
 }
 // generated:end controlsTextInput
+
+// generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-number>: the box of a number stepper: − [number unit] + in one field-high frame. */
+export interface SokControlsNumberElement extends HTMLElement {
+  name: string | null;
+  disabled: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-number": SokControlsNumberElement;
+  }
+}
+// generated:end controlsNumber
+
+// generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-button>: the − or + button of a number stepper, disabled at its bound. */
+export interface SokControlsStepButtonElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  disabled: boolean;
+  addEventListener<K extends keyof SokControlsStepButtonEventMap>(type: K, listener: (this: SokControlsStepButtonElement, event: SokControlsStepButtonEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-step-button>: press, when the person presses it. */
+export interface SokControlsStepButtonEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-button": SokControlsStepButtonElement;
+  }
+}
+// generated:end controlsStepButton
+
+// generated:begin controlsStepRule by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-rule>: the rule line before the number of a stepper. */
+export interface SokControlsStepRuleElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-rule": SokControlsStepRuleElement;
+  }
+}
+// generated:end controlsStepRule
+
+// generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-value>: the number of a stepper, bare in its box, at the end of its line. */
+export interface SokControlsStepValueElement extends HTMLElement {
+  name: string | null;
+  value: string;
+  label: string | null;
+  disabled: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-value": SokControlsStepValueElement;
+  }
+}
+// generated:end controlsStepValue
+
+// generated:begin controlsStepUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-unit>: the unit of a stepper with the rule line after it. */
+export interface SokControlsStepUnitElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-unit": SokControlsStepUnitElement;
+  }
+}
+// generated:end controlsStepUnit
+
+// generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-step-unit-text>: the text of the unit of a stepper. */
+export interface SokControlsStepUnitTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-step-unit-text": SokControlsStepUnitTextElement;
+  }
+}
+// generated:end controlsStepUnitText

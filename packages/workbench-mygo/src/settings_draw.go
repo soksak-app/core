@@ -54,13 +54,7 @@ type settingsPane struct {
 	// btnSmPad is the padding of a small button at each side of its label (.set-btn--sm).
 	btnSmPad float32
 	// fieldH is the height of an input and a select, and buttonSmH the height of a small button (docs/spec/settings.md#controls).
-	fieldH, buttonSmH float32
-	// stepW is the width of a stepper button and numW the width of the number box of a stepper (docs/spec/settings.md#controls).
-	stepW, numW float32
-	// numPad is the padding at each side of the number of a stepper (.set-num).
-	numPad float32
-	// unitInPadL and unitInPadR are the padding before and after the unit inside a stepper (.set-unit-in).
-	unitInPadL, unitInPadR                                                 float32
+	fieldH, buttonSmH                                                      float32
 	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder float32
 	railW, pairLeft, pairInset, dotInset, dot                              float32
 	// focusOutline is the width of the focus outline of a control, which the page draws inside the control (button:focus-visible of app.css).
@@ -146,7 +140,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-grp-gap"),
 		scopePadY: metric("u-4"), scopePadX: metric("u-2"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("u-8"), paneX: metric("set-pad-x"), paneBottom: metric("set-pane-pad-b"), headPadB: metric("set-head-pad-b"), headDescGap: metric("set-head-desc-gap"), navR: metric("set-r"), headSideGap: metric("u-8"), rowGap: metric("u-4"),
-		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), stepW: metric("set-step-w"), unitInPadL: metric("set-unit-in-pad-start"), unitInPadR: metric("u-4"), numW: metric("set-num"), numPad: metric("set-num-pad"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("u-6"), fieldPadX: metric("u-4"),
+		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("u-6"), fieldPadX: metric("u-4"),
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),

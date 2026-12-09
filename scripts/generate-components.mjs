@@ -403,7 +403,9 @@ export function readSpec(spec, declaration) {
     // overlays: mygo binds the element with it and gpuikit keys the element by it; the page and a plugin tell them apart by their params.
     const items = paramsOf(component, "item");
     if (items.length > 1) refuse(name, "only one parameter is an item");
-    if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !component.behaviors.includes("press")
+    // A named row takes an item too, as the box of each Stepper of a settings page is the stepper of its setting key (F1987-7.82).
+    const namedRow = component.parts.kind === "row" && component.element !== null && !params.get(component.element)?.optional;
+    if (items.length === 1 && !namedRow && (component.element === null || params.get(component.element)?.optional || !component.behaviors.includes("press")
       || component.parts.kind !== "button" || component.parts.icon !== undefined)) refuse(name, "an item needs an element name and a press");
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
@@ -645,7 +647,8 @@ export function readSpec(spec, declaration) {
     const look = (where, value, box = false, part = false) => {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
-      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame"] : [])]);
+      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame"] : []),
+        ...(part && kind === "button" ? ["align"] : [])]);
       structure(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
@@ -676,7 +679,9 @@ export function readSpec(spec, declaration) {
         refuse(name, `${where} fill ${value.fill} is no theme token and no tone parameter`);
       }
       // The height, the alignment and the frame of a box (F1987-6.23).
-      for (const key of ["height", "align"]) if (value[key] !== undefined && value.fill === undefined) refuse(name, `${where} ${key} needs a box`);
+      // A button part of no box centers its label in its width and its height, as a step of the Stepper (.c-step, F1987-7.81).
+      const centered = (key) => key === "align" && kind === "button" && where === "the look";
+      for (const key of ["height", "align"]) if (value[key] !== undefined && value.fill === undefined && !centered(key)) refuse(name, `${where} ${key} needs a box`);
       if (value.height !== undefined && !(steps.has(value.height) && value.height.startsWith("u-")) && !Object.hasOwn(chrome, value.height)) {
         refuse(name, `${where} height ${value.height} is no step u- of the scale and no chrome metric`);
       }
@@ -805,7 +810,8 @@ export function readSpec(spec, declaration) {
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
       else if (value.height !== undefined) textHeight(value.height);
-      if (value.align !== undefined && value.align !== "center") refuse(name, `the look align ${value.align} is not center`);
+      // A row of align stretch stretches its items to its height, as the Stepper of the design (.c-stepper align-items:stretch, F1987-7.82).
+      if (value.align !== undefined && value.align !== "center" && value.align !== "stretch") refuse(name, `the look align ${value.align} is not center or stretch`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
@@ -1937,6 +1943,7 @@ function pageDeclarations(component, look) {
   if (look.underline === true) out.push("text-decoration:underline");
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
   if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
+  if (look.align === "center" && look.fill === undefined) out.push("text-align:center");
   out.push(...pageStructure(look));
   return out;
 }
@@ -2315,6 +2322,7 @@ function pageRulesOf(component) {
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
+    if (look.align === "stretch") out.push("align-items:stretch");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.clip === true) out.push("overflow:hidden");
@@ -3010,6 +3018,7 @@ function goRow(component) {
     if (param.kind === "element") params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
+    else if (param.kind === "item") params.push([param.name, "string"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
   }
   // The flags of a row follow its children.
@@ -3021,7 +3030,8 @@ function goRow(component) {
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
   const kindOf = look.columns !== undefined ? "Grid" : look.direction === "column" ? "Column" : "Row";
-  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, "")`})`;
+  const rowItem = paramsOf(component, "item")[0]?.name ?? '""';
+  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${rowItem})`})`;
   const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
@@ -3035,6 +3045,8 @@ function goRow(component) {
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true, depth);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
+  // A ui.Row centers its items unless it is told otherwise; a div of gpuikit stretches them as the page does.
+  if (look.align === "stretch") chain += ".AlignItems(ui.Stretch)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
@@ -3228,7 +3240,9 @@ function goTextMethod(component) {
     lines.push(`\tslot := ${length(svgChild.look.size)}`);
     for (const modifier of slotted) lines.push(`\tif ${modifier.modifier} {`, `\t\tslot = ${length(modifier.look.slot)}`, "\t}");
   }
-  const labelLook = { ...look, ...(padded ? { padding: undefined } : {}) };
+  // A button that centers its label without a box holds the width itself, so the label is centered in it (F1987-7.82).
+  const holdsWidth = press && look.align === "center" && look.fill === undefined && look.width !== undefined;
+  const labelLook = { ...look, ...(padded ? { padding: undefined } : {}), ...(holdsWidth ? { width: undefined } : {}) };
   const padding = padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : "";
   // The body of a press part: its label, or a ui.Text of each child of a button of children in its own look and the color of the button
   // when it names none; a child at the end takes the free space before it.
@@ -3252,7 +3266,9 @@ function goTextMethod(component) {
   if (press) {
     // A clickable element of mygo without a cursor of its own shows the default cursor (ui/runtime.go:1638 and :1655 of the mygo fork),
     // so the pressed element sets the pointer, as the page draws cursor:pointer (F1987-6.16).
-    const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${text.name})${tip}.Cursor(ui.CursorPointer)`;
+    const middle = look.align === "center" && look.fill === undefined
+      ? `${holdsWidth ? `.Width(${length(look.width)})` : ""}.AlignItems(ui.Center).Justify(ui.Center)` : "";
+    const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${text.name})${tip}.Cursor(ui.CursorPointer)${middle}`;
     const local = href === undefined ? "button" : "link";
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
@@ -3630,7 +3646,7 @@ function rustLook(component, look, indent) {
   if (look.fill !== undefined) {
     if (look.height !== undefined) calls.push(`.h(${length(look.height)})`, `.line_height(${length(look.height)})`);
     if (look.align === "center") calls.push(".flex()", ".justify_center()");
-  }
+  } else if (look.align === "center") calls.push(".flex()", ".items_center()", ".justify_center()");
   if (look.radius !== undefined) calls.push(`.rounded(${length(look.radius)})`);
   if (look.fill !== undefined) calls.push(`.bg(${toneOf(component) === undefined ? rustColor(component, look.fill) : "fill"})`);
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
@@ -4743,12 +4759,13 @@ function rustRow(component) {
   // A row of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === null;
   const named = (items) => (bare ? [] : items);
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  const item = paramsOf(component, "item")[0]?.name;
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(item === undefined ? [] : [`${item}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook",
     "children: Vec<gpui_kit::AnyElement>"];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(item === undefined ? [] : [`${item}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths,
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(item === undefined ? [] : [`${item}: ${item}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths,
     rustLookValue(look),
     "children: Vec::new()"];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
@@ -4798,7 +4815,8 @@ function rustRow(component) {
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
   if (look.focusWithin === "field") {
     calls.push(".when(within, |row| {", `    row.border_color(${rustColor(component, FOCUS.edge, "p")})`,
-      `        .shadow(crate::components::edge_ring(${rustColor(component, FOCUS.ring, "p")}, d.length(${JSON.stringify(FOCUS.width)})))`, "})");
+      // The formatter breaks the arguments of the ring, as the call is wider than a line of the closure.
+      "        .shadow(crate::components::edge_ring(", `            ${rustColor(component, FOCUS.ring, "p")},`, `            d.length(${JSON.stringify(FOCUS.width)}),`, "        ))", "})");
   } else if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
@@ -4846,7 +4864,8 @@ function rustRow(component) {
     `impl RenderOnce for ${type} {`,
     focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
     // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
-    ...(focused ? [`        let id = ElementId::Name(self.${element}.clone());`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
+    // An item keys the focus of the row among the rows of its name.
+    ...(focused ? [item === undefined ? `        let id = ElementId::Name(self.${element}.clone());` : `        let id = ElementId::Name(format!("{}/{}", self.${element}, self.${item}).into());`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
