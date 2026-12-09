@@ -4784,12 +4784,20 @@ impl Shell {
     fn data_call(&mut self, call: &Call, cx: &mut Context<Self>) -> Result<Option<Value>, String> {
         let request = project_data::request(&call.command, &call.plugin, &call.params)?;
         let project = self.start_project(&call.command, &call.surface)?;
-        let (key, value, answer) = match request {
+        let (write, answer) = match request {
             DataRequest::Get { key, plugin, entry } => {
                 let owner = match plugin {
                     Some(named) => {
                         self.model
                             .data_dependency(&call.command, &call.plugin, &named)?;
+                        // Only the plugin of a key knows its forms, so no view reads the stored entry of a dependency
+                        // ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+                        if entry {
+                            return Err(format!(
+                                "view call {} {named}: only {named} migrates its data",
+                                call.command
+                            ));
+                        }
                         named
                     }
                     None => call.plugin.clone(),
@@ -4805,10 +4813,24 @@ impl Shell {
                     .data_value(&call.command, &project, &owner, &key)
                     .map(Some);
             }
-            // Red: the migration of an older stored format stores nothing yet
-            // ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
-            DataRequest::Migrate { .. } => return Ok(Some(json!(false))),
-            DataRequest::Set { key, value } => (key, value, Value::Null),
+            DataRequest::Migrate { key, migration } => {
+                let Some(write) = self.model.data_migrate(
+                    &call.command,
+                    &project,
+                    &call.plugin,
+                    &key,
+                    migration,
+                )?
+                else {
+                    return Ok(Some(json!(false)));
+                };
+                (write, json!(true))
+            }
+            DataRequest::Set { key, value } => (
+                self.model
+                    .data_write(&call.command, &project, &call.plugin, &key, value)?,
+                Value::Null,
+            ),
             DataRequest::Replace { key, base, value } => {
                 let stands = self
                     .model
@@ -4816,12 +4838,13 @@ impl Shell {
                 if !project_data::same(&base, &stands) {
                     return Ok(Some(json!(false)));
                 }
-                (key, value, json!(true))
+                (
+                    self.model
+                        .data_write(&call.command, &project, &call.plugin, &key, value)?,
+                    json!(true),
+                )
             }
         };
-        let write = self
-            .model
-            .data_write(&call.command, &project, &call.plugin, &key, value)?;
         let (request, call) = (write.request.clone(), call.clone());
         self.call_in_order(
             "project-data",

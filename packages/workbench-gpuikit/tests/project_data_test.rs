@@ -153,15 +153,21 @@ fn a_stored_entry_of_another_form_or_format_or_schema_is_refused_with_its_place(
     };
     assert_eq!(
         entry(json!({"format": 2, "value": {}})),
-        Err("project p plugin notes key note: the stored entry has format 2, and the plugin declares format 1".to_string())
+        Err(
+            "project p plugin notes data note: stored format 2 is not declared format 1"
+                .to_string()
+        )
     );
     assert_eq!(
         entry(json!({"x": 1})),
-        Err("project p plugin notes key note: the stored entry {\"x\":1} is not {format, value} with a positive integer format".to_string())
+        Err(
+            "project p plugin notes data note: stored without a format is not declared format 1"
+                .to_string()
+        )
     );
     assert_eq!(
         entry(json!({"format": 1, "value": 3})),
-        Err("project p plugin notes key note: the stored value 3 does not match the schema of the key".to_string())
+        Err("project p plugin notes data note: the stored value 3 does not match the schema of the key".to_string())
     );
 }
 

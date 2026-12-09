@@ -143,10 +143,16 @@ impl Model {
                 .set_state(surface, declared.format, params.clone())?;
             return Ok(Value::Null);
         }
+        let entry = crate::project_data::entry_option(command, params)?;
         let Some(state) = self.tab_states.state(surface)? else {
             return Ok(Value::Null);
         };
         match state["format"].as_u64() {
+            // A read with entry answers the stored entry of a format up to the declared one
+            // ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+            Some(format) if entry && format >= 1 && format <= declared.format => {
+                Ok(json!({"format": format, "value": state["value"]}))
+            }
             Some(format) if format == declared.format => Ok(state["value"].clone()),
             _ => Err(format!(
                 "tab overlay {surface} state format {} is not {}",

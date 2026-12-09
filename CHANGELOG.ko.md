@@ -6,6 +6,7 @@
 ## 2026-12-09
 - F2055: `entry: true`인 main page의 읽기는 더 낮은 형식으로 저장된 tab state, overlay state, data 항목을 `{format, value}`로 답하고, `runtime.data.migrate`는 plugin이 읽은 항목 위에만 옮긴 data 값을 저장하며, Go와 Rust host의 operation `pluginData`는 그 비교를 위해 `from`을 받는다. mygo와 gpuikit workbench, SDK가 뒤따른다.
 - F2055: mygo workbench가 main page처럼 `entry: true`인 읽기와 `runtime.data.migrate`에 답한다.
+- F2055: gpuikit workbench가 main page처럼 프로젝트 key의 `entry: true`인 읽기와 `runtime.data.migrate`에 답하고, 저장된 프로젝트 key를 spec의 문구로 거부한다.
 
 ## 2026-12-08
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.

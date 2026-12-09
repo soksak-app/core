@@ -6,6 +6,7 @@
 ## 2026-12-09
 - F2055: A read of the main page with `entry: true` answers a stored tab state, overlay state or data entry of a lower format as `{format, value}`, `runtime.data.migrate` stores a migrated data value only over the entry that the plugin read, and the operation `pluginData` of the Go and Rust hosts takes `from` for that compare; the mygo and gpuikit workbenches and the SDK follow.
 - F2055: The mygo workbench answers the reads with `entry: true` and `runtime.data.migrate` as the main page does.
+- F2055: The gpuikit workbench answers the reads with `entry: true` and `runtime.data.migrate` of a project key as the main page does, and refuses a stored project key with the texts of the spec.
 
 ## 2026-12-08
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.

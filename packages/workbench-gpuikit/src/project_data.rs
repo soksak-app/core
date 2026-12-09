@@ -118,9 +118,15 @@ pub struct Migration {
 }
 
 /// entry_option reads the member entry of the params of a read of a stored state or data key: true asks for the stored entry
-/// `{format, value}` ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)). Red: not read yet.
-pub fn entry_option(_command: &str, _params: &Value) -> Result<bool, String> {
-    Ok(false)
+/// `{format, value}` ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)). Params that are not an object, and an
+/// object without entry, ask for the value of the declared format; an entry that is not a boolean is refused.
+pub fn entry_option(command: &str, params: &Value) -> Result<bool, String> {
+    match params.get("entry") {
+        // default: a read whose params name no entry asks for the value of the declared format.
+        None => Ok(false),
+        Some(Value::Bool(entry)) => Ok(*entry),
+        Some(_) => Err(format!("view call {command} entry must be a boolean")),
+    }
 }
 
 /// request reads params, the params of the view call command of a view of plugin, and refuses the forms that
@@ -197,6 +203,15 @@ pub fn request(command: &str, plugin: &str, params: &Value) -> Result<Request, S
     }
 }
 
+/// stored_entry reads a stored entry of the current form, `{format, value}` with a positive integer format, and None for another form.
+fn stored_entry(entry: &Value) -> Option<(u64, &Value)> {
+    entry
+        .as_object()
+        .filter(|members| members.len() == 2 && members.contains_key("value"))
+        .and_then(|members| Some((members.get("format")?.as_u64()?, &members["value"])))
+        .filter(|(format, _)| *format > 0)
+}
+
 /// Write is a write of the project data of a project that the window holds before the store confirms it: the argument of the
 /// workspace operation `patch` that stores it, the entry that it wrote and the entry that it replaced, which a refused write puts back.
 #[derive(Clone, Debug, PartialEq)]
@@ -265,20 +280,16 @@ impl Model {
         else {
             return Ok(declared.default);
         };
-        let place = format!("project {project} plugin {plugin} key {key}");
-        let stored = entry
-            .as_object()
-            .filter(|members| members.len() == 2 && members.contains_key("value"))
-            .and_then(|members| Some((members.get("format")?.as_u64()?, &members["value"])))
-            .filter(|(format, _)| *format > 0);
-        let Some((format, value)) = stored else {
+        let place = format!("project {project} plugin {plugin} data {key}");
+        let Some((format, value)) = stored_entry(entry) else {
             return Err(format!(
-                "{place}: the stored entry {entry} is not {{format, value}} with a positive integer format"
+                "{place}: stored without a format is not declared format {}",
+                declared.format
             ));
         };
         if format != declared.format {
             return Err(format!(
-                "{place}: the stored entry has format {format}, and the plugin declares format {}",
+                "{place}: stored format {format} is not declared format {}",
                 declared.format
             ));
         }
@@ -291,8 +302,9 @@ impl Model {
     }
 
     /// data_entry returns the stored entry `{format, value}` of key of the project data of plugin for project, of a format up to the
-    /// declared one, or null when the key stores none ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
-    /// Red: answers as data_value.
+    /// declared one, or null when the key stores none ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)). A
+    /// higher format and a value stored without an entry are refused as data_value refuses them; the schema states the declared form,
+    /// so it is checked on an entry of the declared format only.
     pub fn data_entry(
         &self,
         command: &str,
@@ -300,21 +312,70 @@ impl Model {
         plugin: &str,
         key: &str,
     ) -> Result<Value, String> {
-        self.data_value(command, project, plugin, key)
+        let declared = self.data_key(command, plugin, key)?;
+        let Some(entry) = self.stored_data(project, plugin, key)? else {
+            return Ok(Value::Null);
+        };
+        match stored_entry(entry) {
+            Some((format, value)) if format < declared.format => {
+                Ok(json!({"format": format, "value": value}))
+            }
+            _ => self
+                .data_value(command, project, plugin, key)
+                .map(|value| json!({"format": declared.format, "value": value})),
+        }
+    }
+
+    /// stored_data returns the stored entry of key of the project data of plugin for project, None when the key stores none.
+    fn stored_data(
+        &self,
+        project: &str,
+        plugin: &str,
+        key: &str,
+    ) -> Result<Option<&Value>, String> {
+        let record = &self
+            .project(project)
+            .ok_or_else(|| format!("unknown project {project}"))?
+            .record;
+        Ok(record
+            .get("plugins")
+            .and_then(|plugins| plugins.get(plugin)?.get(key)))
     }
 
     /// data_migrate stores value, which the plugin migrated from the stored entry of the format from and the value base, as key of
     /// the project data of plugin for project, only while the key still stores that entry, and returns the write, or None when the
-    /// key stores another entry ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)). Red: stores nothing.
+    /// key stores another entry ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)). A from that is not a
+    /// positive integer below the declared format and a value that does not match the schema of the key are refused and write nothing.
     pub fn data_migrate(
         &mut self,
-        _command: &str,
-        _project: &str,
-        _plugin: &str,
-        _key: &str,
-        _migration: Migration,
+        command: &str,
+        project: &str,
+        plugin: &str,
+        key: &str,
+        migration: Migration,
     ) -> Result<Option<Write>, String> {
-        Ok(None)
+        let declared = self.data_key(command, plugin, key)?;
+        let from = migration
+            .from
+            .as_f64()
+            .filter(|from| *from >= 1.0 && from.fract() == 0.0 && (*from as u64) < declared.format)
+            .ok_or_else(|| {
+                format!(
+                    "view call runtime.data.migrate from must be a format below {}",
+                    declared.format
+                )
+            })? as u64;
+        if !soksak_sok::matches_schema(&declared.schema, &migration.value) {
+            return Err(format!("{plugin} data {key} does not match its schema"));
+        }
+        let read = self
+            .stored_data(project, plugin, key)?
+            .and_then(stored_entry);
+        if !read.is_some_and(|(format, value)| format == from && same(value, &migration.base)) {
+            return Ok(None);
+        }
+        self.data_write(command, project, plugin, key, migration.value)
+            .map(Some)
     }
 
     /// data_write stores value as key of the project data of plugin for project in the record that the window holds, holds the write
