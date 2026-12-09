@@ -3768,7 +3768,7 @@
       "name": "sidebarTab",
       "family": "sidebar",
       "summary": "a section chip in a tabs set; states: selected (on), hover, missing (plugin not loaded: dimmed, struck through, disabled)",
-      "spec": null,
+      "spec": "sidebarTab",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3784,59 +3784,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".set__tab"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__tab[aria-selected=true]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__tab:hover"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__tab--missing"
+          "symbol": "button.set__tab"
         },
         {
           "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setTab"
-        },
-        {
-          "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setTabMissing"
+          "symbol": "sidebarTabElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "drawSectionTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "styleSectionTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "setTabLabel"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "setTabMissing"
+          "symbol": "sidebarTab"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_tab"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "set_tab_label"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "set_tab_missing"
+          "symbol": "SidebarTab"
         }
       ]
     },
@@ -4035,7 +3999,7 @@
     {
       "name": "sidebarMissingNote",
       "family": "sidebar",
-      "summary": "the warning note at the top of a sidebar for a plugin whose sections cannot be shown, with an install button",
+      "summary": "the warning of a plugin whose sections a sidebar cannot show, which is a warning notice of the sidebar (docs/spec/plugins.md#missing-plugins), so no workbench draws a note of its own",
       "spec": null,
       "design": [
         {
@@ -4064,16 +4028,7 @@
           "selector": "missingNote"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/missing-plugins.js",
-          "symbol": "missingText"
-        },
-        {
-          "file": "packages/workbench/missing-plugins.js",
-          "symbol": "missingGroups"
-        }
-      ],
+      "page": [],
       "mygo": [],
       "gpuikit": []
     },
@@ -4895,21 +4850,9 @@
         {
           "file": "packages/workbench/components-shell.js",
           "symbol": "closedHintElement"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "closedHintContent"
         }
       ],
       "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawClosedHint"
-        },
-        {
-          "file": "packages/workbench-mygo/src/closed_hint.go",
-          "symbol": "drawClosedSettingsHint"
-        },
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
           "symbol": "closedHint"
@@ -11078,7 +11021,7 @@
       "name": "debugPane",
       "family": "debug",
       "summary": "scrolling pane of the card that holds the caption, actions and the list, file, state or timeline view",
-      "spec": null,
+      "spec": "debugPane",
       "design": [],
       "page": [
         {
@@ -11086,24 +11029,20 @@
           "symbol": ".dbg-card__pane"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__pane > :first-child"
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugPaneElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugScroll"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugBody"
+          "symbol": "debugPane"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_pane"
+          "symbol": "DebugPane"
         }
       ]
     },
@@ -11194,24 +11133,86 @@
       "name": "debugProgress",
       "family": "debug",
       "summary": "progress of a save of the logs folder: bar plus written / total MB text",
-      "spec": null,
+      "spec": "debugProgress",
       "design": [],
       "page": [
         {
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-card__progress"
+        },
+        {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugCard"
+          "symbol": "debugProgressElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugProgress"
+          "symbol": "debugProgress"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_progress"
+          "symbol": "DebugProgress"
+        }
+      ]
+    },
+    {
+      "name": "debugProgressBar",
+      "family": "debug",
+      "summary": "the bar of the progress of a save of the logs folder",
+      "spec": "debugProgressBar",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-card__progress-bar"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugProgressBarElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_debug.go",
+          "symbol": "debugProgressBar"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_debug.rs",
+          "symbol": "DebugProgressBar"
+        }
+      ]
+    },
+    {
+      "name": "debugProgressText",
+      "family": "debug",
+      "summary": "the written and the total megabytes of a save of the logs folder",
+      "spec": "debugProgressText",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-card__progress-text"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugProgressTextElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_debug.go",
+          "symbol": "debugProgressText"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_debug.rs",
+          "symbol": "DebugProgressText"
         }
       ]
     },
@@ -11505,7 +11506,7 @@
       "name": "debugLine",
       "family": "debug",
       "summary": "one line of a state tree, a difference or a timeline row; states context (muted) and selected (bold)",
-      "spec": null,
+      "spec": "debugLine",
       "design": [],
       "page": [
         {
@@ -11513,32 +11514,20 @@
           "symbol": ".dbg-card__line"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__line[data-context]"
-        },
-        {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugLine"
+          "symbol": "debugLineElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugLineText"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugRowText"
+          "symbol": "debugLine"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_line"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "line"
+          "symbol": "DebugLine"
         }
       ]
     },

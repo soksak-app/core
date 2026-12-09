@@ -16,10 +16,10 @@ use crate::{
     components_cards::CardButton,
     components_controls::{Choice, ControlsSelect, ControlsToggle, SelectOption, choosing},
     components_debug::{
-        DebugActions, DebugBar, DebugCaption, DebugChoiceRow, DebugFileText, DebugFilterRow,
-        DebugImage, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow, DebugStyle,
-        debug_file_row, debug_filter_field, debug_head, debug_line, debug_pane, debug_progress,
-        debug_rows, debug_timeline_row, debug_view,
+        debug_file_row, debug_filter_field, debug_head, debug_pane, debug_progress, debug_rows,
+        debug_timeline_row, debug_view, DebugActions, DebugBar, DebugCaption, DebugChoiceRow,
+        DebugFileText, DebugFilterRow, DebugImage, DebugLine, DebugNote, DebugPath, DebugRow,
+        DebugRows, DebugSaveRow, DebugStyle,
     },
     components_errors::{
         ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
@@ -33,12 +33,12 @@ use crate::{
         NoticeQuietLabel, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot,
         notice_column, notice_entry, notice_entry_parts, notice_panel, notice_scroll,
     },
-    debug::{Content, megabytes, size_text},
-    debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
+    debug::{megabytes, size_text, Content},
+    debug_timeline::{Timeline, CHOICES, FIELDS, WARNING},
     declarations::declarations,
-    notices::{Filter, Notice, counted_title},
+    notices::{counted_title, Filter, Notice},
     shell::Draw,
-    toasts::{CARD_SHOWN, Toast},
+    toasts::{Toast, CARD_SHOWN},
 };
 
 /// error_toasts draws the toasts of the window in the form of the setting `toastStyle`
@@ -99,13 +99,11 @@ pub fn error_toasts(
             look,
         );
         // The head is ToastHead of the spec, the row of the mark and the title.
-        let mut parts = vec![
-            ToastHead::new(look)
-                .part(mark)
-                // The title is in the color of the text of its box: fg on the card, bg on the inverted line.
-                .part(ToastTitle::new(title, if line { p.bg } else { p.fg }, look))
-                .into_any_element(),
-        ];
+        let mut parts = vec![ToastHead::new(look)
+            .part(mark)
+            // The title is in the color of the text of its box: fg on the card, bg on the inverted line.
+            .part(ToastTitle::new(title, if line { p.bg } else { p.fg }, look))
+            .into_any_element()];
         if !line && !toast.text.is_empty() {
             parts.push(ToastText::new(toast.text.clone(), look).into_any_element());
         }
@@ -629,12 +627,14 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 )
                 .parts(state.differences.iter().enumerate().map(
                     |(index, difference)| {
-                        debug_line(
+                        DebugLine::new(
                             binder,
-                            &style,
                             "core.debug.state.difference",
                             index.to_string(),
                             difference.line(),
+                            false,
+                            false,
+                            style.look.unframed(),
                         )
                     },
                 ));
@@ -645,12 +645,14 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 style.look.unframed(),
             )
             .parts(state.lines.iter().enumerate().map(|(index, line)| {
-                debug_line(
+                DebugLine::new(
                     binder,
-                    &style,
                     "core.debug.state.line",
                     index.to_string(),
                     line.clone(),
+                    false,
+                    false,
+                    style.look.unframed(),
                 )
             }));
             let body = debug_rows([
@@ -799,7 +801,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             let progress = writing.map(|(written, total)| {
                 let done = written as f32 / total.max(1) as f32;
                 let text = format!("{} / {} MB", megabytes(written), megabytes(total));
-                debug_progress(binder, &style, &draw.look, done, text).into_any_element()
+                debug_progress(binder, &style, done, text).into_any_element()
             });
             let rows = head
                 .into_iter()

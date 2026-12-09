@@ -18,10 +18,7 @@ use soksak_workbench_gpuikit::{
     components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
         SetInsets, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
-        SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTabStrip, head_fold,
-        head_fold_absent, head_spacer, hidden_section_header, hidden_set, hidden_status,
-        section_column, section_tab, set_header, set_tab_label, set_tab_missing,
-        sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
+        SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab, SidebarTabStrip, head_fold, head_fold_absent, head_spacer, hidden_section_header, hidden_set, hidden_status, section_column, set_header, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
     },
     declarations::declarations,
 };
@@ -224,7 +221,6 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     let look = look();
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
-    let rail = hsla(0.6, 0.5, 0.5, 1.);
     let (binder, mut cx) = draw(move |binder| {
         div()
             .flex()
@@ -236,15 +232,16 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
                         .into_iter()
                         .enumerate()
                         .map(|(index, name)| {
-                            section_tab(
+                            SidebarTab::new(
                                 binder,
-                                ("tab", index),
+                                "core.sidebar.section.tab",
                                 name,
+                                format!("left/{index}"),
                                 index == 0,
-                                rail,
-                                &look,
-                                press.clone(),
+                                false,
+                                look.frame,
                             )
+                            .on_press(press.clone())
                         }),
                 ),
             )
@@ -399,8 +396,6 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
 /// the chips of a tabs set (mono-system).
 #[test]
 fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
-    let look = look();
-    let color = hsla(0., 0., 1., 1.);
     let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
     draw_in(app, move |binder| {
         div()
@@ -415,8 +410,24 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
                 "left/files",
                 frame_look(),
             ))
-            .child(set_tab_label("Tree", color, 400., &look))
-            .child(set_tab_missing("gone", &look, color))
+            .child(SidebarTab::new(
+                binder,
+                "core.sidebar.section.tab",
+                "Tree",
+                "left/tree",
+                false,
+                false,
+                frame_look(),
+            ))
+            .child(SidebarTab::new(
+                binder,
+                "core.sidebar.section.tab",
+                "gone",
+                "left/gone",
+                false,
+                true,
+                frame_look(),
+            ))
             .into_any_element()
     });
     let declared = declarations();

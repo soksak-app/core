@@ -214,7 +214,6 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
-.closed-hint{position:absolute;right:var(--u-8);bottom:var(--u-8);z-index:3}
 .closed-hint[hidden]{display:none}
 /* The status bar at the bottom of the main window (docs/spec/external-sidebars.md#status-bar). */
 /* generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
@@ -568,7 +567,8 @@ button.picker__item[data-highlighted],button.picker__item:focus-visible{outline:
 button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:end pickerItem */
 /* generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
-.closed-hint{display:flex;align-items:center;gap:var(--u-4);padding:var(--u-4) var(--u-6) var(--u-4) var(--u-8);border:var(--bw) solid var(--line2);border-radius:var(--r-1);background:var(--bg2);box-shadow:0 var(--closed-hint-shadow-y) var(--closed-hint-shadow-blur) rgb(0 0 0 / var(--closed-hint-shadow-opacity));font-size:var(--set-text-sm);color:var(--fg2)}
+.closed-hint{display:flex;align-items:center;gap:var(--u-4);position:absolute;bottom:var(--u-8);right:var(--u-8);z-index:3;padding:var(--u-4) var(--u-6) var(--u-4) var(--u-8);border:var(--bw) solid var(--line2);border-radius:var(--r-1);background:var(--bg2);box-shadow:0 var(--closed-hint-shadow-y) var(--closed-hint-shadow-blur) rgb(0 0 0 / var(--closed-hint-shadow-opacity));font-size:var(--set-text-sm);color:var(--fg2)}
+.closed-hint__text{font-size:var(--set-text-sm);flex:none;white-space:nowrap;color:var(--fg2)}
 /* generated:end closedHint */
 
 /* Settings
@@ -598,8 +598,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__caption{font-size:var(--size-small);line-height:var(--line-small);padding:0 0 var(--u-6) 0;color:var(--muted)}
 /* generated:end debugCaption */
 /* The pane has no padding above, so the sticky bar of a shown file stays at its top edge. */
-.dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
-.dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
 /* generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__bar{display:flex;align-items:center;gap:var(--dbg-bar-gap);position:sticky;top:0;z-index:1;min-height:var(--dbg-row-h);padding:var(--u-2) 0 var(--u-8) 0;width:var(--fill);background:var(--card)}
@@ -611,6 +609,25 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__text{font-family:var(--font-mono);font-size:var(--text-small);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;margin:0;color:var(--fg)}
 .dbg-card__text::selection{background:color-mix(in srgb, var(--focus) var(--rename-selection-mix), var(--bg))}
 /* generated:end debugFileText */
+/* generated:begin debugLine by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__line{font-family:var(--font-mono);font-size:var(--text-small);flex:1;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;color:var(--fg)}
+.dbg-card__line::selection{background:color-mix(in srgb, var(--focus) var(--rename-selection-mix), var(--bg))}
+.dbg-card__line--context{color:var(--muted)}
+.dbg-card__line--selected{font-weight:var(--weight-strong)}
+/* generated:end debugLine */
+/* generated:begin debugProgressBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__progress-bar{display:flex;flex:1 1 0;min-width:0;height:var(--u-2);border-radius:var(--u-1);background:var(--line2)}
+.dbg-card__progress-bar-fill{border-radius:inherit;background:var(--rail)}
+/* generated:end debugProgressBar */
+/* generated:begin debugProgress by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__progress{display:flex;align-items:center;gap:var(--u-4);padding:0 0 var(--u-4) 0;width:var(--fill)}
+/* generated:end debugProgress */
+/* generated:begin debugProgressText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__progress-text{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end debugProgressText */
+/* generated:begin debugPane by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__pane{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;padding:var(--dbg-pane-pad-top) var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom) var(--dbg-pane-pad-x);overflow:auto}
+/* generated:end debugPane */
 /* generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__choice{display:flex;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
 /* generated:end debugChoiceRow */
@@ -618,14 +635,10 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__filters{display:flex;align-items:center;gap:var(--u-4);flex-wrap:wrap;padding:0 0 var(--u-6) 0;width:var(--fill)}
 .dbg-card__filters > *{flex:1 1 var(--w-sort);min-width:0}
 /* generated:end debugFilterRow */
-.dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
-.dbg-card__line[data-context]{color:var(--muted)}
 /* generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__pick{display:flex;align-items:flex-start;gap:var(--u-4);width:var(--fill)}
 /* generated:end debugTimelineRow */
 .dbg-card__pick .ui-button{flex:none}
-.dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
-.dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}
 /* generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-note{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end debugNote */
@@ -952,18 +965,6 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 /* generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .card-sidebar__status{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--foot-h);padding:0 var(--u-4);width:var(--fill);border-top:var(--bw) solid var(--edge);color:var(--muted)}
 /* generated:end sidebarStatus */
-/* The head has the height of the card head, so the bottom line of the first sidebar head and the bottom line of the neighboring card head lie in one line. */
-.set__tab{display:flex;align-items:center;gap:var(--section-head-gap);height:var(--head-h);flex:0 0 var(--head-h);box-sizing:border-box;padding:0 var(--section-head-pad);
-  border:0;background:color-mix(in srgb,var(--fg) var(--section-head-mix),var(--card));color:var(--fg);
-  font:var(--section-head-weight) var(--section-head-text)/var(--line-height) var(--ui-font);letter-spacing:0;text-align:left;cursor:pointer}
-/* The head line is an inner shadow, so the content box of the head is the same in every state and the name does not move. The bottom line is always present,
-*/
-.set__tab:hover{background:color-mix(in srgb,var(--fg) var(--section-head-hover-mix),var(--card))}
-/* The tab strip of a tab layout is a row of chips that wraps; each chip keeps the design metrics of the sidebar tabs (docs/design/settings-projects-plugins.html,
-   .sb-tabs and .sb-tab). */
-.set__tab{flex:0 0 auto;height:auto;padding:var(--sidebar-tab-pad-y) var(--sidebar-tab-pad-x);border:0;border-radius:var(--sidebar-tab-r);
-  font-family:var(--font-mono);font-size:var(--sidebar-tab-text);white-space:nowrap;color:var(--fg2);background:var(--bg4)}
-.set__tab[aria-selected=true]{background:var(--chip-on);color:var(--fg);font-weight:600;box-shadow:inset 0 0 0 var(--set-tab-ring-w) color-mix(in srgb,var(--rail) var(--set-tab-ring-mix),transparent)}
 /* The body of a section is the slot of its section surface: the view of the plugin is placed over it and draws its content
    (docs/spec/plugins.md#sections). */
 .set__body{position:relative;min-width:0;min-height:0}
@@ -981,8 +982,6 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 .set[data-orientation=horizontal][data-layout=list] > .set__section{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
 .set[data-orientation=horizontal][data-layout=list] > .set__section > .set__body{flex:1 1 auto;min-height:0}
 
-/* A section whose plugin is not loaded keeps its tab in a tab layout, dimmed and struck through (docs/spec/plugins.md#missing-plugins). */
-.set__tab--missing { opacity: var(--sidebar-tab-miss-opacity); text-decoration: line-through; }
 
 /* generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-text{font-family:var(--ui-font);font-size:var(--size-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
@@ -1220,6 +1219,13 @@ button.notice-line__close:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .set__tabs{display:flex;gap:var(--u-2);flex-wrap:wrap;margin:0 0 var(--sidebar-tabs-mb) 0}
 /* generated:end sidebarTabStrip */
+/* generated:begin sidebarTab by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+button.set__tab{display:flex;align-items:center;flex:0 0 auto;padding:var(--sidebar-tab-pad-y) var(--sidebar-tab-pad-x);border:0;background:var(--bg4);border-radius:var(--sidebar-tab-r);color:var(--fg2);cursor:pointer}
+.set__tab__label{font-family:var(--ui-mono-font);font-size:var(--sidebar-tab-text);line-height:var(--sidebar-section-line);flex:none;white-space:nowrap}
+button.set__tab[aria-selected="true"]{color:var(--fg);font-weight:var(--weight-strong);background:color-mix(in srgb, var(--rail) var(--alpha-3), transparent);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-tab-ring-mix), transparent)}
+button.set__tab[data-missing]{opacity:var(--sidebar-tab-miss-opacity);text-decoration:line-through}
+button.set__tab:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end sidebarTab */
 
 /* generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 button.tab__x{display:flex;align-items:center;padding:0 var(--tab-x-pad);opacity:var(--tab-x-opacity);border:0;background:none;border-radius:var(--r-2);cursor:pointer}
