@@ -5,7 +5,6 @@ package host
 import (
 	"fmt"
 	"math"
-	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )

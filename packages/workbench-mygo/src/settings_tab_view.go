@@ -229,9 +229,9 @@ type settingsRow struct {
 	// sections says that the controls of the row are the read-only chips of the sections of a plugin, drawn as settingsPluginSections
 	// of the spec (docs/spec/settings.md#plugin-page).
 	sections bool
-	// warn says that the description of the row is a warning, drawn as settingsPluginWarn of the spec under its name, as the row 필요
+	// pluginWarn says that the description of the row is a warning, drawn as settingsPluginWarn of the spec under its name, as the row 필요
 	// of an installed plugin that lacks a required plugin (docs/spec/settings.md#plugin-page).
-	warn bool
+	pluginWarn bool
 	// removal says that the controls of the row are the removal control of a plugin page, drawn as the line settingsPluginRemoval of the
 	// spec (docs/spec/settings.md#plugin-page).
 	removal bool

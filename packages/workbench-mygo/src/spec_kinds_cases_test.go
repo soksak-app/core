@@ -125,8 +125,8 @@ func specKindSurface(t *testing.T, each specKindCase) *SpecSurface {
 	return surface
 }
 
-// sameJSON tells whether a and b encode to one JSON value.
-func sameJSON(a, b any) bool {
+// sameEncodedJSON tells whether a and b encode to one JSON value.
+func sameEncodedJSON(a, b any) bool {
 	var x, y any
 	ea, errA := json.Marshal(a)
 	eb, errB := json.Marshal(b)
@@ -148,7 +148,7 @@ func holdsDrawn(t *testing.T, drawn SpecDrawn, want specKindDrawn, at string) {
 		t.Fatalf("%s item %q, want %q", at, drawn.Item, *want.Item)
 	}
 	for name, value := range want.Props {
-		if !sameJSON(drawn.Props[name], value) {
+		if !sameEncodedJSON(drawn.Props[name], value) {
 			t.Fatalf("%s props.%s %v, want %v", at, name, drawn.Props[name], value)
 		}
 	}
@@ -199,7 +199,7 @@ func TestSpecKindTextAreaCommit(t *testing.T) {
 					t.Fatalf("%s: a commit %v, want none", step.Key, call)
 				}
 			} else {
-				if !ok || call.Command != step.Call.Command || !sameJSON(call.Params, step.Call.Params) {
+				if !ok || call.Command != step.Call.Command || !sameEncodedJSON(call.Params, step.Call.Params) {
 					t.Fatalf("%s: commit %v %v, want %v", step.Key, call, ok, step.Call)
 				}
 				surface.Committed(spec.Expose, "")
@@ -340,7 +340,7 @@ func TestSpecKindTextAreaSuggest(t *testing.T) {
 				if step.Call == nil && ok {
 					t.Fatalf("%s: a call %v, want none", step.Key, call)
 				}
-				if step.Call != nil && (!ok || call.Command != step.Call.Command || !sameJSON(call.Params, step.Call.Params)) {
+				if step.Call != nil && (!ok || call.Command != step.Call.Command || !sameEncodedJSON(call.Params, step.Call.Params)) {
 					t.Fatalf("%s%s: call %v %v, want %v", step.Key, step.Pick, call, ok, step.Call)
 				}
 				shown = surface.Suggestions(spec.Expose, "", step.Caret)
@@ -349,7 +349,7 @@ func TestSpecKindTextAreaSuggest(t *testing.T) {
 			for _, row := range shown.Rows {
 				keys = append(keys, row.Key)
 			}
-			if !sameJSON(keys, step.Open) {
+			if !sameEncodedJSON(keys, step.Open) {
 				t.Fatalf("%s %s: open %v, want %v", step.Draft, step.Key, keys, step.Open)
 			}
 			if step.Mark != "" && shown.Mark != step.Mark {
