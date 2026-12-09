@@ -2683,7 +2683,7 @@ impl PlaneDivider {
 }
 
 impl RenderOnce for PlaneDivider {
-    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let (thick, length) = (
             declarations().length("sp-grip-thickness"),
             declarations().length("sp-grip-length"),
@@ -2709,6 +2709,13 @@ impl RenderOnce for PlaneDivider {
             .get(Gesture::DoublePress)
             .and_then(|command| self.binder.press(command));
         let drag = self.commands.get(Gesture::Drag).cloned().zip(self.hold);
+        // GPUI starts a drag only past its threshold: the area keeps where the pointer went down, from frame to frame, for the hold.
+        let pressed = window.use_keyed_state(
+            ElementId::Name(format!("{group}:pressed").into()),
+            cx,
+            |_, _| std::cell::Cell::new(Point::<Pixels>::default()),
+        );
+        let down = pressed.clone();
         // The element has no accessible name of its own, as the separator of the page has none.
         let area = crate::components::accessible(
             div().id(ElementId::Name(group.clone())),
@@ -2724,12 +2731,14 @@ impl RenderOnce for PlaneDivider {
         })
         .on_mouse_down(MouseButton::Left, move |event, window, cx| {
             cx.stop_propagation();
+            down.read(cx).set(event.position);
             if let Some(double) = double.as_ref().filter(|_| event.click_count == 2) {
                 double(window, cx);
             }
         })
         .when_some(drag, |area, (command, hold)| {
-            // The point of the pointer along the axis in the stage starts the drag: the area stands at rect in the stage.
+            // The point of the press along the axis in the stage starts the drag: the area stands at rect in the stage, and the pointer
+            // has moved from the press past the threshold when GPUI starts the drag at offset.
             let start = match across_y {
                 true => rect.origin.y,
                 false => rect.origin.x,
@@ -2737,6 +2746,7 @@ impl RenderOnce for PlaneDivider {
             area.on_drag(
                 DividerDrag { command, across_y },
                 move |drag, offset, window, cx| {
+                    let offset = offset - (window.mouse_position() - pressed.read(cx).get());
                     let along = start + if across_y { offset.y } else { offset.x };
                     hold(drag, f64::from(f32::from(along)), window, cx);
                     // The line follows the pointer, so the pointer carries no view.

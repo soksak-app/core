@@ -2990,7 +2990,7 @@ function goDivider(component) {
  * The component of a divider in gpuikit (F1987-8.32): the element of its name of the role separator at its rectangle in the stage, keyed by
  * its item, with the resize cursor of its axis and its grip at the center while its grip flag is set, in its fill and in its active color
  * under the pointer or while its held flag is set. It runs its gestures: the binder presses its press command, a double press runs its
- * double press command, and a drag carries its drag command as a DividerDrag, which hold starts at the point of the pointer along the axis;
+ * double press command, and a drag carries its drag command as a DividerDrag, which hold starts at the point of the press along the axis;
  * the stage follows the drag and its release runs the drag command with the position of the line.
  */
 function rustDivider(component) {
@@ -3046,7 +3046,7 @@ function rustDivider(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
     "        let (thick, length) = (",
     `            declarations().length(${JSON.stringify(thick)}),`,
     `            declarations().length(${JSON.stringify(length)}),`,
@@ -3068,6 +3068,13 @@ function rustDivider(component) {
     "            .get(Gesture::DoublePress)",
     "            .and_then(|command| self.binder.press(command));",
     "        let drag = self.commands.get(Gesture::Drag).cloned().zip(self.hold);",
+    "        // GPUI starts a drag only past its threshold: the area keeps where the pointer went down, from frame to frame, for the hold.",
+    "        let pressed = window.use_keyed_state(",
+    '            ElementId::Name(format!("{group}:pressed").into()),',
+    "            cx,",
+    "            |_, _| std::cell::Cell::new(Point::<Pixels>::default()),",
+    "        );",
+    "        let down = pressed.clone();",
     "        // The element has no accessible name of its own, as the separator of the page has none.",
     "        let area = crate::components::accessible(",
     "            div().id(ElementId::Name(group.clone())),",
@@ -3083,12 +3090,14 @@ function rustDivider(component) {
     "        })",
     "        .on_mouse_down(MouseButton::Left, move |event, window, cx| {",
     "            cx.stop_propagation();",
+    "            down.read(cx).set(event.position);",
     "            if let Some(double) = double.as_ref().filter(|_| event.click_count == 2) {",
     "                double(window, cx);",
     "            }",
     "        })",
     "        .when_some(drag, |area, (command, hold)| {",
-    "            // The point of the pointer along the axis in the stage starts the drag: the area stands at rect in the stage.",
+    "            // The point of the press along the axis in the stage starts the drag: the area stands at rect in the stage, and the pointer",
+    "            // has moved from the press past the threshold when GPUI starts the drag at offset.",
     "            let start = match across_y {",
     "                true => rect.origin.y,",
     "                false => rect.origin.x,",
@@ -3096,6 +3105,7 @@ function rustDivider(component) {
     "            area.on_drag(",
     "                DividerDrag { command, across_y },",
     "                move |drag, offset, window, cx| {",
+    "                    let offset = offset - (window.mouse_position() - pressed.read(cx).get());",
     "                    let along = start + if across_y { offset.y } else { offset.x };",
     "                    hold(drag, f64::from(f32::from(along)), window, cx);",
     "                    // The line follows the pointer, so the pointer carries no view.",
