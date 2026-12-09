@@ -396,7 +396,7 @@ function cutAtLength(input, maxLength) {
  * changes the wrap of the lines; the handle makes the field taller and never shorter than its content. The fit after a change of the
  * width runs in the next frame, so the change of the height that it makes is not a change inside the observation of the width.
  */
-function fitLines(doc, input) {
+export function fitLines(doc, input) {
   const view = doc.defaultView;
   const fit = () => {
     const kept = input.style.height;

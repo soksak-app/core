@@ -1036,3 +1036,7 @@ textarea.spec-textarea{display:block;height:auto;padding-top:var(--u-3);padding-
 .spec-textarea:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
 .spec-textarea:disabled{opacity:var(--alpha-4)}
 /* generated:end genericTextArea */
+
+/* generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-avatar{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--set-badge-pad);min-width:var(--set-badge-h);display:inline-block;height:var(--set-badge-h);line-height:var(--set-badge-h);text-align:center;border-radius:var(--set-r-pill);background:var(--bg4);color:var(--fg)}
+/* generated:end genericAvatar */
