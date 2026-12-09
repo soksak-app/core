@@ -13,7 +13,7 @@ import { MODAL_KEY } from "./card.js";
 import { designIcon } from "./icons.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
-import { debugButton, debugCard, debugFilterInput, debugLine, debugNoteElement, debugPick, debugRow, debugRowActions, debugRowCell, debugScrim, debugSpacer } from "./components-debug.js";
+import { debugButton, debugCard, debugFilterInput, debugLine, debugNoteElement, debugPick, debugRow, debugPathElement, debugRowActions, debugScrim, debugSpacer } from "./components-debug.js";
 import { newestFirst } from "./debug-order.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
 import { compareStates, parseState, stateFiles, stateLines } from "./debug-state.js";
@@ -159,7 +159,7 @@ function draw() {
   list.textContent = "";
   for (const file of entries) {
     const row = debugRow();
-    const path = debugRowCell("dbg-row__path", file.path);
+    const path = debugPathElement(document, { text: file.path });
     const facts = debugNoteElement(document, { text: `${sizeText(file.size)} · ${timeText(file.modified)}` });
     const acts = debugRowActions();
     const isState = stateFiles([file]).length === 1;
@@ -176,7 +176,7 @@ function draw() {
   if (timeline !== null) drawTimeline();
   if (stateShown !== null) drawState();
   if (viewing !== null) {
-    view.querySelector(".dbg-card__path").textContent = `${viewing.path} · ${sizeText(viewing.size)}`;
+    view.querySelector(".dbg-path").textContent = `${viewing.path} · ${sizeText(viewing.size)}`;
     view.querySelector(".dbg-card__bar .dbg-note").hidden = !viewing.truncated;
   }
   const problems = [...(failure === null ? [] : [failure]), ...(timeline === null ? [] : rejected.map((text) => `rejected: ${text}`))];
@@ -231,7 +231,7 @@ function drawTimeline() {
 
 /** Draws the tree of the shown state file, the choice of the file to compare with, and the differences. */
 function drawState() {
-  stateBox.querySelector(".dbg-card__path").textContent = stateShown.path;
+  stateBox.querySelector(".dbg-path").textContent = stateShown.path;
   const files = stateFiles(entries).filter((path) => path !== stateShown.path).map((path) => ({ value: path, text: path }));
   // default: a state view that compares with no other file chooses 비교 안 함, the empty value.
   const compare = choice("state-with", "core.debug.state.with", "비교할 상태 파일", [{ value: "", text: "비교 안 함" }, ...files], stateShown.with ?? "",

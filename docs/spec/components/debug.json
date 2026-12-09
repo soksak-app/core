@@ -66,6 +66,36 @@
           "class": "dbg-note"
         }
       }
+    },
+    {
+      "name": "debugPath",
+      "family": "debug",
+      "summary": "the one-line name of a file in a file row or in the bar of a shown file or state file, cut with an ellipsis where its row ends",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-control-at-base",
+        "wrap": "ellipsis",
+        "color": "fg",
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-path"
+        }
+      }
     }
   ]
 }

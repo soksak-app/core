@@ -158,7 +158,7 @@ const BOX_KEYS = Object.freeze(["fill", "radius"]);
 // of its text and the frame text factor of the title bar, as the count badge of the bell (F1987-6.23).
 const TEXT_BOX_KEYS = Object.freeze(["height", "align", "frame"]);
 // The text sizes of a step of the size setting: the custom property --text-<scale> of the page.
-const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base"]);
+const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base", "text-control-at-base"]);
 /** The step of the size setting that a scale metric names: caption of text-caption-at-base, the --text-caption of the page. */
 const scaleStep = (scale) => scale.replace(/^text-/, "").replace(/-at-base$/, "");
 /** The CSS value of a weight of a look: a step or a chrome metric as its custom property, or a number. */

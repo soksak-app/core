@@ -23,14 +23,6 @@ export function debugRow() {
   return el;
 }
 
-/** A cell of a file row: its path or its facts. */
-export function debugRowCell(className, text) {
-  const el = document.createElement("span");
-  el.className = className;
-  el.textContent = text;
-  return el;
-}
-
 /** The column of the actions of a file row. */
 export function debugRowActions() {
   const el = document.createElement("span");
@@ -95,12 +87,12 @@ export function debugCard(name) {
       '<div class="dbg-card__progress" hidden><progress data-expose="core.debug.progress" value="0" max="1"></progress><span class="dbg-card__progress-text"></span></div>' +
       '<div class="dbg-card__list"></div>' +
       '<div class="dbg-card__view" hidden>' +
-        '<div class="dbg-card__bar"><span class="dbg-card__path"></span></div>' +
+        '<div class="dbg-card__bar"></div>' +
         '<pre class="dbg-card__text" data-expose="core.debug.text"></pre>' +
         '<img class="dbg-card__image" data-expose="core.debug.image" alt="" hidden>' +
       '</div>' +
       '<div class="dbg-card__state" hidden>' +
-        '<div class="dbg-card__bar"><span class="dbg-card__path"></span></div>' +
+        '<div class="dbg-card__bar"></div>' +
         '<div class="dbg-card__choice"></div>' +
         '<div class="dbg-card__rows" data-expose="core.debug.state.differences"></div>' +
         '<div class="dbg-card__rows" data-expose="core.debug.state.tree"></div>' +
@@ -113,6 +105,10 @@ export function debugCard(name) {
       '</div>' +
     '</div>';
   el.querySelector(".dbg-card__pane").prepend(debugCaptionElement(document, { text: "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다." }));
+  // The bar of a shown file and of a state file starts with the path of the file.
+  for (const bar of el.querySelectorAll(".dbg-card__view .dbg-card__bar, .dbg-card__state .dbg-card__bar")) {
+    bar.append(debugPathElement(document, { text: "" }));
+  }
   const cut = debugNoteElement(document, { text: "앞부분 생략" });
   cut.hidden = true;
   el.querySelector(".dbg-card__view .dbg-card__bar").append(cut);
@@ -143,3 +139,13 @@ export function debugNoteElement(doc, { name = null, text } = {}) {
   return el;
 }
 // generated:end debugNote
+
+// generated:begin debugPath by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the one-line name of a file in a file row or in the bar of a shown file or state file, cut with an ellipsis where its row ends in the document doc, showing text. */
+export function debugPathElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "dbg-path";
+  el.textContent = text;
+  return el;
+}
+// generated:end debugPath
