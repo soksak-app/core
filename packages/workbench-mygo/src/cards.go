@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	sok "github.com/soksak-app/core/packages/sok/go/src"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -956,17 +955,14 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 		text = "표면 오류"
 		s.errors.Show(where, "표면 오류 · "+reason, "")
 	}
-	// The state shrinks with the status row and cuts its text with an ellipsis, so an error stays on the one line of the row; its whole
-	// text is the label and the tooltip of the text.
-	s.surfaceStatusRow(c, func() {
-		// The ring turns at each refresh of the display that shows the window, whatever its rate, as the CSS animation of the JavaScript
-		// workbench does, and each turn is a frame request of the surface.
-		s.surfaceSpinner(c, phase == "error", color, func() {
-			s.events.Emit(sok.LevelDebug, "workbench.frame.request", func() map[string]any {
-				return map[string]any{"surface": tab, "card": card, "reason": "loading"}
-			}, nil)
-		})
-		s.statusLabel(c, text, color)
+	// The state is cardSurfaceStatus of the spec: the mark, which turns while the view loads and is a dot once it stopped, and the label.
+	s.cardSurfaceStatus(c, func() {
+		icon := "surface-loading"
+		if phase == "error" {
+			icon = "surface-failed"
+		}
+		s.cardSurfaceMark(c, icon, phase == "loading")
+		s.cardStatusText(c, text, color)
 		if phase == "error" {
 			// The control reloads the view of the failed tab through core.tab.reload (docs/spec/native-surfaces.md#view-surfaces).
 			s.cardButton(c, "core.tab.reload", "core.tab.reload", "다시 불러오기", tab, "", "", tabParam{Tab: tab}, false, false)

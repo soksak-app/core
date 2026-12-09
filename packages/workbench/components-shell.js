@@ -244,23 +244,6 @@ export function pickerItem(item, heading, doc, grouped = false) {
   return b;
 }
 
-/** The state indicator of a surface, in the status row of its card. It is shown while the surface is not ready. */
-export function surfaceStatusIndicator() {
-  const indicator = element("span", "surface-status");
-  indicator.dataset.surfaceStatus = "loading";
-  indicator.setAttribute("aria-live", "polite");
-  return indicator;
-}
-
-/** The reload button of a surface that shows its error; it runs core.tab.reload of its tab. */
-export function surfaceReloadButton(surface) {
-  const reload = element("button", "surface-status__reload", "다시 불러오기");
-  reload.type = "button";
-  reload.dataset.surfaceReload = surface;
-  reload.dataset.expose = "core.tab.reload";
-  return reload;
-}
-
 /** The placeholder of a surface without a native host: its plugin name and the reason, over the slot. */
 export function surfacePlaceholder(surfaceId, pluginName) {
   const placeholder = element("div", "surface-placeholder", `${pluginName} 표면은 네이티브 호스트가 있어야 열립니다`);

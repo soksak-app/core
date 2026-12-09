@@ -818,11 +818,103 @@ impl RenderOnce for CardStatusText {
 }
 
 // generated:end cardStatusText
+// generated:begin cardSurfaceStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-/// card_status draws the content of the status line of a card: the status text in color and, before it, the failed state of the
-/// surface of the shown tab when failed holds that tab and the press of its control: the state label Surface error in color, whose reason
-/// the error display shows, and the Reload button of the element `core.tab.reload` with the key of the tab
-/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+/// CardSurfaceStatus is the state of the shown surface at the start of the status line of a card: its mark, its label and, once it failed,
+/// its reload button: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardSurfaceStatus {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardSurfaceStatus {
+    /// new returns the state of the shown surface at the start of the status line of a card: its mark, its label and, once it failed, its reload button.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardSurfaceStatus {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardSurfaceStatus {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("surface-status-gap"))
+            .mr(self.look.length("surface-status-margin"))
+            .children(self.children)
+    }
+}
+
+// generated:end cardSurfaceStatus
+// generated:begin cardSurfaceMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardSurfaceMark is the mark of the state of the shown surface: a ring with its top quarter clear that turns while the surface loads, a
+/// dot once it failed, drawing the declared icon icon in muted, which turns while turning is set.
+#[derive(IntoElement)]
+pub struct CardSurfaceMark {
+    icon: SharedString,
+    turning: bool,
+    look: FrameLook,
+}
+
+impl CardSurfaceMark {
+    pub fn new(icon: impl Into<SharedString>, turning: bool, look: FrameLook) -> Self {
+        Self {
+            icon: icon.into(),
+            turning,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for CardSurfaceMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let color = self.look.palette.muted;
+        let size = declarations().length("spinner");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("spinner");
+        if !self.turning || crate::components::reduce_motion(window, cx) {
+            return div().flex_none().child(icon).into_any_element();
+        }
+        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));
+        svg()
+            .path(icon.path())
+            .flex_none()
+            .size(size)
+            .text_color(color)
+            .with_animation(
+                ElementId::Name(format!("cardSurfaceMark/{}", self.icon).into()),
+                Animation::new(turn).repeat(),
+                |mark, delta| mark.with_transformation(Transformation::rotate(percentage(delta))),
+            )
+            .into_any_element()
+    }
+}
+
+// generated:end cardSurfaceMark
+
+/// card_status composes the content of the status line of a card: the status text in color and, before it, the failed state of the
+/// surface of the shown tab when failed holds that tab and the press of its control: cardSurfaceStatus of the spec with its dot, the
+/// state label Surface error in color, whose reason the error display shows, and the Reload button of the element `core.tab.reload`
+/// with the key of the tab ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
 pub fn card_status(
     binder: &Rc<Binder>,
     look: &Look,
@@ -831,12 +923,12 @@ pub fn card_status(
     failed: Option<(&str, Press)>,
 ) -> impl IntoElement {
     let failure = failed.map(|(tab, press)| {
-        div()
-            .flex_shrink_0()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(declarations().length("u-4"))
+        CardSurfaceStatus::new(look.unframed())
+            .child(CardSurfaceMark::new(
+                "surface-failed",
+                false,
+                look.unframed(),
+            ))
             .child(CardStatusText::new("표면 오류", color, look.unframed()))
             .child(
                 CardButton::new(
@@ -858,7 +950,6 @@ pub fn card_status(
         .flex_row()
         .items_center()
         .min_w_0()
-        .gap(declarations().length("u-4"))
         .children(failure)
         .child(CardStatusText::new(status, color, look.unframed()))
 }

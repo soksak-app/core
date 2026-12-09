@@ -296,6 +296,23 @@ export function cardStatusTextElement(doc, { text = "" } = {}) {
   return el;
 }
 // generated:end cardStatusText
+// generated:begin cardSurfaceStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the state of the shown surface at the start of the status line of a card: its mark, its label and, once it failed, its reload button and returns root. */
+export function cardSurfaceStatusElement(root) {
+  root.className = "surface-status";
+  return root;
+}
+// generated:end cardSurfaceStatus
+// generated:begin cardSurfaceMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the mark of the state of the shown surface: a ring with its top quarter clear that turns while the surface loads, a dot once it failed in the document doc, drawing the declared icon icon in muted, which turns while turning is set. */
+export function cardSurfaceMarkElement(doc, { icon, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "surface-status__mark";
+  if (turning) el.dataset.turning = "";
+  el.innerHTML = designIcon(icon, "spinner");
+  return el;
+}
+// generated:end cardSurfaceMark
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */

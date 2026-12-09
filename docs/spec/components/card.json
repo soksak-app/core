@@ -150,6 +150,76 @@
       }
     },
     {
+      "name": "cardSurfaceStatus",
+      "family": "card",
+      "summary": "the state of the shown surface at the start of the status line of a card: its mark, its label and, once it failed, its reload button",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "gap": "surface-status-gap",
+        "margin": [
+          "u-0",
+          "surface-status-margin",
+          "u-0",
+          "u-0"
+        ],
+        "align": "center",
+        "clip": true,
+        "hidden": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "surface-status"
+        }
+      }
+    },
+    {
+      "name": "cardSurfaceMark",
+      "family": "card",
+      "summary": "the mark of the state of the shown surface: a ring with its top quarter clear that turns while the surface loads, a dot once it failed",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "turning",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon",
+        "turn": "turning"
+      },
+      "look": {
+        "size": "spinner",
+        "stroke": "spinner",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "surface-status__mark"
+        }
+      }
+    },
+    {
       "name": "cardButton",
       "family": "card",
       "summary": "the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box",

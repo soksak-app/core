@@ -2727,7 +2727,7 @@
       "name": "cardSurfaceStatus",
       "family": "card",
       "summary": "the state of the shown surface in the card status line: spinner (dot when failed), label, reload button",
-      "spec": null,
+      "spec": "cardSurfaceStatus",
       "design": [],
       "page": [
         {
@@ -2735,40 +2735,20 @@
           "symbol": ".surface-status"
         },
         {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "surfaceStatusIndicator"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "surfaceReloadButton"
-        },
-        {
-          "file": "packages/workbench/surface-status.js",
-          "symbol": "setSurfaceStatus"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardSurfaceStatusElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "surfaceStatusRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "surfaceSpinner"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "statusLabel"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawSurfaceStatus"
+          "symbol": "cardSurfaceStatus"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_status"
+          "symbol": "CardSurfaceStatus"
         }
       ]
     },

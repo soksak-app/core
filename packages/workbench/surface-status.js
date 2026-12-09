@@ -2,7 +2,7 @@
 import { mark } from "./commands.js";
 import { hideError, showError } from "./shown-errors.js";
 import { onTabsClosed } from "./closed-tabs.js";
-import * as parts from "./components-shell.js";
+import { cardButtonElement, cardStatusTextElement, cardSurfaceMarkElement, cardSurfaceStatusElement } from "./components-card.js";
 
 // The place of the shown error of each stopped surface by its tab id, which the close of the tab withdraws.
 const surfaceErrorPlaces = new Map();
@@ -18,7 +18,8 @@ export function setSurfaceStatus(status, surface, state) {
   if (typeof surface !== "string" || surface === "") throw new TypeError(`a surface status needs a surface id, not ${surface}`);
   let indicator = status.querySelector("[data-surface-status]");
   if (!indicator) {
-    indicator = parts.surfaceStatusIndicator();
+    indicator = cardSurfaceStatusElement(document.createElement("span"));
+    indicator.setAttribute("aria-live", "polite");
     status.prepend(indicator);
   }
   const { phase } = state;
@@ -38,19 +39,24 @@ export function setSurfaceStatus(status, surface, state) {
   status.querySelector("[data-surface-reload]")?.remove();
   if (phase === "error") {
     // The status row keeps a state label; the error text shows in the error toast.
-    indicator.textContent = "표면 오류";
-    indicator.removeAttribute("title");
+    showSurfaceState(indicator, "surface-failed", false, "표면 오류");
     showError(document, where, `표면 오류 · ${surfaceErrorText(state)}`);
     surfaceErrorPlaces.set(surface, where);
-    const reload = parts.surfaceReloadButton(surface);
+    const reload = cardButtonElement(document, { name: "core.tab.reload", label: "다시 불러오기", item: surface });
+    reload.dataset.surfaceReload = surface;
     mark(reload, "core.tab.reload", { tab: surface });
     status.append(reload);
     return;
   }
   hideError(document, where);
   surfaceErrorPlaces.delete(surface);
-  indicator.removeAttribute("title");
-  indicator.textContent = phase === "loading" ? "불러오는 중" : "";
+  if (phase === "loading") showSurfaceState(indicator, "surface-loading", true, "불러오는 중");
+  else indicator.replaceChildren();
+}
+
+// Draws in indicator the generated mark of the state, the declared icon icon that turns while turning, and its label text.
+function showSurfaceState(indicator, icon, turning, text) {
+  indicator.replaceChildren(cardSurfaceMarkElement(document, { icon, turning }), cardStatusTextElement(document, { text }));
 }
 
 /**

@@ -167,52 +167,6 @@ func absoluteBox(c *ui.Context, left, top float32, children func()) {
 	ui.Box(c).Absolute().Left(left).Top(top).Children(children)
 }
 
-// surfaceStatusRow draws the row of the state of a native surface in the status line of its card.
-func (s *Shell) surfaceStatusRow(c *ui.Context, children func()) {
-	m := s.metrics
-	ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(m.surfaceStatusGap).Margin(0, m.surfaceStatusMargin, 0, 0).Children(children)
-}
-
-// spinnerBox draws the square box of the state of a native surface, size on each side, which draws its mark with draw.
-func spinnerBox(c *ui.Context, size float32, draw func(*ui.Painter, ui.Rect)) {
-	ui.Box(c).Size(size, size).Shrink(0).Draw(draw)
-}
-
-// surfaceSpinner draws the mark of the state of a native surface: a dot while the surface failed, else the ring with its top quarter clear
-// (border-top-color: transparent), which turns once in spinner-turn and asks for the next frame of the display through frame.
-func (s *Shell) surfaceSpinner(c *ui.Context, failed bool, color ui.Color, frame func()) {
-	m := s.metrics
-	size, border, turn := m.spinner, m.spinnerBorder, m.spinnerTurn
-	spinnerBox(c, size, func(p *ui.Painter, r ui.Rect) {
-		cx, cy, radius := r.X+r.W/2, r.Y+r.H/2, r.W/2
-		if failed {
-			var dot ui.Path
-			p.FillPath(dot.Circle(cx, cy, radius), color)
-			return
-		}
-		at := float64(p.Now().UnixNano()%int64(turn)) / float64(turn) * 2 * math.Pi
-		frame()
-		p.AnimationFrame()
-		var ring ui.Path
-		const steps = 24
-		for i := 0; i <= steps; i++ {
-			angle := at + math.Pi/4 + float64(i)/steps*1.5*math.Pi - math.Pi/2
-			x, y := cx+float32(math.Cos(angle))*(radius-border/2), cy+float32(math.Sin(angle))*(radius-border/2)
-			if i == 0 {
-				ring.MoveTo(x, y)
-			} else {
-				ring.LineTo(x, y)
-			}
-		}
-		p.StrokePath(&ring, border, color)
-	})
-}
-
-// statusLabel draws the text of the state of a native surface in color, cut with an ellipsis, labelled and titled with its whole text.
-func (s *Shell) statusLabel(c *ui.Context, text string, color ui.Color) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(color).Label(text).Tooltip(text)
-}
-
 // captionMuted draws a line of the caption size in the muted color, such as the label of a button.
 func (s *Shell) captionMuted(c *ui.Context, text string) {
 	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
@@ -245,6 +199,31 @@ func (s *Shell) cardStatusText(c *ui.Context, text string, color ui.Color) {
 }
 
 // generated:end cardStatusText
+// generated:begin cardSurfaceStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardSurfaceStatus draws the state of the shown surface at the start of the status line of a card: its mark, its label and, once it
+// failed, its reload button: a row of no element name, and children draws its items.
+func (s *Shell) cardSurfaceStatus(c *ui.Context, children func()) {
+	ui.Row(c).Margin(0, s.metrics.surfaceStatusMargin, 0, 0).AlignItems(ui.Center).Gap(s.metrics.surfaceStatusGap).Clip().Children(children)
+}
+
+// generated:end cardSurfaceStatus
+// generated:begin cardSurfaceMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardSurfaceMark draws the mark of the state of the shown surface: a ring with its top quarter clear that turns while the surface loads, a
+// dot once it failed, drawing the declared icon icon in muted, which turns while turning is set and the motion is not reduced, and returns
+// it.
+func (s *Shell) cardSurfaceMark(c *ui.Context, icon string, turning bool) ui.Element {
+	color := s.palette.Muted
+	size := s.metrics.spinner
+	mark := ui.Icon(c, s.declaredIcon(icon, "spinner")).Size(size, size).Shrink(0).TextColor(color)
+	if turning && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {
+		mark.Rotate(mark.Loop("cardSurfaceMark-turn", s.metrics.spinnerTurn, ui.Linear) * 360)
+	}
+	return mark
+}
+
+// generated:end cardSurfaceMark
 
 // cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
 // (.chrome and .status of packages/workbench/app.css).

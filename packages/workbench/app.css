@@ -485,15 +485,18 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .status__text{font-size:var(--text-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* generated:end cardStatusText */
-/* The state of the surface and the error of the tab shrink with the row and cut their text with an ellipsis, so an error stays on the
-   one line of the row; the whole text is the tooltip of the element. An ellipsis needs a block container, so the spinner is an inline block. */
-.surface-status{display:block;flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.surface-status{margin-right:var(--surface-status-margin);color:var(--muted)}
-.surface-status::before{content:"";display:inline-block;vertical-align:middle;margin-right:var(--surface-status-gap);
-  width:var(--spinner);height:var(--spinner);border:var(--spinner-border) solid currentColor;border-top-color:transparent;
-  border-radius:var(--circle);animation:surface-status-spin var(--spinner-turn) linear infinite}
-.surface-status[data-surface-status=error]::before{border:0;background:currentColor;animation:none}
+/* generated:begin cardSurfaceStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.surface-status{display:flex;align-items:center;gap:var(--surface-status-gap);position:relative;overflow:hidden;margin:0 var(--surface-status-margin) 0 0}
 .surface-status[hidden]{display:none}
+/* generated:end cardSurfaceStatus */
+/* generated:begin cardSurfaceMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.surface-status__mark{display:inline-grid;place-items:center;flex:none;width:var(--spinner);height:var(--spinner);color:var(--muted)}
+.surface-status__mark > svg{width:var(--spinner);height:var(--spinner)}
+.surface-status__mark[data-turning] > svg{animation:surface-status-spin var(--spinner-turn) linear infinite}
+@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) .surface-status__mark[data-turning] > svg{animation:none}}
+:root[data-reduce-motion="true"] .surface-status__mark[data-turning] > svg{animation:none}
+/* generated:end cardSurfaceMark */
+/* The turn of a mark that turns: the surface state of a card, a toast and a progress notice. */
 @keyframes surface-status-spin{to{transform:rotate(360deg)}}
 
 /* Line

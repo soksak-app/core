@@ -2075,3 +2075,12 @@ test("a button of an icon fills the half of a split icon, dims while disabled, k
   refused({ states: [{ state: "hover", look: { color: "fg" }, over: "hover" }, spec.states[0], spec.states[2]] }, /the state hover over hover is no colored flag state/);
   refused({ look: { ...spec.look, hidden: 1 } }, /the look hidden is not true/);
 });
+
+test("a row of the look hidden keeps its hidden attribute over its display on the page", () => {
+  const spec = { name: "sampleState", family: "card", summary: "a state", element: null, role: null,
+    params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+    look: { align: "center", hidden: true }, states: [], behaviors: [], targets: { page: { class: "sample-state" } } };
+  const [state] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(state), /^\.sample-state\[hidden\]\{display:none\}$/m);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, hidden: false } }] }, DECLARATION), /the look hidden of a row is not true/);
+});

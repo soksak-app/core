@@ -369,7 +369,7 @@ const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 const ROW_LOOK_KEYS = Object.freeze(["span", "branch", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -1711,6 +1711,7 @@ export function readSpec(spec, declaration) {
     if (kind === "row" || kind === "radios") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
+      if (value.hidden !== undefined && value.hidden !== true) refuse(name, "the look hidden of a row is not true");
       if (rowChildren(component) !== undefined) {
         checkChildren(rowChildren(component), "row");
         // Every host gives a row the parts of its caller (the page factory and the plugin slot, the func of mygo, ParentElement and the
@@ -7055,7 +7056,10 @@ function pagePartRules(component) {
     const noBar = look.scroll === "x" ? [`${selector}::-webkit-scrollbar{display:none}`] : [];
     // At the seam a card has no border, so a padding of the border of a card is its metric alone (F1987-32.07).
     const seam = seamRules.length === 0 ? [] : [`:root[data-seam=line] ${selector}{${seamRules.join(";")}}`];
-    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
+    // A row of the look hidden keeps its hidden attribute over its display, as the surface state of a card once its surface is ready
+    // (F1987-32.17); mygo and gpuikit draw no row that the caller hides.
+    const hiddenRule = look.hidden === true ? [`${selector}[hidden]{display:none}`] : [];
+    return [...root, `${selector}{${out.join(";")}}`, ...hiddenRule, ...seam, ...noBar, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true)].join("\n");
   }
   return pageTextRules(component);
