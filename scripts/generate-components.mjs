@@ -7683,7 +7683,8 @@ function everyElementHas(name) {
 function pluginParams(component) {
   const color = component.params.find((param) => param.kind === "color");
   if (color !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no color parameter ${color.name} yet`);
-  const taken = component.params.find((param) => everyElementHas(param.name));
+  // The children of a row stand in the slot of its element, so the children parameter is no attribute and its name no member (F1987-9.21).
+  const taken = component.params.find((param) => param.kind !== "children" && everyElementHas(param.name));
   if (taken !== undefined) {
     throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
   }
