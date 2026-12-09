@@ -175,14 +175,14 @@ func TestAHeldPresentationNamesItsHold(t *testing.T) {
 // contract: mygo.top-layer.states-its-covers
 func TestTheTopLayerOfMygoIsTheCoversOfItsViews(t *testing.T) {
 	f := &Frontend{}
-	f.noteTopLayer([]mygo.NativePlacement{{View: 1}})
+	f.noteTopLayer([]mygo.NativePlacement{{View: 1}}, true)
 	if layer := f.TopLayer(); layer != nil {
 		t.Fatalf("the top layer before a cover = %+v, want null", layer)
 	}
 	f.noteTopLayer([]mygo.NativePlacement{
 		{View: 1, Covers: []mygo.RectF{{X: 1, Y: 2, W: 3, H: 4}, {X: 5, Y: 6, W: 7, H: 8}}},
 		{View: 2, Covers: []mygo.RectF{{X: 9, Y: 10, W: 11, H: 12}}},
-	})
+	}, true)
 	text, _ := json.Marshal(f.TopLayer())
 	want := `{"items":[{"id":"cover 0.0","rect":{"x":1,"y":2,"w":3,"h":4},"radius":0},` +
 		`{"id":"cover 0.1","rect":{"x":5,"y":6,"w":7,"h":8},"radius":0},` +
@@ -190,9 +190,31 @@ func TestTheTopLayerOfMygoIsTheCoversOfItsViews(t *testing.T) {
 	if string(text) != want {
 		t.Fatalf("the top layer = %s, want %s", text, want)
 	}
-	f.noteTopLayer(nil)
-	if text, _ := json.Marshal(f.TopLayer()); string(text) != `{"items":[],"blended":true}` {
-		t.Fatalf("the top layer of a frame without a cover = %s, want it empty", text)
+	f.noteTopLayer(nil, false)
+	if text, _ := json.Marshal(f.TopLayer()); string(text) != `{"items":[],"blended":false}` {
+		t.Fatalf("the top layer of a frame without a cover, unblended = %s, want it empty and unblended", text)
+	}
+}
+
+// The surface blends what it paints over a native view unless it is a Linux surface whose frames are drawn in memory, which
+// shapes the window of its drawing area so the covers show opaque; frames of the GPU renderer in software blend
+// (docs/spec/native-surfaces.md#top-layer).
+// contract: mygo.top-layer.states-its-covers
+func TestTheTopLayerOfMygoBlendsUnlessLinuxDrawsInMemory(t *testing.T) {
+	for _, step := range []struct {
+		system   string
+		inMemory bool
+		want     bool
+	}{
+		{"linux", true, false},
+		{"linux", false, true},
+		{"darwin", true, true},
+		{"windows", true, true},
+		{"windows", false, true},
+	} {
+		if got := topLayerBlended(step.system, step.inMemory); got != step.want {
+			t.Fatalf("%s, drawn in memory %t: blended %t, want %t", step.system, step.inMemory, got, step.want)
+		}
 	}
 }
 
