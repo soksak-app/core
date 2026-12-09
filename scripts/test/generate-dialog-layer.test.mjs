@@ -148,3 +148,18 @@ test("the debug view takes the layer and the dialog card from the spec in every 
   assert.equal(DECLARATION.chrome["dialog-layer-z"], "200");
   assert.ok(!Object.hasOwn(DECLARATION.chrome, "set-card-shadow-alpha"), "the card shadow keeps its old opacity name");
 });
+
+test("a gpuikit row keeps its look only when it reads it, as clippy denies a dead field", () => {
+  // The layer reads the declarations only; the card reads the palette and the radius of its look.
+  const struct = (text) => text.slice(text.indexOf("pub struct"), text.indexOf("}"));
+  const layered = writerOf("gpuikit")(readOne(layer()));
+  assert.ok(!struct(layered).includes("look: FrameLook"), `the layer keeps a look it never reads:\n${layered}`);
+  assert.ok(layered.includes("_look: FrameLook"), `the layer takes no look argument as the other rows do:\n${layered}`);
+  const carded = writerOf("gpuikit")(readOne(card()));
+  assert.ok(struct(carded).includes("look: FrameLook"), `the card drops the look it reads:\n${carded}`);
+  for (const name of ["DebugScrim", "DebugRows"]) {
+    const rust = source("packages/workbench-gpuikit/src/components_debug.rs");
+    const body = rust.slice(rust.indexOf(`pub struct ${name} {`), rust.indexOf("}", rust.indexOf(`pub struct ${name} {`)));
+    assert.ok(!body.includes("look: FrameLook"), `${name} keeps an unread look`);
+  }
+});

@@ -1384,6 +1384,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-dialog-layer.test.mjs", id: "mygo returns the watched modal layer over the window and draws the focusable card" },
       { file: "scripts/test/generate-dialog-layer.test.mjs", id: "gpuikit fills the holder that the Dialog of gpui_base places, dims it and draws the card at a share of the window" },
       { file: "scripts/test/generate-dialog-layer.test.mjs", id: "the debug view takes the layer and the dialog card from the spec in every host" },
+      { file: "scripts/test/generate-dialog-layer.test.mjs", id: "a gpuikit row keeps its look only when it reads it, as clippy denies a dead field" },
     ],
     expected: "The scrim and the card of the debug view are debugScrim, a layer row, and debugCard, a dialog card row, in the page, mygo and gpuikit; no hand scrim or card remains.",
     levels: ["unit"],
