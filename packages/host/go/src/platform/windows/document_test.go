@@ -150,6 +150,18 @@ func TestAClosedDocumentRegionHasNoWindowAndRefusesOperations(t *testing.T) {
 	if closeDocument(closed) == nil {
 		t.Fatal("a closed region was closed again")
 	}
+	shown, _ := testRegion(t, host, "boxes")
+	var boxes []string
+	(implementation{}).BoxDocument(shown, "", "[]", func(reply string) { boxes = append(boxes, reply) })
+	(implementation{}).BoxDocument(shown, "a", "[]", func(reply string) { boxes = append(boxes, reply) })
+	(implementation{}).BoxDocument(closed, "a", "[]", func(reply string) { boxes = append(boxes, reply) })
+	if !reflect.DeepEqual(boxes, []string{`{"error":"selector must not be empty"}`, `{"error":"the document region shows no page"}`,
+		`{"error":"the document region is closed"}`}) {
+		t.Fatalf("the refused box queries %v", boxes)
+	}
+	if err := closeDocument(shown); err != nil {
+		t.Fatal(err)
+	}
 	var replies []string
 	(implementation{}).QueryDocument(closed, func(reply string) { replies = append(replies, reply) })
 	if !reflect.DeepEqual(replies, []string{`{"error":"the document region is closed"}`}) {

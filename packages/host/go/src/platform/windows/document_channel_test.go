@@ -212,6 +212,32 @@ func TestARegionAnswersItsMediaCaptureAndForm(t *testing.T) {
 	}
 }
 
+// The box query runs the box script of Linux in the world of the main frame with the selector and the properties as JSON literals, and
+// a region shows a page only after its main frame committed a document.
+// contract: platform.windows.document.boxes-run-in-its-world
+func TestTheBoxQueryRunsInTheWorldOfTheMainFrame(t *testing.T) {
+	parameters := decoded(t, boxesEvaluation(`a[href="x"]`, `["color"]`, 7))
+	if parameters["contextId"] != 7.0 || parameters["returnByValue"] != true {
+		t.Fatalf("the parameters %v", parameters)
+	}
+	expression, _ := parameters["expression"].(string)
+	if !strings.Contains(expression, `const selector = "a[href=\"x\"]";`) || !strings.Contains(expression, `const properties = "[\"color\"]";`) ||
+		!strings.Contains(expression, boxesScript) {
+		t.Fatalf("the expression %s", expression)
+	}
+	if !strings.Contains(boxesScript, "querySelectorAll(selector)") || !strings.Contains(boxesScript, "unknown style property") {
+		t.Fatal("the box script is not the script of Linux")
+	}
+	var channel documentChannel
+	if channel.shown() {
+		t.Fatal("a new region shows a page")
+	}
+	channel.committed()
+	if !channel.shown() {
+		t.Fatal("a committed document shows no page")
+	}
+}
+
 // A plugin document posts its plain JSON messages and the reasons of the others; the host posts only to a plugin document of the plugin
 // of its region.
 // contract: platform.windows.document.script-runs-in-its-world
