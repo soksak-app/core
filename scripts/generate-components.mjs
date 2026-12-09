@@ -187,7 +187,9 @@ const INTOS = Object.freeze(["href", "title"]);
 // plugin row is (F1987-8.82).
 // A row of clip cuts its items at its box and its corner, and a column of between draws a line of bw in that color between two items, in
 // the room between them, as the box of the rows of a Status does (F1987-8.83).
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "container",
+// A row of color gives the texts inside it that theme token, which each host passes to its items by inheritance, as the empty line of the
+// notices is muted (F1987-13.01).
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "container",
   "fillHeight", "scroll", "grow", "wrap", "minHeight", "clip", "between", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -819,6 +821,12 @@ export function readSpec(spec, declaration) {
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
+      // The color of a row is a theme token only: its items inherit it in each host, which a mix or a parameter of the row would not give.
+      if (value.color !== undefined) {
+        if (typeof value.color !== "string") refuse(name, "the look color of a row is no theme token");
+        if (!tokens.has(value.color) && !THEME_COLORS.includes(value.color)) refuse(name, `the look color ${value.color} of a row is no theme token`);
+        if (value.text?.color !== undefined) refuse(name, "the look has both color and text color");
+      }
       if (value.borderTop !== undefined) {
         onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color"]);
         if (params.get(value.borderTop.width)?.kind !== "length") refuse(name, `the top line width ${value.borderTop.width} is no length parameter`);
@@ -2593,6 +2601,7 @@ function pageRules(component) {
     }
     if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
     if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
+    if (look.color !== undefined) out.push(`color:${cssColor(look.color)}`);
     if (look.container === true) out.push("container-type:inline-size");
     if (look.fillHeight === true) out.push("height:var(--fill)");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
@@ -3277,6 +3286,8 @@ function goRow(component) {
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
+  // The texts of the row inherit its color, as they inherit the color of the page.
+  if (look.color !== undefined) chain += `.TextColor(${goColor(component, look.color)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
     const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? "s.palette.BorderWidth" : "0"));
@@ -4937,6 +4948,8 @@ function rustRow(component) {
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look));
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
+  // GPUI gives the text style of a div to the texts inside it, so the items of the row take its color.
+  if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {
     // The line of each named side has the width bw of the palette of the frame look.
