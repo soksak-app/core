@@ -608,8 +608,16 @@ export function readSpec(spec, declaration) {
     } else if (kind === "icon") {
       // The icon of an icon part is fixed by its look, so it takes no parameter; or a table of the spec chooses it by the value of its one
       // choice parameter, the same table on every host, as the mark of a notice draws notice-<kind> (F1987-12.18).
-      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons"]);
-      const { icon: choice, icons } = component.parts;
+      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons", "turn"]);
+      const { icon: choice, icons, turn } = component.parts;
+      // A turn turns the icon of one value of the choice once in each period, a chrome metric of seconds, as the ring of a progress notice;
+      // reduced motion stands it still on every host (F1987-12.19).
+      if (turn !== undefined) {
+        if (choice === undefined) refuse(name, "a turn needs the choice of an icon table");
+        onlyKeys(name, "the turn", turn, ["value", "period"]);
+        if (!(params.get(choice)?.values ?? []).includes(turn.value)) refuse(name, `the turn value ${turn.value} is no value of ${choice}`);
+        if (!/^\d*\.?\d+s$/.test(declaration.chrome?.[turn.period] ?? "")) refuse(name, `the turn period ${turn.period} is no chrome metric of seconds`);
+      }
       if (choice === undefined) {
         if (icons !== undefined) refuse(name, "an icon table needs the choice parameter icon that reads it");
         if (component.params.length > 0) refuse(name, "an icon has no parameter");
@@ -2292,6 +2300,20 @@ function pageIconPartFactory(component) {
   ].join("\n");
 }
 
+/**
+ * The rules of the turn of an icon part (F1987-12.19): the svg of the value of the turn turns once in its period, and stands still under
+ * the reduced-motion media rule unless the root sets data-reduce-motion, and while the root sets data-reduce-motion="true".
+ */
+function pageIconTurnRules(component) {
+  const turn = component.parts.turn;
+  if (turn === undefined) return [];
+  const page = component.targets.page.class;
+  const turns = `.${page}[data-${component.parts.icon}=${JSON.stringify(turn.value)}] > svg`;
+  return [`@keyframes ${page}-turn{to{transform:rotate(360deg)}}`, `${turns}{animation:${page}-turn var(--${turn.period}) linear infinite}`,
+    `@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) ${turns}{animation:none}}`,
+    `:root[data-reduce-motion="true"] ${turns}{animation:none}`];
+}
+
 /** The rules of an icon part on the page: a box of its size that keeps its size in a row, in its color, and its svg filling the box. */
 function pageIconPartRules(component) {
   const selector = `.${component.targets.page.class}`;
@@ -2299,7 +2321,8 @@ function pageIconPartRules(component) {
   return [`${selector}{display:flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
     `${selector} > svg{width:100%;height:100%}`,
     // A modifier of the choice of a table colors the icon of its value (F1987-12.18).
-    ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`)].join("\n");
+    ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`),
+    ...pageIconTurnRules(component)].join("\n");
 }
 
 function pageSpaceFactory(component) {
@@ -3536,13 +3559,19 @@ function goIconPart(component) {
     return [
       ...commentLines("//", `${component.name} draws ${component.summary}: the icon of ${choice} of the table of the spec, and returns it.`),
       `func (s *Shell) ${component.name}(c *ui.Context, ${choice} string) ui.Element {`,
-      `	icon := ${JSON.stringify(first[1])}`,
-      `	switch ${choice} {`,
-      ...values.slice(1).flatMap(([value, name]) => [`	case ${JSON.stringify(value)}:`, `		icon = ${JSON.stringify(name)}`]),
-      "	}",
-      `	color := ${goColor(component, color)}`,
-      ...overLooks(component).flatMap((each) => [`	if ${each.go} {`, `		color = ${goColor(component, each.look.color)}`, "	}"]),
-      `	return ui.Icon(c, s.declaredIcon(icon, ${JSON.stringify(stroke)})).Size(${goLength(size)}, ${goLength(size)}).Shrink(0).TextColor(color)`,
+      `\ticon := ${JSON.stringify(first[1])}`,
+      `\tswitch ${choice} {`,
+      ...values.slice(1).flatMap(([value, name]) => [`\tcase ${JSON.stringify(value)}:`, `\t\ticon = ${JSON.stringify(name)}`]),
+      "\t}",
+      `\tcolor := ${goColor(component, color)}`,
+      ...overLooks(component).flatMap((each) => [`\tif ${each.go} {`, `\t\tcolor = ${goColor(component, each.look.color)}`, "\t}"]),
+      ...(component.parts.turn === undefined
+        ? [`\treturn ui.Icon(c, s.declaredIcon(icon, ${JSON.stringify(stroke)})).Size(${goLength(size)}, ${goLength(size)}).Shrink(0).TextColor(color)`]
+        // The icon of the value of the turn turns once in its period unless the motion is reduced (F1987-12.19).
+        : [`\tdrawn := ui.Icon(c, s.declaredIcon(icon, ${JSON.stringify(stroke)})).Size(${goLength(size)}, ${goLength(size)}).Shrink(0).TextColor(color)`,
+          `\tif ${choice} == ${JSON.stringify(component.parts.turn.value)} && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {`,
+          `\t\tdrawn.Rotate(drawn.Loop(${JSON.stringify(component.name)}, s.metrics.${goName(component.parts.turn.period)}, ui.Linear) * 360)`,
+          "\t}", "\treturn drawn"]),
       "}",
     ].join("\n");
   }
@@ -5343,19 +5372,26 @@ function rustIconPart(component) {
     // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
     const values = Object.entries(component.parts.icons);
     const field = rustSnake(choice);
+    const turn = component.parts.turn;
+    // A turn takes the reduced motion of the application and the id of its animation, which tells the turns of two marks apart.
+    const args = ["look: FrameLook", `${field}: impl Into<SharedString>`, ...(turn === undefined ? [] : ["reduce_motion: bool", "id: impl Into<SharedString>"])];
+    const head = `    pub fn new(${args.join(", ")}) -> Self {`;
     return [
-      ...rustDoc("", `${type} is ${component.summary}: the icon of ${choice} of the table of the spec.`),
+      ...rustDoc("", `${type} is ${component.summary}: the icon of ${choice} of the table of the spec`
+        + (turn === undefined ? "." : `, which turns once in each ${turn.period} while ${choice} is ${turn.value} and the motion is not reduced.`)),
       "#[derive(IntoElement)]",
       `pub struct ${type} {`,
       "    look: FrameLook,",
       `    ${field}: SharedString,`,
+      ...(turn === undefined ? [] : ["    reduce_motion: bool,", "    id: SharedString,"]),
       "}",
       "",
       `impl ${type} {`,
-      `    pub fn new(look: FrameLook, ${field}: impl Into<SharedString>) -> Self {`,
+      ...(head.length <= 100 ? [head] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"]),
       "        Self {",
       "            look,",
       `            ${field}: ${field}.into(),`,
+      ...(turn === undefined ? [] : ["            reduce_motion,", "            id: id.into(),"]),
       "        }",
       "    }",
       "}",
@@ -5370,7 +5406,32 @@ function rustIconPart(component) {
       `        let ${overLooks(component).length > 0 ? "mut " : ""}color = ${rustColor(component, color)};`,
       ...overLooks(component).flatMap((each) => [`        if ${each.rust} {`, `            color = ${rustColor(component, each.look.color)};`, "        }"]),
       "        let icon = crate::components::Icon::new(icon, size, color);",
-      `        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`,
+      ...(turn === undefined ? [] : [
+        `        if &*self.${field} == ${JSON.stringify(turn.value)} && !self.reduce_motion {`,
+        "            use gpui_kit::AnimationExt as _;",
+        `            let turn = std::time::Duration::from_secs_f32(declarations().unit(${JSON.stringify(turn.period)}, "s"));`,
+        `            let path = icon.drawn(${JSON.stringify(stroke)}).path();`,
+        "            let drawn = gpui_kit::svg()",
+        "                .path(path)",
+        "                .flex_none()",
+        "                .size(size)",
+        "                .text_color(color);",
+        "            return div()",
+        "                .flex_none()",
+        "                .size(size)",
+        "                .child(drawn.with_animation(",
+        `                    gpui_kit::ElementId::Name(format!(${JSON.stringify(`${component.name}:{}`)}, self.id).into()),`,
+        "                    gpui_kit::Animation::new(turn).repeat(),",
+        "                    |drawn, delta| {",
+        "                        drawn.with_transformation(gpui_kit::Transformation::rotate(",
+        "                            gpui_kit::percentage(delta),",
+        "                        ))",
+        "                    },",
+        "                ))",
+        "                .into_any_element();",
+        "        }"]),
+      ...(turn === undefined ? [`        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`]
+        : ["        div()", "            .flex_none()", "            .size(size)", `            .child(icon.drawn(${JSON.stringify(stroke)}))`, "            .into_any_element()"]),
       "    }",
       "}",
     ].join("\n");
