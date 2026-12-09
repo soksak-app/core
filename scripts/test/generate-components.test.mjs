@@ -145,7 +145,7 @@ test("the spec reader refuses an unknown field, a metric that is no chrome metri
     /look size names statusbar-size, which is no chrome metric/);
   assert.throws(() => readSpec(specWith((c) => ({ ...c, look: { ...c.look, color: "fg9" } })), DECLARATION),
     /the look color fg9 is no color parameter and no theme token/);
-  assert.throws(() => readSpec(specWith((c) => ({ ...c, behaviors: ["drag"] })), DECLARATION), /has the behavior drag/);
+  assert.throws(() => readSpec(specWith((c) => ({ ...c, behaviors: ["hover"] })), DECLARATION), /has the behavior hover/);
   assert.throws(() => readSpec(specWith((c) => ({ ...c, targets: { ...c.targets, gpuikit: { inherits: ["font"] } } })), DECLARATION),
     /the target gpuikit inherits without a reason/);
 });
@@ -914,11 +914,12 @@ function bareRow(look = { align: "center", gap: "tabs-gap", fixed: true }) {
     targets: { page: { class: "sample-tools" } } };
 }
 
-test("a row may have no element name and then has no role, and a row of an element name is a group", () => {
+test("a row may have no element name and then has no role but a labelled group, and a row of an element name is a group", () => {
   const [row] = readSpec({ components: [bareRow()] }, DECLARATION);
   assert.equal(row.element, null);
   assert.equal(writerOf("page", 1)(row), ".sample-tools{display:flex;align-items:center;gap:var(--tabs-gap);flex:0 0 auto}");
-  assert.throws(() => readSpec({ components: [{ ...bareRow(), role: "group" }] }, DECLARATION), /a row without an element has no role/);
+  // A row of no element name is a group only with a label (F1987-8.21).
+  assert.throws(() => readSpec({ components: [{ ...bareRow(), role: "group" }] }, DECLARATION), /a group row of no element name needs a label/);
   const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
   assert.throws(() => readSpec({ components: [{ ...bar, role: null }] }, DECLARATION), /a row of an element needs the role group/);
 });
