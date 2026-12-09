@@ -77,6 +77,20 @@
       "schema": {"type": "object", "properties": {"card": {"type": "string"}, "plugin": {"type": "string"}, "params": {"type": "object"}}, "required": ["card"]},
       "params": {"card": "main", "plugin": "browser", "params": {"address": "http://localhost:3366", "zoom": 1}},
       "error": null
+    },
+    {
+      "name": "a number inside the declared range runs",
+      "command": "host.window.move",
+      "schema": {"type": "object", "properties": {"x": {"type": "integer", "minimum": 0, "maximum": 100}}, "required": ["x"]},
+      "params": {"x": 100},
+      "error": null
+    },
+    {
+      "name": "a number outside the declared range is refused",
+      "command": "host.window.move",
+      "schema": {"type": "object", "properties": {"x": {"type": "integer", "minimum": 0, "maximum": 100}}, "required": ["x"]},
+      "params": {"x": 101},
+      "error": "invalid params for host.window.move"
     }
   ]
 }
