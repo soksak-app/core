@@ -1079,6 +1079,15 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.43",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"cardHeadBadge\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the badge of a card head is a placement of controlsBadge, the Badge of the view kit" },
+    ],
+    expected: "The badge of the owner on a card head is a placement of controlsBadge, the Badge of the view kit of docs/spec/groups.md: its inventory part names controlsBadge and draws no component of its own.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.42",
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarHeadOrder\"," }],
     tests: [

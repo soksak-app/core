@@ -15,6 +15,15 @@ test("the badge that the owner puts on a card head is a part of the card family 
   assert.deepEqual(badge.design, [{ file: "canvas/Terminals.dc.html", line: 1091, selector: ".chead .set-badge" }]);
 });
 
+test("the badge of a card head is a placement of controlsBadge, the Badge of the view kit", () => {
+  // docs/spec/groups.md: the badge of the owner of a group is the Badge of the view kit (tones ok, warn, err, acc, neutral), the part
+  // controlsBadge. The head places that component and draws no badge of its own, so the part names controlsBadge, and it is written from
+  // the spec once controlsBadge is generated and the head places it.
+  const badge = part("cardHeadBadge");
+  assert.equal(badge.spec, "controlsBadge");
+  assert.match(badge.summary, /placement of controlsBadge/);
+});
+
 test("the status lines of a card and a card sidebar take no design from the status bar of the window of the canvas", () => {
   // The canvas .status is the one status bar at the bottom of each window; the cards of the canvas draw no foot, so the page is the
   // reference of both lines.
