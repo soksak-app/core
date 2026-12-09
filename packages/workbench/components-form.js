@@ -121,21 +121,15 @@ export function setFormFolded(section, folded) {
   head.setAttribute("aria-expanded", String(!folded));
 }
 
-/**
- * Button: a variant, a size (md 28 or sm 24) and an optional icon markup before the label. The icon-only form is controlsButton of the
- * spec (docs/spec/components/controls.json), which the caller draws through controlsButtonElement.
- */
-export function formButton(doc, { label, variant = "secondary", size = "md", icon = null, disabled = false, title = null }) {
+/** Button: a variant, a size (md 28 or sm 24), an optional icon markup before the label, and the icon-only form that keeps its label as its
+ * name and title. It is controlsButton of the spec (docs/spec/components/controls.json); the caller gives it its element name. */
+export function formButton(doc, { label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, title = null }) {
   if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
   if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
-  const el = part(doc, "button", "set-btn");
-  el.type = "button";
-  el.dataset.variant = variant;
-  if (size === "sm") el.classList.add("set-btn--sm");
-  if (icon !== null) el.insertAdjacentHTML("afterbegin", icon);
-  el.append(label);
-  if (title !== null) el.title = title;
-  el.disabled = disabled;
+  if (iconOnly && icon === null) throw new Error(`the icon-only button ${label} names no icon`);
+  const el = controlsButtonElement(doc, { name: "", label, icon, variant, size, iconOnly, disabled });
+  delete el.dataset.expose;
+  if (!iconOnly && title !== null) el.title = title;
   return el;
 }
 
@@ -337,6 +331,7 @@ export function formKeyLine(doc, pairs, controls = []) {
  */
 export function formChoice(doc, { text, current, label, description = null }) {
   const el = controlsChoiceRowElement(doc.createElement("div"));
+  el.dataset.current = String(current);
   const body = controlsChoiceBodyElement(doc.createElement("div"));
   body.append(controlsChoiceTextElement(doc, { text }));
   if (description !== null) body.append(formCaption(doc, { text: description, help: true }));

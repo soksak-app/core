@@ -124,7 +124,8 @@ test("a Button item with iconOnly draws the square icon button of the design wit
   assert.equal(button.textContent, "", "the icon button draws a visible label");
   assert.deepEqual([button.title, button.getAttribute("aria-label")], ["아이콘 버튼", "아이콘 버튼"]);
   const s = style(button);
-  assert.deepEqual([s.width, s.paddingLeft, s.paddingRight], ["var(--field-h)", "0px", "0px"]);
+  // The square of controlsButton: the height of the field at the aspect ratio 1, without padding.
+  assert.deepEqual([s.height, s.aspectRatio, s.paddingLeft, s.paddingRight], ["var(--field-h)", "1 / 1", "0px", "0px"]);
 });
 
 test("the foot draws the declared ok icon in the ok tone before the line of saving, as the design's .c-foot", async () => {

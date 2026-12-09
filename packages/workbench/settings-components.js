@@ -6,7 +6,7 @@ import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, controlsToggleElement, formValue, controlsButtonElement, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
+  formSelect, formText, formToast, controlsToggleElement, formValue, formButton, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
   controlsSliderElement, controlsSliderRangeElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
@@ -185,9 +185,9 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
-  // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
-  const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
-  if (title !== null) el.title = title;
+  // The button of the component set: formButton, the generated element of controlsButton that refuses a variant or a size outside the
+  // spec, whose icon is the markup of the declared icon (F1987-7.114).
+  const el = formButton(document, { label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled, title });
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
   mark(el, command, params);
@@ -1014,7 +1014,7 @@ export function settingsHeadScopeElement(root) {
 /** Creates the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs in the muted color, breaking after a space, a hyphen and a path separator in the document doc, showing text, exposed as the element name. */
 export function settingsHeadFolderElement(doc, { name, text } = {}) {
   const el = doc.createElement("p");
-  el.className = "set-folder";
+  el.className = "set-head__folder";
   el.dataset.expose = name;
   el.replaceChildren(...text.split(/(?<=[ \-/\\])/).flatMap((part, index) => (index === 0 ? [part] : [doc.createElement("wbr"), part])));
   return el;

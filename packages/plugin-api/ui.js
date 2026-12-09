@@ -9,7 +9,7 @@
 // (docs/spec/exposure.md#user-interface). The module imports only modules of this package, so the core root serves it to a view.
 
 import {
-  BUTTON_SIZES, BUTTON_VARIANTS, TONES, contextIconMarkup, controlsButtonElement, designIconMarkup, formBadge, formButton, formCaption, formChip, formField, formHelp,
+  BUTTON_SIZES, BUTTON_VARIANTS, TONES, contextIconMarkup, designIconMarkup, formBadge, formButton, formCaption, formChip, formField, formHelp,
   formHelpText, formIcon, formKeyLine, formLink, formOverlayToggle, formPath, formRow, formSection, formSegmented, controlsToggleElement, formSelect, formSurface, formText, formToast, formValue, formChoice, setFormFolded,
 } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
@@ -170,11 +170,7 @@ export function createUi({ root, binder, report }) {
     requireBoolean("Button", "disabled", disabled);
     requireTextOrNull("Button", "title", title);
     requireParams("Button", params);
-    // The icon-only form is the generated controlsButton of the spec (docs/spec/components/controls.json).
-    const el = iconOnly
-      ? controlsButtonElement(doc, { name: expose ?? "", label, variant, size, icon: iconOf(name), iconOnly: true, disabled })
-      : formButton(doc, { label, variant, size, icon: iconOf(name), disabled, title });
-    if (iconOnly && title !== null) el.title = title;
+    const el = formButton(doc, { label, variant, size, icon: iconOf(name), iconOnly, disabled, title });
     return bind("Button", el, command, params, expose);
   }
 

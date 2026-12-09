@@ -17,8 +17,9 @@ function declarationsOf(selector) {
 }
 
 test("a disabled Button and a disabled Toggle dim at the disabled settings opacity", () => {
-  assert.match(declarationsOf(".set-btn:disabled"), /opacity:\s*var\(--set-disabled-opacity\)\s*;/);
-  assert.match(declarationsOf(".set-toggle:disabled"), /opacity:\s*var\(--set-disabled-opacity\)\s*;/);
+  // The rules of the generated parts controlsButton and controlsToggle, written on one line without a last semicolon.
+  assert.match(declarationsOf("button.set-btn:disabled"), /opacity:\s*var\(--set-disabled-opacity\)\s*(;|$)/);
+  assert.match(declarationsOf("button.set-toggle:disabled"), /opacity:\s*var\(--set-disabled-opacity\)\s*(;|$)/);
 });
 
 test("a disabled Select dims at the disabled input opacity", () => {

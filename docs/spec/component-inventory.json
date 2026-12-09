@@ -5251,24 +5251,7 @@
           "selector": ".c-btn.sm"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-btn--sm"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formButton"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "button"
-        }
-      ],
+      "page": [],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -5320,12 +5303,7 @@
           "selector": ".c-btn.icon"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "controlsButtonElement"
-        }
-      ],
+      "page": [],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_controls.go",
@@ -7531,7 +7509,7 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-folder"
+          "symbol": ".set-head__folder"
         },
         {
           "file": "packages/workbench/settings-components.js",

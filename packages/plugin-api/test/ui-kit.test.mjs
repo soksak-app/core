@@ -66,7 +66,7 @@ test("Button and IconButton draw the variants, sizes, icons and the icon-only fo
   click(window, primary);
   assert.deepEqual(runs, [{ name: "probe.send", params: { id: 1 } }]);
   const small = ui.Button({ label: "새로", size: "sm", icon: "settings-plus", command: "probe.new", expose: "probe.new" });
-  assert.ok(small.classList.contains("set-btn--sm"));
+  assert.equal(small.dataset.size, "sm");
   assert.equal(small.querySelector("svg").outerHTML, new JSDOM(designIcon("settings-plus")).window.document.body.innerHTML);
   const iconOnly = ui.IconButton({ icon: "settings-close", label: "닫기", command: "probe.close", expose: "probe.close" });
   assert.deepEqual([...iconOnly.classList], ["set-btn", "set-btn--iconOnly"]);
@@ -375,7 +375,9 @@ test("Choice draws the text, the description and the small Button of a choice, p
   const { window, ui, runs, place } = kit();
   const current = place(ui.Choice({ text: "claude-opus-5-5-with-a-very-long-name", current: true, description: "기본 모델", command: "probe.pick", params: { id: "opus" }, expose: "probe.pick" }));
   assert.equal(current.className, "set-choice");
-  assert.deepEqual([...current.children].map((child) => child.className), ["set-choice__body", "set-btn set-btn--sm"]);
+  assert.equal(current.dataset.current, "true");
+  assert.deepEqual([...current.children].map((child) => child.className), ["set-choice__body", "set-btn"]);
+  assert.equal(current.querySelector(".set-btn").dataset.size, "sm");
   assert.equal(current.querySelector(".set-choice__text").textContent, "claude-opus-5-5-with-a-very-long-name");
   assert.equal(current.querySelector(".set-caption.set-caption--help").textContent, "기본 모델");
   const button = current.querySelector("button");
@@ -450,15 +452,17 @@ test("every operable element that the kit draws is bound to a command and carrie
 });
 
 test("the text layout rules hold in the stylesheet of the kit: labels keep one line, titles and paths elide, content wraps", () => {
-  // A selector may own a rule of the hand reset and a generated rule of its part, so the text of every rule of the selector is read.
+  // A selector may have a hand rule and a generated rule, so the declarations of every rule of the selector are read together.
   const rule = (selector) => {
-    // A selector may hold a reset rule and its look rule, so every rule of the selector is read.
-    const parts = UI_STYLE.split(`\n${selector} {\n`).slice(1);
-    assert.ok(parts.length > 0, `the kit has no rule ${selector}`);
-    return parts.map((part) => part.slice(0, part.indexOf("\n}"))).join("\n");
+    const blocks = [];
+    for (let at = UI_STYLE.indexOf(`\n${selector} {\n`); at >= 0; at = UI_STYLE.indexOf(`\n${selector} {\n`, at + 1)) {
+      blocks.push(UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at)));
+    }
+    assert.ok(blocks.length > 0, `the kit has no rule ${selector}`);
+    return blocks.join("\n");
   };
-  for (const selector of [".set-btn", ".set-badge", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
-  for (const selector of [".set-btn", ".set-badge", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: none;/);
+  for (const selector of [".set-btn__label", ".set-badge", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
+  for (const selector of ["button.set-btn", ".set-badge", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: (none|0 0 auto);/);
   // A chip is a fixed row of the spec, which neither grows nor shrinks (controlsChip).
   assert.match(rule(".set-chip"), /flex: 0 0 auto;/);
   for (const selector of [".set-group__name", ".set-fold__label", ".set-row__name", ".set-select__v", ".set-path--elide", ".set-toast__text"]) {

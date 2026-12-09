@@ -1593,7 +1593,7 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-folder"
+          "class": "set-head__folder"
         }
       }
     },
