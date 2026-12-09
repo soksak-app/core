@@ -1437,6 +1437,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-8.70",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-cover-layer.test.mjs", id: "the reader takes a blur of a cover, a chrome length, and refuses another blur" },
+      { file: "scripts/test/generate-cover-layer.test.mjs", id: "mygo returns the blur of the window root, and the page and gpuikit write no blur of the cover" },
+    ],
+    expected: "A cover takes a chrome length blur that each host draws on the window root: the page by the host rule, mygo by the generated Blur method, gpuikit by its native host filter.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-8.64",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },

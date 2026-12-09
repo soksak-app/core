@@ -66,3 +66,25 @@ test("mygo and the page draw a cover as any layer: the same input and the same r
   const goBare = writerOf("mygo")(readOne(bareCover()));
   assert.ok(goBare.includes("s.binder.Watched(ui.Row(c))"), `the bare cover is not an overlay root:\n${goBare}`);
 });
+
+// The blur of a cover (F1987-8.70): what lies under an open dialog is blurred by a chrome length, as the design blurs the workbench by
+// scrim-blur. Each host blurs the window root and not the cover: the host blurs each web document, the main page included, with the rule
+// of background.js (backgroundBlurRule of chrome-metrics.js), so the page writes no rule; mygo blurs the root of the window by the
+// generated <name>Blur; gpui has no filter of an element (no blur primitive in the scene of gpui-pre), so the gpuikit host blurs the
+// drawing of the window natively on setDialogBackground and the component writes no call.
+test("the reader takes a blur of a cover, a chrome length, and refuses another blur", () => {
+  assert.equal(readOne(bareCover({ blur: "scrim-blur" })).look.blur, "scrim-blur");
+  assert.throws(() => readOne(bareCover({ blur: "scrim-alpha" })), /the look blur scrim-alpha is no chrome length/);
+  assert.throws(() => readOne(cover({ cover: undefined, blur: "scrim-blur" })), /the look blur needs a cover/);
+});
+
+test("mygo returns the blur of the window root, and the page and gpuikit write no blur of the cover", () => {
+  const goBlur = writerOf("mygo")(readOne(bareCover({ blur: "scrim-blur" })));
+  assert.ok(goBlur.includes("func (s *Shell) sampleCoverBlur() float32 {"), goBlur);
+  assert.ok(goBlur.includes('return float32(s.options.Declared.ChromeNumber("scrim-blur", "px"))'), goBlur);
+  assert.ok(!goBlur.includes(".Blur("), `the cover blurs itself:\n${goBlur}`);
+  const page = writerOf("page", 1)(readOne(bareCover({ blur: "scrim-blur" })));
+  assert.equal(page, writerOf("page", 1)(readOne(bareCover())));
+  const rust = writerOf("gpuikit")(readOne(bareCover({ blur: "scrim-blur" })));
+  assert.equal(rust, writerOf("gpuikit")(readOne(bareCover())));
+});
