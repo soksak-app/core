@@ -1,5 +1,5 @@
 //! The drag of a group header ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)): a press and drag on the
-//! header of a group card outside its controls moves the group card. While it is dragged, each point resolves by the target search
+//! name of a group card, which fills its header outside its controls, moves the group card. While it is dragged, each point resolves by the target search
 //! of the rule of sizes ([target search](../../../docs/spec/groups.md#target-search)), `core.drag` reports the drag with `tab` `""`,
 //! the group card as `card`, the resolved `target` and as `preview` the rectangle that the move gives the group card, and the release
 //! runs `core.card.move {card, target, side}` with that target. A release with no target changes nothing and shows no error.
@@ -21,11 +21,15 @@ use crate::{
     shell::Model,
 };
 
-/// HeaderDrag is the value that GPUI carries while the header of the group card `card` is dragged.
+/// HeaderDrag is the value that GPUI carries while the name of a group card is dragged: the drag command of the name,
+/// `core.card.move {card}` of the dragged group card, which the release completes with the target of the drop.
 #[derive(Clone, Debug)]
 pub struct HeaderDrag {
-    pub card: String,
+    pub command: Command,
 }
+
+/// HeaderHold starts the drag of the name of a group card: it takes the drag.
+pub type HeaderHold = Rc<dyn Fn(&HeaderDrag, &mut Window, &mut App)>;
 
 /// DividerDrag is the value that GPUI carries while a divider is dragged ([drawing](../../../docs/spec/groups.md#drawing)): the drag
 /// command of the divider, `core.boundary.move` with the axis and the line of its boundary, and whether the line runs across y, so the
@@ -65,10 +69,11 @@ impl DividerDragging {
     }
 }
 
-/// GroupDragging is the drag of a group header in progress: the dragged group card, the band where the drag entered its line, the
-/// resolved target of the last point and the rectangle that the move to it gives the group card in plane points.
-#[derive(Clone, Debug, Default, PartialEq)]
+/// GroupDragging is the drag of a group header in progress: its drag command, the dragged group card, the band where the drag entered
+/// its line, the resolved target of the last point and the rectangle that the move to it gives the group card in plane points.
+#[derive(Clone, Debug, PartialEq)]
 pub struct GroupDragging {
+    pub command: Command,
     pub card: String,
     anchor: Option<Anchor>,
     target: Option<DropTarget>,
@@ -76,7 +81,8 @@ pub struct GroupDragging {
 }
 
 impl GroupDragging {
-    /// move_params returns the parameters of the `core.card.move` that the release runs, or None for a release with no target.
+    /// move_params returns the parameters of the drag command that the release runs, its params with the target and the side of the
+    /// drop, or None for a release with no target.
     pub fn move_params(&self) -> Option<Value> {
         let (target, side) = match self.target.as_ref()? {
             DropTarget::Add { target, side, .. } => (named(target), *side),
@@ -84,7 +90,10 @@ impl GroupDragging {
             // A group card holds no tabs, so a tab strip is no target of it.
             DropTarget::Strip(_) => return None,
         };
-        Some(json!({"card": self.card, "target": target, "side": side}))
+        let mut params = self.command.params.clone();
+        params["target"] = target;
+        params["side"] = json!(side);
+        Some(params)
     }
 
     /// preview returns the rectangle of the drop preview in plane points, or None while the drag has no target.
@@ -116,11 +125,19 @@ fn options() -> TargetOptions {
 }
 
 impl Model {
-    /// drag_begin starts the drag of the header of the group card card.
-    pub fn drag_begin(&mut self, card: &str) {
+    /// drag_begin starts the drag of the name of a group card with its drag command, `core.card.move {card}` of the dragged group card.
+    pub fn drag_begin(&mut self, command: Command) {
+        // default: a drag command without a card drags no group card of the tree, and its release has no target.
+        let card = command.params["card"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
         self.dragging = Some(GroupDragging {
-            card: card.to_string(),
-            ..GroupDragging::default()
+            command,
+            card,
+            anchor: None,
+            target: None,
+            preview: None,
         });
     }
 

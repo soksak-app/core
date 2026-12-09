@@ -40,7 +40,7 @@ use crate::{
     },
     notices::{Line, Notice, counted_title},
     program_state::ProgramState,
-    settings_controls::Command,
+    settings_controls::{Command, Gesture, Gestures},
     shell::{Draw, Model, Project, Screen},
     sidebar_sections::DrawnSidebar,
     tab_overlays::TabOverlayState,
@@ -1420,7 +1420,6 @@ fn group(
             _ => colors.frame,
         },
     };
-    let blur = || draw.press("core.card.focus", json!({ "card": null }));
     let head = GroupHead::new(
         draw.binder,
         id.to_string(),
@@ -1432,13 +1431,28 @@ fn group(
         // default: a group without a name has the empty name.
         tree.name(id).unwrap_or_default(),
         GroupPresses {
-            name: blur(),
             tools: draw.press("core.card.tools", json!({ "card": id })),
         },
     )
     .tools(tools)
-    .on_rename(draw.press("core.rename.begin", json!({"kind": "group", "id": id})))
-    .on_drag(draw.drag_begin(id));
+    // The name clears the focus on a press, renames the group on a double press and moves it on a drag, whose release completes
+    // core.card.move with the target of the drop ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+    .gestures(
+        Gestures::default()
+            .on(
+                Gesture::Press,
+                Command::new("core.card.focus", json!({ "card": null })),
+            )
+            .on(
+                Gesture::DoublePress,
+                Command::new("core.rename.begin", json!({"kind": "group", "id": id})),
+            )
+            .on(
+                Gesture::Drag,
+                Command::new("core.card.move", json!({ "card": id })),
+            ),
+    )
+    .on_hold(draw.header_hold());
     // The field of a group name has the text size of the name, and its text starts where the text of the name started.
     let head = match crate::chrome::renamed(draw, "group", id) {
         true => head.renaming(

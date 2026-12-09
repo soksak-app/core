@@ -150,7 +150,8 @@ test("a double-click on the name of a group card that its header captured begins
 test("a drag of a group header previews its move, reports the drag and runs core.card.move at the release", { timeout: 5000 }, async () => {
   arrange();
   await settled();
-  const header = groupElement("card-4").querySelector(".group__head");
+  // The name fills the header outside its controls and carries the drag (docs/spec/groups.md#moving-and-dropping).
+  const header = groupElement("card-4").querySelector(".group__head > .group__name");
   const tree = plane.currentTree();
   const head = tree.headRect("card-4");
   const target = tree.rect("card-3");
@@ -175,7 +176,7 @@ test("a drag of a group header previews its move, reports the drag and runs core
   assert.deepEqual(drag.preview, plane.currentTree().rect("card-4"), "the preview is not the rectangle that the move gave the group card");
   // A release with no zone changes nothing.
   const before = JSON.stringify(plane.currentGrid().toJSON());
-  const moved = groupElement("card-4").querySelector(".group__head");
+  const moved = groupElement("card-4").querySelector(".group__head > .group__name");
   const again = plane.currentTree().headRect("card-4");
   pointer(moved, "pointerdown", again.x + 8, again.y + again.h / 2);
   pointer(moved, "pointermove", again.x + 40, again.y + again.h / 2);

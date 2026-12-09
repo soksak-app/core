@@ -226,7 +226,7 @@ test("the name of a group card is the generated groupName handle in the three wo
   const css = read("packages/workbench/app.css");
   assert.ok(css.includes(".group__name--lead{padding-left:0}"));
   assert.doesNotMatch(css, /\.group__head \.activity \+ \.group__name/);
-  assert.equal(css.split(".group__name{").length, 2, "one rule draws the name");
+  assert.equal(css.split("\n.group__name{").length, 2, "one rule draws the name; the fit of the header measures it by hand");
   assert.match(read("packages/workbench/components-cards.js"), /groupNameElement\(document, \{ name: "core\.group\.name", text: "" \}\)/);
   const plane = read("packages/workbench/plane.js");
   // The name carries the drag: a press on the header outside the name starts none.

@@ -2,6 +2,7 @@
 // this module, which creates the element and the attributes of the object. A drawing module composes these components and creates no
 // element itself, so one component of an object serves every screen that shows it.
 import { bind, mark } from "./commands.js";
+import { groupNameElement } from "./components-card.js";
 import { formSegmented } from "./components-form.js";
 import { iconMarkup } from "./icons.js";
 
@@ -23,9 +24,9 @@ export function groupCardElement(id) {
   const head = document.createElement("header");
   head.className = "group__head";
   head.dataset.expose = "core.group.header";
-  const name = document.createElement("span");
-  name.className = "group__name";
-  name.dataset.expose = "core.group.name";
+  // The name, groupName of the spec, fills the header outside its controls: a press clears the focus, a double press renames the group
+  // card and a drag moves it, which the plane takes (docs/spec/groups.md#moving-and-dropping).
+  const name = groupNameElement(document, { name: "core.group.name", text: "" });
   mark(name, "core.card.focus", { card: null });
   const acts = document.createElement("span");
   acts.className = "chrome__acts";

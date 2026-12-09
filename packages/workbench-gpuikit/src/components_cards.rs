@@ -25,7 +25,7 @@ use crate::{
     components_sidebar::SidebarStatus,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
-    plane_drag::{DividerDrag, DividerHold, HeaderDrag},
+    plane_drag::{DividerDrag, DividerHold, HeaderDrag, HeaderHold},
     settings_controls::{Command, Gesture, Gestures},
     surfaces::{Slot, SurfaceSlots},
 };
@@ -972,9 +972,8 @@ pub fn group_card(
         )
 }
 
-/// GroupPresses are the presses of a group header that run no head tool: the name, which clears the focus, and ⋯.
+/// GroupPresses are the presses of a group header that run no head tool and no gesture of its name: ⋯.
 pub struct GroupPresses {
-    pub name: Press,
     pub tools: Press,
 }
 
@@ -1018,8 +1017,9 @@ fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels
 /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
 /// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
 /// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the
-/// state of each tool, as the head of a content card reports its `acts`. A press and drag on the header outside its head buttons
-/// starts the drag of its group card, [HeaderDrag], which runs its drag handler
+/// state of each tool, as the head of a content card reports its `acts`. The name is the generated [GroupName], which fills the room
+/// of the header outside its controls and runs the gestures of the header: a press clears the focus, a double press renames the group
+/// and a drag carries its drag command as a [HeaderDrag], which runs its hold handler
 /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
 #[derive(IntoElement)]
 pub struct GroupHead {
@@ -1033,15 +1033,15 @@ pub struct GroupHead {
     presses: GroupPresses,
     tools: Vec<HeadTool>,
     activity: Option<SharedString>,
-    rename: Option<Press>,
+    gestures: Gestures,
+    hold: Option<HeaderHold>,
     field: Option<RenameField>,
-    drag: Option<Press>,
     choices: Option<GroupChoices>,
 }
 
 impl GroupHead {
     /// new returns the header of the group card key named name, width by height (size), in colors, with its content the padding
-    /// pad inside its sides, whose name and ⋯ run presses.
+    /// pad inside its sides, whose ⋯ runs presses.
     pub fn new(
         binder: &Rc<Binder>,
         key: impl Into<SharedString>,
@@ -1061,9 +1061,9 @@ impl GroupHead {
             presses,
             tools: Vec::new(),
             activity: None,
-            rename: None,
+            gestures: Gestures::default(),
+            hold: None,
             field: None,
-            drag: None,
             choices: None,
         }
     }
@@ -1074,15 +1074,15 @@ impl GroupHead {
         self
     }
 
-    /// on_drag sets the handler that the start of a drag of the header runs.
-    pub fn on_drag(mut self, drag: Press) -> Self {
-        self.drag = Some(drag);
+    /// gestures sets the commands of the gestures of the name: its press, its double press and its drag.
+    pub fn gestures(mut self, gestures: Gestures) -> Self {
+        self.gestures = gestures;
         self
     }
 
-    /// on_rename sets the handler that a double press on the name runs.
-    pub fn on_rename(mut self, rename: Press) -> Self {
-        self.rename = Some(rename);
+    /// on_hold sets the handler that the start of a drag of the name runs with the drag.
+    pub fn on_hold(mut self, hold: HeaderHold) -> Self {
+        self.hold = Some(hold);
         self
     }
 
@@ -1156,7 +1156,6 @@ impl RenderOnce for GroupHead {
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("tools".into(), json!(tools_fit.name()));
         let size = look.text("text-small-at-base");
-        let pad_x = d.length("tab-pad-x");
         let (icon, gap) = activity_mark(size);
         let activity = self.activity.map(|activity| {
             div()
@@ -1170,37 +1169,20 @@ impl RenderOnce for GroupHead {
                     look,
                 ))
         });
-        let press = self.presses.name.clone();
-        let rename = self.rename.clone();
-        let name = Bound::new(
-            self.binder.clone(),
+        let lead = activity.is_some();
+        let name = GroupName::new(
+            &self.binder,
             "core.group.name",
-            div()
-                .id(ElementId::Name(
-                    format!("core.group.name/{}", self.key).into(),
-                ))
-                .flex_grow(1.)
-                .flex_shrink(1.)
-                .min_w(px(0.))
-                .pl(if activity.is_some() { px(0.) } else { pad_x })
-                .pr(pad_x)
-                .truncate()
-                .text_size(size)
-                .text_color(look.palette.fg2)
-                .on_click(move |event, window, cx| {
-                    // The release of a drag of the header is no press of the name.
-                    if cx.has_active_drag() {
-                        return;
-                    }
-                    match (event.click_count(), rename.as_ref()) {
-                        (2, Some(rename)) => rename(window, cx),
-                        _ => press(window, cx),
-                    }
-                })
-                .child(self.name.clone()),
+            self.key.clone(),
+            self.name,
+            lead,
+            head_dot_look(look),
         )
-        .text(self.name)
-        .on_press(self.presses.name);
+        .commands(self.gestures);
+        let name = match self.hold {
+            Some(hold) => name.on_hold(hold),
+            None => name,
+        };
         let name = match self.field {
             Some(field) => field.into_any_element(),
             None => name.into_any_element(),
@@ -1237,7 +1219,6 @@ impl RenderOnce for GroupHead {
             .on_choose(offered.choose)
         });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
-        let drag = self.drag.map(|begin| (begin, self.key.to_string()));
         let row = div()
             .id(ElementId::Name(
                 format!("core.group.header/{}", self.key).into(),
@@ -1258,15 +1239,7 @@ impl RenderOnce for GroupHead {
             .child(name)
             .children(choices)
             .children(tools)
-            .child(more)
-            .when_some(drag, |row, (begin, card)| {
-                row.on_drag(HeaderDrag { card }, move |_, _, window, cx| {
-                    begin(window, cx);
-                    // The group card stays at its place while it is dragged, and the drop preview shows where it goes, so the
-                    // pointer carries no view.
-                    cx.new(|_| EmptyView)
-                })
-            });
+            .child(more);
         Bound::new(self.binder, "core.group.header", row)
             .role("group")
             .report(self.key, Value::Object(acts))
@@ -2807,3 +2780,130 @@ impl RenderOnce for PlaneStage {
 }
 
 // generated:end planeStage
+
+// generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// GroupName is the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus,
+/// a double press renames the group card and a drag moves it, the element of its name of the role button.
+#[derive(IntoElement)]
+pub struct GroupName {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    text: SharedString,
+    lead: bool,
+    commands: Gestures,
+    hold: Option<HeaderHold>,
+    look: FrameLook,
+}
+
+impl GroupName {
+    /// new returns the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
+    /// focus, a double press renames the group card and a drag moves it, the element name keyed by key showing text, with no padding at its
+    /// start while lead is set.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        lead: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            text: text.into(),
+            lead,
+            commands: Gestures::default(),
+            hold: None,
+            look,
+        }
+    }
+
+    /// command makes a press of the binder on the handle run command.
+    pub fn command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::Press, command);
+        self
+    }
+
+    /// double_command makes a double press of the handle run command.
+    pub fn double_command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::DoublePress, command);
+        self
+    }
+
+    /// drag_command makes a drag of the handle run command, with the target of the drop.
+    pub fn drag_command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::Drag, command);
+        self
+    }
+
+    /// commands sets the commands of all gestures at once.
+    pub fn commands(mut self, commands: Gestures) -> Self {
+        self.commands = commands;
+        self
+    }
+
+    /// on_hold makes the start of a drag run hold with the drag.
+    pub fn on_hold(mut self, hold: HeaderHold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
+}
+
+impl RenderOnce for GroupName {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let pad = declarations().length("tab-pad-x");
+        let press = self
+            .commands
+            .press()
+            .and_then(|command| self.binder.press(command));
+        let double = self
+            .commands
+            .get(Gesture::DoublePress)
+            .and_then(|command| self.binder.press(command));
+        let drag = self.commands.get(Gesture::Drag).cloned().zip(self.hold);
+        let clicked = press.clone();
+        let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
+        let handle = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .flex_grow(1.)
+            .flex_shrink(1.)
+            .min_w(px(0.))
+            .pl(if self.lead { px(0.) } else { pad })
+            .pr(pad)
+            .truncate()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.fg2)
+            .cursor_grab()
+            .on_click(move |event, window, cx| {
+                // The release of a drag is no press of the handle.
+                if cx.has_active_drag() {
+                    return;
+                }
+                match (event.click_count(), double.as_ref(), clicked.as_ref()) {
+                    (2, Some(double), _) => double(window, cx),
+                    (_, _, Some(press)) => press(window, cx),
+                    _ => {}
+                }
+            })
+            .when_some(drag, |handle, (command, hold)| {
+                handle.on_drag(HeaderDrag { command }, move |drag, _, window, cx| {
+                    hold(drag, window, cx);
+                    // The holder stays at its place while it is dragged, and the drop preview shows where it goes, so the pointer
+                    // carries no view.
+                    cx.new(|_| EmptyView)
+                })
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder.clone(), self.name.clone(), handle)
+            .role("button")
+            .text(self.text);
+        match press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end groupName

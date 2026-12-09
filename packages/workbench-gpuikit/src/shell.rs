@@ -2610,13 +2610,13 @@ impl Draw<'_> {
         })
     }
 
-    /// drag_begin returns the handler that starts the drag of the header of the group card card
+    /// header_hold returns the handler that starts the drag of the name of a group card with the drag command that the drag carries
     /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
-    pub fn drag_begin(&self, card: &str) -> Press {
-        let (shell, card) = (self.shell.clone(), card.to_string());
-        Rc::new(move |_, cx: &mut App| {
+    pub fn header_hold(&self) -> crate::plane_drag::HeaderHold {
+        let shell = self.shell.clone();
+        Rc::new(move |drag, _, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {
-                shell.model.drag_begin(&card);
+                shell.model.drag_begin(drag.command.clone());
                 cx.notify();
             });
             if let Err(error) = ran {
@@ -8476,8 +8476,8 @@ impl Shell {
         cx.notify();
     }
 
-    /// drag_release ends the drag of a group header: a release on the stage (dropped) with a target runs `core.card.move` to that
-    /// target, and a release with no target or outside the stage changes nothing and shows no error. It ends the drag of a divider
+    /// drag_release ends the drag of a group header: a release on the stage (dropped) with a target runs its drag command,
+    /// `core.card.move`, to that target, and a release with no target or outside the stage changes nothing and shows no error. It ends the drag of a divider
     /// too, wherever the pointer is: its drag command, `core.boundary.move`, runs once with the position where the drag left the
     /// line, which gives the result of every move of a boundary and its record ([minimum size](../../../docs/spec/groups.md#minimum-size)).
     pub fn drag_release(&mut self, dropped: bool, cx: &mut Context<Self>) {
@@ -8492,7 +8492,7 @@ impl Shell {
         };
         self.run = Run::Ending { placed: false };
         if let Some(params) = dragging.move_params().filter(|_| dropped) {
-            self.perform("core.card.move", &params, cx);
+            self.perform(&dragging.command.name, &params, cx);
         }
         cx.notify();
     }

@@ -427,6 +427,53 @@
           "class": "stage"
         }
       }
+    },
+    {
+      "name": "groupName",
+      "family": "card",
+      "summary": "the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a double press renames the group card and a drag moves it",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "key",
+          "kind": "item"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "lead",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "handle",
+        "text": "text",
+        "lead": "lead"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "color": "fg2",
+        "pad": "tab-pad-x"
+      },
+      "states": [],
+      "behaviors": [
+        "press",
+        "doublePress",
+        "drag"
+      ],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "group__name"
+        }
+      }
     }
   ]
 }

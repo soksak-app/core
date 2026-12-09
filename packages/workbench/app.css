@@ -312,8 +312,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    edge with a gap and rule at the seam (docs/spec/groups.md#drawing). */
 .group__head{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 calc(var(--card-head-pad) + var(--bw));overflow:hidden;
   border-bottom:var(--bw) solid}
-.group__name{flex:1 1 auto;min-width:0;padding-left:var(--tab-pad-x);padding-right:var(--tab-pad-x);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-small);
-  color:var(--fg2);cursor:grab;user-select:none}
 /* The fit of a group header measures the name at the width of its text (docs/spec/groups.md#headers). */
 .group__head[data-measure] .group__name{flex:0 0 auto}
 
@@ -417,7 +415,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .activity{display:inline-grid;flex:0 0 auto;font-size:var(--activity-text);width:var(--activity-icon-em);height:var(--activity-icon-em);margin-right:calc(var(--activity-gap-em) - var(--activity-holder-gap))}
 .tab .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--tab-gap)}
 .group__head .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--card-head-gap)}
-.group__head .activity + .group__name{padding-left:0}
 .bar-tab .activity{--activity-text:var(--text-control);--activity-holder-gap:var(--bar-tab-gap)}
 .activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-activity);stroke-linecap:round;stroke-linejoin:round}
 .activity[data-activity=attention]{color:var(--focus)}
@@ -972,3 +969,8 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .sp-rule{position:absolute;pointer-events:none;background:var(--rule)}
 .sp-rule[data-virtual=true]{background:color-mix(in srgb, var(--rule) var(--sp-line-crossing-mix), transparent)}
 /* generated:end planeRule */
+
+/* generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.group__name{flex:1 1 auto;min-width:0;padding:0 var(--tab-pad-x);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-small);color:var(--fg2);cursor:grab;user-select:none}
+.group__name--lead{padding-left:0}
+/* generated:end groupName */

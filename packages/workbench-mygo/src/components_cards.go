@@ -102,12 +102,6 @@ func (s *Shell) groupHeader(c *ui.Context, id string, width, height, pad float32
 		Role(ui.RoleGroup).Label("core.group.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(look.Line).Background(look.Head).Children(children)
 }
 
-// groupNameText draws the name of a group card in its header: one line of the text size size that ends in an ellipsis.
-func (s *Shell) groupNameText(c *ui.Context, name string, size float32) {
-	m := s.metrics
-	ui.Text(c, name).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(size).TextColor(s.palette.Fg2)
-}
-
 // headToolsRow draws the row of the head tools of a group card that the header shows in place of its folded buttons.
 func (s *Shell) headToolsRow(c *ui.Context, children func()) {
 	m := s.metrics
@@ -441,12 +435,6 @@ func glideStrip(state *ui.ScrollState, to float32) {
 	state.ScrollTo(to, 0, ui.Smooth)
 }
 
-// groupNameLabel lays out the name button of a group header: it keeps the focus where it is, grows over the room that the head buttons
-// leave, and stands its name at the start, padX from the end and start from the start, centred across (docs/spec/groups.md#headers).
-func groupNameLabel(label ui.Element, padX, start float32, name string) {
-	label.KeepFocus().Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, padX, 0, start).Label(name).Tooltip(name)
-}
-
 // badgeWidth is the width of the badge of the card id on its head, 0 without one: the text at set-text-xs in weight 600 and set-badge-pad
 // at each side, as drawBadge draws it.
 func (s *Shell) badgeWidth(c *ui.Context, id string) float32 {
@@ -632,3 +620,27 @@ func (s *Shell) planeStage(c *ui.Context, rect ui.Rect) {
 }
 
 // generated:end planeStage
+
+// generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// groupName draws the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
+// focus, a double press renames the group card and a drag moves it. It is the button name that runs command with params under key, which
+// keeps the focus where it is, grows over the room of its holder and shows text at its start, in one line of text-small-at-base in fg2 cut
+// with an ellipsis, tab-pad-x inside each end and none at the start while lead is set, with the grab cursor. double takes its double press
+// and input its drag.
+func (s *Shell) groupName(c *ui.Context, name, command, key string, params any, text string, lead bool, double func(ui.Element), input func(ui.InputEvent) bool) {
+	pad := s.metrics.tabPadX
+	start := pad
+	if lead {
+		start = 0
+	}
+	handle := s.binder.Press(c, name, command, key, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorGrab).KeepFocus().
+		Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, pad, 0, start)
+	double(handle)
+	handle.HandleInput(input)
+	handle.Children(func() {
+		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Fg2)
+	})
+}
+
+// generated:end groupName

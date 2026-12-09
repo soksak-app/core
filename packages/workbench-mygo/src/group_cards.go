@@ -252,7 +252,9 @@ func (s *Shell) groupHeadRect(id string) (layout.Rect, bool) {
 func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height float32) {
 	m := s.metrics
 	tools := s.groupHeadTools(id)
-	size, family := s.tabText()
+	// The name is of the small text size, as the page draws .group__name; it measures in the font of a card tab.
+	_, family := s.tabText()
+	size := s.textSmall()
 	nameWidth := textWidth(c, name, size, family) + 2*m.tabPadX
 	// The icon of the activity of the group card stands before its name, so the name takes its width and the gap of the header with it
 	// (docs/spec/activity.md#drawing).
@@ -301,24 +303,17 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			// (docs/spec/groups.md#headers).
 			s.drawRenameField(c, 0, size).Grow(1).Shrink(1).MarginStart(m.tabPadX - s.palette.BorderWidth - s.frameLength(m.barTabRootPad))
 		} else {
-			nameStart := m.tabPadX
 			if activity != "" {
 				s.drawActivity(c, "core.activity.group", id, activity, icon).MarginEnd(iconGap - m.cardHeadGap)
-				nameStart = 0
 			}
-			// A press on the name, which fills the header outside its buttons, lands on no content card and clears the focus
-			// (docs/spec/groups.md#focus).
-			label := s.binder.Press(c, "core.group.name", "core.card.focus", id, focusParam{})
-			// The name stands at the start of the place of the tab strip, where the first tab of a content card stands; a button centres its
-			// content otherwise (docs/spec/groups.md#headers).
-			groupNameLabel(label, m.tabPadX, nameStart, name)
-			s.renameOnDoubleClick(label, target)
-			// The name grows over the room that the buttons leave, so a press on the header outside its buttons drags the group card. The
-			// buttons take their own presses, so only the name starts the drag, and its release ends it.
-			label.HandleInput(s.groupHeadInput(id))
-			label.Children(func() {
-				s.groupNameText(c, name, size)
-			})
+			// The name, groupName of the spec, fills the header outside its buttons and stands at the start of the place of the tab strip,
+			// where the first tab of a content card stands, without its start padding beside the icon of the activity. A press clears the
+			// focus, as it lands on no content card (docs/spec/groups.md#focus), a double press renames the group, and a drag moves the
+			// group card: the buttons take their own presses, so only the name starts the drag, and its release ends it
+			// (docs/spec/groups.md#headers).
+			s.groupName(c, "core.group.name", "core.card.focus", id, focusParam{}, name, activity != "", func(label ui.Element) {
+				s.renameOnDoubleClick(label, target)
+			}, s.groupHeadInput(id))
 		}
 		// The choices of the owner stand after the name, before the buttons (docs/spec/groups.md#owned-groups).
 		s.drawGroupChoices(c, id)

@@ -228,7 +228,7 @@ tab drag와 `core.tab.move`는 어느 level의 target이든 받고, drop은 크�
 - ADD(node, side) 위 tab의 drop은 tab을 node 옆 side 쪽에 더한 새 card에 넣는다. card의 유일한 tab은 `move`로 그 card를 그리로 옮기고, card는 그 node의 level의 member가 된다.
 - group card의 header 위 drop과, group `target`에 대한 `side` `centre`는 ADD(moving, group card의 plane의 root, right)다. 새 card나 옮긴 card는 `core.card.add-tab`이 두듯 group 안 그 사각형의 오른쪽 가장자리에 선다.
 
-card의 유일한 tab은 지금처럼 그 card를 옮기며, card는 식별자를 유지한다. group card header의 control 밖을 누르고 끌면 group card를 옮긴다. drop은 tab처럼 결정되고, 놓으면 `core.card.move {card, target, side}`를 실행한다. content card 가운데의 drop은 group card와 그 card를 바꾸고, tab strip은 group card의 target이 아니다([target 찾기](#target-찾기)). 끌리는 node나 그 빈 자리를 가리키는 target은 빈 slot이며, pointer가 끌리는 card 위에 있다는 이유로 제외되는 target은 없다([target 찾기](#target-찾기)). 끄는 동안 `core.drag`는 그 drag를 `tab` `""`, `card`인 group card, 정해진 `target`, move가 group card에 주는 rectangle인 `preview`로 알린다. zone 없이 놓으면 아무것도 바꾸지 않고 오류를 보이지 않는다.
+card의 유일한 tab은 지금처럼 그 card를 옮기며, card는 식별자를 유지한다. group card의 이름(`core.group.name`)을 누르고 끌면 group card를 옮긴다. 이름은 header의 control 밖을 채우는 button이다. drop은 tab처럼 결정되고, 놓으면 `core.card.move {card, target, side}`를 실행한다. content card 가운데의 drop은 group card와 그 card를 바꾸고, tab strip은 group card의 target이 아니다([target 찾기](#target-찾기)). 끌리는 node나 그 빈 자리를 가리키는 target은 빈 slot이며, pointer가 끌리는 card 위에 있다는 이유로 제외되는 target은 없다([target 찾기](#target-찾기)). 끄는 동안 `core.drag`는 그 drag를 `tab` `""`, `card`인 group card, 정해진 `target`, move가 group card에 주는 rectangle인 `preview`로 알린다. zone 없이 놓으면 아무것도 바꾸지 않고 오류를 보이지 않는다.
 
 ## Focus
 

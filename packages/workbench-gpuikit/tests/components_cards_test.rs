@@ -107,7 +107,6 @@ impl Render for Card {
                     ),
                     "그룹 1",
                     GroupPresses {
-                        name: Rc::new(|_, _| {}),
                         tools: Rc::new(|_, _| {}),
                     },
                 ))
@@ -189,7 +188,6 @@ fn a_group_header_draws_the_icon_of_its_activity_before_its_name(app: &mut TestA
                 ((px(400.), px(HEAD)), declarations().length("card-head-pad")),
                 "그룹 1",
                 GroupPresses {
-                    name: Rc::new(|_, _| {}),
                     tools: Rc::new(|_, _| {}),
                 },
             )

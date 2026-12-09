@@ -394,3 +394,32 @@ export function planeStageElement(root) {
   return root;
 }
 // generated:end planeStage
+
+// generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a
+ * double press renames the group card and a drag moves it in the document doc, showing text, exposed as the element name, a button that
+ * drops its start padding while lead is set.
+ */
+export function groupNameElement(doc, { name, text = "", lead = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "group__name";
+  el.setAttribute("role", "button");
+  el.dataset.expose = name;
+  return groupNameDraw(el, { text, lead });
+}
+
+/**
+ * Shows text in el, the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
+ * focus, a double press renames the group card and a drag moves it, as its text and its title, and marks its lead; an option that is absent
+ * keeps what el shows. It returns el.
+ */
+export function groupNameDraw(el, { text, lead } = {}) {
+  if (text !== undefined && el.textContent !== text) {
+    el.textContent = text;
+    el.title = text;
+  }
+  if (lead !== undefined) el.classList.toggle("group__name--lead", lead);
+  return el;
+}
+// generated:end groupName

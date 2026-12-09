@@ -821,13 +821,13 @@ function bindPlane() {
     { event: "pointerdown", when: (e) => e.button === 0 && !e.target.closest?.(".card, .group, button, input") });
 }
 
-// A press on the header of a group card outside its buttons, its tool menu and its rename field drags the group card
-// (docs/spec/groups.md#moving-and-dropping).
+// A press on the name of a group card, which fills its header outside its buttons, its tool menu and its rename field, drags the group
+// card (docs/spec/groups.md#moving-and-dropping).
 plane.addEventListener("pointerdown", (e) => {
-  // default: a press target that is no element, such as the document, has no closest and is on no header.
-  const head = e.target.closest?.(".group > .group__head");
-  if (!head || !tree || e.target.closest("button, .chrome__acts, .chrome__more, input") || e.button !== 0 || e.detail > 1) return;
-  beginGroupDrag(e, head.parentElement.dataset.groupCard, head);
+  // default: a press target that is no element, such as the document, has no closest and is on no name.
+  const name = e.target.closest?.(".group > .group__head > .group__name");
+  if (!name || !tree || e.button !== 0 || e.detail > 1) return;
+  beginGroupDrag(e, name.closest(".group").dataset.groupCard, name.parentElement);
 });
 
 /**
@@ -1951,7 +1951,11 @@ function drawActivities() {
   }
   for (const head of plane.querySelectorAll(".group[data-group-card] > .group__head")) {
     const id = head.parentElement.dataset.groupCard;
-    drawActivity(head, head.querySelector(".group__name"), Object.hasOwn(groups, id) ? groups[id] : null, "core.activity.group");
+    const activity = Object.hasOwn(groups, id) ? groups[id] : null;
+    const name = head.querySelector(":scope > .group__name");
+    drawActivity(head, name, activity, "core.activity.group");
+    // The name drops its start padding beside the icon of the activity.
+    parts.groupNameDraw(name, { lead: activity !== null });
   }
 }
 
