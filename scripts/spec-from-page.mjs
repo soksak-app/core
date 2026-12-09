@@ -717,7 +717,12 @@ function holderOf(rule, base, kind, components, parts, owners = new Map(), self 
 
 /** The base class of a part: the first page CSS symbol that is a plain class, else null. */
 // A CSS place names the class alone or after its tag, as button.set-fold.
-const baseClassOf = (part) => (part.page ?? []).map((place) => /^(?:[a-z]+)?\.([\w-]+)$/.exec(place.symbol)?.[1]).find((name) => name !== undefined && !name.includes("--")) ?? null;
+// A part whose only plain class is a modifier of a shared class, as .tabs--space of the row .tabs, takes the modifier: its rules are the
+// rules of the part, and the shared class is the class of another part.
+const baseClassOf = (part) => {
+  const classes = (part.page ?? []).map((place) => /^(?:[a-z]+)?\.([\w-]+)$/.exec(place.symbol)?.[1]).filter((name) => name !== undefined);
+  return classes.find((name) => !name.includes("--")) ?? classes[0] ?? null;
+};
 
 /**
  * The descendant selector of a part whose inventory places name no class of its own: the first CSS place of the form <holder> <last>,
@@ -770,7 +775,13 @@ function baseFromCode(part, code) {
     }
     for (const match of body.text.matchAll(/(?:return |push\(|\[|, |\? |: )([a-z]\w*)\(/g)) if (builds(match[1], code)) calls.add(match[1]);
   }
-  return calls.size > 0 ? { composed: [...calls] } : {};
+  if (calls.size > 0) return { composed: [...calls] };
+  // JS places that all exist and none of which builds an element make data only, as the text of a notice.
+  const places = (part.page ?? []).filter((each) => each.file.endsWith(".js"));
+  const bodies = places.map((place) => (code.has(place.file) ? bodyOf(code.get(place.file), place.symbol) : null));
+  const data = places.length > 0 && !(part.page ?? []).some((each) => each.file.endsWith(".css")) && bodies.every((body) => body !== null)
+    && places.every((place) => !builds(place.symbol, code));
+  return data ? { data: true } : {};
 }
 
 /** Whether a function of the page code builds an element: it creates one, or calls a function that does (three calls deep). */
@@ -829,6 +840,7 @@ function draftOf(part, read, given, seen) {
     if (found.pseudo) todo.push({ kind: "generator", where: found.pseudo, what: "pseudo element", why: "a part drawn by a pseudo element of a rule, which no part kind draws" });
     else if (found.placed) todo.push({ kind: "source", where: `${found.by}(…, { place: "${found.placed}" })`, what: "placement", why: `the part is ${found.by} placed under the class ${found.placed} of its caller; it is a use of that component` });
     else if (found.composed) todo.push({ kind: "source", where: (part.page ?? []).map((place) => place.symbol).join(", "), what: "composition", why: `the page builds it of the parts ${found.composed.join(", ")}; its spec is a placement of them` });
+    else if (found.data) todo.push({ kind: "source", where: (part.page ?? []).map((place) => place.symbol).join(", "), what: "no element", why: "the page code of the part makes no element; it is data that another part draws" });
     else if (base === null) todo.push({ kind: "source", where: INVENTORY, what: "page class", why: "neither the inventory nor the page code names a class of the part" });
     if (base === null) return { component: { name, family: part.family, summary: part.summary }, todo };
   }
