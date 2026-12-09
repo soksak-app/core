@@ -23,8 +23,8 @@ use soksak_workbench_gpuikit::{
     components_controls::{Button, Variant},
     components_home::{
         HomeEntry, HomeEntryHint, HomeEntryValue, HomeFootCap, HomeKeys, HomeList, HomeLook,
-        HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame, home_row,
-        is_git_address,
+        HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame,
+        is_git_address, project_line,
     },
     declarations::declarations,
 };
@@ -108,7 +108,7 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
             .child(
                 HomeList::new(binder, "core.home.list", "프로젝트", look.frame).children(
                     projects.iter().enumerate().map(|(index, project)| {
-                        home_row(
+                        project_line(
                             binder,
                             project,
                             HomeRowState {
@@ -254,7 +254,7 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
             .w(px(600.))
             .child(
                 HomeList::new(binder, "core.home.list", "프로젝트", look.frame).children([
-                    home_row(
+                    project_line(
                         binder,
                         &project,
                         HomeRowState {
@@ -311,7 +311,7 @@ fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
         };
         draw_in(app, move |binder| {
             HomeList::new(binder, "core.home.list", "프로젝트", look.frame)
-                .children([home_row(
+                .children([project_line(
                     binder,
                     &project,
                     HomeRowState {

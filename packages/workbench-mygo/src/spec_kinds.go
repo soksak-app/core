@@ -372,6 +372,24 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["homeCloneProgress"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeCloneProgress(c, n.Expose, specText(n, "text"))
 	}
+	kinds["homeRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRow(c, func(bool) { children() }, specText(n, "label"), specFlag(n, "selected"), specFlag(n, "separated"))
+	}
+	kinds["homeRowMain"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowMain(c, children)
+	}
+	kinds["homeRowName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowName(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"), children)
+	}
+	kinds["homeRowConfirm"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowConfirm(c, children, specFlag(n, "separated"))
+	}
+	kinds["homeRowQuestion"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowQuestion(c, specText(n, "text"))
+	}
+	kinds["homeRowConfirmButtons"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowConfirmButtons(c, children)
+	}
 	kinds["homeRowPath"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeRowPath(c, n.Expose, specText(n, "text"))
 	}
@@ -949,6 +967,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["homeEntryValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeNoResults"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeCloneProgress"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["homeRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["homeRowName"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["homeRowQuestion"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeRowPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeRowMissing"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeRowMetaLine"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

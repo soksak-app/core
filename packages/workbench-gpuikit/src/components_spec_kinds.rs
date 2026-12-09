@@ -132,6 +132,12 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("homeEntryValue".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeEntryValue::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("homeNoResults".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeNoResults::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) });
     kinds.insert("homeCloneProgress".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeCloneProgress::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) });
+    kinds.insert("homeRow".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeRow::new(spec_text(n, "label"), spec_flag(n, "selected"), spec_flag(n, "separated"), look).keyed(spec_text(n, "key")).children(children).into_any_element()) });
+    kinds.insert("homeRowMain".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeRowMain::new(look).children(children).into_any_element()) });
+    kinds.insert("homeRowName".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeRowName::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), look).on_press(spec_press(&press, n, "press")).badge(gpui_kit::div().children(children)).into_any_element()) });
+    kinds.insert("homeRowConfirm".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeRowConfirm::new(spec_flag(n, "separated"), look).children(children).into_any_element()) });
+    kinds.insert("homeRowQuestion".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeRowQuestion::new(spec_text(n, "text"), look).into_any_element()) });
+    kinds.insert("homeRowConfirmButtons".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeRowConfirmButtons::new(look).children(children).into_any_element()) });
     kinds.insert("homeRowPath".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeRowPath::new(&binder, n.expose.clone(), spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("homeRowMissing".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeRowMissing::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) });
     kinds.insert("homeRowMeta".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeRowMeta::new(look).children(children).into_any_element()) });
@@ -376,6 +382,9 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("homeEntryValue", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeNoResults", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeCloneProgress", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("homeRow", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("homeRowName", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("homeRowQuestion", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeRowPath", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeRowMissing", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeRowMetaLine", vec![SpecProp { name: "text", kind: "text", required: true }]);

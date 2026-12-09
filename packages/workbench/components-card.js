@@ -546,13 +546,15 @@ export function planeStageElement(root) {
 
 // generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the div of the header band of a group card in the head color of its group with the line under it in the document doc and returns it. */
-export function groupHeadElement(doc) {
-  return groupHeadApply(doc.createElement("div"));
+export function groupHeadElement(doc, { head = "", line = "" } = {}) {
+  return groupHeadApply(doc.createElement("div"), { head, line });
 }
 
 /** Sets the class and the attributes of groupHead on root, an element that the caller holds, and returns root. */
-export function groupHeadApply(root) {
+export function groupHeadApply(root, { head = "", line = "" } = {}) {
   root.className = "group__head";
+  if (head !== "") root.style.setProperty("--group__head-head", head);
+  if (line !== "") root.style.setProperty("--group__head-line", line);
   return root;
 }
 // generated:end groupHead

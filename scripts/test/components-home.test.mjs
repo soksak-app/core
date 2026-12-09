@@ -606,3 +606,25 @@ test("the row of the project tabs under the work area is the row projectRow with
   assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectRow\(c, func\(\) \{/);
   assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_row("), false, "gpuikit keeps project_row");
 });
+
+// The project row (F1987-34.21): homeRow is the grid row of the family home of the mark, the name and path column, the meta and the row
+// buttons, homeRowName the name button with the slot of its Open badge, and homeRowConfirm the row of a removal question with the
+// question homeRowQuestion and the answer buttons homeRowConfirmButtons, as .ln-row, .ln-name and .ln-row.conf of the design draw them.
+// The row is on bg4 under the pointer and on acc-soft while selected, has its rule line while it follows another row, and is the group
+// home-row whose hover shows its buttons. The page drew them with hand rules of .home-row, mygo and gpuikit by hand.
+test("the project row, its name and its confirm row are the components homeRow, homeRowName and homeRowConfirm", () => {
+  const spec = repositorySpec();
+  const row = spec.find((component) => component.name === "homeRow");
+  assert.deepEqual(row?.states, [{ state: "hover", look: { background: "bg4" }, design: "docs/design/settings-projects-plugins.html:443 .ln-row:hover:not(.hi)" }]);
+  assert.equal(row?.look.group, "home-row");
+  assert.deepEqual(row?.modifiers.map((each) => each.modifier), ["selected", "separated"]);
+  for (const name of ["homeRow", "homeRowMain", "homeRowName", "homeRowConfirm", "homeRowQuestion", "homeRowConfirmButtons"]) {
+    for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
+  }
+  assert.equal(read(CSS).includes(".home-row:first-child{"), false, "home.css keeps the hand rules of .home-row");
+  assert.equal(read(CSS).includes("#home button"), false, "home.css keeps the hand rules of #home button");
+  assert.equal(read(CSS).includes("#home [hidden]"), false, "home.css keeps the hand rule #home [hidden]");
+  assert.equal(read(PAGE).includes("export function homeRow("), false, "the page keeps homeRow");
+  assert.equal(read(MYGO).includes("line := ui.Row(c)"), false, "mygo draws the row by hand");
+  assert.equal(read(GPUIKIT).includes("fn home_row("), false, "gpuikit keeps home_row");
+});

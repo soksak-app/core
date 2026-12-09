@@ -1167,7 +1167,7 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 /* generated:end planeRule */
 
 /* generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
-.group__head{display:flex;align-items:center;gap:var(--card-head-gap);flex:0 0 auto;position:relative;overflow:hidden;padding:0 calc(var(--card-head-pad) + var(--bw));border-bottom:var(--bw) solid}
+.group__head{display:flex;align-items:center;gap:var(--card-head-gap);flex:0 0 auto;position:relative;overflow:hidden;padding:0 calc(var(--card-head-pad) + var(--bw));border-bottom:var(--bw) solid var(--group__head-line);background:var(--group__head-head)}
 :root[data-seam=line] .group__head{padding:0 var(--card-head-pad)}
 /* generated:end groupHead */
 /* generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
