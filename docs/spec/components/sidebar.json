@@ -229,7 +229,7 @@
         "scale": "sidebar-section-at-base",
         "line": "line-caption",
         "mono": true,
-        "weight": "weight-strong",
+        "weight": "sidebar-section-weight",
         "wrap": "ellipsis",
         "color": "fg3"
       },
