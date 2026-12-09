@@ -17,9 +17,9 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyElement, App, Bounds, Context, FocusHandle, Global, IntoElement, Keystroke, ParentElement,
-    Pixels, Point, Render, ScrollHandle, SharedString, Size, Styled, Task, WeakEntity, Window, div,
-    px,
+    AnyElement, App, Bounds, Context, FocusHandle, Global, InteractiveElement, IntoElement,
+    Keystroke, ParentElement, Pixels, Point, Render, ScrollHandle, SharedString, Size, Styled,
+    Task, WeakEntity, Window, div, px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -3473,11 +3473,6 @@ impl Shell {
                 match asker {
                     Asker::Request(id) => self.send_reply(id, &answer, cx),
                     Asker::View(call) => self.send_view_reply(&call, &answer, cx),
-                    Asker::Spec(surface) => {
-                        if let Err(refusal) = answer {
-                            self.model.fail(&format!("ui {surface}"), refusal.message);
-                        }
-                    }
                 }
             }
         }
@@ -4103,11 +4098,31 @@ impl Shell {
             return;
         }
         if matches!(request.method.as_str(), "element.rect" | "element.act") {
+            // An element of a mounted spec surface is registered from its drawn tree; an action on one whose service is not running
+            // is refused ([service end](../../../docs/spec/plugin-ui.md#service-end)).
+            let name = request.params["name"].as_str().unwrap_or_default();
+            let spec = self.spec.surface_of(name).is_some();
+            if request.method == "element.act"
+                && let Some(refusal) = self.spec.inert_refusal(name)
+            {
+                let refusal = Refusal {
+                    code: registry::INERT,
+                    message: refusal,
+                };
+                self.send_reply(request.id, &Err(refusal), cx);
+                return;
+            }
             let binder = self.binder.clone();
             let shell = cx.entity().downgrade();
             window.defer(cx, move |window, cx| {
-                let answer =
-                    registry::answer(&binder, &request.method, &request.params, window, cx);
+                let answer = registry::answer_of(
+                    &binder,
+                    &request.method,
+                    &request.params,
+                    spec,
+                    window,
+                    cx,
+                );
                 shell
                     .update(cx, |shell, cx| shell.send_reply(request.id, &answer, cx))
                     // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends
@@ -4320,6 +4335,26 @@ impl Shell {
                 .registrations
                 .iter()
                 .any(|entry| entry.surface == name);
+            // A spec surface is one group whose elements the window registered from its drawn tree.
+            if let Some(names) = self.spec.elements().groups().remove(name) {
+                let drawn = names
+                    .into_iter()
+                    .map(|element| {
+                        let items = window_snapshot::drawn_items(&tree, &element);
+                        (element, items)
+                    })
+                    .collect();
+                let inert = self
+                    .spec
+                    .surface_of_id(name)
+                    .is_some_and(|surface| surface.inert());
+                groups.push(window_snapshot::spec_group(
+                    window_snapshot::surface_group(surface),
+                    drawn,
+                    inert,
+                ));
+                continue;
+            }
             if surface["state"] == "loaded" && registered {
                 let argument = view_exposure::forward(name, id, "exposure.snapshot", &json!({}));
                 forwards.push((groups.len(), argument));
@@ -5065,6 +5100,7 @@ impl Shell {
             params: params.get("params").cloned().unwrap_or(Value::Null),
             caller: params["caller"].clone(),
             cids: params.get("cids").cloned(),
+            ui: params.get("ui").cloned(),
         };
         self.request_view(surface, run, done, cx);
     }
@@ -7820,8 +7856,6 @@ enum Run {
 enum Asker {
     Request(u64),
     View(Call),
-    /// Spec is the press of an element of the spec surface, which shows a refusal as the error of the surface.
-    Spec(String),
 }
 
 /// PlacementWork is the host calls of a placement, which a thread of the background executor runs: the answer of the `setTheme`
@@ -8133,27 +8167,28 @@ impl Shell {
             self.model.events.extend(self.spec.take_events());
             return;
         };
-        let mut params = call.params;
-        if let Some(chosen) = chosen {
-            params.insert("value".to_string(), Value::String(chosen));
-        }
-        // default: a mounted surface has its mount, so its plugin is known.
-        let plugin = self
+        // The event runs on the view of the service of the plugin, which registered the command, with the drawn revision.
+        let Some((service, _)) = self
             .model
             .spec_surfaces
             .get(&id)
-            .map(|(plugin, _)| plugin.clone())
-            .unwrap_or_default();
-        let caller = Caller {
-            plugin: Some(plugin),
-            surface: Some(id.clone()),
-            kind: "surface".to_string(),
+            .and_then(|(plugin, _)| self.spec_services.get(plugin))
+            .cloned()
+        else {
+            let refusal = format!("ui {id}: the service of its plugin has not subscribed");
+            self.model.fail(&format!("ui {id}"), refusal);
+            return;
         };
-        self.run_request(
-            Asker::Spec(id),
-            caller,
-            call.command,
-            Value::Object(params),
+        let request = crate::spec_host::spec_request(&id, call, chosen);
+        self.request_view(
+            &service,
+            request,
+            move |shell, answer, cx| {
+                if let Err(refusal) = answer {
+                    shell.model.fail(&format!("ui {id}"), refusal.message);
+                    cx.notify();
+                }
+            },
             cx,
         );
     }
@@ -8309,6 +8344,25 @@ impl Render for Shell {
             )),
             (Screen::Work, Some(project)) => {
                 let root = root.part(cards::work(&draw, project, width, content));
+                // A shown layer of a spec tab has no view: the window draws its tree at the frame of the layer above the cards, in
+                // the order of the raises ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
+                let root =
+                    model.spec_layers().into_iter().fold(root, |root, layer| {
+                        match spec_drawn.borrow_mut().remove(&layer.surface) {
+                            Some(tree) => root.part(
+                                div()
+                                    .absolute()
+                                    .left(px(layer.frame.x as f32))
+                                    .top(px(layer.frame.y as f32))
+                                    .w(px(layer.frame.width as f32))
+                                    .h(px(layer.frame.height as f32))
+                                    .overflow_hidden()
+                                    .occlude()
+                                    .child(tree),
+                            ),
+                            None => root,
+                        }
+                    });
                 let anchor = model.picker_anchor(&self.binder, self.plane);
                 match card_commands::layer(&draw, anchor, height) {
                     Some(layer) => root.part(layer),

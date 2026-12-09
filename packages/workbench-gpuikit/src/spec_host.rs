@@ -12,11 +12,13 @@ use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 
 use crate::{
     events::Event,
+    layers::Frame,
     layout::spaces::space_tabs,
     placement::{declared_overlay, overlay_id},
-    shell::Model,
+    shell::{Model, Screen},
     sidebar_sections::DrawnSidebar,
-    spec_surface::{SpecAnswer, SpecDrawn, SpecElements, SpecFrame, SpecSurface},
+    spec_surface::{SpecAnswer, SpecCall, SpecDrawn, SpecElements, SpecFrame, SpecSurface},
+    view_commands,
 };
 
 /// SPEC_CALLS are the view calls of the protocol that a service sends to the spec surfaces of its plugin.
@@ -187,6 +189,65 @@ impl Model {
             }
         }
         mounts
+    }
+}
+
+/// SpecLayer is a shown layer of the shown space whose seat is a mounted spec surface: the surface, the frame of the layer and its
+/// raise. The window draws its tree at the frame above the cards, as it draws its other parts, because a spec surface has no view
+/// ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpecLayer {
+    pub surface: String,
+    pub frame: Frame,
+    pub raise: u64,
+}
+
+impl Model {
+    /// spec_layers returns the shown layers of the shown space on the work screen whose seat, the tab or its shown overlay, is a spec
+    /// surface, lowest raise first, so a later one draws above.
+    pub fn spec_layers(&self) -> Vec<SpecLayer> {
+        if self.screen() != Screen::Work {
+            return Vec::new();
+        }
+        let mounted: BTreeSet<String> = self
+            .spec_mounts(&[])
+            .into_iter()
+            .map(|mount| mount.surface)
+            .collect();
+        let mut layers: Vec<SpecLayer> = self
+            .shown_layers()
+            .into_iter()
+            .filter(|layer| layer.shown)
+            .map(|layer| SpecLayer {
+                surface: self.seat_of(&layer.tab),
+                frame: layer.frame,
+                raise: self.layer_raise(layer.id()),
+            })
+            .filter(|layer| mounted.contains(&layer.surface))
+            .collect();
+        layers.sort_by_key(|layer| layer.raise);
+        layers
+    }
+}
+
+/// spec_request returns the run of call, the event of an element of the spec surface surface, on the view of the service of its
+/// plugin: the command with the params of the slot and chosen, the value of a select, under `value`, the caller `{kind: "surface",
+/// surface}` and `ui {surface, revision}` with the drawn revision ([events of the tree](../../../docs/spec/plugin-ui.md#events-of-the-tree)).
+pub fn spec_request(
+    surface: &str,
+    call: SpecCall,
+    chosen: Option<String>,
+) -> view_commands::Request {
+    let mut params = call.params;
+    if let Some(chosen) = chosen {
+        params.insert("value".to_string(), Value::String(chosen));
+    }
+    view_commands::Request {
+        command: call.command,
+        params: Value::Object(params),
+        caller: json!({"kind": "surface", "surface": surface}),
+        cids: None,
+        ui: Some(json!({"surface": surface, "revision": call.revision})),
     }
 }
 
@@ -363,6 +424,42 @@ impl SpecHost {
             }
         }
         shown
+    }
+
+    /// inert_refusal returns the refusal of an action on the element name of a mounted spec surface whose service is not running, the
+    /// first such surface in the order of the ids, and None for any other name ([service end](../../../docs/spec/plugin-ui.md#service-end)).
+    pub fn inert_refusal(&self, name: &str) -> Option<String> {
+        self.elements
+            .groups()
+            .into_iter()
+            .filter(|(_, names)| names.iter().any(|each| each == name))
+            .find_map(|(id, _)| {
+                let inert = self.surfaces.get(&id).is_some_and(SpecSurface::inert);
+                let plugin = &self.mounts.get(&id)?.plugin;
+                inert.then(|| {
+                    format!(
+                        "element {name} of {id} is inert: the service of {plugin} is not running"
+                    )
+                })
+            })
+    }
+
+    /// surface_of_id returns the mounted spec surface id, and None for any other id.
+    pub fn surface_of_id(&self, id: &str) -> Option<&SpecSurface> {
+        self.surfaces.get(id)
+    }
+
+    /// surface_of returns the mounted spec surface that declares the element name and whether it is inert, the first in the order of
+    /// the ids, and None for any other name.
+    pub fn surface_of(&self, name: &str) -> Option<(String, bool)> {
+        self.elements
+            .groups()
+            .into_iter()
+            .find(|(_, names)| names.iter().any(|each| each == name))
+            .map(|(id, _)| {
+                let inert = self.surfaces.get(&id).is_some_and(SpecSurface::inert);
+                (id, inert)
+            })
     }
 
     /// take_events returns the events of every mounted surface since the last take.
