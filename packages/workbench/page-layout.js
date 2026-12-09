@@ -26,6 +26,32 @@ export function verificationRows({ drawn, rows, failure }) {
   return out;
 }
 
+/**
+ * Returns the writer of the verification line (docs/spec/surface-composition.md#failure-behavior). write(rows) takes the rows of a
+ * verification of the drawn plane and writes `verify: <n> pass` with log, or `verify: <n> fail — <name> (<note>) · …` with report,
+ * only when the line differs from the last line that it wrote; forget() lets the next line be written again.
+ */
+export function verificationRecorder({ log, report }) {
+  let said = "";
+  return {
+    write(rows) {
+      const measured = rows.filter((r) => !r.skipped);
+      const failed = measured.filter((r) => !r.ok);
+      const line = failed.length === 0
+        ? `verify: ${measured.length} pass`
+        : `verify: ${failed.length} fail — ` + failed.map((r) => `${r.name} (${r.note})`).join(" · ");
+      if (line === said) return;
+      said = line;
+      // A pass is an observation and a failure is an error.
+      if (failed.length === 0) log(line);
+      else report(line);
+    },
+    forget() {
+      said = "";
+    },
+  };
+}
+
 /** The origin of a layout failure, cleared after every surface of a later render has presented. */
 const LAYOUT_SOURCE = "layout";
 
