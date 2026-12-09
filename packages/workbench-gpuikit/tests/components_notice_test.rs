@@ -14,10 +14,10 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_controls::Choice,
     components_notice::{
-        HeadButton, NoticeButton, NoticeButtonLook, NoticeClearButton, NoticeEntryTitle,
-        NoticeFilterGroup, NoticeHead, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource,
-        NoticeUnreadDot, notice_card_line, notice_column, notice_entry, notice_head_button,
-        notice_icon, notice_panel, notice_ring, notice_scroll,
+        NoticeButton, NoticeButtonLook, NoticeClearButton, NoticeEntryTitle, NoticeFilterGroup,
+        NoticeHead, NoticeHeadButton, NoticeHeading, NoticeLine, NoticeMeta, NoticeSettingsButton,
+        NoticeSource, NoticeUnreadDot, notice_card_line, notice_column, notice_entry, notice_icon,
+        notice_panel, notice_ring, notice_scroll,
     },
     declarations::declarations,
 };
@@ -54,12 +54,10 @@ impl Render for Notices {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let binder = &self.binder;
         let look = look();
-        let head = |name: &'static str, disabled: bool| HeadButton {
-            name: name.into(),
-            label: name.into(),
-            icon: "notice-read".into(),
-            disabled,
-            tool: None,
+        // A head button is NoticeHeadButton of the spec, whose label is its name here (F1987-7.65).
+        let head = |name: &'static str, disabled: bool, entry: &'static str| {
+            NoticeHeadButton::new(binder, name, name, "notice-read", disabled, frame(&look))
+                .on_press(self.press(entry))
         };
         Root::new(binder.clone())
             .child(notice_panel(
@@ -72,18 +70,8 @@ impl Render for Notices {
                     .child(
                         NoticeHead::new(frame(&look)).children([div()
                             .child(NoticeHeading::new("Notices", frame(&look)))
-                            .child(notice_head_button(
-                                binder,
-                                &look,
-                                head("core.notices.read-all", false),
-                                self.press("read"),
-                            ))
-                            .child(notice_head_button(
-                                binder,
-                                &look,
-                                head("core.notices.clear", true),
-                                self.press("clear"),
-                            ))]),
+                            .child(head("core.notices.read-all", false, "read"))
+                            .child(head("core.notices.clear", true, "clear"))]),
                     )
                     .child(notice_entry(
                         binder,
@@ -157,11 +145,11 @@ fn the_center_keeps_its_width_and_its_controls_record_their_roles_and_press() {
     let facts = |name: &str| (find(name).facts.text.clone(), find(name).facts.disabled);
     assert_eq!(
         facts("core.notices.read-all"),
-        (Some(String::new()), Some(false))
+        (Some("core.notices.read-all".to_string()), Some(false))
     );
     assert_eq!(
         facts("core.notices.clear"),
-        (Some(String::new()), Some(true)),
+        (Some("core.notices.clear".to_string()), Some(true)),
         "a disabled head button does not act"
     );
     assert_eq!(facts("core.notices.entry").1, Some(false));
@@ -233,18 +221,16 @@ impl Render for Bar {
                 NoticeClearButton::new(binder, "core.notices.clear", "Clear", "today", frame(&look))
                     .on_press(clear)
             })
-            .child(notice_head_button(
-                binder,
-                &look,
-                HeadButton {
-                    name: "core.notices.settings".into(),
-                    label: "Settings".into(),
-                    icon: "settings".into(),
-                    disabled: false,
-                    tool: Some(px(16.)),
-                },
-                press("settings"),
-            ))
+            .child(
+                NoticeSettingsButton::new(
+                    binder,
+                    "core.notices.settings",
+                    "Settings",
+                    "settings",
+                    frame(&look),
+                )
+                .on_press(press("settings")),
+            )
             .child(notice_ring(binder, &look, "n1"))
             .child(NoticeMeta::new(frame(&look)).part(NoticeSource::new("build", frame(&look))))
     }

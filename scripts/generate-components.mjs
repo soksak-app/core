@@ -1016,9 +1016,12 @@ export function readSpec(spec, declaration) {
       // The radius is an r- step or a chrome metric, as set-r-in of the close control of the settings chip.
       if (radius !== undefined) metric(name, "radius", radius);
       if (frame !== undefined && frame !== true) refuse(name, "the look frame is not true");
-      // The hover draws the color of the icon and the background; a state of a flag is heard and draws no look of its own.
+      // The hover draws the color of the icon and the background; the state disabled may draw an opacity and the cursor not-allowed, as
+      // the read-all button of the notice center fades while no notice is unread (F1987-7.65); another state of a flag is heard and draws
+      // no look of its own.
       for (const state of component.states) {
         if (state.state === "hover") onlyKeys(name, "the state hover", state.look, ["color", "background"]);
+        else if (state.state === "disabled") onlyKeys(name, "the state disabled of a button of an icon", state.look, ["opacity", "cursor"]);
         else if (Object.keys(state.look).length > 0) refuse(name, `the state ${state.state} of a button of an icon draws no look`);
       }
       if ((component.modifiers ?? []).length > 0) refuse(name, "a button of an icon has no modifier");
@@ -2757,7 +2760,8 @@ function pageIconRules(component) {
   const ordered = [...component.states.filter((state) => state.state !== "hover"), ...component.states.filter((state) => state.state === "hover")];
   for (const state of ordered) {
     const out = [...(state.look.color === undefined ? [] : [`color:${pageColor(component, state.look.color)}`]),
-      ...(state.look.background === undefined ? [] : [`background:${pageColor(component, state.look.background)}`])];
+      ...(state.look.background === undefined ? [] : [`background:${pageColor(component, state.look.background)}`]),
+      ...(state.look.opacity === undefined ? [] : [`opacity:var(--${state.look.opacity})`]), ...(state.look.cursor === undefined ? [] : [`cursor:${state.look.cursor}`])];
     if (out.length === 0) continue;
     // A disabled button draws no hover, as the design draws a hover by :hover:not(:disabled) (F1987-6.17).
     const enabled = state.state === "hover" && flagOf(component, "disabled") !== undefined ? ":not(:disabled)" : "";
@@ -3797,13 +3801,19 @@ function goIconMethod(component) {
     `\tcolor := ${goColor(component, color ?? "fg")}`,
   ];
   // A state of a flag draws its color and its background over the look while its flag is set, and the hover over them.
-  const overs = [...flagStates(component).map((state) => [flagOf(component, state.state).name, state.look]), ...(hover === undefined ? [] : [["button.Hovered()", hover.look, hover]])];
+  const overs = [...flagStates(component).map((state) => [flagOf(component, state.state).name, state.look]), ...(hover === undefined ? [] : [[flagOf(component, "disabled") === undefined ? "button.Hovered()" : `button.Hovered() && !${flagOf(component, "disabled").name}`, hover.look, hover]])];
   for (const [condition, look, state] of overs) {
     const inside = [...(look.color === undefined ? [] : [`\t\tcolor = ${goColor(component, look.color)}`]),
       ...(look.background === undefined ? [] : [`\t\tbutton.Background(${goColor(component, look.background)})`])];
     if (inside.length === 0) continue;
     if (state !== undefined) lines.push(...commentLines("\t//", `The hover draws ${[...(look.color === undefined ? [] : [`the icon in the token ${look.color}`]), ...(look.background === undefined ? [] : [`the background in ${colorWords(look.background)}`])].join(" and ")}${state.design === undefined ? "" : ` (${state.design})`}.`));
     lines.push(`\tif ${condition} {`, ...inside, "\t}");
+  }
+  // A disabled button draws its opacity and the cursor not-allowed over the look (F1987-7.65).
+  const dim = flagStates(component).find((state) => state.state === "disabled")?.look ?? {};
+  if (dim.opacity !== undefined || dim.cursor !== undefined) {
+    lines.push(`\tif ${flagOf(component, "disabled").name} {`,
+      `\t\tbutton${dim.opacity === undefined ? "" : `.Opacity(${goLength(dim.opacity)})`}${dim.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`, "\t}");
   }
   lines.push("\tbutton.Children(func() {", `\t\tsize := ${length(icon.size)}`,
     `\t\tui.Icon(c, s.declaredIcon(${component.parts.icon}, ${JSON.stringify(icon.stroke)})).Size(size, size).TextColor(color)`, "\t})", "}");
@@ -4447,8 +4457,10 @@ function rustRadios(component) {
       : [`    color: ${color(checked.ring)}.into(),`]),
     "    offset: point(px(0.), px(0.)),", "    blur_radius: px(0.),", "    spread_radius: p.bw,", "    inset: true,", "}])"];
   if (checkedCalls.length + ring.length > 0) {
-    lines.push("                .when(on, |radio| {", "                    radio", ...checkedCalls.map((call) => `                        ${call}`),
-      ...ring.map((line, at) => `                        ${line}`), "                })");
+    // rustfmt keeps a chain of one call within its chain width of 60 on one line (F1987-7.65).
+    const one = ring.length === 0 && checkedCalls.length === 1 && `radio${checkedCalls[0]}`.length <= 60;
+    lines.push("                .when(on, |radio| {", ...(one ? [`                    radio${checkedCalls[0]}`] : ["                    radio", ...checkedCalls.map((call) => `                        ${call}`),
+      ...ring.map((line) => `                        ${line}`)]), "                })");
   }
   lines.push(
     "                .when_some(option.icon, |radio, icon| {",
@@ -5034,6 +5046,12 @@ function rustIconComponent(component) {
     `            .tipped(self.${text.name}.clone(), self.look.look())`,
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
+    // A disabled button draws its opacity and the cursor not-allowed over the look (F1987-7.65).
+    ...(() => {
+      const dim = flagStates(component).find((state) => state.state === "disabled")?.look ?? {};
+      const calls = [...(dim.opacity === undefined ? [] : [`.opacity(self.look.opacity(${JSON.stringify(dim.opacity)}))`]), ...(dim.cursor === undefined ? [] : [".cursor_not_allowed()"])];
+      return calls.length === 0 ? [] : [`            .when(self.${off.name}, |button| {`, "                button", ...calls.map((call) => `                    ${call}`), "            })"];
+    })(),
     "            .focus_visible(move |style| style.shadow(ring))",
     ...(off === undefined ? ["            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })"]
       : ["            .when_some(", `                self.press.clone().filter(|_| !self.${off.name}),`,

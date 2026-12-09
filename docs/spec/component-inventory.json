@@ -546,57 +546,58 @@
     {
       "name": "noticeHeadButton",
       "family": "notice",
-      "summary": "square icon button of the head: read all (notice-read), settings gear, close",
-      "spec": null,
+      "summary": "square icon button of the head: read all (notice-read), disabled while no entry is unread, and close",
+      "spec": "noticeHeadButton",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__head button"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__read svg"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__settings svg"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__read:disabled"
+          "symbol": "button.notice-center__head-button"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeHeadButtonElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
           "symbol": "noticeHeadButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeReadIcon"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeCloseIcon"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawAct"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_head_button"
+          "symbol": "NoticeHeadButton"
+        }
+      ]
+    },
+    {
+      "name": "noticeSettingsButton",
+      "family": "notice",
+      "summary": "the gear of the head, the settings icon at the size and stroke of the title bar gear (core.notices.settings)",
+      "spec": "noticeSettingsButton",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": "button.notice-center__settings"
         },
         {
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "noticeSettingsButtonElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_notice.go",
+          "symbol": "noticeSettingsButton"
+        }
+      ],
+      "gpuikit": [
+        {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "HeadButton"
+          "symbol": "NoticeSettingsButton"
         }
       ]
     },

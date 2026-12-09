@@ -165,7 +165,7 @@ test("a disabled button of an icon draws an alpha step and the cursor not-allowe
   const go = written("mygo", component);
   assert.match(go, /if disabled \{\n\t\tbutton\.Opacity\([^\n]*alpha-4[^\n]*\)\.Cursor\(ui\.CursorNotAllowed\)/);
   const rust = written("gpuikit", component);
-  assert.match(rust, /\.when\(self\.disabled, \|button\| button\.opacity\(self\.look\.opacity\("alpha-4"\)\)\.cursor_not_allowed\(\)\)/);
+  assert.match(rust, /\.when\(self\.disabled, \|button\| \{\n\s+button\n\s+\.opacity\(self\.look\.opacity\("alpha-4"\)\)\n\s+\.cursor_not_allowed\(\)\n\s+\}\)/);
 });
 
 test("the icon buttons of the head of the notice center are noticeHeadButton and noticeSettingsButton of the spec in every host", () => {

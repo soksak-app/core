@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Look, StackFont, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, transparent},
     components_binder::Bound,
     components_controls::Choice,
     declarations::declarations,
@@ -1389,66 +1389,201 @@ impl RenderOnce for NoticeClearAllButton {
 
 // generated:end noticeClearAllButton
 
-/// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
-/// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
-#[derive(Clone)]
-pub struct HeadButton {
-    pub name: SharedString,
-    pub label: SharedString,
-    pub icon: SharedString,
-    pub disabled: bool,
-    pub tool: Option<Pixels>,
+// generated:begin noticeHeadButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeHeadButton is an icon button of the head of the notice center, read all or close: the declared icon icon at the named stroke icon
+/// in the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and text
+/// is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct NoticeHeadButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    icon: SharedString,
+    disabled: bool,
+    look: FrameLook,
+    press: Option<Press>,
 }
 
-/// notice_head_button draws an icon button of the head of the center, named by the button with the role `button`: a square of
-/// `notice-icon-box` around its notice icon of the size `notice-glyph` in the muted color, which runs press when a person or the binder
-/// presses it. A disabled button takes no press and fades to `button-disabled-opacity` with the not-allowed cursor.
-pub fn notice_head_button(
-    binder: &Rc<Binder>,
-    look: &Look,
-    head: HeadButton,
-    press: Press,
-) -> impl IntoElement {
-    let declared = declarations();
-    let press = (!head.disabled).then_some(press);
-    let button = Button::new(SharedString::from(format!("{}:head", head.name)))
-        .accessibility_label(head.label)
-        .disabled(head.disabled)
-        .size(declared.length("notice-icon-box"))
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .map(|button| {
-            if head.disabled {
-                button
-                    .opacity(declared.number("button-disabled-opacity"))
-                    .cursor_not_allowed()
-            } else {
-                button.cursor_pointer()
-            }
-        })
-        .when_some(press.clone(), |button, press| {
-            button.on_click(move |_, window, cx| press(window, cx))
-        })
-        .child(match head.tool {
-            // A tool of the title bar draws its icon at the named stroke act.
-            Some(size) => Icon::new(head.icon.clone(), size, look.palette.muted).drawn("act"),
-            None => notice_icon(
-                &head.icon,
-                declared.length("notice-glyph"),
-                look.palette.muted,
-            ),
-        });
-    let bound = Bound::new(binder.clone(), head.name, button)
-        .role("button")
-        .text("")
-        .disabled(head.disabled);
-    match press {
-        Some(press) => bound.on_press(press),
-        None => bound,
+impl NoticeHeadButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            icon: icon.into(),
+            disabled,
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
     }
 }
+
+impl RenderOnce for NoticeHeadButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let hover = hovered && !self.disabled;
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("icon");
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("notice-icon-box"))
+            .h(self.look.length("notice-icon-box"))
+            .rounded(self.look.length("notice-radius-sm"))
+            .tipped(self.text.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .when(self.disabled, |button| {
+                button
+                    .opacity(self.look.opacity("alpha-4"))
+                    .cursor_not_allowed()
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(
+                self.press.clone().filter(|_| !self.disabled),
+                |button, press| button.on_click(move |_, window, cx| press(window, cx)),
+            )
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.disabled || self.press.is_none());
+        match self.press {
+            Some(press) if !self.disabled => bound.on_press(press),
+            _ => bound,
+        }
+    }
+}
+
+// generated:end noticeHeadButton
+
+// generated:begin noticeSettingsButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeSettingsButton is the gear of the head of the notice center, the settings icon at the size and stroke of the title bar gear, which
+/// opens the settings of the notices: the declared icon icon at the named stroke act in the color fg2, which the hover draws in fg and the
+/// background in inset. It is the element of its name with the role button, and text is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct NoticeSettingsButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl NoticeSettingsButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            icon: icon.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for NoticeSettingsButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("notice-icon-box"))
+            .h(self.look.length("notice-icon-box"))
+            .rounded(self.look.length("notice-radius-sm"))
+            .tipped(self.text.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end noticeSettingsButton
 
 /// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
 /// when a person or the binder presses it: a row with the padding `notice-item-pad` and the gap `toast-gap`, on the bg color while

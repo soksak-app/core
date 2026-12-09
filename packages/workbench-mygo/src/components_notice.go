@@ -243,12 +243,6 @@ func (s *Shell) fontStack(id string) string {
 	return stack
 }
 
-// noticeReadIcon draws the read-all icon of the head: the declared notice-read icon at the named stroke icon.
-func noticeReadIcon(c *ui.Context, s *Shell) {
-	ui.Icon(c, s.declaredIcon("notice-read", "icon")).
-		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
-}
-
 // noticeCloseIcon draws the close glyph of the center and of a card notice.
 func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
 	ui.Icon(c, s.declaredIcon("close", "icon")).
@@ -401,6 +395,56 @@ func (s *Shell) noticeClearAllButton(c *ui.Context, name, command, text string, 
 
 // generated:end noticeClearAllButton
 
+// generated:begin noticeHeadButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeHeadButton draws an icon button of the head of the notice center, read all or close: the declared icon icon at the named stroke
+// icon in the color fg2, and text is its name and its tooltip. It presses the command command with params under the element name name.
+func (s *Shell) noticeHeadButton(c *ui.Context, name, command, text, icon string, params any, disabled bool) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false)
+	s.partFocus(button, button.FocusVisible(), s.metrics.noticeRadiusSm)
+	button.Size(s.metrics.noticeIconBox, s.metrics.noticeIconBox).Shrink(0).Center().Radius(s.metrics.noticeRadiusSm)
+	color := s.palette.Fg2
+	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html:181
+	// .c-btn.ghost:hover).
+	if button.Hovered() && !disabled {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	if disabled {
+		button.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
+	}
+	button.Children(func() {
+		size := s.metrics.noticeGlyph
+		ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end noticeHeadButton
+
+// generated:begin noticeSettingsButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeSettingsButton draws the gear of the head of the notice center, the settings icon at the size and stroke of the title bar gear,
+// which opens the settings of the notices: the declared icon icon at the named stroke act in the color fg2, and text is its name and its
+// tooltip. It presses the command command with params under the element name name.
+func (s *Shell) noticeSettingsButton(c *ui.Context, name, command, text, icon string, params any) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), s.metrics.noticeRadiusSm)
+	button.Size(s.metrics.noticeIconBox, s.metrics.noticeIconBox).Shrink(0).Center().Radius(s.metrics.noticeRadiusSm)
+	color := s.palette.Fg2
+	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html:181
+	// .c-btn.ghost:hover).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	button.Children(func() {
+		size := s.metrics.actIcon
+		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end noticeSettingsButton
+
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.
 func noticeCardLine(c *ui.Context, s *Shell, card, title string, tone ui.Color, toned bool) ui.Element {
@@ -430,19 +474,6 @@ func noticePanel(c *ui.Context, s *Shell, drawer bool, top, body float32, childr
 	}
 	// The panel draws its border of the border width in line2 inside its box (.notice-center).
 	panel.Border(s.palette.BorderWidth, s.palette.Line2).Role(ui.RoleGroup).Label("알림").Children(children)
-}
-
-// noticeHeadButton draws an icon button of the head of the center with its label and tooltip. A disabled button takes no press and
-// shows the disabled look of the Button component, the declared chrome metric button-disabled-opacity with the not-allowed cursor.
-func noticeHeadButton(c *ui.Context, s *Shell, button ui.Element, label string, disabled bool, icon func()) {
-	m := s.metrics
-	button.Size(m.noticeIconBox, m.noticeIconBox).Shrink(0).Center().Label(label).Tooltip(label)
-	if disabled {
-		button.Disabled(true).Opacity(m.buttonDisabledOpacity).Cursor(ui.CursorNotAllowed)
-	} else {
-		button.Cursor(ui.CursorPointer)
-	}
-	button.Children(icon)
 }
 
 // noticeRemove draws the close control of an entry, labeled with the label the caller names.

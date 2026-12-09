@@ -4,25 +4,25 @@ import (
 	"testing"
 )
 
-// The gear of the notice center is the icon switch of the title bar gear, so both are drawn at one size
-// (docs/spec/notifications.md#notice-center).
-func TestTheNoticeCenterGearHasTheSizeOfTheTitleBarGear(t *testing.T) {
+// The gear of the notice center is noticeSettingsButton of the spec: the settings icon of the title bar gear at its size and stroke in
+// the box notice-icon-box of the other buttons of the head, as the page draws it (docs/spec/notifications.md#notice-center, F1987-7.65).
+func TestTheNoticeCenterGearHasTheBoxOfTheHeadButtons(t *testing.T) {
 	f := noticeShell(t, nil)
 	if err := f.finish("core.notices.toggle", nil); err != nil {
 		t.Fatalf("core.notices.toggle answered %v", err)
 	}
 	f.settle()
 	tree := f.tester.ElementTree()
-	bar, ok := exposedNode(tree, "core.chrome.settings", "")
+	close, ok := exposedNode(tree, "core.notices.toggle", "")
 	if !ok {
-		t.Fatal("the title bar has no gear")
+		t.Fatal("the notice center has no close button")
 	}
 	center, ok := exposedNode(tree, "core.notices.settings", "")
 	if !ok {
 		t.Fatal("the notice center has no gear")
 	}
-	if center.Bounds.W != bar.Bounds.W || center.Bounds.H != bar.Bounds.H {
-		t.Fatalf("the notice center gear is %.1f×%.1f and the title bar gear %.1f×%.1f, want one size", center.Bounds.W, center.Bounds.H, bar.Bounds.W, bar.Bounds.H)
+	if center.Bounds.W != close.Bounds.W || center.Bounds.H != close.Bounds.H {
+		t.Fatalf("the notice center gear is %.1f×%.1f and its close button %.1f×%.1f, want one box", center.Bounds.W, center.Bounds.H, close.Bounds.W, close.Bounds.H)
 	}
 }
 

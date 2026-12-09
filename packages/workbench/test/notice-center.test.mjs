@@ -86,7 +86,7 @@ test("the read-all control runs core.notices.read-all and the clear-all control 
   const { store, document, runs } = fixture(t);
   store.show({ kind: "info", title: "one" });
   store.toggle();
-  document.querySelector(".notice-center__read").click();
+  document.querySelector('[data-expose="core.notices.read-all"]').click();
   assert.equal(runs.at(-1).name, "core.notices.read-all");
   document.querySelector('.notice-center__foot [data-expose="core.notices.clear-all"]').click();
   assert.equal(runs.at(-1).name, "core.notices.clear-all");

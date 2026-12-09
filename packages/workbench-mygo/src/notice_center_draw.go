@@ -82,20 +82,13 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 	s.noticeHead(c, func() {
 		s.noticeHeading(c, "", "알림")
 		noticeSpacer(c)
-		// The read-all control is an icon of the head, named by its label.
+		// The read-all and close buttons are noticeHeadButton of the spec and the gear is noticeSettingsButton.
 		// read-all is disabled while no notice is unread, as the design states (disabled:!unread).
 		// silent: the read-all control enables on the unread count alone; the problem flag is read by the bell and the notice status.
 		unread, _ := s.errors.UnreadNotices()
-		readAll := s.binder.Press(c, "core.notices.read-all", "core.notices.read-all", "", nil)
-		noticeHeadButton(c, s, readAll, "모두 읽음으로", unread == 0, func() {
-			noticeReadIcon(c, s)
-		})
-		// The gear is the icon switch of the title bar gear, so every gear of the window has one size and stroke.
-		s.drawAct(c, s.binder.Press(c, "core.notices.settings", "core.settings-tab.nav", "", map[string]any{"page": "behavior", "group": "notices"}), "알림 설정", "settings", false, 1)
-		close := s.binder.Press(c, "core.notices.toggle", "core.notices.toggle", "", nil)
-		noticeHeadButton(c, s, close, "닫기", false, func() {
-			noticeCloseIcon(c, s, s.toastCloseColor(close.Hovered()))
-		})
+		s.noticeHeadButton(c, "core.notices.read-all", "core.notices.read-all", "모두 읽음으로", "notice-read", nil, unread == 0)
+		s.noticeSettingsButton(c, "core.notices.settings", "core.settings-tab.nav", "알림 설정", "settings", map[string]any{"page": "behavior", "group": "notices"})
+		s.noticeHeadButton(c, "core.notices.toggle", "core.notices.toggle", "알림 센터 닫기", "close", nil, false)
 	}).FillWidth()
 }
 

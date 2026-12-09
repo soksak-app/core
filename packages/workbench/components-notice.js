@@ -475,6 +475,35 @@ export function noticeClearAllButtonElement(doc, { name, text } = {}) {
 }
 // generated:end noticeClearAllButton
 
+// generated:begin noticeHeadButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates an icon button of the head of the notice center, read all or close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function noticeHeadButtonElement(doc, { name, text, icon = "notice-read", disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__head-button";
+  el.type = "button";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeHeadButton
+
+// generated:begin noticeSettingsButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the gear of the head of the notice center, the settings icon at the size and stroke of the title bar gear, which opens the settings of the notices in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function noticeSettingsButtonElement(doc, { name, text, icon = "settings" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__settings";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "act");
+  return el;
+}
+// generated:end noticeSettingsButton
+
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
   const node = document.createElement("button");
