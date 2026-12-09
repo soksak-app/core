@@ -93,3 +93,14 @@ test("the removal control of a plugin page is the line settingsPluginRemoval on 
   assert.ok(!read("packages/workbench/components-plugins.js").includes("function plugRemoval("), "the page keeps plugRemoval");
   assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginRemovalElement\(document\.createElement\("div"\)\)/g)?.length, 1);
 });
+
+test("the group name above a row of a search result is the line settingsSearchCrumb on the page", () => {
+  generated("settingsSearchCrumb", ".set-search__crumb");
+  const crumb = parts.settingsSearchCrumbElement(document, { text: "모양 · 글자" });
+  assert.equal(crumb.outerHTML, '<span class="set-search__crumb">모양 · 글자</span>');
+  assert.match(blockOf(CSS, "settingsSearchCrumb"), /font-size:var\(--set-text-help\)/);
+  assert.match(blockOf(CSS, "settingsSearchCrumb"), /color:var\(--fg3\)/);
+  const search = read("packages/workbench/settings-search.js");
+  assert.equal(search.match(/settingsSearchCrumbElement\(document, \{ text: /g)?.length, 2);
+  assert.ok(!search.includes("set-search__group"), "the page keeps the caption set-search__group");
+});

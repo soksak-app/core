@@ -127,3 +127,12 @@ test("the row 필요 of an installed plugin warns with settingsPluginWarn, the w
   assert.match(handOf(RUST), /SettingsPluginWarnMark::new\("badge-warn", look\)/);
   assert.match(read("packages/workbench-gpuikit/src/settings_tab_view.rs"), /warn_row\(\n\s+look,\n\s+"필요",/);
 });
+
+test("the group name above a row of a search result is settingsSearchCrumb in mygo and gpuikit, and mygo groups the result by page", () => {
+  hosts("settingsSearchCrumb");
+  assert.match(handOf(GO), /s\.settingsSearchCrumb\(c, crumb\)/);
+  const search = read("packages/workbench-mygo/src/settings_search.go");
+  assert.match(search, /b\.group\(rows\.pageName\(page\), "", grouped\.\.\.\)/);
+  assert.match(search, /row\.crumb = rows\.pageName\(page\) \+ " · " \+ name/);
+  assert.match(handOf(RUST), /SettingsSearchCrumb::new\(shown\(group\), look\)/);
+});
