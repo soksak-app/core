@@ -33,7 +33,8 @@ func TestAPartWithoutTheFrameDrawsEachStepAtNoFrameFactor(t *testing.T) {
 		t.Fatalf("the declarations are refused: %v", err)
 	}
 	for _, at := range file.Cases {
-		store, err := NewSettingsStore(nil, nil)
+		// The case sets the settings, so the store saves them nowhere.
+		store, err := NewSettingsStore(nil, func(string, map[string]any, []string, func()) {})
 		if err != nil {
 			t.Fatalf("the settings store is refused: %v", err)
 		}
