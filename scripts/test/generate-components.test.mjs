@@ -1156,3 +1156,19 @@ test("a size modifier of a button of children sets its text size on every host",
   assert.match(block(text(".go")), /set-text-sm/);
   assert.match(block(text(".rs")), /set-text-sm/);
 });
+
+// A disabled button of children shows the default arrow, as the design gives its disabled button cursor default: mygo ui.CursorDefault and
+// gpuikit the arrow cursor (F1987-7.96).
+test("a disabled button of children shows the default cursor on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.states = [...chip.states.filter((state) => state.state !== "disabled"), { state: "disabled", look: { opacity: "set-disabled-opacity", cursor: "default" } }];
+  chip.params = [...chip.params, { name: "disabled", kind: "flag" }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /cursor:default/);
+  assert.match(block(text(".go")), /ui\.CursorDefault/);
+  assert.match(block(text(".rs")), /cursor\(gpui_kit::CursorStyle::Arrow\)/);
+});
