@@ -1590,3 +1590,15 @@ test("a row spans every column of its grid, on every host", () => {
   assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.col_span_full\(\)/);
   assert.throws(() => readSpec({ components: [bareRow({ span: 2 })] }, DECLARATION), /the look span 2 is not all/);
 });
+
+// A button whose caller passes a press may still name its command in the spec, so the element tree of gpuikit records it as mygo's
+// Press does, as the overlay toggle of a card head runs core.tab.overlay (F1987-25.14).
+test("a button of a spec command records the command on its bound element in gpuikit", () => {
+  const toggle = repositorySpec().find((component) => component.name === "controlsOverlayToggle");
+  assert.equal(toggle.parts.command, "core.tab.overlay");
+  assert.match(rustTokens(writerOf("gpuikit")(toggle)), /Bound::new\(self\.binder,self\.name,button\)[^;]*\.command\("core\.tab\.overlay"\)/);
+  const bare = { ...toggle, parts: { ...toggle.parts, command: undefined } };
+  delete bare.parts.command;
+  assert.doesNotMatch(writerOf("gpuikit")(readSpec({ components: [bare] }, DECLARATION)[0]), /\.command\("/);
+  assert.throws(() => readSpec({ components: [{ ...toggle, parts: { ...toggle.parts, command: "Tab Overlay" } }] }, DECLARATION), /the command Tab Overlay is no command name/);
+});
