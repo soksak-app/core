@@ -225,6 +225,18 @@ ELEMENTS.set("sok-controls-segmented", (Base) => class extends Base {
   }
 });
 // generated:end controlsSegmented
+// generated:begin roomStateDot by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block
+/** <sok-room-state-dot>: the state dot of a member row: work while the room waits for its answer, wait while its program asks, idle while its session is open, none without an open session. */
+ELEMENTS.set("sok-room-state-dot", (Base) => class extends Base {
+  static observedAttributes = ["state"];
+  static required = [];
+  get state() { return this.getAttribute("state"); }
+  set state(value) { if (value === null) this.removeAttribute("state"); else this.setAttribute("state", value); }
+  draw(doc) {
+    return room.roomStateDotElement(doc, { state: this.state });
+  }
+});
+// generated:end roomStateDot
 
 // generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-select>: the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices under it. */

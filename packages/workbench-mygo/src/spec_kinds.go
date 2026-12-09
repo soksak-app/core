@@ -50,7 +50,13 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.debugTitle(c, specText(n, "text"))
 	}
 	kinds["Text"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
+		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
+	}
+	kinds["Divider"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericDivider(c, specText(n, "label"))
+	}
+	kinds["ElapsedText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericElapsedText(c, n.Expose, s.specClock(n), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "tone", "default"))
 	}
 	kinds["Row"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericRow(c, children)
@@ -70,8 +76,14 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, s.genericTextArea(c, n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")), s.genericSuggest)
 	}
+	kinds["Card"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericCard(c, children, specTextOr(n, "tone", "default"))
+	}
 	kinds["Avatar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericAvatar(c, specText(n, "text"))
+	}
+	kinds["RichText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericRichText(c, genericRichTextBlocks(n.Props["blocks"]), specFlag(n, "onAccent") || specContext(n, "accent"))
 	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
@@ -199,6 +211,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeProgressBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeProgressBar(c, specFraction(n, "fraction"))
 	}
+	kinds["roomStateDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.roomStateDot(c, specText(n, "state"))
+	}
 	kinds["settingsPageTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPageTitle(c, n.Expose, specText(n, "text"))
 	}
@@ -309,6 +324,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["Button"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["ChoiceGroup"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["Select"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
+	props["RichText"] = []SpecProp{{Name: "blocks", Kind: "blocks", Required: true}}
 	props["homeList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["homeGroupTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeEntryHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -395,4 +411,27 @@ func specPaletteColors(p Palette) map[string]ui.Color {
 func specIsToken(name string) bool {
 	_, ok := specPaletteColors(Palette{})[name]
 	return ok
+}
+
+// specProvide gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too: a
+// node of a kind provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).
+func specProvide(tree []SpecDrawn, held []string) {
+	for i := range tree {
+		tree[i].Context = held
+		own := held
+		if tree[i].Kind == "Card" && specText(tree[i], "tone") == "end" {
+			own = append(own[:len(own):len(own)], "accent")
+		}
+		specProvide(tree[i].Children, own)
+	}
+}
+
+// specContext reports whether a holder of the drawn node n provides the context name.
+func specContext(n SpecDrawn, name string) bool {
+	for _, each := range n.Context {
+		if each == name {
+			return true
+		}
+	}
+	return false
 }

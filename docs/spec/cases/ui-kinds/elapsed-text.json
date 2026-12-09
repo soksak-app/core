@@ -1,0 +1,65 @@
+{
+  "description": "The text of the frame clock (docs/spec/spec-renderer.md#generic-kinds, plugin UI kind fixture): a text parameter of clock true is drawn by the host from its frame clock, the prefix and the time since the start of the node, as the generic ElapsedText; the writers draw it as any text, and only a text parameter of a text part takes clock. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "kind": "elapsed-text",
+  "since": "F1987-6.98",
+  "cases": [
+    {
+      "name": "text.clock",
+      "part": {
+        "name": "sampleElapsed",
+        "kind": "SampleElapsed",
+        "family": "generic",
+        "summary": "a sample elapsed text",
+        "element": null,
+        "role": null,
+        "params": [{ "name": "label", "kind": "text", "default": "", "clock": true }],
+        "parts": { "kind": "text", "text": "label" },
+        "look": { "font": "ui-font", "size": "size-small", "wrap": "ellipsis", "color": "fg3" },
+        "states": [],
+        "behaviors": [],
+        "targets": { "page": { "class": "sample-elapsed" } }
+      },
+      "expect": {
+        "page": ["el.textContent = label;"],
+        "mygo": ["func (s *Shell) sampleElapsed(c *ui.Context, label string) {"],
+        "gpuikit": ["pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {"]
+      }
+    },
+    {
+      "name": "text.clock-on-a-flag",
+      "part": {
+        "name": "sampleClockFlag",
+        "kind": "SampleClockFlag",
+        "family": "generic",
+        "summary": "a sample text",
+        "element": null,
+        "role": null,
+        "params": [{ "name": "label", "kind": "text", "default": "" }, { "name": "ticking", "kind": "flag", "clock": true }],
+        "parts": { "kind": "text", "text": "label" },
+        "look": { "font": "ui-font", "size": "size-small", "wrap": "ellipsis", "color": "fg3" },
+        "states": [],
+        "behaviors": [],
+        "targets": { "page": { "class": "sample-clock-flag" } }
+      },
+      "refusal": "the parameter ticking has the unknown field clock"
+    },
+    {
+      "name": "text.clock-of-another-text",
+      "part": {
+        "name": "sampleClockOther",
+        "kind": "SampleClockOther",
+        "family": "generic",
+        "summary": "a sample text",
+        "element": null,
+        "role": null,
+        "params": [{ "name": "label", "kind": "text", "default": "" }, { "name": "since", "kind": "text", "default": "", "clock": true }],
+        "parts": { "kind": "text", "text": "label" },
+        "look": { "font": "ui-font", "size": "size-small", "wrap": "ellipsis", "color": "fg3" },
+        "states": [],
+        "behaviors": [],
+        "targets": { "page": { "class": "sample-clock-other" } }
+      },
+      "refusal": "the clock text since is not the text of its part"
+    }
+  ]
+}

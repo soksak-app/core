@@ -1,11 +1,14 @@
 //! The gpuikit replay of the shared cases of the generic kinds (docs/spec/cases/spec-kinds.json): the surface resolves each spec to the
-//! drawn tree of its case, and a text area commits its draft on an Enter of no modifier and clears it after the commit. The page and
+//! drawn tree of its case, an elapsed text gives the label of its case at each frame clock, the elapsed texts tick through one timer,
+//! and a text area commits its draft on an Enter of no modifier and clears it after the commit. The page and
 //! mygo replay the same file. A case of a row of its own (Each, Avatar, Column) resolves against a row that only the renderer gives,
 //! so the drawn replay leaves it to the page and mygo.
 
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
-use soksak_workbench_gpuikit::spec_surface::{SpecDrawn, SpecSurface, spec_suggest_side};
+use soksak_workbench_gpuikit::spec_surface::{
+    SpecClock, SpecDrawn, SpecSurface, spec_elapsed_label, spec_suggest_side,
+};
 
 fn cases() -> Vec<Value> {
     let text = include_str!("../../../docs/spec/cases/spec-kinds.json");
@@ -187,4 +190,30 @@ fn a_text_area_suggests_the_rows_of_a_list_for_a_word_that_starts_with_at() {
             "{place}"
         );
     }
+}
+
+#[test]
+fn an_elapsed_text_gives_the_label_of_its_case_at_each_frame_clock() {
+    for each in cases() {
+        let Some(clock) = each.get("clock").and_then(Value::as_array) else {
+            continue;
+        };
+        let tree = surface(&each).tree();
+        let name = each["name"].as_str().unwrap();
+        for tick in clock {
+            let now = tick["now"].as_u64().unwrap();
+            let (text, _) = spec_elapsed_label(&tree[0], now);
+            assert_eq!(text, tick["label"].as_str().unwrap(), "{name} at {now}");
+        }
+    }
+}
+
+#[test]
+fn the_clock_arms_one_timer_at_the_earliest_next_change_and_none_after_it_fired() {
+    let mut clock = SpecClock::default();
+    assert!(clock.wants(7000), "the first change arms the timer");
+    assert!(clock.wants(6500), "an earlier change arms it again");
+    assert!(!clock.wants(7000), "a later change keeps it");
+    clock.fired();
+    assert!(clock.wants(7000), "after it fired, the next change arms it");
 }

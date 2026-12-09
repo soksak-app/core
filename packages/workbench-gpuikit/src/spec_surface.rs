@@ -106,6 +106,8 @@ pub struct SpecDrawn {
     pub empty: bool,
     pub inert: bool,
     pub draft: String,
+    /// The contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
+    pub context: Vec<String>,
     commit: Option<SpecCommit>,
     suggest: Option<DrawnSuggest>,
     /// suggestion is the open suggestion list of a text widget at the caret that its host reported (set_caret); its rows are drawn as
@@ -941,7 +943,8 @@ impl SpecSurface {
         self.unfit.replace(None);
         let mut nodes = 0;
         let spec = self.spec.clone();
-        let tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
+        let mut tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
+        crate::spec_kinds::spec_provide(&mut tree, &[]);
         let sample = (started, self.now() - started);
         spec_last_256(&mut self.layouts, sample);
         (tree, nodes)
@@ -2303,4 +2306,94 @@ pub fn spec_choose(
 ) -> Rc<dyn Fn(SharedString, &mut Window, &mut App)> {
     let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
     Rc::new(move |value, window, cx| press(&expose, &item, "select", Some(value), window, cx))
+}
+
+/// spec_elapsed is the label of the time ms since a start: 5s, 1m 5s, 1h 2m
+/// ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)).
+pub fn spec_elapsed(ms: i64) -> String {
+    let seconds = (ms / 1000).max(0);
+    if seconds < 60 {
+        return format!("{seconds}s");
+    }
+    if seconds < 3600 {
+        return format!("{}m {}s", seconds / 60, seconds % 60);
+    }
+    format!("{}h {}m", seconds / 3600, seconds / 60 % 60)
+}
+
+/// spec_elapsed_label is the text of the ElapsedText node n at the frame clock now, in milliseconds: its prefix and the label of the
+/// time since its start, and the clock of the next change of the label, at which the host draws its next frame; none for a node of no
+/// start, which draws only its prefix.
+pub fn spec_elapsed_label(n: &SpecDrawn, now: u64) -> (String, Option<u64>) {
+    let prefix = spec_text(n, "prefix");
+    let Some(start) = n.props.get("start").and_then(Value::as_f64) else {
+        return (prefix, None);
+    };
+    let (start, now) = (start as i64, now as i64);
+    let seconds = ((now - start) / 1000).max(0);
+    let step = if seconds < 3600 { 1000 } else { 60000 };
+    let next = start + (seconds * 1000 / step + 1) * step;
+    (
+        format!("{prefix}{}", spec_elapsed(now - start)),
+        u64::try_from(next).ok(),
+    )
+}
+
+/// SpecClock is the one timer of the app that draws the elapsed texts of its windows again
+/// ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)): a drawn label wants the next change of its text, and the timer
+/// is armed at the earliest such change. After it fired, only a drawn label arms it again, so it stops when no window draws an elapsed
+/// text of a start.
+#[derive(Default)]
+pub struct SpecClock {
+    at: Option<u64>,
+    task: Option<gpui_kit::Task<()>>,
+}
+
+impl gpui_kit::Global for SpecClock {}
+
+impl SpecClock {
+    /// wants records that a drawn label changes at next and tells whether the timer is to be armed at next: none is armed, or it is
+    /// armed later.
+    pub fn wants(&mut self, next: u64) -> bool {
+        if self.at.is_some_and(|at| at <= next) {
+            return false;
+        }
+        self.at = Some(next);
+        true
+    }
+
+    /// fired records that the timer ran.
+    pub fn fired(&mut self) {
+        self.at = None;
+        self.task = None;
+    }
+}
+
+/// spec_clock is the text of the ElapsedText node n at the clock of the system, and arms the one timer of the app at the next change
+/// of its label, which draws the windows again.
+pub fn spec_clock(n: &SpecDrawn, _window: &mut Window, cx: &mut App) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64);
+    let (text, next) = spec_elapsed_label(n, now);
+    let Some(next) = next else {
+        return text;
+    };
+    if !cx.default_global::<SpecClock>().wants(next) {
+        return text;
+    }
+    // timer clock elapsed text label: the label of an ElapsedText changes with time alone, so the next change of a drawn label is the
+    // event.
+    let timer = cx
+        .background_executor()
+        .timer(std::time::Duration::from_millis(next.saturating_sub(now)));
+    let task = cx.spawn(async move |cx| {
+        timer.await;
+        cx.update(|cx| {
+            cx.default_global::<SpecClock>().fired();
+            cx.refresh_windows();
+        });
+    });
+    cx.default_global::<SpecClock>().task = Some(task);
+    text
 }

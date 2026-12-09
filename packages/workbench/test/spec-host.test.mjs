@@ -152,3 +152,60 @@ test("ui.scroll is served for a drawn list of a mounted surface of the service, 
   assert.equal(await h.host.call("ui.scroll", { surface: "tab-1", list: "lines", to: "end" }, "probe", true, h.push), null);
   assert.equal(h.host.scrollRequest("tab-1", "lines"), "end");
 });
+
+test("the elapsed texts of a window tick through one timer of the host, armed at the next change of a label and none while none is drawn", () => {
+  const { window } = new JSDOM("<!doctype html><body></body>");
+  const frames = [];
+  const timers = [];
+  let clock = 6200;
+  const host = createSpecHost({
+    requestFrame: (run) => frames.push(run),
+    emit: () => {},
+    report: () => {},
+    showError: () => {},
+    runUI: () => Promise.resolve(null),
+    now: () => clock,
+    after: (ms, run) => {
+      const timer = { ms, run, live: true };
+      timers.push(timer);
+      return () => {
+        timer.live = false;
+      };
+    },
+  });
+  const flush = () => {
+    while (frames.length > 0) frames.shift()();
+  };
+  const live = () => timers.filter((timer) => timer.live);
+  const fire = () => {
+    const [timer] = live();
+    clock += timer.ms;
+    timer.live = false;
+    timer.run();
+    flush();
+  };
+  const slot = window.document.createElement("div");
+  window.document.body.append(slot);
+  const spec = { kind: "Column", children: [
+    { kind: "ElapsedText", expose: "probe.a", when: { eq: ["/shown", true] }, props: { start: "/a", prefix: "a · " } },
+    { kind: "ElapsedText", expose: "probe.b", when: { eq: ["/shown", true] }, props: { start: "/b", prefix: "b · " } },
+    { kind: "ElapsedText", expose: "probe.idle", props: { start: null, prefix: "idle" } },
+  ] };
+  host.mount(slot, { surfaceId: "tab-1", pluginId: "probe", ui: "room", spec });
+  host.call("ui.state", { surface: "tab-1", revision: 1, state: { shown: true, a: 1000, b: 1500 } }, "probe", true, () => {});
+  flush();
+  const text = (name) => slot.querySelector(`[data-expose="${name}"]`)?.textContent;
+  assert.deepEqual([text("probe.a"), text("probe.b"), text("probe.idle")], ["a · 5s", "b · 4s", "idle"]);
+  assert.deepEqual(live().map((timer) => timer.ms), [300], "one timer, at the next change of any label (b at 6500)");
+  fire();
+  assert.deepEqual([text("probe.a"), text("probe.b")], ["a · 5s", "b · 5s"]);
+  assert.deepEqual(live().map((timer) => timer.ms), [500], "one timer again, at the next change (a at 7000)");
+  fire();
+  assert.deepEqual([text("probe.a"), text("probe.b")], ["a · 6s", "b · 5s"]);
+  assert.equal(live().length, 1);
+  host.call("ui.patch", { surface: "tab-1", base: 1, revision: 2, ops: [{ op: "replace", path: "/shown", value: false }] }, "probe", true, () => {});
+  flush();
+  assert.equal(text("probe.a"), undefined);
+  assert.equal(text("probe.idle"), "idle");
+  assert.equal(live().length, 0, "no timer while no elapsed text has a start");
+});

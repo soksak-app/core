@@ -4,18 +4,46 @@ import { fitLines } from "./components-form.js";
 
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end in the document doc, showing text, exposed when name is a string. */
-export function genericTextElement(doc, { name = null, text = "", textSize = "default", tone = "default", textWeight = "default", mono = false } = {}) {
+export function genericTextElement(doc, { name = null, text = "", textSize = "default", tone = "default", textWeight = "default", mono = false, accented = false } = {}) {
   const el = doc.createElement("span");
   el.className = "spec-text";
   el.dataset.textSize = textSize;
   el.dataset.tone = tone;
   el.dataset.textWeight = textWeight;
   el.classList.toggle("spec-text--mono", mono);
+  el.classList.toggle("spec-text--accented", accented);
   if (name !== null) el.dataset.expose = name;
   el.textContent = text;
   return el;
 }
 // generated:end genericText
+
+// generated:begin genericDivider by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a line across a spec surface with its label centered between two lines in the document doc: a line of rule, the label in fg3 and a line, or one line for an empty label. */
+export function genericDividerElement(doc, { label = "" } = {}) {
+  const el = doc.createElement("div");
+  el.className = "spec-divider";
+  el.setAttribute("role", "separator");
+  const text = doc.createElement("span");
+  text.className = "spec-divider__label";
+  text.textContent = label;
+  el.append(text);
+  return el;
+}
+// generated:end genericDivider
+
+// generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates the time since a start in a spec surface after its prefix, which the host draws from its frame clock in the document doc, showing label, exposed when name is a string. */
+export function genericElapsedTextElement(doc, { name = null, label = "", tone = "default", accented = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "spec-elapsed";
+  el.dataset.tone = tone;
+  el.classList.toggle("spec-elapsed--accented", accented);
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = label;
+  return el;
+}
+// generated:end genericElapsedText
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Sets the class of root to a horizontal stack of a spec surface: its children centered across it with a small gap and returns root. */
@@ -242,6 +270,15 @@ export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows 
 }
 // generated:end genericTextArea
 
+// generated:begin genericCard by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Sets the class of root to a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border and returns root. */
+export function genericCardElement(root, { tone = "default" } = {}) {
+  root.className = "spec-card";
+  root.dataset.tone = tone;
+  return root;
+}
+// generated:end genericCard
+
 // generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates a round badge of a spec surface with its initials centered in the document doc, showing text. */
 export function genericAvatarElement(doc, { text = "" } = {}) {
@@ -280,3 +317,47 @@ export function genericSuggestElement(doc, { rows = [], mark = null, pick = () =
   return list;
 }
 // generated:end genericSuggest
+
+// generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link in the document doc: the blocks of blocks, each a paragraph, an item of a list or a block of code of its runs. */
+export function genericRichTextElement(doc, { blocks = [], onAccent = false } = {}) {
+  const el = doc.createElement("div");
+  el.className = "spec-rich";
+  if (onAccent) el.classList.add("spec-rich--on-accent");
+  const runsOf = (block) => (Array.isArray(block?.runs) ? block.runs.filter((run) => run !== null && typeof run === "object") : []);
+  const linked = (href) => typeof href === "string" && ["https://","http://","mailto:"].some((scheme) => href.startsWith(scheme) && href.length > scheme.length);
+  for (const block of (Array.isArray(blocks) ? blocks : []).filter((each) => each !== null && typeof each === "object")) {
+    if (block.block === "code") {
+      const pre = doc.createElement("pre");
+      pre.className = "spec-rich-pre";
+      pre.textContent = runsOf(block).map((run) => String(run.text ?? "")).join("");
+      el.append(pre);
+      continue;
+    }
+    const p = doc.createElement("p");
+    p.className = "spec-rich-p";
+    for (const run of runsOf(block)) {
+      const href = linked(run.href) ? run.href : null;
+      const span = doc.createElement(href !== null ? "a" : run.code ? "code" : "span");
+      if (run.bold) span.classList.add("spec-rich-b");
+      if (run.italic) span.classList.add("spec-rich-i");
+      if (run.code) span.classList.add("spec-rich-code");
+      if (run.mention) span.classList.add("spec-rich-mention");
+      if (href !== null) span.classList.add("spec-rich-link");
+      if (href !== null) span.href = href;
+      span.textContent = String(run.text ?? "");
+      p.append(span);
+    }
+    if (block.block === "item") {
+      const item = doc.createElement("div");
+      item.className = "spec-rich-item";
+      const bullet = doc.createElement("span");
+      bullet.className = "spec-rich-bullet";
+      bullet.textContent = "•";
+      item.append(bullet, p);
+      el.append(item);
+    } else el.append(p);
+  }
+  return el;
+}
+// generated:end genericRichText

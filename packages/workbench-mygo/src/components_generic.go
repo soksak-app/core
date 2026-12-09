@@ -9,7 +9,7 @@ import "github.com/egoist/mygo/ui"
 
 // genericText draws one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end, showing text in
 // the color fg. A nonempty name exposes the item as the element of that name, whose text the commands read.
-func (s *Shell) genericText(c *ui.Context, name, text string, mono bool, textSize, tone, textWeight string) {
+func (s *Shell) genericText(c *ui.Context, name, text string, mono, accented bool, textSize, tone, textWeight string) {
 	color, weight, font, size := s.palette.Fg, s.weight("weight-regular"), s.options.Declared.ChromeValue("ui-font"), s.step("size-small")
 	if textSize == "caption" {
 		size = s.step("size-caption")
@@ -29,6 +29,9 @@ func (s *Shell) genericText(c *ui.Context, name, text string, mono bool, textSiz
 	if tone == "accent" {
 		color = s.palette.Rail
 	}
+	if accented {
+		color = s.palette.AccFg
+	}
 	at := c
 	if name != "" {
 		at = s.binder.Name(c, name, "")
@@ -37,6 +40,49 @@ func (s *Shell) genericText(c *ui.Context, name, text string, mono bool, textSiz
 }
 
 // generated:end genericText
+
+// generated:begin genericDivider by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericDivider draws a line across a spec surface with its label centered between two lines: a line of rule, the label in fg3 and a line,
+// or one line for an empty label.
+func (s *Shell) genericDivider(c *ui.Context, label string) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-3")).Children(func() {
+		ui.Box(c).Grow(1).Height(s.palette.BorderWidth).Background(s.palette.Rule)
+		if label != "" {
+			ui.Text(c, label).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Fg3)
+			ui.Box(c).Grow(1).Height(s.palette.BorderWidth).Background(s.palette.Rule)
+		}
+	})
+}
+
+// generated:end genericDivider
+
+// generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericElapsedText draws the time since a start in a spec surface after its prefix, which the host draws from its frame clock, showing
+// label in the color fg. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) genericElapsedText(c *ui.Context, name, label string, accented bool, tone string) {
+	color := s.palette.Fg
+	if tone == "muted" {
+		color = s.palette.Fg3
+	}
+	if tone == "warn" {
+		color = s.palette.Warn
+	}
+	if tone == "accent" {
+		color = s.palette.Rail
+	}
+	if accented {
+		color = s.palette.AccFg
+	}
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.step("size-small")).TextColor(color)
+}
+
+// generated:end genericElapsedText
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
@@ -290,6 +336,29 @@ func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint 
 
 // generated:end genericTextArea
 
+// generated:begin genericCard by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericCard draws a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of
+// warn, answering a border of the accent and none a dashed border: a row of no element name, and children draws its items.
+func (s *Shell) genericCard(c *ui.Context, children func(), tone string) {
+	row := ui.Column(c).Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")).Gap(s.step("u-2")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2"))
+	if tone == "end" {
+		row.Background(s.palette.Rail).BorderColor(s.palette.Rail)
+	}
+	if tone == "warn" {
+		row.BorderColor(s.palette.Warn)
+	}
+	if tone == "answering" {
+		row.BorderColor(s.palette.Rail)
+	}
+	if tone == "none" {
+		row.BorderStyle(ui.BorderDashed)
+	}
+	row.Children(children)
+}
+
+// generated:end genericCard
+
 // generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericAvatar draws a round badge of a spec surface with its initials centered, showing text in the color fg. It is no element.
@@ -333,3 +402,136 @@ func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, keys []string, 
 }
 
 // generated:end genericSuggest
+
+// generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
+// italic, code, a mention or a link: its text, and whether it is bold, italic, code or a mention, or the address it links to.
+type genericRichTextRun struct {
+	Text    string
+	Bold    bool
+	Italic  bool
+	Code    bool
+	Mention bool
+	Href    string
+}
+
+// genericRichTextBlock is a block of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
+// italic, code, a mention or a link: a paragraph (the default), an item of a list or a block of code, of its runs.
+type genericRichTextBlock struct {
+	Block string
+	Runs  []genericRichTextRun
+}
+
+// genericRichTextBlocks reads the blocks of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs
+// are bold, italic, code, a mention or a link from a value of a spec, a list of {block, runs}; a block or a run that is no object is left
+// out.
+func genericRichTextBlocks(value any) []genericRichTextBlock {
+	list, _ := value.([]any)
+	read := make([]genericRichTextBlock, 0, len(list))
+	for _, each := range list {
+		fields, ok := each.(map[string]any)
+		if !ok {
+			continue
+		}
+		kind, _ := fields["block"].(string)
+		runs, _ := fields["runs"].([]any)
+		one := genericRichTextBlock{Block: kind}
+		for _, piece := range runs {
+			field, ok := piece.(map[string]any)
+			if !ok {
+				continue
+			}
+			text, _ := field["text"].(string)
+			href, _ := field["href"].(string)
+			one.Runs = append(one.Runs, genericRichTextRun{Text: text, Bold: field["bold"] == true, Italic: field["italic"] == true, Code: field["code"] == true,
+				Mention: field["mention"] == true, Href: href})
+		}
+		read = append(read, one)
+	}
+	return read
+}
+
+// genericRichTextLinked reports whether href is an address of a scheme that a link run opens.
+func genericRichTextLinked(href string) bool {
+	for _, scheme := range []string{"https://", "http://", "mailto:"} {
+		if len(href) > len(scheme) && href[:len(scheme)] == scheme {
+			return true
+		}
+	}
+	return false
+}
+
+// genericRichText draws a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic,
+// code, a mention or a link: the blocks of blocks, in the colors of onAccent while set, and returns it.
+func (s *Shell) genericRichText(c *ui.Context, blocks []genericRichTextBlock, onAccent bool) ui.Element {
+	ink := s.palette.Fg
+	if onAccent {
+		ink = s.palette.AccFg
+	}
+	mention := s.palette.Rail
+	if onAccent {
+		mention = s.palette.AccFg
+	}
+	link := s.palette.Rail
+	if onAccent {
+		link = s.palette.AccFg
+	}
+	code := s.palette.Bg4
+	if onAccent {
+		code = s.palette.AccSoft
+	}
+	size := s.textSmall()
+	mono := s.options.Declared.ChromeValue("ui-mono-font")
+	paragraph := func(runs []genericRichTextRun) {
+		ui.RichText(c).Wrap().MinWidth(0).Shrink(1).FontSize(size).TextColor(ink).Children(func() {
+			for _, run := range runs {
+				if genericRichTextLinked(run.Href) {
+					ui.Link(c, run.Text, run.Href).TextColor(link)
+					continue
+				}
+				span := ui.Span{Text: run.Text, Italic: run.Italic}
+				if run.Bold {
+					span.Weight = s.weight("weight-strong")
+				}
+				if run.Code {
+					span.Font = mono
+					span.Background = code
+					span.Radius = s.step("r-1")
+				}
+				if run.Mention {
+					span.Color = mention
+					span.Weight = s.weight("weight-strong")
+				}
+				ui.RichText(c, span)
+			}
+		})
+	}
+	return ui.Column(c).MinWidth(0).Shrink(1).Gap(s.step("u-2")).Children(func() {
+		for _, block := range blocks {
+			switch block.Block {
+			case "code":
+				text := ""
+				for _, run := range block.Runs {
+					text += run.Text
+				}
+				ui.Column(c).MinWidth(0).Background(code).Radius(s.step("r-1")).Padding(s.step("u-2")).Children(func() {
+					ui.RichText(c).Wrap().MinWidth(0).FontSize(size).TextColor(ink).Children(func() {
+						ui.RichText(c, ui.Span{Text: text, Font: mono})
+					})
+				})
+			case "item":
+				ui.Row(c).MinWidth(0).Gap(s.step("u-2")).Children(func() {
+					ui.RichText(c).FontSize(size).TextColor(ink).Children(func() {
+						ui.RichText(c, ui.Span{Text: "•"})
+					})
+					paragraph(block.Runs)
+				})
+			default:
+				paragraph(block.Runs)
+			}
+		}
+	})
+}
+
+// generated:end genericRichText

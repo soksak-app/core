@@ -4,6 +4,7 @@
 // @soksak/plugin-api), windows every list, keeps the drafts of the text widgets, and gives the dispatcher the resolved nodes that the
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api/ui-protocol";
+import { provideSpecContexts } from "./spec-kinds.js";
 
 /** The kind of the empty row that stands for a row of the window that core does not hold. */
 export const SPEC_EMPTY_ROW = "ListEmptyRow";
@@ -394,6 +395,7 @@ export class SpecSurface {
     const count = { nodes: 0 };
     const tree = this.resolve(this.spec, null, "", "0", "", count);
     specLast256(this.layouts, [started, this.now() - started]);
+    provideSpecContexts(tree);
     return { tree, nodes: count.nodes };
   }
 
@@ -421,7 +423,7 @@ export class SpecSurface {
     }
     count.nodes++;
     const drawn = { kind: node.kind, path, props: {}, expose: node.expose ?? "", item, events: {}, children: [], empty: false,
-      inert: this.state.inert, draft: "", commit: null };
+      inert: this.state.inert, draft: "", commit: null, context: [] };
     for (const [name, value] of Object.entries(isObject(node.props) ? node.props : {})) {
       drawn.props[name] = this.value(value, row, `${at}/props/${specToken(name)}`, path);
     }
@@ -458,7 +460,7 @@ export class SpecSurface {
         if (index < held.from || index >= held.from + held.rows.length) {
           count.nodes++;
           drawn.children.push({ kind: SPEC_EMPTY_ROW, path: rowPath, props: {}, expose: "", item: "", events: {}, children: [], empty: true,
-            inert: this.state.inert, draft: "", commit: null });
+            inert: this.state.inert, draft: "", commit: null, context: [] });
           continue;
         }
         const each = held.rows[index - held.from];
@@ -951,6 +953,12 @@ export const specChosen = (n, prop) => specNow(n, prop) ?? undefined;
 
 /** The boolean prop of n. */
 export const specFlag = (n, prop) => n.props[prop] === true;
+
+/** Whether a holder of the drawn node n provides the context name, as accent under a card of the tone end (F1987-6.97). */
+export const specContext = (n, name) => Array.isArray(n.context) && n.context.includes(name);
+
+/** The list of the prop of n, as the blocks of a text of runs, and an empty list for any other value (F1987-6.96). */
+export const specList = (n, prop) => (Array.isArray(n.props[prop]) ? n.props[prop] : []);
 
 /** The depth prop of n, a count of levels; a missing or negative one is 0. */
 export function specDepth(n, prop) {
