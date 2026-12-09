@@ -950,6 +950,28 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-9.00",
+    implementation: [
+      { file: "packages/workbench/notice-view.js", symbol: "export function cardNoticeLine(document, store, notice, tabName = null) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "the parts of the status line of a card notice are components of the spec in every host" },
+    ],
+    expected: "The mark, the title, the text, the middot, the first action and the close control of the status line of a card notice are components of the spec in every host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.69",
+    implementation: [
+      { file: "packages/workbench/notices.js", symbol: "shown(id) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/notice-center-look.test.mjs", id: "an entry shows its close control only while its notice shows as a toast or on a status line" },
+    ],
+    expected: "An entry of the notice center shows its close control only while its notice shows as a toast or on a status line.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.68",
     implementation: [
       { file: "packages/workbench/notice-view.js", symbol: "export function mountNoticeView(document, store) {" },

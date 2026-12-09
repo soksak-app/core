@@ -239,3 +239,41 @@ test("a group of the notice center and the body of an entry are noticeGroup and 
   assert.ok(rust.includes("NoticeGroup::new(") && rust.includes("NoticeEntryBody::new("), "gpuikit draws its own groups and bodies");
   assert.ok(!read("packages/workbench-gpuikit/src/components_notice.rs").includes("pub fn notice_column("), "gpuikit keeps notice_column");
 });
+
+// F1987-9.00: the parts of the status line of a card notice are components of the spec in every host: the mark of the kind
+// (noticeCardMark, the icon of the kind as the line reads `● <title> · <text> · [<action>] · ×`), the tab name and title
+// (noticeCardTitle), the text (noticeCardText), the middot between them (noticeCardSeparator), the first action (noticeCardAction) and the
+// close control (noticeCardClose), in the caption of the card status line. The page drew a dot of notice-dot-size and the text × as its
+// close, mygo a framed button for the action and one text of title and text, gpuikit the action in rail and the close of a toast.
+test("the parts of the status line of a card notice are components of the spec in every host", () => {
+  const components = JSON.parse(read("docs/spec/components/notice.json")).components;
+  const of = (name) => {
+    const component = components.find((each) => each.name === name);
+    assert.ok(component, `notice.json has no ${name}`);
+    return component;
+  };
+  assert.equal(of("noticeCardMark").parts.kind, "mark");
+  assert.equal(of("noticeCardMark").look.size, "notice-glyph");
+  for (const name of ["noticeCardTitle", "noticeCardText", "noticeCardSeparator"]) assert.equal(of(name).look.scale, "text-caption-at-base", name);
+  assert.equal(of("noticeCardText").look.color, "muted");
+  assert.equal(of("noticeCardAction").look.color, "focus");
+  assert.equal(of("noticeCardClose").params.find((param) => param.name === "icon").default, "close");
+  const js = read("packages/workbench/components-notice.js");
+  for (const hand of ["export function noticeDot(", "export function noticeTab(", "export function noticeTitle(", "export function noticeText(",
+    "export function noticeSeparator("]) assert.ok(!js.includes(hand), `the page keeps ${hand}`);
+  const css = read("packages/workbench/app.css");
+  for (const rule of [".notice-line__dot", ".notice-line__text {", ".notice-line__action, .notice-line__close"]) assert.ok(!css.includes(rule), `the page keeps ${rule}`);
+  const page = read("packages/workbench/notice-view.js");
+  for (const call of ["noticeCardMarkElement(", "noticeCardTitleElement(", "noticeCardTextElement(", "noticeCardSeparatorElement(",
+    "noticeCardActionElement(", "noticeCardCloseElement("]) assert.ok(page.includes(call), `the page does not call ${call}`);
+  const go = read("packages/workbench-mygo/src/notice_center_draw.go");
+  for (const call of ["s.noticeCardMark(", "s.noticeCardTitle(", "s.noticeCardText(", "s.noticeCardSeparator(", "s.noticeCardAction(",
+    "s.noticeCardClose("]) assert.ok(go.includes(call), `mygo does not call ${call}`);
+  const goHand = read("packages/workbench-mygo/src/components_notice.go");
+  for (const hand of ["func noticeCardTitle(", "func noticeCloseButton(", "func noticeCloseIcon("]) assert.ok(!goHand.includes(hand), `mygo keeps ${hand}`);
+  const rust = read("packages/workbench-gpuikit/src/cards.rs");
+  for (const call of ["NoticeCardMark::new(", "NoticeCardTitle::new(", "NoticeCardText::new(", "NoticeCardSeparator::new(", "NoticeCardAction::new(",
+    "NoticeCardClose::new("]) assert.ok(rust.includes(call), `gpuikit does not call ${call}`);
+  const rustHand = read("packages/workbench-gpuikit/src/components_notice.rs");
+  for (const hand of ["pub fn notice_action(", "pub fn notice_button_look(", "pub fn notice_icon("]) assert.ok(!rustHand.includes(hand), `gpuikit keeps ${hand}`);
+});
