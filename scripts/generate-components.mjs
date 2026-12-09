@@ -3460,7 +3460,8 @@ function goField(component) {
   const weighted = variables.some(([key]) => key === "weight");
   const { color, background, border, radius, ...text } = look;
   const own = { ...text, ...(weighted ? { weight: undefined } : {}), ...(fonted ? { font: undefined, mono: undefined } : {}), ...(sized ? { size: undefined } : {}) };
-  let chain = `${height}${goStructure(look)}${fonted ? ".Font(font)" : ""}${sized ? ".FontSize(size)" : ""}${goText(component, own)}${weighted ? ".FontWeight(weight)" : ""}`;
+  // A field draws its own border and padding, so its look is no box of a text whose padding the box takes (F1987-6.12).
+  let chain = `${height}${goStructure({ ...look, border: undefined, fill: undefined })}${fonted ? ".Font(font)" : ""}${sized ? ".FontSize(size)" : ""}${goText(component, own)}${weighted ? ".FontWeight(weight)" : ""}`;
   if (color !== undefined) chain += `.TextColor(${valueOf("color", "color", color)})`;
   if (look.placeholder !== undefined) chain += `.PlaceholderColor(${goColor(component, look.placeholder)})`;
   if (background !== undefined) chain += `.Background(${valueOf("background", "background", background)})`;
@@ -4233,7 +4234,7 @@ function goIconMethod(component) {
   const hover = component.states.find((state) => state.state === "hover");
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon ${component.parts.icon} at the named stroke ${icon.stroke} in the color ${colorWords(color)}, and ${text.name} is its name and its tooltip. It presses the command command with params under the element name ${element.name}.`),
-    `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, "params any", ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) {`,
+    `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, "params any", ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) ui.Element {`,
     // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
     `\tbutton := s.binder.Press(c, ${element.name}, command, ${item === undefined ? '""' : item.name}, params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name}).Cursor(ui.CursorPointer)${marked}`,
     `\ts.partFocus(button, button.FocusVisible(), ${radiusValue})`,
@@ -4250,7 +4251,9 @@ function goIconMethod(component) {
     lines.push(`\tif ${condition} {`, ...inside, "\t}");
   }
   lines.push("\tbutton.Children(func() {", `\t\tsize := ${length(icon.size)}`,
-    `\t\tui.Icon(c, s.declaredIcon(${component.parts.icon}, ${JSON.stringify(icon.stroke)})).Size(size, size).TextColor(color)`, "\t})", "}");
+    `\t\tui.Icon(c, s.declaredIcon(${component.parts.icon}, ${JSON.stringify(icon.stroke)})).Size(size, size).TextColor(color)`, "\t})",
+    // The draw method of a press part returns the pressed element, which a caller may anchor a layer to.
+    "\treturn button", "}");
   return lines.join("\n");
 }
 
@@ -4266,13 +4269,14 @@ function goImageIconMethod(component) {
   const size = `s.textAt(${goLength(icon.scale)})`;
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon ${component.parts.icon}, an image of its own colors, at the text size ${icon.scale} in the mode color ${color.mode}, and ${text.name} is its name and its tooltip. It presses the command command with params under the element name ${element.name}.`),
-    `func (s *Shell) ${component.name}(c *ui.Context, ${strings.join(", ")} string, params any) {`,
+    `func (s *Shell) ${component.name}(c *ui.Context, ${strings.join(", ")} string, params any) ui.Element {`,
     `\tbutton := s.binder.Press(c, ${element.name}, command, "", params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name})`,
     "\ts.partFocus(button, button.FocusVisible(), 0)",
     "\tbutton.Shrink(0).Center()",
     "\tbutton.Children(func() {",
     `\t\ts.drawImageIcon(c, ${component.parts.icon}, s.modeValue(${JSON.stringify(color.mode)}), ${frame === true ? `s.frameLength(${size})` : size})`,
     "\t})",
+    "\treturn button",
     "}",
   ].join("\n");
 }

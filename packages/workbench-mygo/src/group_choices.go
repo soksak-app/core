@@ -212,15 +212,15 @@ func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
 	if choices == nil {
 		return 0
 	}
-	pane := s.readSettingsPane()
 	size, family := s.settingsText("set-text-sm"), s.settingsFont()
-	width := 2*s.palette.BorderWidth + 2*pane.segPad + float32(len(choices)-1)*pane.segPad
+	// The metrics are those that controlsSegmented draws the box and its segments with.
+	width := 2*s.palette.BorderWidth + 2*s.metrics.setSegPad + float32(len(choices)-1)*s.metrics.setSegPad
 	for _, choice := range choices {
 		span := ui.Span{Text: choice, Size: size, Font: family}
 		if choice == stored {
 			span.Weight = 600
 		}
-		width += spanWidth(c, span) + 2*pane.segSide
+		width += spanWidth(c, span) + 2*s.metrics.setSegBPad
 	}
 	return width
 }

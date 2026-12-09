@@ -149,13 +149,14 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 // chromeBrand draws the logo of the workbench at the start of the title bar: the declared icon icon, an image of its own colors, at the
 // text size brand-logo-at-base in the mode color brand-text, and label is its name and its tooltip. It presses the command command with
 // params under the element name name.
-func (s *Shell) chromeBrand(c *ui.Context, name, command, label, icon string, params any) {
+func (s *Shell) chromeBrand(c *ui.Context, name, command, label, icon string, params any) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label)
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Shrink(0).Center()
 	button.Children(func() {
 		s.drawImageIcon(c, icon, s.modeValue("brand-text"), s.frameLength(s.textAt(s.metrics.brandLogoAtBase)))
 	})
+	return button
 }
 
 // generated:end chromeBrand
@@ -164,7 +165,7 @@ func (s *Shell) chromeBrand(c *ui.Context, name, command, label, icon string, pa
 
 // chromeAct draws an icon button of the title bar, the settings button: the declared icon icon at the named stroke act in the color fg2,
 // and label is its name and its tooltip. It presses the command command with params under the element name name.
-func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, params any) {
+func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, params any) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
@@ -179,6 +180,7 @@ func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, para
 		size := s.frameLength(s.metrics.actIcon)
 		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
 	})
+	return button
 }
 
 // generated:end chromeAct
@@ -187,7 +189,7 @@ func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, para
 
 // chromeSwitch draws a side switch of the title bar, pressed while its window sidebar shows: the declared icon icon at the named stroke act
 // in the color fg2, and label is its name and its tooltip. It presses the command command with params under the element name name.
-func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, params any, pressed bool) {
+func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, params any, pressed bool) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
@@ -202,6 +204,7 @@ func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, p
 		size := s.frameLength(s.metrics.actIcon)
 		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
 	})
+	return button
 }
 
 // generated:end chromeSwitch
@@ -296,7 +299,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 
 // chromeSettingsChipClose draws the close button of the settings tab chip: the declared icon icon at the named stroke design in the color
 // fg3, and label is its name and its tooltip. It presses the command command with params under the element name name.
-func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, icon string, params any) {
+func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, icon string, params any) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.setRIn))
 	button.Size(s.frameLength(s.step("size-control")+2*s.step("u-2")), s.frameLength(s.step("size-control")+2*s.step("u-2"))).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))
@@ -310,6 +313,7 @@ func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, ico
 		size := s.frameLength(s.metrics.setMenuIcon)
 		ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).TextColor(color)
 	})
+	return button
 }
 
 // generated:end chromeSettingsChipClose

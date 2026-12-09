@@ -13,9 +13,9 @@ use soksak_workbench_gpuikit::{
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeButtonLook, NoticeEntryTitle,
         NoticeFilterLook, NoticeHeading, NoticeLine, NoticeSource, NoticeUnreadDot, Section,
-        notice_bar, notice_card_line, notice_column, notice_entry, notice_filter_look,
-        notice_filters, notice_head_button, notice_icon, notice_meta_row, notice_panel,
-        notice_ring, notice_scroll, notice_text_button,
+        notice_bar, notice_button_look, notice_card_line, notice_column, notice_entry,
+        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_line,
+        notice_meta_row, notice_panel, notice_ring, notice_scroll, notice_text_button,
     },
     declarations::declarations,
 };

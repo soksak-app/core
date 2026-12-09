@@ -313,7 +313,8 @@ func (r *Registry) pick(kind, name string, requested json.RawMessage) (string, e
 	if service := r.serviceOf(owners, ownerOf(name)); service != "" {
 		return service, nil
 	}
-	choices := slices.DeleteFunc(owners, sectionSurface)
+	// The kind of a surface comes from what the window holds of it, never from the form of its id (F2060).
+	choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return !chosenKinds[r.kindOf(surface)] })
 	if len(choices) == 0 {
 		return "", Refuse(Unregistered, "%s %s is not registered", kind, name)
 	}
