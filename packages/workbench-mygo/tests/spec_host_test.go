@@ -17,7 +17,7 @@ import (
 
 // specHostSpec is the surface spec main of boxprobe: a status text of the title of the state and a status button that opens it.
 const specHostSpec = `{"kind": "statusBar", "expose": "boxprobe.bar", "props": {"size": [400, 24]}, "children": [
-  {"kind": "statusText", "expose": "boxprobe.title", "props": {"text": "/title"}},
+  {"kind": "statusText", "expose": "boxprobe.title", "props": {"color": "fg", "text": "/title"}},
   {"kind": "statusButton", "expose": "boxprobe.go", "props": {"label": "go"}, "press": {"command": "boxprobe.open", "params": {"title": "/title"}}}
 ]}`
 
