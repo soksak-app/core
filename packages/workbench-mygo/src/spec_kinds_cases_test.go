@@ -32,9 +32,12 @@ type specKindCase struct {
 		} `json:"call"`
 		After *string `json:"after"`
 	} `json:"input"`
-	Clock []struct {
-		Now   int64  `json:"now"`
-		Label string `json:"label"`
+	// Offset is the zone of the local time of a clock case, minutes east of UTC; the host reads the zone of the system.
+	Offset *int64 `json:"offset"`
+	Clock  []struct {
+		Now   int64           `json:"now"`
+		Label string          `json:"label"`
+		Next  json.RawMessage `json:"next"`
 	} `json:"clock"`
 }
 
@@ -188,8 +191,23 @@ func TestSpecKindElapsedTextLabelAtEachClock(t *testing.T) {
 		nodes := 0
 		drawn := surface.resolve(surface.spec, each.Row, "", "0", "", &nodes)
 		for _, tick := range each.Clock {
-			if text, _ := specElapsedLabel(drawn[0], tick.Now); text != tick.Label {
+			text, next := specElapsedLabel(drawn[0], tick.Now)
+			if each.Offset != nil {
+				offset := *each.Offset
+				text, next = specElapsedLabelAt(drawn[0], tick.Now, func(int64) int64 { return offset })
+			}
+			if text != tick.Label {
 				t.Fatalf("%s at %d: %q, want %q", each.Name, tick.Now, text, tick.Label)
+			}
+			// A next of null is no change of the label, 0.
+			if tick.Next != nil {
+				var want int64
+				if err := json.Unmarshal(tick.Next, &want); err != nil && string(tick.Next) != "null" {
+					t.Fatalf("%s next: %v", each.Name, err)
+				}
+				if next != want {
+					t.Fatalf("%s next at %d: %d, want %d", each.Name, tick.Now, next, want)
+				}
 			}
 		}
 	}
