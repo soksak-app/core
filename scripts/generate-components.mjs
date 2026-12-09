@@ -185,7 +185,9 @@ const INTOS = Object.freeze(["href", "title"]);
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "clip", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
+// A row of reveal keeps its place at no opacity and shows while a flag of its own is set or the pointer is over the row of its group
+// (F1987-6.67).
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "clip", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "reveal", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -800,6 +802,18 @@ export function readSpec(spec, declaration) {
       // The focus of a row is that of its element, so a row of no element name takes none.
       if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
       if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
+      // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
+      // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
+      if (value.reveal !== undefined) {
+        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover"]);
+        if (!Array.isArray(value.reveal.flags) || value.reveal.flags.length === 0 || value.reveal.hover === undefined) refuse(name, "the look reveal needs flags and hover");
+        for (const [at, flag] of value.reveal.flags.entries()) {
+          if (params.get(flag)?.kind !== "flag") refuse(name, `the look reveal flag ${flag} is no flag parameter`);
+          if (value.reveal.flags.indexOf(flag) !== at) refuse(name, `the look reveal names the flag ${flag} twice`);
+        }
+        if (typeof value.reveal.hover !== "string" || !/^[a-z][a-z0-9-]*$/.test(value.reveal.hover)) refuse(name, `the look reveal hover ${value.reveal.hover} is no group name`);
+        if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of its group");
+      }
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
@@ -1129,7 +1143,8 @@ export function readSpec(spec, declaration) {
       const states = [...component.states, ...(component.parts.item?.states ?? [])];
       const stated = states.some((state) => state.state === (param.state ?? param.name) && Object.hasOwn(FLAG_STATES, state.state));
       if (stated && modified(param)) refuse(name, `the flag parameter ${param.name} is read by both a state and a modifier`);
-      if (!stated && !modified(param)) refuse(name, `the flag parameter ${param.name} is read by no state and no modifier`);
+      const revealed = component.look?.reveal?.flags?.includes(param.name) === true;
+      if (!stated && !modified(param) && !revealed) refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
     }
     for (const param of paramsOf(component, "choice")) if (!modified(param)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
     for (const [target, value] of Object.entries(component.targets ?? {})) {
@@ -1550,6 +1565,8 @@ function pageRowFactory(component) {
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
+    // A row of reveal marks each flag that shows it, which its rules read (F1987-6.67).
+    ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
     "  return root;",
     "}",
   ].join("\n");
@@ -2169,7 +2186,12 @@ function pageRules(component) {
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
-    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states].join("\n");
+    // A row of reveal is at no opacity until a flag of it or the hover of the holder of its group shows it (F1987-6.67).
+    const { reveal } = look;
+    if (reveal !== undefined) out.push("opacity:0");
+    const shown = reveal === undefined ? []
+      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{opacity:1}`];
+    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown].join("\n");
   }
   return pageTextRules(component);
 }
@@ -2774,8 +2796,10 @@ function goRow(component) {
     else if (param.kind === "children") params.push([param.name, "func()"]);
     else if (param.kind === "text") params.push([param.name, "string"]);
   }
-  // The flags of a row follow its children.
+  // The flags of a row follow its children, and a row of reveal takes the hover of its group last (F1987-6.67).
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
+  const { reveal } = look;
+  if (reveal !== undefined) params.push(["hovered", "bool"]);
   const bare = component.element === null;
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
@@ -2807,14 +2831,16 @@ function goRow(component) {
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
-  if (focused || framed.length > 0) chain = `row := ${chain}`;
+  if (focused || framed.length > 0 || reveal !== undefined) chain = `row := ${chain}`;
   if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
   for (const state of framed) {
     const calls = [...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
       ...(state.look.border === undefined ? [] : [`.Border(s.palette.BorderWidth, ${goColor(component, state.look.border)})`])];
     chain += `\n\tif ${flagOf(component, state.state).name} {\n\t\trow${calls.join("")}\n\t}`;
   }
-  chain += framed.length > 0 ? `\n\trow.Children(${component.parts.children})` : `.Children(${component.parts.children})`;
+  // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
+  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.Opacity(0)\n\t}`;
+  chain += framed.length > 0 || reveal !== undefined ? `\n\trow.Children(${component.parts.children})` : `.Children(${component.parts.children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
   return [
@@ -4406,6 +4432,11 @@ function rustRow(component) {
   // focus to the row in gpuikit and to no element on the page.
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
   if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
+  // A row of reveal is at no opacity until a flag of it or the hover of its group shows it (F1987-6.67).
+  if (look.reveal !== undefined) {
+    calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`,
+      `    row.opacity(0.).group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.opacity(1.))`, "})");
+  }
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width

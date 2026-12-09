@@ -62,6 +62,6 @@ test("gpuikit draws the row at no opacity until a flag or the hover of its group
   const drawn = writerOf("gpuikit")(read(actions()));
   assert.ok(drawn.includes("    selected: bool,") && drawn.includes("    pinned: bool,"), drawn);
   assert.ok(drawn.includes(".when(!(self.selected || self.pinned), |row| {"), drawn);
-  assert.ok(drawn.includes('.group_hover("sample-row", |style| style.opacity(1.))'), drawn);
-  assert.ok(drawn.includes("row.opacity(0.)"), drawn);
+  assert.ok(drawn.includes('group_hover("sample-row", |style| style.opacity(1.))'), drawn);
+  assert.ok(drawn.includes("row.opacity(0.).group_hover("), drawn);
 });
