@@ -785,7 +785,9 @@ function checkSettingPage(where, page, core, declared, corePages) {
     if (!isObject(section)) throw new Error(`${pageWhere}: a section must be an object`);
     only(sectionWhere, section, ["id", "label", "description", "items", "rules"]);
     if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
-    if (typeof section.label !== "string" || scalarLength(section.label) < 1 || scalarLength(section.label) > SETTING_LABEL_MAX) {
+    // default: the label of a section is optional; a section without one draws no group title (docs/spec/settings.md#sidebar-sets).
+    if (section.label !== undefined &&
+        (typeof section.label !== "string" || scalarLength(section.label) < 1 || scalarLength(section.label) > SETTING_LABEL_MAX)) {
       throw new Error(`${sectionWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
     }
     // default: the description of a section is optional (docs/spec/settings.md#declarations).
