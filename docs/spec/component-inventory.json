@@ -11134,8 +11134,8 @@
     {
       "name": "setupStateBadge",
       "family": "home",
-      "summary": "the state badge of a setup part: Error err, Off neutral, Installed ok, Differs warn, None err",
-      "spec": null,
+      "summary": "the state badge of a setup part: a placement of controlsBadge, the Badge of the view kit, whose label and tone each host picks from its table of the state (Error err, Off neutral, Installed ok, Differs warn, None err)",
+      "spec": "controlsBadge",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -11148,24 +11148,9 @@
           "selector": ".set-badge"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/setup-badge.js",
-          "symbol": "setupStateBadge"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_setup.go",
-          "symbol": "setupStateTone"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_setup.rs",
-          "symbol": "setup_state_tone"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "debugScrim",
