@@ -188,7 +188,7 @@ test("a limit that restates a limit of its own file links its section", (t) => {
 
 test("a count of UTF-16 code units or the maxLength of a field fails the units, unless a comment marks its platform unit", (t) => {
   const root = repository(t, {
-    "packages/plugin-api/a.js": "if (text.length > 40) fail();\ninput.maxLength = 40;\nif (input.maxLength === 40) {}\n",
+    "packages/plugin-api/a.js": "if (ready) fail();\ninput.maxLength = 40;\nif (input.maxLength === 40) {}\n",
     "packages/workbench-mygo/src/a.go": "n := len(utf16.Encode([]rune(text)))\n// platform unit: UTF-16, the offsets of an input method.\nunits := len(utf16.Encode([]rune(text)))\n",
     "packages/workbench-mygo/src/a_test.go": "n := len(utf16.Encode([]rune(text)))\n",
     "packages/workbench-gpuikit/src/a.rs": "let n = text.encode_utf16().count();\n",
@@ -202,6 +202,32 @@ test("a count of UTF-16 code units or the maxLength of a field fails the units, 
     "packages/workbench-mygo/src/a.go:1 counts UTF-16 code units, not characters: n := len(utf16.Encode([]rune(text)))",
     "packages/workbench-gpuikit/src/a.rs:1 counts UTF-16 code units, not characters: let n = text.encode_utf16().count();",
     "packages/sok/go/src/a.go:1 counts UTF-16 code units, not characters: if utf16Length(text) > 40 {}",
+  ]);
+});
+
+// The length of a JavaScript string counts UTF-16 code units, so a .length compared with a limit, a maxLength or a number of two
+// digits or more counts a text in them; the count of a list of items, characters spread from a text among them, carries the mark.
+test("a .length of JavaScript compared with a limit fails the units, unless it is spread or a comment marks a count of items", (t) => {
+  const root = repository(t, {
+    "packages/plugin-api/a.js": [
+      "if (text.length > 40) fail();",
+      "if (item.label.length > SETTING_LABEL_MAX) fail();",
+      "if (value.length > declaration.maxLength) fail();",
+      "if (TITLE_LIMIT < title.length) fail();",
+      "if ([...text].length > 40) fail();",
+      "if (list.length > 2) fail();",
+      "// counts items: the args of a program.",
+      "if (args.length > SLOTS_MAX) fail();",
+      "if (text.length === 0) fail();",
+      "",
+    ].join("\n"),
+    "packages/workbench-mygo/src/a.go": "if len(text.length) > 40 {}\n",
+  });
+  assert.deepEqual(unitProblems(root, ["packages/plugin-api/a.js", "packages/workbench-mygo/src/a.go"]), [
+    "packages/plugin-api/a.js:1 counts UTF-16 code units, not characters: if (text.length > 40) fail();",
+    "packages/plugin-api/a.js:2 counts UTF-16 code units, not characters: if (item.label.length > SETTING_LABEL_MAX) fail();",
+    "packages/plugin-api/a.js:3 counts UTF-16 code units, not characters: if (value.length > declaration.maxLength) fail();",
+    "packages/plugin-api/a.js:4 counts UTF-16 code units, not characters: if (TITLE_LIMIT < title.length) fail();",
   ]);
 });
 
