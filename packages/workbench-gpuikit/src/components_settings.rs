@@ -2458,7 +2458,6 @@ impl RenderOnce for SettingsPluginList {
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SettingsPluginMeta is the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that
 /// the row cuts with an ellipsis, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
@@ -4923,9 +4922,6 @@ pub struct BrowseHead {
 
 // generated:begin settingsBrowseCategory by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
-use crate::components_controls::MapPress as _;
-use gpui_kit::base::TestTextExt as _;
 /// SettingsBrowseCategory draws the category chips of Browse, each a pill with its label and count: the box of the role radiogroup under
 /// the element name name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of
 /// one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of
@@ -6473,7 +6469,6 @@ impl RenderOnce for SettingsStatusList {
 // generated:end settingsStatusList
 // generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SettingsFold is the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and
 /// at its end the summary while the box is folded and the end parts, showing label in the color fg, which the hover draws the background in
 /// bg4. It is the element of its name with the role button.

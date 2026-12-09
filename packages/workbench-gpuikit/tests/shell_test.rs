@@ -132,6 +132,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
             decode::<soksak_host::modals::DialogBackground>("request", argument).map(drop)
         }
         "syncSurfaces" => decode::<surfaces::SyncRequest>("request", argument).map(drop),
+        "setTheme" => decode::<soksak_host::theme::Theme>("theme", argument).map(drop),
         "presentSurfaces" => decode::<surfaces::PresentRequest>("request", argument).map(drop),
         "cancelSurfaces" => decode::<surfaces::CancelRequest>("request", argument).map(drop),
         "log" | "performance" => {
@@ -299,6 +300,9 @@ impl Host {
             .filter(|(name, argument)| {
                 name != "appearance"
                     && name != "appUpdateState"
+                    // The window theme and the notification state are synced when the window opens, not by the remove path.
+                    && name != "setTheme"
+                    && name != "notificationState"
                     && name != "pluginsState"
                     && name != "sidecarsOutdated"
                     && name != "notificationState"

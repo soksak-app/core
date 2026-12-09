@@ -9884,6 +9884,23 @@ function rustComponent(component) {
 }
 
 /**
+ * The body of a Rust block without the `use <path> as _;` lines of traits that the header of its file already imports by name: an
+ * import the header holds makes the block's own import redundant, and rustc reports it as an unused import.
+ */
+function withoutRepeatedTraits(body, seen) {
+  return body.split("\n").filter((line) => {
+    if (!/^use .+ as _;$/.test(line)) return true;
+    const trait = /([A-Za-z_]\w*) as _;$/.exec(line)[1];
+    if (seen.has(trait)) return false;
+    seen.add(trait);
+    return true;
+  }).join("\n");
+}
+
+/** The traits that a Rust block imports as `_`, which the module of its file imports once. */
+const BLOCK_TRAITS = ["StackFont", "TestTextExt", "MapPress", "ElementExt"];
+
+/**
  * The text of a gpuikit component with the names it uses made reachable inside its own block: the
  * traits of its methods (StackFont, TestTextExt, MapPress, ElementExt) are imported as `_` at the head of the block, so a file that
  * holds several blocks needs no import of its own for them (the same as the `use` of AnimationExt in a block).
@@ -12044,9 +12061,22 @@ export function componentOutputs(components, root = ROOT) {
     }
     const lines = text.split("\n");
     const blocks = blocksOf(text, path);
+    // The hand code above the first block is the header of the file: a trait that it imports needs no `as _` import in a block.
+    const header = lines.slice(0, Math.min(...[...blocks.values()].map((block) => block.start), lines.length)).join("\n");
     // Replaces the blocks from the last to the first, so the line indexes of the earlier blocks stay.
     const replaced = [...lines];
     const order = [...wanted].map((entry) => ({ ...entry, block: blocks.get(entry.component.name) }));
+    // A Rust module imports each trait once: a trait that the header names, or an earlier block of the file imports, is no `_` import
+    // of a later block, and FontStack is named by the header when the header imports it.
+    const keptBodies = new Map();
+    if (comment === "rust") {
+      const seen = new Set(BLOCK_TRAITS.filter((trait) => new RegExp(`\\b${trait}\\b`).test(header)));
+      const headerFontStack = /use[^;]*\bFontStack\b[^;]*;/.test(header);
+      for (const { component, text: body, block } of order.filter((entry) => entry.block !== undefined).sort((a, b) => a.block.start - b.block.start)) {
+        const named = headerFontStack ? body.replaceAll("crate::components::FontStack::", "FontStack::") : body;
+        keptBodies.set(component.name, withoutRepeatedTraits(named, seen));
+      }
+    }
     for (const { component, block } of order) {
       if (block === undefined) findings.push(`${path}: the generated block ${component.name} is missing; mark its place with ${BEGIN} and ${END} lines`);
     }
@@ -12055,7 +12085,8 @@ export function componentOutputs(components, root = ROOT) {
     }
     for (const { component, text: body, block } of order.filter((entry) => entry.block !== undefined).sort((a, b) => b.block.start - a.block.start)) {
       // A block of Go or Rust keeps a blank line inside each marker, so the formatter keeps it and no marker joins a documentation comment.
-      const inner = pad ? ["", ...body.split("\n"), ""] : body.split("\n");
+      const kept = keptBodies.get(component.name) ?? body;
+      const inner = pad ? ["", ...kept.split("\n"), ""] : kept.split("\n");
       const written = [beginLine(comment, component), ...inner, endLine(comment, component.name)];
       const tracked = replaced.slice(block.start, block.end + 1);
       if (tracked.join("\n") !== written.join("\n")) {

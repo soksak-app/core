@@ -6,8 +6,7 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    Bounds, Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div,
-    point, px, size,
+    Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div, px,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
@@ -77,6 +76,7 @@ fn each_object_of_the_top_layer_records_its_box_and_the_radius_of_its_look() {
         binder: binder.clone(),
         slots: slots.clone(),
     });
+    slots.begin_top();
     cx.update(|window, cx| window.draw(cx).clear(cx));
     let items = slots.top_items();
     let ids: Vec<&str> = items.iter().map(|item| item.id.as_ref()).collect();

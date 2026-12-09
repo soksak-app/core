@@ -1036,7 +1036,6 @@ impl RenderOnce for ChromeSettingsChip {
 // generated:end chromeSettingsChip
 // generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ChromeSettingsChipOpen is the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
 /// label in the color fg2. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -1287,7 +1286,6 @@ impl RenderOnce for ChromeSettingsChipClose {
 // generated:end chromeSettingsChipClose
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ChromeBarAdd is the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted, which the
 /// hover draws the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]

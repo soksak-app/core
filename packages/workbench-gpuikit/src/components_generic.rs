@@ -29,7 +29,6 @@ type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericText is one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end, showing text in the
 /// color fg. A named item is the element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
@@ -175,7 +174,6 @@ impl RenderOnce for GenericDivider {
 
 // generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericElapsedText is the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form
 /// time, the clock time of the start after its first hour, showing label in the color fg. A named item is the element of its name, whose
 /// text the commands read; an item without a name is no element.
@@ -510,7 +508,6 @@ impl RenderOnce for GenericButton {
 
 // generated:begin genericChoiceGroup by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 use crate::components_controls::MapPress as _;
 use gpui_kit::base::TestTextExt as _;
 /// GenericChoiceGroup draws a row of buttons of a spec surface, one per option, which runs its select with the pressed option: the box of
@@ -743,7 +740,6 @@ impl RenderOnce for GenericChoiceGroup {
 
 // generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 use gpui_kit::base::ElementExt as _;
 /// GenericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it: the
 /// box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list of an option
@@ -1172,7 +1168,6 @@ impl RenderOnce for GenericSelect {
 
 // generated:begin genericTextArea by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericTextArea is a text field of several lines of a spec surface, at least its rows high, which commits its draft, a text input of the
 /// state that the caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the
 /// role textbox.
@@ -1588,7 +1583,6 @@ impl RenderOnce for GenericBadge {
 
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
 /// italic, code, a mention or a link: its text, and whether it is bold, italic, code or a mention, or the address it links to.
 #[derive(Clone, Default)]
@@ -1941,7 +1935,6 @@ impl RenderOnce for GenericListScroll {
 
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericSuggest draws the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the
 /// marked row highlighted, above the field where it fits and else below: deferred above the bounds anchor of the text area, or below them
 /// where above has no room, at no distance from the window edge, a row of the content of each (key, content) of rows, the row of mark
