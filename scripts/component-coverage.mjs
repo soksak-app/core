@@ -118,7 +118,18 @@ export function coverage(inventory, read) {
     }
     // outside: the places where the plugin of OUTSIDE draws the part by hand.
     const outside = OUTSIDE[part.family] === undefined ? [] : [...(part[OUTSIDE[part.family]] ?? [])];
-    return { name: part.name, family: part.family, hosts, hand, outside, binding,
+    // composition: the node of the spec of the plugin of OUTSIDE that composes the part from the generic kinds of core (F1987-6.94). Core
+    // owns generic kinds only, so such a part has no component and no place of core, and it is written from the spec when the plugin draws
+    // it in no place by hand.
+    const composition = part.composition ?? null;
+    if (composition !== null) {
+      if (OUTSIDE[part.family] === undefined) throw new Error(`${INVENTORY}: the part ${part.name} names a composition, but no plugin draws the family ${part.family}`);
+      if (part.spec !== null || PLACED.some((host) => hosts[host] !== "none")) {
+        throw new Error(`${INVENTORY}: the part ${part.name} names a composition of ${OUTSIDE[part.family]} and a component or a place of core`);
+      }
+      return { name: part.name, family: part.family, hosts, hand, outside, binding, composition, fromSpec: outside.length === 0 };
+    }
+    return { name: part.name, family: part.family, hosts, hand, outside, binding, composition,
       fromSpec: PLACED.every((host) => hosts[host] === "spec" || (!drawn(host) && hosts[host] === "none")) && hosts.plugin !== "hand"
         && outside.length === 0 };
   });

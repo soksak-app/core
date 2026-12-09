@@ -75,8 +75,8 @@ export const FAMILIES = Object.freeze({
   settings: workbench("settings-components.js", "settings.css", "components_settings.go", "components_settings.rs"),
   home: workbench("components-home.js", "home.css", "components_home.go", "components_home.rs"),
   debug: workbench("components-debug.js", "app.css", "components_debug.go", "components_debug.rs"),
-  // The clubhouse is a bundled plugin, so every workbench draws its room parts from generated native code, and the kit copies the page
-  // files of the room (docs/spec/host-parity.md#targets-of-the-generator).
+  // The generic marks of the room that core draws; the room parts themselves are compositions of the clubhouse spec, and the kit copies
+  // the page files of the room (docs/spec/host-parity.md#targets-of-the-generator).
   room: workbench("components-room.js", "room.css", "components_room.go", "components_room.rs"),
 });
 export const DECLARATION = "packages/workbench/workbench.json";
