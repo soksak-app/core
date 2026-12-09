@@ -9,6 +9,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
@@ -35,6 +36,10 @@ type textLengthCases struct {
 		Count int `json:"count"`
 		Keep  int `json:"keep"`
 	} `json:"elementTexts"`
+	LabelTexts []struct {
+		Count int `json:"count"`
+		Keep  int `json:"keep"`
+	} `json:"labelTexts"`
 }
 
 func readTextLengthCases(t *testing.T) textLengthCases {
@@ -263,6 +268,25 @@ func TestTheTextOfAnElementItemIsCutAtWholeScalarValues(t *testing.T) {
 		for _, character := range []string{"a", cases.Character} {
 			if got, want := snapshotText(strings.Repeat(character, item.Count)), strings.Repeat(character, item.Keep); got != want {
 				t.Errorf("%d of %s is cut to %d characters, want %d", item.Count, character, utf8.RuneCountInString(got), item.Keep)
+			}
+		}
+	}
+}
+
+// TestTheAuditLabelIsCutAtWholeScalarValues checks the cases "labelTexts": the label of an unbound element of the audit is trimmed and
+// keeps its first characters, Unicode scalar values (docs/spec/exposure.md#user-interface).
+func TestTheAuditLabelIsCutAtWholeScalarValues(t *testing.T) {
+	cases := readTextLengthCases(t)
+	if len(cases.LabelTexts) == 0 {
+		t.Fatal("text-lengths.json holds no labelTexts")
+	}
+	for _, item := range cases.LabelTexts {
+		for _, character := range []string{"a", cases.Character} {
+			label := "  " + strings.Repeat(character, item.Count) + "  "
+			unbound := Audit([]ui.ElementNode{{Role: ui.RoleButton, Actions: interactive, Label: label}})
+			want := strings.Repeat(character, item.Keep)
+			if len(unbound) != 1 || unbound[0].Text != want {
+				t.Fatalf("the label of %d of %s is cut to %q, want %d of it", item.Count, character, unbound, item.Keep)
 			}
 		}
 	}

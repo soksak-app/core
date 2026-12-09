@@ -451,6 +451,11 @@ impl FrameLook {
         px((f32::from(text) * declarations().number("line-height") + 1e-3).floor())
     }
 
+    /// line_of returns the line of a text of the size text whose chrome number is name, as the size times that number, rounded down.
+    pub fn line_of(&self, text: Pixels, name: &str) -> Pixels {
+        px((f32::from(text) * declarations().number(name) + 1e-3).floor())
+    }
+
     /// radius_small returns the radius of a tab and of a control of the chrome: the radius step r-2 of the scale at the radius of the
     /// theme, as `--r-2` of the page.
     pub fn radius_small(&self) -> Pixels {

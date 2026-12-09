@@ -16,7 +16,7 @@ import { causeCids, isCommandCaller } from "./calls.js";
 import { scalarLength } from "./tab-notice.js";
 import { TONES } from "./ui-shapes.js";
 
-export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
+export { INTERACTIVE, commandOf, createBinder, labelText, valueOf } from "./binder.js";
 export { surfaceDocumentEntry } from "./surface-document.js";
 export { focusedExposedElement, focusedExposure } from "./focus.js";
 export { DOCUMENT_ACTIONS, DOCUMENT_NAME, observeRegionInsets, regionInsets } from "./document-region.js";

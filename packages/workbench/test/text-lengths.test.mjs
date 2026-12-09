@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { checkNotice, checkReferences, itemText, validateSidebars } from "@soksak/plugin-api";
+import { checkNotice, checkReferences, itemText, labelText, validateSidebars } from "@soksak/plugin-api";
 import { installExposure } from "../exposure.js";
 import { createNotices } from "../notices.js";
 import { beginSettings, setPluginSettings } from "../settings.js";
@@ -92,7 +92,7 @@ const checks = {
 // The limits that the host libraries hold and the page does not: the URL that the host opens and the URL of a deep link; and the head
 // title of a core page, which the manifest reader of the SDK checks with its core option (packages/plugin-api/test/core-declarations.test.mjs);
 // and the description of the agent skill and a description of a registry index, which sok checks (packages/sok/go/src/text_lengths_test.go); and the label of a tab state entry, which the host stores.
-const HOST_LIMITS = ["url.link", "url.deep-link", "settings.page.title", "skill.description", "registry.description",
+const HOST_LIMITS = ["notifications.request.title", "notifications.request.body", "url.link", "url.deep-link", "settings.page.title", "skill.description", "registry.description",
   "tab.state.label"];
 
 test("each limit of a tab report and of a notice counts Unicode scalar values", () => {
@@ -139,6 +139,17 @@ test("the text of an element item of a window snapshot is cut at whole scalar va
   for (const { count, keep } of cases["elementTexts"]) {
     for (const character of ["a", wide]) {
       assert.equal(itemText(character.repeat(count)), character.repeat(keep), `${count} of ${character}`);
+    }
+  }
+});
+
+// The label of an element of the audit is trimmed and cut to its first 40 characters, a character being a Unicode scalar value
+// (docs/spec/exposure.md#user-interface), so a character outside the basic plane takes one of the 40.
+test("the label of an element of the audit is cut at 40 characters", () => {
+  assert.ok(cases["labelTexts"].length > 0, "text-lengths.json holds no labelTexts");
+  for (const { count, keep } of cases["labelTexts"]) {
+    for (const character of ["a", wide]) {
+      assert.equal(labelText(`  ${character.repeat(count)}  `), character.repeat(keep), `${count} of ${character}`);
     }
   }
 });

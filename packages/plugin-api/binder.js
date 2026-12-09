@@ -82,13 +82,19 @@ export function roleOf(element) {
 // An element inside an inert subtree cannot be operated, so the audit does not examine it.
 const operable = (element) => element.closest("[inert]") === null;
 
+/** The label of an element in the audit: trimmed and cut to its first 40 characters, a character being a Unicode scalar value, so a character
+ * outside the basic plane takes one of them (docs/spec/exposure.md#user-interface). */
+export function labelText(text) {
+  return Array.from(text.trim()).slice(0, 40).join("");
+}
+
 const auditRow = (element, connected) => ({
   role: roleOf(element),
   // default: an absent exposure or command is reported as null.
   expose: element.dataset.expose ?? null,
   command: connected ? element.dataset.command ?? null : null, // default: an absent command is reported as null in the audit row.
   // default: an element without an accessible name, title or text has empty text.
-  text: (element.getAttribute("aria-label") || element.title || element.textContent || "").trim().slice(0, 40),
+  text: labelText(element.getAttribute("aria-label") || element.title || element.textContent || ""),
 });
 
 /** Audits actual connections of all binders in the current document, including its open shadow roots. */

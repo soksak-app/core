@@ -108,7 +108,9 @@ export const paddingSides = (padding) => {
 export const paddedHeight = (look) => {
   if (look.height?.space !== "padding") return undefined;
   const [top, , bottom] = paddingSides(look.padding);
-  return [`line-${look.height.text}`, ...[top, bottom].filter((side) => side !== "u-0")];
+  // A height of a scale is the line of its text, the size of the scale times a chrome line, as the caption of a section (F1290-14-4n).
+  const line = look.height.scale === undefined ? `line-${look.height.text}` : { scale: look.height.scale, line: look.height.line };
+  return [line, ...[top, bottom].filter((side) => side !== "u-0")];
 };
 
 // A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
@@ -905,12 +907,17 @@ export function readSpec(spec, declaration) {
       // a layout of each host (F1987-6.46).
       if (typeof value.height === "string") metric(name, "height", value.height);
       else if (value.height?.space === "padding") {
-        onlyKeys(name, "the look height", value.height, ["text", "space"]);
-        if (!steps.has(`line-${value.height.text}`)) refuse(name, `the look height text ${value.height.text} is no text step of the scale`);
+        if (value.height.scale !== undefined) {
+          onlyKeys(name, "the look height", value.height, ["scale", "line", "space"]);
+          if (!SCALES.includes(value.height.scale) || !Object.hasOwn(chrome, value.height.line)) refuse(name, "the look height of a scale needs a scale of the text sizes and a chrome metric line");
+        } else {
+          onlyKeys(name, "the look height", value.height, ["text", "space"]);
+          if (!steps.has(`line-${value.height.text}`)) refuse(name, `the look height text ${value.height.text} is no text step of the scale`);
+        }
         if (kind !== "row") refuse(name, "the look height of the padding needs a row");
         if (value.padding === undefined) refuse(name, "the look height of the padding needs a padding");
-        if (paddingSides(value.padding).some((side) => side !== "u-0" && !(steps.has(side) && side.startsWith("u-")))) {
-          refuse(name, "the look height of the padding needs a padding of steps u- of the scale");
+        if (paddingSides(value.padding).some((side) => side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !(value.height.scale !== undefined && Object.hasOwn(chrome, side)))) {
+          refuse(name, "the look height of the padding needs a padding of steps u- of the scale, or chrome metrics for a scale height");
         }
       } else if (value.height !== undefined) textHeight(value.height);
       // A row aligns its items at the center, or at the start, as the head of a toast holds its mark at the first line of its title
@@ -3137,7 +3144,7 @@ function pageRulesOf(component) {
     const shown = reveal === undefined ? []
       : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{opacity:1}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
-    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((step) => `var(--${step})`).join(" + ")})}`];
+    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line}))`)).join(" + ")})}`];
     return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown].join("\n");
   }
   return pageTextRules(component);
@@ -3861,7 +3868,7 @@ function goRow(component) {
   const height = padded === undefined ? [] : ["",
     ...commentLines("//", `${component.name}Height is the height of ${component.summary}: the line of the text step ${look.height.text} between the top and the bottom side of its padding, which a layout reads.`),
     `func (s *Shell) ${component.name}Height() float32 {`,
-    `	return ${padded.map((step) => length(step)).join(" + ")}`,
+    `	return ${padded.map((term) => (typeof term === "string" ? length(term) : `${goScale(term.scale)} * s.metrics.${goName(term.line)}`)).join(" + ")}`,
     "}"];
   return [
     ...commentLines("//", comment),
@@ -4431,8 +4438,8 @@ function rustLook(component, look, indent) {
   if (look.scale !== undefined) calls.push(`.text_size(${size})`);
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
-    if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
-    calls.push(`.line_height(self.look.line(${size}))`);
+    // A chrome number of the line is that number times the size (line_of); the line-height of the page is line(), as before.
+    calls.push(look.line === "line-height" ? `.line_height(self.look.line(${size}))` : `.line_height(self.look.line_of(${size}, ${JSON.stringify(look.line)}))`);
   }
   if (look.weight !== undefined) {
     calls.push(`.font_weight(${rustWeight(look.weight)})`);
@@ -5710,7 +5717,7 @@ function rustRow(component) {
       ...rustDoc("", `${heightFn} is the height of ${component.summary}: the line of the text step ${look.height.text} between the top and the bottom side of its padding, which a layout reads.`),
       `pub fn ${heightFn}(look: &FrameLook) -> Pixels {`,
       ...(look.frame === true ? [] : ["    let look = look.unframed();"]),
-      `    ${padded.map((step) => `look.step(${JSON.stringify(step)})`).join(" + ")}`,
+      `    ${padded.map((term) => (typeof term === "string" ? (isStep(term) ? `look.step(${JSON.stringify(term)})` : `declarations().length(${JSON.stringify(term)})`) : `look.line_of(look.text(${JSON.stringify(term.scale)}), ${JSON.stringify(term.line)})`)).join(" + ")}`,
       "}"]),
   ].join("\n") + rustBars(component);
 }

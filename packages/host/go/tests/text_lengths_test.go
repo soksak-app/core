@@ -46,6 +46,12 @@ func TestEachURLLimitOfTheHostCountsUnicodeScalarValues(t *testing.T) {
 		"tab.state.label": func(text string) error {
 			return host.CheckTabStateEntry("tab-1", host.Record{"kept": true, "label": text})
 		},
+		"notifications.request.title": func(text string) error {
+			return host.ValidateNotification(host.NotificationRequest{Surface: "tab-1", Title: text, Body: "body"}, false)
+		},
+		"notifications.request.body": func(text string) error {
+			return host.ValidateNotification(host.NotificationRequest{Surface: "tab-1", Title: "title", Body: text}, false)
+		},
 	}
 	held := 0
 	for _, limit := range cases.Limits {

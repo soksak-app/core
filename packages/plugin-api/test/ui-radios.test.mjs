@@ -12,7 +12,7 @@ import { JSDOM } from "jsdom";
 import { TARGETS, readSpec } from "../../../scripts/generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
-const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/plugin-api/workbench-declaration.json"), "utf8"));
 const CONTROLS = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/controls.json"), "utf8"));
 const SPEC = CONTROLS.components.find((component) => component.name === "controlsSegmented");
 const writer = (target, index = 0) => TARGETS.filter((entry) => entry.target === target)[index].write;

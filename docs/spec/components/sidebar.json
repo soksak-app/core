@@ -182,15 +182,12 @@
         "fixed": true,
         "width": "fill",
         "padding": [
-          "u-3",
+          "sidebar-section-mt",
           "u-4",
-          "u-1",
+          "sidebar-section-mb",
           "u-4"
         ],
-        "height": {
-          "text": "caption",
-          "space": "padding"
-        }
+        "height": {"scale": "sidebar-section-at-base", "line": "sidebar-section-line", "space": "padding"}
       },
       "states": [],
       "behaviors": [],
@@ -227,9 +224,9 @@
       },
       "look": {
         "scale": "sidebar-section-at-base",
-        "line": "line-caption",
+        "line": "sidebar-section-line",
         "mono": true,
-        "weight": "weight-strong",
+        "weight": "sidebar-section-weight",
         "wrap": "ellipsis",
         "color": "fg3"
       },
