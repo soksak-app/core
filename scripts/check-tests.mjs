@@ -3234,7 +3234,7 @@ const FEATURE_LINKS = [
     id: "F1665",
     expected: "The stage holds the gap around the plane on each side, its border included, and the space tab row takes no height of the project tab row.",
     implementation: [
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) planeGutterInset() float32 {" },
       { file: "packages/workbench/app.css", symbol: ".stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));" },
     ],
     tests: [
@@ -4162,7 +4162,7 @@ const FEATURE_LINKS = [
   {
     id: "F1415",
     implementation: [
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32 {" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) planeGutterInset() float32 {" },
       { file: "packages/workbench-mygo/src/layout/lay.go", symbol: "free := room - float64(count-1)*unit.of(axis) - heldCost" },
     ],
     tests: [

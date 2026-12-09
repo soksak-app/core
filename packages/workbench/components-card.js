@@ -370,6 +370,13 @@ export function spaceTabCloseElement(doc, { name }) {
   return el;
 }
 // generated:end spaceTabClose
+// generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the plane of the gutter of the stage around the plane, and returns root. */
+export function planeGutterElement(root) {
+  root.className = "plane";
+  return root;
+}
+// generated:end planeGutter
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */

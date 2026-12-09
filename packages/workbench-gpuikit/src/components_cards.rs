@@ -1335,6 +1335,56 @@ impl SpaceTabClose {
 }
 
 // generated:end spaceTabClose
+// generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneGutter is the gutter of the stage around the plane: the stage that holds the plane at its inset.
+pub struct PlaneGutter;
+
+impl PlaneGutter {
+    /// stage returns the stage width by height that reaches share over the line above it, with the edge edge and the parts parts.
+    pub fn stage(
+        edge: impl IntoElement,
+        share: Pixels,
+        width: Pixels,
+        height: Pixels,
+        parts: impl IntoIterator<Item = impl IntoElement>,
+    ) -> Div {
+        div()
+            .relative()
+            .flex_shrink_0()
+            .mt(-share)
+            .w(width)
+            .h(height)
+            .overflow_hidden()
+            .child(edge)
+            .children(parts)
+    }
+
+    /// inset returns the inset of the plane in its stage: the gap gap, which holds the line of the stage, and the line of palette alone at
+    /// the seam.
+    pub fn inset(gap: f32, palette: &Palette) -> f32 {
+        match gap {
+            0. => f32::from(palette.bw),
+            gap => gap,
+        }
+    }
+
+    /// plane returns the element of the plane at inset in its stage, width by height, of the role group and the element name name.
+    pub fn plane(
+        binder: &Rc<Binder>,
+        name: &'static str,
+        inset: Pixels,
+        width: Pixels,
+        height: Pixels,
+    ) -> impl IntoElement {
+        div().absolute().left(inset).top(inset).child(
+            crate::components_binder::Bound::new(binder.clone(), name, div().w(width).h(height))
+                .role("group"),
+        )
+    }
+}
+
+// generated:end planeGutter
 
 /// card_status composes the content of the status line of a card: the status text in color and, before it, the failed state of the
 /// surface of the shown tab when failed holds that tab and the press of its control: cardSurfaceStatus of the spec with its dot, the
@@ -1824,30 +1874,6 @@ pub fn group_frame(
                 .rounded(frame.radius)
         })
         .border_color(frame.color)
-}
-
-/// stage draws the stage of the shown space, width by height: the box that holds the plane at its inset and every card and rule of
-/// the plane at its rectangle in the stage, each of which stands out of the flow of the stage. Below them it draws the line of edge
-/// along its outer edge, as `.stage` of the page draws its border `--bw` in rule with the radius `--r-rail`, so the inset of the stage
-/// holds the line. The stage starts share above its place in the flow, which height includes: at the seam share is the border width,
-/// so the stage draws its top line over the bottom line of the space bar and the edge of the plane is one line
-/// ([values](../../../docs/spec/settings.md#values)).
-pub fn stage(
-    edge: PlaneStage,
-    share: Pixels,
-    width: Pixels,
-    height: Pixels,
-    parts: impl IntoIterator<Item = impl IntoElement>,
-) -> Div {
-    div()
-        .relative()
-        .flex_shrink_0()
-        .mt(-share)
-        .w(width)
-        .h(height)
-        .overflow_hidden()
-        .child(edge)
-        .children(parts)
 }
 
 /// StageDrag holds the handlers of the drag of a group header over the stage

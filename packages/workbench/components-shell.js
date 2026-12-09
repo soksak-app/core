@@ -1,7 +1,7 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import { planeDropPreviewElement, planeFocusMarkElement, planeRailElement, planeStageElement, spaceRowElement } from "./components-card.js";
+import { planeDropPreviewElement, planeFocusMarkElement, planeGutterElement, planeRailElement, planeStageElement, spaceRowElement } from "./components-card.js";
 import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
@@ -50,7 +50,8 @@ export function chromeBar(doc = document) {
 
 /** The plane: the rail of the card outline, the drop preview, the picker and the focus mark, over which plane.js places the cards. */
 export function plane(doc = document) {
-  const el = part("div", "plane", "plane", {}, doc);
+  // The plane is planeGutter of the spec, which the stage pads by its gap and the insets of the device grid.
+  const el = planeGutterElement(part("div", "plane", null, {}, doc));
   // The rail outline is planeRail of the spec, whose path plane.js sets; it draws no fill, which the native surface would hide.
   const rail = planeRailElement(doc);
   rail.id = "rail";

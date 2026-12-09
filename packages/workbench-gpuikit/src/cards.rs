@@ -15,15 +15,15 @@ use crate::{
     components_cards::{
         CardBody, CardButton, CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupChoices,
         GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider,
-        PlaneDropPreview, PlaneFocusMark, PlaneRail, PlaneRule, PlaneStage, SideColumn, SpaceRow,
-        SpaceTab, SpaceTabClose, TAB_LIST, card_frame, card_place, card_status, dragged,
-        group_card, group_focus_color, head_dot_look, sided, space_row_height, stage,
+        PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule, PlaneStage,
+        SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame, card_place,
+        card_status, dragged, group_card, group_focus_color, head_dot_look, sided,
+        space_row_height,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
         NoticeCardAction, NoticeCardClose, NoticeCardText, notice_card_line, notice_icon,
     },
-    components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
         SidebarNotice, card_surface, head_fold_absent, head_spacer, set_header,
@@ -151,8 +151,16 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         width: (width - px(2. * inset)).max(px(0.)),
         height: (height - px(2. * inset)).max(px(0.)),
     };
-    let mut parts =
-        vec![plane_element(draw.binder, px(inset), plane.width, plane.height).into_any_element()];
+    let mut parts = vec![
+        PlaneGutter::plane(
+            draw.binder,
+            "core.plane",
+            px(inset),
+            plane.width,
+            plane.height,
+        )
+        .into_any_element(),
+    ];
     match space_tree(project, gap, plane) {
         None => {}
         Some(Err(error)) => {
@@ -344,7 +352,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         }
     }
     dragged(
-        stage(edge, share, width, height, parts),
+        PlaneGutter::stage(edge, share, width, height, parts),
         draw.stage_drag(px(inset)),
     )
 }

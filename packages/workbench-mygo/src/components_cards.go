@@ -94,19 +94,9 @@ func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset
 		Border(line, s.frameColor(id)).PassThrough()
 }
 
-// stageBox draws the stage around the plane: a box of width and stage that reports its presses to observe and holds children.
-func stageBox(c *ui.Context, width, stage float32, observe func(ui.InputEvent), children func()) {
-	ui.Box(c).Size(width, stage).ObserveInput(observe).Children(children)
-}
-
 // blurLayer draws the layer that clears the focus on a press, over the plane: draw paints under its content, drawOver paints over it.
 func blurLayer(c *ui.Context, left, top, width, height float32, observe func(ui.InputEvent), draw, drawOver func(*ui.Painter, ui.Rect), children func()) {
 	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).ObserveInput(observe).Draw(draw).DrawOver(drawOver).Children(children)
-}
-
-// planeElement draws the element of the plane at inset, the element that the role group and the window snapshot show as core.plane.
-func planeElement(c *ui.Context, inset, width, height float32) {
-	ui.Box(c).Absolute().Left(inset).Top(inset).Size(width, height).Role(ui.RoleGroup).Label("core.plane")
 }
 
 // focusFrame draws the line of the focus of a card at the seam, where the card has no border of its own: a box with the border line of
@@ -316,6 +306,30 @@ func (s *Shell) spaceTabClose(c *ui.Context, closing ui.Element, color ui.Color,
 }
 
 // generated:end spaceTabClose
+// generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeGutter draws the stage of the gutter of the stage around the plane: a box width by height that observes the input with observe and
+// holds what children draws.
+func (s *Shell) planeGutter(c *ui.Context, width, height float32, observe func(ui.InputEvent), children func()) {
+	ui.Box(c).Size(width, height).ObserveInput(observe).Children(children)
+}
+
+// planeGutterInset is the inset of the plane in its stage: the gap setting, which holds the line of the stage, and the line alone at the
+// seam.
+func (s *Shell) planeGutterInset() float32 {
+	if s.palette.Seam() {
+		return s.palette.BorderWidth
+	}
+	return s.palette.Gap
+}
+
+// planeGutterPlane draws the element of the plane at inset in its stage, width by height, of the role group and the element name name,
+// which the window snapshot shows.
+func (s *Shell) planeGutterPlane(c *ui.Context, name string, inset, width, height float32) {
+	ui.Box(c).Absolute().Left(inset).Top(inset).Size(width, height).Role(ui.RoleGroup).Label(name)
+}
+
+// generated:end planeGutter
 
 // cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
 // (.chrome and .status of packages/workbench/app.css).

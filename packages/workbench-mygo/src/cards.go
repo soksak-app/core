@@ -17,16 +17,6 @@ import (
 // The stage of a project: the cards of the plane with their head, tab strip, slot and status line, as packages/workbench/plane.js
 // draws them.
 
-// stageInset is the space around the plane. With a gap the plane holds the gutter on all four sides (.cards padding of
-// docs/design/settings-projects-plugins.html, shape.gutter). At the seam the gutter is 0 and the plane edge sits on the line of the stage, so the inset is
-// that line (docs/spec/settings.md#values).
-func (s *Shell) stageInset() float32 {
-	if s.palette.Seam() {
-		return s.palette.BorderWidth
-	}
-	return s.palette.Gap
-}
-
 // stageShare is how far the stage reaches over the bottom line of the space bar above it and over the right line of the project column
 // at its left: at the seam the stage shares those lines and draws its own line on them, so the edge of the plane is one line on each
 // side (docs/spec/settings.md#values); with a gap the stage stands beside the bars.
@@ -48,7 +38,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 	// The stage takes the height that the space row leaves, which is none when the window is lower than the rows, as the flex item of
 	// the page with min-height 0 takes no negative height.
 	stage := max(0, height-s.spaceRowHeight())
-	inset := s.stageInset()
+	inset := s.planeGutterInset()
 	// The plane stands on the device pixel grid, so the stage holds it moved by the part of a device pixel that the rows above and
 	// left of it leave.
 	shiftX, shiftY := s.alignPlane(width, stage)
@@ -78,7 +68,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 	// The stage around the plane is the frame: a press there makes the frame the scope of the text size, and a press inside the plane
 	// leaves it to the cards (docs/spec/text-size.md#scope).
 	planeX, planeY := shiftX-shareLeft+inset, shiftY-shareTop+inset
-	stageBox(c, width, stage, func(ev ui.InputEvent) {
+	s.planeGutter(c, width, stage, func(ev ui.InputEvent) {
 		inside := ev.X >= planeX && ev.X < planeX+float32(s.planeBox.W) && ev.Y >= planeY && ev.Y < planeY+float32(s.planeBox.H)
 		if ev.Kind == ui.InputPointerDown && !inside {
 			s.pressPlace(FrameScope())
@@ -103,7 +93,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 			// The plane is the element core.plane below every card. The element tree holds only an element with a role, so the role group
 			// shows it there and in the window snapshot.
 			blur = s.binder.Control(c, "core.plane", "core.card.focus", "")
-			planeElement(c, inset, float32(s.planeBox.W), float32(s.planeBox.H))
+			s.planeGutterPlane(c, "core.plane", inset, float32(s.planeBox.W), float32(s.planeBox.H))
 			// Every card of every level in workbench order: a group card stands before the cards inside it, which lie over its rectangle.
 			cards := s.allCards()
 			s.forgetCardReads(cards)
@@ -153,7 +143,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 // how far the plane moved right and down from where the rows and the shared lines leave it. A window whose scale cannot be read shows
 // that failure and keeps the plane where the rows leave it.
 func (s *Shell) alignPlane(width, stage float32) (float32, float32) {
-	inset := s.stageInset()
+	inset := s.planeGutterInset()
 	left, top := s.stageShare()
 	area := layout.Rect{
 		X: float64(s.projectColumnWidth() + inset - left), Y: float64(s.chromeHeight() + s.spaceRowHeight() + inset - top),

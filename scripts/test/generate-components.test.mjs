@@ -2122,3 +2122,13 @@ test("a chip is the button of a tab of a bar with its close control over its end
   assert.match(rustTokens(writerOf("gpuikit")(x)), /cx\.stop_propagation\(\);press\(window,cx\)/);
   assert.throws(() => readSpec({ components: [{ ...chip, parts: { ...chip.parts, close: "nothing" } }, close] }, DECLARATION), /its close nothing is no chipClose/);
 });
+
+test("a gutter pads the stage by the gap less its line and puts the plane at the gap, at the line at the seam", () => {
+  const spec = { name: "sampleGutter", family: "card", summary: "a gutter", element: null, role: null, params: [], parts: { kind: "gutter" },
+    look: { gap: "half-gap" }, states: [], behaviors: [], targets: { page: { class: "sample-plane", stage: "sample-stage" } } };
+  const [gutter] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(gutter), /^\.sample-stage\{--stage-pad:calc\(var\(--half-gap\) \+ var\(--half-gap\) - var\(--bw\)\);/m);
+  assert.match(writerOf("mygo")(gutter), /if s\.palette\.Seam\(\) \{\n\t\treturn s\.palette\.BorderWidth\n\t\}\n\treturn s\.palette\.Gap/);
+  assert.match(rustTokens(writerOf("gpuikit")(gutter)), /0\.=>f32::from\(palette\.bw\),gap=>gap\}/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { gap: "gap" } }] }, DECLARATION), /the look gap of a gutter is half-gap/);
+});

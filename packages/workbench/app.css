@@ -251,11 +251,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .stage{border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}
 :root[data-seam=line] .stage{border-radius:0}
 /* generated:end planeStage */
-.stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;
-  position:relative;flex:1 1 auto;min-height:0;
-  padding:calc(var(--stage-pad) + var(--plane-grid-top)) calc(var(--stage-pad) + var(--plane-grid-right))
-    calc(var(--stage-pad) + var(--plane-grid-bottom)) calc(var(--stage-pad) + var(--plane-grid-left))}
-.plane{position:relative;width:var(--fill);height:var(--fill)}
 
 /* There is one kind of card and only the roles differ: whether it takes a ratio or px, and whether it can be moved.
    The z order is set by composition, not by CSS. A native surface is an OS view and does not
@@ -505,6 +500,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .tabs--space .bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
 .tabs--space .bar-tab__x:hover{opacity:var(--opaque)}
 /* generated:end spaceTabClose */
+/* generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;position:relative;flex:1 1 auto;min-height:0;padding:calc(var(--stage-pad) + var(--plane-grid-top)) calc(var(--stage-pad) + var(--plane-grid-right)) calc(var(--stage-pad) + var(--plane-grid-bottom)) calc(var(--stage-pad) + var(--plane-grid-left))}
+.plane{position:relative;width:var(--fill);height:var(--fill)}
+/* generated:end planeGutter */
 /* The turn of a mark that turns: the surface state of a card, a toast and a progress notice. */
 @keyframes surface-status-spin{to{transform:rotate(360deg)}}
 

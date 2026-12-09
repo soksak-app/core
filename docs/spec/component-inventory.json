@@ -3098,7 +3098,7 @@
       "name": "planeGutter",
       "family": "card",
       "summary": "the gutter of the stage around the plane: its padding by the gap and the device grid, and the plane element",
-      "spec": null,
+      "spec": "planeGutter",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3122,36 +3122,28 @@
           "symbol": ".plane"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".stage"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeGutterElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "stageBox"
+          "symbol": "planeGutter"
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "planeElement"
+          "symbol": "planeGutterInset"
         },
         {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawWork"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeGutterPlane"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "stage"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "plane_element"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "plane"
+          "symbol": "PlaneGutter"
         }
       ]
     },

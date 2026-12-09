@@ -201,7 +201,11 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter"]);
+// A gutter is the room of the stage around the plane: the stage pads the plane by its gap, the gap less the line of the stage, and by the
+// insets that put the plane on the device pixel grid; at the seam the plane stands at the line. The plane is the element of the role
+// group under every card (F1987-32.26).
+const GUTTER_LOOK_KEYS = Object.freeze(["gap"]);
 // A chip is a tab of a bar: the whole chip is its button, which picks it and renames it on a double press, the icon of its activity
 // before its title, and its close control (chipClose, a component of its family) over the room that it keeps after its title; it is on
 // its on fill while on and on the hover fill of a chip while the pointer stands on it. Its page rules hold inside the class scope, the
@@ -882,7 +886,7 @@ export function readSpec(spec, declaration) {
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "gutter");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1147,6 +1151,9 @@ export function readSpec(spec, declaration) {
       if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
         refuse(name, "a body takes one children parameter, which its part draws");
       }
+    } else if (kind === "gutter") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a gutter has no element name, no role and no parameter");
     } else if (kind === "chip") {
       onlyKeys(name, "the part", component.parts, ["kind", "text", "on", "close"]);
       if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its chip shows ${component.parts.text}, which is no text parameter`);
@@ -2146,6 +2153,11 @@ export function readSpec(spec, declaration) {
       const page = component.targets?.page ?? {};
       if (typeof page.surface !== "string" || typeof page.standIn !== "string") refuse(name, "the page target of a body names its surface and its standIn classes");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a body has no state and no modifier");
+    } else if (kind === "gutter") {
+      onlyKeys(name, "the look", component.look, GUTTER_LOOK_KEYS);
+      if (component.look.gap !== "half-gap") refuse(name, "the look gap of a gutter is half-gap, half the gap setting");
+      if (typeof component.targets?.page?.stage !== "string") refuse(name, "the page target of a gutter names its stage class");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a gutter has no state and no modifier");
     } else if (kind === "chip" || kind === "chipClose") {
       const value = component.look;
       const keys = kind === "chip" ? CHIP_LOOK_KEYS : CHIP_CLOSE_LOOK_KEYS;
@@ -2804,7 +2816,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : []), ...(kind === "gutter" ? ["stage"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -3241,6 +3253,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "body") return pageBodyFactory(component);
   if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipFactory(component);
+  if (component.parts.kind === "gutter") return pageGutterFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
   if (component.parts.kind === "seam") return pageSeamFactory(component);
@@ -5189,6 +5202,106 @@ function rustBody(component) {
     "            .flex_grow(1.)",
     "            .min_h(px(0.))",
     "            .children(self.children)",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+// ---- gutter (F1987-32.26) ----------------------------------------------------------------------------------------------------------------
+
+/** Sets the class of root, the plane in its stage, and returns root. */
+function pageGutterFactory(component) {
+  return [
+    `/** Sets the class of root to the plane of ${component.summary}, and returns root. */`,
+    `export function ${component.name}Element(root) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a gutter on the page: the padding of the stage, its gap less its line and the insets of the device grid, and the plane in it. */
+function pageGutterRules(component) {
+  const { page } = component.targets;
+  const gap = `var(--${component.look.gap})`;
+  const side = (edge) => `calc(var(--stage-pad) + var(--plane-grid-${edge}))`;
+  return [
+    `.${page.stage}{--stage-pad:calc(${gap} + ${gap} - var(--bw));--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;position:relative;flex:1 1 auto;min-height:0;padding:${["top", "right", "bottom", "left"].map(side).join(" ")}}`,
+    `.${page.class}{position:relative;width:var(--fill);height:var(--fill)}`,
+  ].join("\n");
+}
+
+/** The methods of a gutter on the Shell of mygo: the stage box, the inset of the plane in it, and the element of the plane. */
+function goGutter(component) {
+  const { name } = component;
+  return [
+    ...commentLines("//", `${name} draws the stage of ${component.summary}: a box width by height that observes the input with observe and holds what children draws.`),
+    `func (s *Shell) ${name}(c *ui.Context, width, height float32, observe func(ui.InputEvent), children func()) {`,
+    "\tui.Box(c).Size(width, height).ObserveInput(observe).Children(children)",
+    "}",
+    "",
+    ...commentLines("//", `${name}Inset is the inset of the plane in its stage: the gap setting, which holds the line of the stage, and the line alone at the seam.`),
+    `func (s *Shell) ${name}Inset() float32 {`,
+    "\tif s.palette.Seam() {",
+    "\t\treturn s.palette.BorderWidth",
+    "\t}",
+    "\treturn s.palette.Gap",
+    "}",
+    "",
+    ...commentLines("//", `${name}Plane draws the element of the plane at inset in its stage, width by height, of the role group and the element name name, which the window snapshot shows.`),
+    `func (s *Shell) ${name}Plane(c *ui.Context, name string, inset, width, height float32) {`,
+    "\tui.Box(c).Absolute().Left(inset).Top(inset).Size(width, height).Role(ui.RoleGroup).Label(name)",
+    "}",
+  ].join("\n");
+}
+
+/** The functions of a gutter in gpuikit: the stage box, the inset of the plane in it, and the element of the plane. */
+function rustGutter(component) {
+  const type = rustType(component.name);
+  return [
+    ...rustDoc("", `${type} is ${component.summary}: the stage that holds the plane at its inset.`),
+    `pub struct ${type};`,
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", "stage returns the stage width by height that reaches share over the line above it, with the edge edge and the parts parts."),
+    "    pub fn stage(",
+    "        edge: impl IntoElement,",
+    "        share: Pixels,",
+    "        width: Pixels,",
+    "        height: Pixels,",
+    "        parts: impl IntoIterator<Item = impl IntoElement>,",
+    "    ) -> Div {",
+    "        div()",
+    "            .relative()",
+    "            .flex_shrink_0()",
+    "            .mt(-share)",
+    "            .w(width)",
+    "            .h(height)",
+    "            .overflow_hidden()",
+    "            .child(edge)",
+    "            .children(parts)",
+    "    }",
+    "",
+    ...rustDoc("    ", "inset returns the inset of the plane in its stage: the gap gap, which holds the line of the stage, and the line of palette alone at the seam."),
+    "    pub fn inset(gap: f32, palette: &Palette) -> f32 {",
+    "        match gap {",
+    "            0. => f32::from(palette.bw),",
+    "            gap => gap,",
+    "        }",
+    "    }",
+    "",
+    ...rustDoc("    ", "plane returns the element of the plane at inset in its stage, width by height, of the role group and the element name name."),
+    "    pub fn plane(",
+    "        binder: &Rc<Binder>,",
+    "        name: &'static str,",
+    "        inset: Pixels,",
+    "        width: Pixels,",
+    "        height: Pixels,",
+    "    ) -> impl IntoElement {",
+    "        div().absolute().left(inset).top(inset).child(",
+    "            crate::components_binder::Bound::new(binder.clone(), name, div().w(width).h(height))",
+    "                .role(\"group\"),",
+    "        )",
     "    }",
     "}",
   ].join("\n");
@@ -7146,6 +7259,7 @@ function pagePartRules(component) {
   if (component.parts.kind === "body") return pageBodyRules(component);
   if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipRules(component);
+  if (component.parts.kind === "gutter") return pageGutterRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
   if (component.parts.kind === "seam") return pageSeamRules(component);
@@ -8203,6 +8317,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "body") return goBody(component);
   if (component.parts.kind === "rename") return goRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return goChip(component);
+  if (component.parts.kind === "gutter") return goGutter(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
   if (component.parts.kind === "seam") return goSeam(component);
@@ -10798,6 +10913,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "body") return rustBody(component);
   if (component.parts.kind === "rename") return rustRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return rustChip(component);
+  if (component.parts.kind === "gutter") return rustGutter(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
   if (component.parts.kind === "seam") return rustSeam(component);
@@ -13418,7 +13534,7 @@ function pageSpecKinds(components) {
 // An image shows the decoded picture that its host holds (F1987-8.62), which no prop of a spec node carries, so no spec surface draws it.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
-  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
+  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
   && !(component.family === "generic" && component.kind === undefined);
 
