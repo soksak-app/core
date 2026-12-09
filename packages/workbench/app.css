@@ -89,10 +89,10 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    because there is no window. */
 :root{--controls-w:0px}
 /* Frame text scale (docs/spec/text-size.md). The first row never becomes smaller than --chrome-h, and when the enlarged tab row
-   is higher, the row follows that height. */
+   is higher, the row follows that height. The column of the project tabs zooms too, so its width grows with its text. */
 :root[data-frame-text] .chrome-bar > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
 :root[data-frame-text] .tabs--space,
-:root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}
+:root[data-frame-text] .workarea > .tabs--project,:root[data-frame-text] .workarea > .project-column{zoom:var(--frame-text)}
 /* The first row takes its scaled height in whole pixels, which is the title bar height that the page gives the host
    (chromeRow of frame-text.js, docs/spec/native-surfaces.md#title-bar-height). The rows above and left of the plane need no
    such rounding for the plane: the stage puts the plane on the device pixel grid (alignPlane of device-grid.js). */
