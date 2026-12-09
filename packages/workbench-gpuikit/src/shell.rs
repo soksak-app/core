@@ -75,7 +75,9 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_commands, view_exposure, window_ready, window_snapshot,
+    view_commands, view_exposure,
+    view_sidecars::{self, ViewSidecars},
+    window_ready, window_snapshot,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -2369,6 +2371,9 @@ pub struct Shell {
     /// view_scales holds the text scale that each view read last and whether it follows its changes
     /// ([rendering](../../../docs/spec/text-size.md#rendering)).
     view_scales: text_size::ViewScales,
+    /// view_sidecars holds the routes of the sidecar messages, the follows of the sidecar failures and the screen watches of the
+    /// views ([view sidecars](crate::view_sidecars)).
+    view_sidecars: ViewSidecars,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2462,6 +2467,7 @@ impl Shell {
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
             view_scales: text_size::ViewScales::default(),
+            view_sidecars: ViewSidecars::default(),
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -4670,9 +4676,182 @@ impl Shell {
                 .view_text_size(&call, true)
                 .map(|_| Value::Null)
                 .map_err(view_calls::failed),
+            Route::SidecarSend => match view_sidecars::send_request(&self.model, &call) {
+                Ok(request) => {
+                    self.then_in_order(
+                        view_sidecars::SIDECAR_ORDER,
+                        move |calls| calls("viewSidecarSend", request),
+                        move |shell, sent, cx| {
+                            shell.send_view_reply(&call, &sent.map_err(view_calls::failed), cx)
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The host routes the messages of the session to the view and posts them itself.
+            Route::SidecarOn => match self.view_sidecars.route(&self.model, &call) {
+                Ok(None) => Ok(Value::Null),
+                Ok(Some(route)) => {
+                    self.then_in_order(
+                        view_calls::ORDER,
+                        move |calls| calls("viewSidecarRoute", route),
+                        move |shell, routed, cx| {
+                            let answer = routed.map(|_| Value::Null).map_err(|error| {
+                                shell.view_sidecars.unroute(&call);
+                                view_calls::failed(error)
+                            });
+                            shell.send_view_reply(&call, &answer, cx);
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            Route::SidecarOnFailure => self
+                .view_sidecars
+                .follow_failures(&call)
+                .map(|()| Value::Null)
+                .map_err(view_calls::failed),
+            Route::SessionWatch | Route::SessionUnwatch => {
+                let changed = match call.command.as_str() {
+                    "runtime.session.watch" => self.view_sidecars.watch(&self.model, &call),
+                    _ => self.view_sidecars.unwatch(&self.model, &call),
+                };
+                match changed {
+                    Ok(None) => Ok(Value::Null),
+                    Ok(Some(screen)) => {
+                        self.send_screen(screen, Some(call), cx);
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
+            Route::Files => match view_sidecars::files_request(&call) {
+                Ok((host, request)) => {
+                    self.then_in_order(
+                        view_sidecars::FILES_ORDER,
+                        move |calls| calls(host, request),
+                        move |shell, replied, cx| {
+                            let answer = match host {
+                                "filesWatch" => {
+                                    replied.and_then(|reply| view_sidecars::watched(&reply))
+                                }
+                                _ => replied.map(|_| Value::Null),
+                            };
+                            shell.send_view_reply(&call, &answer.map_err(view_calls::failed), cx);
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// send_screen sends the watch request of screen to the sidecar of its session in the order of the sidecar sends and answers call,
+    /// the call `runtime.session.watch` or `runtime.session.unwatch` that made it, or None for the end of a view: a watch answers the
+    /// reply of the sidecar and holds no watch after an error, and an unwatch answers null and shows the error of the reply
+    /// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
+    fn send_screen(
+        &mut self,
+        screen: view_sidecars::Screen,
+        call: Option<Call>,
+        cx: &mut Context<Self>,
+    ) {
+        let send = screen.send.clone();
+        self.then_in_order(
+            view_sidecars::SIDECAR_ORDER,
+            move |calls| send.send(calls),
+            move |shell, sent, cx| {
+                if sent.listened {
+                    shell
+                        .model
+                        .sessions
+                        .listened
+                        .insert((screen.send.sidecar.clone(), screen.send.owner.clone()));
+                }
+                let answer = sent.reply.and_then(|reply| {
+                    view_sidecars::watching(&reply, &screen.session, screen.enabled)
+                });
+                match call {
+                    Some(call) if screen.enabled => {
+                        if answer.is_err() {
+                            shell.view_sidecars.unwatched(&call, &screen.session);
+                        }
+                        let answer = answer.map(|()| Value::Null).map_err(view_calls::failed);
+                        shell.send_view_reply(&call, &answer, cx);
+                    }
+                    call => {
+                        if let Err(error) = answer {
+                            shell
+                                .model
+                                .fail(&format!("runtime.session.watch {}", screen.session), error);
+                            cx.notify();
+                        }
+                        if let Some(call) = call {
+                            shell.send_view_reply(&call, &Ok(Value::Null), cx);
+                        }
+                    }
+                }
+            },
+            cx,
+        );
+    }
+
+    /// release_screens sends the watch requests that released, the screen watches that the end of views released, give, and shows
+    /// the error of a request that could not be built.
+    fn release_screens(
+        &mut self,
+        released: Result<Vec<view_sidecars::Screen>, String>,
+        cx: &mut Context<Self>,
+    ) {
+        match released {
+            Ok(released) => {
+                for screen in released {
+                    self.send_screen(screen, None, cx);
+                }
+            }
+            Err(error) => {
+                self.model.fail("runtime.session.watch", error);
+                cx.notify();
+            }
+        }
+    }
+
+    /// deliver_screen sends `session.screen {session}` to view through `viewEvent`, one event at a time: a change during a delivery is
+    /// delivered once after it, so the last read after the last event reads the last screen
+    /// ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)).
+    fn deliver_screen(
+        &mut self,
+        view: view_sidecars::View,
+        session: String,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.view_sidecars.deliver(&view, &session) {
+            return;
+        }
+        let event = json!({"surface": view.0.clone(), "generation": view.1, "event": "session.screen",
+            "data": {"session": session.clone()}});
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| calls("viewEvent", event),
+            move |shell, sent, cx| {
+                if let Err(error) = sent {
+                    shell.model.fail("view event session.screen", error);
+                    cx.notify();
+                }
+                if shell.view_sidecars.delivered(&view, &session) {
+                    shell.deliver_screen(view, session, cx);
+                }
+            },
+            cx,
+        );
     }
 
     /// state_call answers the view call `tab.state.*` or `overlay.state.*` of call from the tab state store of the window: a call
@@ -5118,6 +5297,10 @@ impl Shell {
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
+        let released = self
+            .view_sidecars
+            .forget(&self.model, |held, at| held == surface && at <= generation);
+        self.release_screens(released, cx);
         self.view_scales
             .views
             .retain(|held, view| held != surface || view.generation > generation);
@@ -5284,8 +5467,12 @@ impl Shell {
         self.model.forget_left_stopped(&placed);
         // The protection keep:busy ends when the surface is disposed.
         self.model.forget_busy(|surface| placed.contains(surface));
+        let released = self
+            .view_sidecars
+            .forget(&self.model, |surface, _| !placed.contains(surface));
         let placed: HashSet<String> = placed.into_iter().map(str::to_string).collect();
         self.end_view_requests(|surface, _| !placed.contains(surface), cx);
+        self.release_screens(released, cx);
     }
 
     /// view_stopped applies the event `view-stopped` of the host to the surface that it names (`Model::view_stopped`) and draws the
@@ -5921,13 +6108,62 @@ impl Shell {
             cx.notify();
             return;
         };
-        if self.model.session_message(surface, &payload["body"]) {
-            cx.notify();
+        match view_sidecars::screen_event(&self.model, surface, &payload["body"]) {
+            Some(Ok(session)) => {
+                for view in self.view_sidecars.screened(&session) {
+                    self.deliver_screen(view, session.clone(), cx);
+                }
+            }
+            Some(Err((place, error))) => {
+                self.model.fail(&place, error);
+                cx.notify();
+            }
+            None => {
+                if self.model.session_message(surface, &payload["body"]) {
+                    cx.notify();
+                }
+            }
         }
     }
 
-    /// sidecar_failure takes payload, the value of the event `sidecar-failure` `{sidecar, surface, reason}`, which the window leaves.
-    pub fn sidecar_failure(&mut self, _payload: &Value, _cx: &mut Context<Self>) {}
+    /// sidecar_failure takes payload, the value of the event `sidecar-failure` `{sidecar, surface, reason}`: each view that follows the
+    /// failures of the session id surface receives it as the view event `sidecar.failure {id, reason}`, and a failure that no view
+    /// follows shows as `sidecar <sidecar> failed for surface <surface>: <reason>`, as the main page reports a failure that no handler
+    /// takes ([page interface](../../../docs/spec/sidecars.md#page-interface)). An event of another form shows its error.
+    pub fn sidecar_failure(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let (Some(sidecar), Some(surface), Some(reason)) = (
+            payload["sidecar"].as_str(),
+            payload["surface"].as_str(),
+            payload["reason"].as_str(),
+        ) else {
+            self.model.fail(
+                "sidecar failure",
+                format!("the event sidecar-failure {payload} names no sidecar, surface and reason"),
+            );
+            cx.notify();
+            return;
+        };
+        let views = self.view_sidecars.failed(surface);
+        if views.is_empty() {
+            self.model.fail(
+                "sidecar failure",
+                format!("sidecar {sidecar} failed for surface {surface}: {reason}"),
+            );
+            cx.notify();
+            return;
+        }
+        for (view, generation) in views {
+            let event = json!({"surface": view, "generation": generation, "event": "sidecar.failure",
+                "data": {"id": surface, "reason": reason}});
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
+    }
 
     /// drag_to resolves the drag of a group header at the point x, y of the plane that the last frame drew; an error of the layout
     /// shows at `core.drag` ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).

@@ -79,17 +79,10 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 
 /// NOT_ROUTED are the view calls that the page answers and the gpuikit workbench refuses as not implemented yet. Each is a gap of
 /// the window, which the features list tracks (F2092).
-pub const NOT_ROUTED: [&str; 47] = [
-    "runtime.sidecar.send",
+pub const NOT_ROUTED: [&str; 40] = [
     "runtime.clipboard.read",
     "runtime.clipboard.persistPNG",
     "runtime.clipboard.writeText",
-    "runtime.sidecar.on",
-    "runtime.sidecar.onFailure",
-    "runtime.session.watch",
-    "runtime.session.unwatch",
-    "runtime.files.watch",
-    "runtime.files.unwatch",
     "runtime.command.run",
     "runtime.links.open",
     "runtime.program.run",
@@ -151,6 +144,12 @@ pub enum Route {
     SurfaceMenu,
     TextSizeRead,
     TextSizeOn,
+    SidecarSend,
+    SidecarOn,
+    SidecarOnFailure,
+    SessionWatch,
+    SessionUnwatch,
+    Files,
     Refused(String),
 }
 
@@ -164,7 +163,11 @@ pub enum Route {
 /// `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state of
 /// the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
 /// opens the context menu of the surface of the view, and `runtime.textSize.read` and `runtime.textSize.on` read and follow the text
-/// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)). `runtime.theme` and `runtime.log.levels` are refused as not served, as every
+/// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)), `runtime.sidecar.send`, `runtime.sidecar.on` and
+/// `runtime.sidecar.onFailure` send to the sidecar of the view and follow the messages and the failures of its session,
+/// `runtime.session.watch` and `runtime.session.unwatch` start and end the screen watch of an owned session of the view, and
+/// `runtime.files.watch` and `runtime.files.unwatch` start and end a file watch of the view ([view sidecars](crate::view_sidecars)).
+/// `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
@@ -189,6 +192,12 @@ pub fn route(command: &str) -> Route {
         "surface.menu" => Route::SurfaceMenu,
         "runtime.textSize.read" => Route::TextSizeRead,
         "runtime.textSize.on" => Route::TextSizeOn,
+        "runtime.sidecar.send" => Route::SidecarSend,
+        "runtime.sidecar.on" => Route::SidecarOn,
+        "runtime.sidecar.onFailure" => Route::SidecarOnFailure,
+        "runtime.session.watch" => Route::SessionWatch,
+        "runtime.session.unwatch" => Route::SessionUnwatch,
+        "runtime.files.watch" | "runtime.files.unwatch" => Route::Files,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
