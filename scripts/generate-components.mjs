@@ -3347,7 +3347,7 @@ function goToggle(component) {
   const field = (name) => name.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join("");
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}, bound to the element name and labelled by label; the press belongs to the caller.`),
-    `func (s *Shell) ${component.name}(c *ui.Context, name, label string, on bool) ui.Element {`,
+    `func (s *Shell) ${component.name}(c *ui.Context, name, label string, on, disabled bool) ui.Element {`,
     `\twidth := ${number(width)}`,
     `\theight := ${number(height)}`,
     `\tknobSize := ${number(knob.size)}`,
@@ -3360,6 +3360,9 @@ function goToggle(component) {
     "\tbody.Size(width, height).Radius(height / 2).Background(track).Children(func() {",
     "\t\tui.Box(c).Absolute().Left(left).Top(inset).Size(knobSize, knobSize).Radius(knobSize / 2).Background(ink)",
     "\t})",
+    "\tif disabled {",
+    `\t\tbody.DimDisabled(false).Opacity(${number(component.parts.disabled.opacity)})`,
+    "\t}",
     "\treturn body",
     "}",
   ].join("\n");

@@ -677,7 +677,7 @@ func (s *Shell) controlsSearchKeyText(c *ui.Context, text string) {
 
 // controlsToggle draws the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track
 // and at the end while checked, bound to the element name and labelled by label; the press belongs to the caller.
-func (s *Shell) controlsToggle(c *ui.Context, name, label string, on bool) ui.Element {
+func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled bool) ui.Element {
 	width := float32(s.options.Declared.ChromeNumber("set-toggle-w", ""))
 	height := float32(s.options.Declared.ChromeNumber("set-toggle-h", ""))
 	knobSize := float32(s.options.Declared.ChromeNumber("set-knob", ""))
@@ -690,6 +690,9 @@ func (s *Shell) controlsToggle(c *ui.Context, name, label string, on bool) ui.El
 	body.Size(width, height).Radius(height / 2).Background(track).Children(func() {
 		ui.Box(c).Absolute().Left(left).Top(inset).Size(knobSize, knobSize).Radius(knobSize / 2).Background(ink)
 	})
+	if disabled {
+		body.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", "")))
+	}
 	return body
 }
 

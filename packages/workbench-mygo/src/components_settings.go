@@ -564,7 +564,7 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	run := s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	body := s.controlsToggle(c, control.Name, control.Label, on)
+	body := s.controlsToggle(c, control.Name, control.Label, on, control.Disabled)
 	if body.Changed() {
 		params := make(map[string]any, len(control.Command.Params)+1)
 		for key, param := range control.Command.Params {
@@ -572,10 +572,6 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		}
 		params[control.param] = on
 		run(params)
-	}
-	// A disabled switch stands at the disabled opacity of the settings (.set-toggle:disabled).
-	if control.Disabled {
-		body.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", "")))
 	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
 	body.FocusRingOffset(-pane.focusOutline)

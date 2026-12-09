@@ -119,7 +119,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsSearchKeyText(c, specText(n, "text"))
 	}
 	kinds["controlsToggle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.controlsToggle(c, n.Expose, specText(n, "label"), specFlag(n, "on"))
+		s.controlsToggle(c, n.Expose, specText(n, "label"), specFlag(n, "on"), specFlag(n, "disabled"))
 	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
