@@ -352,7 +352,7 @@ fn check_release_entry(at: &str, value: Option<&Value>) -> Result<(), String> {
     crate::fetch::check_location(url).map_err(|error| format!("{at}: {error}"))
 }
 
-fn check_description(at: &str, value: Option<&Value>) -> Result<(), String> {
+pub(crate) fn check_description(at: &str, value: Option<&Value>) -> Result<(), String> {
     match text(value) {
         Some(text) if text.chars().count() <= DESCRIPTION_MAX => Ok(()),
         _ => Err(format!(
