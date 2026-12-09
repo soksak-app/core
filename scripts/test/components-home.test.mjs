@@ -509,3 +509,21 @@ test("the mark of a project is the text projectMark of the family home on the hu
   assert.match(blockOf(GPUIKIT, "projectMark"), /crate::components::hue_color\(/);
   assert.equal(read(GPUIKIT).includes("pub fn mark_color("), false, "gpuikit keeps mark_color");
 });
+
+// The brand line of the launcher (F1987-34.06): homeBrand is a row of the family home of the logo homeLogo, a mark of the declared image
+// icon brand-logo home-brand-mark high in the brand text color of the mode, and the question homeQuestion, muted at set-text. Each host
+// drew the line by hand: homeBrand with drawBrandLogo, drawHomeStart, home_start.
+test("the brand line of the launcher is the row homeBrand of the logo homeLogo and the question homeQuestion", () => {
+  const spec = repositorySpec();
+  assert.deepEqual(spec.find((component) => component.name === "homeBrand")?.look,
+    { align: "center", gap: "home-brand-gap", margin: ["u-0", "u-0", "home-brand-below", "u-0"] });
+  assert.deepEqual(spec.find((component) => component.name === "homeLogo")?.look, { size: "home-brand-mark", image: true, color: { mode: "brand-text" } });
+  assert.deepEqual(spec.find((component) => component.name === "homeQuestion")?.look, { size: "set-text", line: "line-height", color: "muted" });
+  for (const name of ["homeBrand", "homeLogo", "homeQuestion"]) {
+    for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
+  }
+  assert.equal(read(PAGE).includes("export function homeBrand("), false, "the page keeps homeBrand");
+  assert.equal(read(MYGO).includes("func (s *Shell) drawHomeStart("), false, "mygo keeps drawHomeStart");
+  assert.equal(read(GPUIKIT).includes("pub fn home_start("), false, "gpuikit keeps home_start");
+  assert.match(blockOf(MYGO, "homeLogo"), /s\.drawImageIcon\(c, icon, s\.modeValue\("brand-text"\)/);
+});
