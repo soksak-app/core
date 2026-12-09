@@ -102,8 +102,9 @@ export const paddingSides = (padding) => {
 
 // A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
 // which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
-// A choice is a value of a few names that a modifier reads (F1987 S4).
-const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice"]);
+// A choice is a value of a few names that a modifier reads (F1987 S4). A depth is a whole number of levels, 0 when the caller gives none,
+// that the look indent reads: the start side of the padding grows by the indent for each level, as an item of a picker in a group.
+const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "depth"]);
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
@@ -244,7 +245,7 @@ export function readSpec(spec, declaration) {
       // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
-        : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : [])];
+        : param.kind === "depth" ? ["name", "kind"] : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
       if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
         refuse(name, `the flag parameter ${param.name} names the state ${param.state}, which no flag sets`);
@@ -337,10 +338,11 @@ export function readSpec(spec, declaration) {
       }
       if (value.width !== undefined && paramsOf(component, "size").length > 0) refuse(name, `${where} has both width and a size parameter`);
     };
-    const look = (where, value, box = false) => {
+    // The look of the part itself may also hold an indent; a state, a modifier and the text look of a row hold none.
+    const look = (where, value, box = false, part = false) => {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
-      onlyKeys(name, where, value, box ? [...LOOK_KEYS, ...BOX_KEYS] : LOOK_KEYS);
+      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? BOX_KEYS : []), ...(part ? ["indent"] : [])]);
       structure(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
@@ -429,7 +431,7 @@ export function readSpec(spec, declaration) {
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.role !== null) refuse(name, "a dot has no role");
       if (component.states.length > 0) refuse(name, "a dot has no state");
-    } else look("the look", component.look, kind === "text");
+    } else look("the look", component.look, kind === "text", true);
     // A tone is read by the fill of a dot.
     for (const param of paramsOf(component, "tone")) {
       if (kind !== "dot" || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
@@ -525,6 +527,19 @@ export function readSpec(spec, declaration) {
       if (value.inherits !== undefined && typeof value.reason !== "string") refuse(name, `the target ${target} inherits without a reason`);
     }
     if (typeof component.targets?.page?.class !== "string") refuse(name, "names no class of the page");
+    // An indent grows the start side of the padding by its space step for each level of the one depth parameter, which reads nothing else.
+    const depths = paramsOf(component, "depth");
+    if (depths.length > 1) refuse(name, `has the two depth parameters ${depths.map((param) => param.name).join(" and ")}`);
+    const { indent } = component.look;
+    if (indent !== undefined) {
+      if (!(typeof indent === "string" && steps.has(indent) && indent.startsWith("u-"))) refuse(name, `the look indent ${indent} is no step u- of the scale`);
+      if (component.look.padding === undefined) refuse(name, "the look indent needs a padding");
+      if (depths.length === 0) refuse(name, "the look indent needs a parameter of the kind depth");
+      if (component.look.fill !== undefined) refuse(name, "a part of an indent draws no box");
+      if (modifies(component, "padding")) refuse(name, "an indent takes no modifier that draws a padding");
+    }
+    for (const param of depths) if (indent === undefined) refuse(name, `the depth parameter ${param.name} is read by no indent`);
+    if (depths.length > 0 && component.targets.page.kit !== undefined) refuse(name, "a kit factory takes no depth parameter");
     return component;
   });
 }
