@@ -909,15 +909,18 @@ type point struct{ x, y int32 }
 
 // windowHolds tells whether window is shown and holds the screen point inside its window region.
 func windowHolds(window uintptr, at point) bool {
+	// default: a style that cannot be read is 0, a hidden window, which holds no point.
 	style, _, _ := procGetWindowLongPtrW.Call(window, gwlStyle)
 	if style&wsVisibleStyle == 0 {
 		return false
 	}
 	var frame rect
+	// default: a window whose frame cannot be read holds no point.
 	if read, _, _ := procGetWindowRect.Call(window, uintptr(unsafe.Pointer(&frame))); read == 0 ||
 		at.x < frame.left || at.y < frame.top || at.x >= frame.right || at.y >= frame.bottom {
 		return false
 	}
+	// default: the failure of CreateRectRgn is its 0 result, handled below.
 	region, _, _ := procCreateRectRgn.Call(0, 0, 0, 0)
 	if region == 0 {
 		// default: a region that cannot be made leaves the window rectangle, which holds the point.
@@ -926,10 +929,11 @@ func windowHolds(window uintptr, at point) bool {
 	// default: DeleteObject of the region that this function made frees it, and its result names only whether it was one.
 	defer procDeleteObject.Call(region)
 	// GetWindowRgn answers ERROR (0) for a window without a window region, whose whole rectangle shows; a region is in the
-	// coordinates of the window rectangle.
+	// coordinates of the window rectangle. default: GetWindowRgn reports its failure in its result.
 	if kind, _, _ := procGetWindowRgn.Call(window, region); kind == 0 {
 		return true
 	}
+	// default: PtInRegion answers only whether the region holds the point.
 	inside, _, _ := procPtInRegion.Call(region, uintptr(at.x-frame.left), uintptr(at.y-frame.top))
 	return inside != 0
 }
@@ -944,6 +948,7 @@ func deepestWindowAt(parent uintptr, at point) uintptr {
 		if found := deepestWindowAt(child, at); found != 0 {
 			return found
 		}
+		// default: GetAncestor of a window that exists answers its root; 0 names no native view.
 		root, _, _ := procGetAncestor.Call(child, gaRoot)
 		nativeViews.Lock()
 		view := knownNativeView(root)
@@ -970,12 +975,14 @@ func windowText(window uintptr) string {
 // (docs/spec/native-surfaces.md#document-regions-on-windows). Call it on the UI thread.
 func (implementation) WindowHit(window platform.Window, x, y float64) (string, error) {
 	top := uintptr(window)
+	// default: IsWindow answers only the flag, refused below when false.
 	if valid, _, _ := procIsWindow.Call(top); valid == 0 {
 		return "", fmt.Errorf("window hit testing: %#x names no window", top)
 	}
 	if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) {
 		return "", fmt.Errorf("window hit testing: the point (%v, %v) is not finite", x, y)
 	}
+	// default: GetDpiForWindow answers 0 for an invalid window and sets no error; 0 is refused below.
 	dpi, _, _ := procGetDpiForWindow.Call(top)
 	if dpi == 0 {
 		return "", fmt.Errorf("window hit testing: the window %#x has no DPI", top)

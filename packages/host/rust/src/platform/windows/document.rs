@@ -19,14 +19,16 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, ShowWindow, WINDOW_EX_STYLE,
     WM_NCDESTROY, WM_SIZE, WNDCLASSEXW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
 };
-use ::windows::core::{HSTRING, PCWSTR, w};
+use ::windows::core::{BOOL, HSTRING, PCWSTR, PWSTR, w};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2Controller, ICoreWebView2Environment,
-    ICoreWebView2EnvironmentOptions,
+    COREWEBVIEW2_WEB_ERROR_STATUS, CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2,
+    ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2EnvironmentOptions,
 };
 use webview2_com::{
-    CoreWebView2EnvironmentOptions, CreateCoreWebView2ControllerCompletedHandler,
-    CreateCoreWebView2EnvironmentCompletedHandler,
+    ContentLoadingEventHandler, CoreWebView2EnvironmentOptions,
+    CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
+    DocumentTitleChangedEventHandler, HistoryChangedEventHandler, NavigationCompletedEventHandler,
+    NavigationStartingEventHandler, SourceChangedEventHandler, take_pwstr,
 };
 
 use super::super::{CoreRootResolver, DocumentOptions, Handle, Insets};
@@ -58,12 +60,141 @@ pub fn set_view_import_map(map: &str) -> Result<(), String> {
 /// The class of the document windows.
 const CLASS: PCWSTR = w!("soksak-document");
 
-/// One document region: its controller once it arrived, the address that it loads when the controller arrives, and the receiver of its
-/// state.
+/// One document region: its controller once it arrived, the address that it loads when the controller arrives, its state and the
+/// receiver of its state.
 struct Region {
     controller: RefCell<Option<ICoreWebView2Controller>>,
     pending: RefCell<Option<String>>,
+    state: RefCell<DocumentState>,
     changed: Rc<dyn Fn(String)>,
+}
+
+/// The state of a document region (docs/spec/native-surfaces.md#document-regions-on-windows): the fields of the state of the other
+/// systems, kept from the navigation events of its WebView2, the navigation id of the last started navigation, and the history that
+/// the host keeps because WebView2 exposes no back-forward list.
+pub(super) struct DocumentState {
+    url: String,
+    title: String,
+    loading: bool,
+    progress: f64,
+    can_go_back: bool,
+    can_go_forward: bool,
+    error: Option<String>,
+    navigations: u64,
+    navigation: Option<u64>,
+    entries: Vec<(String, String)>,
+    index: i64,
+}
+
+impl DocumentState {
+    /// The state before the first load: nothing loaded and an empty history at index -1.
+    pub(super) fn new() -> Self {
+        Self {
+            url: String::new(),
+            title: String::new(),
+            loading: false,
+            progress: 0.0,
+            can_go_back: false,
+            can_go_forward: false,
+            error: None,
+            navigations: 0,
+            navigation: None,
+            entries: Vec::new(),
+            index: -1,
+        }
+    }
+
+    /// A navigation start with id; a new id starts a navigation and returns true, the id of the last one (a redirect) returns false.
+    pub(super) fn started(&mut self, id: u64) -> bool {
+        if self.navigation == Some(id) {
+            return false;
+        }
+        self.navigation = Some(id);
+        self.navigations += 1;
+        self.loading = true;
+        self.progress = 0.1;
+        self.error = None;
+        true
+    }
+
+    /// The content of the started navigation began to load.
+    pub(super) fn content_loading(&mut self) {
+        if self.loading {
+            self.progress = 0.5;
+        }
+    }
+
+    /// The completion of navigation id, with the web error status of a failure; only the last started navigation ends the load.
+    pub(super) fn completed(&mut self, id: u64, failure: Option<i32>) -> bool {
+        if self.navigation != Some(id) {
+            return false;
+        }
+        self.loading = false;
+        self.progress = 1.0;
+        self.error = failure.map(|status| format!("navigation failed: web error status {status}"));
+        true
+    }
+
+    /// The address of the document changed.
+    pub(super) fn source(&mut self, url: &str) {
+        url.clone_into(&mut self.url);
+    }
+
+    /// The title of the document changed, which is also the title of the current history entry.
+    pub(super) fn titled(&mut self, title: &str) {
+        title.clone_into(&mut self.title);
+        if let Some(entry) = usize::try_from(self.index)
+            .ok()
+            .and_then(|index| self.entries.get_mut(index))
+        {
+            title.clone_into(&mut entry.1);
+        }
+    }
+
+    /// The history changed to url with title, and whether the web view can go back and forward: a step back, a step forward, the
+    /// current entry, or a new entry after the current one.
+    pub(super) fn history(&mut self, url: &str, title: &str, back: bool, forward: bool) {
+        self.can_go_back = back;
+        self.can_go_forward = forward;
+        let at = |index: i64| {
+            usize::try_from(index)
+                .ok()
+                .and_then(|index| self.entries.get(index))
+                .is_some_and(|entry| entry.0 == url)
+        };
+        if forward && at(self.index - 1) {
+            self.index -= 1;
+        } else if back && at(self.index + 1) {
+            self.index += 1;
+        } else if !at(self.index) {
+            // default: an index of -1 (no entry) keeps no entry.
+            let kept = usize::try_from(self.index + 1).unwrap_or(0);
+            self.entries.truncate(kept);
+            self.entries.push((url.to_string(), title.to_string()));
+            self.index = self.entries.len() as i64 - 1;
+        }
+        if let Some(entry) = usize::try_from(self.index)
+            .ok()
+            .and_then(|index| self.entries.get_mut(index))
+        {
+            title.clone_into(&mut entry.1);
+        }
+    }
+
+    /// The state as the JSON of the other systems; scroll and link come from the script of the region with its channel.
+    pub(super) fn json(&self) -> serde_json::Value {
+        let entries: Vec<_> = self
+            .entries
+            .iter()
+            .map(|(url, title)| serde_json::json!({"url": url, "title": title}))
+            .collect();
+        serde_json::json!({
+            "url": self.url, "title": self.title, "loading": self.loading, "progress": self.progress,
+            "canGoBack": self.can_go_back, "canGoForward": self.can_go_forward, "error": self.error,
+            "scroll": {"x": 0, "y": 0}, "history": {"entries": entries, "index": self.index}, "link": "",
+            "navigations": self.navigations,
+        })
+    }
 }
 
 /// The WebView2 environment of one data store directory: the environment once it arrived, or the regions that wait for it.
@@ -161,13 +292,11 @@ fn fit(window: HWND, region: &Region) -> Result<(), String> {
     unsafe { controller.SetBounds(client) }.map_err(|e| error("document bounds", e))
 }
 
-/// The state of a region that reports error before any document: the shape of the state of a region with its error.
-fn failed_state(failure: &str) -> String {
-    serde_json::json!({
-        "url": "", "title": "", "loading": false, "progress": 0, "canGoBack": false, "canGoForward": false, "error": failure,
-        "scroll": {"x": 0, "y": 0}, "history": {"entries": 0, "index": 0}, "link": "", "navigations": 0,
-    })
-    .to_string()
+/// The state of a region that reports error before any document: the state before the first load with its error.
+pub(super) fn failed_state(failure: &str) -> String {
+    let mut state = DocumentState::new();
+    state.error = Some(failure.to_string());
+    state.json().to_string()
 }
 
 /// Reports failure as the error of the state of document, when the region still exists.
@@ -216,6 +345,7 @@ pub fn create_document(
             Rc::new(Region {
                 controller: RefCell::default(),
                 pending: RefCell::default(),
+                state: RefCell::new(DocumentState::new()),
                 changed: changed.into(),
             }),
         );
@@ -343,13 +473,127 @@ fn adopt(
     let shown =
         unsafe { ::windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(window) }.as_bool();
     unsafe { controller.SetIsVisible(shown) }.map_err(|e| error("document visibility", e))?;
+    let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("document web view", e))?;
     *region.controller.borrow_mut() = Some(controller);
+    watch(document, &core)?;
     fit(window, region)?;
     let pending = region.pending.borrow_mut().take();
     match pending {
         Some(url) => navigate(region, &url),
         None => Ok(()),
     }
+}
+
+/// Applies change to the state of document and reports the state when change returns true; a region that was closed reports nothing.
+fn report(document: Handle, change: impl FnOnce(&mut DocumentState) -> bool) {
+    let Ok(region) = region_of(document, "document state") else {
+        return;
+    };
+    let state = {
+        let mut state = region.state.borrow_mut();
+        if !change(&mut state) {
+            return;
+        }
+        state.json().to_string()
+    };
+    let changed = region.changed.clone();
+    changed(state);
+}
+
+/// Reads a string property of WebView2 through read, which hands out a string that the caller frees.
+fn read_text(
+    read: impl FnOnce(*mut PWSTR) -> ::windows::core::Result<()>,
+) -> ::windows::core::Result<String> {
+    let mut text = PWSTR::null();
+    read(&mut text)?;
+    Ok(take_pwstr(text))
+}
+
+/// Reads a flag of WebView2 through read.
+fn read_flag(
+    read: impl FnOnce(*mut BOOL) -> ::windows::core::Result<()>,
+) -> ::windows::core::Result<bool> {
+    let mut flag = BOOL::default();
+    read(&mut flag)?;
+    Ok(flag.as_bool())
+}
+
+/// Subscribes the state of document to the navigation events of core, which WebView2 raises on the UI thread. The close of the
+/// controller ends the subscriptions.
+fn watch(document: Handle, core: &ICoreWebView2) -> Result<(), String> {
+    let mut token = 0i64;
+    let starting = NavigationStartingEventHandler::create(Box::new(move |_, args| {
+        if let Some(args) = args {
+            let mut id = 0u64;
+            unsafe { args.NavigationId(&mut id) }?;
+            report(document, |state| state.started(id));
+        }
+        Ok(())
+    }));
+    unsafe { core.add_NavigationStarting(&starting, &mut token) }
+        .map_err(|e| error("document navigation start", e))?;
+    let content = ContentLoadingEventHandler::create(Box::new(move |_, _| {
+        report(document, |state| {
+            state.content_loading();
+            true
+        });
+        Ok(())
+    }));
+    unsafe { core.add_ContentLoading(&content, &mut token) }
+        .map_err(|e| error("document content loading", e))?;
+    let completed = NavigationCompletedEventHandler::create(Box::new(move |_, args| {
+        if let Some(args) = args {
+            let mut id = 0u64;
+            unsafe { args.NavigationId(&mut id) }?;
+            let success = read_flag(|flag| unsafe { args.IsSuccess(flag) })?;
+            let mut status = COREWEBVIEW2_WEB_ERROR_STATUS::default();
+            unsafe { args.WebErrorStatus(&mut status) }?;
+            let failure = (!success).then_some(status.0);
+            report(document, |state| state.completed(id, failure));
+        }
+        Ok(())
+    }));
+    unsafe { core.add_NavigationCompleted(&completed, &mut token) }
+        .map_err(|e| error("document navigation completion", e))?;
+    let source = SourceChangedEventHandler::create(Box::new(move |sender, _| {
+        if let Some(sender) = sender {
+            let url = read_text(|text| unsafe { sender.Source(text) })?;
+            report(document, |state| {
+                state.source(&url);
+                true
+            });
+        }
+        Ok(())
+    }));
+    unsafe { core.add_SourceChanged(&source, &mut token) }
+        .map_err(|e| error("document source", e))?;
+    let title = DocumentTitleChangedEventHandler::create(Box::new(move |sender, _| {
+        if let Some(sender) = sender {
+            let title = read_text(|text| unsafe { sender.DocumentTitle(text) })?;
+            report(document, |state| {
+                state.titled(&title);
+                true
+            });
+        }
+        Ok(())
+    }));
+    unsafe { core.add_DocumentTitleChanged(&title, &mut token) }
+        .map_err(|e| error("document title", e))?;
+    let history = HistoryChangedEventHandler::create(Box::new(move |sender, _| {
+        if let Some(sender) = sender {
+            let url = read_text(|text| unsafe { sender.Source(text) })?;
+            let title = read_text(|text| unsafe { sender.DocumentTitle(text) })?;
+            let back = read_flag(|flag| unsafe { sender.CanGoBack(flag) })?;
+            let forward = read_flag(|flag| unsafe { sender.CanGoForward(flag) })?;
+            report(document, |state| {
+                state.history(&url, &title, back, forward);
+                true
+            });
+        }
+        Ok(())
+    }));
+    unsafe { core.add_HistoryChanged(&history, &mut token) }
+        .map_err(|e| error("document history", e))
 }
 
 /// Navigates the controller of region to url.

@@ -11,7 +11,6 @@ package windows
 // owns the windows and the COM objects of WebView2.
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -58,10 +57,11 @@ const documentClass = "soksak-document"
 var procGetParent = user32.NewProc("GetParent")
 
 // documentRegion is one document region: its ICoreWebView2Controller once it arrived (0 before), the address that it loads when the
-// controller arrives, and the receiver of its state.
+// controller arrives, its state and the receiver of its state.
 type documentRegion struct {
 	controller uintptr
 	pending    string
+	state      *documentState
 	changed    func(string)
 }
 
@@ -155,15 +155,6 @@ func fitDocument(window uintptr, region *documentRegion) error {
 	return nil
 }
 
-// failedDocumentState is the state of a region that reports failure before any document.
-func failedDocumentState(failure string) string {
-	state, _ := json.Marshal(map[string]any{
-		"url": "", "title": "", "loading": false, "progress": 0, "canGoBack": false, "canGoForward": false, "error": failure,
-		"scroll": map[string]any{"x": 0, "y": 0}, "history": map[string]any{"entries": 0, "index": 0}, "link": "", "navigations": 0,
-	})
-	return string(state)
-}
-
 // reportDocumentFailure reports failure as the error of the state of document, when the region still exists.
 func reportDocumentFailure(document uintptr, failure error) {
 	if region, err := regionOf(document, "document creation"); err == nil {
@@ -198,7 +189,7 @@ func (implementation) CreateDocument(surface unsafe.Pointer, options platform.Do
 		return nil, fmt.Errorf("document region creation: %w", err)
 	}
 	documentRegions.Lock()
-	documentRegions.of[created] = &documentRegion{changed: changed}
+	documentRegions.of[created] = &documentRegion{state: newDocumentState(), changed: changed}
 	documentRegions.Unlock()
 	if err := askController(options.Directory, created); err != nil {
 		reportDocumentFailure(created, err)
@@ -297,12 +288,22 @@ func createController(environment, document uintptr) error {
 	return nil
 }
 
-// adoptController keeps the arrived controller of region: it covers the window, is visible while the window is, and loads the address
-// that waits.
+// adoptController keeps the arrived controller of region: it covers the window, is visible while the window is, reports the state of
+// its navigations, and loads the address that waits.
 func adoptController(document uintptr, region *documentRegion, controller uintptr) error {
+	// default: IsWindowVisible answers only the flag and sets no error.
 	shown, _, _ := procIsWindowVisible.Call(document)
 	if result := comCall(controller, controllerPutIsVisible, shown); failedResult(result) {
 		return resultError("document visibility", result)
+	}
+	var core uintptr
+	if result := comCall(controller, controllerGetCoreWebView2, uintptr(unsafe.Pointer(&core))); failedResult(result) || core == 0 {
+		return resultError("document web view", result)
+	}
+	watched := watchDocument(document, core)
+	comCall(core, slotRelease)
+	if watched != nil {
+		return watched
 	}
 	documentRegions.Lock()
 	region.controller = controller
@@ -401,6 +402,7 @@ func placeDocument(document unsafe.Pointer, left, top, right, bottom float64, vi
 	if read, _, err := procGetClientRect.Call(host, uintptr(unsafe.Pointer(&client))); read == 0 {
 		return fmt.Errorf("document host area: %w", err)
 	}
+	// default: GetDpiForWindow answers 0 for an invalid window and sets no error; 0 is refused below.
 	dpi, _, _ := procGetDpiForWindow.Call(window)
 	if dpi == 0 {
 		return fmt.Errorf("document placement: the region %#x has no DPI", window)
