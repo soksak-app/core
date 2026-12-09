@@ -2528,6 +2528,21 @@ pub struct Draw<'a> {
     pub line_focus: &'a HashMap<String, FocusHandle>,
 }
 
+/// running returns the handler that runs the declared command command with params on shell and draws the window again; an error of
+/// the command shows as a toast of the window.
+fn running(shell: WeakEntity<Shell>, command: &str, params: Value) -> Press {
+    let name = command.to_string();
+    Rc::new(move |_, cx: &mut App| {
+        let ran = shell.update(cx, |shell, cx| {
+            shell.perform(&name, &params, cx);
+            cx.notify();
+        });
+        if let Err(error) = ran {
+            panic!("{name}: the shell of a drawn element is gone: {error}");
+        }
+    })
+}
+
 impl Draw<'_> {
     /// line_holder returns the element that holds the status line of the shown notice id: it reports the pointer on it to the shell
     /// and tracks the focus handle of the line, so the timer of the notice stands while the pointer is on the line or the keyboard
@@ -2555,18 +2570,9 @@ impl Draw<'_> {
     /// error of the command shows as a toast of the window. The binder keeps the command and the params of the handler, which the
     /// element that the handler presses records.
     pub fn press(&self, command: &str, params: Value) -> Press {
-        let (shell, name) = (self.shell.clone(), command.to_string());
-        let kept = params.clone();
-        let press: Press = Rc::new(move |_, cx: &mut App| {
-            let ran = shell.update(cx, |shell, cx| {
-                shell.perform(&name, &params, cx);
-                cx.notify();
-            });
-            if let Err(error) = ran {
-                panic!("{name}: the shell of a drawn element is gone: {error}");
-            }
-        });
-        self.binder.command_press(&press, command.to_string(), kept);
+        let press = running(self.shell.clone(), command, params.clone());
+        self.binder
+            .command_press(&press, command.to_string(), params);
         press
     }
 
@@ -2953,6 +2959,11 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Self {
         read_font_families(cx);
+        // A part that holds its command makes its press through the binder when it draws.
+        let shell = cx.entity().downgrade();
+        binder.run_commands(Rc::new(move |command, params| {
+            running(shell.clone(), command, params.clone())
+        }));
         if !cx.has_global::<KeysBound>() {
             let bindings = home_page::key_bindings(cx);
             cx.bind_keys(bindings);

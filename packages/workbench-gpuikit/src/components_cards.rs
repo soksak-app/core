@@ -1841,6 +1841,7 @@ pub struct CardButton {
     fill: bool,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl CardButton {
@@ -1867,6 +1868,7 @@ impl CardButton {
             fill,
             look: look.unframed(),
             press: None,
+            command: None,
         }
     }
 
@@ -1874,10 +1876,31 @@ impl CardButton {
         self.press = Some(press);
         self
     }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.disabled || (self.press.is_none() && self.command.is_none());
+        vec![control]
+    }
 }
 
 impl CardButton {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .command
+                .as_ref()
+                .and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
         let ring = crate::components::part_focus(&self.look);

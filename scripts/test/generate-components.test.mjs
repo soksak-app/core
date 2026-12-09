@@ -299,6 +299,7 @@ pub struct StatusButton {
     color: Rgba,
     look: FrameLook,
     press: Option<Press>,
+    command: Option<crate::settings_controls::Command>,
 }
 
 impl StatusButton {
@@ -316,6 +317,7 @@ impl StatusButton {
             color,
             look: look.unframed(),
             press: None,
+            command: None,
         }
     }
 
@@ -323,10 +325,26 @@ impl StatusButton {
         self.press = Some(press);
         self
     }
+
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.command = Some(command);
+        self
+    }
+
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.command.clone();
+        control.disabled = self.press.is_none() && self.command.is_none();
+        vec![control]
+    }
 }
 
 impl StatusButton {
-    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self.command.as_ref().and_then(|command| self.binder.press(command));
+        }
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -1149,5 +1167,5 @@ test("StatusButton lists the control of its name and label with its command, dis
         control.disabled = self.press.is_none() && self.command.is_none();
         vec![control]
     }`));
-  assert.match(rust, /self\.press = self\.command\.as_ref\(\)\.and_then\(\|command\| self\.binder\.press\(command\)\);/);
+  assert.ok(rustTokens(rust).includes("ifself.press.is_none(){self.press=self.command.as_ref().and_then(|command|self.binder.press(command));}"));
 });
