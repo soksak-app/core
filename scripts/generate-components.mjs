@@ -908,8 +908,11 @@ function pageTextRules(component) {
     if (look.square === true) out.push("aspect-ratio:1");
     return out;
   };
+  // The rule of the class of a flag modifier of a text is that class alone, as .set-value--mono, which draws over the rule of the text,
+  // whose selector is its class alone, by its place after it; a button names its tag, and a choice is a data attribute of the class.
+  const marked = (each) => (component.parts.kind !== "button" && each.page.startsWith(".") ? each.page : `${selector}${each.page}`);
   for (const each of overLooks(component).filter((each) => each.state === undefined)) {
-    rules.push(`${selector}${each.page}{${[over(each.look), ...sizes(each.look)].filter((part) => part !== "").join(";")}}`);
+    rules.push(`${marked(each)}{${[over(each.look), ...sizes(each.look)].filter((part) => part !== "").join(";")}}`);
   }
   // The hover draws over every state of a flag, as the hover of gpuikit refines the style of the element over its other calls, and mygo
   // sets the variables of the hover after the states.
@@ -919,7 +922,7 @@ function pageTextRules(component) {
     rules.push(`${stateSelector}{${over(state.look)}}`);
   }
   // A modifier draws over the hover after the hover of the part.
-  for (const each of modifierHovers(component)) rules.push(`${selector}${each.page}:hover{${over(each.hover)}}`);
+  for (const each of modifierHovers(component)) rules.push(`${marked(each)}:hover{${over(each.hover)}}`);
   // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
   if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   return rules.join("\n");
