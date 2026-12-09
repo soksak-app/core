@@ -151,7 +151,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("component check Go reader", "go", ["scripts/go-syntax.go"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs", "scripts/rust-syntax/src/parity.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs", "scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("parity check", "js-ts", ["scripts/check-parity.mjs", "scripts/parity/facts-js.mjs", "scripts/parity/facts.mjs"], ["scripts/test/check-parity.test.mjs", "scripts/test/parity-readers.test.mjs"], { sharedTests: true }),
-  lane("runtime parity runner", "js-ts", ["scripts/check-parity-runtime.mjs"], ["scripts/test/check-parity-runtime.test.mjs"]),
+  lane("runtime parity runner", "js-ts", ["scripts/check-parity-runtime.mjs", "scripts/generate-contract.mjs"], ["scripts/test/check-parity-runtime.test.mjs"]),
   lane("parity Go reader", "go", ["scripts/parity-go.go"], ["scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/check-host-files.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs", "scripts/test/platform/linux/system/main-thread-calls.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { sharedTests: true }),
   lane("main-thread audit Go reader", "go", ["scripts/cgo-sources.go"], ["scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/check-native-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
@@ -440,6 +440,17 @@ const FEATURE_LINKS = [
       { file: "scripts/test/check-parity-runtime.test.mjs", id: "the runtime findings are the gaps of each labelled workbench, judged against the open items that list them" },
     ],
     expected: "A runtime case runs its steps in order, a step answers what it states, and each gap of a labelled workbench is listed under Runtime: of an open item.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2109-3",
+    implementation: [
+      { file: "scripts/generate-contract.mjs", symbol: "export function viewCallCasesText(markdown) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "the contract generator writes one routing case per row of the view call names table and the unrouted case" },
+    ],
+    expected: "The view call names table generates one routing runtime case per row and the unrouted case, and the static check fails when the file differs from the output.",
     levels: ["unit"],
   },
   {

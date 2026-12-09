@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 import { matchesSchema } from "../packages/plugin-api/index.js";
 import { tableCells } from "./markdown-table.mjs";
 import { auditExemptions, repositoryExemptions } from "./workbench-exemptions.mjs";
+import { contractFailures, unroutedText } from "./generate-contract.mjs";
 import { repositoryWorkbenches } from "./workbench-implementations.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -81,9 +82,10 @@ export function caseSteps(file, json) {
       if (typeof step.as === "string") named.add(step.as);
       const [kind] = kinds;
       return {
-        kind, name: kind === "fixture" ? null : step[kind], params: kind === "fixture" ? step.fixture : step.params ?? {},
+        kind, name: kind === "fixture" ? null : step[kind], params: kind === "fixture" ? step.fixture : Object.hasOwn(step, "params") ? step.params : {},
         surface: step.surface ?? null, as: step.as ?? null, error: step.error ?? null, code: step.code ?? null,
         expect: kind === "get" || kind === "until" ? step.value : step.result,
+        ...(kind === "view" ? { routes: step.routes === true } : {}),
       };
     });
     cases.push({ file, name, steps });
@@ -135,6 +137,10 @@ const answerText = (reply) => (reply.error
 /** How the answer of a step differs from what the step states, or null when it is the stated answer. */
 export function stepFailure(step, reply) {
   const answer = stepAnswer(step, reply);
+  if (step.routes) {
+    // A routing step states only that the workbench routes the call: any answer or refusal but the one of an unrouted call.
+    return answer.error && answer.error.message === unroutedText(step.name) ? `states routed, answered ${answerText(answer)}` : null;
+  }
   if (step.error !== null) {
     const stated = `error ${step.code === null ? "" : `${step.code} `}${step.error}`;
     const same = answer.error && answer.error.message === step.error && (step.code === null || answer.error.code === step.code);
@@ -171,12 +177,15 @@ export function staticFindings({ files, rows, commands, unrun }) {
   const findings = [];
   const cases = new Map();
   for (const { file, cases: own } of files) for (const entry of own) cases.set(`${file} ${entry.name}`, entry);
+  // A row whose case ends in .* names every case of its files whose name starts with the part before the *.
+  const covers = (row, name) => (row.endsWith(".*") ? name.startsWith(row.slice(0, -1)) : row === name);
   for (const { file, cases: own } of files) {
-    for (const { name } of own) if (!(rows.get(name) ?? []).includes(file)) findings.push(`case\t${file} ${name}\tis no row of the runtime cases table that names its file`);
+    for (const { name } of own) {
+      if (![...rows].some(([row, named]) => covers(row, name) && named.includes(file))) findings.push(`case\t${file} ${name}\tis no row of the runtime cases table that names its file`);
+    }
   }
-  for (const [name, named] of rows) {
-    const read = named.filter((file) => files.some((entry) => entry.file === file));
-    if (!read.some((file) => cases.has(`${file} ${name}`))) findings.push(`row\t${name}\tnames no case of ${named.join(", ")}`);
+  for (const [row, named] of rows) {
+    if (![...cases.values()].some(({ file, name }) => named.includes(file) && covers(row, name))) findings.push(`row\t${row}\tnames no case of ${named.join(", ")}`);
   }
   const run = new Set([...cases.values()].flatMap(({ steps }) => steps.filter(({ kind }) => kind === "run").map(({ name }) => name)));
   for (const command of commands) {
@@ -394,7 +403,7 @@ export function repositoryStaticFindings(root = ROOT) {
   const { rows, files } = repositoryCaseFiles(root);
   const commands = JSON.parse(readFileSync(join(root, CORE_EXPOSURE), "utf8")).exposes.commands.map(({ name }) => name);
   const unrun = JSON.parse(readFileSync(join(root, UNRUN), "utf8")).commands;
-  return staticFindings({ files, rows, commands, unrun });
+  return [...staticFindings({ files, rows, commands, unrun }), ...contractFailures(root).map((text) => `generated\t${text}`)].sort(compare);
 }
 
 if (process.argv[1]?.endsWith("check-parity-runtime.mjs")) {
