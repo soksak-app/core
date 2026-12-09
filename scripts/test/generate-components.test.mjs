@@ -402,7 +402,9 @@ test("the mygo writer draws statusBar and statusSpacer with the builder chains o
   };
   for (const [name, text] of Object.entries(hand)) {
     const { start, end } = blocksOf(go, "components_bars.go").get(name);
-    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")), goStatements(text), `${name} draws another chain`);
+    // The block of statusBar also holds the bars that it composes (F1987-7.05) after the component: no hand-written chain.
+    const want = goStatements(text);
+    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")).slice(0, want.length), want, `${name} draws another chain`);
   }
 });
 
@@ -411,7 +413,10 @@ test("the gpuikit writer draws StatusBar and StatusSpacer with the style chains 
   const rust = files["packages/workbench-gpuikit/src/components_bars.rs"];
   const block = (name) => {
     const { start, end } = blocksOf(rust, "components_bars.rs").get(name);
-    return rust.split("\n").slice(start, end + 1).join("\n");
+    const text = rust.split("\n").slice(start, end + 1).join("\n");
+    // The block of StatusBar also holds the bars that it composes (F1987-7.05), from their values struct on.
+    const bars = text.indexOf("\n#[derive(Clone, Debug, Default)]");
+    return bars < 0 ? text : text.slice(0, bars);
   };
   // The hand-written components of components_bars.rs before F1990, with the local bar named row.
   const hand = `#[derive(IntoElement)]
@@ -513,13 +518,13 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
     [{ ...CHIP_LOOK, mono: false }, undefined, /the look mono is not true/],
     [{ ...CHIP_LOOK, weight: "bold" }, undefined, /the look weight bold is no font weight/],
     [{ ...CHIP_LOOK, wrap: "clip" }, undefined, /the look wrap clip is not none or wrap/],
-    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, padding and radius/],
+    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs a fill or a border, padding and radius/],
     [{ ...CHIP_LOOK, pad: "u-2" }, undefined, /the look pad is no field: a box names its sides in padding/],
     [{ ...CHIP_LOOK, fill: "bg9" }, undefined, /the look fill bg9 is no theme token/],
-    [{ ...CHIP_LOOK, size: undefined, scale: "text-caption-at-base", line: "line-height" }, undefined, /the look line needs a size/],
+    [{ ...CHIP_LOOK, size: undefined, line: "line-height" }, undefined, /the look line needs a size or a scale/],
     [CHIP_LOOK, { class: "sample-chip", tag: "p" }, /the target page has the tag p/],
   ]) {
-    assert.throws(() => read(JSON.parse(JSON.stringify(look)), page), refusal);
+    assert.throws(() => read(JSON.parse(JSON.stringify(look)), page), refusal, String(refusal));
   }
 });
 
@@ -689,7 +694,8 @@ test("the notice pieces have no hand-written helper beside their generated block
 
 /** The status bar of the spec with a look that names steps of the scale (docs/spec/host-parity.md#the-scale). */
 function scaleBar() {
-  const bar = JSON.parse(read("docs/spec/components/status.json")).components.find((component) => component.name === "statusBar");
+  // Without the bars of the spec (F1987-7.05): they draw statusButton and statusText, which this spec of one component lacks.
+  const { bars, ...bar } = JSON.parse(read("docs/spec/components/status.json")).components.find((component) => component.name === "statusBar");
   return { ...bar, look: { ...bar.look, height: { text: "small", space: "u-2" }, padX: "u-3", gap: "u-4",
     text: { font: "ui-mono-font", size: "size-small", line: "line-small", weight: "weight-strong", color: "fg3" } } };
 }
@@ -1079,7 +1085,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
   const css = writerOf("page", 1)(add);
   for (const rule of ['button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}', 'button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}',
     'button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}',
-    "button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}"]) {
+    "button.bar-tab-add:hover{background:var(--bg4)}"]) {
     assert.ok(css.split("\n").includes(rule), `${rule} in ${css}`);
   }
   for (const part of ["font-family:var(--font-mono)", "font-size:var(--size-title)", "padding:0 var(--u-4)", "border-radius:var(--bar-tab-radius)", "color:var(--muted)"]) {
@@ -1088,7 +1094,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
   assert.ok(!css.includes("zoom"), css);
   const go = writerOf("mygo")(add);
   for (const part of ['.Radius(s.frameLength(s.metrics.barTabRadius))', 'Font(s.fontStack("mono-system"))', '.Height(s.frameLength(s.metrics.spaceTabH))',
-    '.Height(s.frameLength(s.metrics.projectChipH))', '.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()', 's.alpha(s.palette.Fg, "alpha-2")']) {
+    '.Height(s.frameLength(s.metrics.projectChipH))', '.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()', "background = s.palette.Bg4"]) {
     assert.ok(go.includes(part), `${part} in ${go}`);
   }
   const rust = rustTokens(writerOf("gpuikit")(add));
