@@ -3085,3 +3085,72 @@ fn a_press_in_the_base_window_closes_the_selection_layer_of_the_top_layer() {
         "a press in the base window closes the layer"
     );
 }
+
+// The window of the top layer takes no keyboard of the platform: the keys go to the base window, which holds the keyboard focus, so
+// while the selection layer lies in the top layer the base window takes its keys and runs them on the layer, Escape closes it, the
+// arrow keys move the focus between its items and Enter and Space pick the focused item, as the layer does in one window
+// ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn the_base_window_takes_the_keys_of_the_selection_layer_of_the_top_layer() {
+    let opened = |app: &mut TestAppContext| {
+        let (binder, shell, cx) = open(app, model(pair(0.5, 0.5)), 1200.);
+        shell.update(cx, |shell, cx| shell.attach_layer(cx));
+        perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+        redraw(cx);
+        assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+        assert_eq!(
+            drawn(&binder, "core.picker.item"),
+            0,
+            "the base window leaves the layer to the window of the top layer"
+        );
+        (shell, cx)
+    };
+    let mut app = TestAppContext::single();
+    let (shell, cx) = opened(&mut app);
+    cx.simulate_keystrokes("escape");
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "Escape in the base window closes the layer"
+    );
+
+    let mut app = TestAppContext::single();
+    let (shell, cx) = opened(&mut app);
+    let menu = status(&shell, cx, "core.picker");
+    let count = menu["items"]
+        .as_array()
+        .expect("the menu lists its items")
+        .len();
+    let first = menu["focused"].as_u64().expect("an item holds the focus") as usize;
+    cx.simulate_keystrokes("down");
+    redraw(cx);
+    let menu = status(&shell, cx, "core.picker");
+    assert_eq!(
+        menu["focused"],
+        json!((first + 1) % count),
+        "ArrowDown in the base window focuses the next item"
+    );
+    let tab = menu["items"][(first + 1) % count]["key"].clone();
+    let keystroke = cx.update(|_, cx| {
+        Keystroke::parse_with_os("enter", cx.platform_info().os).expect("a keystroke of GPUI")
+    });
+    cx.simulate_event(KeyDownEvent {
+        keystroke: keystroke.clone(),
+        is_held: false,
+        prefer_character_input: false,
+    });
+    cx.simulate_event(KeyUpEvent { keystroke });
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "Enter in the base window picks"
+    );
+    assert_eq!(
+        layout(&shell, cx)["state"]["root"]["kids"][0]["node"]["data"]["activeId"],
+        tab,
+        "Enter in the base window picks the focused item"
+    );
+}
