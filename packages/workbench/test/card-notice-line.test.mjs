@@ -35,7 +35,11 @@ test("an error status line is an alert, and an empty text adds no text element",
 test("the card status line reads dot, title, text, first action and close, separated by middots", () => {
   const notice = { id: "notice-5", kind: "info", base: "Disk full", text: "Free 2 GB", actions: [{ label: "Retry", command: "core.notices.toggle", params: {} }] };
   const line = cardNoticeLine(document, null, notice);
-  assert.equal(line.textContent, "Disk full · Free 2 GB · [Retry] · ×", "the line format of docs/spec/notifications.md#card-status-line");
+  // The parts are noticeCardMark, noticeCardTitle, noticeCardText, noticeCardAction and noticeCardClose with noticeCardSeparator between
+  // them; the close control is the close icon labelled 닫기.
+  assert.equal(line.textContent, "Disk full·Free 2 GB·[Retry]·", "the line format of docs/spec/notifications.md#card-status-line");
+  assert.ok(line.firstElementChild.classList.contains("notice-line__mark"), "the mark of the kind leads the line");
+  assert.equal(line.lastElementChild.getAttribute("aria-label"), "닫기");
 });
 
 test("the card status line shows only the first of its actions", () => {

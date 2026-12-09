@@ -14,46 +14,6 @@ export function noticeLine(document, notice) {
   return line;
 }
 
-/** The dot of a card status line, which marks its kind. */
-export function noticeDot(document) {
-  const dot = document.createElement("span");
-  dot.className = "notice-line__dot";
-  return dot;
-}
-
-/** The tab name of a card status line, shown when the notice comes from a tab that is not the active tab of its card. */
-export function noticeTab(document, name) {
-  const tab = document.createElement("span");
-  tab.className = "notice-line__tab";
-  tab.textContent = name;
-  return tab;
-}
-
-/** The title of a card status line. */
-export function noticeTitle(document, title) {
-  const node = document.createElement("span");
-  node.className = "notice-line__title";
-  node.textContent = title;
-  return node;
-}
-
-/** The text of a card status line. */
-export function noticeText(document, text) {
-  const node = document.createElement("span");
-  node.className = "notice-line__text";
-  node.textContent = text;
-  return node;
-}
-
-/** The middot between the parts of a card status line, which assistive technology skips. */
-export function noticeSeparator(document) {
-  const separator = document.createElement("span");
-  separator.className = "notice-line__sep";
-  separator.textContent = " · ";
-  separator.setAttribute("aria-hidden", "true");
-  return separator;
-}
-
 // The stack of the toasts above the status bar: toastStack of docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
 // generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Sets the class of root to the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by toast-deck-lift at the scale toast-deck-scale until spread spreads them, and returns root. */
@@ -524,6 +484,77 @@ export function noticeEntryBodyElement(root) {
   return root;
 }
 // generated:end noticeEntryBody
+
+// generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the mark of the kind of the status line of a card notice, the icon of the kind at its start in the document doc, drawing the declared icon icon in the tone of kind, which turns while turning is set. */
+export function noticeCardMarkElement(doc, { icon, kind = null, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__mark";
+  if (kind !== null) el.dataset.kind = kind;
+  if (turning) el.dataset.turning = "";
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeCardMark
+
+// generated:begin noticeCardTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the tab name and the title of the status line of a card notice, cut with an ellipsis in the document doc, showing text, exposed when name is a string. */
+export function noticeCardTitleElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__title";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardTitle
+
+// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the text of the status line of a card notice, cut with an ellipsis in the document doc, showing text, exposed when name is a string. */
+export function noticeCardTextElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__text";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardText
+
+// generated:begin noticeCardSeparator by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the middot between two parts of the status line of a card notice in the document doc, showing text, exposed when name is a string. */
+export function noticeCardSeparatorElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__sep";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardSeparator
+
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the first action of the status line of a card notice, in brackets in the document doc, showing text, exposed as the element name. */
+export function noticeCardActionElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-line__action";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardAction
+
+// generated:begin noticeCardClose by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the close control of the status line of a card notice, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function noticeCardCloseElement(doc, { name, text, icon = "close" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-line__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeCardClose
 
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {

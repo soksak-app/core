@@ -56,12 +56,6 @@ fn shadow(prefix: &str, across: bool) -> Vec<BoxShadow> {
     }]
 }
 
-/// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon in the box of its
-/// declaration at the named stroke icon, as the page workbench draws the icons of the notices.
-pub fn notice_icon(name: &str, size: Pixels, color: Rgba) -> Icon {
-    Icon::new(SharedString::from(name.to_string()), size, color).drawn("icon")
-}
-
 /// notice_panel draws the panel of the center below the title bar of height top, named `core.notices.panel` with the role `group`,
 /// `notice-center-w` wide on the card fill with the radius `notice-radius`: a drawer at the right edge of the full body height with
 /// the shadow `notice-drawer-shadow-*`, or a popover at the inset `toast-right` of at most `notice-center-max-h` with the shadow
@@ -126,40 +120,6 @@ pub fn notice_line(look: &Look, line: NoticeLine) -> Option<Rgba> {
         NoticeLine::Panel => p.line2,
         NoticeLine::Filters | NoticeLine::Entry | NoticeLine::Foot => p.rule,
     })
-}
-
-/// NoticeButton is a text button of the center: the action of the status line of a card.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum NoticeButton {
-    /// The action of the status line of a card, which keeps its look until the line moves to the page.
-    LineAction,
-}
-
-/// NoticeButtonLook is the look of a text button of the center: the size of its label, its weight or none for the regular weight, its
-/// color, and its color while the pointer is over it, if it changes.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct NoticeButtonLook {
-    pub size: Pixels,
-    pub weight: Option<f32>,
-    pub color: Rgba,
-    pub hover: Option<Rgba>,
-}
-
-/// notice_button_look returns the look of the text button button of the center in look, the text buttons of the page without a frame,
-/// a fill or a hover: the clear button of a group in fg3 at the caption size and weight 650 of its label (`.notice-center__label
-/// button`), the clear-all button in rail at the caption size of the foot (`.notice-center__foot button`), and an action in focus at the
-/// small size and weight 600 (`.toast__action`).
-pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook {
-    let p = &look.palette;
-    let caption = look.text("text-caption-at-base");
-    match button {
-        NoticeButton::LineAction => NoticeButtonLook {
-            size: caption,
-            weight: None,
-            color: p.rail,
-            hover: None,
-        },
-    }
 }
 
 /// notice_scroll draws the scroll area of the center, which holds its parts: its head, filters, groups and foot.
@@ -1808,6 +1768,364 @@ impl RenderOnce for NoticeEntryBody {
 
 // generated:end noticeEntryBody
 
+// generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardMark is the mark of the kind of the status line of a card notice, the icon of the kind at its start, drawing the declared icon
+/// icon in the tone of kind, which turns while turning is set.
+#[derive(IntoElement)]
+pub struct NoticeCardMark {
+    icon: SharedString,
+    kind: SharedString,
+    turning: bool,
+    look: FrameLook,
+}
+
+impl NoticeCardMark {
+    pub fn new(
+        icon: impl Into<SharedString>,
+        kind: impl Into<SharedString>,
+        turning: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            icon: icon.into(),
+            kind: kind.into(),
+            turning,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for NoticeCardMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let color = match self.kind.as_ref() {
+            "success" => self.look.palette.ok,
+            "warning" => self.look.palette.warn,
+            "error" => self.look.palette.no,
+            _ => self.look.palette.focus,
+        };
+        let size = declarations().length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");
+        if !self.turning || crate::components::reduce_motion(window, cx) {
+            return div().flex_none().child(icon).into_any_element();
+        }
+        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));
+        svg()
+            .path(icon.path())
+            .flex_none()
+            .size(size)
+            .text_color(color)
+            .with_animation(
+                ElementId::Name(format!("noticeCardMark/{}", self.icon).into()),
+                Animation::new(turn).repeat(),
+                |mark, delta| mark.with_transformation(Transformation::rotate(percentage(delta))),
+            )
+            .into_any_element()
+    }
+}
+
+// generated:end noticeCardMark
+
+// generated:begin noticeCardTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardTitle is the tab name and the title of the status line of a card notice, cut with an ellipsis, showing text in the color fg. A
+/// named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeCardTitle {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeCardTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeCardTitle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.fg)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeCardTitle
+
+// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardText is the text of the status line of a card notice, cut with an ellipsis, showing text in the color muted. A named item is
+/// the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeCardText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeCardText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeCardText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeCardText
+
+// generated:begin noticeCardSeparator by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardSeparator is the middot between two parts of the status line of a card notice, showing text in the color muted. A named item
+/// is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct NoticeCardSeparator {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeCardSeparator {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeCardSeparator {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end noticeCardSeparator
+
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardAction is the first action of the status line of a card notice, in brackets, showing text in the color focus. It is the
+/// element of its name with the role button.
+#[derive(IntoElement)]
+pub struct NoticeCardAction {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl NoticeCardAction {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for NoticeCardAction {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.focus)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end noticeCardAction
+
+// generated:begin noticeCardClose by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardClose is the close control of the status line of a card notice, which runs core.notices.close: the declared icon icon at the
+/// named stroke icon in the color muted, which the hover draws in fg. It is the element of its name with the role button, and text is its
+/// name and its tooltip.
+#[derive(IntoElement)]
+pub struct NoticeCardClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl NoticeCardClose {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for NoticeCardClose {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.muted
+        };
+        let size = self.look.length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("icon");
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("notice-glyph"))
+            .h(self.look.length("notice-glyph"))
+            .tipped(self.text.clone(), self.look.look())
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end noticeCardClose
+
 /// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
 /// when a person or the binder presses it: a row with the padding `notice-item-pad` and the gap `toast-gap`, on the bg color while
 /// the entry is shown. While the entry is unread, dot is its unread dot, NoticeUnreadDot, which stands at `notice-dot-left` and
@@ -1917,55 +2235,19 @@ pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
         )
 }
 
-/// notice_action draws an action of a notice, a text button named `core.notices.action` with the role `button` in the look of
-/// `notice_button_look` for kind, `Action` in a toast and an entry (`.toast__action`), which runs press when a person or the binder presses it. id is the id of the notice and label the text
-/// of the action.
-pub fn notice_action(
-    binder: &Rc<Binder>,
-    look: &Look,
-    kind: NoticeButton,
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    press: Press,
-) -> impl IntoElement {
-    let (id, label): (SharedString, SharedString) = (id.into(), label.into());
-    let drawn = notice_button_look(look, kind);
-    let click = press.clone();
-    let button = Button::new(SharedString::from(format!(
-        "core.notices.action:{id}:{label}"
-    )))
-    .flex_none()
-    .whitespace_nowrap()
-    .cursor_pointer()
-    .text_size(drawn.size)
-    .when_some(drawn.weight, |button, weight| {
-        button.font_weight(FontWeight(weight))
-    })
-    .text_color(drawn.color)
-    .on_click(move |_, window, cx| click(window, cx))
-    .child(label);
-    Bound::new(binder.clone(), "core.notices.action", button)
-        .role("button")
-        .on_press(press)
-}
-
-/// notice_card_line draws the status line of a card for its notice, named `core.card.notice` with the role `status`:
-/// `notice-line-h` high with the gap and the side padding `notice-line-gap`, with the title of the notice in the caption size and fg,
-/// cut with an ellipsis, between the lead of the line, the icon of its kind, and its tail, its text, its action and its close control.
-/// A warning or an error line takes tone, the color of its kind, at the share `notice-tone-mix` over the card; the other lines have
-/// no fill.
+/// notice_card_line draws the status line of a card for its notice, named `core.card.notice` with the role `status` and the text
+/// label: `notice-line-h` high with the gap and the side padding `notice-line-gap`, holding parts, the noticeCard parts of the spec
+/// in the order `● <title> · <text> · [<action>] · ×`. A warning or an error line takes tone, the color of its kind, at the share
+/// `notice-tone-mix` over the card; the other lines have no fill.
 pub fn notice_card_line(
     binder: &Rc<Binder>,
-    look: &Look,
     tone: Option<Rgba>,
-    title: impl Into<SharedString>,
-    content: impl IntoElement,
-    tail: Vec<AnyElement>,
+    label: impl Into<SharedString>,
+    parts: Vec<AnyElement>,
 ) -> impl IntoElement {
     let declared = declarations();
     let gap = declared.length("notice-line-gap");
     let share = declared.share("notice-tone-mix");
-    let title: SharedString = title.into();
     let line = div()
         .w_full()
         .h(declared.length("notice-line-h"))
@@ -1976,20 +2258,10 @@ pub fn notice_card_line(
         .gap(gap)
         .px(gap)
         .when_some(tone, |line, tone| line.bg(mix(tone, share, transparent())))
-        .child(content)
-        .child(
-            div()
-                .min_w_0()
-                .flex_shrink(1.)
-                .truncate()
-                .text_size(look.text("text-caption-at-base"))
-                .text_color(look.palette.fg)
-                .child(title.clone()),
-        )
-        .children(tail);
+        .children(parts);
     Bound::new(binder.clone(), "core.card.notice", line)
         .role("status")
-        .text(title)
+        .text(label.into())
 }
 
 /// notice_ring names mark, the NoticeEntryMark of a progress entry, as the element `core.notices.ring` with the role `img`, which the

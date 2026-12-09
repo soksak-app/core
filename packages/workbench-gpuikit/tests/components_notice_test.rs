@@ -10,14 +10,14 @@ use gpui_kit::{
 use serde_json::json;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
-    components::{FrameLook, Icon, Look, Palette, read_font_families},
+    components::{FrameLook, Look, Palette, read_font_families},
     components_binder::Root,
     components_controls::Choice,
     components_notice::{
-        NoticeButton, NoticeButtonLook, NoticeClearButton, NoticeEntryBody, NoticeEntryMark,
-        NoticeEntryTitle, NoticeFilterGroup, NoticeHead, NoticeHeadButton, NoticeHeading,
-        NoticeLine, NoticeMeta, NoticeSettingsButton, NoticeSource, NoticeUnreadDot,
-        notice_card_line, notice_entry, notice_icon, notice_panel, notice_ring, notice_scroll,
+        NoticeCardTitle, NoticeClearButton, NoticeEntryBody, NoticeEntryMark, NoticeEntryTitle,
+        NoticeFilterGroup, NoticeHead, NoticeHeadButton, NoticeHeading, NoticeLine, NoticeMeta,
+        NoticeSettingsButton, NoticeSource, NoticeUnreadDot, notice_card_line, notice_entry,
+        notice_line, notice_panel, notice_ring, notice_scroll,
     },
     declarations::declarations,
 };
@@ -86,11 +86,12 @@ impl Render for Notices {
             ))
             .child(notice_card_line(
                 binder,
-                &look,
                 Some(look.palette.warn),
                 "The disk is almost full.",
-                div(),
-                Vec::new(),
+                vec![
+                    NoticeCardTitle::new("The disk is almost full.", frame(&look))
+                        .into_any_element(),
+                ],
             ))
     }
 }
@@ -315,26 +316,10 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
     assert_eq!(*log.borrow(), ["all", "clear", "settings"]);
 }
 
-/// A notice icon is the declared icon of `workbench.json` in its box at the named stroke icon, as the page workbench draws the icons of
-/// the notices (`.notice-center__mark svg` and the other notice icons of `app.css`).
-#[test]
-fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
-    let look = look();
-    let size = declarations().length("notice-glyph");
-    for name in ["bell", "notice-read", "close"] {
-        assert_eq!(
-            notice_icon(name, size, look.palette.muted),
-            Icon::new(name, size, look.palette.muted).drawn("icon"),
-            "{name}"
-        );
-    }
-}
-
 /// The center draws the lines and the text buttons of the page (`packages/workbench/app.css`, F2011-4): the border of its panel in
 /// line2 (`.notice-center`), a line in rule under the filter row and above each entry and the foot (`.notice-center__filters`,
-/// `.notice-center__entry`, `.notice-center__foot`), the clear button of a group in fg3 at the caption size and weight 650
-/// (`.notice-center__label button`) and the clear-all button in rail at the caption size (`.notice-center__foot button`), neither of
-/// which changes under the pointer; the action of an entry is ToastAction of the spec.
+/// `.notice-center__entry`, `.notice-center__foot`); the text buttons and the action of the line of a card are components of the
+/// spec.
 #[test]
 fn the_notice_lines_and_text_buttons_draw_the_look_of_the_page() {
     let look = look();
@@ -346,17 +331,5 @@ fn the_notice_lines_and_text_buttons_draw_the_look_of_the_page() {
         (NoticeLine::Foot, p.rule),
     ] {
         assert_eq!(notice_line(&look, line), Some(color), "{line:?}");
-    }
-    let caption = look.text("text-caption-at-base");
-    for (button, want) in [(
-        NoticeButton::LineAction,
-        NoticeButtonLook {
-            size: caption,
-            weight: None,
-            color: p.rail,
-            hover: None,
-        },
-    )] {
-        assert_eq!(notice_button_look(&look, button), want, "{button:?}");
     }
 }

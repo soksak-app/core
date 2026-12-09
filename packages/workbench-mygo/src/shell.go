@@ -167,7 +167,7 @@ type metrics struct {
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX, setToastH, setToastPadL, setFootH float32
 	// The declared shadow of a toast (toast-shadow-y and toast-shadow-blur; toast-shadow-opacity is a chrome number).
 	toastShadowY, toastShadowBlur float32
-	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
+	// noticeCenterW, noticeCenterMaxH and noticeGlyph are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32

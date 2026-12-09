@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement } from "./components-shell.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterEntry, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyElement, noticeEmptyMarkElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFiltersElement, noticeFilterGroupElement, noticeFootTextElement, noticeGroupElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeRemoveElement, noticeSeparator, noticeSettingsButtonElement, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardMarkElement, noticeCardSeparatorElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterEntry, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyElement, noticeEmptyMarkElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFiltersElement, noticeFilterGroupElement, noticeFootTextElement, noticeGroupElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeRemoveElement, noticeSettingsButtonElement, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -68,17 +68,25 @@ export function createBell(document, store) {
  */
 export function cardNoticeLine(document, store, notice, tabName = null) {
   const line = noticeLine(document, notice);
-  line.append(noticeDot(document));
-  const parts = [];
-  if (tabName !== null) parts.push(noticeTab(document, tabName));
-  parts.push(noticeTitle(document, notice.base));
-  if (notice.text !== "") parts.push(noticeText(document, notice.text));
+  // The mark is noticeCardMark of the spec, the icon of the kind in its tone, turning while the notice is in progress.
+  line.append(noticeCardMarkElement(document, markOf(notice.kind)));
+  // The tab name and the title are noticeCardTitle, the text noticeCardText and the middot between two parts noticeCardSeparator.
+  const parts = [noticeCardTitleElement(document, { text: tabName === null ? notice.base : `${tabName} · ${notice.base}` })];
+  if (notice.text !== "") parts.push(noticeCardTextElement(document, { text: notice.text }));
   const [action] = notice.actions;
-  // default: an action without parameters runs its command with none.
-  if (action) parts.push(noticeButton(document, "notice-line__action", `[${action.label}]`, "core.notices.action", action.command, action.params ?? {}));
-  parts.push(noticeButton(document, "notice-line__close", "×", "core.notices.close", "core.notices.close", { id: notice.id }));
+  if (action) {
+    // The first action is noticeCardAction, which the binder binds to the command of the action.
+    const button = noticeCardActionElement(document, { name: "core.notices.action", text: `[${action.label}]` });
+    // default: an action without parameters runs its command with none.
+    bind(button, action.command, action.params ?? {});
+    parts.push(button);
+  }
+  // The close control is noticeCardClose, which the binder binds to core.notices.close of the notice.
+  const close = noticeCardCloseElement(document, { name: "core.notices.close", text: "닫기" });
+  bind(close, "core.notices.close", { id: notice.id });
+  parts.push(close);
   parts.forEach((part, index) => {
-    if (index > 0) line.append(noticeSeparator(document));
+    if (index > 0) line.append(noticeCardSeparatorElement(document, { text: "·" }));
     line.append(part);
   });
   return line;

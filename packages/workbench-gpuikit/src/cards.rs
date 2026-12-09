@@ -17,8 +17,10 @@ use crate::{
     },
     components_chrome::ChromeBarAdd,
     components_controls::WorkbenchButton,
-    components_errors::toast_close,
-    components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
+    components_notice::{
+        NoticeCardAction, NoticeCardClose, NoticeCardMark, NoticeCardSeparator, NoticeCardText,
+        NoticeCardTitle, notice_card_line,
+    },
     components_plane::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
@@ -744,12 +746,11 @@ pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
 /// after a title that merged occurrences ([card status line](../../../docs/spec/notifications.md#card-status-line)).
 fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl IntoElement {
     let p = draw.palette();
-    let (icon, tone) = match entry.kind.as_str() {
-        "success" => (p.ok, None),
-        "warning" => (p.warn, Some(p.warn)),
-        "error" => (p.no, Some(p.no)),
-        "progress" => (p.muted, None),
-        _ => (p.rail, None),
+    let look = draw.look.unframed();
+    let tone = match entry.kind.as_str() {
+        "warning" => Some(p.warn),
+        "error" => Some(p.no),
+        _ => None,
     };
     let mut title = match entry.count {
         1 => entry.title.clone(),
@@ -761,52 +762,63 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         let label = entry.source["label"].as_str().unwrap_or_default();
         title = format!("{label} · {title}");
     }
-    let mut tail = Vec::new();
+    let label = match entry.text.is_empty() {
+        true => title.clone(),
+        false => format!("{title} · {}", entry.text),
+    };
+    // The line reads `● <title> · <text> · [<action>] · ×` with the parts noticeCard* of the spec
+    // ([card status line](../../../docs/spec/notifications.md#card-status-line)).
+    let mut parts = vec![NoticeCardTitle::new(title, look).into_any_element()];
     if !entry.text.is_empty() {
-        tail.push(status_note(&draw.look, entry.text.clone(), p.muted).into_any_element());
+        parts.push(NoticeCardText::new(entry.text.clone(), look).into_any_element());
     }
     // The line shows the first action only.
     if let Some(action) = entry.actions.first() {
-        tail.push(
-            notice_action(
+        // default: check_action_form requires a text label of each action.
+        let text = action["label"].as_str().unwrap_or_default();
+        parts.push(
+            NoticeCardAction::new(
                 draw.binder,
-                &draw.look,
-                NoticeButton::LineAction,
+                "core.notices.action",
+                format!("[{text}]"),
                 entry.id.clone(),
-                // default: check_action_form requires a text label of each action.
-                action["label"].as_str().unwrap_or_default().to_string(),
-                draw.press(
-                    // default: check_action_form requires a text command of each action.
-                    action["command"].as_str().unwrap_or_default(),
-                    // default: an action without params runs its command with the empty params.
-                    action.get("params").cloned().unwrap_or_else(|| json!({})),
-                ),
+                look,
             )
+            .on_press(draw.press(
+                // default: check_action_form requires a text command of each action.
+                action["command"].as_str().unwrap_or_default(),
+                // default: an action without params runs its command with the empty params.
+                action.get("params").cloned().unwrap_or_else(|| json!({})),
+            ))
             .into_any_element(),
         );
     }
-    tail.push(
-        toast_close(
+    parts.push(
+        NoticeCardClose::new(
             draw.binder,
-            &draw.look,
-            entry.id.clone(),
+            "core.notices.close",
             "닫기",
-            draw.press("core.notices.close", json!({"id": entry.id})),
+            "close",
+            entry.id.clone(),
+            look,
         )
+        .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
         .into_any_element(),
     );
-    notice_card_line(
-        draw.binder,
-        &draw.look,
-        tone,
-        title,
-        notice_icon(
-            &format!("notice-{}", entry.kind),
-            declarations().length("notice-glyph"),
-            icon,
-        ),
-        tail,
-    )
+    let mark = NoticeCardMark::new(
+        format!("notice-{}", entry.kind),
+        entry.kind.clone(),
+        entry.kind == "progress",
+        look,
+    );
+    let mut row = vec![mark.into_any_element()];
+    for (at, part) in parts.into_iter().enumerate() {
+        if at > 0 {
+            row.push(NoticeCardSeparator::new("·", look).into_any_element());
+        }
+        row.push(part);
+    }
+    notice_card_line(draw.binder, tone, label, row)
 }
 
 /// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.

@@ -1,10 +1,6 @@
 package workbench
 
-import (
-	"time"
-
-	"github.com/egoist/mygo/ui"
-)
+import "github.com/egoist/mygo/ui"
 
 // The components of the notice center and of the notice mark of a tab (F1290-13). Each one draws one object of the center, and the page
 // functions of notice_center_draw.go and tab_notifications.go compose them. The metrics and colors of the shell are read here.
@@ -236,17 +232,6 @@ func (s *Shell) fontStack(id string) string {
 		panic("the font " + id + " has no stack in the catalog")
 	}
 	return stack
-}
-
-// noticeCloseIcon draws the close glyph of the center and of a card notice.
-func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
-	ui.Icon(c, s.declaredIcon("close", "icon")).
-		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(color)
-}
-
-// noticeGlyphIcon draws the glyph of a notice kind at size and returns it, so the caller can turn it.
-func noticeGlyphIcon(c *ui.Context, s *Shell, kind string, size float32, color ui.Color) ui.Element {
-	return ui.Icon(c, s.noticeGlyph(kind)).Size(size, size).Shrink(0).TextColor(color)
 }
 
 // generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
@@ -506,6 +491,108 @@ func (s *Shell) noticeEntryBody(c *ui.Context, items func()) {
 
 // generated:end noticeEntryBody
 
+// generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardMark draws the mark of the kind of the status line of a card notice, the icon of the kind at its start, drawing the declared
+// icon icon in the tone of kind, which turns while turning is set and the motion is not reduced, and returns it.
+func (s *Shell) noticeCardMark(c *ui.Context, icon, kind string, turning bool) ui.Element {
+	color := s.palette.Focus
+	switch kind {
+	case "success":
+		color = s.palette.Ok
+	case "warning":
+		color = s.palette.Warn
+	case "error":
+		color = s.palette.No
+	}
+	size := s.metrics.noticeGlyph
+	mark := ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).Shrink(0).TextColor(color)
+	if turning && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {
+		mark.Rotate(mark.Loop("noticeCardMark-turn", s.metrics.spinnerTurn, ui.Linear) * 360)
+	}
+	return mark
+}
+
+// generated:end noticeCardMark
+
+// generated:begin noticeCardTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardTitle draws the tab name and the title of the status line of a card notice, cut with an ellipsis, showing text in the color fg.
+// A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeCardTitle(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(s.palette.Fg)
+}
+
+// generated:end noticeCardTitle
+
+// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardText draws the text of the status line of a card notice, cut with an ellipsis, showing text in the color muted. A nonempty name
+// exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeCardText(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}
+
+// generated:end noticeCardText
+
+// generated:begin noticeCardSeparator by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardSeparator draws the middot between two parts of the status line of a card notice, showing text in the color muted. A nonempty
+// name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeCardSeparator(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}
+
+// generated:end noticeCardSeparator
+
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardAction draws the first action of the status line of a card notice, in brackets, showing text in the color focus. It presses the
+// command command with params under the element name name.
+func (s *Shell) noticeCardAction(c *ui.Context, name, command, text, item string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption())
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Focus)
+	})
+}
+
+// generated:end noticeCardAction
+
+// generated:begin noticeCardClose by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardClose draws the close control of the status line of a card notice, which runs core.notices.close: the declared icon icon at the
+// named stroke icon in the color muted, and text is its name and its tooltip. It presses the command command with params under the element
+// name name.
+func (s *Shell) noticeCardClose(c *ui.Context, name, command, text, icon, item string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).Shrink(0).Center()
+	color := s.palette.Muted
+	// The hover draws the icon in the token fg (docs/design/settings-projects-plugins.html:181 .c-btn.ghost:hover).
+	if button.Hovered() {
+		color = s.palette.Fg
+	}
+	button.Children(func() {
+		size := s.metrics.noticeGlyph
+		ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end noticeCardClose
+
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.
 func noticeCardLine(c *ui.Context, s *Shell, card, title string, tone ui.Color, toned bool) ui.Element {
@@ -516,11 +603,6 @@ func noticeCardLine(c *ui.Context, s *Shell, card, title string, tone ui.Color, 
 		line.Background(faded(tone, m.noticeToneMix))
 	}
 	return line
-}
-
-// noticeCardTitle draws the title of a card notice in its status line.
-func noticeCardTitle(c *ui.Context, s *Shell, title string) {
-	ui.Text(c, title).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(s.palette.Fg)
 }
 
 // noticePanel draws the panel of the center, which holds its children: a drawer at the right edge with the full body height, or a
@@ -560,16 +642,6 @@ func (s *Shell) noticeGlyph(kind string) *ui.SVG {
 	return s.declaredIcon(name, "icon")
 }
 
-// noticeIcon draws the icon of a notice kind at size. A progress ring turns with the frames of its window, which the Loop of the element
-// keeps coming while the ring is drawn, so a ring that is not drawn does not turn; the period is the time of one turn, not a frame time.
-func (s *Shell) noticeIcon(c *ui.Context, kind string, size float32, color ui.Color) ui.Element {
-	icon := noticeGlyphIcon(c, s, kind, size, color)
-	if noticeTurns(kind, effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion)) {
-		icon.Rotate(icon.Loop("notice-ring", time.Second, ui.Linear) * 360)
-	}
-	return icon
-}
-
 // noticeKindColor is the color of a kind's icon: the error token for an error, the accent for info and progress.
 func (s *Shell) noticeKindColor(kind string) ui.Color {
 	switch kind {
@@ -583,9 +655,4 @@ func (s *Shell) noticeKindColor(kind string) ui.Color {
 		return s.palette.Focus
 	}
 	return s.palette.Muted
-}
-
-// noticeCloseButton dresses the close control of a card notice: a square of size with the pointer cursor, its name Close, and its icon.
-func noticeCloseButton(close ui.Element, size float32, icon func()) {
-	close.Size(size, size).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(icon)
 }

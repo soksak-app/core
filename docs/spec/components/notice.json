@@ -1159,6 +1159,248 @@
           "class": "notice-center__body"
         }
       }
+    },
+    {
+      "name": "noticeCardMark",
+      "family": "notice",
+      "summary": "the mark of the kind of the status line of a card notice, the icon of the kind at its start",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "kind",
+          "kind": "tone",
+          "tones": {
+            "success": "ok",
+            "warning": "warn",
+            "error": "no"
+          },
+          "default": "focus"
+        },
+        {
+          "name": "turning",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon",
+        "turn": "turning"
+      },
+      "look": {
+        "size": "notice-glyph",
+        "stroke": "icon",
+        "color": "kind"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line__mark"
+        }
+      }
+    },
+    {
+      "name": "noticeCardTitle",
+      "family": "notice",
+      "summary": "the tab name and the title of the status line of a card notice, cut with an ellipsis",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "ellipsis",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line__title"
+        }
+      }
+    },
+    {
+      "name": "noticeCardText",
+      "family": "notice",
+      "summary": "the text of the status line of a card notice, cut with an ellipsis",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "ellipsis",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line__text"
+        }
+      }
+    },
+    {
+      "name": "noticeCardSeparator",
+      "family": "notice",
+      "summary": "the middot between two parts of the status line of a card notice",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line__sep"
+        }
+      }
+    },
+    {
+      "name": "noticeCardAction",
+      "family": "notice",
+      "summary": "the first action of the status line of a card notice, in brackets",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "none",
+        "color": "focus"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-line__action"
+        }
+      }
+    },
+    {
+      "name": "noticeCardClose",
+      "family": "notice",
+      "summary": "the close control of the status line of a card notice, which runs core.notices.close",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "close"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "notice-glyph",
+          "stroke": "icon",
+          "width": "notice-glyph",
+          "height": "notice-glyph"
+        },
+        "color": "muted"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg"
+          },
+          "design": "docs/design/settings-projects-plugins.html:181 .c-btn.ghost:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-line__close"
+        }
+      }
     }
   ]
 }

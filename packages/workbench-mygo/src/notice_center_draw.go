@@ -324,11 +324,10 @@ func (s *Shell) reduceMotionOverride() *bool {
 	return s.options.ReduceMotion()
 }
 
-// drawCardNotice draws the status line of card for its notice toast: the icon of its kind, the tab name when the notice comes from another
-// tab, the title and text, the first action and the close control (docs/spec/notifications.md#notices).
+// drawCardNotice draws the status line of card for its notice toast, which reads `● <title> · <text> · [<action>] · ×`: the mark of its
+// kind, the tab name when the notice comes from another tab with the title, the text, the first action and the close control, with a middot
+// between two parts (docs/spec/notifications.md#card-status-line). The parts are noticeCard* of the spec.
 func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData, toast *errorToast) {
-	m := s.metrics
-	color := s.noticeKindColor(toast.kind)
 	title := toast.title
 	if active := data.ActiveTab(); active != nil && toast.source.Tab != "" && toast.source.Tab != active.ID {
 		for _, tab := range data.Tabs {
@@ -337,20 +336,32 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			}
 		}
 	}
+	label := title
 	if toast.text != "" {
-		title += " · " + toast.text
+		label += " · " + toast.text
 	}
-	line := noticeCardLine(c, s, card, title, color, toast.kind == "warning" || toast.kind == "error")
+	line := noticeCardLine(c, s, card, label, s.noticeKindColor(toast.kind), toast.kind == "warning" || toast.kind == "error")
 	line.Children(func() {
-		s.noticeIcon(c, toast.kind, m.noticeGlyph, color)
-		noticeCardTitle(c, s, title)
+		s.noticeCardMark(c, s.toastMarkIcon(toast.kind), toast.kind, toast.kind == "progress")
+		var parts []func()
+		parts = append(parts, func() { s.noticeCardTitle(c, "", title) })
+		if toast.text != "" {
+			parts = append(parts, func() { s.noticeCardText(c, "", toast.text) })
+		}
 		if len(toast.actions) > 0 && s.binder.Declares(toast.actions[0].Command) {
 			action := toast.actions[0]
-			s.uiButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label, false)
+			parts = append(parts, func() {
+				s.noticeCardAction(c, "core.notices.action", action.Command, "["+action.Label+"]", toast.id, action.Params)
+			})
 		}
-		close := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
-		noticeCloseButton(close, m.noticeGlyph, func() {
-			noticeCloseIcon(c, s, s.palette.Muted)
+		parts = append(parts, func() {
+			s.noticeCardClose(c, "core.notices.close", "core.notices.close", "닫기", "close", toast.id, map[string]any{"id": toast.id})
 		})
+		for at, part := range parts {
+			if at > 0 {
+				s.noticeCardSeparator(c, "", "·")
+			}
+			part()
+		}
 	})
 }
