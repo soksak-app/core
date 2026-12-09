@@ -169,11 +169,11 @@ func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, para
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
-	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// The hover draws the icon in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html,
 	// .c-btn.ghost:hover:not(:disabled)).
 	if button.Hovered() {
 		color = s.palette.Fg
-		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+		button.Background(s.palette.Bg4)
 	}
 	button.Children(func() {
 		size := s.frameLength(s.metrics.actIcon)
@@ -192,11 +192,11 @@ func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, p
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
-	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// The hover draws the icon in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html,
 	// .c-btn.ghost:hover:not(:disabled)).
 	if button.Hovered() {
 		color = s.palette.Fg
-		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+		button.Background(s.palette.Bg4)
 	}
 	button.Children(func() {
 		size := s.frameLength(s.metrics.actIcon)
@@ -320,10 +320,10 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 	if place == "column" {
 		button.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()
 	}
-	// The hover draws the background in fg at alpha-2.
+	// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)).
 	hovered := button.Hovered()
 	if hovered {
-		background = s.alpha(s.palette.Fg, "alpha-2")
+		background = s.palette.Bg4
 	}
 	button.Background(background)
 	button.Children(func() {

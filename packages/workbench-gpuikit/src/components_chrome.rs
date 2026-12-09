@@ -657,8 +657,8 @@ impl RenderOnce for ChromeBrand {
 // generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeAct is an icon button of the title bar, the settings button: the declared icon icon at the named stroke act in the color fg2,
-/// which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label is its name and
-/// its tooltip.
+/// which the hover draws in fg and the background in bg4. It is the element of its name with the role button, and label is its name and its
+/// tooltip.
 #[derive(IntoElement)]
 pub struct ChromeAct {
     binder: Rc<Binder>,
@@ -708,11 +708,7 @@ impl RenderOnce for ChromeAct {
         } else {
             self.look.palette.fg2
         };
-        let background = crate::components::mix(
-            self.look.palette.fg,
-            declarations().share("inset-mix"),
-            crate::components::transparent(),
-        );
+        let background = self.look.palette.bg4;
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
@@ -750,7 +746,7 @@ impl RenderOnce for ChromeAct {
 // generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeSwitch is a side switch of the title bar, pressed while its window sidebar shows: the declared icon icon at the named stroke act
-/// in the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label
+/// in the color fg2, which the hover draws in fg and the background in bg4. It is the element of its name with the role button, and label
 /// is its name and its tooltip.
 #[derive(IntoElement)]
 pub struct ChromeSwitch {
@@ -804,11 +800,7 @@ impl RenderOnce for ChromeSwitch {
         } else {
             self.look.palette.fg2
         };
-        let background = crate::components::mix(
-            self.look.palette.fg,
-            declarations().share("inset-mix"),
-            crate::components::transparent(),
-        );
+        let background = self.look.palette.bg4;
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
@@ -1182,7 +1174,7 @@ impl RenderOnce for ChromeSettingsChipClose {
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeBarAdd is the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted, which the
-/// hover draws the background in fg at alpha-2. It is the element of its name with the role button.
+/// hover draws the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
 pub struct ChromeBarAdd {
     binder: Rc<Binder>,
@@ -1222,8 +1214,7 @@ impl RenderOnce for ChromeBarAdd {
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
-        let p = self.look.palette;
-        let hover_background = self.look.alpha(p.fg, "alpha-2");
+        let hover_background = self.look.palette.bg4;
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()

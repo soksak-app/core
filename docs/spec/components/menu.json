@@ -86,7 +86,7 @@
           "state": "hover",
           "look": {
             "color": "fg",
-            "background": "inset"
+            "background": "bg4"
           },
           "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
         }
@@ -150,7 +150,7 @@
           "state": "hover",
           "look": {
             "color": "fg",
-            "background": "inset"
+            "background": "bg4"
           },
           "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
         }
@@ -485,11 +485,9 @@
         {
           "state": "hover",
           "look": {
-            "background": {
-              "alpha": "alpha-2",
-              "of": "fg"
-            }
-          }
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
         }
       ],
       "modifiers": [

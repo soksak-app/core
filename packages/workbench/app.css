@@ -141,7 +141,7 @@ button.bar-tab-add{font-family:var(--font-mono);font-size:var(--size-title);flex
 button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}
 button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}
 button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}
-button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}
+button.bar-tab-add:hover{background:var(--bg4)}
 button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeBarAdd */
 
@@ -190,13 +190,13 @@ button.brand:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 button.chrome-act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}
 button.chrome-act > svg{width:var(--act-icon);height:var(--act-icon)}
-button.chrome-act:hover{color:var(--fg);background:var(--inset)}
+button.chrome-act:hover{color:var(--fg);background:var(--bg4)}
 button.chrome-act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeAct */
 /* generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 button.tb-tg{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}
 button.tb-tg > svg{width:var(--act-icon);height:var(--act-icon)}
-button.tb-tg:hover{color:var(--fg);background:var(--inset)}
+button.tb-tg:hover{color:var(--fg);background:var(--bg4)}
 button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeSwitch */
 /* The other icon buttons of the class act: the close button of the debug panel and the pin and the remove button of a home row are muted
